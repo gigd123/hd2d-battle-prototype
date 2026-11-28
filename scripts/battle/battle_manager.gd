@@ -805,6 +805,7 @@ func _apply_command(cmd: Dictionary) -> void:
 			for s in sel:
 				if siege != null and squad_role[s] == Role.RAM and order != Order.CHARGE:
 					squad_role[s] = Role.NORMAL
+					squad_ladder[s] = -1    # RAM 用這欄存推槌槽位偏移（0／10），轉成一般隊要清掉，不然會被當成梯子編號
 				var f := fwd if fwd.length() > 0.1 else squad_facing[s]
 				match order:
 					Order.HOLD:
@@ -2070,7 +2071,8 @@ func _ladder_pref(i: int) -> int:
 	var sq := squad[i]
 	if squad_role[sq] == Role.RAM:
 		return -1
-	return squad_ladder[sq]
+	var lk := squad_ladder[sq]
+	return lk if lk >= 0 and lk < SiegeMap.LADDER_Z.size() else -1
 
 
 ## 攻城戰的目標過濾：守方近戰不追出城外（城門破了才守門口）、不追梯子下半段的人；騎兵不上牆
@@ -2134,7 +2136,9 @@ func _siege_objective(i: int) -> Vector3:
 		if siege.gate_broken or siege.zone_of(lvl[i], pos[i].x) == SiegeMap.Zone.WALL:
 			_obj_zone = SiegeMap.Zone.IN
 			return Vector3(30.0, 0, clampf(pos[i].z, -20.0, 20.0))
-		var lk := squad_ladder[sq] if squad_ladder[sq] >= 0 else siege.nearest_ladder(pos[i].z)
+		var lk := _ladder_pref(i)
+		if lk < 0:
+			lk = siege.nearest_ladder(pos[i].z)
 		_obj_zone = SiegeMap.Zone.WALL
 		return Vector3(SiegeMap.WALK_X0 + 1.4, 0, SiegeMap.LADDER_Z[lk])
 	_obj_zone = squad_zone[sq]
