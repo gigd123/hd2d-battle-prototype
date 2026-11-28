@@ -171,6 +171,21 @@ func setup(scenario: String) -> void:
 				[15.0, "tap", "select_cav"], [15.1, "tap", "order_charge"], [20.0, "cmd", ""], [20.1, "shot", "o03_attack"],
 				[20.5, "report", ""], [20.6, "quit", ""],
 			]
+		"jitter":
+			# 抖動量測：記錄士兵「畫面上的位置」（含內插）逐幀的二階差分（加速度），數字越大越抖。
+			# 用 --setup= 或 --per-side= 開野戰，玩家觀戰；量 3～12 秒（電腦列隊推進、接敵）
+			steps = [[3.0, "jitter_on", ""], [12.0, "jitter_off", ""], [12.1, "quit", ""]]
+		"pass_test":
+			# 騎馬擦身命中測試（直接擺位置，不靠自動駕駛）：每一輪把一個敵兵放在前方 30 公尺、
+			# 馬全速朝 +X 衝，側向距離與放開距離隨機；記錄每一輪有沒有砍中。--ride-weapon=編號
+			steps = [[0.05, "isolate", ""], [0.2, "mount", ""], [0.5, "passtest", ""], [400.0, "quit", ""]]
+		"ride_solo":
+			# 跟 ride_hits 一樣，但先把戰場清成稀疏的單兵（藍軍全部移除、紅軍只留每隊 1 人、原地不動），
+			# 每次擦身的側向距離與放開時機隨機（模擬真人手感），看有幾成能砍中
+			steps = [
+				[0.05, "isolate", ""], [0.3, "tap", "interact"], [1.6, "aimbot", "ridepass"],
+				[1.6, "hold", "move_forward"], [90.0, "ridereport", ""], [90.1, "quit", ""],
+			]
 		"ride_hits":
 			# 騎馬揮砍命中率：上馬全速衝向敵人、從目標右側（或左側）擦身而過，按住攻擊、接近時放開
 			# 結束時印出「揮出幾次、命中幾次」。武器用 --ride-weapon=編號（預設 0 單手劍）
@@ -210,6 +225,10 @@ var _auto_atk := true
 var _hits := 0
 var _swings := 0
 var _pass_side := 1.0
+var _pass_off := 1.3
+var _random_pass := false
+var _rammed := 0
+var _rng := RandomNumberGenerator.new()
 var _release_lead := 0.2              # 放開時機：距離 < 攻擊距離＋馬速 × 這個秒數（--ride-lead=）
 var _pass_n := 0
 
@@ -299,9 +318,9 @@ func _update_aimbot() -> void:
 		return
 	var pp := pl.global_position
 	var bow := _aim_mode == "on"
-	var dmin := 9.0 if bow else (7.0 if _aim_mode == "ride" else 0.0)
+	var dmin := 9.0 if bow else (7.0 if _aim_mode == "ride" else (10.0 if _aim_mode == "ridepass" else 0.0))
 	var lost := _aim_target < 0 or _aim_target >= bm.count or bm.state[_aim_target] == BattleManager.State.DEAD
-	if not lost and bm.pos[_aim_target].distance_to(pp) < dmin and _aim_mode != "melee":
+	if not lost and bm.pos[_aim_target].distance_to(pp) < dmin and _aim_mode != "melee" and _aim_mode != "ridepass":
 		lost = true
 	if lost or (_aim_mode == "melee" and Engine.get_physics_frames() % 20 == 0):
 		_aim_target = -1
@@ -324,7 +343,7 @@ func _update_aimbot() -> void:
 		var tq := bm.pos[_aim_target] - pp
 		tq.y = 0.0
 		var dq := tq.length()
-		var side_v := Vector3(-tq.z, 0, tq.x).normalized() * 1.3 * _pass_side
+		var side_v := Vector3(-tq.z, 0, tq.x).normalized() * _pass_off * _pass_side
 		var aimp := tq + side_v
 		rig.yaw = lerp_angle(rig.yaw, atan2(-aimp.x, -aimp.z), 0.2)
 		var hspd: float = pl.horse.speed if pl.horse else 0.0
@@ -336,6 +355,11 @@ func _update_aimbot() -> void:
 			Input.parse_input_event(ev)
 		elif Input.is_action_pressed("attack") and pl.attack_phase == 1 and dq < pl.reach() + hspd * _release_lead:
 			Input.action_release("attack")
+			if bm.trample_cd[_aim_target] > 0.0 or bm.state[_aim_target] == BattleManager.State.DEAD:
+				_rammed += 1
+			if _random_pass:
+				_release_lead = _rng.randf_range(-0.05, 0.45)
+				_pass_off = _rng.randf_range(0.0, 2.2)
 			_pass_n += 1
 			_pass_side = -_pass_side if _pass_n % 2 == 0 else _pass_side
 			_aim_target = -1
@@ -362,8 +386,197 @@ func _update_aimbot() -> void:
 	rig.pitch_deg = lerpf(rig.pitch_deg, want_pitch, 0.25)
 
 
+var _jit_on := false
+var _jit_prev := PackedVector3Array()
+var _jit_prev2 := PackedVector3Array()
+var _jit_sum := 0.0
+var _jit_n := 0
+var _jit_big := 0
+
+
+func _process(_delta: float) -> void:
+	if not _jit_on:
+		return
+	var bm: BattleManager = get_tree().current_scene.get("battle")
+	if bm == null:
+		return
+	var f0 := bm.interp_fraction(0)
+	var f1 := bm.interp_fraction(1)
+	var two := bm.sim_div > 1
+	var cur := PackedVector3Array()
+	cur.resize(bm.count)
+	for i in bm.count:
+		cur[i] = bm.prev_pos[i].lerp(bm.pos[i], f1 if (two and (i & 1) == 1) else f0)
+	if _jit_prev2.size() == bm.count:
+		for i in range(0, bm.count, 3):
+			if bm.state[i] == BattleManager.State.DEAD:
+				continue
+			var a := cur[i] - 2.0 * _jit_prev[i] + _jit_prev2[i]
+			a.y = 0.0
+			var m := a.length()
+			_jit_sum += m
+			_jit_n += 1
+			if m > 0.05:
+				_jit_big += 1
+	_jit_prev2 = _jit_prev
+	_jit_prev = cur
+
+
+var _pt_active := false
+var _pt_trial := -1
+var _pt_phase := 0            # 0 擺位、1 衝刺中（按住）、2 已放開等結果
+var _pt_t := 0.0
+var _pt_rel := 0.0
+var _pt_lat := 0.0
+var _pt_e := -1
+var _pt_x0 := 0.0
+var _pt_res: Array = []        # [放開距離, 側向, 是否命中, 是否被馬撞]
+const PT_TRIALS := 80
+
+
+func _pass_test_step(delta: float) -> void:
+	var bf := get_tree().current_scene
+	var bm: BattleManager = bf.get("battle")
+	var pl: PlayerController = bf.get("player")
+	var rig: OrbitFollowCamera = bf.get("cam_rig")
+	var ter: BattleTerrain = bf.get("terrain")
+	_pt_t += delta
+	if _pt_phase == 0:
+		_pt_trial += 1
+		if _pt_trial >= PT_TRIALS:
+			_pt_active = false
+			Input.action_release("move_forward")
+			_pass_report(pl)
+			get_tree().quit()
+			return
+		# 找一個活著的紅兵當目標，放在 (x0, z) 處；馬在它西邊 30 m，側向偏移 lat
+		_pt_e = -1
+		for j in bm.count:
+			if bm.team[j] == 1 and bm.state[j] != BattleManager.State.DEAD:
+				_pt_e = j
+				break
+		if _pt_e < 0:
+			_pt_active = false
+			_pass_report(pl)
+			return
+		_pt_lat = _rng.randf_range(-2.4, 2.4)
+		_pt_rel = _rng.randf_range(0.5, 8.0)
+		var zc := _rng.randf_range(-30.0, 30.0)
+		_pt_x0 = _rng.randf_range(-20.0, 20.0)
+		var ep := Vector3(_pt_x0, 0, zc)
+		ep.y = ter.get_height(ep.x, ep.z)
+		bm.pos[_pt_e] = ep
+		bm.prev_pos[_pt_e] = ep
+		bm.vel[_pt_e] = Vector3.ZERO
+		bm.hp[_pt_e] = 9999.0
+		var sq := bm.squad[_pt_e]
+		bm.squad_order[sq] = BattleManager.Order.HOLD
+		bm.squad_anchor[sq] = ep
+		bm.squad_facing[sq] = Vector3(-1, 0, 0)
+		var hp := Vector3(_pt_x0 - 30.0, 0, zc + _pt_lat)
+		hp.y = ter.get_height(hp.x, hp.z) + 0.1
+		pl.horse.teleport(hp, PI * 0.5)       # heading +X
+		pl.horse.speed = pl.horse.gallop_speed
+		pl.global_position = hp
+		rig.yaw = atan2(-1.0, 0.0)
+		Input.action_press("move_forward")
+		pl.attack_phase = 0
+		_pt_phase = 1
+		_pt_t = 0.0
+		_swing_landed = false
+		_pt_pressed = false
+		return
+	rig.yaw = atan2(-1.0, 0.0)
+	var tq := bm.pos[_pt_e] - pl.global_position
+	tq.y = 0.0
+	if _pt_phase == 1:
+		if not _pt_pressed and _pt_t > 0.05:
+			_pt_pressed = true
+			Input.action_press("attack")
+			var ev := InputEventAction.new()
+			ev.action = "attack"
+			ev.pressed = true
+			Input.parse_input_event(ev)
+		# 以「前方距離」判斷放開（真人看的是敵人離馬頭多遠）
+		var ahead := tq.x
+		if _pt_pressed and pl.attack_phase == 1 and ahead < _pt_rel:
+			Input.action_release("attack")
+			_pt_phase = 2
+			_pt_t = 0.0
+			_pt_rammed = bm.trample_cd[_pt_e] > 0.0
+			_pt_rel_spd = pl.move_velocity().length()
+		elif _pt_t > 4.0:
+			Input.action_release("attack")
+			_pt_phase = 2
+			_pt_t = 0.0
+	elif _pt_phase == 2:
+		if pl.attack_phase == 2:
+			var g: Array = pl.call("_swing_geometry", pl.swing_progress())
+			if _pt_start.is_empty():
+				var fw: Vector3 = pl.facing
+				_pt_start = [tq.dot(fw), tq.dot(Vector3(-fw.z, 0, fw.x)), pl.call("_st"), pl.move_velocity().length()]
+			for h in [0.7, 1.1, 1.5]:
+				var c: Vector3 = bm.pos[_pt_e] + Vector3(0, h, 0)
+				var seg: Vector3 = Geometry3D.get_closest_point_to_segment(c, g[0], g[1])
+				_pt_min = minf(_pt_min, c.distance_to(seg))
+		if _pt_t > 0.8:
+			_pt_res.append([_pt_rel, _pt_lat, _swing_landed, _pt_rammed])
+			if not _swing_landed and _pt_miss_log < 20:
+				_pt_miss_log += 1
+				print("[pass_miss] rel=%.1f lat=%.2f start=%s min_d=%.2f dmg_taken=%.0f rel_spd=%.1f hurt_t=%.2f" % [_pt_rel, _pt_lat, str(_pt_start), _pt_min, pl.dmg_taken, _pt_rel_spd, pl.hurt_t])
+			_pt_start = []
+			_pt_min = 99.0
+			_pt_phase = 0
+
+
+var _pt_pressed := false
+var _pt_start: Array = []
+var _pt_min := 99.0
+var _pt_miss_log := 0
+var _pt_rel_spd := 0.0
+var _pt_rammed := false
+
+
+func _pass_report(pl: PlayerController) -> void:
+	# 依放開距離分組的命中率，以及依側向距離分組
+	var by_d := {}
+	var by_l := {}
+	var hits := 0
+	var rammed := 0
+	for r in _pt_res:
+		var dk := int(floor(r[0]))
+		var lk := int(floor(absf(r[1]) / 0.6))
+		if not by_d.has(dk):
+			by_d[dk] = [0, 0]
+		if not by_l.has(lk):
+			by_l[lk] = [0, 0]
+		by_d[dk][1] += 1
+		by_l[lk][1] += 1
+		if r[2]:
+			by_d[dk][0] += 1
+			by_l[lk][0] += 1
+			hits += 1
+		if r[3]:
+			rammed += 1
+	var ds: Array[String] = []
+	var dkeys := by_d.keys()
+	dkeys.sort()
+	for k in dkeys:
+		ds.append("%d-%dm:%d/%d" % [k, k + 1, by_d[k][0], by_d[k][1]])
+	var ls: Array[String] = []
+	var lkeys := by_l.keys()
+	lkeys.sort()
+	for k in lkeys:
+		ls.append("%.1f-%.1fm:%d/%d" % [k * 0.6, k * 0.6 + 0.6, by_l[k][0], by_l[k][1]])
+	print("[pass_test] %s 共 %d 輪 命中 %d（%.0f%%）放開前被馬撞 %d" % [pl.weapon_name(), _pt_res.size(), hits, 100.0 * hits / maxf(_pt_res.size(), 1), rammed])
+	print("[pass_test] 依放開時敵人在前方幾公尺：", "  ".join(ds))
+	print("[pass_test] 依側向距離：", "  ".join(ls))
+
+
 func _physics_process(delta: float) -> void:
 	_t += delta
+	if _pt_active:
+		_pass_test_step(delta)
 	if _aimbot:
 		_update_aimbot()
 
@@ -513,6 +726,37 @@ func _run(step: Array) -> void:
 		"weapon":
 			var wpl: PlayerController = get_tree().current_scene.get("player")
 			wpl.call("_switch_weapon", int(arg) - wpl.weapon)
+		"jitter_on":
+			_jit_on = true
+		"jitter_off":
+			_jit_on = false
+			var avg := _jit_sum / maxf(_jit_n, 1)
+			print("[jitter] 平均每幀加速度 %.4f m　超過 5 cm 的比例 %.2f%%　（%d 個樣本）" % [avg, 100.0 * _jit_big / maxf(_jit_n, 1), _jit_n])
+		"mount":
+			var mpl: PlayerController = get_tree().current_scene.get("player")
+			mpl.mount_instant()
+			for a in OS.get_cmdline_user_args():
+				if a.begins_with("--ride-weapon="):
+					mpl.weapon_set.clear()
+					mpl.weapon = int(a.get_slice("=", 1))
+					mpl.wdef = WeaponDefs.get_def(mpl.weapon)
+			if not mpl.swing_started.is_connected(_on_swing):
+				mpl.swing_started.connect(_on_swing)
+				mpl.hit_landed.connect(_on_hit)
+		"passtest":
+			_pt_active = true
+			_pt_trial = -1
+			_rng.seed = 11
+		"isolate":
+			var ibm: BattleManager = get_tree().current_scene.get("battle")
+			ibm.ai_team = [false, false]
+			var kept := {}
+			for j in ibm.count:
+				var sq := ibm.squad[j]
+				if ibm.team[j] == 1 and not kept.has(sq):
+					kept[sq] = true
+				else:
+					ibm.apply_damage(j, 99999.0, Vector3.ZERO)
 		"charge_team":
 			var cbm: BattleManager = get_tree().current_scene.get("battle")
 			cbm.issue_order(int(arg), BattleManager.Order.CHARGE, Vector3.ZERO, Vector3.ZERO)
@@ -531,6 +775,9 @@ func _run(step: Array) -> void:
 				apl.swing_started.connect(_on_swing)
 			if arg == "ridepass":
 				for a in OS.get_cmdline_user_args():
+					if a == "--ride-random":
+						_random_pass = true
+						_rng.seed = 7
 					if a.begins_with("--ride-lead="):
 						_release_lead = float(a.get_slice("=", 1))
 					if a.begins_with("--ride-weapon="):
@@ -538,8 +785,8 @@ func _run(step: Array) -> void:
 						apl.weapon = int(a.get_slice("=", 1))
 						apl.wdef = WeaponDefs.get_def(apl.weapon)
 		"ridereport":
-			print("[ride_hits] 武器 %s　揮出 %d 次　有砍到人 %d 次（%.0f%%）" % [
-				get_tree().current_scene.get("player").call("weapon_name"), _swings, _swing_hits, 100.0 * _swing_hits / maxf(_swings, 1)])
+			print("[ride_hits] 武器 %s　揮出 %d 次　有砍到人 %d 次（%.0f%%）　放開前目標已被馬撞到 %d 次" % [
+				get_tree().current_scene.get("player").call("weapon_name"), _swings, _swing_hits, 100.0 * _swing_hits / maxf(_swings, 1), _rammed])
 		"autoatk":
 			_auto_atk = arg == "on"
 		"nofollowcam":

@@ -31,6 +31,10 @@ const MOUNTED_SWING_MULT := 1.3
 ## 馬上攻擊時自動選邊與瞄準：在正前方這個角度內找最近的敵人
 const MOUNTED_ASSIST_DEG := 100.0
 const MOUNTED_THRUST_ASSIST_DEG := 35.0
+const MOUNTED_RELEASE_WAIT := 0.35
+const MOUNTED_MIN_SWING := 0.2        # 馬上放開太早時，最多等幾秒讓敵人進入攻擊距離
+var _release_wait := 0.0
+var _st_scale := 1.0          # 馬上放開時敵人已經很近：這一刀揮快一點，免得刀還沒到敵人就已經擦身而過
 var _thrust_dir := Vector3.ZERO           # 馬上刺擊：鎖定的水平方向（沒有目標時為零 → 用正前方）
 @export var block_speed_scale := 0.5
 # 步伐（每跑一個動畫循環前進的距離，越大步伐越大）
@@ -258,6 +262,13 @@ func _attack_action(on_horse: bool) -> String:
 	return base + side
 
 
+func _ready_action() -> String:
+	if wdef["anim"] == "thrust":
+		return "walk_thrust_ready"
+	var side := "_a" if _swing_dir > 0.0 else "_b"
+	return ("walk_heavy_ready" if wdef["anim"] == "heavy" else "walk_attack_ready") + side
+
+
 func _moving() -> bool:
 	return Vector2(velocity.x, velocity.z).length() > 0.5
 
@@ -267,7 +278,7 @@ func _wt() -> float:
 
 
 func _st() -> float:
-	return float(wdef["swing"]) * (MOUNTED_SWING_MULT if mounted else 1.0)
+	return float(wdef["swing"]) * (MOUNTED_SWING_MULT * _st_scale if mounted else 1.0)
 
 
 func _rt() -> float:
@@ -296,6 +307,11 @@ func _baked_foot_row() -> int:
 			if spd > 0.3 and draw_power() > 0.5:
 				return _row_or("walk_bow", "walk", fmod(_walk_phase / walk_stride, 1.0))
 			return _row_or("bow_draw", "idle", draw_power())
+	if attack_phase == AttackPhase.WINDUP and attack_timer <= 0.0 and spd > 0.3:
+		# 按住武器蓄力不放、同時在走：上半身停在舉起姿勢，腳照常走
+		var ready := _ready_action()
+		if _baked.has_action(ready):
+			return _baked.row_at_progress(ready, fmod(_walk_phase / walk_stride, 1.0))
 	if attack_phase != AttackPhase.NONE:
 		var fb := ("thrust" if wdef["anim"] == "thrust" else ("attack_a" if _swing_dir > 0.0 else "attack_b"))
 		return _row_or(_attack_action(false), fb, attack_anim_progress())
@@ -358,8 +374,10 @@ func take_damage(amount: float, from_pos = null, ranged := false) -> void:
 	hp -= amount
 	dmg_taken += amount
 	hurt_t = hurt_time
-	# 被打中會中斷目前的動作（蓄力、揮出、收招都算）
-	if attack_phase != AttackPhase.NONE:
+	# 被打中會中斷目前的動作（蓄力、揮出、收招都算）。
+	# 騎馬時例外：衝鋒擦身而過時步兵幾乎一定先砍到人，若每次都打斷，按住蓄力衝進去就永遠揮不出來
+	# （自動測試裡沒揮出去的那幾刀全是這個原因）。馬上照樣扣血、閃紅，但這一刀照樣揮。
+	if attack_phase != AttackPhase.NONE and not mounted:
 		attack_phase = AttackPhase.NONE
 		_swing_t = -1.0
 		_attack_buffered = false
@@ -591,6 +609,8 @@ func _respawn() -> void:
 # ---------------------------------------------------------------------------
 func _begin_attack() -> void:
 	attack_phase = AttackPhase.WINDUP
+	_release_wait = 0.0
+	_st_scale = 1.0
 	attack_timer = _wt()
 	_attack_buffered = false
 
@@ -614,16 +634,18 @@ func _update_attack(delta: float) -> void:
 			# 按住攻擊鍵：蓄力做完後停在預備姿勢，放開才揮出（傷害不會因為按得久而變高）
 			if attack_timer <= 0.0 and hold_to_swing and Input.is_action_pressed("attack") and not _force_swing:
 				attack_timer = 0.0
+			elif attack_timer <= 0.0 and mounted and _mounted_should_wait(delta):
+				attack_timer = 0.0             # 馬上放開得太早：等敵人進到好砍的距離再揮（最多 MOUNTED_RELEASE_WAIT 秒）
 			elif attack_timer <= 0.0:
 				_force_swing = false
 				attack_phase = AttackPhase.SWING
-				attack_timer = _st()
 				_swing_t = 0.0
 				_swing_hit.clear()
 				if mounted:
 					_mounted_assist()
 				else:
 					_thrust_dir = Vector3.ZERO
+				attack_timer = _st()
 				swing_started.emit(mounted)
 				var g := _swing_geometry(0.0)
 				_swing_prev_base = g[0]
@@ -650,6 +672,29 @@ func _update_attack(delta: float) -> void:
 
 ## 馬上出手那一刻：找正前方最近的敵人。揮砍 → 朝那一側揮（刀最後停在敵人那邊，擦身而過時一路跟著他）；
 ## 刺擊 → 槍頭水平方向對準他。找不到就照原本的方式（交替方向、正前方）。
+## 馬上放開攻擊鍵時，前方的敵人還太遠（再過一下才進入好砍的距離）→ 先等，最多 MOUNTED_RELEASE_WAIT 秒。
+## 全速衝鋒時「剛好砍得到」的放開時機只有約 0.2 秒，真人很難抓；這樣早放一點也能砍中。
+func _mounted_should_wait(delta: float) -> bool:
+	if battle == null or _release_wait >= MOUNTED_RELEASE_WAIT:
+		return false
+	var spd := move_velocity().length()
+	if spd < 3.0:
+		return false
+	var thrust: bool = wdef["kind"] == "thrust"
+	var ideal := reach() + spd * _st() * 0.5          # 刀揮到一半時敵人剛好在攻擊距離內
+	var look := ideal + spd * (MOUNTED_RELEASE_WAIT - _release_wait) + 0.5
+	var cone := cos(deg_to_rad(MOUNTED_THRUST_ASSIST_DEG if thrust else 60.0))
+	var j: int = battle.call("nearest_enemy_in_cone", global_position, facing, look, cone, team)
+	if j < 0:
+		return false
+	var to: Vector3 = battle.call("soldier_position", j) - global_position
+	var ahead := to.x * facing.x + to.z * facing.z
+	if ahead <= ideal:
+		return false
+	_release_wait += delta
+	return true
+
+
 func _mounted_assist() -> void:
 	_thrust_dir = Vector3.ZERO
 	if battle == null:
@@ -663,9 +708,20 @@ func _mounted_assist() -> void:
 		return
 	var to: Vector3 = battle.call("soldier_position", j) - global_position
 	to.y = 0.0
+	var vel := move_velocity()
+	vel.y = 0.0
 	if thrust:
-		_thrust_dir = to.normalized()
+		# 槍頭對準「刺到底時」敵人相對於自己的位置（馬一直往前跑，敵人會往後滑）
+		var lead := to - vel * _st() * 0.6
+		if lead.dot(facing) < 0.3:
+			lead = to
+		_thrust_dir = lead.normalized()
 	else:
+		var ahead := to.dot(facing)
+		var ideal := reach() + horse_spd * _st() * 0.5
+		if horse_spd > 3.0 and ahead < ideal:
+			var st_new := clampf(2.0 * maxf(ahead - reach() * 0.3, 0.0) / horse_spd, MOUNTED_MIN_SWING, _st())
+			_st_scale = st_new / _st()
 		var right := Vector3(-facing.z, 0, facing.x)
 		_swing_dir = -1.0 if to.dot(right) > 0.0 else 1.0      # 敵人在右邊 → 由左往右揮
 
@@ -705,7 +761,7 @@ func _swing_geometry(t: float, origin = null) -> Array:
 	var drop := lerpf(0.2, -0.5, e)
 	if mounted:
 		# 馬上：從前方偏另一側 25° 掃到敵人那一側（至少 85°），刀尖從步兵頭部高度往下砍到腰部
-		ang = lerpf(deg_to_rad(25.0), -maxf(half, deg_to_rad(85.0)), e) * _swing_dir
+		ang = lerpf(deg_to_rad(25.0), -maxf(half, deg_to_rad(105.0)), e) * _swing_dir
 		drop = lerpf(-0.4, -1.4, e)
 	var tip := base + (f * cos(ang) + right * sin(ang)) * reach + Vector3(0, drop, 0)
 	tip.y += _ground_comp(at, tip)

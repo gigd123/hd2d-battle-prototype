@@ -63,6 +63,7 @@
       "skip_actions": [
         "thrust",
         "walk_thrust",
+        "walk_thrust_*",
         "ride_thrust",
         "heavy_*",
         "walk_heavy_*",
@@ -116,6 +117,7 @@
         "ride_attack_*",
         "thrust",
         "walk_thrust",
+        "walk_thrust_*",
         "ride_thrust",
         "block",
         "walk_block",
@@ -138,6 +140,7 @@
       "skip_actions": [
         "thrust",
         "walk_thrust",
+        "walk_thrust_*",
         "ride_thrust",
         "heavy_*",
         "walk_heavy_*",
@@ -163,6 +166,7 @@
       "skip_actions": [
         "thrust",
         "walk_thrust",
+        "walk_thrust_*",
         "ride_thrust",
         "heavy_*",
         "walk_heavy_*",
@@ -191,6 +195,7 @@
         "ride_attack_*",
         "thrust",
         "walk_thrust",
+        "walk_thrust_*",
         "ride_thrust",
         "block",
         "walk_block",
@@ -216,6 +221,7 @@
         "ride_attack_*",
         "thrust",
         "walk_thrust",
+        "walk_thrust_*",
         "ride_thrust",
         "block",
         "walk_block",
@@ -238,6 +244,7 @@
       "skip_actions": [
         "thrust",
         "walk_thrust",
+        "walk_thrust_*",
         "ride_thrust",
         "heavy_*",
         "walk_heavy_*",
@@ -263,6 +270,7 @@
       "skip_actions": [
         "thrust",
         "walk_thrust",
+        "walk_thrust_*",
         "ride_thrust",
         "heavy_*",
         "walk_heavy_*",
@@ -291,6 +299,7 @@
         "ride_attack_*",
         "thrust",
         "walk_thrust",
+        "walk_thrust_*",
         "ride_thrust",
         "block",
         "walk_block",
@@ -316,6 +325,7 @@
         "ride_attack_*",
         "thrust",
         "walk_thrust",
+        "walk_thrust_*",
         "ride_thrust",
         "block",
         "walk_block",
@@ -341,6 +351,7 @@
         "ride_attack_*",
         "thrust",
         "walk_thrust",
+        "walk_thrust_*",
         "ride_thrust",
         "heavy_*",
         "walk_heavy_*",
@@ -552,6 +563,36 @@
       "name": "ride_bow",
       "frames": 2,
       "fps": 2,
+      "loop": true
+    },
+    {
+      "name": "walk_attack_ready_a",
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    {
+      "name": "walk_attack_ready_b",
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    {
+      "name": "walk_heavy_ready_a",
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    {
+      "name": "walk_heavy_ready_b",
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    {
+      "name": "walk_thrust_ready",
+      "frames": 6,
+      "fps": 8,
       "loop": true
     }
   ],

@@ -922,7 +922,19 @@ func _physics_process(delta: float) -> void:
 	t_think = t2 - t1
 	t_move = t3 - t2
 	t_total = t4 - t0
+	if _perf_on:
+		_perf_acc[0] += t_grid; _perf_acc[1] += t_think; _perf_acc[2] += t_move; _perf_acc[3] += t_arrows; _perf_acc[4] += t_render
+		_perf_n += 1
+		if _perf_n >= 120:
+			print("[perf] t=%.0f alive %d/%d 每物理步(ms) 網格 %.2f 決策 %.2f 移動戰鬥 %.2f 箭 %.2f 畫面更新 %.2f" % [battle_time, alive_count[0], alive_count[1], _perf_acc[0] / 120000.0, _perf_acc[1] / 120000.0, _perf_acc[2] / 120000.0, _perf_acc[3] / 120000.0, _perf_acc[4] / 120000.0])
+			_perf_acc.fill(0.0)
+			_perf_n = 0
 	_check_victory()
+
+
+var _perf_on := OS.get_cmdline_user_args().has("--perf")      # 命令列加 --perf：每 2 秒印出模擬各段平均耗時
+var _perf_acc := PackedFloat64Array([0, 0, 0, 0, 0])
+var _perf_n := 0
 
 
 func _rebuild_grid() -> void:
@@ -1490,8 +1502,10 @@ func _move_and_fight(delta: float) -> void:
 				if player.mounted and pl_speed > trample_speed and team[i] != player.team \
 						and trample_cd[i] <= 0.0 and ahead_d > -0.3:
 					trample_cd[i] = trample_cooldown
-					var radial := Vector3(rx / rd, 0, rz / rd)
-					var knock := (pl_fwd * 0.7 + radial * 0.6).normalized() * (0.6 + pl_speed * 0.1)
+					# 被馬撞的人主要往兩側飛（以前多半往前飛，飛到馬頭前方反而砍不到）
+					var lat_d := rx * -pl_fwd.z + rz * pl_fwd.x
+					var side_dir := Vector3(-pl_fwd.z, 0, pl_fwd.x) * (1.0 if lat_d >= 0.0 else -1.0)
+					var knock := (pl_fwd * 0.3 + side_dir).normalized() * (0.6 + pl_speed * 0.1)
 					var killed := apply_damage(i, 6.0 + pl_speed * 1.2, knock, Src.PLAYER)
 					player.dmg_dealt += 6.0 + pl_speed * 1.2
 					if killed:
