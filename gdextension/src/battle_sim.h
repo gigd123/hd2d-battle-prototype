@@ -9,7 +9,8 @@
 // 目前進度：
 // - 第 1 步：士兵畫面資料（MultiMesh 緩衝區、腳下陰影、箭矢）。
 // - 第 2 步：野戰的空間網格、推擠、騎兵衝撞判定、轉向、速度與位置（battle_sim_move.cpp）。
-//   決策、出手、箭矢仍在 GDScript（第 3 步）；攻城戰仍走 GDScript（第 4 步）。
+// - 第 3 步：野戰的個人決策（找敵）、行動決定、出手與傷害、放箭、箭矢飛行與命中（battle_sim_decide.cpp）。
+//   攻城戰仍走 GDScript（第 4 步）。
 //   士兵陣列目前仍由 GDScript 持有，每步整塊傳進來、整塊傳回去（見 README「第 2 步」的說明）。
 #pragma once
 
@@ -30,8 +31,11 @@
 
 namespace godot {
 
+struct DecideRun;
+
 class BattleSim : public RefCounted {
 	GDCLASS(BattleSim, RefCounted)
+	friend struct DecideRun;
 
 public:
 	// 動作表：每種武器配置一列，ANIM_STRIDE 個數字
@@ -90,6 +94,30 @@ private:
 	double _height(double x, double z) const;
 	double _move_factor(double x, double z, double dx, double dz) const;
 
+	// ---- 第 3 步：決策、出手、箭矢（battle_sim_decide.cpp）：開戰時由 decide_setup 傳入 ----
+	// 戰鬥亂數：和 Godot RandomNumberGenerator 同一套 PCG32，state 每次呼叫由 GDScript 傳進來、算完傳回去
+	static const uint64_t G_INC = (1442695040888963407ULL << 1u) | 1u;
+	uint64_t g_state = 0;
+	uint32_t _g_rand();
+	float _g_randf();
+	float _g_range(double p_from, double p_to);
+	float _g_randfn(double p_mean, double p_dev);
+	bool dc_ready = false;
+	double k_search_radius = 30, k_engage_radius = 16, k_leash = 3.5, k_archer_range = 42, k_hg_range_max = 12,
+		   k_hg_range_per_m = 1.5, k_archer_min_range = 6, k_point_blank = 2.2, k_close_cd_min = 3.6, k_close_cd_max = 4.8,
+		   k_close_spread = 0.45, k_close_dmg = 0.6, k_refuge_range = 35, k_cav_melee_time = 4, k_cav_disengage = 2.2,
+		   k_think_near = 0.15, k_think_far = 0.6, k_walk_speed = 3, k_run_speed = 4.2, k_arrow_speed = 24,
+		   k_arrow_gravity = 12, k_hg_dmg_per_m = 0.04, k_arrow_dmg_min = 10, k_arrow_dmg_max = 15,
+		   k_arrow_dmg_player = 8, k_arrow_stuck = 4;
+	int k_max_attackers = 3, k_max_attackers_player = 4, k_max_arrows = 384;
+	int ut_inf = 0, ut_arc = 1, ut_cav = 2, ut_sword = 3, or_move = 3, or_charge = 2, or_attack = 4;
+	int fm_tight = 1, fm_loose = 2, fm_wedge = 3, st_dead_dc = 3, src_melee = 0, src_arrow = 1, src_player = 3;
+	std::vector<double> u_walk_d, u_run_d, u_spacing, u_height;
+	std::vector<float> l_reach, l_dmg_min, l_dmg_max, l_cd_min, l_cd_max, l_cos_half, l_acc, l_block, l_arrow, l_min_d,
+			l_close, l_knock, l_vs_cav;
+	std::vector<int> l_max_t;
+	std::vector<uint8_t> l_backoff;
+
 protected:
 	static void _bind_methods();
 
@@ -135,6 +163,20 @@ public:
 			const PackedFloat32Array &p_rad, const PackedByteArray &p_lo, const PackedFloat32Array &p_atk_anim,
 			const PackedVector3Array &p_desired, const PackedVector3Array &p_face, const PackedInt32Array &p_cell_head,
 			const PackedInt32Array &p_cell_next, const PackedFloat64Array &p_params);
+
+	// 決策、出手、箭矢（第 3 步，野戰）
+	// consts 見 GDScript _native_decide_ready；units = [U_WALK, U_RUN, U_SPACING, U_HEIGHT]；
+	// loadout = 武器配置表 [reach, dmg_min, dmg_max, cd_min, cd_max, cos_half, max_t, acc, block, arrow, min_d, close, backoff, knock, vs_cav]
+	void decide_setup(const PackedFloat64Array &p_consts, const Array &p_units, const Array &p_loadout);
+	// 一組士兵（編號 % div == phase）的攻擊名額重算、個人決策（找敵）、行動決定、出手結算、放箭。
+	// soa = 29 個士兵陣列（順序見 GDScript _decide_soa）；sqa = 11 個小隊陣列；arrows = 8 個箭矢陣列；
+	// params 見 GDScript _decide_params；rng_state = BattleManager.rng.state。
+	// 回傳 [改過的士兵陣列（18 個，順序見 GDScript _decide_take）, squad_alive, 箭矢陣列, desired, face, 事件, 計數, 新 rng state, 下一支箭位置]
+	Array decide_pass(const Array &p_soa, const Array &p_sqa, const Array &p_arrows, const PackedVector3Array &p_desired,
+			const PackedVector3Array &p_face, const PackedFloat64Array &p_params, int64_t p_rng_state);
+	// 箭矢飛行與命中（每個物理步、全部箭）。回傳 [改過的士兵陣列, squad_alive, 箭矢陣列, 事件, 計數, 新 rng state]
+	Array arrow_pass(const Array &p_soa, const PackedInt32Array &p_squad_alive, const Array &p_arrows,
+			const PackedFloat64Array &p_params, int64_t p_rng_state);
 
 	// 測試用：取回目前的緩衝區，和 GDScript 版逐值比對
 	PackedFloat32Array get_render_buffer(int k) const;

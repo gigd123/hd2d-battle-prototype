@@ -329,10 +329,17 @@
 ### C++ 戰場運算引擎（GDExtension，2026-11-29 起）
 **定位**：遊戲本體仍然是 GDScript（規則、數值、指揮、玩家操作、攻城規則、UI）。C++ 只負責「每個士兵都要算一次」的重複運算，是一個 GDScript 可以呼叫、可以替換、可以獨立測試的引擎（類別 `BattleSim`，一場戰鬥一個實例，由 `BattleManager.native` 持有）。
 
-**目前進度：第 2 步**
+**目前進度：第 3 步**
 - 第 1 步：C++ 負責士兵畫面資料（MultiMesh 實例緩衝區、腳下陰影、箭矢），只在 MultiMesh 後端生效（F4 切換）。
 - 第 2 步（只在野戰）：空間網格與小隊中心（`grid_rebuild`）、推擠、騎兵衝撞判定、地形減速、轉向、速度與位置（`move_pass`，`battle_sim_move.cpp`）。不論士兵畫面用哪種後端都生效。
-- 仍在 GDScript：決策、找敵、出手與傷害、箭矢（第 3 步）；攻城戰整段（第 4 步）。
+- 第 3 步（只在野戰）：攻擊名額重算、個人決策（找敵、選目標、保持陣型的範圍）、行動決定（追擊、弓兵射程內站定、被騎兵近身退往步兵、騎兵纏鬥後脫離、回隊形槽位）、出手與傷害結算（扇形多目標、命中率、盾擋、擊退、陣亡）、放箭、箭矢飛行與命中（`decide_pass`、`arrow_pass`，`battle_sim_decide.cpp`）。
+- 仍在 GDScript：電腦指揮官、小隊指令與行進、玩家操作與玩家武器判定、戰鬥統計與 UI；攻城戰整段（第 4 步）。
+
+**第 3 步的做法**
+- 野戰每個物理步：網格（C++）→ 電腦指揮官與小隊（GDScript）→ `decide_pass`（C++：攻擊名額、決策、行動、出手、放箭）→ `move_pass`（C++：移動推擠）→ `arrow_pass`（C++：箭矢）。
+- 亂數：C++ 用和 Godot `RandomNumberGenerator` 完全相同的算法（PCG32），每次呼叫把這場戰鬥的 `rng.state` 傳進去、算完傳回來。所以 C++ 版和 GDScript 版抽到同樣的亂數，整場戰鬥逐值相同；亂數仍然只屬於這一場戰鬥（舊的 `seed_rng` 仍保留給接口檢查）。
+- 影響戰鬥以外物件的事（玩家受傷、出手／放箭／中箭的音效特效、陣亡統計）在 C++ 裡只記成事件，整段跑完由 GDScript 依序處理（`_flush_events`）。GDScript 參考版也一樣先記下再處理，兩版才能比對。唯一的差別：同一個物理步（1/60 秒）裡玩家受到的傷害改到這一步的決策跑完才結算，以前是當下結算。
+- 士兵陣列仍由 GDScript 持有、每步整塊傳進傳出（1000 人每步約 0.05 ms）。攻城戰（第 4 步）還要在 GDScript 讀寫這些陣列，等第 4 步搬完再一起改成 C++ 持有。
 
 **第 2 步的做法**
 - `_move_and_fight` 拆成兩段：決策（GDScript，算出每個士兵想走的速度 `desired` 和想面對的方向 `face`）→ 移動（C++ 或 GDScript 參考版 `_move_one`，同一組士兵一次算完）。攻城戰仍是原本的一段式。
@@ -341,7 +348,7 @@
 - 地形高度表、岩石、常數在第一次用到時傳進 C++（`move_setup`），之後不再傳。
 
 **檔案**
-- `gdextension/src/`：C++ 原始碼（`battle_sim.h/.cpp` 畫面與介面、`battle_sim_move.cpp` 網格與移動）
+- `gdextension/src/`：C++ 原始碼（`battle_sim.h/.cpp` 畫面與介面、`battle_sim_move.cpp` 網格與移動、`battle_sim_decide.cpp` 決策、出手與箭矢）
 - `gdextension/godot-cpp/`：官方 C++ 綁定（git submodule，對應 Godot 4.5 API，4.5 以上版本都能載入）
 - `bin/battle_sim.gdextension`：告訴 Godot 各平台要載入哪個檔案；`bin/windows/`、`bin/linux/` 是編譯好的檔案（已放進版本庫，開 Godot 就能用，不需要裝 C++ 工具）
 - `.github/workflows/build-gdextension.yml`：GitHub 自動編譯 Windows／Linux／macOS 版
@@ -351,19 +358,20 @@
 - 跨語言一律批次：一次呼叫處理全部士兵，陣列整塊傳進去（Packed 陣列是參照計數，傳遞不複製資料）。禁止每個士兵各呼叫一次。
 - C++ 不在呼叫之間保留 GDScript 陣列的參照（否則 GDScript 下次寫入時會整塊複製）。
 - 數值與常數（狀態、兵種編號、動作表）由 GDScript 在開戰時傳進去；調平衡不用重新編譯 C++。
-- C++ 有自己的亂數（PCG32，`seed_rng`），相同種子＋相同呼叫順序結果相同。
-- GDScript 版保留為參考實作：`--sim=gd` 強制用 GDScript 版，`--sim=check` 兩版都跑並逐值比對（畫面緩衝區、網格、移動後的位置／速度／朝向／推擠／狀態／衝撞事件；遊戲照 GDScript 版的結果繼續）。這個平台沒有 C++ 檔案時，遊戲自動退回 GDScript 版。
+- 戰鬥用的亂數和 GDScript 共用同一個序列（見第 3 步的做法），相同種子＋相同呼叫順序結果相同。
+- GDScript 版保留為參考實作：`--sim=gd` 強制用 GDScript 版，`--sim=check` 兩版都跑並逐值比對（畫面緩衝區、網格、移動後的位置／速度／朝向／推擠／狀態／衝撞事件、決策出手箭矢改過的 18 個士兵陣列與箭矢陣列、事件、計數、亂數狀態；遊戲照 GDScript 版的結果繼續）。這個平台沒有 C++ 檔案時，遊戲自動退回 GDScript 版。
 - C++ 的中間運算照 GDScript 的型別（數字是 double、向量是 float），所以兩版結果逐值相同，同一場戰鬥用哪一版跑結果都一樣。
 
 **指令**
 ```
 # 接口檢查：載入、批次傳遞成本、亂數可重現
 godot --headless --path . -s res://scripts/debug/native_check.gd
-# 兩版逐值比對（每 60 幀印一次累計不一致數；[sim-check] 是畫面、[move-check] 是網格與移動）
+# 兩版逐值比對（每 60 幀印一次累計不一致數；[sim-check] 是畫面、[move-check] 是網格與移動、[decide-check] 是決策出手與箭矢）
 godot --headless --path . --fixed-fps 60 -- --side=spectate --per-side=300 --backend=multimesh --sim=check --print-results
-# 玩家騎馬衝撞也要比對到：用擦身揮砍測試（玩家會騎馬衝過敵兵）
+# 玩家騎馬衝撞、士兵砍中玩家、箭射中玩家也要比對到：用擦身揮砍測試（玩家會騎馬衝過敵兵）
 godot --headless --path . --fixed-fps 60 -- --scenario=pass_test --sim=check
-# 效能比較：同一場景各跑一次（--perf 會另外印出「移動戰鬥」裡移動推擠那一段的耗時）
+godot --headless --path . --fixed-fps 60 -- --scenario=ride_hits --sim=check
+# 效能比較：同一場景各跑一次（--perf 每 2 秒印出網格、決策出手、移動、箭、畫面更新的平均耗時）
 godot --headless --path . --fixed-fps 60 -- --side=spectate --per-side=500 --backend=multimesh --perf --sim=gd
 godot --headless --path . --fixed-fps 60 -- --side=spectate --per-side=500 --backend=multimesh --perf
 ```
