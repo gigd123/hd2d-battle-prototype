@@ -129,6 +129,7 @@ var utype := PackedByteArray()          # 兵種
 var rad := PackedFloat32Array()         # 碰撞半徑（依兵種）
 var engage_t := PackedFloat32Array()    # 騎兵：已纏鬥秒數
 var disengage_t := PackedFloat32Array() # 騎兵：>0 時正在脫離（往前跑開）
+var arc_blocked := PackedByteArray()    # 攻城：弓兵連續幾支箭插在城牆或塔樓上（射中人就歸零）
 var push_s := PackedVector3Array()      # 平滑後的推擠速度（避免人群裡每步來回抖動）
 var lvl := PackedByteArray()            # 攻城戰：所在層（0 地面、1 牆頂／坡道、2 雲梯上）；野戰永遠 0
 var lo := PackedByteArray()             # 武器配置（UnitDefs 的編號），也是士兵圖集的編號
@@ -137,6 +138,7 @@ var lo := PackedByteArray()             # 武器配置（UnitDefs 的編號）�
 var arrow_pos := PackedVector3Array()
 var arrow_vel := PackedVector3Array()
 var arrow_team := PackedByteArray()
+var arrow_src := PackedInt32Array()     # 射手的士兵編號（玩家射的是 -1）
 var arrow_state := PackedByteArray()    # 0 無、1 飛行中、2 插在地上
 var arrow_life := PackedFloat32Array()
 var arrow_mult := PackedFloat32Array()   # 高地優勢的傷害倍率
@@ -440,6 +442,7 @@ func _reset_arrows() -> void:
 	arrow_pos = PackedVector3Array()
 	arrow_vel = PackedVector3Array()
 	arrow_team = PackedByteArray()
+	arrow_src = PackedInt32Array()
 	arrow_state = PackedByteArray()
 	arrow_life = PackedFloat32Array()
 	arrow_mult = PackedFloat32Array()
@@ -449,6 +452,7 @@ func _reset_arrows() -> void:
 	arrow_pos.resize(MAX_ARROWS)
 	arrow_vel.resize(MAX_ARROWS)
 	arrow_team.resize(MAX_ARROWS)
+	arrow_src.resize(MAX_ARROWS)
 	arrow_state.resize(MAX_ARROWS)
 	arrow_life.resize(MAX_ARROWS)
 	_arrow_next = 0
@@ -483,6 +487,7 @@ func _clear() -> void:
 	utype = PackedByteArray()
 	rad = PackedFloat32Array()
 	engage_t = PackedFloat32Array()
+	arc_blocked = PackedByteArray()
 	disengage_t = PackedFloat32Array()
 	push_s = PackedVector3Array()
 	lvl = PackedByteArray()
@@ -563,6 +568,7 @@ func _add_soldier(t: int, sq: int, k: int) -> void:
 	stat_start[t * 4 + ut] += 1
 	rad.append(U_RADIUS[ut])
 	engage_t.append(0.0)
+	arc_blocked.append(0)
 	disengage_t.append(0.0)
 	push_s.append(Vector3.ZERO)
 	team.append(t)
@@ -1360,8 +1366,19 @@ func _move_and_fight(delta: float) -> void:
 					use_slot = true
 				elif mode == 1:
 					nav = true
-					tp = siege.waypoint(lvl[i], p, tp, _target_zone(tg), _ladder_pref(i))
-					climb = siege.last_climb if ut != UnitType.CAVALRY else 0
+					tp = siege.waypoint(lvl[i], p, tp, _target_zone(tg), _ladder_pref(i), ut == UnitType.CAVALRY)
+					climb = siege.last_climb
+				elif lvl[i] == 0 and tg >= 0 and lvl[tg] == 1:
+					# 敵人站在坡道下段、就在攻擊距離內：邊打邊往坡道上擠（以前只能站在坡道口打，
+					# 牆上的守軍一個接一個下來補位，一兩個人就能擋住上百人）
+					siege.waypoint(0, p, tp, SiegeMap.Zone.WALL, _ladder_pref(i), ut == UnitType.CAVALRY)
+					climb = siege.last_climb
+				elif lvl[i] == 0 and siege.zone_of(0, p.x) == SiegeMap.Zone.IN:
+					# 同一層但中間隔著坡道：先繞到坡道外端（以前會直直撞上坡道側面卡住）
+					var dt := siege.ramp_detour(p, tp, rad[i])
+					if dt != tp:
+						nav = true
+						tp = dt
 			if not use_slot:
 				var to := tp - p
 				to.y = 0.0
@@ -1375,7 +1392,7 @@ func _move_and_fight(delta: float) -> void:
 					# 弓兵：射程內站定放箭，射程外前進；行進命令中先走到隊形位置再射
 					if squad_order[squad[i]] == Order.MOVE and p.distance_squared_to(slot_position(squad[i], slot[i])) > 9.0:
 						use_slot = true
-					elif d > archer_range(p.y - tp.y):
+					elif d > archer_range(p.y - tp.y) or _arc_walled(i):
 						if squad_keep[squad[i]] == 1 and squad_order[squad[i]] != Order.CHARGE:
 							use_slot = true       # 保持陣型：射程外不追，留在隊形裡
 						else:
@@ -1417,9 +1434,14 @@ func _move_and_fight(delta: float) -> void:
 			if goal != Vector3.INF:
 				var far := false
 				if siege != null and (lvl[i] == 2 or siege.zone_of(lvl[i], p.x) != goal_zone):
-					goal = siege.waypoint(lvl[i], p, goal, goal_zone, _ladder_pref(i))
-					climb = siege.last_climb if ut != UnitType.CAVALRY else 0
+					goal = siege.waypoint(lvl[i], p, goal, goal_zone, _ladder_pref(i), ut == UnitType.CAVALRY)
+					climb = siege.last_climb
 					far = true
+				elif siege != null and lvl[i] == 0 and goal_zone == SiegeMap.Zone.IN:
+					var dt2 := siege.ramp_detour(p, goal, rad[i])
+					if dt2 != goal:
+						goal = dt2
+						far = true
 				var to := goal - p
 				to.y = 0.0
 				var d := to.length()
@@ -1434,6 +1456,10 @@ func _move_and_fight(delta: float) -> void:
 			atk_hit_at[i] -= delta
 			if atk_hit_at[i] <= 0.0 and tg != NO_TARGET:
 				_resolve_strike(i, p, face, tg)
+
+		# 騎兵在坡道、牆頂上（窄、陡）只用步行速度
+		if ut == UnitType.CAVALRY and lvl[i] != 0:
+			desired = desired.limit_length(walk)
 
 		# 分離力（網格鄰居）
 		var push := Vector3.ZERO
@@ -1668,6 +1694,12 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 # ---------------------------------------------------------------------------
 # 箭矢：拋物線飛行，預判目標移動；只在接近地面高度時才做命中檢查
 # ---------------------------------------------------------------------------
+## 攻城、已衝鋒的弓兵：連續 3 支箭都插在城牆或塔樓上，代表隔著建築射不到，改成走近（必要時走導航點）
+## 以前最後剩幾個弓兵隔著塔樓對射，一直射不中，拖到時間結束
+func _arc_walled(i: int) -> bool:
+	return siege != null and arc_blocked[i] >= 3 and squad_order[squad[i]] == Order.CHARGE
+
+
 func _fire_arrow(i: int, p: Vector3, tg: int, d: float) -> void:
 	var start := p + Vector3(0, 1.5, 0)
 	var tp := _target_pos(tg)
@@ -1687,6 +1719,7 @@ func _fire_arrow(i: int, p: Vector3, tg: int, d: float) -> void:
 	arrow_pos[k] = start
 	arrow_vel[k] = v0
 	arrow_team[k] = team[i]
+	arrow_src[k] = i
 	arrow_state[k] = 1
 	arrow_life[k] = 4.0
 	arrow_mult[k] = 1.0 + clampf((p.y - tp.y) * HIGH_GROUND_DMG_PER_M, -0.15, 0.35)
@@ -1702,6 +1735,7 @@ func fire_player_arrow(start: Vector3, v0: Vector3, dmg: float, shooter_team: in
 	arrow_pos[k] = start
 	arrow_vel[k] = v0
 	arrow_team[k] = shooter_team
+	arrow_src[k] = -1
 	arrow_state[k] = 1
 	arrow_life[k] = 5.0
 	arrow_mult[k] = 1.0
@@ -1749,6 +1783,9 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 	if siege != null and siege.blocks_arrow(p, v.x):
 		# 插在城牆、女兒牆或城門上
 		dbg_wall_block[arrow_team[k]] += 1
+		var src := arrow_src[k]
+		if src >= 0 and src < count and (p.x > SiegeMap.WALK_X0 or p.y - siege.base_y < SiegeMap.WALL_H):
+			arc_blocked[src] = mini(arc_blocked[src] + 1, 255)   # 女兒牆擋掉的不算（那是對牆頂的正常壓制）
 		arrow_state[k] = 2
 		arrow_life[k] = ARROW_STUCK_TIME
 		arrow_hit.emit(p, false)
@@ -1783,6 +1820,8 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 				player.on_arrow_hit(p, arrow_dmg[k], killed)
 		else:
 			dbg_arrow_hits[tm] += 1
+			if arrow_src[k] >= 0 and arrow_src[k] < count:
+				arc_blocked[arrow_src[k]] = 0
 			var cover := 1.0
 			if siege != null and lvl[hit] == 1 and pos[hit].x < SiegeMap.WALL_X1:
 				cover = SIEGE_WALL_ARROW_MULT
@@ -2096,8 +2135,8 @@ func _ladder_pref(i: int) -> int:
 ## 攻城戰的目標過濾：守方近戰不追出城外（城門破了才守門口）、不追梯子下半段的人；騎兵不上牆
 func _siege_can_target(i: int, j: int) -> bool:
 	var zj := siege.zone_of(lvl[j], pos[j].x)
-	if utype[i] == UnitType.CAVALRY and (zj == SiegeMap.Zone.WALL or zj == SiegeMap.Zone.LADDER):
-		return false
+	if utype[i] == UnitType.CAVALRY and (zj == SiegeMap.Zone.LADDER or (zj == SiegeMap.Zone.WALL and not siege.gate_broken)):
+		return false            # 騎兵不爬梯子；城門破了之後可以進城、從坡道騎上牆
 	if team[i] == siege_attacker or utype[i] == UnitType.ARCHER or sortie:
 		return true
 	if zj == SiegeMap.Zone.OUT:
@@ -2109,7 +2148,7 @@ func _siege_can_target(i: int, j: int) -> bool:
 
 func _siege_can_target_player(i: int) -> bool:
 	var zp := siege.zone_of_point(player.global_position)
-	if utype[i] == UnitType.CAVALRY and (zp == SiegeMap.Zone.WALL or zp == SiegeMap.Zone.LADDER):
+	if utype[i] == UnitType.CAVALRY and (zp == SiegeMap.Zone.LADDER or (zp == SiegeMap.Zone.WALL and not siege.gate_broken)):
 		return false
 	if team[i] == siege_attacker or utype[i] == UnitType.ARCHER or sortie:
 		return true
@@ -2133,13 +2172,23 @@ func _siege_mode(i: int, tg: int, tp: Vector3) -> int:
 	var tz := _target_zone(tg)
 	var order := squad_order[sq]
 	if utype[i] == UnitType.ARCHER and (hd > ARCHER_MIN_RANGE or dy > 1.7):
-		if hd <= archer_range(p.y - tp.y):
+		if hd <= archer_range(p.y - tp.y) and not _arc_walled(i):
 			return 0
 		if order == Order.CHARGE:
 			return 0 if mz == tz else 1
 		return 2
 	if dy < 1.7:
 		if lvl[i] == 0 and siege.gate_broken and siege.crosses_wall(p, tp):
+			return 1
+		# 高度差不大但在不同層（例如敵人站在坡道下半段、梯子下半段）：不在攻擊距離內就要走導航點
+		# （以前直接走過去，會撞上坡道側面卡住，看起來像在樓梯下發呆）
+		var tl := 0
+		if tg >= 0:
+			tl = lvl[tg]
+		else:
+			var zp := siege.zone_of_point(player.global_position)
+			tl = 1 if zp == SiegeMap.Zone.WALL else (2 if zp == SiegeMap.Zone.LADDER else 0)
+		if tl != lvl[i] and hd > _l_reach[lo[i]] + 0.6:
 			return 1
 		return 0
 	if order != Order.CHARGE and squad_role[sq] != Role.NORMAL and hd > engage_radius:
@@ -2255,8 +2304,33 @@ func spawn_siege(attacker: int, n_att := 400, n_def := 200) -> void:
 		for m in members:
 			_add_soldier(defender, sq, m)
 	_siege_start_counts = PackedInt32Array([alive_count[0], alive_count[1]])
+	if OS.get_cmdline_user_args().has("--siege-mopup"):
+		_siege_mopup_setup()
 	if renderer:
 		renderer.setup(self)
+
+
+## 開發測試（--siege-mopup）：直接跳到「城門已破、城內守軍已清光、只剩牆上守軍」的收尾階段，
+## 攻方步兵與騎兵放在城內，檢查他們會不會走坡道上牆（騎兵騎上去）把牆上的守軍清掉。
+func _siege_mopup_setup() -> void:
+	siege.break_gate()
+	siege_started = true
+	var k := 0
+	for i in count:
+		var z := siege.zone_of(lvl[i], pos[i].x)
+		if team[i] != siege_attacker and z == SiegeMap.Zone.IN:
+			_kill(i)
+		elif team[i] == siege_attacker and (utype[i] == UnitType.INFANTRY or utype[i] == UnitType.CAVALRY) and squad_role[squad[i]] != Role.RAM and k < 120:
+			var p := Vector3(26.0 + (k % 10) * 1.6, 0, -30.0 + (k / 10) * 5.0)
+			p.y = _floor_y(0, p)
+			pos[i] = p
+			prev_pos[i] = p
+			k += 1
+	_on_gate_broken()
+	for s in squad_count:
+		if squad_team[s] == siege_attacker:
+			squad_order[s] = Order.CHARGE
+			squad_role[s] = Role.NORMAL
 
 
 ## 攻城槌：數槌旁的推槌兵、推進、撞門

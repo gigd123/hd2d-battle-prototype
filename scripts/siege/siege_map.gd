@@ -161,15 +161,22 @@ func nearest_ramp(z: float, goal_z: float) -> int:
 
 ## 跨層導航：從 (level, p) 要到 goal（所在區域 goal_zone），下一個要直走過去的點。
 ## ladder_pref：小隊指定的梯子（-1 = 自己挑最近的）。結果的 last_climb 表示是否要換層。
-func waypoint(level: int, p: Vector3, goal: Vector3, goal_zone: int, ladder_pref := -1) -> Vector3:
+func waypoint(level: int, p: Vector3, goal: Vector3, goal_zone: int, ladder_pref := -1, no_ladder := false) -> Vector3:
 	last_climb = 0
 	var z := zone_of(level, p.x)
+	# no_ladder（騎兵）：不爬梯子。牆上要去城外 → 先走坡道下到城內，再從城門出去；城外要上牆 → 從城門進城走坡道
+	if no_ladder:
+		if z == Zone.WALL and (goal_zone == Zone.OUT or goal_zone == Zone.LADDER):
+			goal_zone = Zone.IN
+			goal = Vector3(WALL_X1 + RAMP_RUN + 3.0, 0, goal.z)
+		elif z == Zone.OUT and (goal_zone == Zone.WALL or goal_zone == Zone.LADDER):
+			return _through_gate(p, 1.0) if gate_broken else p
 	if level == 0 and (goal_zone == Zone.OUT or goal_zone == Zone.IN) and crosses_wall(p, goal):
 		# 地面上要穿過城牆（目標在門洞裡或另一邊）：先走到門洞口
 		var side := -1.0 if p.x < (WALL_X0 + WALL_X1) * 0.5 else 1.0
 		return Vector3(BASTION_X.x - 1.0 if side < 0.0 else WALL_X1 + 2.0, 0, 0)
 	if z == goal_zone and z != Zone.LADDER:
-		return goal
+		return ramp_detour(p, goal, 0.5) if level == 0 else goal
 	match z:
 		Zone.LADDER:
 			var lz: float = LADDER_Z[nearest_ladder(p.z)]
@@ -192,11 +199,13 @@ func waypoint(level: int, p: Vector3, goal: Vector3, goal_zone: int, ladder_pref
 			# 往牆上（或要從梯子下去到城外）：先走坡道上牆
 			var rk := nearest_ramp(p.z, goal.z)
 			var rz: float = RAMP_Z[rk]
-			var bottom := Vector3(WALL_X1 + RAMP_RUN + 1.0, 0, rz)
-			if absf(p.z - rz) < RAMP_HALF - 0.3 and p.x < WALL_X1 + RAMP_RUN + 1.6:
+			# 坡道口：在坡道寬度內就直接往上走（保持自己的那一線，不全部擠向正中央）；
+			# 否則先到坡道口排隊（依自己的 z 分散在坡道寬度內），人在坡道側面時先繞到坡道口
+			if absf(p.z - rz) < RAMP_HALF - 0.15 and p.x < WALL_X1 + RAMP_RUN + 2.5:
 				last_climb = 1
-				return Vector3(WALL_X1 - 1.0, 0, rz)
-			return bottom
+				return Vector3(WALL_X1 - 1.0, 0, rz + clampf(p.z - rz, -(RAMP_HALF - 0.45), RAMP_HALF - 0.45))
+			var bottom := Vector3(WALL_X1 + RAMP_RUN + 1.2, 0, rz + clampf(p.z - rz, -(RAMP_HALF - 0.5), RAMP_HALF - 0.5))
+			return ramp_detour(p, bottom, 0.5)
 		Zone.WALL:
 			if goal_zone == Zone.IN:
 				var rk2 := nearest_ramp(p.z, goal.z)
@@ -217,6 +226,57 @@ func waypoint(level: int, p: Vector3, goal: Vector3, goal_zone: int, ladder_pref
 				return Vector3(WALL_X0 - LADDER_RUN - 1.5, 0, lz2)
 			return Vector3(WALK_X0 + 0.6, 0, lz2)
 	return goal
+
+
+## 地面上從 p 直走到 goal 會不會撞上坡道側面（坡道是城內地面上的實心障礙，一端靠著城牆，只能從外端繞）。
+## 會的話回傳繞行點（坡道外端、自己那一側的轉角），不會就回傳 goal。r：自身半徑。
+func ramp_detour(p: Vector3, goal: Vector3, r: float) -> Vector3:
+	var end_x := WALL_X1 + RAMP_RUN
+	for rz in RAMP_Z:
+		var half: float = RAMP_HALF + r + 0.25
+		if not _segment_hits_box(p.x, p.z - rz, goal.x, goal.z - rz, WALL_X1, end_x + r + 0.25, half):
+			continue
+		var side_p := signf(p.z - rz) if absf(p.z - rz) > 0.01 else 1.0
+		var side_g := signf(goal.z - rz) if absf(goal.z - rz) > 0.01 else side_p
+		var side := side_p if p.x <= end_x + r + 0.25 else side_g
+		var corner := Vector3(end_x + r + 0.9, 0, rz + side * (RAMP_HALF + r + 0.9))
+		if Vector2(p.x - corner.x, p.z - corner.z).length() < 0.6:
+			# 已經在轉角：往坡道口正前方走（繞過轉角）
+			return Vector3(end_x + r + 0.9, 0, rz + clampf(goal.z - rz, -(RAMP_HALF + r + 0.9), RAMP_HALF + r + 0.9))
+		return corner
+	return goal
+
+
+## 線段 (ax,az)-(bx,bz) 是否穿過矩形 x∈[x0,x1]、|z|<half（Liang–Barsky 裁切）
+static func _segment_hits_box(ax: float, az: float, bx: float, bz: float, x0: float, x1: float, half: float) -> bool:
+	var t0 := 0.0
+	var t1 := 1.0
+	var dx := bx - ax
+	var dz := bz - az
+	for k in 4:
+		var pp: float
+		var qq: float
+		match k:
+			0:
+				pp = -dx; qq = ax - x0
+			1:
+				pp = dx; qq = x1 - ax
+			2:
+				pp = -dz; qq = az + half
+			_:
+				pp = dz; qq = half - az
+		if absf(pp) < 1e-6:
+			if qq < 0.0:
+				return false
+			continue
+		var t := qq / pp
+		if pp < 0.0:
+			t0 = maxf(t0, t)
+		else:
+			t1 = minf(t1, t)
+		if t0 > t1:
+			return false
+	return t1 - t0 > 1e-4
 
 
 ## 地面上從 p 直走到 goal 會不會撞到城牆（已經在門洞通道裡就不算）
@@ -340,9 +400,12 @@ func _resolve_wall(p: Vector3, r: float, climb: int) -> Vector3:
 		if on_ramp >= 0:
 			var rz: float = RAMP_Z[on_ramp]
 			p.z = clampf(p.z, rz - RAMP_HALF + r, rz + RAMP_HALF - r)
-			if p.x >= WALL_X1 + RAMP_RUN - 0.1:
+			# 走下坡道：要走出「上坡道的觸發範圍」（坡道外端 + 半徑）才算回到地面。
+			# 以前門檻在坡道外端內側 0.1 m，比上坡的觸發點（外端 + 半徑）還裡面：
+			# 剛踏上坡道的人下一步就被判定成走下來、彈回地面，只有被人群用力推一把的人才上得去
+			if p.x >= WALL_X1 + RAMP_RUN + r + 0.02:
 				last_level = 0
-				p.x = WALL_X1 + RAMP_RUN + r + 0.05
+				p.x = WALL_X1 + RAMP_RUN + r + 0.08
 			return p
 		p.x = WALL_X1 - 0.05
 	# 梯頂往下
