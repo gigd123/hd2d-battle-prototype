@@ -1,0 +1,56 @@
+# 自動編譯 C++ 戰場運算引擎（gdextension/），每次推送都會跑。
+# 編譯結果在這次執行的 Artifacts（battlesim-<平台>），下載後放進專案的 bin/<平台>/ 即可。
+name: Build GDExtension
+
+on:
+  push:
+    paths:
+      - "gdextension/**"
+      - ".github/workflows/build-gdextension.yml"
+  pull_request:
+    paths:
+      - "gdextension/**"
+      - ".github/workflows/build-gdextension.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows
+            os: windows-latest
+            platform: windows
+          - name: linux
+            os: ubuntu-22.04
+            platform: linux
+          - name: macos
+            os: macos-latest
+            platform: macos
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install SCons
+        run: python -m pip install scons
+      - name: Cache godot-cpp build
+        uses: actions/cache@v4
+        with:
+          path: gdextension/godot-cpp/bin
+          key: godot-cpp-${{ matrix.platform }}-${{ hashFiles('.gitmodules') }}-${{ github.sha }}
+          restore-keys: godot-cpp-${{ matrix.platform }}-${{ hashFiles('.gitmodules') }}-
+      - name: Build (debug, for the editor)
+        working-directory: gdextension
+        run: scons platform=${{ matrix.platform }} target=template_debug -j4
+      - name: Build (release, for exported games)
+        working-directory: gdextension
+        run: scons platform=${{ matrix.platform }} target=template_release -j4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: battlesim-${{ matrix.name }}
+          path: bin/${{ matrix.platform }}/

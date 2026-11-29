@@ -110,6 +110,21 @@ func row_for(kind: int, t: float, progress: float, speed: float) -> int:
 	return _row("idle", t, -1.0)
 
 
+## 給 C++ 戰場運算引擎的動作表（格式見 gdextension/src/battle_sim.h 的 ANIM_STRIDE）：
+## [是否預渲染, 佔位圖是否騎兵, 然後 idle、walk、run、attack、walk_attack、death 各 [起始列, 幀數, fps, 循環]]
+## 動作找不到時的退回規則和 row_for()／_row() 一樣（walk_attack → attack，其他 → idle）。
+func anim_table() -> PackedFloat64Array:
+	var out := PackedFloat64Array([1.0 if baked else 0.0, 1.0 if unit == PlaceholderArt.Unit.CAVALRY else 0.0])
+	var idle: Array = actions.get("idle", [0, 1, 1.0, true])
+	for name in ["idle", "walk", "run", "attack", "walk_attack", "death"]:
+		var key: String = name
+		if key == "walk_attack" and not actions.has("walk_attack"):
+			key = "attack"
+		var a: Array = actions.get(key, idle)
+		out.append_array(PackedFloat64Array([float(a[0]), float(a[1]), float(a[2]), 1.0 if a[3] else 0.0]))
+	return out
+
+
 func _row(action: String, t: float, progress: float) -> int:
 	var a: Array = actions.get(action, actions.get("idle", [0, 1, 1.0, true]))
 	var frames: int = a[1]

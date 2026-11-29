@@ -6,3 +6,9 @@
 .mono/
 data_*/
 mono_crash.*.json
+
+# C++ 戰場運算引擎的編譯中間檔（成品在 bin/，要進版本庫）
+gdextension/src/*.os
+gdextension/src/*.o
+gdextension/src/*.obj
+gdextension/.sconsign*.dblite

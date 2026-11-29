@@ -1,0 +1,14 @@
+; C++ 戰場運算引擎（原始碼在 gdextension/，說明見 README「C++ 戰場運算引擎」）
+; 對應平台的檔案不存在時，遊戲會自動改用 GDScript 版，照樣能玩。
+[configuration]
+entry_symbol = "battlesim_library_init"
+compatibility_minimum = "4.5"
+reloadable = false
+
+[libraries]
+windows.debug.x86_64 = "res://bin/windows/libbattlesim.windows.template_debug.x86_64.dll"
+windows.release.x86_64 = "res://bin/windows/libbattlesim.windows.template_release.x86_64.dll"
+linux.debug.x86_64 = "res://bin/linux/libbattlesim.linux.template_debug.x86_64.so"
+linux.release.x86_64 = "res://bin/linux/libbattlesim.linux.template_release.x86_64.so"
+macos.debug = "res://bin/macos/libbattlesim.macos.template_debug.framework"
+macos.release = "res://bin/macos/libbattlesim.macos.template_release.framework"

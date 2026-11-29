@@ -251,6 +251,8 @@ var t_move := 0
 var t_arrows := 0
 var t_total := 0
 var t_render := 0
+## C++ 戰場運算引擎（BattleSim，見 gdextension/）。目前負責士兵畫面資料；null = 用 GDScript 參考版
+var native: Object = null
 var think_calls := 0
 
 
@@ -454,6 +456,8 @@ func _reset_arrows() -> void:
 
 
 func _clear() -> void:
+	# 一場戰鬥一個 C++ 引擎實例（沒有 C++ 檔案或 --sim=gd 時是 null，全部走 GDScript）
+	native = GameConfig.new_native_sim()
 	# Packed 陣列是值型別，必須直接重新指派，不能放進陣列迴圈裡 resize
 	count = 0
 	squad_count = 0
