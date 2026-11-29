@@ -452,6 +452,8 @@ godot --headless --path . --fixed-fps 60 -- --siege=attack --siege-mopup --print
 # 騎馬走坡道上牆頂、在牆頂下馬；坡道中段下馬後走下坡道邊（摔落傷害）
 godot --headless --path . --fixed-fps 60 -- --siege=attack --siege-mopup --scenario=ramp_ride
 godot --headless --path . --fixed-fps 60 -- --siege=attack --siege-mopup --scenario=ramp_drop
+# 玩家撞攻城槌：騎馬從側面、步行從正前方衝過去，應該被車身擋住（城門破了以後不再擋）
+godot --headless --path . --fixed-fps 60 -- --siege=attack --scenario=ram_block
 # 騎馬擦身揮砍命中率測試：80 輪隨機側向距離與放開時機，印出命中率與沒打中的原因（--ride-weapon=0 劍／1 槍／2 大劍）
 godot --headless --path . --fixed-fps 60 -- --scenario=pass_test --ride-weapon=0
 ```

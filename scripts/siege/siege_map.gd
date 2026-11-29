@@ -62,6 +62,7 @@ var _gate_mesh: Node3D
 var _gate_broken_mesh: Node3D
 var _ram_node: Node3D
 var _ram_log: Node3D
+var _ram_body: AnimatableBody3D        # 攻城槌的碰撞（擋玩家與馬；士兵另由 _resolve_ground 擋）
 var _stone: StandardMaterial3D
 var _stone_dark: StandardMaterial3D
 var _wood: StandardMaterial3D
@@ -97,6 +98,8 @@ func reset() -> void:
 		(_gate_body.get_child(0) as CollisionShape3D).disabled = false
 		_gate_mesh.visible = true
 		_gate_broken_mesh.visible = false
+	if _ram_body:
+		(_ram_body.get_child(0) as CollisionShape3D).disabled = false
 
 
 func wall_top() -> float:
@@ -486,6 +489,9 @@ func break_gate() -> void:
 	(_gate_body.get_child(0) as CollisionShape3D).set_deferred("disabled", true)
 	_gate_mesh.visible = false
 	_gate_broken_mesh.visible = true
+	# 城門破了以後攻城槌不再擋路（和士兵的規則一樣），免得堵住門口
+	if _ram_body:
+		(_ram_body.get_child(0) as CollisionShape3D).set_deferred("disabled", true)
 
 
 ## 攻城槌旁第 k 個推槌兵的位置（兩側各一排）
@@ -504,6 +510,12 @@ func _process(_delta: float) -> void:
 	if _ram_node:
 		_ram_node.position = ram_pos
 		_ram_log.position.x = -0.8 * sin(ram_swing * PI)
+
+
+func _physics_process(_delta: float) -> void:
+	# 碰撞跟著攻城槌移動（物理步裡更新，玩家與馬的碰撞才會即時）
+	if _ram_node:
+		_ram_node.position = ram_pos
 
 
 # ---------------------------------------------------------------------------
@@ -721,6 +733,17 @@ func _build_ram() -> void:
 			wheel.rotation.x = PI * 0.5
 			wheel.position = Vector3(xx, 0.42, s * (RAM_HALF_W + 0.1))
 			_ram_node.add_child(wheel)
+	# 碰撞：整台車一個方塊（車身寬、到屋頂高度）。以前只有畫面，玩家和馬可以直接穿過去
+	_ram_body = AnimatableBody3D.new()
+	_ram_body.name = "RamBody"
+	_ram_body.sync_to_physics = false     # 位置由 _physics_process 直接設定（sync 開著時剛建立的位置會錯開）
+	var rcs := CollisionShape3D.new()
+	var rbox := BoxShape3D.new()
+	rbox.size = Vector3(RAM_LEN, 2.4, RAM_HALF_W * 2.0)
+	rcs.shape = rbox
+	rcs.position = Vector3(0, 1.3, 0)
+	_ram_body.add_child(rcs)
+	_ram_node.add_child(_ram_body)
 	_ram_log = Node3D.new()
 	_ram_node.add_child(_ram_log)
 	var log_mi := MeshInstance3D.new()
