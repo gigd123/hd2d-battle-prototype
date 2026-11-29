@@ -441,6 +441,9 @@ godot --headless --path . --fixed-fps 60 -- --side=spectate --per-side=50 --prin
 godot --headless --path . --fixed-fps 60 -- --side=spectate --per-side=500 --perf
 # 攻城收尾測試：直接跳到「城門已破、城內守軍已清光、只剩牆上守軍」，看攻方步兵會不會走坡道上牆、騎兵會不會騎上去
 godot --headless --path . --fixed-fps 60 -- --siege=attack --siege-mopup --print-results
+# 騎馬走坡道上牆頂、在牆頂下馬；坡道中段下馬後走下坡道邊（摔落傷害）
+godot --headless --path . --fixed-fps 60 -- --siege=attack --siege-mopup --scenario=ramp_ride
+godot --headless --path . --fixed-fps 60 -- --siege=attack --siege-mopup --scenario=ramp_drop
 # 騎馬擦身揮砍命中率測試：80 輪隨機側向距離與放開時機，印出命中率與沒打中的原因（--ride-weapon=0 劍／1 槍／2 大劍）
 godot --headless --path . --fixed-fps 60 -- --scenario=pass_test --ride-weapon=0
 ```

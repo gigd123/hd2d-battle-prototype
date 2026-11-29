@@ -133,6 +133,9 @@ func teleport(p: Vector3, new_heading: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# 攻城戰：坡道頂接牆頂的轉折處，橫躺的膠囊前端碰到牆頂邊緣時接觸面約 48 度，
+	# 超過 42 度會被當成牆擋住（騎馬卡在坡道頂上不去）。攻城戰放寬到 50 度；野戰地形維持 42 度
+	floor_max_angle = deg_to_rad(50.0 if (battle != null and battle.get("siege") != null) else 42.0)
 	var target_speed := 0.0
 	var target_side := 0.0
 	if rider != null and _look_mode:

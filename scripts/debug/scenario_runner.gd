@@ -59,6 +59,20 @@ func setup(scenario: String) -> void:
 				[0.2, "teleport", "1,-14"], [0.3, "yaw", "-1.5708"], [0.5, "hold", "move_forward"],
 				[1.5, "pos", ""], [2.5, "pos", ""], [3.5, "pos", ""], [4.5, "pos", ""], [4.6, "release", "move_forward"], [5.5, "pos", ""], [5.6, "quit", ""],
 			]
+		"ramp_ride":
+			# 騎馬走坡道上城牆、在牆頂下馬（用 --siege=attack --siege-mopup 啟動）：印出馬與玩家的位置、高度、生命
+			steps = [[0.1, "clear_enemies", ""], [0.2, "mount_at", "24,9,-1.5708"], [0.3, "yaw", "1.5708"], [0.5, "hold", "move_forward"]]
+			for k in 16:
+				steps.append([1.0 + k * 0.5, "rpos", ""])
+			steps.append_array([[8.6, "release", "move_forward"], [9.0, "rpos", ""], [9.2, "tap", "interact"],
+				[9.5, "rpos", ""], [10.0, "rpos", ""], [11.0, "rpos", ""], [11.5, "quit", ""]])
+		"ramp_drop":
+			# 在坡道中段下馬（兩側懸空）：人應該從坡道邊掉下去並受摔傷
+			steps = [[0.1, "clear_enemies", ""], [0.2, "mount_at", "15.5,9,-1.5708,4.6"], [0.3, "yaw", "1.5708"],
+				[1.5, "rpos", ""], [1.6, "tap", "interact"], [2.0, "hold", "move_left"], [2.8, "release", "move_left"]]
+			for k in 8:
+				steps.append([1.7 + k * 0.25, "rpos", ""])
+			steps.append([4.0, "quit", ""])
 		"siege_video":
 			# 攻城戰展示影片：前半玩家當守城方（牆頂守雲梯），後半當攻城方（跟著大軍爬梯上牆）
 			# 用 --siege=defend 啟動
@@ -697,6 +711,28 @@ func _run(step: Array) -> void:
 			tpl.global_position = np
 			tpl.spawn_point = np
 			tpl.velocity = Vector3.ZERO
+		"mount_at":
+			# 參數：x,z,馬頭方向（弧度）。玩家直接騎上馬
+			var mbf := get_tree().current_scene
+			var mpl: PlayerController = mbf.get("player")
+			var mv := arg.split(",")
+			var mter: BattleTerrain = mbf.get("terrain")
+			var mp := Vector3(float(mv[0]), 0, float(mv[1]))
+			mp.y = mter.get_height(mp.x, mp.z) + 0.1 if mv.size() < 4 else float(mv[3])
+			if not mpl.mounted:
+				mpl.mount_instant()
+			mpl.horse.teleport(mp, float(mv[2]))
+			mpl.global_position = mp
+		"clear_enemies":
+			var cbm2: BattleManager = get_tree().current_scene.get("battle")
+			var cpl: PlayerController = get_tree().current_scene.get("player")
+			for j in cbm2.count:
+				if cbm2.team[j] != cpl.team and cbm2.state[j] != BattleManager.State.DEAD:
+					cbm2.call("_kill", j)
+		"rpos":
+			var rpl: PlayerController = get_tree().current_scene.get("player")
+			var hp3: Vector3 = rpl.horse.global_position
+			print("[ramp t=%.1f] 馬 (%.2f, %.2f, %.2f) 速度 %.2f　玩家 (%.2f, %.2f, %.2f) 騎馬 %s 生命 %.0f" % [_t, hp3.x, hp3.y, hp3.z, rpl.horse.speed, rpl.global_position.x, rpl.global_position.y, rpl.global_position.z, str(rpl.mounted), rpl.hp])
 		"yaw":
 			var yrig: OrbitFollowCamera = get_tree().current_scene.get("cam_rig")
 			yrig.yaw = float(arg)

@@ -20,6 +20,10 @@ enum AttackPhase { NONE, WINDUP, SWING, RECOVER }
 @export var walk_speed := 5.0
 @export var run_speed := 8.5
 @export var gravity := 25.0
+## 摔落傷害：從高處掉下來，超過 FALL_SAFE 公尺的部分每公尺扣 FALL_DMG_PER_M（城牆 6.5 公尺約扣 60）
+const FALL_SAFE := 2.5
+const FALL_DMG_PER_M := 15.0
+var _fall_top := INF          # 離開地面後到過的最高點（站在地上時是 INF）
 @export var max_hp := 250.0
 @export var mount_range := 3.0
 @export var mount_duration := 0.35
@@ -521,7 +525,22 @@ func _move_on_foot(dir: Vector3, input: Vector2, sprint: bool, delta: float) -> 
 	move_and_slide()
 	if terrain:
 		global_position = terrain.clamp_to_map(global_position, 3.0)
+	_track_fall()
 	_walk_phase += Vector2(velocity.x, velocity.z).length() * delta
+
+
+## 摔落：離地時記下最高點，落地時依落差扣血
+func _track_fall() -> void:
+	if is_on_floor():
+		if _fall_top != INF:
+			var drop := _fall_top - global_position.y
+			_fall_top = INF
+			if drop > FALL_SAFE:
+				take_damage((drop - FALL_SAFE) * FALL_DMG_PER_M)
+	elif _fall_top == INF:
+		_fall_top = global_position.y
+	else:
+		_fall_top = maxf(_fall_top, global_position.y)
 
 
 func _store_pos() -> void:
@@ -559,24 +578,42 @@ func _update_mount_transition(delta: float) -> void:
 
 
 func _dismount() -> void:
-	# 依序嘗試：馬的左側、右側、後方、前方；選第一個不會卡進牆或岩石的位置
+	# 依序嘗試：馬的左側、右側、後方、前方。在馬腳下的高度找位置（城牆、坡道上下馬不會瞬間跑到牆下）：
+	# 先找不會卡進牆、腳下有地面的位置；都沒有（例如坡道兩側是懸空）就選第一個不卡牆的位置，人會掉下去並受摔傷
 	var f := horse.forward()
 	var right := Vector3(-f.z, 0, f.x)
 	var candidates := [-right * 1.5, right * 1.5, -f * 2.2, f * 2.2]
-	var chosen := horse.global_position + Vector3(0, 0.3, 0)
+	var base := horse.global_position
+	var chosen := base + Vector3(0, 0.3, 0)
+	var fallback := Vector3.INF
 	for off in candidates:
-		var p: Vector3 = horse.global_position + off
-		if terrain:
+		var p: Vector3 = base + off
+		p.y = base.y + 0.05
+		if terrain and battle != null and battle.get("siege") == null:
 			p.y = terrain.get_height(p.x, p.z) + 0.05
-		if _is_free(p):
+		if not _is_free(p):
+			continue
+		if _has_floor_below(p, 1.2):
 			chosen = p
+			fallback = Vector3.INF
 			break
+		if fallback == Vector3.INF:
+			fallback = p
+	if fallback != Vector3.INF:
+		chosen = fallback
 	mounted = false
 	horse.rider = null
 	horse.set_drive(Vector3.ZERO, false)
 	global_position = chosen
 	_shape.disabled = false
 	velocity = Vector3.ZERO
+	_fall_top = INF
+
+
+func _has_floor_below(p: Vector3, depth: float) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.5, 0), p - Vector3(0, depth, 0))
+	q.exclude = [get_rid(), horse.get_rid()]
+	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 func _is_free(p: Vector3) -> bool:
@@ -598,6 +635,7 @@ func _respawn() -> void:
 	_shape.disabled = false
 	global_position = spawn_point
 	velocity = Vector3.ZERO
+	_fall_top = INF
 	_prev_pos = spawn_point
 	_cur_pos = spawn_point
 	if horse:

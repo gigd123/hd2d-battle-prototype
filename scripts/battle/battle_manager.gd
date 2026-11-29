@@ -1035,6 +1035,8 @@ func _army_tick(delta: float) -> void:
 			if _select(t, MASK_INF | MASK_CAV).is_empty() or battle_time > _ai_charge_t[t] + 45.0:
 				_ai_phase[t] = 3
 				issue_order(t, Order.CHARGE, Vector3.ZERO, Vector3.ZERO, MASK_ARC)
+			else:
+				_ai_archers_close_in(t)
 			continue
 		if not ai_team[t] or _ai_phase[t] >= 2:
 			continue
@@ -1069,6 +1071,42 @@ func _army_tick(delta: float) -> void:
 				marching = true
 		if _enemy_near_squads(t, 30.0) or not marching or battle_time > 60.0:
 			_ai_charge(t, MASK_INF | MASK_CAV)
+
+
+## 步兵騎兵衝出去之後，射程內沒有敵人的弓兵隊往前移，直到最近的敵方步兵／弓兵隊在約 0.7 倍射程內再站定放箭
+## （以前停在原地：衝鋒後交戰線常常在射程外，大部分弓兵站著發呆，要等 45 秒後才壓上去）。
+## 不追騎兵（跑得快、會繞），也不走到自己步兵前面：最遠走到己方最前面那隊步兵後方 6 公尺
+func _ai_archers_close_in(t: int) -> void:
+	for s in squad_count:
+		if squad_team[s] != t or squad_alive[s] <= 0 or squad_type[s] != UnitType.ARCHER or squad_order[s] != Order.HOLD:
+			continue
+		var c := squad_center[s]
+		var e := -1
+		var ed := 1e9
+		for k in squad_count:
+			if squad_team[k] == t or squad_alive[k] <= 0 or squad_type[k] == UnitType.CAVALRY:
+				continue
+			var dk := maxf(Vector2(squad_center[k].x - c.x, squad_center[k].z - c.z).length() - squad_spread[k], 0.0)
+			if dk < ed:
+				ed = dk
+				e = k
+		if e < 0 or ed <= ARCHER_RANGE * 0.85:
+			continue
+		var to := squad_center[e] - c
+		to.y = 0.0
+		var dir := to.normalized()
+		var adv := ed - ARCHER_RANGE * 0.7
+		# 己方步兵最前緣（沿前進方向）：弓兵不超過它後方 6 公尺
+		var front := -1e9
+		for k in squad_count:
+			if squad_team[k] == t and squad_alive[k] > 0 and (squad_type[k] == UnitType.INFANTRY or squad_type[k] == UnitType.SWORDSMAN):
+				front = maxf(front, (squad_center[k] - c).dot(dir))
+		if front > -1e8:
+			adv = minf(adv, front - 6.0)
+		if adv < 3.0:
+			continue
+		squad_facing[s] = dir
+		_start_move(s, squad_anchor[s], terrain.clamp_to_map(squad_anchor[s] + dir * adv, 6.0))
 
 
 func _ai_charge(t: int, mask: int) -> void:
@@ -2440,6 +2478,10 @@ func _siege_mode(i: int, tg: int, tp: Vector3) -> int:
 	var mz := siege.zone_of(lvl[i], p.x)
 	var tz := _target_zone(tg)
 	var order := squad_order[sq]
+	if team[i] != siege_attacker and not sortie and tz == SiegeMap.Zone.LADDER and lvl[i] == 1:
+		# 守方對付正在爬梯的攻方：站在梯頂往下打，不自己爬下梯子
+		# （以前會走導航點爬下去，背對著梯下的攻方挨打）
+		return 0
 	if utype[i] == UnitType.ARCHER and (hd > ARCHER_MIN_RANGE or dy > 1.7):
 		if hd <= archer_range(p.y - tp.y) and not _arc_walled(i):
 			return 0
