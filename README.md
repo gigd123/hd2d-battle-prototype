@@ -326,6 +326,46 @@
 
 **要不要換語言？** 目前 GDScript 版本 600 人在雲端這台慢機器上已經順，你的電腦通常更快。500 對 500 再加上更精緻的美術時，士兵的「移動＋推擠＋找敵」迴圈仍是最大成本（GDScript 每個士兵每步約 10 微秒）。士兵資料本來就是一整排陣列（資料導向），這幾個迴圈可以原封不動搬到 C++ GDExtension（預期快 20～50 倍），遊戲其他部分仍用 GDScript。建議等你在自己電腦上用 `--counts=600,1000` 測過，如果 1000 人時「戰場邏輯」超過一幀的一半，就開始搬這一塊。
 
+### C++ 戰場運算引擎（GDExtension，2026-11-29 起）
+**定位**：遊戲本體仍然是 GDScript（規則、數值、指揮、玩家操作、攻城規則、UI）。C++ 只負責「每個士兵都要算一次」的重複運算，是一個 GDScript 可以呼叫、可以替換、可以獨立測試的引擎（類別 `BattleSim`，一場戰鬥一個實例，由 `BattleManager.native` 持有）。
+
+**目前進度：第 1 步**，C++ 負責士兵畫面資料（MultiMesh 實例緩衝區、腳下陰影、箭矢），只在 MultiMesh 後端生效（F4 切換）。士兵模擬資料仍由 GDScript 擁有；第 2 步搬移動與推擠時，士兵陣列才改由 C++ 擁有。
+
+**檔案**
+- `gdextension/src/`：C++ 原始碼（`battle_sim.h/.cpp`）
+- `gdextension/godot-cpp/`：官方 C++ 綁定（git submodule，對應 Godot 4.5 API，4.5 以上版本都能載入）
+- `bin/battle_sim.gdextension`：告訴 Godot 各平台要載入哪個檔案；`bin/windows/`、`bin/linux/` 是編譯好的檔案（已放進版本庫，開 Godot 就能用，不需要裝 C++ 工具）
+- `.github/workflows/build-gdextension.yml`：GitHub 自動編譯 Windows／Linux／macOS 版
+- `scripts/debug/native_check.gd`：接口檢查
+
+**規則**
+- 跨語言一律批次：一次呼叫處理全部士兵，陣列整塊傳進去（Packed 陣列是參照計數，傳遞不複製資料）。禁止每個士兵各呼叫一次。
+- C++ 不在呼叫之間保留 GDScript 陣列的參照（否則 GDScript 下次寫入時會整塊複製）。
+- 數值與常數（狀態、兵種編號、動作表）由 GDScript 在開戰時傳進去；調平衡不用重新編譯 C++。
+- C++ 有自己的亂數（PCG32，`seed_rng`），相同種子＋相同呼叫順序結果相同。
+- GDScript 版保留為參考實作：`--sim=gd` 強制用 GDScript 版，`--sim=check` 兩版都跑並逐值比對緩衝區。這個平台沒有 C++ 檔案時，遊戲自動退回 GDScript 版。
+
+**指令**
+```
+# 接口檢查：載入、批次傳遞成本、亂數可重現
+godot --headless --path . -s res://scripts/debug/native_check.gd
+# 兩版逐值比對（每 60 幀印一次累計不一致數）
+godot --headless --path . --fixed-fps 60 -- --side=spectate --per-side=300 --backend=multimesh --sim=check --print-results
+# 效能比較：同一場景各跑一次
+godot --headless --path . --fixed-fps 60 -- --side=spectate --per-side=500 --backend=multimesh --perf --sim=gd
+godot --headless --path . --fixed-fps 60 -- --side=spectate --per-side=500 --backend=multimesh --perf
+```
+
+**改了 C++ 之後重新編譯**（只有改 `gdextension/src/` 才需要；也可以推上 GitHub 讓它自動編譯，再從 Actions 下載）
+```
+git submodule update --init          # 第一次
+pip install scons
+cd gdextension
+scons platform=windows target=template_debug      # 編輯器用
+scons platform=windows target=template_release    # 匯出 exe 用
+```
+Windows 需要 Visual Studio Build Tools（或 MinGW 加 `use_mingw=yes`）。
+
 ## 5. 架構概覽
 
 ```

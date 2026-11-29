@@ -1,0 +1,22 @@
+#!/usr/bin/env python
+# 戰場運算引擎（GDExtension）的編譯腳本。
+# 用法（在 gdextension/ 目錄）：
+#   scons platform=windows target=template_release   # Windows 正式版（匯出 exe 用）
+#   scons platform=windows target=template_debug     # Windows 編輯器／除錯用
+#   scons platform=linux   target=template_release
+# 產出放在專案根目錄的 bin/，Godot 透過 bin/battle_sim.gdextension 載入。
+import os
+
+env = SConscript("godot-cpp/SConstruct")
+env.Append(CPPPATH=["src/"])
+sources = Glob("src/*.cpp")
+
+suffix = env["suffix"]
+out_dir = "../bin/" + env["platform"] + "/"
+if env["platform"] == "macos":
+    library = env.SharedLibrary(
+        out_dir + "libbattlesim{}.framework/libbattlesim{}".format(suffix, suffix), source=sources)
+else:
+    library = env.SharedLibrary(out_dir + "libbattlesim{}{}".format(suffix, env["SHLIBSUFFIX"]), source=sources)
+
+Default(library)

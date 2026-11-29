@@ -50,6 +50,24 @@ var setup: BattleSetup
 ## 展示影片腳本（--scenario）沿用改版前的固定佈陣，鏡頭腳本才對得上
 ## 開發用：關掉「人多時士兵分兩組輪流更新」（--no-sim-split），比較效能與結果
 var no_sim_split := false
+## 戰場運算用哪一版：C++ 引擎（bin/battle_sim.gdextension，預設）或 GDScript 參考版。
+## 啟動參數 --sim=gd 強制用 GDScript 版；--sim=check 兩版都跑、逐值比對（測試用）。
+## C++ 檔案載入不到（例如沒有編譯該平台）時自動退回 GDScript 版。
+enum SimBackend { GD, CPP, CHECK }
+var sim_backend := SimBackend.CPP
+
+
+## 目前實際使用 C++ 引擎嗎（設定要求、且類別真的載入了）
+func native_sim_enabled() -> bool:
+	return sim_backend != SimBackend.GD and ClassDB.class_exists("BattleSim")
+
+
+## 建立一個 C++ 戰場運算引擎實例（一場戰鬥一個）；用不了時回傳 null。
+## 不直接寫 BattleSim.new()：沒有載入 C++ 檔案時，GDScript 會因為找不到類別而整個腳本無法執行。
+func new_native_sim() -> Object:
+	if not native_sim_enabled():
+		return null
+	return ClassDB.instantiate("BattleSim")
 var legacy_layout := false
 ## 從初始選單進入戰場（結算畫面才有「回選單」可用）
 var from_menu := false
@@ -117,6 +135,9 @@ func _parse_dev_args() -> void:
 			debug_draw = true
 		elif a == "--no-sim-split":
 			no_sim_split = true
+		elif a.begins_with("--sim="):
+			var v := a.get_slice("=", 1)
+			sim_backend = SimBackend.GD if v == "gd" else (SimBackend.CHECK if v == "check" else SimBackend.CPP)
 		elif a.begins_with("--siege="):
 			siege_mode = true
 			siege_side = 1 if a.get_slice("=", 1) == "defend" else 0

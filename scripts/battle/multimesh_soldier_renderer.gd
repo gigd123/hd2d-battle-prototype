@@ -116,3 +116,87 @@ func _end_frame() -> void:
 		_mats[k].set_shader_parameter("full_billboard", GameConfig.use_full_billboard())
 		if _mms[k].instance_count > 0:
 			_mms[k].buffer = _all.slice(_range[k * 2], _range[k * 2 + 1])
+
+
+# ---------------------------------------------------------------------------
+# C++ 戰場運算引擎（BattleSim）：整個迴圈在 C++ 裡跑，直接把緩衝區交給繪圖伺服器。
+# 算法與上面的 GDScript 版逐值相同；--sim=gd 走 GDScript 版，--sim=check 兩版都跑並比對。
+# ---------------------------------------------------------------------------
+var _native: Object = null
+var _check_frames := 0
+var _check_bad := 0
+var _check_max := 0.0
+
+
+func setup(bm: BattleManager) -> void:
+	super.setup(bm)
+	_native = bm.native
+	if _native == null:
+		return
+	var rids: Array[RID] = []
+	var anim := PackedFloat64Array()
+	var empty := PackedFloat64Array()
+	empty.resize(26)
+	for k in UnitDefs.count():
+		rids.append(_mms[k].get_rid() if _mms[k] != null else RID())
+		anim.append_array(_arts[k].anim_table() if _arts[k] != null else empty)
+	var consts := PackedInt32Array([BattleManager.State.MOVE, BattleManager.State.DEAD,
+		BattleManager.UnitType.ARCHER, BattleManager.UnitType.CAVALRY,
+		PlaceholderArt.ROW_IDLE, PlaceholderArt.ROW_WALK, PlaceholderArt.ROW_ATTACK, PlaceholderArt.ROW_DEAD])
+	_native.call("render_setup", bm.lo, bm.team, PackedColorArray(TEAM_COLORS), rids, anim, consts,
+		_shadow_mm.get_rid(), _arrow_mm.get_rid(), BattleManager.MAX_ARROWS)
+
+
+func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
+	if _native == null or cam == null or bm.count != _n:
+		super.render(bm, cam, frac)
+		return
+	var check := GameConfig.sim_backend == GameConfig.SimBackend.CHECK
+	if check:
+		super.render(bm, cam, frac)
+	var b := cam.global_basis
+	var cp := cam.global_position
+	var params := PackedFloat64Array([bm.battle_time, bm.interp_fraction(0), bm.interp_fraction(1),
+		1.0 if bm.sim_div > 1 else 0.0, bm.corpse_time, cp.x, cp.y, cp.z, b.x.x, b.x.y, b.x.z, b.z.x, b.z.y, b.z.z,
+		float(GameConfig.direction_count()), 1.0 if GameConfig.mirror_enabled() else 0.0])
+	# 一次呼叫處理全部士兵：陣列整塊傳進去（參照計數，不複製資料），C++ 填好緩衝區後直接交給繪圖伺服器
+	_native.call("render_frame", bm.pos, bm.prev_pos, bm.facing, bm.vel, bm.state, bm.utype, bm.atk_anim,
+		bm.hit_flash, bm.dead_time, params, not check)
+	_native.call("render_arrows", bm.arrow_pos, bm.arrow_vel, bm.arrow_state, not check)
+	if check:
+		_compare_native()
+		return
+	var fb := GameConfig.use_full_billboard()
+	for k in _mms.size():
+		if _mms[k] != null:
+			_mats[k].set_shader_parameter("full_billboard", fb)
+
+
+## --sim=check：GDScript 版與 C++ 版的緩衝區逐值比對，每 60 幀印一次累計結果
+func _compare_native() -> void:
+	var bad := 0
+	var mx := 0.0
+	var pairs: Array = []
+	for k in _mms.size():
+		if _mms[k] != null and _mms[k].instance_count > 0:
+			pairs.append([_all.slice(_range[k * 2], _range[k * 2 + 1]), _native.call("get_render_buffer", k)])
+	pairs.append([_shadow_buf, _native.call("get_shadow_buffer")])
+	var ab := _arrow_mm.buffer          # headless 模式讀不到繪圖伺服器的資料（空的），就不比箭矢
+	if ab.size() > 0:
+		pairs.append([ab, _native.call("get_arrow_buffer")])
+	for pr in pairs:
+		var a: PackedFloat32Array = pr[0]
+		var c: PackedFloat32Array = pr[1]
+		if a.size() != c.size():
+			bad += maxi(a.size(), c.size())
+			continue
+		for j in a.size():
+			var d := absf(a[j] - c[j])
+			if d > 0.0:
+				bad += 1
+				mx = maxf(mx, d)
+	_check_frames += 1
+	_check_bad += bad
+	_check_max = maxf(_check_max, mx)
+	if _check_frames % 60 == 0:
+		print("[sim-check] 已比對 %d 幀　不一致的數值 %d 個　最大差異 %s" % [_check_frames, _check_bad, str(_check_max)])
