@@ -66,6 +66,16 @@ func setup(scenario: String) -> void:
 				steps.append([1.0 + k * 0.5, "rpos", ""])
 			steps.append_array([[8.6, "release", "move_forward"], [9.0, "rpos", ""], [9.2, "tap", "interact"],
 				[9.5, "rpos", ""], [10.0, "rpos", ""], [11.0, "rpos", ""], [11.5, "quit", ""]])
+		"ram_block":
+			# 騎馬從側面、步行從正前方各朝攻城槌衝一次（用 --siege=attack 啟動）：應該被車身擋住，不能穿過去
+			steps = [[0.1, "mount_at", "-37,9,0"], [0.2, "yaw", "0"], [0.3, "hold", "move_forward"]]
+			for k in 8:
+				steps.append([0.8 + k * 0.5, "rpos", ""])
+			steps.append_array([[4.8, "release", "move_forward"], [5.0, "tap", "interact"], [6.0, "teleport", "-29,0"],
+				[6.2, "hold", "move_forward"]])
+			for k in 6:
+				steps.append([6.6 + k * 0.5, "rpos", ""])
+			steps.append([9.8, "quit", ""])
 		"ramp_drop":
 			# 在坡道中段下馬（兩側懸空）：人應該從坡道邊掉下去並受摔傷
 			steps = [[0.1, "clear_enemies", ""], [0.2, "mount_at", "15.5,9,-1.5708,4.6"], [0.3, "yaw", "1.5708"],
