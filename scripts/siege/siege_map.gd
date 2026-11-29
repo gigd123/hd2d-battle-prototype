@@ -492,7 +492,8 @@ func break_gate() -> void:
 func ram_slot(k: int) -> Vector3:
 	var side := -1.0 if k % 2 == 0 else 1.0
 	var along := float(k / 2)
-	return Vector3(ram_pos.x + RAM_LEN * 0.5 - 0.6 - along * 0.85, 0, ram_pos.z + side * (RAM_HALF_W + 0.45))
+	# 離車身 0.8 公尺：士兵畫面是朝向鏡頭的平板，靠太近會插進車頂和輪子裡（看起來像擠進槌車、站在車頂上）
+	return Vector3(ram_pos.x + RAM_LEN * 0.5 - 0.6 - along * 0.85, 0, ram_pos.z + side * (RAM_HALF_W + 0.8))
 
 
 func gate_point() -> Vector3:
