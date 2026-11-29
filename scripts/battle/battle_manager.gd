@@ -2786,6 +2786,11 @@ func _siege_mode(i: int, tg: int, tp: Vector3) -> int:
 	var mz := siege.zone_of(lvl[i], p.x)
 	var tz := _target_zone(tg)
 	var order := squad_order[sq]
+	if team[i] != siege_attacker and not sortie:
+		# 守方：目標已經退到城外或梯子下半段（上次選目標之後才移動過去，要等下次重新選目標才會換掉），
+		# 不追，回自己的位置。以前會沿雲梯追下去，背對著梯下的攻方挨打
+		if (tg >= 0 and not _siege_can_target(i, tg)) or (tg == TARGET_PLAYER and not _siege_can_target_player(i)):
+			return 2
 	if team[i] != siege_attacker and not sortie and tz == SiegeMap.Zone.LADDER and lvl[i] == 1:
 		# 守方對付正在爬梯的攻方：站在梯頂往下打，不自己爬下梯子
 		# （以前會走導航點爬下去，背對著梯下的攻方挨打）

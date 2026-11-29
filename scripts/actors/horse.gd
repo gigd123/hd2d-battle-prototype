@@ -44,6 +44,7 @@ var side := 0.0                        # 目前側步速度（正 = 往右）
 var _stride := 0.0
 var _prev_pos := Vector3.ZERO
 var _cur_pos := Vector3.ZERO
+var _floor_hit := -INF                 # 攻城戰：腳下建築（城牆、坡道）的地板高度；野戰或腳下沒有建築是 -INF
 
 
 func _ready() -> void:
@@ -207,6 +208,7 @@ func _physics_process(delta: float) -> void:
 	if terrain:
 		global_position = terrain.clamp_to_map(global_position, 3.0)
 	_stride += (absf(speed) + absf(side)) * delta
+	_update_floor_hit()
 	_prev_pos = _cur_pos
 	_cur_pos = global_position
 
@@ -221,10 +223,28 @@ func visual_position() -> Vector3:
 		var hc := terrain.get_height(p.x, p.z)
 		var hf := terrain.get_height(p.x + f.x * 0.9, p.z + f.z * 0.9)
 		var hb := terrain.get_height(p.x - f.x * 0.9, p.z - f.z * 0.9)
-		var ground := maxf(hc, (hf + hb) * 0.5) + 0.04
+		var ground := maxf(maxf(hc, (hf + hb) * 0.5) + 0.04, _floor_hit)
 		if p.y < ground + 0.6:          # 在地面附近（不是跳起或掉落中）才貼地
 			p.y = ground
 	return p
+
+
+## 攻城戰：從膠囊中心往下打一條射線，找腳下城牆或坡道的地板高度。
+## 碰撞膠囊的底部比原點高 0.4 m，站在建築上時原點會陷進地板 0.4 m；畫面以前只會貼地形高度，
+## 上了城牆就用物理原點，馬腳看起來陷進牆頂
+func _update_floor_hit() -> void:
+	_floor_hit = -INF
+	if battle == null or battle.get("siege") == null:
+		return
+	var c := global_position + Vector3(0, 0.95, 0)
+	var q := PhysicsRayQueryParameters3D.create(c, c - Vector3(0, 2.2, 0))
+	var ex: Array[RID] = [get_rid()]
+	if rider is CollisionObject3D:
+		ex.append((rider as CollisionObject3D).get_rid())
+	q.exclude = ex
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty():
+		_floor_hit = (hit["position"] as Vector3).y + 0.04
 
 
 func anim_row() -> int:
