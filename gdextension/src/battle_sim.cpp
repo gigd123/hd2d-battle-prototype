@@ -35,10 +35,19 @@ void BattleSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_render_buffer", "k"), &BattleSim::get_render_buffer);
 	ClassDB::bind_method(D_METHOD("get_shadow_buffer"), &BattleSim::get_shadow_buffer);
 	ClassDB::bind_method(D_METHOD("get_arrow_buffer"), &BattleSim::get_arrow_buffer);
+	ClassDB::bind_method(D_METHOD("move_setup", "consts", "u_run", "l_charge", "heights", "terrain", "obstacles"),
+			&BattleSim::move_setup);
+	ClassDB::bind_method(D_METHOD("grid_rebuild", "pos", "state", "squad", "squad_center", "squad_count", "origin",
+								 "cell", "grid_w"),
+			&BattleSim::grid_rebuild);
+	ClassDB::bind_method(D_METHOD("move_pass", "phase", "div", "delta", "pos", "vel", "facing", "push", "state",
+								 "trample_cd", "utype", "team", "rad", "lo", "atk_anim", "desired", "face", "cell_head",
+								 "cell_next", "params"),
+			&BattleSim::move_pass);
 }
 
 String BattleSim::version() const {
-	return "battlesim 0.1 (step 1: soldier render buffers)";
+	return "battlesim 0.2 (step 2: field grid, separation, movement)";
 }
 
 // ---------------------------------------------------------------------------

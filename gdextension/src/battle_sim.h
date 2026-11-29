@@ -6,8 +6,11 @@
 // - 不在呼叫之間保留 GDScript 陣列的參照（否則 GDScript 下次寫入時會觸發整塊複製）。
 // - 數值與常數由 GDScript 在開戰時傳進來，不寫死在這裡。
 //
-// 目前進度：第 1 步，士兵畫面資料（MultiMesh 緩衝區、腳下陰影、箭矢）。
-// 士兵模擬資料仍由 GDScript 擁有；第 2 步搬移動與推擠時，士兵陣列的擁有者才改成這個類別。
+// 目前進度：
+// - 第 1 步：士兵畫面資料（MultiMesh 緩衝區、腳下陰影、箭矢）。
+// - 第 2 步：野戰的空間網格、推擠、騎兵衝撞判定、轉向、速度與位置（battle_sim_move.cpp）。
+//   決策、出手、箭矢仍在 GDScript（第 3 步）；攻城戰仍走 GDScript（第 4 步）。
+//   士兵陣列目前仍由 GDScript 持有，每步整塊傳進來、整塊傳回去（見 README「第 2 步」的說明）。
 #pragma once
 
 #include <godot_cpp/classes/ref_counted.hpp>
@@ -19,6 +22,8 @@
 #include <godot_cpp/variant/packed_vector3_array.hpp>
 #include <godot_cpp/variant/rid.hpp>
 #include <godot_cpp/variant/typed_array.hpp>
+#include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/vector3.hpp>
 
 #include <cstdint>
 #include <vector>
@@ -65,6 +70,26 @@ private:
 	int _row(int lo, int act, double t, double progress) const;
 	void _hide(int i);
 
+	// ---- 移動與推擠（第 2 步）：開戰時由 move_setup 傳入 ----
+	bool mv_ready = false;
+	std::vector<double> l_charge;             // 每種武器配置的衝撞傷害倍率
+	std::vector<double> u_run;                // 每個兵種的跑步速度
+	double cav_charge_speed = 6.0, cav_turn_slow = 3.2, cav_turn_fast = 1.6, cav_push_scale = 0.35;
+	int max_contacts = 8, ut_cav_mv = 2, st_idle = 0, st_move_mv = 1, st_engage = 2, st_dead_mv = 3;
+	double map_margin = 4.0;
+	// 地形（和 BattleTerrain 同一套高度表與規則）
+	std::vector<float> heights;
+	int samples = 0;
+	double cell = 1.0, half = 80.0, uphill = 1.1, downhill = 0.35, ground_speed = 1.0, water_level = 0.0;
+	bool has_water = false;
+	// 岩石：和 BattleTerrain._ob_grid 一樣的 8 公尺格子
+	double ob_cell = 8.0;
+	int ob_w = 0;
+	std::vector<std::vector<Vector3>> ob_grid;
+	// 網格重建的結果（GDScript 取回去給找敵、箭矢等用）
+	double _height(double x, double z) const;
+	double _move_factor(double x, double z, double dx, double dz) const;
+
 protected:
 	static void _bind_methods();
 
@@ -91,6 +116,25 @@ public:
 			const PackedFloat32Array &p_dead_time, const PackedFloat64Array &p_params, bool p_upload);
 	void render_arrows(const PackedVector3Array &p_pos, const PackedVector3Array &p_vel, const PackedByteArray &p_state,
 			bool p_upload);
+
+	// 移動與推擠（第 2 步）
+	// consts = [CAV_CHARGE_SPEED, CAV_TURN_SLOW, CAV_TURN_FAST, CAV_PUSH_SCALE, MAX_CONTACTS, 騎兵編號,
+	//   狀態 IDLE, MOVE, ENGAGE, DEAD, 地圖邊界留白]；terrain = [取樣數, 間距, 半邊長, 上坡懲罰, 下坡加成, 地面倍率, 有水, 水位, 障礙格大小]
+	void move_setup(const PackedFloat64Array &p_consts, const PackedFloat64Array &p_u_run, const PackedFloat64Array &p_l_charge,
+			const PackedFloat32Array &p_heights, const PackedFloat64Array &p_terrain, const PackedVector3Array &p_obstacles);
+	// 網格重建：回傳 [cell_head, cell_next, sq_head, sq_next, squad_center, squad_spread]
+	Array grid_rebuild(const PackedVector3Array &p_pos, const PackedByteArray &p_state, const PackedInt32Array &p_squad,
+			const PackedVector3Array &p_squad_center, int p_squad_count, double p_origin, double p_cell, int p_grid_w);
+	// 一組士兵（編號 % div == phase）的推擠、衝撞、轉向、速度與位置。
+	// params = [delta, 有玩家, 玩家位置 xyz, 玩家前進方向 xyz, 玩家速度, 玩家半徑, 玩家騎馬, 玩家陣營,
+	//   玩家衝撞速度門檻, 衝撞冷卻, 網格原點, 網格大小, 網格邊長]
+	// 回傳 [pos, vel, facing, push_s, state, trample_cd, events]；events 每筆 6 個數字（見 GDScript _apply_move_events）
+	Array move_pass(int p_phase, int p_div, double p_delta, const PackedVector3Array &p_pos, const PackedVector3Array &p_vel,
+			const PackedVector3Array &p_facing, const PackedVector3Array &p_push, const PackedByteArray &p_state,
+			const PackedFloat32Array &p_trample_cd, const PackedByteArray &p_utype, const PackedByteArray &p_team,
+			const PackedFloat32Array &p_rad, const PackedByteArray &p_lo, const PackedFloat32Array &p_atk_anim,
+			const PackedVector3Array &p_desired, const PackedVector3Array &p_face, const PackedInt32Array &p_cell_head,
+			const PackedInt32Array &p_cell_next, const PackedFloat64Array &p_params);
 
 	// 測試用：取回目前的緩衝區，和 GDScript 版逐值比對
 	PackedFloat32Array get_render_buffer(int k) const;

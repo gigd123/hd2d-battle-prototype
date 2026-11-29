@@ -329,10 +329,19 @@
 ### C++ 戰場運算引擎（GDExtension，2026-11-29 起）
 **定位**：遊戲本體仍然是 GDScript（規則、數值、指揮、玩家操作、攻城規則、UI）。C++ 只負責「每個士兵都要算一次」的重複運算，是一個 GDScript 可以呼叫、可以替換、可以獨立測試的引擎（類別 `BattleSim`，一場戰鬥一個實例，由 `BattleManager.native` 持有）。
 
-**目前進度：第 1 步**，C++ 負責士兵畫面資料（MultiMesh 實例緩衝區、腳下陰影、箭矢），只在 MultiMesh 後端生效（F4 切換）。士兵模擬資料仍由 GDScript 擁有；第 2 步搬移動與推擠時，士兵陣列才改由 C++ 擁有。
+**目前進度：第 2 步**
+- 第 1 步：C++ 負責士兵畫面資料（MultiMesh 實例緩衝區、腳下陰影、箭矢），只在 MultiMesh 後端生效（F4 切換）。
+- 第 2 步（只在野戰）：空間網格與小隊中心（`grid_rebuild`）、推擠、騎兵衝撞判定、地形減速、轉向、速度與位置（`move_pass`，`battle_sim_move.cpp`）。不論士兵畫面用哪種後端都生效。
+- 仍在 GDScript：決策、找敵、出手與傷害、箭矢（第 3 步）；攻城戰整段（第 4 步）。
+
+**第 2 步的做法**
+- `_move_and_fight` 拆成兩段：決策（GDScript，算出每個士兵想走的速度 `desired` 和想面對的方向 `face`）→ 移動（C++ 或 GDScript 參考版 `_move_one`，同一組士兵一次算完）。攻城戰仍是原本的一段式。
+- 移動中發生的衝撞（騎兵撞敵兵、玩家騎馬撞士兵）：擊退速度當場加上，傷害記成事件，移動算完後由 GDScript 依序結算（`_apply_move_events`），規則、數值、統計都留在 GDScript。
+- 士兵陣列目前仍由 GDScript 持有：每步把位置、速度等陣列整塊傳進去，C++ 算完整塊傳回來（每步複製約 50 KB，1000 人約 0.01 ms）。決策和出手（第 3 步）還在 GDScript、每步都要讀寫這些陣列，現在改由 C++ 持有只會讓 GDScript 每次讀寫都多一層呼叫，沒有效能好處；第 3 步搬完再改成 C++ 持有。
+- 地形高度表、岩石、常數在第一次用到時傳進 C++（`move_setup`），之後不再傳。
 
 **檔案**
-- `gdextension/src/`：C++ 原始碼（`battle_sim.h/.cpp`）
+- `gdextension/src/`：C++ 原始碼（`battle_sim.h/.cpp` 畫面與介面、`battle_sim_move.cpp` 網格與移動）
 - `gdextension/godot-cpp/`：官方 C++ 綁定（git submodule，對應 Godot 4.5 API，4.5 以上版本都能載入）
 - `bin/battle_sim.gdextension`：告訴 Godot 各平台要載入哪個檔案；`bin/windows/`、`bin/linux/` 是編譯好的檔案（已放進版本庫，開 Godot 就能用，不需要裝 C++ 工具）
 - `.github/workflows/build-gdextension.yml`：GitHub 自動編譯 Windows／Linux／macOS 版
@@ -343,15 +352,18 @@
 - C++ 不在呼叫之間保留 GDScript 陣列的參照（否則 GDScript 下次寫入時會整塊複製）。
 - 數值與常數（狀態、兵種編號、動作表）由 GDScript 在開戰時傳進去；調平衡不用重新編譯 C++。
 - C++ 有自己的亂數（PCG32，`seed_rng`），相同種子＋相同呼叫順序結果相同。
-- GDScript 版保留為參考實作：`--sim=gd` 強制用 GDScript 版，`--sim=check` 兩版都跑並逐值比對緩衝區。這個平台沒有 C++ 檔案時，遊戲自動退回 GDScript 版。
+- GDScript 版保留為參考實作：`--sim=gd` 強制用 GDScript 版，`--sim=check` 兩版都跑並逐值比對（畫面緩衝區、網格、移動後的位置／速度／朝向／推擠／狀態／衝撞事件；遊戲照 GDScript 版的結果繼續）。這個平台沒有 C++ 檔案時，遊戲自動退回 GDScript 版。
+- C++ 的中間運算照 GDScript 的型別（數字是 double、向量是 float），所以兩版結果逐值相同，同一場戰鬥用哪一版跑結果都一樣。
 
 **指令**
 ```
 # 接口檢查：載入、批次傳遞成本、亂數可重現
 godot --headless --path . -s res://scripts/debug/native_check.gd
-# 兩版逐值比對（每 60 幀印一次累計不一致數）
+# 兩版逐值比對（每 60 幀印一次累計不一致數；[sim-check] 是畫面、[move-check] 是網格與移動）
 godot --headless --path . --fixed-fps 60 -- --side=spectate --per-side=300 --backend=multimesh --sim=check --print-results
-# 效能比較：同一場景各跑一次
+# 玩家騎馬衝撞也要比對到：用擦身揮砍測試（玩家會騎馬衝過敵兵）
+godot --headless --path . --fixed-fps 60 -- --scenario=pass_test --sim=check
+# 效能比較：同一場景各跑一次（--perf 會另外印出「移動戰鬥」裡移動推擠那一段的耗時）
 godot --headless --path . --fixed-fps 60 -- --side=spectate --per-side=500 --backend=multimesh --perf --sim=gd
 godot --headless --path . --fixed-fps 60 -- --side=spectate --per-side=500 --backend=multimesh --perf
 ```
