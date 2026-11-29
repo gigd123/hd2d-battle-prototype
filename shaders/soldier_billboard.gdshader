@@ -55,7 +55,9 @@ void fragment() {
 		float team_mask = step(0.99, min(min(tex.r, tex.g), tex.b));
 		col = mix(tex.rgb, v_color.rgb, team_mask);
 	}
-	col = mix(col, vec3(1.6), v_fx.x);
+	// 受擊閃白：和 Sprite3D 後端的 modulate = (2,2,2) 一樣是「整體調亮」（sRGB 值 ×2 ≈ 線性值 ×4.6），
+	// 暗部細節還在；以前是直接混成一片純白，打到人時看起來像整個人閃一下不見
+	col *= mix(1.0, 4.6, v_fx.x);
 	col *= 1.0 - v_fx.y * 0.45;
 	ALBEDO = col;
 }
