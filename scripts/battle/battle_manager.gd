@@ -56,6 +56,13 @@ const HIGH_GROUND_RANGE_PER_M := 1.5
 const HIGH_GROUND_RANGE_MAX := 12.0
 const HIGH_GROUND_DMG_PER_M := 0.04
 const ARCHER_MIN_RANGE := 6.0
+# 弓兵近身（ARCHER_POINT_BLANK～ARCHER_MIN_RANGE 公尺）：被騎兵衝到先往己方步兵退；退不了或已在步兵旁就近距離射
+# 近射比正常射擊弱：拉弓較慢、散布較大、傷害打折（約正常每秒傷害的三到四成）。再近就拔刀。只在野戰（攻城戰照舊）
+const ARCHER_POINT_BLANK := 2.2
+const CLOSE_SHOT_CD := Vector2(3.6, 4.8)    # 正常 2.4～3.2 秒
+const CLOSE_SHOT_SPREAD := 0.45             # 額外散布（公尺），正常是距離 × 0.035
+const CLOSE_SHOT_DMG := 0.6
+const ARCHER_REFUGE_RANGE := 35.0           # 多遠內的己方步兵隊可以退過去
 const ARROW_GRAVITY := 12.0
 const ARROW_SPEED := 24.0              # 用來估算飛行時間（距離 / 速度）
 const ARROW_DAMAGE_MIN := 10.0
@@ -1401,6 +1408,19 @@ func _move_and_fight(delta: float) -> void:
 						atk_anim[i] = 0.6
 						atk_cooldown[i] = rng.randf_range(2.4, 3.2)
 						_fire_arrow(i, p, tg, d)
+				elif ut == UnitType.ARCHER and d > ARCHER_POINT_BLANK and siege == null:
+					# 弓兵被近身（只在野戰）：被騎兵衝就往己方步兵退，否則近距離射（較弱）
+					# 攻城戰不套用：牆上弓兵對梯頂近射會讓守方變強（雲端實測攻守勝負翻轉）
+					var refuge := _archer_refuge(i, p, tg)
+					if refuge != Vector3.INF:
+						var away := refuge - p
+						away.y = 0.0
+						desired = away.normalized() * run
+						face = desired / run
+					elif atk_cooldown[i] <= 0.0:
+						atk_anim[i] = 0.6
+						atk_cooldown[i] = rng.randf_range(CLOSE_SHOT_CD.x, CLOSE_SHOT_CD.y)
+						_fire_arrow(i, p, tg, d, true)
 				elif d > reach * 0.85:
 					desired = face * (run if (d > 6.0 or ut == UnitType.CAVALRY) else walk)
 				else:
@@ -1700,7 +1720,33 @@ func _arc_walled(i: int) -> bool:
 	return siege != null and arc_blocked[i] >= 3 and squad_order[squad[i]] == Order.CHARGE
 
 
-func _fire_arrow(i: int, p: Vector3, tg: int, d: float) -> void:
+## 弓兵被騎兵近身時要退去的位置（最近的己方步兵隊中心）；不用退（不是騎兵、附近沒步兵、已在步兵隊裡、
+## 步兵隊在騎兵那一側）回傳 Vector3.INF
+func _archer_refuge(i: int, p: Vector3, tg: int) -> Vector3:
+	var mounted_threat := (tg >= 0 and utype[tg] == UnitType.CAVALRY) or (tg == TARGET_PLAYER and player.mounted)
+	if not mounted_threat:
+		return Vector3.INF
+	var tp := _target_pos(tg)
+	var from_threat := Vector2(p.x - tp.x, p.z - tp.z).normalized()
+	var best := Vector3.INF
+	var best_d := ARCHER_REFUGE_RANGE
+	for s in squad_count:
+		if squad_team[s] != team[i] or squad_alive[s] == 0:
+			continue
+		if squad_type[s] != UnitType.INFANTRY and squad_type[s] != UnitType.SWORDSMAN:
+			continue
+		var c := squad_center[s]
+		var to := Vector2(c.x - p.x, c.z - p.z)
+		var dc := to.length()
+		if dc < squad_spread[s] * 0.6 + 2.0:
+			return Vector3.INF          # 已經在步兵隊裡：站定近射
+		if dc < best_d and to.dot(from_threat) > -0.3 * dc:
+			best_d = dc
+			best = c
+	return best
+
+
+func _fire_arrow(i: int, p: Vector3, tg: int, d: float, close := false) -> void:
 	var start := p + Vector3(0, 1.5, 0)
 	var tp := _target_pos(tg)
 	if siege != null and lvl[i] == 1 and p.x < SiegeMap.WALL_X1 and tp.x < SiegeMap.WALL_X0:
@@ -1711,7 +1757,7 @@ func _fire_arrow(i: int, p: Vector3, tg: int, d: float) -> void:
 	var aim_h := 1.0
 	if tg == TARGET_PLAYER and player.mounted:
 		aim_h = 1.8
-	var spread := d * 0.035
+	var spread := d * 0.035 + (CLOSE_SHOT_SPREAD if close else 0.0)
 	var aim := tp + tvel * flight + Vector3(rng.randfn(0.0, spread), aim_h, rng.randfn(0.0, spread))
 	var v0 := (aim - start) / flight + Vector3(0, 0.5 * ARROW_GRAVITY * flight, 0)
 	var k := _arrow_next
@@ -1723,6 +1769,8 @@ func _fire_arrow(i: int, p: Vector3, tg: int, d: float) -> void:
 	arrow_state[k] = 1
 	arrow_life[k] = 4.0
 	arrow_mult[k] = 1.0 + clampf((p.y - tp.y) * HIGH_GROUND_DMG_PER_M, -0.15, 0.35)
+	if close:
+		arrow_mult[k] *= CLOSE_SHOT_DMG
 	arrow_dmg[k] = 0.0
 	dbg_fired[team[i]] += 1
 	arrow_fired.emit(start)
