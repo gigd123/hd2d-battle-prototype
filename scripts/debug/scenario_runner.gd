@@ -732,7 +732,7 @@ func _run(step: Array) -> void:
 		"rpos":
 			var rpl: PlayerController = get_tree().current_scene.get("player")
 			var hp3: Vector3 = rpl.horse.global_position
-			print("[ramp t=%.1f] 馬 (%.2f, %.2f, %.2f) 速度 %.2f　玩家 (%.2f, %.2f, %.2f) 騎馬 %s 生命 %.0f" % [_t, hp3.x, hp3.y, hp3.z, rpl.horse.speed, rpl.global_position.x, rpl.global_position.y, rpl.global_position.z, str(rpl.mounted), rpl.hp])
+			print("[ramp t=%.1f] 馬 (%.2f, %.2f, %.2f) 畫面高度 %.2f 速度 %.2f　玩家 (%.2f, %.2f, %.2f) 騎馬 %s 生命 %.0f" % [_t, hp3.x, hp3.y, hp3.z, rpl.horse.visual_position().y, rpl.horse.speed, rpl.global_position.x, rpl.global_position.y, rpl.global_position.z, str(rpl.mounted), rpl.hp])
 		"yaw":
 			var yrig: OrbitFollowCamera = get_tree().current_scene.get("cam_rig")
 			yrig.yaw = float(arg)

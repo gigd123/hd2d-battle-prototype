@@ -170,8 +170,13 @@ func toggle_spectate(center: Vector3) -> bool:
 	return spectating
 
 
+## 上限 0.6（振幅約 0.13 m）：單次命中、擊殺的震動幾乎不變，但大混戰裡連續受擊、衝撞、身邊騎兵對撞
+## 不會一直疊到最大（以前上限 1.0、振幅 0.35 m，人多時整個畫面持續強烈抖動）
+const SHAKE_MAX := 0.6
+
+
 func add_shake(amount: float) -> void:
-	shake = clampf(shake + amount, 0.0, 1.0)
+	shake = clampf(shake + amount, 0.0, SHAKE_MAX)
 
 
 ## 相機的「水平前方」，給角色做相機相對移動。

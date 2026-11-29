@@ -197,7 +197,8 @@ func _on_soldier_struck(point: Vector3, landed: bool) -> void:
 
 func _on_cavalry_impact(point: Vector3, speed: float) -> void:
 	_play3d(point, PlaceholderAudio.impact(), randf_range(0.85, 1.05), -4.0, true)
-	if cam_rig and player and point.distance_to(player.global_position) < 12.0:
+	# 身邊別人的騎兵對撞：只在鏡頭幾乎沒在震時輕震一下（混戰裡一秒好幾次，以前每次都疊上去）
+	if cam_rig and player and point.distance_to(player.global_position) < 12.0 and cam_rig.shake < 0.2:
 		cam_rig.add_shake(0.15 * clampf(speed / 9.0, 0.3, 1.0))
 
 
