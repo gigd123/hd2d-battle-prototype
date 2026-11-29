@@ -473,6 +473,7 @@ func _clear() -> void:
 	# 一場戰鬥一個 C++ 引擎實例（沒有 C++ 檔案或 --sim=gd 時是 null，全部走 GDScript）
 	native = GameConfig.new_native_sim()
 	_mv_ready = 0
+	_dc_ready = 0
 	# Packed 陣列是值型別，必須直接重新指派，不能放進陣列迴圈裡 resize
 	count = 0
 	squad_count = 0
@@ -923,19 +924,23 @@ func _physics_process(delta: float) -> void:
 	else:
 		_army_tick(delta)
 	_squad_tick(delta)
-	_recount_attackers()
-	think_calls = 0
-	for i in range(_sim_phase, count, sim_div):
-		if state[i] == State.DEAD:
-			continue
-		think_timer[i] -= sd
-		if think_timer[i] <= 0.0:
-			_think(i)
-	var t2 := Time.get_ticks_usec()
-
-	_move_and_fight(sd)
+	var t2 := 0
+	if siege == null:
+		# 野戰：攻擊名額、個人決策（找敵）、行動、出手、放箭 → 移動推擠 → 箭矢（第 2、3 步，有 C++ 引擎就用 C++ 版）
+		_field_decide(sd)
+		t2 = Time.get_ticks_usec()
+		_field_move_pass(sd)
+		t_mvpass = Time.get_ticks_usec() - t2
+	else:
+		_recount_attackers()
+		_think_all(sd)
+		t2 = Time.get_ticks_usec()
+		_move_and_fight(sd)
 	var t3 := Time.get_ticks_usec()
-	_update_arrows(delta)
+	if siege == null:
+		_field_arrows(delta)
+	else:
+		_update_arrows(delta)
 	var t4 := Time.get_ticks_usec()
 	t_arrows = t4 - t3
 
@@ -947,7 +952,7 @@ func _physics_process(delta: float) -> void:
 		_perf_acc[0] += t_grid; _perf_acc[1] += t_think; _perf_acc[2] += t_move; _perf_acc[3] += t_arrows; _perf_acc[4] += t_render; _perf_acc[5] += t_mvpass
 		_perf_n += 1
 		if _perf_n >= 120:
-			print("[perf] t=%.0f alive %d/%d 每物理步(ms) 網格 %.2f 決策 %.2f 移動戰鬥 %.2f 箭 %.2f 畫面更新 %.2f（移動戰鬥裡的移動推擠 %.2f）" % [battle_time, alive_count[0], alive_count[1], _perf_acc[0] / 120000.0, _perf_acc[1] / 120000.0, _perf_acc[2] / 120000.0, _perf_acc[3] / 120000.0, _perf_acc[4] / 120000.0, _perf_acc[5] / 120000.0])
+			print("[perf] t=%.0f alive %d/%d 每物理步(ms) 網格 %.2f 決策出手 %.2f 移動 %.2f 箭 %.2f 畫面更新 %.2f（移動推擠 %.2f）" % [battle_time, alive_count[0], alive_count[1], _perf_acc[0] / 120000.0, _perf_acc[1] / 120000.0, _perf_acc[2] / 120000.0, _perf_acc[3] / 120000.0, _perf_acc[4] / 120000.0, _perf_acc[5] / 120000.0])
 			_perf_acc.fill(0.0)
 			_perf_n = 0
 	_check_victory()
@@ -1374,8 +1379,20 @@ func _target_pos(tg: int) -> Vector3:
 	return pos[tg]
 
 
+## 這一組士兵（編號 % sim_div == _sim_phase）決策計時到了就重新選目標
+func _think_all(sd: float) -> void:
+	think_calls = 0
+	for i in range(_sim_phase, count, sim_div):
+		if state[i] == State.DEAD:
+			continue
+		think_timer[i] -= sd
+		if think_timer[i] <= 0.0:
+			_think(i)
+
+
 # ---------------------------------------------------------------------------
-# 每步移動與戰鬥（所有活著的士兵）
+# 每步行動與戰鬥（這一組活著的士兵）：攻城戰在這裡直接移動；野戰只決定想走的方向，
+# 移動推擠在之後的 _field_move_pass 一次算完
 # ---------------------------------------------------------------------------
 func _move_and_fight(delta: float) -> void:
 	var ctx := _player_ctx()
@@ -1547,11 +1564,6 @@ func _move_and_fight(delta: float) -> void:
 			_mv_desired[i] = desired
 			_mv_face[i] = face
 
-	if siege == null:
-		var tm0 := Time.get_ticks_usec()
-		_field_move_pass(delta)
-		t_mvpass = Time.get_ticks_usec() - tm0
-
 
 ## 野戰的移動與推擠（第 2 步搬進 C++ 的部分）：決策跑完之後，同一組士兵一次算完。
 ## 有 C++ 引擎就用 C++ 版（GameConfig.native_sim_enabled），否則用下面的 GDScript 參考版；--sim=check 兩版都跑並逐值比對。
@@ -1576,6 +1588,214 @@ func _field_move_pass(delta: float) -> void:
 	else:
 		_gd_move_pass(delta, ctx)
 	_apply_move_events()
+
+
+# ---------------------------------------------------------------------------
+# 第 3 步：野戰的決策、出手、放箭、箭矢（有 C++ 引擎就用 C++ 版；--sim=check 兩版都跑並逐值比對）
+# ---------------------------------------------------------------------------
+var _dc_ready := 0          # 0 = 還沒設定，1 = C++ 決策可用，-1 = 不可用
+var _dc_check_n := 0
+var _dc_check_bad := 0
+var _dc_check_ev := PackedInt32Array([0, 0, 0, 0, 0, 0, 0])
+var _dc_check_print := 0
+const _DC_NAMES := ["pos", "prev_pos", "vel", "hp", "state", "target", "think_timer", "atk_cooldown", "atk_anim",
+	"atk_hit_at", "stun", "hit_flash", "dead_time", "attackers", "trample_cd", "engage_t", "disengage_t", "arc_blocked"]
+const _AR_NAMES := ["arrow_pos", "arrow_vel", "arrow_team", "arrow_src", "arrow_state", "arrow_life", "arrow_mult", "arrow_dmg"]
+
+
+## 攻擊名額重算、個人決策、行動決定、出手、放箭（這一組士兵）
+func _field_decide(sd: float) -> void:
+	if native == null or not _native_move_ready() or not _native_decide_ready():
+		_gd_decide(sd)
+		_flush_events()
+		return
+	# C++ 只改自己的複本：--sim=check 時 GDScript 陣列原封不動，接著跑 GDScript 版再比對
+	var chk := GameConfig.sim_backend == GameConfig.SimBackend.CHECK
+	var out: Array = native.decide_pass(_decide_soa(), _decide_sqa(), _arrow_arrays(), _mv_desired, _mv_face,
+			_decide_params(sd), rng.state)
+	if chk:
+		var dbg0 := [dbg_melee_kills.duplicate(), dbg_fired.duplicate()]
+		_gd_decide(sd)
+		var c: PackedInt32Array = out[6]
+		var bad := _dc_compare(out[0], out[1], out[2], out[5], out[7], "決策")
+		if out[3] != _mv_desired: bad += 1; _dc_note("決策 desired")
+		if out[4] != _mv_face: bad += 1; _dc_note("決策 face")
+		if int(out[8]) != _arrow_next: bad += 1; _dc_note("決策 arrow_next")
+		var d4 := PackedInt32Array([dbg_melee_kills[0] - dbg0[0][0], dbg_melee_kills[1] - dbg0[0][1], dbg_fired[0] - dbg0[1][0],
+			dbg_fired[1] - dbg0[1][1], 0, 0, 0, 0, think_calls, _player_att_n])
+		if c != d4: bad += 1; _dc_note("決策 計數 %s vs %s" % [str(c), str(d4)])
+		_dc_check_done(bad)
+	else:
+		_decide_take(out[0])
+		squad_alive = out[1]
+		_arrows_take(out[2])
+		_mv_desired = out[3]
+		_mv_face = out[4]
+		_dc_events = out[5]
+		var c: PackedInt32Array = out[6]
+		dbg_melee_kills[0] += c[0]; dbg_melee_kills[1] += c[1]
+		dbg_fired[0] += c[2]; dbg_fired[1] += c[3]
+		think_calls = c[8]
+		_player_att_n = c[9]
+		rng.state = out[7]
+		_arrow_next = out[8]
+	_flush_events()
+
+
+## GDScript 參考版（和 C++ 版同樣的順序）
+func _gd_decide(sd: float) -> void:
+	_deferring = true
+	_recount_attackers()
+	_think_all(sd)
+	_move_and_fight(sd)
+	_deferring = false
+
+
+## 箭矢飛行與命中（每個物理步、全部的箭）
+func _field_arrows(delta: float) -> void:
+	if native == null or not _native_move_ready() or not _native_decide_ready():
+		_deferring = true
+		_update_arrows(delta)
+		_deferring = false
+		_flush_events()
+		return
+	# C++ 只改自己的複本：--sim=check 時 GDScript 陣列原封不動，接著跑 GDScript 版再比對
+	var chk := GameConfig.sim_backend == GameConfig.SimBackend.CHECK
+	var pl_ok := player != null and not player.dead
+	var pc := player.body_center() if pl_ok else Vector3.ZERO
+	var params := PackedFloat64Array([delta, 1.0 if pl_ok else 0.0, pc.x, pc.y, pc.z,
+		((1.2 if player.mounted else 0.7) if pl_ok else 0.0), player.team if pl_ok else -1, battle_time,
+		1.0 if immortal else 0.0, _grid_origin, cell_size, _grid_w, 1.0 if player != null else 0.0])
+	var out: Array = native.arrow_pass(_decide_soa(), squad_alive, _arrow_arrays(), params, rng.state)
+	if chk:
+		var dbg0 := [dbg_arrow_hits.duplicate(), dbg_arrow_kills.duplicate()]
+		_deferring = true
+		_update_arrows(delta)
+		_deferring = false
+		var c: PackedInt32Array = out[4]
+		var bad := _dc_compare(out[0], out[1], out[2], out[3], out[5], "箭矢")
+		var d4 := PackedInt32Array([0, 0, 0, 0, dbg_arrow_hits[0] - dbg0[0][0], dbg_arrow_hits[1] - dbg0[0][1],
+			dbg_arrow_kills[0] - dbg0[1][0], dbg_arrow_kills[1] - dbg0[1][1], arrows_in_flight, 0])
+		if c != d4: bad += 1; _dc_note("箭矢 計數 %s vs %s" % [str(c), str(d4)])
+		_dc_check_done(bad)
+	else:
+		_decide_take(out[0])
+		squad_alive = out[1]
+		_arrows_take(out[2])
+		_dc_events = out[3]
+		var c: PackedInt32Array = out[4]
+		dbg_arrow_hits[0] += c[4]; dbg_arrow_hits[1] += c[5]
+		dbg_arrow_kills[0] += c[6]; dbg_arrow_kills[1] += c[7]
+		arrows_in_flight = c[8]
+		rng.state = out[5]
+	_flush_events()
+
+
+## 第一次用到時把常數與武器配置表交給 C++
+func _native_decide_ready() -> bool:
+	if _dc_ready != 0:
+		return _dc_ready > 0
+	_dc_ready = -1
+	if not native.has_method("decide_pass"):
+		return false
+	native.decide_setup(
+		PackedFloat64Array([search_radius, engage_radius, LEASH, ARCHER_RANGE, HIGH_GROUND_RANGE_MAX, HIGH_GROUND_RANGE_PER_M,
+			ARCHER_MIN_RANGE, ARCHER_POINT_BLANK, CLOSE_SHOT_CD.x, CLOSE_SHOT_CD.y, CLOSE_SHOT_SPREAD, CLOSE_SHOT_DMG,
+			ARCHER_REFUGE_RANGE, CAV_MELEE_TIME, CAV_DISENGAGE_TIME, max_attackers, max_attackers_player, think_near, think_far,
+			walk_speed, run_speed, ARROW_SPEED, ARROW_GRAVITY, HIGH_GROUND_DMG_PER_M, MAX_ARROWS, ARROW_DAMAGE_MIN,
+			ARROW_DAMAGE_MAX, ARROW_DAMAGE_PLAYER, ARROW_STUCK_TIME, UnitType.INFANTRY, UnitType.ARCHER, UnitType.CAVALRY,
+			UnitType.SWORDSMAN, Order.MOVE, Order.CHARGE, Order.ATTACK, Form.TIGHT, Form.LOOSE, Form.WEDGE, State.DEAD,
+			Src.MELEE, Src.ARROW, Src.PLAYER]),
+		[PackedFloat64Array(U_WALK), PackedFloat64Array(U_RUN), PackedFloat64Array(U_SPACING), PackedFloat64Array(U_HEIGHT)],
+		[_l_reach, _l_dmg_min, _l_dmg_max, _l_cd_min, _l_cd_max, _l_cos_half, _l_max_t, _l_acc, _l_block, _l_arrow, _l_min_d,
+			_l_close, _l_backoff, _l_knock, _l_vs_cav])
+	_dc_ready = 1
+	return true
+
+
+func _decide_soa() -> Array:
+	return [pos, prev_pos, vel, facing, team, squad, slot, hp, state, target, think_timer, atk_cooldown, atk_anim,
+		atk_hit_at, stun, hit_flash, dead_time, attackers, trample_cd, utype, engage_t, disengage_t, lo,
+		_cell_head, _cell_next, _sq_head, _sq_next, rad, arc_blocked]
+
+
+func _decide_sqa() -> Array:
+	return [squad_team, squad_order, squad_anchor, squad_facing, squad_alive, squad_type, squad_form, squad_keep,
+		squad_tsq, squad_center, squad_spread]
+
+
+func _arrow_arrays() -> Array:
+	return [arrow_pos, arrow_vel, arrow_team, arrow_src, arrow_state, arrow_life, arrow_mult, arrow_dmg]
+
+
+## params：[組別, 組數, 時間步長, 戰鬥時間, 有玩家, 玩家可被鎖定, 玩家位置 xyz, 玩家騎馬, 玩家陣營, 玩家速度 xyz,
+##   不死模式, 網格原點, 網格大小, 網格邊長, 下一支箭位置, 士兵數]
+func _decide_params(sd: float) -> PackedFloat64Array:
+	var has := player != null
+	var pp := player.global_position if has else Vector3.ZERO
+	var pv := player.move_velocity() if has else Vector3.ZERO
+	return PackedFloat64Array([_sim_phase, sim_div, sd, battle_time, 1.0 if has else 0.0,
+		1.0 if (has and player.is_targetable()) else 0.0, pp.x, pp.y, pp.z, 1.0 if (has and player.mounted) else 0.0,
+		player_team(), pv.x, pv.y, pv.z, 1.0 if immortal else 0.0, _grid_origin, cell_size, _grid_w, _arrow_next, count])
+
+
+## C++ 傳回的 18 個士兵陣列（順序同 _DC_NAMES）
+func _decide_take(o: Array) -> void:
+	pos = o[0]; prev_pos = o[1]; vel = o[2]; hp = o[3]; state = o[4]; target = o[5]; think_timer = o[6]
+	atk_cooldown = o[7]; atk_anim = o[8]; atk_hit_at = o[9]; stun = o[10]; hit_flash = o[11]; dead_time = o[12]
+	attackers = o[13]; trample_cd = o[14]; engage_t = o[15]; disengage_t = o[16]; arc_blocked = o[17]
+
+
+func _arrows_take(a: Array) -> void:
+	arrow_pos = a[0]; arrow_vel = a[1]; arrow_team = a[2]; arrow_src = a[3]; arrow_state = a[4]
+	arrow_life = a[5]; arrow_mult = a[6]; arrow_dmg = a[7]
+
+
+func _dc_current() -> Array:
+	return [pos, prev_pos, vel, hp, state, target, think_timer, atk_cooldown, atk_anim, atk_hit_at, stun, hit_flash,
+		dead_time, attackers, trample_cd, engage_t, disengage_t, arc_blocked]
+
+
+## C++ 結果和剛跑完的 GDScript 結果逐值比對（遊戲照 GDScript 版的結果繼續）
+func _dc_compare(soa: Array, alive: PackedInt32Array, ar: Array, ev: PackedFloat64Array, rs: int, what: String) -> int:
+	var bad := 0
+	var cur := _dc_current()
+	for k in cur.size():
+		if soa[k] != cur[k]:
+			bad += 1
+			var x = soa[k]
+			var y = cur[k]
+			for i in mini(x.size(), y.size()):
+				if x[i] != y[i]:
+					_dc_note("%s %s[%d]：C++ %s　GDScript %s" % [what, _DC_NAMES[k], i, str(x[i]), str(y[i])])
+					break
+	if alive != squad_alive: bad += 1; _dc_note(what + " squad_alive")
+	var cur_ar := _arrow_arrays()
+	for k in cur_ar.size():
+		if ar[k] != cur_ar[k]:
+			bad += 1
+			_dc_note("%s %s" % [what, _AR_NAMES[k]])
+	if ev != _dc_events:
+		bad += 1
+		_dc_note("%s 事件 C++ %d 筆　GDScript %d 筆" % [what, ev.size() / 6, _dc_events.size() / 6])
+	if rs != rng.state: bad += 1; _dc_note(what + " 亂數狀態")
+	for k in range(0, _dc_events.size(), 6):
+		_dc_check_ev[int(_dc_events[k])] += 1
+	return bad
+
+
+func _dc_note(msg: String) -> void:
+	if _dc_check_print < 20:
+		_dc_check_print += 1
+		print("[decide-check] 不一致：", msg)
+
+
+func _dc_check_done(bad: int) -> void:
+	_dc_check_n += 1
+	_dc_check_bad += bad
+	if _dc_check_n % 120 == 0:
+		var e := _dc_check_ev
+		print("[decide-check] 已比對 %d 段　不一致 %d 處　（含出手 %d、放箭 %d、箭落地或命中 %d、砍中玩家 %d、箭射中玩家 %d、玩家箭命中 %d、陣亡 %d）" % [_dc_check_n, _dc_check_bad, e[0], e[1], e[2], e[3], e[4], e[5], e[6]])
 
 
 var _mv_ready := 0          # 0 = 還沒設定，1 = C++ 移動可用，-1 = 不可用
@@ -1917,10 +2137,10 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 			var pd := rng.randf_range(_l_dmg_min[l], _l_dmg_max[l])
 			if siege != null and lvl[i] == 2:
 				pd *= LADDER_DEAL_MULT
-			player.take_damage(pd, p)
-			soldier_struck.emit(fx_point, true)
+			_hurt_player(3, pd, p)
+			_fx_struck(fx_point, true)
 		else:
-			soldier_struck.emit(fx_point, false)
+			_fx_struck(fx_point, false)
 		return
 	var reach2 := _l_reach[l] + 0.4
 	var cos_half := _l_cos_half[l]
@@ -1942,7 +2162,7 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 						cand.append(Vector2(-1.0 if j == tg else d, j))
 				j = _cell_next[j]
 	if cand.is_empty():
-		soldier_struck.emit(fx_point, false)
+		_fx_struck(fx_point, false)
 		return
 	cand.sort()
 	var landed := false
@@ -1967,7 +2187,7 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 		if apply_damage(j, dmg, dir * 0.15 * _l_knock[l], Src.MELEE):
 			dbg_melee_kills[my_team] += 1
 		landed = true
-	soldier_struck.emit(fx_point, landed)
+	_fx_struck(fx_point, landed)
 
 
 # ---------------------------------------------------------------------------
@@ -2032,7 +2252,10 @@ func _fire_arrow(i: int, p: Vector3, tg: int, d: float, close := false) -> void:
 		arrow_mult[k] *= CLOSE_SHOT_DMG
 	arrow_dmg[k] = 0.0
 	dbg_fired[team[i]] += 1
-	arrow_fired.emit(start)
+	if _deferring:
+		_ev(1, 0.0, 0.0, start)
+	else:
+		arrow_fired.emit(start)
 
 
 ## 玩家射箭：初速由拉弓程度決定，傷害固定；命中時呼叫 player.on_arrow_hit
@@ -2085,7 +2308,7 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 		arrow_state[k] = 2
 		arrow_life[k] = ARROW_STUCK_TIME
 		arrow_pos[k] = Vector3(p.x, ground + 0.2, p.z)
-		arrow_hit.emit(arrow_pos[k], false)
+		_fx_arrow_hit(arrow_pos[k], false)
 		return
 	if siege != null and siege.blocks_arrow(p, v.x):
 		# 插在城牆、女兒牆或城門上
@@ -2095,7 +2318,7 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 			arc_blocked[src] = mini(arc_blocked[src] + 1, 255)   # 女兒牆擋掉的不算（那是對牆頂的正常壓制）
 		arrow_state[k] = 2
 		arrow_life[k] = ARROW_STUCK_TIME
-		arrow_hit.emit(p, false)
+		_fx_arrow_hit(p, false)
 		return
 	if p.y - ground > (3.0 if siege == null else SiegeMap.WALL_H + 3.0):
 		return
@@ -2124,7 +2347,10 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 		if arrow_dmg[k] > 0.0:
 			var killed := apply_damage(hit, arrow_dmg[k], flat * 0.35, Src.PLAYER)
 			if player:
-				player.on_arrow_hit(p, arrow_dmg[k], killed)
+				if _deferring:
+					_ev(5, arrow_dmg[k], 1.0 if killed else 0.0, p)
+				else:
+					player.on_arrow_hit(p, arrow_dmg[k], killed)
 		else:
 			dbg_arrow_hits[tm] += 1
 			if arrow_src[k] >= 0 and arrow_src[k] < count:
@@ -2137,12 +2363,12 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 			if apply_damage(hit, rng.randf_range(ARROW_DAMAGE_MIN, ARROW_DAMAGE_MAX) * arrow_mult[k] * cover, flat * 0.25, Src.ARROW):
 				dbg_arrow_kills[tm] += 1
 		arrow_state[k] = 0
-		arrow_hit.emit(p, true)
+		_fx_arrow_hit(p, true)
 		return
 	if pl_ok and tm != player.team and p.distance_to(pl_center) < pl_r:
-		player.take_damage(ARROW_DAMAGE_PLAYER * arrow_mult[k], p - v.normalized(), true)
+		_hurt_player(4, ARROW_DAMAGE_PLAYER * arrow_mult[k], p - v.normalized())
 		arrow_state[k] = 0
-		arrow_hit.emit(p, true)
+		_fx_arrow_hit(p, true)
 
 
 # ---------------------------------------------------------------------------
@@ -2184,16 +2410,16 @@ var _last_src := 0
 
 
 func _kill(i: int) -> void:
-	stat_dead[team[i] * 4 + utype[i]] += 1
-	stat_kill_src[(1 - team[i]) * 4 + _last_src] += 1
 	state[i] = State.DEAD
 	hp[i] = 0.0
 	dead_time[i] = battle_time
 	target[i] = NO_TARGET
 	atk_anim[i] = 0.0
-	alive_count[team[i]] -= 1
-	kills[1 - team[i]] += 1
 	squad_alive[squad[i]] -= 1
+	if _deferring:
+		_ev(6, i, _last_src, Vector3.ZERO)
+	else:
+		_kill_stats(i, _last_src)
 	if siege != null and lvl[i] == 2:
 		# 從雲梯上被打下來：掉到梯腳
 		lvl[i] = 0
@@ -2201,6 +2427,88 @@ func _kill(i: int) -> void:
 		q.x = minf(q.x, SiegeMap.WALL_X0 - 0.5)
 		q.y = terrain.get_height(q.x, q.z)
 		pos[i] = q
+
+
+## 陣亡統計（陣營存活數、擊殺數、死因）
+func _kill_stats(i: int, src: int) -> void:
+	stat_dead[team[i] * 4 + utype[i]] += 1
+	stat_kill_src[(1 - team[i]) * 4 + src] += 1
+	alive_count[team[i]] -= 1
+	kills[1 - team[i]] += 1
+
+
+# ---------------------------------------------------------------------------
+# 野戰的決策、出手、箭矢那幾段（C++ 版和 GDScript 參考版都一樣）：影響戰鬥以外物件的事
+# （玩家受傷、音效特效、陣亡統計）先記成事件，整段跑完再依序處理（_flush_events）。
+# 每筆 6 個數字 [種類, a, b, x, y, z]：
+#   0 士兵出手（a = 命中）　1 放箭　2 箭落地／命中（a = 射中人）　3 士兵砍中玩家（a = 傷害，xyz = 出手位置）
+#   4 箭射中玩家（a = 傷害，xyz = 來向）　5 玩家的箭射中士兵（a = 傷害，b = 擊殺）　6 士兵陣亡（a = 編號，b = 死因）
+# ---------------------------------------------------------------------------
+var _deferring := false
+var _dc_events := PackedFloat64Array()
+
+
+func _ev(kind: int, a: float, b: float, p: Vector3) -> void:
+	_dc_events.append(kind)
+	_dc_events.append(a)
+	_dc_events.append(b)
+	_dc_events.append(p.x)
+	_dc_events.append(p.y)
+	_dc_events.append(p.z)
+
+
+func _fx_struck(p: Vector3, landed: bool) -> void:
+	if _deferring:
+		_ev(0, 1.0 if landed else 0.0, 0.0, p)
+	else:
+		soldier_struck.emit(p, landed)
+
+
+func _fx_arrow_hit(p: Vector3, on_unit: bool) -> void:
+	if _deferring:
+		_ev(2, 1.0 if on_unit else 0.0, 0.0, p)
+	else:
+		arrow_hit.emit(p, on_unit)
+
+
+## kind 3：近戰（from = 出手的士兵位置）；4：箭（from = 來向）
+func _hurt_player(kind: int, dmg: float, from: Vector3) -> void:
+	if _deferring:
+		_ev(kind, dmg, 0.0, from)
+	elif kind == 3:
+		player.take_damage(dmg, from)
+	else:
+		player.take_damage(dmg, from, true)
+
+
+func _flush_events() -> void:
+	var ev := _dc_events
+	_dc_events = PackedFloat64Array()
+	var k := 0
+	while k + 5 < ev.size():
+		var kind := int(ev[k])
+		var a := ev[k + 1]
+		var b := ev[k + 2]
+		var p := Vector3(ev[k + 3], ev[k + 4], ev[k + 5])
+		k += 6
+		match kind:
+			0:
+				soldier_struck.emit(p, a != 0.0)
+			1:
+				arrow_fired.emit(p)
+			2:
+				arrow_hit.emit(p, a != 0.0)
+			3:
+				if player:
+					player.take_damage(a, p)
+			4:
+				if player:
+					player.take_damage(a, p, true)
+			5:
+				if player:
+					player.on_arrow_hit(p, a, b != 0.0)
+			6:
+				_kill_stats(int(a), int(b))
 
 
 ## 線段掃掠命中：前一步刀身 (a0→b0) 到這一步刀身 (a1→b1) 掃過的四邊形，

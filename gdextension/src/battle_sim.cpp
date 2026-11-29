@@ -44,10 +44,15 @@ void BattleSim::_bind_methods() {
 								 "trample_cd", "utype", "team", "rad", "lo", "atk_anim", "desired", "face", "cell_head",
 								 "cell_next", "params"),
 			&BattleSim::move_pass);
+	ClassDB::bind_method(D_METHOD("decide_setup", "consts", "units", "loadout"), &BattleSim::decide_setup);
+	ClassDB::bind_method(D_METHOD("decide_pass", "soa", "sqa", "arrows", "desired", "face", "params", "rng_state"),
+			&BattleSim::decide_pass);
+	ClassDB::bind_method(D_METHOD("arrow_pass", "soa", "squad_alive", "arrows", "params", "rng_state"),
+			&BattleSim::arrow_pass);
 }
 
 String BattleSim::version() const {
-	return "battlesim 0.2 (step 2: field grid, separation, movement)";
+	return "battlesim 0.3 (step 3: field decisions, strikes, arrows)";
 }
 
 // ---------------------------------------------------------------------------
