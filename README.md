@@ -314,6 +314,16 @@
 
 攻城戰（600 人）最忙的時段：邏輯每步約 28 ms → 約 12～16 ms。
 
+第二輪試玩後再量一次（`--perf`，同一台雲端機器，交戰最激烈時每物理步 ms）：
+
+| 場景 | 網格 | 決策 | 移動戰鬥 | 箭 | 畫面更新 | 合計 |
+|---|---|---|---|---|---|---|
+| 野戰 600 | 0.6 | 1.5 | 5.1 | 0.3 | 5.6 | 約 13 |
+| 野戰 1000 | 0.9 | 3.8 | 9.0 | 0.4 | 8.6 | 約 23 |
+| 攻城 600（不分組） | 0.5 | 1.2 | 15.6 | 0.3 | 4.9 | 約 22 |
+
+剩下的時間幾乎全花在「每個士兵跑一次」的 GDScript 迴圈（移動戰鬥、決策、寫入 MultiMesh），正好是 C++ GDExtension 最擅長的部分。
+
 **要不要換語言？** 目前 GDScript 版本 600 人在雲端這台慢機器上已經順，你的電腦通常更快。500 對 500 再加上更精緻的美術時，士兵的「移動＋推擠＋找敵」迴圈仍是最大成本（GDScript 每個士兵每步約 10 微秒）。士兵資料本來就是一整排陣列（資料導向），這幾個迴圈可以原封不動搬到 C++ GDExtension（預期快 20～50 倍），遊戲其他部分仍用 GDScript。建議等你在自己電腦上用 `--counts=600,1000` 測過，如果 1000 人時「戰場邏輯」超過一幀的一半，就開始搬這一塊。
 
 ## 5. 架構概覽
@@ -375,4 +385,10 @@ godot --headless --path . --fixed-fps 60 -- --scenario=battle
 godot --headless --path . --fixed-fps 60 -- --scenario=orders
 # 批次測試時每 2 秒印一行雙方人數、放箭數、各小隊命令（搭配 --print-results）
 godot --headless --path . --fixed-fps 60 -- --side=spectate --per-side=50 --print-results --trace
+# 每 2 秒印出模擬各段平均耗時（網格／決策／移動戰鬥／箭／畫面更新），找效能瓶頸用
+godot --headless --path . --fixed-fps 60 -- --side=spectate --per-side=500 --perf
+# 騎馬擦身揮砍命中率測試：80 輪隨機側向距離與放開時機，印出命中率與沒打中的原因（--ride-weapon=0 劍／1 槍／2 大劍）
+godot --headless --path . --fixed-fps 60 -- --scenario=pass_test --ride-weapon=0
 ```
+
+**預渲染圖集高度**：`art/baked/knight/*.png` 目前 184 列 × 88 px = 16192 px，已接近多數顯示卡單張貼圖 16384 px 的上限。之後再加動作要先把圖集改成多欄排列或拆檔。

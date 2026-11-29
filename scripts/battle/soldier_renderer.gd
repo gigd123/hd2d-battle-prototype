@@ -21,6 +21,8 @@ func setup(bm: BattleManager) -> void:
 	_n = bm.count
 	_gone = PackedByteArray()
 	_culled = PackedByteArray()
+	_phase = PackedFloat32Array()
+	_last_now = 0.0
 	_arts.clear()
 	_arts.resize(UnitDefs.count())
 	for i in bm.count:
@@ -36,6 +38,8 @@ func setup(bm: BattleManager) -> void:
 var _gone := PackedByteArray()
 var _shadow_buf := PackedFloat32Array()
 var _culled := PackedByteArray()        # 1 = 在鏡頭後方、已隱藏
+var _phase := PackedFloat32Array()      # 每個士兵的走路步伐相位（秒）
+var _last_now := 0.0
 
 
 func _create(_bm: BattleManager) -> void:
@@ -68,6 +72,12 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 	var fr0 := bm.interp_fraction(0)
 	var fr1 := bm.interp_fraction(1)
 	var two := bm.sim_div > 1
+	var anim_dt := clampf(now - _last_now, 0.0, 0.1)
+	_last_now = now
+	if _phase.size() != _n:
+		_phase.resize(_n)
+		for k in _n:
+			_phase[k] = k * 0.37
 	# 鏡頭後方的士兵看不到：只在剛轉到後方時隱藏一次，之後跳過所有計算
 	if _culled.size() != _n:
 		_culled.resize(_n)
@@ -112,6 +122,9 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 			spd = bm.vel[i].length()
 			var run_at := 7.0 if ut == BattleManager.UnitType.CAVALRY else 3.6
 			kind = SoldierArt.Kind.RUN if spd > run_at else SoldierArt.Kind.WALK
+			# 步伐相位依實際速度累積（以前是「時間 × 速度倍率」，擠在人群裡速度忽快忽慢時動畫幀會亂跳，看起來像在急速踏步）
+			_phase[i] += anim_dt * maxf(0.6, spd / (4.0 if kind == SoldierArt.Kind.RUN else 3.0))
+			t = _phase[i]
 		var row := art.row_for(kind, t, progress, spd)
 		var flash := 1.0 if (bm.hit_flash[i] > 0.0 and not dead) else 0.0
 		_draw_soldier(i, p, row * 8 + dir.x, dir.y == 1, flash, 1.0 if dead else 0.0, visible_now)

@@ -84,7 +84,7 @@ func shader_atlas() -> Texture2D:
 	return _tex_cache["_mm"]
 
 
-## 該畫哪一列。t = 戰鬥時間（秒，已加上每人偏移）；progress = 攻擊進度 0..1；speed = 移動速度
+## 該畫哪一列。t = 動畫時間（秒；走路／跑步時是依速度累積的步伐相位，由畫面層計算）；progress = 攻擊進度 0..1
 func row_for(kind: int, t: float, progress: float, speed: float) -> int:
 	if not baked:
 		match kind:
@@ -104,9 +104,9 @@ func row_for(kind: int, t: float, progress: float, speed: float) -> int:
 		Kind.WALK_ATTACK:
 			return _row("walk_attack" if actions.has("walk_attack") else "attack", 0.0, progress)
 		Kind.RUN:
-			return _row("run", t * maxf(0.6, speed / 4.0), -1.0)
+			return _row("run", t, -1.0)
 		Kind.WALK:
-			return _row("walk", t * maxf(0.6, speed / 3.0), -1.0)
+			return _row("walk", t, -1.0)
 	return _row("idle", t, -1.0)
 
 

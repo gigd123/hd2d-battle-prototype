@@ -292,6 +292,12 @@ static func build_knight() -> Node3D:
 		"bow_shoot": [_knight_bow_shoot, 0.9, false],
 		"walk_bow": [_knight_walk_bow, 0.8, true],
 		"ride_bow": [_knight_ride_bow, 1.2, true],
+		# 第五輪：按住武器蓄力不放時邊走（下半身走路循環、上半身停在舉起的姿勢）
+		"walk_attack_ready_a": [_knight_walk_attack_ready_a, 0.8, true],
+		"walk_attack_ready_b": [_knight_walk_attack_ready_b, 0.8, true],
+		"walk_heavy_ready_a": [_knight_walk_heavy_ready_a, 0.8, true],
+		"walk_heavy_ready_b": [_knight_walk_heavy_ready_b, 0.8, true],
+		"walk_thrust_ready": [_knight_walk_thrust_ready, 0.8, true],
 	})
 	return root
 
@@ -767,6 +773,31 @@ static func _knight_walk_heavy_a(t: float) -> Dictionary:
 
 static func _knight_walk_heavy_b(t: float) -> Dictionary:
 	return _merge(_walk_legs(t), _keyed(_heavy_keys(-1.0, 0.0), t))
+
+
+## 蓄力姿勢取在揮擊動作的「舉起結束」點（和遊戲裡 WINDUP 結束時的動畫進度一致）
+const READY_T := 1.0 / 3.0
+const THRUST_READY_T := 0.4
+
+
+static func _knight_walk_attack_ready_a(t: float) -> Dictionary:
+	return _merge(_walk_legs(t), _keyed(_swing_keys(1.0, 0.0), READY_T))
+
+
+static func _knight_walk_attack_ready_b(t: float) -> Dictionary:
+	return _merge(_walk_legs(t), _keyed(_swing_keys(-1.0, 0.0), READY_T))
+
+
+static func _knight_walk_heavy_ready_a(t: float) -> Dictionary:
+	return _merge(_walk_legs(t), _keyed(_heavy_keys(1.0, 0.0), READY_T))
+
+
+static func _knight_walk_heavy_ready_b(t: float) -> Dictionary:
+	return _merge(_walk_legs(t), _keyed(_heavy_keys(-1.0, 0.0), READY_T))
+
+
+static func _knight_walk_thrust_ready(t: float) -> Dictionary:
+	return _merge(_walk_legs(t), _keyed(_thrust_keys(0.0), THRUST_READY_T))
 
 
 static func _knight_ride_heavy_a(t: float) -> Dictionary:
