@@ -81,6 +81,10 @@ private:
 	double cav_charge_speed = 6.0, cav_turn_slow = 3.2, cav_turn_fast = 1.6, cav_push_scale = 0.35;
 	int max_contacts = 8, ut_cav_mv = 2, st_idle = 0, st_move_mv = 1, st_engage = 2, st_dead_mv = 3;
 	double map_margin = 4.0;
+	// 舉盾（擋騎兵衝撞）：move_setup 常數 [11..14]，後面接每種武器配置的 guard_charge
+	double mv_guard_cos = 0.5, mv_brace_slow = 0.4, mv_sw_charge = 0.6;
+	int mv_gd_wall = 3;
+	std::vector<double> mv_l_g_charge;
 	// 地形（和 BattleTerrain 同一套高度表與規則）
 	std::vector<float> heights;
 	int samples = 0;
@@ -112,9 +116,12 @@ private:
 	int k_max_attackers = 3, k_max_attackers_player = 4, k_max_arrows = 384;
 	int ut_inf = 0, ut_arc = 1, ut_cav = 2, ut_sword = 3, or_move = 3, or_charge = 2, or_attack = 4;
 	int fm_tight = 1, fm_loose = 2, fm_wedge = 3, st_dead_dc = 3, src_melee = 0, src_arrow = 1, src_player = 3;
+	// 舉盾與盾牆（decide_setup 常數 [43..51]）
+	int fm_shieldwall = 4, gd_arrow = 1, gd_wall = 3;
+	double k_guard_cos = 0.5, k_guard_speed = 0.6, k_sw_speed = 0.5, k_sw_arrow = 0.5, k_sw_block_add = 0.15, k_sw_spacing = 0.62;
 	std::vector<double> u_walk_d, u_run_d, u_spacing, u_height;
 	std::vector<float> l_reach, l_dmg_min, l_dmg_max, l_cd_min, l_cd_max, l_cos_half, l_acc, l_block, l_arrow, l_min_d,
-			l_close, l_knock, l_vs_cav;
+			l_close, l_knock, l_vs_cav, l_g_arrow, l_g_block, l_g_charge;
 	std::vector<int> l_max_t;
 	std::vector<uint8_t> l_backoff;
 
@@ -173,7 +180,7 @@ public:
 			const PackedVector3Array &p_facing, const PackedVector3Array &p_push, const PackedByteArray &p_state,
 			const PackedFloat32Array &p_trample_cd, const PackedByteArray &p_utype, const PackedByteArray &p_team,
 			const PackedFloat32Array &p_rad, const PackedByteArray &p_lo, const PackedFloat32Array &p_atk_anim,
-			const PackedVector3Array &p_desired, const PackedVector3Array &p_face, const PackedInt32Array &p_cell_head,
+			const PackedVector3Array &p_guard, const PackedVector3Array &p_desired, const PackedVector3Array &p_face, const PackedInt32Array &p_cell_head,
 			const PackedInt32Array &p_cell_next, const PackedFloat64Array &p_params);
 
 	// 決策、出手、箭矢（第 3 步，野戰）

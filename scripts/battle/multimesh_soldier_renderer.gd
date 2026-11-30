@@ -166,6 +166,7 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 	if check:
 		_compare_native()
 		return
+	_render_shields(bm)
 	var fb := GameConfig.use_full_billboard()
 	for k in _mms.size():
 		if _mms[k] != null:

@@ -81,6 +81,15 @@ void BattleSim::move_setup(const PackedFloat64Array &p_consts, const PackedFloat
 	st_engage = (int)p_consts[8];
 	st_dead_mv = (int)p_consts[9];
 	map_margin = p_consts[10];
+	mv_l_g_charge.clear();
+	if (p_consts.size() >= 15) {
+		mv_guard_cos = p_consts[11];
+		mv_brace_slow = p_consts[12];
+		mv_sw_charge = p_consts[13];
+		mv_gd_wall = (int)p_consts[14];
+		mv_l_g_charge.assign(p_consts.ptr() + 15, p_consts.ptr() + p_consts.size());
+	}
+	mv_l_g_charge.resize(p_l_charge.size(), 1.0);
 	u_run.assign(p_u_run.ptr(), p_u_run.ptr() + p_u_run.size());
 	l_charge.assign(p_l_charge.ptr(), p_l_charge.ptr() + p_l_charge.size());
 	heights.assign(p_heights.ptr(), p_heights.ptr() + p_heights.size());
@@ -219,7 +228,7 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 		const PackedVector3Array &p_vel, const PackedVector3Array &p_facing, const PackedVector3Array &p_push,
 		const PackedByteArray &p_state, const PackedFloat32Array &p_trample_cd, const PackedByteArray &p_utype,
 		const PackedByteArray &p_team, const PackedFloat32Array &p_rad, const PackedByteArray &p_lo,
-		const PackedFloat32Array &p_atk_anim, const PackedVector3Array &p_desired, const PackedVector3Array &p_face,
+		const PackedFloat32Array &p_atk_anim, const PackedVector3Array &p_guard, const PackedVector3Array &p_desired, const PackedVector3Array &p_face,
 		const PackedInt32Array &p_cell_head, const PackedInt32Array &p_cell_next, const PackedFloat64Array &p_params) {
 	// 會改的陣列先複製一份（GDScript 那邊還持有原陣列），算完整塊傳回去
 	PackedVector3Array o_pos = p_pos;
@@ -253,6 +262,8 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 	const float *rad = p_rad.ptr();
 	const uint8_t *lo = p_lo.ptr();
 	const float *atk_anim = p_atk_anim.ptr();
+	const bool has_guard = p_guard.size() == p_pos.size();
+	const Vector3 *guard = p_guard.ptr();
 	const Vector3 *desired_in = p_desired.ptr();
 	const Vector3 *face_in = p_face.ptr();
 	const int32_t *cell_head = p_cell_head.ptr();
@@ -330,6 +341,18 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 								Vector3 vdir = v / (real_t)cav_speed;
 								double c_dmg = (10.0 + cav_speed * 1.5) * l_charge[lo[i]];
 								Vector3 c_knock = vdir * (real_t)(0.5 + cav_speed * 0.08);
+								bool braced = false;
+								if (has_guard) {
+									// 撞上舉盾的人（盾朝著馬）：傷害、擊退都減輕，馬也被擋得比較慢
+									Vector3 gj = guard[j];
+									if (gj.y > 0.0f && atk_anim[j] <= 0.0f && mv_l_g_charge[lo[j]] < 1.0 &&
+											(double)Vector3(gj.x, 0, gj.z).dot(-vdir) > mv_guard_cos) {
+										double gm = mv_l_g_charge[lo[j]] * (gj.y == (real_t)mv_gd_wall ? mv_sw_charge : 1.0);
+										c_dmg *= gm;
+										c_knock *= (real_t)gm;
+										braced = true;
+									}
+								}
 								if (state[j] != st_dead_mv) {
 									vel[j] = vel[j] + Vector3(c_knock.x, 0, c_knock.z) * (real_t)8.0;
 									events.push_back(0.0);
@@ -339,7 +362,7 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 									events.push_back(c_knock.z);
 									events.push_back(cav_speed);
 								}
-								v *= (real_t)0.6;
+								v *= (real_t)(braced ? mv_brace_slow : 0.6);
 								cav_speed = v.length();
 							}
 						}
@@ -381,10 +404,21 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 					double lat_d = rx * -(double)pl_fwd.z + rz * (double)pl_fwd.x;
 					Vector3 side_dir = Vector3(-pl_fwd.z, 0, pl_fwd.x) * (real_t)(lat_d >= 0.0 ? 1.0 : -1.0);
 					Vector3 knock = (pl_fwd * (real_t)0.3 + side_dir).normalized() * (real_t)(0.6 + pl_speed * 0.1);
+					double t_dmg = 6.0 + pl_speed * 1.2;
+					if (has_guard) {
+						// 舉盾擋住玩家的馬：傷害、擊退都減輕
+						Vector3 gi = guard[i];
+						if (gi.y > 0.0f && atk_anim[i] <= 0.0f && mv_l_g_charge[lo[i]] < 1.0 &&
+								(double)Vector3(gi.x, 0, gi.z).dot(-pl_fwd) > mv_guard_cos) {
+							double gm = mv_l_g_charge[lo[i]] * (gi.y == (real_t)mv_gd_wall ? mv_sw_charge : 1.0);
+							t_dmg *= gm;
+							knock *= (real_t)gm;
+						}
+					}
 					vel[i] = vel[i] + Vector3(knock.x, 0, knock.z) * (real_t)8.0;
 					events.push_back(1.0);
 					events.push_back(i);
-					events.push_back(6.0 + pl_speed * 1.2);
+					events.push_back(t_dmg);
 					events.push_back(knock.x);
 					events.push_back(knock.z);
 					events.push_back(pl_speed);

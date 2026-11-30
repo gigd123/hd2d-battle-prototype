@@ -195,6 +195,15 @@ func setup(scenario: String) -> void:
 				[15.0, "tap", "select_cav"], [15.1, "tap", "order_charge"], [20.0, "cmd", ""], [20.1, "shot", "o03_attack"],
 				[20.5, "report", ""], [20.6, "quit", ""],
 			]
+		"shieldwall":
+			# 盾牆：選步兵 → 0 盾牆 → 每 6 秒前進 15 公尺迎著敵方弓兵走；中途截圖、每 10 秒印戰況
+			steps = [[0.3, "tap", "select_inf"], [0.5, "tap", "form_shieldwall"], [1.0, "cmd", ""]]
+			for k in range(8):
+				steps.append([2.0 + k * 6.0, "tap", "order_advance"])
+			steps.append_array([[3.0, "cmd", ""], [12.0, "overview_at", "0,0,34,-2.0"], [18.0, "shot", "sw_01"], [26.0, "shot", "sw_02"], [34.0, "shot", "sw_03"]])
+			for k in range(1, 13):
+				steps.append([k * 10.0, "report", ""])
+			steps.append([121.0, "quit", ""])
 		"jitter":
 			# 抖動量測：記錄士兵「畫面上的位置」（含內插）逐幀的二階差分（加速度），數字越大越抖。
 			# 用 --setup= 或 --per-side= 開野戰，玩家觀戰；量 3～12 秒（電腦列隊推進、接敵）

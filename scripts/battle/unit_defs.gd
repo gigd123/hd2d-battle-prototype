@@ -19,22 +19,27 @@ extends RefCounted
 ##   knock         擊退倍率
 ##   vs_cavalry    打騎兵的傷害倍率（長槍類較高）
 ##   charge_mult   騎兵衝撞的傷害倍率（騎槍較高）
+##   guard_arrow   舉盾時，從舉盾方向（左右各 60° 內）射來的箭的傷害倍率（有盾的配置才有）
+##   guard_block   舉盾時，從舉盾方向來的近戰被擋下的機率
+##   guard_charge  舉盾時，從舉盾方向撞來的騎兵衝撞（傷害、擊退）倍率
 const DEFAULT := {
 	"id": "?", "name": "?", "unit": 0, "layer": "sword", "anim": "swing", "shield": false,
 	"block": 0.0, "arrow_mult": 1.0, "reach": 1.5, "dmg_min": 10.0, "dmg_max": 15.0,
 	"cd_min": 1.2, "cd_max": 1.8, "arc_deg": 100.0, "max_targets": 2, "accuracy": 0.75,
 	"min_dist": 0.0, "close_mult": 1.0, "backoff": false, "knock": 1.0, "vs_cavalry": 1.0,
-	"charge_mult": 1.0, "hidden": false,
+	"charge_mult": 1.0, "hidden": false, "guard_arrow": 1.0, "guard_block": 0.0, "guard_charge": 1.0,
 }
 
 const ALL := [
 	# --- 步兵 ---
 	{"id": "spear_shield", "name": "長槍＋盾", "unit": 0, "layer": "spear", "anim": "thrust", "shield": true,
 		"block": 0.15, "arrow_mult": 0.75, "reach": 2.1, "dmg_min": 9.0, "dmg_max": 14.0,
-		"arc_deg": 30.0, "max_targets": 1, "min_dist": 1.0, "close_mult": 0.5, "backoff": true, "vs_cavalry": 1.3},
+		"arc_deg": 30.0, "max_targets": 1, "min_dist": 1.0, "close_mult": 0.5, "backoff": true, "vs_cavalry": 1.3,
+		"guard_arrow": 0.3, "guard_block": 0.45, "guard_charge": 0.5},
 	{"id": "sword_shield", "name": "劍＋盾", "unit": 0, "layer": "sword", "anim": "swing", "shield": true,
 		"block": 0.3, "arrow_mult": 0.6, "reach": 1.5, "dmg_min": 10.0, "dmg_max": 15.0,
-		"cd_min": 0.85, "cd_max": 1.25, "arc_deg": 110.0, "max_targets": 2},
+		"cd_min": 0.85, "cd_max": 1.25, "arc_deg": 110.0, "max_targets": 2,
+		"guard_arrow": 0.2, "guard_block": 0.6, "guard_charge": 0.45},
 	{"id": "pike", "name": "雙手長槍", "unit": 0, "layer": "spear", "anim": "thrust",
 		"reach": 2.5, "dmg_min": 11.0, "dmg_max": 16.0, "arc_deg": 30.0, "max_targets": 1,
 		"min_dist": 1.1, "close_mult": 0.5, "backoff": true, "vs_cavalry": 1.8},
@@ -53,10 +58,12 @@ const ALL := [
 	# --- 騎兵 ---
 	{"id": "lance", "name": "騎槍＋盾", "unit": 2, "layer": "spear", "anim": "thrust", "shield": true,
 		"block": 0.15, "arrow_mult": 0.75, "reach": 2.0, "dmg_min": 11.0, "dmg_max": 16.0,
-		"arc_deg": 40.0, "max_targets": 1, "charge_mult": 1.3},
+		"arc_deg": 40.0, "max_targets": 1, "charge_mult": 1.3,
+		"guard_arrow": 0.35, "guard_block": 0.4, "guard_charge": 0.7},
 	{"id": "cav_sword", "name": "劍＋盾", "unit": 2, "layer": "sword", "anim": "swing", "shield": true,
 		"block": 0.3, "arrow_mult": 0.6, "reach": 1.9, "dmg_min": 11.0, "dmg_max": 16.0,
-		"cd_min": 0.9, "cd_max": 1.3, "arc_deg": 110.0, "max_targets": 2},
+		"cd_min": 0.9, "cd_max": 1.3, "arc_deg": 110.0, "max_targets": 2,
+		"guard_arrow": 0.25, "guard_block": 0.55, "guard_charge": 0.7},
 	# --- 攻城戰專用（hidden：不出現在選單）：沿用攻城平衡版本的數值，長槍兵與騎兵的盾不擋 ---
 	{"id": "siege_spear", "name": "長槍＋盾（攻城）", "unit": 0, "layer": "spear", "anim": "thrust", "shield": true, "hidden": true,
 		"reach": 2.1, "dmg_min": 9.0, "dmg_max": 14.0, "arc_deg": 30.0, "max_targets": 1,
