@@ -125,6 +125,7 @@ private:
 		   sg_ramp_half = 1.5, sg_bastion_x0 = 5.4, sg_bastion_x1 = 8.0, sg_bastion_z0 = 3.0, sg_bastion_z1 = 6.6,
 		   sg_ram_len = 4.4, sg_ram_half_w = 0.8;
 	std::vector<double> sg_ladder_z, sg_ramp_z;
+	double k_fall_vx = 1.5, k_fall_vy = 0.9, k_fall_g = 14.0;
 	double k_ladder_deal_mult = 0.8, k_wall_arrow_mult = 0.5, k_ladder_gap = 0.9, k_trample_speed = 0.0;
 	int role_normal = 0, role_ram = 1, src_charge = 2;
 	int zn_out = 0, zn_in = 1, zn_wall = 2, zn_ladder = 3;

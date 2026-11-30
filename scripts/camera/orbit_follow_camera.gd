@@ -49,7 +49,7 @@ func _ready() -> void:
 	camera = Camera3D.new()
 	camera.name = "Camera3D"
 	camera.fov = fov
-	camera.far = 600.0
+	camera.far = 900.0       # 特大地圖（640 m）的對角線約 900 m
 	_attrs = CameraAttributesPractical.new()
 	camera.attributes = _attrs
 	add_child(camera)

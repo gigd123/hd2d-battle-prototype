@@ -427,12 +427,12 @@ struct DecideRun {
 		sq_alive[squad[i]] -= 1;
 		ev(6, i, src, Vector3());
 		if (siege && lvl[i] == 2) {
-			// 從雲梯上被打下來：掉到梯腳
+			// 從雲梯上被打下來：往城外摔下去，落到梯腳（摔落在 siege_one 的屍體段落）
 			lvl[i] = 0;
-			Vector3 q = pos[i];
-			q.x = (real_t)mind((double)q.x, b.sg_wall_x0 - 0.5);
-			q.y = (real_t)b._height(q.x, q.z);
-			pos[i] = q;
+			Vector3 v = vel[i];
+			v.x = (real_t)mind((double)v.x, -b.k_fall_vx);
+			v.y = (real_t)b.k_fall_vy;
+			vel[i] = v;
 		}
 	}
 

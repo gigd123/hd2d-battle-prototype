@@ -7,8 +7,9 @@ extends RefCounted
 const SIDE_NAMES := ["藍軍", "紅軍"]
 const UNIT_NAMES := ["步兵", "弓兵", "騎兵"]
 ## 地圖尺寸檔位（公尺，正方形邊長）。0 = 依人數自動選
-const MAP_SIZES := [0, 160, 240, 320]
-const MAP_SIZE_NAMES := ["自動（依人數）", "小 160 m", "中 240 m", "大 320 m"]
+## 特大 640 m 只能手動選（自動最大到 320 m）：開戰距離也跟著拉到約 180 m，留出推進、佈陣、繞側翼的空間
+const MAP_SIZES := [0, 160, 240, 320, 640]
+const MAP_SIZE_NAMES := ["自動（依人數）", "小 160 m", "中 240 m", "大 320 m", "特大 640 m"]
 ## 已在雲端測過的總人數；超過只提醒、不阻擋
 const TESTED_TOTAL := 400
 
