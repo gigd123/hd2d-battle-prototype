@@ -49,10 +49,12 @@ void BattleSim::_bind_methods() {
 			&BattleSim::decide_pass);
 	ClassDB::bind_method(D_METHOD("arrow_pass", "soa", "squad_alive", "arrows", "params", "rng_state"),
 			&BattleSim::arrow_pass);
+	ClassDB::bind_method(D_METHOD("siege_setup", "consts", "ladder_z", "ramp_z"), &BattleSim::siege_setup);
+	ClassDB::bind_method(D_METHOD("siege_pass", "soa", "sqa", "arrows", "params", "rng_state"), &BattleSim::siege_pass);
 }
 
 String BattleSim::version() const {
-	return "battlesim 0.3 (step 3: field decisions, strikes, arrows)";
+	return "battlesim 0.4 (step 4: siege decisions, movement, ladders)";
 }
 
 // ---------------------------------------------------------------------------

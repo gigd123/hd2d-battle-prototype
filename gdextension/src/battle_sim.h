@@ -10,7 +10,7 @@
 // - 第 1 步：士兵畫面資料（MultiMesh 緩衝區、腳下陰影、箭矢）。
 // - 第 2 步：野戰的空間網格、推擠、騎兵衝撞判定、轉向、速度與位置（battle_sim_move.cpp）。
 // - 第 3 步：野戰的個人決策（找敵）、行動決定、出手與傷害、放箭、箭矢飛行與命中（battle_sim_decide.cpp）。
-//   攻城戰仍走 GDScript（第 4 步）。
+// - 第 4 步：攻城戰的決策、出手、移動與跨層（雲梯、坡道、城門），攻城箭矢（battle_sim_siege.cpp）。
 //   士兵陣列目前仍由 GDScript 持有，每步整塊傳進來、整塊傳回去（見 README「第 2 步」的說明）。
 #pragma once
 
@@ -118,6 +118,17 @@ private:
 	std::vector<int> l_max_t;
 	std::vector<uint8_t> l_backoff;
 
+	// ---- 第 4 步：攻城戰（battle_sim_siege.cpp）：開戰時由 siege_setup 傳入（SiegeMap 與 BattleManager 的常數）----
+	bool sg_ready = false;
+	double sg_wall_x0 = 8, sg_wall_x1 = 12, sg_walk_x0 = 8.7, sg_wall_h = 6.5, sg_parapet_h = 1.15, sg_gate_half = 2.5,
+		   sg_gate_tunnel_h = 4.9, sg_ladder_run = 3.4, sg_ladder_half = 0.7, sg_ladder_speed = 1.0, sg_ramp_run = 9.0,
+		   sg_ramp_half = 1.5, sg_bastion_x0 = 5.4, sg_bastion_x1 = 8.0, sg_bastion_z0 = 3.0, sg_bastion_z1 = 6.6,
+		   sg_ram_len = 4.4, sg_ram_half_w = 0.8;
+	std::vector<double> sg_ladder_z, sg_ramp_z;
+	double k_ladder_deal_mult = 0.8, k_wall_arrow_mult = 0.5, k_ladder_gap = 0.9, k_trample_speed = 0.0;
+	int role_normal = 0, role_ram = 1, src_charge = 2;
+	int zn_out = 0, zn_in = 1, zn_wall = 2, zn_ladder = 3;
+
 protected:
 	static void _bind_methods();
 
@@ -177,6 +188,16 @@ public:
 	// 箭矢飛行與命中（每個物理步、全部箭）。回傳 [改過的士兵陣列, squad_alive, 箭矢陣列, 事件, 計數, 新 rng state]
 	Array arrow_pass(const Array &p_soa, const PackedInt32Array &p_squad_alive, const Array &p_arrows,
 			const PackedFloat64Array &p_params, int64_t p_rng_state);
+
+	// 攻城戰（第 4 步）
+	// consts 見 GDScript _native_siege_ready（SiegeMap 幾何常數、雲梯與坡道位置、攻城相關倍率與列舉值）
+	void siege_setup(const PackedFloat64Array &p_consts, const PackedFloat64Array &p_ladder_z, const PackedFloat64Array &p_ramp_z);
+	// 攻城戰一個物理步的士兵運算：攻擊名額重算、個人決策、行動、出手、放箭、移動推擠、跨層（雲梯、坡道、城門）。
+	// 和 GDScript 版一樣每個士兵決策完立刻移動（後面的士兵看到前面士兵移動後的位置）。
+	// soa / sqa / arrows 同 decide_pass（sqa 多 3 個攻城小隊陣列）；params 見 GDScript _siege_params。
+	// 回傳 [改過的士兵陣列（21 個）, squad_alive, 箭矢陣列, 事件, 計數, 新 rng state, 下一支箭位置]
+	Array siege_pass(const Array &p_soa, const Array &p_sqa, const Array &p_arrows, const PackedFloat64Array &p_params,
+			int64_t p_rng_state);
 
 	// 測試用：取回目前的緩衝區，和 GDScript 版逐值比對
 	PackedFloat32Array get_render_buffer(int k) const;
