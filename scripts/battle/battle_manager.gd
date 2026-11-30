@@ -388,7 +388,8 @@ func spawn_from_setup(st: BattleSetup) -> void:
 	_clear()
 	_reset_arrows()
 	var size := terrain.size_m
-	var buffer := 20.0 if size <= 160 else (28.0 if size <= 240 else 38.0)
+	# 雙方陣線距離 = 弓兵射程 + 緩衝；特大地圖（640 m）拉到約 180 m，開戰前有推進與調動的時間
+	var buffer := 20.0 if size <= 160 else (28.0 if size <= 240 else (38.0 if size <= 320 else 138.0))
 	deploy_gap = ARCHER_RANGE + buffer
 	ai_team = [st.player_side != 0, st.player_side != 1]
 	ai_mode = st.ai_mode.duplicate()
@@ -1073,7 +1074,8 @@ func _army_tick(delta: float) -> void:
 		for s in squad_count:
 			if squad_team[s] == t and squad_alive[s] > 0 and squad_order[s] == Order.MOVE:
 				marching = true
-		if _enemy_near_squads(t, 30.0) or not marching or battle_time > 60.0:
+		# 推進最多等 60 秒就衝鋒；特大地圖推進距離長，放寬到 100 秒
+		if _enemy_near_squads(t, 30.0) or not marching or battle_time > (60.0 if terrain.size_m <= 320 else 100.0):
 			_ai_charge(t, MASK_INF | MASK_CAV)
 
 
@@ -1407,9 +1409,22 @@ func _move_and_fight(delta: float) -> void:
 		if state[i] == State.DEAD:
 			if hit_flash[i] > 0.0:
 				hit_flash[i] -= delta
-			# 致命一擊的擊退：屍體滑出去後停下
 			var dv := vel[i]
-			if dv.length_squared() > 0.01:
+			if dv.y != 0.0:
+				# 從雲梯上摔下來（只有攻城戰）：拋物線往城外落到地面，落地後照一般屍體滑動
+				var fp := pos[i] + dv * delta
+				fp.x = minf(fp.x, SiegeMap.WALL_X0 - 0.3)
+				fp = terrain.clamp_to_map(fp, 4.0)
+				var g := _floor_y(lvl[i], fp)
+				if fp.y <= g:
+					fp.y = g
+					dv.y = 0.0
+				else:
+					dv.y -= LADDER_FALL_G * delta
+				pos[i] = fp
+				vel[i] = dv
+			# 致命一擊的擊退：屍體滑出去後停下
+			elif dv.length_squared() > 0.01:
 				var dp := pos[i] + dv * delta
 				dp = terrain.clamp_to_map(dp, 4.0)
 				dp.y = _floor_y(lvl[i], dp)
@@ -1703,7 +1718,8 @@ func _native_siege_ready() -> bool:
 			SiegeMap.GATE_HALF, SiegeMap.GATE_TUNNEL_H, SiegeMap.LADDER_RUN, SiegeMap.LADDER_HALF, SiegeMap.LADDER_SPEED,
 			SiegeMap.RAMP_RUN, SiegeMap.RAMP_HALF, SiegeMap.BASTION_X.x, SiegeMap.BASTION_X.y, SiegeMap.BASTION_Z.x,
 			SiegeMap.BASTION_Z.y, SiegeMap.RAM_LEN, SiegeMap.RAM_HALF_W, LADDER_DEAL_MULT, SIEGE_WALL_ARROW_MULT, LADDER_GAP,
-			Role.NORMAL, Role.RAM, Src.CHARGE, SiegeMap.Zone.OUT, SiegeMap.Zone.IN, SiegeMap.Zone.WALL, SiegeMap.Zone.LADDER]),
+			Role.NORMAL, Role.RAM, Src.CHARGE, SiegeMap.Zone.OUT, SiegeMap.Zone.IN, SiegeMap.Zone.WALL, SiegeMap.Zone.LADDER,
+			LADDER_FALL_VX, LADDER_FALL_VY, LADDER_FALL_G]),
 		PackedFloat64Array(SiegeMap.LADDER_Z), PackedFloat64Array(SiegeMap.RAMP_Z))
 	_sg_ready = 1
 	return true
@@ -2504,12 +2520,12 @@ func _kill(i: int) -> void:
 	else:
 		_kill_stats(i, _last_src)
 	if siege != null and lvl[i] == 2:
-		# 從雲梯上被打下來：掉到梯腳
+		# 從雲梯上被打下來：往城外摔下去，落到梯腳（摔落在 _move_and_fight 的屍體段落；以前是瞬間移到地面）
 		lvl[i] = 0
-		var q := pos[i]
-		q.x = minf(q.x, SiegeMap.WALL_X0 - 0.5)
-		q.y = terrain.get_height(q.x, q.z)
-		pos[i] = q
+		var v := vel[i]
+		v.x = minf(v.x, -LADDER_FALL_VX)
+		v.y = LADDER_FALL_VY
+		vel[i] = v
 
 
 ## 陣亡統計（陣營存活數、擊殺數、死因）
@@ -3182,6 +3198,10 @@ func siege_debug() -> String:
 
 # --- 雲梯排隊：每道梯子同時只能一個接一個爬（間距 LADDER_GAP），梯頂有敵人擋就上不去 ---
 const LADDER_GAP := 0.9
+## 雲梯上戰死：往城外的水平速度、起跳速度、下墜加速度（約 1 秒從梯頂摔到地面）
+const LADDER_FALL_VX := 1.5
+const LADDER_FALL_VY := 0.9
+const LADDER_FALL_G := 14.0
 var _lad_ids: Array = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
 
 

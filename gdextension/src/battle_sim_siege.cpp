@@ -121,7 +121,7 @@ bool segment_hits_box(double ax, double az, double bx, double bz, double x0, dou
 void BattleSim::siege_setup(const PackedFloat64Array &p_consts, const PackedFloat64Array &p_ladder_z,
 		const PackedFloat64Array &p_ramp_z) {
 	sg_ready = false;
-	if (p_consts.size() < 28 || p_ladder_z.size() < 1 || p_ramp_z.size() < 1) {
+	if (p_consts.size() < 31 || p_ladder_z.size() < 1 || p_ramp_z.size() < 1) {
 		ERR_PRINT("BattleSim.siege_setup: 參數不足");
 		return;
 	}
@@ -154,6 +154,9 @@ void BattleSim::siege_setup(const PackedFloat64Array &p_consts, const PackedFloa
 	zn_in = (int)c[25];
 	zn_wall = (int)c[26];
 	zn_ladder = (int)c[27];
+	k_fall_vx = c[28];
+	k_fall_vy = c[29];
+	k_fall_g = c[30];
 	sg_ladder_z.assign(p_ladder_z.ptr(), p_ladder_z.ptr() + p_ladder_z.size());
 	sg_ramp_z.assign(p_ramp_z.ptr(), p_ramp_z.ptr() + p_ramp_z.size());
 	sg_ready = dc_ready;
@@ -737,9 +740,23 @@ void DecideRun::siege_one(int i, double delta) {
 			hit_flash[i] = (float)((double)hit_flash[i] - delta);
 		}
 		Vector3 dv = vel[i];
-		if ((double)dv.length_squared() > 0.01) {
+		double lim = b.half - 4.0;
+		if (dv.y != 0.0f) {
+			// 從雲梯上摔下來：拋物線往城外落到地面
+			Vector3 fp = pos[i] + dv * (real_t)delta;
+			fp.x = (real_t)mind(fp.x, b.sg_wall_x0 - 0.3);
+			fp = Vector3((real_t)clampd(fp.x, -lim, lim), fp.y, (real_t)clampd(fp.z, -lim, lim));
+			double g = floor_y(lvl[i], fp);
+			if ((double)fp.y <= g) {
+				fp.y = (real_t)g;
+				dv.y = 0.0f;
+			} else {
+				dv.y = (real_t)((double)dv.y - b.k_fall_g * delta);
+			}
+			pos[i] = fp;
+			vel[i] = dv;
+		} else if ((double)dv.length_squared() > 0.01) {
 			Vector3 dp = pos[i] + dv * (real_t)delta;
-			double lim = b.half - 4.0;
 			dp = Vector3((real_t)clampd(dp.x, -lim, lim), dp.y, (real_t)clampd(dp.z, -lim, lim));
 			dp.y = (real_t)floor_y(lvl[i], dp);
 			pos[i] = dp;

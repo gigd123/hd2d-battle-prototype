@@ -107,6 +107,10 @@ func _parse_setup_args() -> void:
 			setup.player_mounted = true
 		elif a.begins_with("--map-size="):
 			setup.map_size = int(a.get_slice("=", 1))
+		elif a.begins_with("--seed="):
+			# 批次測試：換亂數種子（野戰的地形與戰鬥、攻城戰的戰鬥）
+			setup.seed_value = int(a.get_slice("=", 1))
+			battle_seed = setup.seed_value
 		elif a.begins_with("--terrain="):
 			setup.terrain_type = terrain_type
 
