@@ -329,11 +329,17 @@
 ### C++ 戰場運算引擎（GDExtension，2026-11-29 起）
 **定位**：遊戲本體仍然是 GDScript（規則、數值、指揮、玩家操作、攻城規則、UI）。C++ 只負責「每個士兵都要算一次」的重複運算，是一個 GDScript 可以呼叫、可以替換、可以獨立測試的引擎（類別 `BattleSim`，一場戰鬥一個實例，由 `BattleManager.native` 持有）。
 
-**目前進度：第 3 步**
+**目前進度：第 4 步（攻城戰搬進 C++；士兵陣列改由 C++ 持有是下一步）**
 - 第 1 步：C++ 負責士兵畫面資料（MultiMesh 實例緩衝區、腳下陰影、箭矢），只在 MultiMesh 後端生效（F4 切換）。
 - 第 2 步（只在野戰）：空間網格與小隊中心（`grid_rebuild`）、推擠、騎兵衝撞判定、地形減速、轉向、速度與位置（`move_pass`，`battle_sim_move.cpp`）。不論士兵畫面用哪種後端都生效。
 - 第 3 步（只在野戰）：攻擊名額重算、個人決策（找敵、選目標、保持陣型的範圍）、行動決定（追擊、弓兵射程內站定、被騎兵近身退往步兵、騎兵纏鬥後脫離、回隊形槽位）、出手與傷害結算（扇形多目標、命中率、盾擋、擊退、陣亡）、放箭、箭矢飛行與命中（`decide_pass`、`arrow_pass`，`battle_sim_decide.cpp`）。
-- 仍在 GDScript：電腦指揮官、小隊指令與行進、玩家操作與玩家武器判定、戰鬥統計與 UI；攻城戰整段（第 4 步）。
+- 第 4 步（攻城戰）：攻擊名額、個人決策（含攻城的目標過濾：守方不追出城、騎兵不上梯）、行動決定（`_siege_mode`：直接打／走導航點／回位）、跨層導航（雲梯、坡道、城門洞、繞過坡道側面）、雲梯排隊與梯頂卡位、出手與傷害（梯上出手打折）、牆頂弓兵探出城垛放箭、移動推擠與城牆／塔樓／坡道／攻城槌碰撞、騎兵與玩家騎馬衝撞、箭矢插在城牆上與城垛掩護（`siege_pass`，`battle_sim_siege.cpp`；箭矢共用 `arrow_pass`）。網格也改用 C++ 版。
+- 仍在 GDScript：電腦指揮官（含攻城指揮官、增援、出城追擊）、小隊指令與行進、攻城槌推進與撞門、玩家操作與玩家武器判定、戰鬥統計與 UI。
+
+**第 4 步的做法**
+- 攻城戰每個物理步：網格（C++）→ 攻城指揮官、攻城槌、小隊（GDScript）→ `siege_pass`（C++：攻擊名額、決策、雲梯排隊、每個士兵行動＋出手＋移動）→ `arrow_pass`（C++）。
+- 攻城戰維持原本的一段式：每個士兵決策完立刻移動（後面的士兵看到前面士兵移動後的位置），騎兵衝撞的傷害也當場結算，和改之前的 GDScript 版行為相同；只有特效與玩家統計記成事件（多了 7 騎兵衝撞特效、8 玩家騎馬撞到士兵）。
+- 城牆、雲梯、坡道、塔樓、攻城槌的尺寸與位置由 GDScript 在第一次用到時傳進去（`siege_setup`，數值仍以 `siege_map.gd` 為準）；城門是否已破、攻城槌位置、攻方是誰、是否出城追擊每步傳進去。
 
 **第 3 步的做法**
 - 野戰每個物理步：網格（C++）→ 電腦指揮官與小隊（GDScript）→ `decide_pass`（C++：攻擊名額、決策、行動、出手、放箭）→ `move_pass`（C++：移動推擠）→ `arrow_pass`（C++：箭矢）。
@@ -348,7 +354,7 @@
 - 地形高度表、岩石、常數在第一次用到時傳進 C++（`move_setup`），之後不再傳。
 
 **檔案**
-- `gdextension/src/`：C++ 原始碼（`battle_sim.h/.cpp` 畫面與介面、`battle_sim_move.cpp` 網格與移動、`battle_sim_decide.cpp` 決策、出手與箭矢）
+- `gdextension/src/`：C++ 原始碼（`battle_sim.h/.cpp` 畫面與介面、`battle_sim_move.cpp` 網格與移動、`battle_sim_decide.cpp` 決策、出手與箭矢、`battle_sim_siege.cpp` 攻城戰、`battle_sim_run.h` 決策與攻城共用的批次運算）
 - `gdextension/godot-cpp/`：官方 C++ 綁定（git submodule，對應 Godot 4.5 API，4.5 以上版本都能載入）
 - `bin/battle_sim.gdextension`：告訴 Godot 各平台要載入哪個檔案；`bin/windows/`、`bin/linux/` 是編譯好的檔案（已放進版本庫，開 Godot 就能用，不需要裝 C++ 工具）
 - `.github/workflows/build-gdextension.yml`：GitHub 自動編譯 Windows／Linux／macOS 版
@@ -359,7 +365,7 @@
 - C++ 不在呼叫之間保留 GDScript 陣列的參照（否則 GDScript 下次寫入時會整塊複製）。
 - 數值與常數（狀態、兵種編號、動作表）由 GDScript 在開戰時傳進去；調平衡不用重新編譯 C++。
 - 戰鬥用的亂數和 GDScript 共用同一個序列（見第 3 步的做法），相同種子＋相同呼叫順序結果相同。
-- GDScript 版保留為參考實作：`--sim=gd` 強制用 GDScript 版，`--sim=check` 兩版都跑並逐值比對（畫面緩衝區、網格、移動後的位置／速度／朝向／推擠／狀態／衝撞事件、決策出手箭矢改過的 18 個士兵陣列與箭矢陣列、事件、計數、亂數狀態；遊戲照 GDScript 版的結果繼續）。這個平台沒有 C++ 檔案時，遊戲自動退回 GDScript 版。
+- GDScript 版保留為參考實作：`--sim=gd` 強制用 GDScript 版，`--sim=check` 兩版都跑並逐值比對（畫面緩衝區、網格、移動後的位置／速度／朝向／推擠／狀態／衝撞事件、決策出手箭矢（攻城戰含移動與所在層）改過的 21 個士兵陣列與箭矢陣列、事件、計數、亂數狀態；遊戲照 GDScript 版的結果繼續）。這個平台沒有 C++ 檔案時，遊戲自動退回 GDScript 版。
 - C++ 的中間運算照 GDScript 的型別（數字是 double、向量是 float），所以兩版結果逐值相同，同一場戰鬥用哪一版跑結果都一樣。
 
 **指令**
@@ -371,9 +377,15 @@ godot --headless --path . --fixed-fps 60 -- --side=spectate --per-side=300 --bac
 # 玩家騎馬衝撞、士兵砍中玩家、箭射中玩家也要比對到：用擦身揮砍測試（玩家會騎馬衝過敵兵）
 godot --headless --path . --fixed-fps 60 -- --scenario=pass_test --sim=check
 godot --headless --path . --fixed-fps 60 -- --scenario=ride_hits --sim=check
+# 攻城戰（攻方、守方、收尾、玩家騎馬上坡道）
+godot --headless --path . --fixed-fps 60 -- --siege=attack --side=spectate --sim=check --print-results
+godot --headless --path . --fixed-fps 60 -- --siege=defend --sim=check --print-results
+godot --headless --path . --fixed-fps 60 -- --siege=attack --siege-mopup --scenario=ramp_ride --sim=check
 # 效能比較：同一場景各跑一次（--perf 每 2 秒印出網格、決策出手、移動、箭、畫面更新的平均耗時）
 godot --headless --path . --fixed-fps 60 -- --side=spectate --per-side=500 --backend=multimesh --perf --sim=gd
 godot --headless --path . --fixed-fps 60 -- --side=spectate --per-side=500 --backend=multimesh --perf
+godot --headless --path . --fixed-fps 60 -- --siege=attack --side=spectate --perf --sim=gd
+godot --headless --path . --fixed-fps 60 -- --siege=attack --side=spectate --perf
 ```
 
 **改了 C++ 之後重新編譯**（只有改 `gdextension/src/` 才需要；也可以推上 GitHub 讓它自動編譯，再從 Actions 下載）
