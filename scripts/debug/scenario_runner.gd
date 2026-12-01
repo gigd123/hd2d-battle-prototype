@@ -221,16 +221,35 @@ func setup(scenario: String) -> void:
 			# 跟 ride_hits 一樣，但先把戰場清成稀疏的單兵（藍軍全部移除、紅軍只留每隊 1 人、原地不動），
 			# 每次擦身的側向距離與放開時機隨機（模擬真人手感），看有幾成能砍中
 			steps = [
-				[0.05, "isolate", ""], [0.3, "tap", "interact"], [1.6, "aimbot", "ridepass"],
+				[0.05, "isolate", ""], [0.2, "hitlog", ""], [0.3, "tap", "interact"], [1.6, "aimbot", "ridepass"],
 				[1.6, "hold", "move_forward"], [90.0, "ridereport", ""], [90.1, "quit", ""],
 			]
 		"ride_hits":
 			# 騎馬揮砍命中率：上馬全速衝向敵人、從目標右側（或左側）擦身而過，按住攻擊、接近時放開
 			# 結束時印出「揮出幾次、命中幾次」。武器用 --ride-weapon=編號（預設 0 單手劍）
 			steps = [
-				[0.1, "charge_team", "1"], [0.3, "tap", "interact"], [1.6, "aimbot", "ridepass"],
+				[0.1, "charge_team", "1"], [0.2, "hitlog", ""], [0.3, "tap", "interact"], [1.6, "aimbot", "ridepass"],
 				[1.6, "hold", "move_forward"], [60.0, "ridereport", ""], [60.1, "quit", ""],
 			]
+		"away_test":
+			# 階段 6 驗收「玩家遠離交戰點 60 秒後回來，傷亡持續變化、沒有單位凍住」：
+			# 下令衝鋒後把玩家移到地圖角落（離交戰點 80 公尺以上）待 90 秒，每 5 秒印出傷亡與不動的士兵數，最後走回來
+			# 用一般開戰設定：--side=blue --per-side=200 --map-size=320
+			steps = [[0.5, "tap", "order_charge"], [1.0, "teleport", "-70,-70"], [1.1, "away_probe", ""]]
+			for k in range(1, 20):
+				steps.append([1.0 + k * 5.0, "away_probe", ""])
+			steps.append_array([[91.0, "teleport", "-30,0"], [96.0, "away_probe", ""], [101.0, "away_probe", ""], [101.1, "quit", ""]])
+		"gallop_order":
+			# 階段 6 驗收「奔馳中下令，小隊 1 秒內開始執行，交戰中的士兵不會瞬間失去目標」：
+			# 先全軍衝鋒，玩家騎馬全速奔馳 4 秒後按 T（跟隨我，預設第 26 秒、已接敵），逐步記錄各小隊命令切換與士兵反應
+			# --probe-at=秒數 改變下令時間（例如 6 = 還沒接敵時）；--probe-hold 改按 H（在此集結）
+			var at := 26.0
+			for a in OS.get_cmdline_user_args():
+				if a.begins_with("--probe-at="):
+					at = float(a.get_slice("=", 1))
+			var act := "order_hold" if OS.get_cmdline_user_args().has("--probe-hold") else "order_follow"
+			steps = [[0.3, "mount", ""], [0.5, "tap", "order_charge"], [at - 4.0, "hold", "move_forward"], [at - 4.0, "hold", "sprint"],
+				[at, "order_probe", act], [at + 2.5, "release", "move_forward"], [at + 2.5, "release", "sprint"], [at + 3.0, "quit", ""]]
 		"spectate":
 			# 觀戰鏡頭：切換、截圖、切回
 			steps = [
@@ -269,6 +288,7 @@ var _rammed := 0
 var _rng := RandomNumberGenerator.new()
 var _release_lead := 0.2              # 放開時機：距離 < 攻擊距離＋馬速 × 這個秒數（--ride-lead=）
 var _pass_n := 0
+var _hitlog: Array = []
 
 
 var _swing_landed := false
@@ -617,6 +637,8 @@ func _physics_process(delta: float) -> void:
 		_pass_test_step(delta)
 	if _aimbot:
 		_update_aimbot()
+	if _op_active:
+		_order_probe_step()
 
 	if _follow_cam:
 		# 相機慢慢轉到玩家（或馬）背後
@@ -719,6 +741,10 @@ func _run(step: Array) -> void:
 			var bm: BattleManager = get_tree().current_scene.get("battle")
 			bm.issue_order(0, BattleManager.Order.CHARGE, Vector3.ZERO, Vector3.ZERO)
 			bm.issue_order(1, BattleManager.Order.CHARGE, Vector3.ZERO, Vector3.ZERO)
+		"away_probe":
+			_away_probe()
+		"order_probe":
+			_order_probe_start(arg)
 		"teleport", "teleport_wall":
 			# 參數：x,z（teleport）或 z（teleport_wall：站到牆頂走道）
 			var tbf := get_tree().current_scene
@@ -844,7 +870,24 @@ func _run(step: Array) -> void:
 						apl.weapon_set.clear()
 						apl.weapon = int(a.get_slice("=", 1))
 						apl.wdef = WeaponDefs.get_def(apl.weapon)
+		"hitlog":
+			# 記錄玩家每一下命中的相對接近速度與傷害（ridereport 時依速度分段印出）
+			var hpl: PlayerController = get_tree().current_scene.get("player")
+			hpl.hit_detail.connect(func(_p, d, _k, c): _hitlog.append([c, d]))
 		"ridereport":
+			if not _hitlog.is_empty():
+				var bands := [[0.0, 4.0], [4.0, 8.0], [8.0, 12.0], [12.0, 99.0]]
+				var parts: Array[String] = []
+				for b in bands:
+					var n := 0
+					var sum := 0.0
+					for h in _hitlog:
+						if h[0] >= b[0] and h[0] < b[1]:
+							n += 1
+							sum += h[1]
+					if n > 0:
+						parts.append("接近速度 %.0f～%.0f m/s：%d 下、平均傷害 %.1f" % [b[0], minf(b[1], 30.0), n, sum / n])
+				print("[ride_dmg] " + "　".join(parts))
 			print("[ride_hits] 武器 %s　揮出 %d 次　有砍到人 %d 次（%.0f%%）　放開前目標已被馬撞到 %d 次" % [
 				get_tree().current_scene.get("player").call("weapon_name"), _swings, _swing_hits, 100.0 * _swing_hits / maxf(_swings, 1), _rammed])
 		"autoatk":
@@ -875,3 +918,122 @@ func _run(step: Array) -> void:
 				get_tree().quit()
 		"quit":
 			get_tree().quit()
+
+
+# --- 階段 6 驗收用探針（只讀戰場資料） ---
+var _aw_prev := PackedVector3Array()
+var _aw_dead0 := -1
+
+
+func _away_probe() -> void:
+	var bf := get_tree().current_scene
+	var bm: BattleManager = bf.get("battle")
+	var pl: PlayerController = bf.get("player")
+	var dead := bm.count - bm.alive_count[0] - bm.alive_count[1]
+	var still := 0
+	var still_eng := 0
+	var still_arc := 0
+	var alive := 0
+	var c := Vector3.ZERO
+	for i in bm.count:
+		if bm.state[i] == BattleManager.State.DEAD:
+			continue
+		alive += 1
+		c += bm.pos[i]
+		if _aw_prev.size() == bm.count and bm.pos[i].distance_to(_aw_prev[i]) < 0.05:
+			still += 1
+			if bm.state[i] == BattleManager.State.ENGAGE:
+				still_eng += 1
+			if bm.utype[i] == BattleManager.UnitType.ARCHER:
+				still_arc += 1
+	c /= maxf(1, alive)
+	print("[away] t=%.0f 玩家離戰場中心 %.0f m　存活 %d/%d　這段新陣亡 %d　5 秒內完全沒動 %d 人（其中交戰狀態 %d、弓兵 %d）　勝方 %d" % [
+		_t, Vector2(pl.global_position.x - c.x, pl.global_position.z - c.z).length(), bm.alive_count[0], bm.alive_count[1],
+		0 if _aw_dead0 < 0 else dead - _aw_dead0, still, still_eng, still_arc, bm.winner])
+	_aw_dead0 = dead
+	_aw_prev = bm.pos.duplicate()
+
+
+var _op_active := false
+var _op_t0 := 0.0
+var _op_eng := PackedInt32Array()
+var _op_tgt := PackedInt32Array()
+var _op_marks := [0.05, 0.1, 0.25, 0.5, 1.0, 2.0]
+var _op_next := 0
+var _op_order := 0
+var _op_switch_t := -1.0
+
+
+func _order_probe_start(action: String) -> void:
+	var bf := get_tree().current_scene
+	var bm: BattleManager = bf.get("battle")
+	var pl: PlayerController = bf.get("player")
+	_op_eng = PackedInt32Array()
+	_op_tgt = PackedInt32Array()
+	for i in bm.count:
+		if bm.team[i] == 0 and bm.state[i] == BattleManager.State.ENGAGE and bm.target[i] >= 0:
+			_op_eng.append(i)
+			_op_tgt.append(bm.target[i])
+	_op_order = BattleManager.Order.FOLLOW if action == "order_follow" else BattleManager.Order.HOLD
+	print("[order] t=%.2f 按下 %s　馬速 %.1f m/s　交戰中士兵 %d 人" % [_t, action, pl.horse.speed if pl.horse else 0.0, _op_eng.size()])
+	var fe := _free_exec(bm)
+	print("[order] 按下前：非交戰士兵 %d 人，正朝自己的隊形位置移動或已到位 %d（舊命令）" % [fe[0], fe[1]])
+	_run([0.0, "tap", action])
+	_op_active = true
+	_op_t0 = _t
+	_op_next = 0
+	_op_switch_t = -1.0
+
+
+func _order_probe_step() -> void:
+	var bm: BattleManager = get_tree().current_scene.get("battle")
+	var pl: PlayerController = get_tree().current_scene.get("player")
+	var dt := _t - _op_t0
+	var n_sq := 0
+	var n_sw := 0
+	for s in bm.squad_count:
+		if bm.squad_team[s] == 0 and bm.squad_alive[s] > 0:
+			n_sq += 1
+			if bm.squad_order[s] == _op_order:
+				n_sw += 1
+	if _op_switch_t < 0.0 and n_sw == n_sq:
+		_op_switch_t = dt
+		print("[order] +%.3f 秒：%d 隊全部切換成新命令" % [dt, n_sq])
+	if _op_next < _op_marks.size() and dt >= _op_marks[_op_next]:
+		_op_next += 1
+		var keep := 0
+		var lost := 0
+		var still_alive := 0
+		for k in _op_eng.size():
+			var i := _op_eng[k]
+			if bm.state[i] == BattleManager.State.DEAD:
+				continue
+			still_alive += 1
+			if bm.target[i] == _op_tgt[k]:
+				keep += 1
+			elif bm.target[i] < 0:
+				lost += 1
+		var fe := _free_exec(bm)
+		var free: int = fe[0]
+		var exec: int = fe[1]
+		print("[order] +%.2f 秒：小隊切換 %d/%d　原交戰士兵還活著 %d 人，目標不變 %d、沒目標 %d　非交戰士兵 %d 人，正朝自己的隊形位置移動或已到位 %d" % [
+			dt, n_sw, n_sq, still_alive, keep, lost, free, exec])
+	if _op_next >= _op_marks.size():
+		_op_active = false
+
+
+## 沒在交戰的己方士兵：速度朝向自己的隊形槽位（或已在槽位 2.5 m 內）的人數 → [總數, 正在執行]
+func _free_exec(bm: BattleManager) -> Array:
+	var free := 0
+	var exec := 0
+	for i in bm.count:
+		if bm.team[i] != 0 or bm.state[i] == BattleManager.State.DEAD or bm.state[i] == BattleManager.State.ENGAGE:
+			continue
+		free += 1
+		var to := bm.slot_position(bm.squad[i], bm.slot[i]) - bm.pos[i]
+		to.y = 0.0
+		var v := bm.vel[i]
+		v.y = 0.0
+		if to.length() < 2.5 or (v.length() > 0.5 and v.normalized().dot(to.normalized()) > 0.7):
+			exec += 1
+	return [free, exec]

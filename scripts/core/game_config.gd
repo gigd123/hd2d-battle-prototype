@@ -147,6 +147,8 @@ func _parse_dev_args() -> void:
 			siege_side = 1 if a.get_slice("=", 1) == "defend" else 0
 		elif a.begins_with("--art="):
 			art_mode = ArtMode.PLACEHOLDER if a.get_slice("=", 1) == "placeholder" else ArtMode.BAKED
+	if OS.get_cmdline_user_args().has("--metrics"):
+		add_child(load("res://scripts/debug/battle_metrics.gd").new())
 	if scenario != "":
 		# 展示腳本預設用舊的固定佈陣；有給 --setup= 或 --per-side= 時改用那份野戰設定
 		legacy_layout = true
