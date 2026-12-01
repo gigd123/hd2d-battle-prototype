@@ -90,6 +90,7 @@ struct DecideRun {
 	const int32_t *cell_head = nullptr, *cell_next = nullptr, *sq_head = nullptr, *sq_next = nullptr;
 	const float *rad = nullptr;
 	uint8_t *arc_blocked = nullptr;
+	const Vector3 *guard = nullptr;        // 舉盾：x、z = 方向，y = 種類（0 沒舉、1 擋箭、2 不減速、3 盾牆）；沒傳就是 nullptr（都沒舉）
 	// 小隊
 	const uint8_t *sq_team = nullptr, *sq_order = nullptr, *sq_type = nullptr, *sq_form = nullptr, *sq_keep = nullptr;
 	const Vector3 *sq_anchor = nullptr, *sq_facing = nullptr, *sq_center = nullptr;
@@ -174,7 +175,7 @@ struct DecideRun {
 			lat = (idx - row * 0.5) * sp * 1.15;
 			back = row * sp;
 		} else {
-			double m = sq_form[sq] == b.fm_tight ? 0.72 : (sq_form[sq] == b.fm_loose ? 1.9 : 1.0);
+			double m = sq_form[sq] == b.fm_tight ? 0.72 : (sq_form[sq] == b.fm_loose ? 1.9 : (sq_form[sq] == b.fm_shieldwall ? b.k_sw_spacing : 1.0));
 			lat = ((k % 5) - 2) * sp * m;
 			back = (k / 5) * sp * m;
 		}
@@ -337,7 +338,7 @@ struct DecideRun {
 			tg = NO_TARGET;
 		}
 		double radius = (order == b.or_charge || order == b.or_attack) ? b.k_search_radius : b.k_engage_radius;
-		bool leash = sq_keep[sq] == 1 && order != b.or_charge && order != b.or_attack;
+		bool leash = (sq_keep[sq] == 1 || sq_form[sq] == b.fm_shieldwall) && order != b.or_charge && order != b.or_attack;
 		if (leash) {
 			radius = (double)b.l_reach[lo[i]] + b.k_leash + 1.0;
 		}
@@ -525,7 +526,14 @@ struct DecideRun {
 			to.y = 0.0;
 			double d = (double)to.length();
 			Vector3 dir = d > 0.001 ? to / (real_t)d : face;
-			if (b.l_block[lo[j]] > 0.0f && stun[j] <= 0.0f && (double)facing[j].dot(-dir) > 0.3 &&
+			Vector3 gj = guard ? guard[j] : Vector3();
+			if (gj.y > 0.0f && atk_anim[j] <= 0.0f && stun[j] <= 0.0f && b.l_g_block[lo[j]] > 0.0f &&
+					(double)Vector3(gj.x, 0, gj.z).dot(-dir) > b.k_guard_cos) {
+				// 舉盾中、攻擊從舉盾方向來：擋下機率較高（盾牆再加一點）
+				if ((double)b._g_randf() < (double)b.l_g_block[lo[j]] + (gj.y == (real_t)b.gd_wall ? b.k_sw_block_add : 0.0)) {
+					continue;
+				}
+			} else if (b.l_block[lo[j]] > 0.0f && stun[j] <= 0.0f && (double)facing[j].dot(-dir) > 0.3 &&
 					(double)b._g_randf() < (double)b.l_block[lo[j]]) {
 				continue;
 			}
@@ -744,6 +752,15 @@ struct DecideRun {
 				resolve_strike(i, p, face, tg);
 			}
 		}
+		// 舉盾擋箭的步兵、盾牆：走慢一點
+		if (guard) {
+			real_t gk = guard[i].y;
+			if (gk == (real_t)b.gd_arrow) {
+				desired = desired.limit_length((real_t)(walk * b.k_guard_speed));
+			} else if (gk == (real_t)b.gd_wall) {
+				desired = desired.limit_length((real_t)(walk * b.k_sw_speed));
+			}
+		}
 		desired_out[i] = desired;
 		face_out[i] = face;
 	}
@@ -820,12 +837,19 @@ struct DecideRun {
 				if (siege && lvl[hit] == 1 && (double)pos[hit].x < b.sg_wall_x1) {
 					cover = b.k_wall_arrow_mult;
 				}
-				if (b.l_arrow[lo[hit]] < 1.0f && (double)facing[hit].dot(-flat) > 0.3) {
+				Vector3 gh = guard ? guard[hit] : Vector3();
+				if (gh.y > 0.0f && atk_anim[hit] <= 0.0f && b.l_g_arrow[lo[hit]] < 1.0f &&
+						(double)Vector3(gh.x, 0, gh.z).dot(-flat) > b.k_guard_cos) {
+					cover *= (double)b.l_g_arrow[lo[hit]] * (gh.y == (real_t)b.gd_wall ? b.k_sw_arrow : 1.0);
+				} else if (b.l_arrow[lo[hit]] < 1.0f && (double)facing[hit].dot(-flat) > 0.3) {
 					cover *= (double)b.l_arrow[lo[hit]];
 				}
 				if (apply_damage(hit, (double)b._g_range(b.k_arrow_dmg_min, b.k_arrow_dmg_max) * (double)a_mult[k] * cover,
 							flat * (real_t)0.25, b.src_arrow)) {
 					counters[6 + tm] += 1;
+				}
+				if (!siege) {
+					ev(9, hit, 0, flat);   // 小隊被箭射中 → GDScript 段末讓持盾的人舉盾
 				}
 			}
 			a_state[k] = 0;
@@ -862,6 +886,7 @@ struct SoaCopies {
 	PackedByteArray arc_blocked;
 	PackedByteArray lvl;
 	PackedVector3Array push_s;
+	PackedVector3Array guard;
 
 	explicit SoaCopies(const Array &s) {
 		pos = s[0];
@@ -895,6 +920,9 @@ struct SoaCopies {
 		arc_blocked = s[28];
 		lvl = s[29];
 		push_s = s[30];
+		if (s.size() > 31) {
+			guard = s[31];
+		}
 	}
 
 	void bind(DecideRun &r) {
@@ -929,6 +957,7 @@ struct SoaCopies {
 		r.rad = rad.ptr();
 		r.arc_blocked = arc_blocked.ptrw();
 		r.lvl = lvl.ptrw();
+		r.guard = guard.size() == pos.size() ? guard.ptr() : nullptr;
 	}
 
 	// 攻城戰：同一段裡也做移動，朝向與推擠要可寫

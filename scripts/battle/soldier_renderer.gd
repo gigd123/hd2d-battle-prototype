@@ -32,6 +32,7 @@ func setup(bm: BattleManager) -> void:
 	_create(bm)
 	_setup_shadows(_n)
 	_setup_arrows()
+	_setup_shields(bm)
 
 
 ## 1 = 屍體已消失、已隱藏，之後每幀直接跳過
@@ -143,6 +144,7 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 	if _shadow_mm and _n > 0:
 		_shadow_mm.buffer = shadow_buf
 	_render_arrows(bm)
+	_render_shields(bm)
 	_end_frame()
 
 
@@ -170,6 +172,83 @@ func _render_arrows(bm: BattleManager) -> void:
 		buf[o + 4] = x.y; buf[o + 5] = y.y; buf[o + 6] = z.y; buf[o + 7] = p.y
 		buf[o + 8] = x.z; buf[o + 9] = y.z; buf[o + 10] = z.z; buf[o + 11] = p.z
 	_arrow_mm.buffer = buf
+
+
+## 舉盾的佔位畫面：在舉盾的士兵身前畫一塊陣營色（較暗）的方板，朝舉盾方向。之後有舉盾姿勢圖再換掉。
+## 只走訪 BattleManager.guard_list（正在舉盾的人），沒人舉盾時幾乎不花時間。
+var _shield_mm: MultiMesh
+var _shield_mmi: MultiMeshInstance3D
+var _shield_buf := PackedFloat32Array()
+var _shield_shown := 0
+var _has_shield := PackedByteArray()
+var _shield_cols: Array[Color] = []
+
+
+func _setup_shields(bm: BattleManager) -> void:
+	if _shield_mmi:
+		_shield_mmi.queue_free()
+	_has_shield.resize(UnitDefs.count())
+	for k in UnitDefs.count():
+		_has_shield[k] = 1 if UnitDefs.get_def(k)["shield"] else 0
+	_shield_cols = [TEAM_COLORS[0].darkened(0.35), TEAM_COLORS[1].darkened(0.35)]
+	var box := BoxMesh.new()
+	box.size = Vector3(0.7, 0.8, 0.08)
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	box.material = mat
+	_shield_mm = MultiMesh.new()
+	_shield_mm.transform_format = MultiMesh.TRANSFORM_3D
+	_shield_mm.use_colors = true
+	_shield_mm.mesh = box
+	_shield_mm.instance_count = maxi(bm.count, 1)
+	_shield_mm.visible_instance_count = 0
+	_shield_buf = PackedFloat32Array()
+	_shield_buf.resize(maxi(bm.count, 1) * 16)
+	_shield_shown = 0
+	_shield_mmi = MultiMeshInstance3D.new()
+	_shield_mmi.name = "RaisedShields"
+	_shield_mmi.multimesh = _shield_mm
+	_shield_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shield_mmi.custom_aabb = AABB(Vector3(-400, -50, -400), Vector3(800, 150, 800))
+	add_child(_shield_mmi)
+
+
+func _render_shields(bm: BattleManager) -> void:
+	if _shield_mm == null or bm.guard.size() != bm.count:
+		return
+	var fr0 := bm.interp_fraction(0)
+	var fr1 := bm.interp_fraction(1)
+	var two := bm.sim_div > 1
+	var buf := _shield_buf
+	_shield_buf = PackedFloat32Array()      # 暫時放掉成員的參照，寫入時才不會整塊複製
+	var k := 0
+	for i in bm.guard_list:
+		var g := bm.guard[i]
+		if g.y <= 0.0 or bm.state[i] == BattleManager.State.DEAD or bm.atk_anim[i] > 0.0 or _has_shield[bm.lo[i]] == 0:
+			continue
+		var z := Vector3(g.x, 0.0, g.z)
+		if z.length_squared() < 0.01:
+			continue
+		z = z.normalized()
+		var x := Vector3(z.z, 0.0, -z.x)        # UP × z
+		var p := bm.prev_pos[i].lerp(bm.pos[i], fr1 if (two and (i & 1) == 1) else fr0)
+		var cav := bm.utype[i] == BattleManager.UnitType.CAVALRY
+		var c := p + z * (0.45 if cav else 0.32)
+		c.y += 1.85 if cav else 1.05
+		var o := k * 16
+		buf[o] = x.x; buf[o + 1] = 0.0; buf[o + 2] = z.x; buf[o + 3] = c.x
+		buf[o + 4] = 0.0; buf[o + 5] = 1.0; buf[o + 6] = 0.0; buf[o + 7] = c.y
+		buf[o + 8] = x.z; buf[o + 9] = 0.0; buf[o + 10] = z.z; buf[o + 11] = c.z
+		var col: Color = _shield_cols[bm.team[i]]
+		buf[o + 12] = col.r; buf[o + 13] = col.g; buf[o + 14] = col.b; buf[o + 15] = 1.0
+		k += 1
+	_shield_buf = buf
+	if k > 0:
+		_shield_mm.buffer = buf
+	if k != _shield_shown:
+		_shield_mm.visible_instance_count = k
+		_shield_shown = k
 
 
 func _setup_arrows() -> void:

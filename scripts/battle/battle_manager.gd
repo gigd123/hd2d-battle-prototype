@@ -22,9 +22,9 @@ signal siege_event(text: String)                               # 攻城戰的戰
 
 enum State { IDLE, MOVE, ENGAGE, DEAD }
 enum Order { HOLD, FOLLOW, CHARGE, MOVE, ATTACK }
-## 小隊陣型：橫隊（預設）、緊密（盾牆）、鬆散（減少箭傷集中）、楔形（騎兵衝鋒）
-enum Form { LINE, TIGHT, LOOSE, WEDGE }
-const FORM_NAMES := ["橫隊", "緊密", "鬆散", "楔形"]
+## 小隊陣型：橫隊（預設）、緊密、鬆散（減少箭傷集中）、楔形（騎兵衝鋒）、盾牆（只限步兵：盾一直朝前舉著、慢速、守住隊形）
+enum Form { LINE, TIGHT, LOOSE, WEDGE, SHIELDWALL }
+const FORM_NAMES := ["橫隊", "緊密", "鬆散", "楔形", "盾牆"]
 ## 指令要給哪些兵種（位元遮罩）：劍盾兵算步兵
 const MASK_INF := 1 | 8
 const MASK_ARC := 2
@@ -79,6 +79,22 @@ const CAV_TURN_SLOW := 3.2
 const CAV_TURN_FAST := 1.6
 ## 騎兵被分離力推動的比例（馬比步兵重，比較不會被人群推著橫移）
 const CAV_PUSH_SCALE := 0.35
+## 舉盾（全自動，只在野戰）：小隊被箭射中 → 持盾的人朝箭射來的方向舉盾；敵騎高速接近 → 步兵朝騎兵舉盾。
+## 舉盾中只擋舉盾方向左右各 60° 內的攻擊（倍率見 UnitDefs 的 guard_*），出手的那一下會放下盾。
+const GUARD_COS := 0.5                 # 舉盾擋得到的角度：cos(60°)
+const GUARD_ARROW_TIME := 3.0          # 最後一支箭射中後，持續舉盾幾秒
+const GUARD_SPEED := 0.6               # 步兵舉盾擋箭時的速度上限（× 走路速度）；騎兵不減速
+const BRACE_RANGE := 16.0              # 敵騎（小隊中心）進到這個距離內、而且正朝這裡衝 → 步兵舉盾
+const BRACE_CLOSING := 4.0             # 敵騎朝這裡接近的速度超過這個（m/s）才算衝鋒
+const BRACE_TIME := 1.2                # 偵測不到衝鋒後再舉盾幾秒
+const BRACE_CAV_SLOW := 0.4            # 騎兵撞上舉盾的步兵：馬速剩這麼多（一般是 0.6）
+const SW_SPEED := 0.5                  # 盾牆移動速度上限（× 走路速度）
+const SW_MARCH := 1.4                  # 盾牆列隊行進時集結點的速度（m/s）
+const SW_SPACING := 0.62               # 盾牆的間距倍率（緊密是 0.72）
+const SW_ARROW := 0.5                  # 盾牆：擋箭倍率再乘上這個
+const SW_BLOCK_ADD := 0.15             # 盾牆：近戰擋下機率再加這麼多
+const SW_CHARGE := 0.6                 # 盾牆：衝撞倍率再乘上這個
+enum Guard { NONE, ARROW, STEADY, WALL }   # guard[i].y：0 沒舉、1 擋箭（步兵減速）、2 舉盾不減速（騎兵擋箭、步兵擋衝鋒）、3 盾牆
 
 ## 攻城戰的小隊任務
 enum Role { NORMAL, RAM, RESERVE, WALLGUARD, GATE }
@@ -143,6 +159,8 @@ var _mv_face := PackedVector3Array()    # 野戰：決策算出的想面對方�
 var _mv_events := PackedFloat64Array()  # 移動中發生的衝撞（見 _apply_move_events）
 var lvl := PackedByteArray()            # 攻城戰：所在層（0 地面、1 牆頂／坡道、2 雲梯上）；野戰永遠 0
 var lo := PackedByteArray()             # 武器配置（UnitDefs 的編號），也是士兵圖集的編號
+var guard := PackedVector3Array()       # 舉盾：x、z = 舉盾方向（水平單位向量），y = Guard 種類；(0,0,0) = 沒舉。由 _guard_tick 依小隊狀態寫入
+var guard_list := PackedInt32Array()    # 目前 guard 不是 0 的士兵（畫面只畫這些人的盾）
 
 # --- 箭矢（固定容量環狀緩衝）---
 var arrow_pos := PackedVector3Array()
@@ -178,6 +196,11 @@ var squad_keep := PackedByteArray()     # 1 = 保持陣型：只打槽位附近�
 var squad_off := PackedVector2Array()   # 群組排列中的位置（x = 往右、y = 往後，公尺），跟隨與移動時沿用
 var squad_goal := PackedVector3Array()  # MOVE：集結點最後要到的位置
 var squad_tsq := PackedInt32Array()     # ATTACK：目標敵方小隊
+var squad_guard_t := PackedFloat32Array()   # 舉盾擋箭剩幾秒（被箭射中就重設）
+var squad_guard_dir := PackedVector3Array() # 擋箭方向（朝射手）
+var squad_brace_t := PackedFloat32Array()   # 舉盾擋騎兵剩幾秒
+var squad_brace_dir := PackedVector3Array() # 擋騎兵的方向
+var _sq_guard_set := PackedVector3Array()   # 上次寫進隊員 guard 的值（沒變就不重寫）
 var squad_center := PackedVector3Array() # 每步重算：活著隊員的平均位置
 var squad_spread := PackedFloat32Array() # 每步重算：隊員離中心最遠的距離
 var _sq_head := PackedInt32Array()      # 每步重算：小隊成員串列（活著的）
@@ -203,6 +226,10 @@ var _l_backoff := PackedByteArray()
 var _l_knock := PackedFloat32Array()
 var _l_vs_cav := PackedFloat32Array()
 var _l_charge := PackedFloat32Array()
+var _l_shield := PackedByteArray()
+var _l_g_arrow := PackedFloat32Array()
+var _l_g_block := PackedFloat32Array()
+var _l_g_charge := PackedFloat32Array()
 
 # ---- 戰鬥統計（結算畫面） ----
 ## 擊殺來源
@@ -284,6 +311,7 @@ func _build_loadout_tables() -> void:
 	_l_reach.resize(n); _l_dmg_min.resize(n); _l_dmg_max.resize(n); _l_cd_min.resize(n); _l_cd_max.resize(n)
 	_l_cos_half.resize(n); _l_acc.resize(n); _l_block.resize(n); _l_arrow.resize(n); _l_min_d.resize(n)
 	_l_close.resize(n); _l_knock.resize(n); _l_vs_cav.resize(n); _l_charge.resize(n)
+	_l_shield.resize(n); _l_g_arrow.resize(n); _l_g_block.resize(n); _l_g_charge.resize(n)
 	_l_max_t.resize(n)
 	_l_backoff.resize(n)
 	for k in n:
@@ -304,6 +332,10 @@ func _build_loadout_tables() -> void:
 		_l_knock[k] = d["knock"]
 		_l_vs_cav[k] = d["vs_cavalry"]
 		_l_charge[k] = d["charge_mult"]
+		_l_shield[k] = 1 if d["shield"] else 0
+		_l_g_arrow[k] = d["guard_arrow"]
+		_l_g_block[k] = d["guard_block"]
+		_l_g_charge[k] = d["guard_charge"]
 
 
 func set_renderer(r: SoldierRenderer) -> void:
@@ -504,11 +536,18 @@ func _clear() -> void:
 	arc_blocked = PackedByteArray()
 	disengage_t = PackedFloat32Array()
 	push_s = PackedVector3Array()
+	guard = PackedVector3Array()
+	guard_list = PackedInt32Array()
 	lvl = PackedByteArray()
 	lo = PackedByteArray()
 	squad_lo = PackedByteArray()
 	squad_form = PackedByteArray()
 	squad_keep = PackedByteArray()
+	squad_guard_t = PackedFloat32Array()
+	squad_guard_dir = PackedVector3Array()
+	squad_brace_t = PackedFloat32Array()
+	squad_brace_dir = PackedVector3Array()
+	_sq_guard_set = PackedVector3Array()
 	squad_off = PackedVector2Array()
 	squad_goal = PackedVector3Array()
 	squad_tsq = PackedInt32Array()
@@ -550,6 +589,11 @@ func _add_squad(t: int, anchor: Vector3, fwd: Vector3, ut: int = UnitType.INFANT
 	squad_lo.append(loadout)
 	squad_form.append(Form.LINE)
 	squad_keep.append(0)
+	squad_guard_t.append(0.0)
+	squad_guard_dir.append(fwd)
+	squad_brace_t.append(0.0)
+	squad_brace_dir.append(fwd)
+	_sq_guard_set.append(Vector3.ZERO)
 	squad_off.append(Vector2.ZERO)
 	squad_goal.append(anchor)
 	squad_tsq.append(-1)
@@ -585,6 +629,7 @@ func _add_soldier(t: int, sq: int, k: int) -> void:
 	arc_blocked.append(0)
 	disengage_t.append(0.0)
 	push_s.append(Vector3.ZERO)
+	guard.append(Vector3.ZERO)
 	team.append(t)
 	squad.append(sq)
 	slot.append(k)
@@ -621,7 +666,7 @@ func slot_position(sq: int, k: int) -> Vector3:
 			lat = (idx - row * 0.5) * sp * 1.15
 			back = row * sp
 		_:
-			var m := 0.72 if squad_form[sq] == Form.TIGHT else (1.9 if squad_form[sq] == Form.LOOSE else 1.0)
+			var m := 0.72 if squad_form[sq] == Form.TIGHT else (1.9 if squad_form[sq] == Form.LOOSE else (SW_SPACING if squad_form[sq] == Form.SHIELDWALL else 1.0))
 			lat = ((k % 5) - 2) * sp * m
 			back = (k / 5) * sp * m
 	return squad_anchor[sq] + right * lat - f * back
@@ -633,6 +678,8 @@ func _squad_size(s: int) -> Vector2:
 	match squad_form[s]:
 		Form.TIGHT:
 			return Vector2(4.0 * sp * 0.72, 1.0 * sp * 0.72)
+		Form.SHIELDWALL:
+			return Vector2(4.0 * sp * SW_SPACING, 1.0 * sp * SW_SPACING)
 		Form.LOOSE:
 			return Vector2(4.0 * sp * 1.9, 1.0 * sp * 1.9)
 		Form.WEDGE:
@@ -801,9 +848,14 @@ func _apply_command(cmd: Dictionary) -> void:
 	match str(cmd.get("kind", "order")):
 		"form":
 			var f := int(cmd["form"])
+			var changed: Array[int] = []
 			for s in sel:
+				if f == Form.SHIELDWALL and squad_type[s] != UnitType.INFANTRY and squad_type[s] != UnitType.SWORDSMAN:
+					continue          # 盾牆只限步兵：弓兵、騎兵維持原本陣型
 				squad_form[s] = f
-			_rearrange(sel)
+				changed.append(s)
+			if not changed.is_empty():
+				_rearrange(changed)
 		"halt":
 			for s in sel:
 				if squad_order[s] == Order.MOVE:
@@ -890,7 +942,7 @@ func _march(delta: float) -> void:
 		var a := squad_anchor[s]
 		var g := squad_goal[s]
 		var lead := Vector2(a.x - squad_center[s].x, a.z - squad_center[s].z).length()
-		var spd := MARCH_SPEED * (1.6 if squad_type[s] == UnitType.CAVALRY else 1.0) * (0.25 if lead > 6.0 else 1.0)
+		var spd := (SW_MARCH if squad_form[s] == Form.SHIELDWALL else MARCH_SPEED) * (1.6 if squad_type[s] == UnitType.CAVALRY else 1.0) * (0.25 if lead > 6.0 else 1.0)
 		var to := Vector2(g.x - a.x, g.z - a.z)
 		var d := to.length()
 		if d < 0.3:
@@ -926,6 +978,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_army_tick(delta)
 	_squad_tick(delta)
+	_guard_tick(delta)
 	var t2 := 0
 	if siege == null:
 		# 野戰：攻擊名額、個人決策（找敵）、行動、出手、放箭 → 移動推擠 → 箭矢（第 2、3 步，有 C++ 引擎就用 C++ 版）
@@ -1190,6 +1243,112 @@ func _squad_tick(delta: float) -> void:
 				squad_order[s] = Order.CHARGE     # 目標小隊被消滅：改成自由衝鋒
 
 
+## 舉盾（全自動，只在野戰）：更新每個小隊的舉盾狀態，有變才寫進隊員的 guard（C++ 與 GDScript 兩版都只讀 guard）。
+## 盾牆：一直朝小隊面向舉盾。敵騎（或騎馬的玩家）正朝步兵衝來：朝騎兵舉盾。被箭射中（_on_arrow_guard）：朝射手舉盾。
+func _guard_tick(delta: float) -> void:
+	if siege != null:
+		return
+	for s in squad_count:
+		squad_guard_t[s] = maxf(squad_guard_t[s] - delta, 0.0)
+		squad_brace_t[s] = maxf(squad_brace_t[s] - delta, 0.0)
+	# 敵騎衝鋒偵測：騎兵小隊的平均速度（隊員速度平均）朝步兵小隊接近得夠快
+	var cav := PackedInt32Array()
+	var cav_v := PackedVector3Array()
+	for e in squad_count:
+		if squad_type[e] != UnitType.CAVALRY or squad_alive[e] <= 0:
+			continue
+		var sum := Vector3.ZERO
+		var n := 0
+		var j := _sq_head[e]
+		while j != -1:
+			sum += vel[j]
+			n += 1
+			j = _sq_next[j]
+		if n > 0:
+			cav.append(e)
+			cav_v.append(sum / n)
+	var pl_cav := player != null and not player.dead and player.mounted
+	var pl_v := player.move_velocity() if pl_cav else Vector3.ZERO
+	for s in squad_count:
+		var st := squad_type[s]
+		if squad_alive[s] <= 0 or (st != UnitType.INFANTRY and st != UnitType.SWORDSMAN) or _l_shield[squad_lo[s]] == 0:
+			continue
+		var c := squad_center[s]
+		var reach := BRACE_RANGE + squad_spread[s]
+		for k in cav.size():
+			var e := cav[k]
+			if squad_team[e] == squad_team[s]:
+				continue
+			var to := Vector3(c.x - squad_center[e].x, 0, c.z - squad_center[e].z)
+			var d := to.length()
+			if d < reach and d > 0.01 and cav_v[k].dot(to / d) > BRACE_CLOSING:
+				squad_brace_t[s] = BRACE_TIME
+				squad_brace_dir[s] = -to / d
+		if pl_cav and player.team != squad_team[s]:
+			var pp := player.global_position
+			var to2 := Vector3(c.x - pp.x, 0, c.z - pp.z)
+			var d2 := to2.length()
+			if d2 < reach and d2 > 0.01 and pl_v.dot(to2 / d2) > BRACE_CLOSING:
+				squad_brace_t[s] = BRACE_TIME
+				squad_brace_dir[s] = -to2 / d2
+	# 寫進隊員（只有狀態或方向變了的小隊才重寫）
+	var dirty := false
+	for s in squad_count:
+		var want := Vector3.ZERO
+		if squad_alive[s] > 0:
+			if squad_form[s] == Form.SHIELDWALL:
+				var f := squad_facing[s]
+				want = Vector3(f.x, Guard.WALL, f.z)
+			elif _l_shield[squad_lo[s]] == 1:
+				if squad_brace_t[s] > 0.0:
+					var b := squad_brace_dir[s]
+					want = Vector3(b.x, Guard.STEADY, b.z)
+				elif squad_guard_t[s] > 0.0:
+					var g := squad_guard_dir[s]
+					want = Vector3(g.x, Guard.STEADY if squad_type[s] == UnitType.CAVALRY else Guard.ARROW, g.z)
+		if want == _sq_guard_set[s]:
+			continue
+		_sq_guard_set[s] = want
+		dirty = true
+		var j := _sq_head[s]
+		while j != -1:
+			guard[j] = want
+			j = _sq_next[j]
+	if _guard_dbg and Engine.get_physics_frames() % 120 == 0:
+		var kc := [0, 0, 0, 0, 0, 0, 0, 0]
+		for j in guard_list:
+			if state[j] != State.DEAD:
+				kc[int(guard[j].y) + 4 * team[j]] += 1
+		print("[guard] t=%.0f 藍 擋箭%d 不減速%d 盾牆%d　紅 擋箭%d 不減速%d 盾牆%d" % [battle_time, kc[1], kc[2], kc[3], kc[5], kc[6], kc[7]])
+	if dirty:
+		guard_list = PackedInt32Array()
+		for s in squad_count:
+			if _sq_guard_set[s] == Vector3.ZERO:
+				continue
+			var j := _sq_head[s]
+			while j != -1:
+				guard_list.append(j)
+				j = _sq_next[j]
+
+
+var _guard_dbg := OS.get_cmdline_user_args().has("--guard-dbg")   # 命令列加 --guard-dbg：每 2 秒印出雙方舉盾人數
+
+
+## 小隊有人被箭射中（段末事件）：朝射手方向舉盾，持續 GUARD_ARROW_TIME 秒；連續中箭時方向慢慢轉向新的來向
+func _on_arrow_guard(j: int, flat: Vector3) -> void:
+	if j < 0 or j >= count:
+		return
+	var s := squad[j]
+	var d := Vector3(-flat.x, 0, -flat.z)
+	if d.length_squared() < 0.0001:
+		return
+	d = d.normalized()
+	if squad_guard_t[s] > 0.0:
+		d = squad_guard_dir[s].lerp(d, 0.35).normalized()
+	squad_guard_dir[s] = d
+	squad_guard_t[s] = GUARD_ARROW_TIME
+
+
 ## 第 s 個小隊在集結點附近的位置（舊介面，攻城戰牆頂集結仍用到）
 func _rally_point(s: int, at: Vector3, fwd: Vector3) -> Vector3:
 	return _place(at, fwd, squad_off[s])
@@ -1227,7 +1386,8 @@ func _think(i: int) -> void:
 		tg = NO_TARGET
 
 	var radius := search_radius if (order == Order.CHARGE or order == Order.ATTACK) else engage_radius
-	var leash := squad_keep[sq] == 1 and order != Order.CHARGE and order != Order.ATTACK
+	# 盾牆一定保持陣型（只打隊形附近的敵人、打完回位）
+	var leash := (squad_keep[sq] == 1 or squad_form[sq] == Form.SHIELDWALL) and order != Order.CHARGE and order != Order.ATTACK
 	if leash:
 		radius = _l_reach[lo[i]] + LEASH + 1.0       # 保持陣型：只理會身邊的敵人
 	if utype[i] == UnitType.ARCHER:
@@ -1575,6 +1735,12 @@ func _move_and_fight(delta: float) -> void:
 		if siege != null:
 			_move_one(i, desired, face, climb, delta, false, ctx)
 		else:
+			# 舉盾擋箭的步兵、盾牆：走慢一點（出手的那一下也一樣慢，隊伍才不會散）
+			var gk := guard[i].y
+			if gk == Guard.ARROW:
+				desired = desired.limit_length(walk * GUARD_SPEED)
+			elif gk == Guard.WALL:
+				desired = desired.limit_length(walk * SW_SPEED)
 			_mv_desired[i] = desired
 			_mv_face[i] = face
 
@@ -1590,7 +1756,7 @@ func _field_move_pass(delta: float) -> void:
 		if chk:
 			snap = [pos.duplicate(), vel.duplicate(), facing.duplicate(), push_s.duplicate(), state.duplicate(), trample_cd.duplicate()]
 		var out: Array = native.move_pass(_sim_phase, sim_div, delta, pos, vel, facing, push_s, state, trample_cd,
-				utype, team, rad, lo, atk_anim, _mv_desired, _mv_face, _cell_head, _cell_next, _move_params(delta, ctx))
+				utype, team, rad, lo, atk_anim, guard, _mv_desired, _mv_face, _cell_head, _cell_next, _move_params(delta, ctx))
 		if chk:
 			var c_out := out
 			pos = snap[0]; vel = snap[1]; facing = snap[2]; push_s = snap[3]; state = snap[4]; trample_cd = snap[5]
@@ -1610,7 +1776,7 @@ func _field_move_pass(delta: float) -> void:
 var _dc_ready := 0          # 0 = 還沒設定，1 = C++ 決策可用，-1 = 不可用
 var _dc_check_n := 0
 var _dc_check_bad := 0
-var _dc_check_ev := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0])
+var _dc_check_ev := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 var _dc_check_print := 0
 const _DC_NAMES := ["pos", "prev_pos", "vel", "hp", "state", "target", "think_timer", "atk_cooldown", "atk_anim",
 	"atk_hit_at", "stun", "hit_flash", "dead_time", "attackers", "trample_cd", "engage_t", "disengage_t", "arc_blocked",
@@ -1797,10 +1963,11 @@ func _native_decide_ready() -> bool:
 			walk_speed, run_speed, ARROW_SPEED, ARROW_GRAVITY, HIGH_GROUND_DMG_PER_M, MAX_ARROWS, ARROW_DAMAGE_MIN,
 			ARROW_DAMAGE_MAX, ARROW_DAMAGE_PLAYER, ARROW_STUCK_TIME, UnitType.INFANTRY, UnitType.ARCHER, UnitType.CAVALRY,
 			UnitType.SWORDSMAN, Order.MOVE, Order.CHARGE, Order.ATTACK, Form.TIGHT, Form.LOOSE, Form.WEDGE, State.DEAD,
-			Src.MELEE, Src.ARROW, Src.PLAYER]),
+			Src.MELEE, Src.ARROW, Src.PLAYER, Form.SHIELDWALL, GUARD_COS, GUARD_SPEED, SW_SPEED, SW_ARROW, SW_BLOCK_ADD,
+			Guard.ARROW, Guard.WALL, SW_SPACING]),
 		[PackedFloat64Array(U_WALK), PackedFloat64Array(U_RUN), PackedFloat64Array(U_SPACING), PackedFloat64Array(U_HEIGHT)],
 		[_l_reach, _l_dmg_min, _l_dmg_max, _l_cd_min, _l_cd_max, _l_cos_half, _l_max_t, _l_acc, _l_block, _l_arrow, _l_min_d,
-			_l_close, _l_backoff, _l_knock, _l_vs_cav])
+			_l_close, _l_backoff, _l_knock, _l_vs_cav, _l_g_arrow, _l_g_block, _l_g_charge])
 	_dc_ready = 1
 	return true
 
@@ -1808,7 +1975,7 @@ func _native_decide_ready() -> bool:
 func _decide_soa() -> Array:
 	return [pos, prev_pos, vel, facing, team, squad, slot, hp, state, target, think_timer, atk_cooldown, atk_anim,
 		atk_hit_at, stun, hit_flash, dead_time, attackers, trample_cd, utype, engage_t, disengage_t, lo,
-		_cell_head, _cell_next, _sq_head, _sq_next, rad, arc_blocked, lvl, push_s]
+		_cell_head, _cell_next, _sq_head, _sq_next, rad, arc_blocked, lvl, push_s, guard]
 
 
 func _decide_sqa() -> Array:
@@ -1888,7 +2055,7 @@ func _dc_check_done(bad: int) -> void:
 	_dc_check_bad += bad
 	if _dc_check_n % 120 == 0:
 		var e := _dc_check_ev
-		print("[decide-check] 已比對 %d 段　不一致 %d 處　（含出手 %d、放箭 %d、箭落地或命中 %d、砍中玩家 %d、箭射中玩家 %d、玩家箭命中 %d、陣亡 %d、騎兵衝撞 %d、玩家騎馬衝撞 %d）" % [_dc_check_n, _dc_check_bad, e[0], e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8]])
+		print("[decide-check] 已比對 %d 段　不一致 %d 處　（含出手 %d、放箭 %d、箭落地或命中 %d、砍中玩家 %d、箭射中玩家 %d、玩家箭命中 %d、陣亡 %d、騎兵衝撞 %d、玩家騎馬衝撞 %d、中箭舉盾 %d）" % [_dc_check_n, _dc_check_bad, e[0], e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9]])
 
 
 var _mv_ready := 0          # 0 = 還沒設定，1 = C++ 移動可用，-1 = 不可用
@@ -1911,13 +2078,17 @@ func _native_move_ready() -> bool:
 	var l_charge := PackedFloat64Array()
 	for v in _l_charge:
 		l_charge.append(v)
+	# 舉盾的衝撞倍率（每種武器配置一個）接在常數後面
+	var l_g_charge := PackedFloat64Array()
+	for v in _l_g_charge:
+		l_g_charge.append(v)
 	var obs := PackedVector3Array()
 	for ob in terrain.obstacles:
 		obs.append(ob)
 	var has_water := terrain.water_level != -INF
 	native.move_setup(
 		PackedFloat64Array([CAV_CHARGE_SPEED, CAV_TURN_SLOW, CAV_TURN_FAST, CAV_PUSH_SCALE, MAX_CONTACTS, UnitType.CAVALRY,
-			State.IDLE, State.MOVE, State.ENGAGE, State.DEAD, 4.0]),
+			State.IDLE, State.MOVE, State.ENGAGE, State.DEAD, 4.0, GUARD_COS, BRACE_CAV_SLOW, SW_CHARGE, Guard.WALL]) + l_g_charge,
 		u_run, l_charge, terrain.heights,
 		PackedFloat64Array([terrain.samples, terrain.cell, terrain.half_extent(), terrain.uphill_penalty, terrain.downhill_bonus,
 			terrain.ground_speed, 1.0 if has_water else 0.0, terrain.water_level if has_water else 0.0, BattleTerrain.OB_CELL]),
@@ -2085,6 +2256,14 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 							var vdir := v / cav_speed
 							var c_dmg := (10.0 + cav_speed * 1.5) * _l_charge[lo[i]]
 							var c_knock := vdir * (0.5 + cav_speed * 0.08)
+							var braced := false
+							var gj := guard[j]
+							if gj.y > 0.0 and atk_anim[j] <= 0.0 and _l_g_charge[lo[j]] < 1.0 and Vector3(gj.x, 0, gj.z).dot(-vdir) > GUARD_COS:
+								# 撞上舉盾的人（盾朝著馬）：傷害、擊退都減輕，馬也被擋得比較慢
+								var gm: float = _l_g_charge[lo[j]] * (SW_CHARGE if gj.y == Guard.WALL else 1.0)
+								c_dmg *= gm
+								c_knock *= gm
+								braced = true
 							if not deferred:
 								apply_damage(j, c_dmg, c_knock, Src.CHARGE)
 								if _deferring:
@@ -2094,7 +2273,7 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 							elif state[j] != State.DEAD:
 								vel[j] = vel[j] + Vector3(c_knock.x, 0, c_knock.z) * 8.0
 								_mv_events.append_array([0.0, j, c_dmg, c_knock.x, c_knock.z, cav_speed])
-							v *= 0.6
+							v *= BRACE_CAV_SLOW if braced else 0.6
 							cav_speed = v.length()
 				j = _cell_next[j]
 	# 地形障礙（岩石）
@@ -2126,17 +2305,24 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 				var lat_d := rx * -pl_fwd.z + rz * pl_fwd.x
 				var side_dir := Vector3(-pl_fwd.z, 0, pl_fwd.x) * (1.0 if lat_d >= 0.0 else -1.0)
 				var knock := (pl_fwd * 0.3 + side_dir).normalized() * (0.6 + pl_speed * 0.1)
+				var t_dmg := 6.0 + pl_speed * 1.2
+				var gi := guard[i]
+				if gi.y > 0.0 and atk_anim[i] <= 0.0 and _l_g_charge[lo[i]] < 1.0 and Vector3(gi.x, 0, gi.z).dot(-pl_fwd) > GUARD_COS:
+					# 舉盾擋住玩家的馬：傷害、擊退都減輕
+					var gm: float = _l_g_charge[lo[i]] * (SW_CHARGE if gi.y == Guard.WALL else 1.0)
+					t_dmg *= gm
+					knock *= gm
 				if deferred:
 					vel[i] = vel[i] + Vector3(knock.x, 0, knock.z) * 8.0
-					_mv_events.append_array([1.0, i, 6.0 + pl_speed * 1.2, knock.x, knock.z, pl_speed])
+					_mv_events.append_array([1.0, i, t_dmg, knock.x, knock.z, pl_speed])
 					v = vel[i]
 				else:
-					var killed := apply_damage(i, 6.0 + pl_speed * 1.2, knock, Src.PLAYER)
+					var killed := apply_damage(i, t_dmg, knock, Src.PLAYER)
 					v = vel[i]
 					if _deferring:
 						_ev(8, pl_speed, 1.0 if killed else 0.0, p + Vector3(0, 1.0, 0))
 					else:
-						player.dmg_dealt += 6.0 + pl_speed * 1.2
+						player.dmg_dealt += t_dmg
 						if killed:
 							player.total_kills += 1
 						trampled.emit(p + Vector3(0, 1.0, 0), pl_speed, killed)
@@ -2274,7 +2460,12 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 		to.y = 0.0
 		var d := to.length()
 		var dir := to / d if d > 0.001 else face
-		if _l_block[lo[j]] > 0.0 and stun[j] <= 0.0 and facing[j].dot(-dir) > 0.3 and rng.randf() < _l_block[lo[j]]:
+		var gj := guard[j]
+		if gj.y > 0.0 and atk_anim[j] <= 0.0 and stun[j] <= 0.0 and _l_g_block[lo[j]] > 0.0 and Vector3(gj.x, 0, gj.z).dot(-dir) > GUARD_COS:
+			# 舉盾中、攻擊從舉盾方向來：擋下機率較高（盾牆再加一點）
+			if rng.randf() < _l_g_block[lo[j]] + (SW_BLOCK_ADD if gj.y == Guard.WALL else 0.0):
+				continue
+		elif _l_block[lo[j]] > 0.0 and stun[j] <= 0.0 and facing[j].dot(-dir) > 0.3 and rng.randf() < _l_block[lo[j]]:
 			continue                   # 正面被盾擋下
 		var dmg := rng.randf_range(_l_dmg_min[l], _l_dmg_max[l])
 		if d < _l_min_d[l]:
@@ -2457,10 +2648,15 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 			var cover := 1.0
 			if siege != null and lvl[hit] == 1 and pos[hit].x < SiegeMap.WALL_X1:
 				cover = SIEGE_WALL_ARROW_MULT
-			if _l_arrow[lo[hit]] < 1.0 and facing[hit].dot(-flat) > 0.3:
+			var gh := guard[hit]
+			if gh.y > 0.0 and atk_anim[hit] <= 0.0 and _l_g_arrow[lo[hit]] < 1.0 and Vector3(gh.x, 0, gh.z).dot(-flat) > GUARD_COS:
+				cover *= _l_g_arrow[lo[hit]] * (SW_ARROW if gh.y == Guard.WALL else 1.0)   # 舉盾方向射來的箭：大多擋掉
+			elif _l_arrow[lo[hit]] < 1.0 and facing[hit].dot(-flat) > 0.3:
 				cover *= _l_arrow[lo[hit]]       # 正面中箭：盾擋掉一部分
 			if apply_damage(hit, rng.randf_range(ARROW_DAMAGE_MIN, ARROW_DAMAGE_MAX) * arrow_mult[k] * cover, flat * 0.25, Src.ARROW):
 				dbg_arrow_kills[tm] += 1
+			if siege == null:
+				_ev(9, hit, 0.0, flat)           # 小隊被箭射中 → 段末讓持盾的人舉盾（_flush_events）
 		arrow_state[k] = 0
 		_fx_arrow_hit(p, true)
 		return
@@ -2617,6 +2813,8 @@ func _flush_events() -> void:
 					if b != 0.0:
 						player.total_kills += 1
 				trampled.emit(p, a, b != 0.0)
+			9:
+				_on_arrow_guard(int(a), p)
 
 
 ## 線段掃掠命中：前一步刀身 (a0→b0) 到這一步刀身 (a1→b1) 掃過的四邊形，

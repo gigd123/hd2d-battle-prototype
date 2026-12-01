@@ -338,6 +338,7 @@ const SEL_KEYS := {
 const FORM_KEYS := {
 	"form_line": BattleManager.Form.LINE, "form_tight": BattleManager.Form.TIGHT,
 	"form_loose": BattleManager.Form.LOOSE, "form_wedge": BattleManager.Form.WEDGE,
+	"form_shieldwall": BattleManager.Form.SHIELDWALL,
 }
 const ADVANCE_STEP := 15.0
 ## 目前選取的兵種（BattleManager.MASK_*）

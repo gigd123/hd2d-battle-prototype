@@ -82,7 +82,7 @@ float BattleSim::_g_randfn(double p_mean, double p_dev) {
 // ---------------------------------------------------------------------------
 void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_units, const Array &p_loadout) {
 	dc_ready = false;
-	if (p_consts.size() < 43 || p_units.size() < 4 || p_loadout.size() < 15) {
+	if (p_consts.size() < 52 || p_units.size() < 4 || p_loadout.size() < 18) {
 		ERR_PRINT("BattleSim.decide_setup: 參數不足");
 		return;
 	}
@@ -130,6 +130,15 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 	src_melee = (int)c[40];
 	src_arrow = (int)c[41];
 	src_player = (int)c[42];
+	fm_shieldwall = (int)c[43];
+	k_guard_cos = c[44];
+	k_guard_speed = c[45];
+	k_sw_speed = c[46];
+	k_sw_arrow = c[47];
+	k_sw_block_add = c[48];
+	gd_arrow = (int)c[49];
+	gd_wall = (int)c[50];
+	k_sw_spacing = c[51];
 	u_walk_d = to_vec<double>(p_units[0]);
 	u_run_d = to_vec<double>(p_units[1]);
 	u_spacing = to_vec<double>(p_units[2]);
@@ -149,6 +158,9 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 	l_backoff = to_vec<uint8_t>(p_loadout[12]);
 	l_knock = to_vec<float>(p_loadout[13]);
 	l_vs_cav = to_vec<float>(p_loadout[14]);
+	l_g_arrow = to_vec<float>(p_loadout[15]);
+	l_g_block = to_vec<float>(p_loadout[16]);
+	l_g_charge = to_vec<float>(p_loadout[17]);
 	dc_ready = mv_ready && u_walk_d.size() >= 4 && !l_reach.empty();
 }
 

@@ -253,6 +253,7 @@ func _setup_input_map() -> void:
 	_add_keys("form_tight", [KEY_6])
 	_add_keys("form_loose", [KEY_7])
 	_add_keys("form_wedge", [KEY_8])
+	_add_keys("form_shieldwall", [KEY_0])     # 盾牆（只限步兵）
 	_add_keys("toggle_keep", [KEY_9])          # 保持陣型 開／關
 	_add_keys("toggle_debug", [KEY_F3])
 	_add_keys("cycle_directions", [KEY_F2])
