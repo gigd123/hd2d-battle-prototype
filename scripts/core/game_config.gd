@@ -147,8 +147,10 @@ func _parse_dev_args() -> void:
 			siege_side = 1 if a.get_slice("=", 1) == "defend" else 0
 		elif a.begins_with("--art="):
 			art_mode = ArtMode.PLACEHOLDER if a.get_slice("=", 1) == "placeholder" else ArtMode.BAKED
+	if OS.get_cmdline_user_args().has("--metrics"):
+		add_child(load("res://scripts/debug/battle_metrics.gd").new())
 	if scenario != "":
-		legacy_layout = true
+		legacy_layout = scenario != "away_test"     # away_test 照選單／命令列設定開戰（--side=blue --per-side=N）
 		var r: Node = load("res://scripts/debug/scenario_runner.gd").new()
 		if shots != "":
 			r.set("shots_dir", shots)

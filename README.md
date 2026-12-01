@@ -65,6 +65,12 @@
 `--` 之後加：`--setup=設定.json`（選單存下的同格式）、`--per-side=N`、`--side=blue|red|spectate`、`--mounted`、`--terrain=…`、`--map-size=160|240|320|640`、`--seed=N`（固定亂數種子）、`--print-results`（分出勝負時把結算文字印到主控台並結束）。
 例：`godot --headless --path . --fixed-fps 60 -- --side=spectate --per-side=50 --terrain=plains --print-results`
 
+**AI 對打指標與驗收工具**（只讀戰場資料，不改遊戲行為；同種子結果與不加參數時相同）：
+- `--metrics`（搭配 `--print-results`）：分出勝負時多印一行 `METRICS {json}`：第一次接敵與主力接敵秒數（15% 士兵身邊 2.5 m 內有敵人）、主力接敵前每名弓兵平均射幾輪、擠成一團比例（身邊 1 m 內有 3 人以上，橫隊時是 0）的平均與最高、交戰中比例、跑出地圖／NaN／離地 6 m 以上的次數、雙方都有人時最久多少秒沒人陣亡、擊殺來源。`--metrics-cap=600` 超過這個秒數還沒分出勝負就記為「未結束」並結束。
+- `--scenario=away_test --side=blue --per-side=200 --map-size=320`：下令衝鋒後玩家移到地圖角落待 90 秒，每 5 秒印出傷亡、完全沒動的士兵數（分交戰中、弓兵）。
+- `--scenario=gallop_order [--probe-at=秒] [--probe-hold]`：玩家全速奔馳中按 T（或 H），逐步印出小隊何時切換命令、原本交戰中的士兵有沒有丟失目標、其他士兵多久開始走向新隊形位置。
+- `ride_hits`／`ride_solo` 結束時多印一行 `[ride_dmg]`：玩家每一下命中依相對接近速度分段的平均傷害。
+
 > 如果 Godot 版本是 4.4，打開時會詢問是否轉換專案，選「是」通常即可；建議直接用 4.5 以上。
 
 ## 2. 操作

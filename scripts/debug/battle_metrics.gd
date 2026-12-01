@@ -1,0 +1,185 @@
+extends Node
+## 開發用：AI 對打指標與穩定性檢查（只讀戰場資料，不改任何遊戲行為）。
+## 用法：godot --headless --path . --fixed-fps 60 -- --side=spectate --per-side=100 --map-size=240 --seed=3 --metrics --print-results
+## 分出勝負（或到 --metrics-cap 秒仍未結束）時印出一行「METRICS {json}」並結束。
+##
+## 量的東西：
+##   first_contact     第一次士兵近戰出手或騎兵衝撞的秒數
+##   main_contact      主力接敵：活著的士兵有 15% 以上身邊 2.5 m 內有敵人的第一個時間
+##   volleys_before    主力接敵前，每名弓兵平均射了幾箭（＝射擊輪數），雙方各一個
+##   crowd_avg / peak  擠成一團的比例：身邊 1.0 m 內（中心距）有 3 個以上士兵（不分敵我）的人佔活著士兵的比例；
+##                     橫隊間距 1.4 m 時是 0，人擠人才會算進去。avg 是主力接敵到結束的平均，peak 是最高
+##   engaged_avg       交戰中比例（身邊 2.5 m 內有敵人）在主力接敵後的平均
+##   out_of_map        有士兵跑出地圖邊界、位置變成 NaN、或離地面高度超過 6 m 的次數
+##   max_idle_gap      雙方都還有人時，最久多少秒沒有人陣亡（太久代表僵住）
+
+var bm: BattleManager = null
+var cap := 600.0
+var _t_sample := 0.0
+var _first_contact := -1.0
+var _main_contact := -1.0
+var _fired_at_main := [0, 0]
+var _fired_at_first := [0, 0]
+var _archers := [0, 0]
+var _crowd_sum := 0.0
+var _crowd_peak := 0.0
+var _eng_sum := 0.0
+var _n_after := 0
+var _bad_pos := 0
+var _bad_first := ""
+var _last_alive := -1
+var _last_death_t := 0.0
+var _max_gap := 0.0
+var _done := false
+var _engaged_ratio := 0.0
+var _crowd_ratio := 0.0
+var _timeline: Array = []
+
+
+func _ready() -> void:
+	process_physics_priority = 100           # 在 BattleManager 之後讀
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--metrics-cap="):
+			cap = float(a.get_slice("=", 1))
+
+
+func _physics_process(delta: float) -> void:
+	if _done:
+		return
+	if bm == null:
+		var sc := get_tree().current_scene
+		if sc == null:
+			return
+		var b = sc.get("battle")
+		if not (b is BattleManager) or b.count == 0:
+			return
+		bm = b
+		bm.soldier_struck.connect(_on_contact)
+		bm.cavalry_impact.connect(func(_p, _s): _on_contact(Vector3.ZERO, true))
+		bm.battle_finished.connect(_on_finished)
+		for i in bm.count:
+			if bm.utype[i] == BattleManager.UnitType.ARCHER:
+				_archers[bm.team[i]] += 1
+	if bm.winner != -1:
+		return
+	var alive: int = bm.alive_count[0] + bm.alive_count[1]
+	if alive != _last_alive:
+		_last_alive = alive
+		_last_death_t = bm.battle_time
+	_max_gap = maxf(_max_gap, bm.battle_time - _last_death_t)
+	_t_sample -= delta
+	if _t_sample <= 0.0:
+		_t_sample = 0.5
+		_sample()
+	if bm.battle_time >= cap:
+		_report("未結束（超過 %.0f 秒）" % cap)
+
+
+func _on_contact(_p: Vector3, _landed: bool) -> void:
+	if _first_contact < 0.0 and bm != null:
+		_first_contact = bm.battle_time
+		_fired_at_first = [bm.dbg_fired[0], bm.dbg_fired[1]]
+
+
+func _sample() -> void:
+	var half := bm.terrain.half_extent()
+	var cell := {}
+	var ids := PackedInt32Array()
+	for i in bm.count:
+		if bm.state[i] == BattleManager.State.DEAD:
+			continue
+		var p := bm.pos[i]
+		if is_nan(p.x) or is_nan(p.z) or absf(p.x) > half + 0.5 or absf(p.z) > half + 0.5 \
+				or absf(p.y - bm.terrain.get_height(p.x, p.z)) > 6.0:
+			_bad_pos += 1
+			if _bad_first == "":
+				_bad_first = "t=%.1f 士兵 %d 位置 %s" % [bm.battle_time, i, str(p)]
+			continue
+		ids.append(i)
+		var k := Vector2i(floori(p.x / 2.5), floori(p.z / 2.5))
+		if cell.has(k):
+			cell[k].append(i)
+		else:
+			cell[k] = [i]
+	var n := ids.size()
+	if n == 0:
+		return
+	var crowd := 0
+	var engaged := 0
+	for i in ids:
+		var p := bm.pos[i]
+		var cx := floori(p.x / 2.5)
+		var cz := floori(p.z / 2.5)
+		var close := 0
+		var foe := false
+		for dx in range(-1, 2):
+			for dz in range(-1, 2):
+				var lst = cell.get(Vector2i(cx + dx, cz + dz))
+				if lst == null:
+					continue
+				for j in lst:
+					if j == i:
+						continue
+					var q := bm.pos[j]
+					var d2 := (q.x - p.x) * (q.x - p.x) + (q.z - p.z) * (q.z - p.z)
+					if d2 < 1.0:
+						close += 1
+					if not foe and d2 < 6.25 and bm.team[j] != bm.team[i]:
+						foe = true
+		if close >= 3:
+			crowd += 1
+		if foe:
+			engaged += 1
+	_crowd_ratio = float(crowd) / n
+	_engaged_ratio = float(engaged) / n
+	if _main_contact < 0.0 and _engaged_ratio >= 0.15:
+		_main_contact = bm.battle_time
+		_fired_at_main = [bm.dbg_fired[0], bm.dbg_fired[1]]
+	if _main_contact >= 0.0:
+		_crowd_sum += _crowd_ratio
+		_eng_sum += _engaged_ratio
+		_n_after += 1
+		_crowd_peak = maxf(_crowd_peak, _crowd_ratio)
+	if int(bm.battle_time * 2.0) % 20 == 0:
+		_timeline.append([snappedf(bm.battle_time, 0.1), bm.alive_count[0], bm.alive_count[1], snappedf(_engaged_ratio, 0.01), snappedf(_crowd_ratio, 0.01)])
+
+
+func _per_side() -> Array:
+	var c := [0, 0]
+	for i in bm.count:
+		c[bm.team[i]] += 1
+	return c
+
+
+func _on_finished(_w: int) -> void:
+	_report("")
+
+
+func _report(note: String) -> void:
+	if _done:
+		return
+	_done = true
+	var vb := [0.0, 0.0]
+	var vf := [0.0, 0.0]
+	for t in 2:
+		if _archers[t] > 0:
+			var fm: int = _fired_at_main[t] if _main_contact >= 0.0 else bm.dbg_fired[t]
+			vb[t] = snappedf(float(fm) / _archers[t], 0.1)
+			var ff: int = _fired_at_first[t] if _first_contact >= 0.0 else bm.dbg_fired[t]
+			vf[t] = snappedf(float(ff) / _archers[t], 0.1)
+	var ks: Array = []
+	for k in bm.stat_kill_src.size():
+		ks.append(bm.stat_kill_src[k])
+	var r := {
+		"map": bm.terrain.size_m, "terrain": bm.terrain.terrain_type, "seed": GameConfig.battle_seed,
+		"per_side": _per_side(),
+		"time": snappedf(bm.battle_time, 0.1), "winner": bm.winner, "alive": [bm.alive_count[0], bm.alive_count[1]],
+		"first_contact": snappedf(_first_contact, 0.1), "main_contact": snappedf(_main_contact, 0.1),
+		"volleys_before_main": vb, "volleys_before_first": vf, "archers": _archers,
+		"crowd_avg": snappedf(_crowd_sum / maxf(1, _n_after), 0.001), "crowd_peak": snappedf(_crowd_peak, 0.001),
+		"engaged_avg": snappedf(_eng_sum / maxf(1, _n_after), 0.001),
+		"out_of_map": _bad_pos, "out_first": _bad_first, "max_idle_gap": snappedf(_max_gap, 0.1),
+		"kill_src": ks, "note": note, "timeline": _timeline,
+	}
+	print("METRICS " + JSON.stringify(r))
+	get_tree().quit()
