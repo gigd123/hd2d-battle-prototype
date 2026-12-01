@@ -29,7 +29,7 @@ void BattleSim::_bind_methods() {
 								 "shadow_rid", "arrow_rid", "max_arrows"),
 			&BattleSim::render_setup);
 	ClassDB::bind_method(D_METHOD("render_frame", "pos", "prev_pos", "facing", "vel", "state", "utype", "atk_anim",
-								 "hit_flash", "dead_time", "params", "upload"),
+								 "hit_flash", "dead_time", "guard", "params", "upload"),
 			&BattleSim::render_frame);
 	ClassDB::bind_method(D_METHOD("render_arrows", "pos", "vel", "state", "upload"), &BattleSim::render_arrows);
 	ClassDB::bind_method(D_METHOD("get_render_buffer", "k"), &BattleSim::get_render_buffer);
@@ -183,7 +183,7 @@ void BattleSim::render_setup(const PackedByteArray &p_loadout, const PackedByteA
 
 // soldier_art.gd 的 _row()
 int BattleSim::_row(int lo, int act, double t, double progress) const {
-	const double *a = anim.data() + (size_t)lo * ANIM_STRIDE + 2 + act * 4;
+	const double *a = anim.data() + (size_t)lo * ANIM_STRIDE + ANIM_HEAD + act * 4;
 	int start = (int)a[0];
 	int frames = (int)a[1];
 	double fps = a[2];
@@ -205,7 +205,8 @@ int BattleSim::_row(int lo, int act, double t, double progress) const {
 void BattleSim::render_frame(const PackedVector3Array &p_pos, const PackedVector3Array &p_prev_pos,
 		const PackedVector3Array &p_facing, const PackedVector3Array &p_vel, const PackedByteArray &p_state,
 		const PackedByteArray &p_utype, const PackedFloat32Array &p_atk_anim, const PackedFloat32Array &p_hit_flash,
-		const PackedFloat32Array &p_dead_time, const PackedFloat64Array &p_params, bool p_upload) {
+		const PackedFloat32Array &p_dead_time, const PackedVector3Array &p_guard, const PackedFloat64Array &p_params,
+		bool p_upload) {
 	if (p_pos.size() != n || p_params.size() < 16) {
 		return;
 	}
@@ -237,6 +238,8 @@ void BattleSim::render_frame(const PackedVector3Array &p_pos, const PackedVector
 	const float *atk_anim = p_atk_anim.ptr();
 	const float *hit_flash = p_hit_flash.ptr();
 	const float *dead_time = p_dead_time.ptr();
+	// 舉盾：x、z = 方向，y = 種類（> 0 舉著）；沒傳或長度不對就當都沒舉
+	const Vector3 *guard = p_guard.size() == p_pos.size() ? p_guard.ptr() : nullptr;
 
 	const double anim_dt = CLAMP(now - last_now, 0.0, 0.1);
 	last_now = now;
@@ -288,8 +291,21 @@ void BattleSim::render_frame(const PackedVector3Array &p_pos, const PackedVector
 			continue;
 		}
 		culled[i] = 0;
+		const int lo = kind[i];
+		const double *at = anim.data() + (size_t)lo * ANIM_STRIDE;
+		const bool baked = at[0] != 0.0;
+		const double a = atk_anim[i];
+		// 舉盾中（沒在出手）：畫原本的盾舉在身前的姿勢，身體轉向舉盾方向（soldier_renderer.gd 的 guarding）
+		bool guarding = false;
+		Vector3 f = facing[i];
+		if (guard && !dead && a <= 0.0 && at[2] != 0.0) {
+			const Vector3 g = guard[i];
+			if (g.y > 0.0f && g.x * g.x + g.z * g.z > 0.01f) {
+				guarding = true;
+				f = Vector3(g.x, 0.0f, g.z);
+			}
+		}
 		// 方向
-		const Vector3 f = facing[i];
 		const double fx = (double)f.x * crx + (double)f.z * crz;
 		const double fz = (double)f.x * cwx + (double)f.z * cwz;
 		const double ang = std::atan2(fx, -fz);
@@ -302,10 +318,6 @@ void BattleSim::render_frame(const PackedVector3Array &p_pos, const PackedVector
 			flip = 1;
 		}
 		// 動作與列
-		const int lo = kind[i];
-		const double *at = anim.data() + (size_t)lo * ANIM_STRIDE;
-		const bool baked = at[0] != 0.0;
-		const double a = atk_anim[i];
 		int row;
 		if (dead) {
 			const double t = now - (double)dead_time[i];
@@ -325,14 +337,14 @@ void BattleSim::render_frame(const PackedVector3Array &p_pos, const PackedVector
 			phase[i] = (float)((double)phase[i] + anim_dt * std::max(0.6, spd / (run ? 4.0 : 3.0)));
 			const double t = (double)phase[i];
 			if (baked) {
-				row = _row(lo, run ? ACT_RUN : ACT_WALK, t, -1.0);
+				row = _row(lo, guarding ? (run ? ACT_GUARD_RUN : ACT_GUARD_WALK) : (run ? ACT_RUN : ACT_WALK), t, -1.0);
 			} else {
 				const double rate = at[1] != 0.0 ? 9.0 : 5.0;
 				row = ((int64_t)(t * rate)) % 2 == 0 ? row_walk : row_idle;
 			}
 		} else {
 			const double t = now + i * 0.37;
-			row = baked ? _row(lo, ACT_IDLE, t, -1.0) : row_idle;
+			row = baked ? _row(lo, guarding ? ACT_GUARD : ACT_IDLE, t, -1.0) : row_idle;
 		}
 		const float flash = (hit_flash[i] > 0.0f && !dead) ? 1.0f : 0.0f;
 		o[3] = p.x;

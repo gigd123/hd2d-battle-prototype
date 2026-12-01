@@ -150,7 +150,11 @@ func _parse_dev_args() -> void:
 	if OS.get_cmdline_user_args().has("--metrics"):
 		add_child(load("res://scripts/debug/battle_metrics.gd").new())
 	if scenario != "":
-		legacy_layout = scenario != "away_test"     # away_test 照選單／命令列設定開戰（--side=blue --per-side=N）
+		# 展示腳本預設用舊的固定佈陣；有給 --setup= 或 --per-side= 時改用那份野戰設定
+		legacy_layout = true
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--setup=") or a.begins_with("--per-side="):
+				legacy_layout = false
 		var r: Node = load("res://scripts/debug/scenario_runner.gd").new()
 		if shots != "":
 			r.set("shots_dir", shots)
