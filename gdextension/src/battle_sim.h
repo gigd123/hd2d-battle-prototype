@@ -39,9 +39,11 @@ class BattleSim : public RefCounted {
 
 public:
 	// 動作表：每種武器配置一列，ANIM_STRIDE 個數字
-	// [0] 1 = 預渲染圖集、0 = 佔位圖；[1] 佔位圖是否為騎兵（走路換幀較快）
-	// 之後 6 個動作各 4 個數字（起始列、幀數、每秒幀數、是否循環）：idle、walk、run、attack、walk_attack、death
-	enum { ANIM_STRIDE = 26, ACT_IDLE = 0, ACT_WALK, ACT_RUN, ACT_ATTACK, ACT_WALK_ATTACK, ACT_DEATH };
+	// [0] 1 = 預渲染圖集、0 = 佔位圖；[1] 佔位圖是否為騎兵（走路換幀較快）；[2] 1 = 有舉盾圖（帶盾的預渲染配置）
+	// 之後 9 個動作各 4 個數字（起始列、幀數、每秒幀數、是否循環）：idle、walk、run、attack、walk_attack、death、
+	// guard、guard_walk、guard_run（舉盾：畫士兵原本的盾舉在身前）
+	enum { ANIM_HEAD = 3, ANIM_STRIDE = 39, ACT_IDLE = 0, ACT_WALK, ACT_RUN, ACT_ATTACK, ACT_WALK_ATTACK, ACT_DEATH,
+		ACT_GUARD, ACT_GUARD_WALK, ACT_GUARD_RUN };
 	// 每個士兵在 MultiMesh 緩衝區佔的浮點數：12（transform）+ 4（color）+ 4（custom）
 	enum { STRIDE = 20, SHADOW_STRIDE = 12, ARROW_STRIDE = 12 };
 
@@ -160,7 +162,8 @@ public:
 	void render_frame(const PackedVector3Array &p_pos, const PackedVector3Array &p_prev_pos,
 			const PackedVector3Array &p_facing, const PackedVector3Array &p_vel, const PackedByteArray &p_state,
 			const PackedByteArray &p_utype, const PackedFloat32Array &p_atk_anim, const PackedFloat32Array &p_hit_flash,
-			const PackedFloat32Array &p_dead_time, const PackedFloat64Array &p_params, bool p_upload);
+			const PackedFloat32Array &p_dead_time, const PackedVector3Array &p_guard, const PackedFloat64Array &p_params,
+			bool p_upload);
 	void render_arrows(const PackedVector3Array &p_pos, const PackedVector3Array &p_vel, const PackedByteArray &p_state,
 			bool p_upload);
 

@@ -204,6 +204,11 @@ func setup(scenario: String) -> void:
 			for k in range(1, 13):
 				steps.append([k * 10.0, "report", ""])
 			steps.append([121.0, "quit", ""])
+		"shieldwall_view":
+			# 盾牆近看：選步兵 → 0 盾牆，原地守著，鏡頭從敵方那側近看隊伍正面的盾（可配 --setup= 指定編成）
+			steps = [[0.3, "tap", "select_inf"], [0.5, "tap", "form_shieldwall"], [1.0, "cmd", ""],
+				[1.2, "overview_at", "-15,0,11,1.15"], [5.0, "shot", "swv_01"], [5.2, "overview_at", "-15,6,9,0.6"],
+				[9.0, "shot", "swv_02"], [9.2, "overview_at", "-15,-6,9,1.7"], [13.0, "shot", "swv_03"], [13.5, "cmd", ""], [14.0, "quit", ""]]
 		"jitter":
 			# 抖動量測：記錄士兵「畫面上的位置」（含內插）逐幀的二階差分（加速度），數字越大越抖。
 			# 用 --setup= 或 --per-side= 開野戰，玩家觀戰；量 3～12 秒（電腦列隊推進、接敵）

@@ -8,7 +8,7 @@ extends RefCounted
 ##   步兵 = 身體＋長槍、弓兵 = 身體＋劍（原型還沒有弓的模型）、
 ##   騎兵 = 馬＋騎士（依每格錨點把騎士的 seat 貼到馬的 saddle 上）。
 
-enum Kind { IDLE, WALK, RUN, ATTACK, DEAD, WALK_ATTACK }
+enum Kind { IDLE, WALK, RUN, ATTACK, DEAD, WALK_ATTACK, GUARD, GUARD_WALK, GUARD_RUN }
 
 const CAV_TOP_PAD := 40           # 騎兵合成圖在馬的幀上方多留的高度（騎士上半身與舉劍）
 
@@ -107,19 +107,35 @@ func row_for(kind: int, t: float, progress: float, speed: float) -> int:
 			return _row("run", t, -1.0)
 		Kind.WALK:
 			return _row("walk", t, -1.0)
+		Kind.GUARD:
+			return _row("guard" if has_guard() else "idle", t, -1.0)
+		Kind.GUARD_WALK:
+			return _row("guard_walk" if has_guard() else "walk", t, -1.0)
+		Kind.GUARD_RUN:
+			return _row("guard_run" if has_guard() else "run", t, -1.0)
 	return _row("idle", t, -1.0)
 
 
+## 有沒有舉盾的圖（預渲染、帶盾的配置才有）：舉盾時畫士兵原本的盾舉在身前，不另外畫東西
+func has_guard() -> bool:
+	return baked and actions.has("guard")
+
+
 ## 給 C++ 戰場運算引擎的動作表（格式見 gdextension/src/battle_sim.h 的 ANIM_STRIDE）：
-## [是否預渲染, 佔位圖是否騎兵, 然後 idle、walk、run、attack、walk_attack、death 各 [起始列, 幀數, fps, 循環]]
-## 動作找不到時的退回規則和 row_for()／_row() 一樣（walk_attack → attack，其他 → idle）。
+## [是否預渲染, 佔位圖是否騎兵, 有沒有舉盾圖, 然後 idle、walk、run、attack、walk_attack、death、guard、guard_walk、guard_run
+##  各 [起始列, 幀數, fps, 循環]]
+## 動作找不到時的退回規則和 row_for()／_row() 一樣（walk_attack → attack，guard 系列 → idle／walk／run，其他 → idle）。
 func anim_table() -> PackedFloat64Array:
-	var out := PackedFloat64Array([1.0 if baked else 0.0, 1.0 if unit == PlaceholderArt.Unit.CAVALRY else 0.0])
+	var out := PackedFloat64Array([1.0 if baked else 0.0, 1.0 if unit == PlaceholderArt.Unit.CAVALRY else 0.0,
+		1.0 if has_guard() else 0.0])
 	var idle: Array = actions.get("idle", [0, 1, 1.0, true])
-	for name in ["idle", "walk", "run", "attack", "walk_attack", "death"]:
+	var guard_fallback := {"guard": "idle", "guard_walk": "walk", "guard_run": "run"}
+	for name in ["idle", "walk", "run", "attack", "walk_attack", "death", "guard", "guard_walk", "guard_run"]:
 		var key: String = name
 		if key == "walk_attack" and not actions.has("walk_attack"):
 			key = "attack"
+		if guard_fallback.has(key) and not has_guard():
+			key = guard_fallback[key]
 		var a: Array = actions.get(key, idle)
 		out.append_array(PackedFloat64Array([float(a[0]), float(a[1]), float(a[2]), 1.0 if a[3] else 0.0]))
 	return out
@@ -203,6 +219,11 @@ func _compose_foot(bs: BakedSpriteSet, weapon: String, with_shield: bool, anim: 
 	if watk != "" and bs.has_action(watk):
 		pick.append(watk)
 		names.append("walk_attack")
+	# 舉盾（只有帶盾的配置）：原地 block、移動 walk_block（跑步也用 walk_block）
+	var guard_ok := with_shield and bs.has_layer("shield") and bs.has_action("block") and bs.has_action("walk_block")
+	if guard_ok:
+		pick.append_array(["block", "walk_block"])
+		names.append_array(["guard", "guard_walk"])
 	var total := 0
 	for n in pick:
 		total += int(bs.actions[n]["frames"])
@@ -232,6 +253,8 @@ func _compose_foot(bs: BakedSpriteSet, weapon: String, with_shield: bool, anim: 
 		_clear_mask_under(wpn, src, dst)
 		actions[names[k]] = [r, n, float(a["fps"]), bool(a["loop"])]
 		r += n
+	if guard_ok:
+		actions["guard_run"] = actions["guard_walk"]
 
 
 ## 武器蓋住的像素不換陣營色（用武器的透明度當遮罩，把一張全黑圖貼上去）
@@ -279,6 +302,16 @@ func _compose_cavalry(horse: BakedSpriteSet, knight: BakedSpriteSet, weapon: Str
 	actions["death"] = [plan.size(), df, float(death["fps"]), false]
 	for f in df:
 		plan.append([-1, int(death["row"]) + f, true])
+	# 舉盾（只有帶盾的配置）：騎士用 ride_block，馬依速度站著／小跑／奔馳
+	if with_shield and knight.has_layer("shield") and knight.has_action("ride_block"):
+		var r_blk: Dictionary = knight.actions["ride_block"]
+		var bf := int(r_blk["frames"])
+		for pair in [["guard", h_idle], ["guard_walk", trot], ["guard_run", gallop]]:
+			var hd: Dictionary = pair[1]
+			var n := int(hd["frames"])
+			actions[pair[0]] = [plan.size(), n, float(hd["fps"]), true]
+			for f in n:
+				plan.append([int(hd["row"]) + f, int(r_blk["row"]) + (f % bf), false])
 	rows = plan.size()
 	_rgba = Image.create_empty(frame.x * 8, frame.y * rows, false, Image.FORMAT_RGBA8)
 	_mask = Image.create_empty(frame.x * 8, frame.y * rows, false, Image.FORMAT_L8)

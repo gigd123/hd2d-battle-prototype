@@ -370,7 +370,10 @@ func _command_input(event: InputEvent) -> bool:
 		if event.is_action_pressed(a):
 			if can_command():
 				battle.issue_formation(player.team, FORM_KEYS[a], sel_mask)
-				hud.toast("%s：%s陣型" % [sel_name(), BattleManager.FORM_NAMES[FORM_KEYS[a]]])
+				var note := ""
+				if FORM_KEYS[a] == BattleManager.Form.SHIELDWALL and battle.no_shield_count(player.team, sel_mask) > 0:
+					note = "（沒有盾的步兵不能排盾牆，維持原本陣型）"
+				hud.toast("%s：%s陣型%s" % [sel_name(), BattleManager.FORM_NAMES[FORM_KEYS[a]], note])
 			return true
 	if event.is_action_pressed("toggle_keep"):
 		if can_command():

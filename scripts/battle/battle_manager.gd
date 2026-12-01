@@ -745,6 +745,20 @@ func nearest_enemy_squad(t: int, p: Vector3, max_d := 25.0) -> int:
 	return best
 
 
+## 能不能排盾牆：只有帶盾的步兵（長槍＋盾、劍＋盾）可以；沒有盾的步兵只能用武器防禦
+func can_shieldwall(s: int) -> bool:
+	return (squad_type[s] == UnitType.INFANTRY or squad_type[s] == UnitType.SWORDSMAN) and _l_shield[squad_lo[s]] == 1
+
+
+## 選取的步兵小隊裡，有幾隊沒有盾（不能排盾牆）
+func no_shield_count(t: int, mask: int) -> int:
+	var n := 0
+	for s in _select(t, mask & MASK_INF):
+		if not can_shieldwall(s):
+			n += 1
+	return n
+
+
 ## 選取的小隊裡有沒有正在「保持陣型」的
 func keep_on(t: int, mask: int) -> bool:
 	for s in _select(t, mask):
@@ -850,8 +864,8 @@ func _apply_command(cmd: Dictionary) -> void:
 			var f := int(cmd["form"])
 			var changed: Array[int] = []
 			for s in sel:
-				if f == Form.SHIELDWALL and squad_type[s] != UnitType.INFANTRY and squad_type[s] != UnitType.SWORDSMAN:
-					continue          # 盾牆只限步兵：弓兵、騎兵維持原本陣型
+				if f == Form.SHIELDWALL and not can_shieldwall(s):
+					continue          # 盾牆只限持盾步兵：弓兵、騎兵、沒有盾的步兵（雙手長槍等）維持原本陣型
 				squad_form[s] = f
 				changed.append(s)
 			if not changed.is_empty():
@@ -1296,7 +1310,7 @@ func _guard_tick(delta: float) -> void:
 	for s in squad_count:
 		var want := Vector3.ZERO
 		if squad_alive[s] > 0:
-			if squad_form[s] == Form.SHIELDWALL:
+			if squad_form[s] == Form.SHIELDWALL and _l_shield[squad_lo[s]] == 1:
 				var f := squad_facing[s]
 				want = Vector3(f.x, Guard.WALL, f.z)
 			elif _l_shield[squad_lo[s]] == 1:
