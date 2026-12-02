@@ -22,7 +22,8 @@ enum ArtMode { BAKED, PLACEHOLDER }
 const MAX_DIRECTIONS := 8
 
 var direction_mode: int = DirectionMode.DIR_8
-var soldier_backend: int = SoldierBackend.SPRITE3D
+## 預設 MultiMesh（2026-12-01 本機 500v500：MultiMesh 235 FPS、Sprite3D 151 FPS）；F4 或 --backend=sprite 切回 Sprite3D。
+var soldier_backend: int = SoldierBackend.MULTIMESH
 ## 預設用預渲染圖；找不到 art/baked/ 的檔案時各角色會自動退回佔位圖。F7 切換。
 var art_mode: int = ArtMode.BAKED
 ## Billboard 方式：false = Y 軸（直立紙片，報告建議的起點）；true = 完全面向相機。
