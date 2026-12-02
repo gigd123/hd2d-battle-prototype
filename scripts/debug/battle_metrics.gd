@@ -12,6 +12,10 @@ extends Node
 ##   engaged_avg       交戰中比例（身邊 2.5 m 內有敵人）在主力接敵後的平均
 ##   out_of_map        有士兵跑出地圖邊界、位置變成 NaN、或離地面高度超過 6 m 的次數
 ##   max_idle_gap      雙方都還有人時，最久多少秒沒有人陣亡（太久代表僵住）
+##   flank_share       側擊比例（雙方各一個＝「這一方打出去的」）：近身攻擊（3.5 m 內）裡從目標小隊側面／背後打的加權比例
+##                     （正面 0、側面 0.5、背後 1，跟士氣的側擊算法相同），主力接敵到結束每 0.5 秒取樣平均
+##   cav_contact / inf_contact  該方騎兵／步兵第一次有 25% 以上（活著的）身邊 2.5 m 內有敵人的秒數（-1 = 沒有）；
+##                     騎兵比步兵早很多 = 騎兵單獨衝在前面
 
 var bm: BattleManager = null
 var cap := 600.0
@@ -34,6 +38,10 @@ var _done := false
 var _engaged_ratio := 0.0
 var _crowd_ratio := 0.0
 var _timeline: Array = []
+var _flank_w := [0.0, 0.0]
+var _flank_n := [0, 0]
+var _cav_contact := [-1.0, -1.0]
+var _inf_contact := [-1.0, -1.0]
 
 
 func _ready() -> void:
@@ -106,6 +114,8 @@ func _sample() -> void:
 		return
 	var crowd := 0
 	var engaged := 0
+	var tn := [[0, 0], [0, 0]]          # [陣營][0 步兵 1 騎兵] 活著人數
+	var te := [[0, 0], [0, 0]]          # 交戰中人數
 	for i in ids:
 		var p := bm.pos[i]
 		var cx := floori(p.x / 2.5)
@@ -130,18 +140,49 @@ func _sample() -> void:
 			crowd += 1
 		if foe:
 			engaged += 1
+		var ut: int = bm.utype[i]
+		var k := 1 if ut == BattleManager.UnitType.CAVALRY else (0 if ut != BattleManager.UnitType.ARCHER else -1)
+		if k >= 0:
+			tn[bm.team[i]][k] += 1
+			if foe:
+				te[bm.team[i]][k] += 1
+	for t in 2:
+		if _inf_contact[t] < 0.0 and tn[t][0] > 0 and te[t][0] * 4 >= tn[t][0]:
+			_inf_contact[t] = bm.battle_time
+		if _cav_contact[t] < 0.0 and tn[t][1] > 0 and te[t][1] * 4 >= tn[t][1]:
+			_cav_contact[t] = bm.battle_time
 	_crowd_ratio = float(crowd) / n
 	_engaged_ratio = float(engaged) / n
 	if _main_contact < 0.0 and _engaged_ratio >= 0.15:
 		_main_contact = bm.battle_time
 		_fired_at_main = [bm.dbg_fired[0], bm.dbg_fired[1]]
 	if _main_contact >= 0.0:
+		_sample_flank(ids)
 		_crowd_sum += _crowd_ratio
 		_eng_sum += _engaged_ratio
 		_n_after += 1
 		_crowd_peak = maxf(_crowd_peak, _crowd_ratio)
 	if int(bm.battle_time * 2.0) % 20 == 0:
 		_timeline.append([snappedf(bm.battle_time, 0.1), bm.alive_count[0], bm.alive_count[1], snappedf(_engaged_ratio, 0.01), snappedf(_crowd_ratio, 0.01)])
+
+
+## 近身攻擊的方向：攻擊者在目標小隊中心的哪一邊（以小隊面向為正面），跟 BattleMorale 的側擊算法相同
+func _sample_flank(ids: PackedInt32Array) -> void:
+	for i in ids:
+		var tg: int = bm.target[i]
+		if tg < 0 or bm.state[tg] == BattleManager.State.DEAD:
+			continue
+		var dp := bm.pos[i] - bm.pos[tg]
+		if dp.x * dp.x + dp.z * dp.z > 3.5 * 3.5:
+			continue
+		var vs: int = bm.squad[tg]
+		var dir := bm.pos[i] - bm.squad_center[vs]
+		dir.y = 0.0
+		if dir.length_squared() < 0.0001:
+			continue
+		var t: int = bm.team[i]
+		_flank_w[t] += clampf(0.5 - dir.normalized().dot(bm.squad_facing[vs]), 0.0, 1.0)
+		_flank_n[t] += 1
 
 
 func _per_side() -> Array:
@@ -180,6 +221,9 @@ func _report(note: String) -> void:
 		"engaged_avg": snappedf(_eng_sum / maxf(1, _n_after), 0.001),
 		"out_of_map": _bad_pos, "out_first": _bad_first, "max_idle_gap": snappedf(_max_gap, 0.1),
 		"kill_src": ks, "note": note, "timeline": _timeline,
+		"flank_share": [snappedf(_flank_w[0] / maxf(1, _flank_n[0]), 0.001), snappedf(_flank_w[1] / maxf(1, _flank_n[1]), 0.001)],
+		"cav_contact": [snappedf(_cav_contact[0], 0.1), snappedf(_cav_contact[1], 0.1)],
+		"inf_contact": [snappedf(_inf_contact[0], 0.1), snappedf(_inf_contact[1], 0.1)],
 	}
 	# 士氣（沒開是 null）：陣亡、逃離、潰散次數、重新集結次數、第一次潰散秒數、指揮官倒下秒數（-1 = 沒倒）
 	var dead := [0, 0]
