@@ -80,6 +80,8 @@ func show_results() -> void:
 	box.add_child(_unit_table())
 	var src := Label.new()
 	src.text = _kill_source_line()
+	if battle.morale != null:
+		src.text += "\n" + battle.morale.summary_line()
 	src.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(src)
 	if player:
@@ -121,27 +123,31 @@ func _unit_types() -> Array[int]:
 
 func _unit_table() -> GridContainer:
 	var g := GridContainer.new()
-	g.columns = 7
+	g.columns = 9
 	g.add_theme_constant_override("h_separation", 22)
 	g.add_theme_constant_override("v_separation", 4)
-	var head := ["兵種", "藍軍 開場", "陣亡", "剩餘", "紅軍 開場", "陣亡", "剩餘"]
+	var head := ["兵種", "藍軍 開場", "陣亡", "逃離", "剩餘", "紅軍 開場", "陣亡", "逃離", "剩餘"]
 	for h in head:
 		g.add_child(_cell(h, true))
-	var tot := [0, 0, 0, 0]
+	var tot := [0, 0, 0, 0, 0, 0]
 	for ut in _unit_types():
 		g.add_child(_cell(BattleManager.U_NAMES[ut], false))
 		for t in 2:
 			var su := battle.stat_unit(t, ut)
-			tot[t * 2] += su.x
-			tot[t * 2 + 1] += su.y
+			var fl := battle.stat_fled(t, ut)
+			tot[t * 3] += su.x
+			tot[t * 3 + 1] += su.y
+			tot[t * 3 + 2] += fl
 			g.add_child(_cell(str(su.x), false))
 			g.add_child(_cell(str(su.y), false))
-			g.add_child(_cell(str(su.x - su.y), false))
+			g.add_child(_cell(str(fl), false))
+			g.add_child(_cell(str(su.x - su.y - fl), false))
 	g.add_child(_cell("合計", true))
 	for t in 2:
-		g.add_child(_cell(str(tot[t * 2]), true))
-		g.add_child(_cell(str(tot[t * 2 + 1]), true))
-		g.add_child(_cell(str(tot[t * 2] - tot[t * 2 + 1]), true))
+		g.add_child(_cell(str(tot[t * 3]), true))
+		g.add_child(_cell(str(tot[t * 3 + 1]), true))
+		g.add_child(_cell(str(tot[t * 3 + 2]), true))
+		g.add_child(_cell(str(tot[t * 3] - tot[t * 3 + 1] - tot[t * 3 + 2]), true))
 	return g
 
 
@@ -187,8 +193,13 @@ func results_text() -> String:
 	for ut in _unit_types():
 		var b := battle.stat_unit(0, ut)
 		var r := battle.stat_unit(1, ut)
-		lines.append("%s　藍 %d→%d（陣亡 %d）　紅 %d→%d（陣亡 %d）" % [BattleManager.U_NAMES[ut], b.x, b.x - b.y, b.y, r.x, r.x - r.y, r.y])
+		var bf := battle.stat_fled(0, ut)
+		var rf := battle.stat_fled(1, ut)
+		lines.append("%s　藍 %d→%d（陣亡 %d%s）　紅 %d→%d（陣亡 %d%s）" % [BattleManager.U_NAMES[ut], b.x, b.x - b.y - bf, b.y,
+			"、逃離 %d" % bf if bf > 0 else "", r.x, r.x - r.y - rf, r.y, "、逃離 %d" % rf if rf > 0 else ""])
 	lines.append(_kill_source_line())
+	if battle.morale != null:
+		lines.append(battle.morale.summary_line())
 	if player:
 		lines.append(_player_line())
 	lines.append("遊戲版本：%s" % ProjectSettings.get_setting("application/config/version", "dev"))
@@ -220,7 +231,7 @@ func _append_csv() -> void:
 	for t in 2:
 		for ut in 3:
 			var su := battle.stat_unit(t, ut)
-			row.append("%d/%d" % [su.x - su.y, su.x])
+			row.append("%d/%d" % [su.x - su.y - battle.stat_fled(t, ut), su.x])
 	if player:
 		row.append(BattleSetup.SIDE_NAMES[player.team])
 		row.append(str(player.total_kills))

@@ -86,6 +86,7 @@ func _ready() -> void:
 		_place_player_for_setup()
 	battle.battle_finished.connect(_on_battle_finished)
 	battle.siege_event.connect(func(t: String): if hud: hud.toast(t, 3.0))
+	battle.morale_event.connect(func(t: String): if hud: hud.toast(t, 3.0))
 	if not stress_mode and not spectator:
 		horse.battle = battle
 		player.battle = battle

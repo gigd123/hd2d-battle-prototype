@@ -89,6 +89,7 @@ func _ready() -> void:
 ##   --per-side=N        雙方各 N 人（照預設比例）
 ##   --side=blue|red|spectate   玩家陣營
 ##   --mounted           玩家開局騎馬
+##   --no-morale／--morale   關掉／打開士氣與潰散
 func _parse_setup_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--setup="):
@@ -106,6 +107,10 @@ func _parse_setup_args() -> void:
 			setup.player_side = 1 if v == "red" else (-1 if v == "spectate" else 0)
 		elif a == "--mounted":
 			setup.player_mounted = true
+		elif a == "--no-morale":
+			setup.morale = false        # 關掉士氣與潰散（比較用）
+		elif a == "--morale":
+			setup.morale = true
 		elif a.begins_with("--map-size="):
 			setup.map_size = int(a.get_slice("=", 1))
 		elif a.begins_with("--seed="):
@@ -150,6 +155,9 @@ func _parse_dev_args() -> void:
 			art_mode = ArtMode.PLACEHOLDER if a.get_slice("=", 1) == "placeholder" else ArtMode.BAKED
 	if OS.get_cmdline_user_args().has("--metrics"):
 		add_child(load("res://scripts/debug/battle_metrics.gd").new())
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--flank-test="):
+			add_child(load("res://scripts/debug/flank_test.gd").new())
 	if scenario != "":
 		# 展示腳本預設用舊的固定佈陣；有給 --setup= 或 --per-side= 時改用那份野戰設定
 		legacy_layout = true

@@ -139,6 +139,9 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 	gd_arrow = (int)c[49];
 	gd_wall = (int)c[50];
 	k_sw_spacing = c[51];
+	// 士氣（潰散）：舊的 GDScript 沒傳就當沒有這個命令
+	or_rout = p_consts.size() > 53 ? (int)c[52] : -1;
+	k_rout_speed = p_consts.size() > 53 ? c[53] : 1.0;
 	u_walk_d = to_vec<double>(p_units[0]);
 	u_run_d = to_vec<double>(p_units[1]);
 	u_spacing = to_vec<double>(p_units[2]);
