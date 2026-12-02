@@ -20,8 +20,8 @@ extends RefCounted
 const TICK := 0.5
 const START := 100.0
 const ROUT_AT := 30.0           # 士氣低於這個就潰散
-const LOSS_EACH := 0.7          # 自己小隊每陣亡一人：扣 (100 / 開場人數) × 這個
-const NEAR_DEATH := 0.6         # 附近（NEAR_R 內）別隊友軍每陣亡一人
+const LOSS_EACH := 0.6          # 自己小隊每陣亡一人：扣 (100 / 開場人數) × 這個
+const NEAR_DEATH := 0.4         # 附近（NEAR_R 內）別隊友軍每陣亡一人
 const NEAR_KILL := 0.4          # 附近每陣亡一名敵人：回升
 const NEAR_R := 15.0
 const MELEE_R := 3.5            # 攻擊者離目標這麼近才算近身攻擊（算側擊、包圍用；弓兵遠射不算）
@@ -29,7 +29,13 @@ const FIGHT_DRAIN := 0.5        # 每秒：近身交戰中（× 壓力）。正�
 const FLANK_DRAIN := 4.0        # 每秒：側面／背後受攻擊（加權比例 × 壓力）。前後以小隊面向（命令給的方向）為準
 const SURROUND_DRAIN := 4.0     # 每秒：被包圍（攻擊來自多個方向）× 壓力
 const SURROUND_FROM := 0.35     # 包圍程度超過這個才算（混戰時攻擊方向本來就有點分散）
-const ROUT_NEAR_DRAIN := 1.5    # 每秒：附近每一隊正在潰散的友軍（最多算 2 隊）
+const ROUT_NEAR_DRAIN := 1.0    # 每秒：附近每一隊正在潰散的友軍（最多算 2 隊）
+## 間接打擊（指揮官倒下、附近友軍陣亡、附近友軍潰散）不能單獨把傷亡輕的小隊打到潰散：
+## 這些只能把士氣壓到「間接下限」，下限 = INDIRECT_FLOOR − 小隊損失比例 × INDIRECT_LOSS。
+## 沒傷亡的小隊最低只到 45（離潰散 30 還有距離），損失 30% 是 33（還不會因此潰散），損失 40% 是 29，50% 是 25，損失全部才沒有下限。
+## 真正讓小隊潰散的還是自己的傷亡、近身交戰、被側擊和包圍。
+const INDIRECT_FLOOR := 45.0
+const INDIRECT_LOSS := 40.0
 const ROUT_NEAR_R := 25.0
 const REGEN := 1.5              # 每秒：沒在交戰時回升（指揮官在場）
 const REGEN_DOWN := 0.5         # 指揮官倒下（消息傳到後）
@@ -37,8 +43,8 @@ const AURA_R := 30.0            # 指揮官附近：回升更快、重新集結�
 const AURA_REGEN := 3.0
 const CAP_ARMY_LOSS := 50.0     # 士氣上限 = 100 − 全軍損失比例 × 這個
 const CAP_CMD_DOWN := 15.0      # 指揮官倒下（消息傳到後）上限再扣
-const CMD_SHOCK_NEAR := 30.0    # 指揮官倒下：CMD_NEAR_R 內的小隊立刻扣
-const CMD_SHOCK_FAR := 20.0     # 遠處的小隊等消息傳到再扣
+const CMD_SHOCK_NEAR := 15.0    # 指揮官倒下：CMD_NEAR_R 內的小隊立刻扣（受間接下限限制）
+const CMD_SHOCK_FAR := 10.0     # 遠處的小隊等消息傳到再扣（受間接下限限制）
 const CMD_NEAR_R := 30.0
 const NEWS_SPEED := 6.0         # 消息傳開的速度（m/s）：200 公尺外約 28 秒後才知道
 const RALLY_MIN_T := 5.0        # 潰散後至少跑這麼久才可能重新集結
@@ -50,11 +56,11 @@ const LORD_HP := 3.0            # 主將血量倍率
 const ROUT_SPEED := 0.9         # 潰散時的速度（× 跑步速度），追兵追得上（交給 C++ 的常數）
 # 重新集結機率
 const P_BASE := 0.80            # 指揮官在場
-const P_BASE_DOWN := 0.45       # 指揮官倒下（消息已傳到）
+const P_BASE_DOWN := 0.55       # 指揮官倒下（消息已傳到）
 const P_ARMY_LOSS := 0.4        # × 全軍損失比例
 const P_SQUAD_LOSS := 0.2       # × 小隊損失比例
 const P_SURROUND := 0.2         # × 潰散當下被包圍程度
-const P_ROUT_NEAR := 0.1        # 附近每一隊潰散中的友軍
+const P_ROUT_NEAR := 0.05       # 附近每一隊潰散中的友軍（最多算 2 隊）
 const P_STEADY_NEAR := 0.05     # 附近每一隊沒潰散的友軍（最多 3 隊）
 const P_AURA := 0.1             # 在指揮官附近
 const P_REPEAT := 0.6           # 已經重新集結過幾次：機率再乘上這個的次方
@@ -91,6 +97,7 @@ var stat_rallies := PackedInt32Array([0, 0])
 var first_rout_at := [-1.0, -1.0]
 var _msgs: Array[String] = []
 var _log := OS.get_cmdline_user_args().has("--morale-log")   # 命令列加 --morale-log：印出每次潰散、重新集結的原因
+var _lord_down_at := -1.0             # 開發用 --lord-down-at=秒：那一刻讓紅軍主將倒下（測指揮官倒下的效果）
 var _routing := PackedInt32Array()     # 這一輪開頭正在潰散的小隊
 var _why := PackedVector4Array()       # 最近一輪：x 側擊加權、y 包圍、z 壓力、w 附近潰散友軍
 var _flag: Node3D = null
@@ -125,6 +132,9 @@ func start() -> void:
 		lord[t] = _pick_lord(t)
 		if lord[t] >= 0:
 			bm.hp[lord[t]] *= LORD_HP
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--lord-down-at="):
+			_lord_down_at = float(a.get_slice("=", 1))
 	for t in 2:
 		cmd_up[t] = commander_alive(t)
 		cmd_pos[t] = commander_pos(t)
@@ -193,6 +203,11 @@ func tick(delta: float) -> void:
 	var dt := TICK                     # 每個小隊兩輪才算一次
 	_acc -= TICK * 0.5
 	_half = 1 - _half
+	if _lord_down_at >= 0.0 and bm.battle_time >= _lord_down_at and lord[1] >= 0:
+		_lord_down_at = -1.0
+		bm.apply_damage(lord[1], 1e9, Vector3.ZERO, BattleManager.Src.MELEE)
+		if _log:
+			print("[morale] t=%.1f 開發用：紅軍主將倒下　雙方剩 %d／%d" % [bm.battle_time, bm.alive_count[0], bm.alive_count[1]])
 	_update_commanders()
 	_apply_news()
 	var n := bm.squad_count
@@ -246,11 +261,11 @@ func tick(delta: float) -> void:
 		var t := bm.squad_team[s]
 		var m := morale[s]
 		m -= _loss[s] * 100.0 / maxf(size0[s], 1) * LOSS_EACH
-		m += _near[s]
+		var ind := _near[s]            # 間接（附近陣亡）：最後再套下限
 		_loss[s] = 0
 		_near[s] = 0.0
 		if is_routing(s):
-			morale[s] = clampf(m, 0.0, 100.0)
+			morale[s] = clampf(m + ind, 0.0, 100.0)
 			_rout_step(s, dt)
 			continue
 		var alive := bm.squad_alive[s]
@@ -262,7 +277,8 @@ func tick(delta: float) -> void:
 		var fl := flank[s] / att[s] if att[s] > 0 else 0.0
 		m -= dt * (FIGHT_DRAIN + FLANK_DRAIN * fl + SURROUND_DRAIN * sur) * pressure
 		var rn := mini(_friends_near(s, true), 2)
-		m -= dt * ROUT_NEAR_DRAIN * rn
+		ind -= dt * ROUT_NEAR_DRAIN * rn
+		m = _hit_indirect(s, m, ind)
 		_why[s] = Vector4(fl, sur, pressure, rn)
 		var cap := _cap(s)
 		if att[s] == 0 and m < cap:
@@ -403,7 +419,7 @@ func rally_chance(s: int) -> float:
 	p -= P_ARMY_LOSS * _army_loss(t)
 	p -= P_SQUAD_LOSS * (1.0 - float(bm.squad_alive[s]) / maxf(size0[s], 1))
 	p -= P_SURROUND * surround[s]
-	p -= P_ROUT_NEAR * _friends_near(s, true)
+	p -= P_ROUT_NEAR * mini(_friends_near(s, true), 2)
 	p += P_STEADY_NEAR * mini(_friends_near(s, false), 3)
 	if _in_aura(s):
 		p += P_AURA
@@ -494,13 +510,22 @@ func _commander_down(t: int) -> void:
 		var c := bm.squad_center[s]
 		var d := Vector2(c.x - cp.x, c.z - cp.z).length()
 		if d <= CMD_NEAR_R:
-			morale[s] = maxf(morale[s] - CMD_SHOCK_NEAR, 0.0)
+			morale[s] = _hit_indirect(s, morale[s], -CMD_SHOCK_NEAR)
 			knows_down[s] = 1
 		else:
 			_news.append([bm.battle_time + (d - CMD_NEAR_R) / NEWS_SPEED, s, CMD_SHOCK_FAR])
 	_msg(t, "主將重傷退場！" if lord[t] >= 0 else "指揮官（你）重傷退場！")
 	if _flags[t] != null:
 		_flags[t].visible = false
+
+
+## 間接打擊：amount < 0 時最多只把士氣壓到這隊的間接下限（已經比下限低就不再往下壓）
+func _hit_indirect(s: int, m: float, amount: float) -> float:
+	if amount >= 0.0:
+		return minf(m + amount, 100.0)
+	var loss := 1.0 - float(bm.squad_alive[s]) / maxf(size0[s], 1)
+	var floor_s := maxf(INDIRECT_FLOOR - loss * INDIRECT_LOSS, 0.0)
+	return maxf(m + amount, minf(m, floor_s))
 
 
 func _apply_news() -> void:
@@ -511,7 +536,7 @@ func _apply_news() -> void:
 		if float(nw[0]) <= bm.battle_time:
 			var s := int(nw[1])
 			knows_down[s] = 1
-			morale[s] = maxf(morale[s] - float(nw[2]), 0.0)
+			morale[s] = _hit_indirect(s, morale[s], -float(nw[2]))
 		else:
 			keep.append(nw)
 	_news = keep
