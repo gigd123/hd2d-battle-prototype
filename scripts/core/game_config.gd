@@ -22,7 +22,8 @@ enum ArtMode { BAKED, PLACEHOLDER }
 const MAX_DIRECTIONS := 8
 
 var direction_mode: int = DirectionMode.DIR_8
-var soldier_backend: int = SoldierBackend.SPRITE3D
+## 預設 MultiMesh（2026-12-01 本機 500v500：MultiMesh 235 FPS、Sprite3D 151 FPS）；F4 或 --backend=sprite 切回 Sprite3D。
+var soldier_backend: int = SoldierBackend.MULTIMESH
 ## 預設用預渲染圖；找不到 art/baked/ 的檔案時各角色會自動退回佔位圖。F7 切換。
 var art_mode: int = ArtMode.BAKED
 ## Billboard 方式：false = Y 軸（直立紙片，報告建議的起點）；true = 完全面向相機。
@@ -88,6 +89,7 @@ func _ready() -> void:
 ##   --per-side=N        雙方各 N 人（照預設比例）
 ##   --side=blue|red|spectate   玩家陣營
 ##   --mounted           玩家開局騎馬
+##   --no-morale／--morale   關掉／打開士氣與潰散
 func _parse_setup_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--setup="):
@@ -105,6 +107,10 @@ func _parse_setup_args() -> void:
 			setup.player_side = 1 if v == "red" else (-1 if v == "spectate" else 0)
 		elif a == "--mounted":
 			setup.player_mounted = true
+		elif a == "--no-morale":
+			setup.morale = false        # 關掉士氣與潰散（比較用）
+		elif a == "--morale":
+			setup.morale = true
 		elif a.begins_with("--map-size="):
 			setup.map_size = int(a.get_slice("=", 1))
 		elif a.begins_with("--seed="):
@@ -149,6 +155,9 @@ func _parse_dev_args() -> void:
 			art_mode = ArtMode.PLACEHOLDER if a.get_slice("=", 1) == "placeholder" else ArtMode.BAKED
 	if OS.get_cmdline_user_args().has("--metrics"):
 		add_child(load("res://scripts/debug/battle_metrics.gd").new())
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--flank-test="):
+			add_child(load("res://scripts/debug/flank_test.gd").new())
 	if scenario != "":
 		# 展示腳本預設用舊的固定佈陣；有給 --setup= 或 --per-side= 時改用那份野戰設定
 		legacy_layout = true

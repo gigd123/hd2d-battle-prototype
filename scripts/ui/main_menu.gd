@@ -21,6 +21,7 @@ var _side_opt: OptionButton
 var _mounted_chk: CheckBox
 var _counts_chk: CheckBox
 var _respawn_chk: CheckBox
+var _morale_chk: CheckBox
 const TIME_LIMITS := [0.0, 180.0, 300.0, 600.0]
 const TIME_NAMES := ["不限", "3 分鐘", "5 分鐘", "10 分鐘"]
 
@@ -90,6 +91,7 @@ func _build() -> void:
 	_seed_random.toggled.connect(func(on): setup.random_seed = on)
 	seed_row.add_child(_seed_random)
 	_time_opt = _option(left, "時間上限", TIME_NAMES, func(i): setup.time_limit = TIME_LIMITS[i])
+	_morale_chk = _check(left, "士氣與潰散（被側擊、包圍、傷亡、指揮官倒下會潰逃）", func(on): setup.morale = on)
 
 	_header(left, "玩家")
 	_side_opt = _option(left, "陣營", ["藍軍（西側）", "紅軍（東側）", "不參戰，只觀戰"], func(i):
@@ -272,6 +274,7 @@ func _refresh_all() -> void:
 	_mounted_chk.set_pressed_no_signal(setup.player_mounted)
 	_counts_chk.set_pressed_no_signal(setup.player_counts)
 	_respawn_chk.set_pressed_no_signal(setup.player_respawn)
+	_morale_chk.set_pressed_no_signal(setup.morale)
 	for k in _weapon_checks.size():
 		_weapon_checks[k].set_pressed_no_signal(setup.player_weapons.has(WeaponDefs.ALL[k]["id"]))
 	for side in 2:

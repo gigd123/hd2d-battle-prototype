@@ -19,9 +19,10 @@ signal arrow_fired(point: Vector3)
 signal arrow_hit(point: Vector3, on_unit: bool)
 signal cavalry_impact(point: Vector3, speed: float)            # 騎兵衝撞敵兵
 signal siege_event(text: String)                               # 攻城戰的戰況提示（城門被攻破等）
+signal morale_event(text: String)                              # 士氣的戰況提示（潰散、重新集結、指揮官倒下）
 
 enum State { IDLE, MOVE, ENGAGE, DEAD }
-enum Order { HOLD, FOLLOW, CHARGE, MOVE, ATTACK }
+enum Order { HOLD, FOLLOW, CHARGE, MOVE, ATTACK, ROUT }   # ROUT：潰散（士氣，BattleMorale 下的，玩家命令不到）
 ## 小隊陣型：橫隊（預設）、緊密、鬆散（減少箭傷集中）、楔形（騎兵衝鋒）、盾牆（只限步兵：盾一直朝前舉著、慢速、守住隊形）
 enum Form { LINE, TIGHT, LOOSE, WEDGE, SHIELDWALL }
 const FORM_NAMES := ["橫隊", "緊密", "鬆散", "楔形", "盾牆"]
@@ -242,6 +243,8 @@ var stat_dead := PackedInt32Array()
 var stat_kill_src := PackedInt32Array()
 ## 每一方的 AI 指揮官設定（BattleSetup.AiMode）；ai_team[t] = false 表示由玩家指揮
 var ai_team := [false, true]
+## 士氣與潰散（scripts/battle/battle_morale.gd）：只在用戰鬥設定開的野戰、而且設定有開時才有，否則是 null
+var morale: BattleMorale = null
 var ai_mode := [BattleSetup.AiMode.HOLD, BattleSetup.AiMode.NORMAL]
 var _ai_charged := [false, false]
 ## 野戰時間上限（秒，0 = 不限）；時間到以剩餘人數判勝負，相同算平手（winner = 2）
@@ -477,6 +480,9 @@ func spawn_from_setup(st: BattleSetup) -> void:
 					_add_soldier(t, sq, m)
 		rear_x[t] = clampf(sign_x * (deploy_gap * 0.5 + max_depth + 9.0), -lim, lim)
 	_init_offsets()
+	if st.morale and siege == null:
+		morale = BattleMorale.new(self, st.seed_value)
+		morale.start()
 	if renderer:
 		renderer.setup(self)
 
@@ -505,6 +511,9 @@ func _reset_arrows() -> void:
 func _clear() -> void:
 	# 一場戰鬥一個 C++ 引擎實例（沒有 C++ 檔案或 --sim=gd 時是 null，全部走 GDScript）
 	native = GameConfig.new_native_sim()
+	if morale != null:
+		morale.free_visual()
+	morale = null
 	_mv_ready = 0
 	_dc_ready = 0
 	_sg_ready = 0
@@ -727,6 +736,8 @@ func order_name(o: int) -> String:
 			return "行進"
 		Order.ATTACK:
 			return "攻擊目標"
+		Order.ROUT:
+			return "潰散"
 		_:
 			return "衝鋒"
 
@@ -773,7 +784,7 @@ func command_status(t: int, mask: int) -> String:
 	var bits := [MASK_INF, MASK_ARC, MASK_CAV]
 	var lines: Array[String] = []
 	for k in 3:
-		var sel := _select(t, bits[k])
+		var sel := _select(t, bits[k], true)
 		if sel.is_empty():
 			continue
 		var men := 0
@@ -785,16 +796,22 @@ func command_status(t: int, mask: int) -> String:
 			orders[order_name(squad_order[s])] = true
 			forms[FORM_NAMES[squad_form[s]]] = true
 			keep = keep or squad_keep[s] == 1
-		lines.append("%s%s %d 隊 %d 人　%s・%s%s" % ["▶ " if (mask & bits[k]) != 0 else "　 ", names[k], sel.size(), men,
-			"／".join(orders.keys()), "／".join(forms.keys()), "・保持陣型" if keep else ""])
+		var mor := ""
+		if morale != null:
+			var ms := morale.team_summary(t, bits[k])
+			mor = "　士氣 %d" % roundi(ms.x) if ms.y == 0 else "　士氣 %d・潰散 %d 隊" % [roundi(ms.x), int(ms.y)]
+		lines.append("%s%s %d 隊 %d 人　%s・%s%s%s" % ["▶ " if (mask & bits[k]) != 0 else "　 ", names[k], sel.size(), men,
+			"／".join(orders.keys()), "／".join(forms.keys()), "・保持陣型" if keep else "", mor])
 	return "\n".join(lines)
 
 
 ## 陣營 t 中符合兵種遮罩、還活著的小隊
-func _select(t: int, mask: int) -> Array[int]:
+## 潰散中的小隊不算（命令不到，HUD 另外列）；include_rout = true 時也算
+func _select(t: int, mask: int, include_rout := false) -> Array[int]:
 	var out: Array[int] = []
 	for s in squad_count:
-		if squad_team[s] == t and squad_alive[s] > 0 and (mask & _type_bit(squad_type[s])) != 0:
+		if squad_team[s] == t and squad_alive[s] > 0 and (mask & _type_bit(squad_type[s])) != 0 \
+				and (include_rout or squad_order[s] != Order.ROUT):
 			out.append(s)
 	return out
 
@@ -992,6 +1009,12 @@ func _physics_process(delta: float) -> void:
 	else:
 		_army_tick(delta)
 	_squad_tick(delta)
+	if morale != null:
+		var tm := Time.get_ticks_usec()
+		morale.tick(delta)
+		t_morale = Time.get_ticks_usec() - tm
+		_morale_acc += t_morale
+		_morale_max = maxi(_morale_max, t_morale)
 	_guard_tick(delta)
 	var t2 := 0
 	if siege == null:
@@ -1018,6 +1041,10 @@ func _physics_process(delta: float) -> void:
 		_perf_n += 1
 		if _perf_n >= 120:
 			print("[perf] t=%.0f alive %d/%d 每物理步(ms) 網格 %.2f 決策出手 %.2f 移動 %.2f 箭 %.2f 畫面更新 %.2f（移動推擠 %.2f）" % [battle_time, alive_count[0], alive_count[1], _perf_acc[0] / 120000.0, _perf_acc[1] / 120000.0, _perf_acc[2] / 120000.0, _perf_acc[3] / 120000.0, _perf_acc[4] / 120000.0, _perf_acc[5] / 120000.0])
+			if morale != null:
+				print("[perf] 士氣 每物理步平均 %.3f ms　最重的一步 %.2f ms" % [_morale_acc / 120000.0, _morale_max / 1000.0])
+				_morale_acc = 0
+				_morale_max = 0
 			_perf_acc.fill(0.0)
 			_perf_n = 0
 	_check_victory()
@@ -1026,6 +1053,9 @@ func _physics_process(delta: float) -> void:
 var _perf_on := OS.get_cmdline_user_args().has("--perf")      # 命令列加 --perf：每 2 秒印出模擬各段平均耗時
 var _perf_acc := PackedFloat64Array([0, 0, 0, 0, 0, 0])
 var t_mvpass := 0   # 野戰：移動與推擠那一段（第 2 步搬進 C++ 的部分）的耗時（微秒）
+var t_morale := 0   # 士氣（GDScript，每 0.5 秒才真的算一次）的耗時（微秒）
+var _morale_acc := 0
+var _morale_max := 0
 var _perf_n := 0
 
 
@@ -1309,7 +1339,7 @@ func _guard_tick(delta: float) -> void:
 	var dirty := false
 	for s in squad_count:
 		var want := Vector3.ZERO
-		if squad_alive[s] > 0:
+		if squad_alive[s] > 0 and squad_order[s] != Order.ROUT:      # 潰散中不舉盾
 			if squad_form[s] == Form.SHIELDWALL and _l_shield[squad_lo[s]] == 1:
 				var f := squad_facing[s]
 				want = Vector3(f.x, Guard.WALL, f.z)
@@ -1428,6 +1458,8 @@ func _think(i: int) -> void:
 			cur_d = p.distance_to(pos[tg])
 		if pd < radius and pd < cur_d and _player_att_n < max_attackers_player and (siege == null or _siege_can_target_player(i)):
 			tg = TARGET_PLAYER
+	if order == Order.ROUT:
+		tg = NO_TARGET                 # 潰散：不找目標、不出手，只顧著跑
 	if tg != target[i]:
 		if target[i] >= 0:
 			attackers[target[i]] -= 1
@@ -1730,7 +1762,12 @@ func _move_and_fight(delta: float) -> void:
 				var to := goal - p
 				to.y = 0.0
 				var d := to.length()
-				if d > 0.4 or far:
+				if order == Order.ROUT:
+					# 潰散：用自己兵種的跑步速度（× ROUT_SPEED）跑向集結點（地圖邊緣），追兵追得上
+					if d > 0.4:
+						desired = to / maxf(d, 0.001) * (run * BattleMorale.ROUT_SPEED)
+						face = to / maxf(d, 0.001)
+				elif d > 0.4 or far:
 					desired = to / maxf(d, 0.001) * (run_speed if (d > 8.0 or far) else walk_speed) * (1.0 if far else minf(1.0, d / 1.5))
 					face = to / maxf(d, 0.001)
 				else:
@@ -1978,7 +2015,7 @@ func _native_decide_ready() -> bool:
 			ARROW_DAMAGE_MAX, ARROW_DAMAGE_PLAYER, ARROW_STUCK_TIME, UnitType.INFANTRY, UnitType.ARCHER, UnitType.CAVALRY,
 			UnitType.SWORDSMAN, Order.MOVE, Order.CHARGE, Order.ATTACK, Form.TIGHT, Form.LOOSE, Form.WEDGE, State.DEAD,
 			Src.MELEE, Src.ARROW, Src.PLAYER, Form.SHIELDWALL, GUARD_COS, GUARD_SPEED, SW_SPEED, SW_ARROW, SW_BLOCK_ADD,
-			Guard.ARROW, Guard.WALL, SW_SPACING]),
+			Guard.ARROW, Guard.WALL, SW_SPACING, Order.ROUT, BattleMorale.ROUT_SPEED]),
 		[PackedFloat64Array(U_WALK), PackedFloat64Array(U_RUN), PackedFloat64Array(U_SPACING), PackedFloat64Array(U_HEIGHT)],
 		[_l_reach, _l_dmg_min, _l_dmg_max, _l_cd_min, _l_cd_max, _l_cos_half, _l_max_t, _l_acc, _l_block, _l_arrow, _l_min_d,
 			_l_close, _l_backoff, _l_knock, _l_vs_cav, _l_g_arrow, _l_g_block, _l_g_charge])
@@ -2744,6 +2781,8 @@ func _kill_stats(i: int, src: int) -> void:
 	stat_kill_src[(1 - team[i]) * 4 + src] += 1
 	alive_count[team[i]] -= 1
 	kills[1 - team[i]] += 1
+	if morale != null:
+		morale.on_death(i)
 
 
 # ---------------------------------------------------------------------------
@@ -2957,6 +2996,13 @@ func _check_victory() -> void:
 		winner = 1 if alive_count[0] <= 0 else 0
 		battle_finished.emit(winner)
 		return
+	if morale != null:
+		var lost := morale.broken_loser()
+		if lost >= 0:
+			# 一方全軍潰散（玩家不在那一方或已倒下）：另一方獲勝
+			winner = 1 - lost
+			battle_finished.emit(winner)
+			return
 	if siege == null and time_limit > 0.0 and battle_time >= time_limit:
 		# 時間到：剩餘人數多的一方勝，相同算平手
 		winner = 0 if alive_count[0] > alive_count[1] else (1 if alive_count[1] > alive_count[0] else 2)
@@ -2990,6 +3036,11 @@ func winner_text(w: int) -> String:
 ## 陣營 t、兵種 ut 的開場／陣亡人數
 func stat_unit(t: int, ut: int) -> Vector2i:
 	return Vector2i(stat_start[t * 4 + ut], stat_dead[t * 4 + ut])
+
+
+## 陣營 t、兵種 ut 潰散逃離戰場的人數（沒開士氣是 0）
+func stat_fled(t: int, ut: int) -> int:
+	return morale.stat_fled[t * 4 + ut] if morale != null else 0
 
 
 func append_debug_lines(pts: PackedVector3Array, cols: PackedColorArray) -> void:
@@ -3029,6 +3080,8 @@ func _process(_delta: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	renderer.render(self, get_viewport().get_camera_3d(), interp_fraction())
 	t_render = Time.get_ticks_usec() - t0
+	if morale != null:
+		morale.update_visual()
 
 
 # ---------------------------------------------------------------------------

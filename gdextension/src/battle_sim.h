@@ -121,6 +121,9 @@ private:
 	// 舉盾與盾牆（decide_setup 常數 [43..51]）
 	int fm_shieldwall = 4, gd_arrow = 1, gd_wall = 3;
 	double k_guard_cos = 0.5, k_guard_speed = 0.6, k_sw_speed = 0.5, k_sw_arrow = 0.5, k_sw_block_add = 0.15, k_sw_spacing = 0.62;
+	// 士氣（decide_setup 常數 [52..53]）：潰散命令編號（-1 = 沒有）、潰散時的速度倍率（× 跑步速度）
+	int or_rout = -1;
+	double k_rout_speed = 1.0;
 	std::vector<double> u_walk_d, u_run_d, u_spacing, u_height;
 	std::vector<float> l_reach, l_dmg_min, l_dmg_max, l_cd_min, l_cd_max, l_cos_half, l_acc, l_block, l_arrow, l_min_d,
 			l_close, l_knock, l_vs_cav, l_g_arrow, l_g_block, l_g_charge;

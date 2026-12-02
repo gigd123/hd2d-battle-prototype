@@ -374,6 +374,9 @@ struct DecideRun {
 				tg = TARGET_PLAYER;
 			}
 		}
+		if (order == b.or_rout) {
+			tg = NO_TARGET; // 潰散：不找目標、不出手，只顧著跑
+		}
 		if (tg != target[i]) {
 			if (target[i] >= 0) {
 				attackers[target[i]] -= 1;
@@ -737,7 +740,13 @@ struct DecideRun {
 				Vector3 to = goal - p;
 				to.y = 0.0;
 				double d = (double)to.length();
-				if (d > 0.4) {
+				if (order == b.or_rout) {
+					// 潰散：用自己兵種的跑步速度（× k_rout_speed）跑向集結點（地圖邊緣）
+					if (d > 0.4) {
+						desired = to / (real_t)maxd(d, 0.001) * (real_t)(run * b.k_rout_speed);
+						face = to / (real_t)maxd(d, 0.001);
+					}
+				} else if (d > 0.4) {
 					desired = to / (real_t)maxd(d, 0.001) * (real_t)(d > 8.0 ? b.k_run_speed : b.k_walk_speed) *
 							(real_t)mind(1.0, d / 1.5);
 					face = to / (real_t)maxd(d, 0.001);

@@ -181,5 +181,18 @@ func _report(note: String) -> void:
 		"out_of_map": _bad_pos, "out_first": _bad_first, "max_idle_gap": snappedf(_max_gap, 0.1),
 		"kill_src": ks, "note": note, "timeline": _timeline,
 	}
+	# 士氣（沒開是 null）：陣亡、逃離、潰散次數、重新集結次數、第一次潰散秒數、指揮官倒下秒數（-1 = 沒倒）
+	var dead := [0, 0]
+	for k in 8:
+		dead[k / 4] += bm.stat_dead[k]
+	r["dead"] = dead
+	if bm.morale != null:
+		var mo := bm.morale
+		r["morale"] = {"fled": [mo.fled_total(0), mo.fled_total(1)], "routs": [mo.stat_routs[0], mo.stat_routs[1]],
+			"rallies": [mo.stat_rallies[0], mo.stat_rallies[1]],
+			"first_rout": [snappedf(mo.first_rout_at[0], 0.1), snappedf(mo.first_rout_at[1], 0.1)],
+			"cmd_down": [snappedf(mo.cmd_down_at[0], 0.1), snappedf(mo.cmd_down_at[1], 0.1)]}
+	else:
+		r["morale"] = null
 	print("METRICS " + JSON.stringify(r))
 	get_tree().quit()
