@@ -131,7 +131,7 @@ func start() -> void:
 			continue
 		lord[t] = _pick_lord(t)
 		if lord[t] >= 0:
-			bm.hp[lord[t]] *= LORD_HP
+			bm.hp[lord[t]] *= bm.skills.lord_hp_mult(t) if bm.skills != null else LORD_HP
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--lord-down-at="):
 			_lord_down_at = float(a.get_slice("=", 1))
@@ -142,7 +142,12 @@ func start() -> void:
 
 
 ## 主將：放在後方的弓兵隊（指揮官待在陣線後面）；沒有弓兵就挑最靠後、最靠中間的步兵隊，再沒有就任一隊。取隊伍第一人
+## 戰士型（battle_skills.gd）改放最前排、最靠中間的步兵隊
 func _pick_lord(t: int) -> int:
+	if bm.skills != null and bm.skills.lord_in_front(t):
+		var fb := _pick_front(t)
+		if fb >= 0:
+			return fb
 	var best := -1
 	var best_score := -1e9
 	for s in bm.squad_count:
@@ -164,6 +169,32 @@ func _pick_lord(t: int) -> int:
 		if bm.squad[i] == best:
 			return i
 	return -1
+
+
+func _pick_front(t: int) -> int:
+	var best := -1
+	var best_score := -1e9
+	for s in bm.squad_count:
+		if bm.squad_team[s] != t or bm.squad_alive[s] <= 0:
+			continue
+		var ut := bm.squad_type[s]
+		if ut != BattleManager.UnitType.INFANTRY and ut != BattleManager.UnitType.SWORDSMAN:
+			continue
+		var a := bm.squad_anchor[s]
+		var score := -absf(a.x) * 0.2 - absf(a.z)          # 越前面（離中線越近）、越靠中間越好
+		if score > best_score:
+			best_score = score
+			best = s
+	if best < 0:
+		return -1
+	# 隊伍中最靠前的人（離敵方最近）
+	var bi := -1
+	var bx := 1e9
+	for i in bm.count:
+		if bm.squad[i] == best and absf(bm.pos[i].x) < bx:
+			bx = absf(bm.pos[i].x)
+			bi = i
+	return bi
 
 
 func commander_alive(t: int) -> bool:
@@ -260,7 +291,8 @@ func tick(delta: float) -> void:
 			continue
 		var t := bm.squad_team[s]
 		var m := morale[s]
-		m -= _loss[s] * 100.0 / maxf(size0[s], 1) * LOSS_EACH
+		var dm := bm.skills.drain_mult(s) if bm.skills != null else 1.0   # 指揮官靈氣（battle_skills.gd）
+		m -= _loss[s] * 100.0 / maxf(size0[s], 1) * LOSS_EACH * dm
 		var ind := _near[s]            # 間接（附近陣亡）：最後再套下限
 		_loss[s] = 0
 		_near[s] = 0.0
@@ -275,7 +307,7 @@ func tick(delta: float) -> void:
 			sur = clampf((1.0 - sum[s].length() / att[s] - SURROUND_FROM) / (1.0 - SURROUND_FROM), 0.0, 1.0)
 		surround[s] = sur
 		var fl := flank[s] / att[s] if att[s] > 0 else 0.0
-		m -= dt * (FIGHT_DRAIN + FLANK_DRAIN * fl + SURROUND_DRAIN * sur) * pressure
+		m -= dt * (FIGHT_DRAIN + FLANK_DRAIN * fl + SURROUND_DRAIN * sur) * pressure * dm
 		var rn := mini(_friends_near(s, true), 2)
 		ind -= dt * ROUT_NEAR_DRAIN * rn
 		m = _hit_indirect(s, m, ind)
@@ -284,7 +316,7 @@ func tick(delta: float) -> void:
 		if att[s] == 0 and m < cap:
 			var regen := REGEN_DOWN if knows_down[s] == 1 else REGEN
 			if _in_aura(s):
-				regen += AURA_REGEN
+				regen += bm.skills.aura_regen(t) if bm.skills != null else AURA_REGEN
 			m = minf(m + regen * dt, cap)
 		elif m > cap:
 			m = maxf(cap, m - 2.0 * dt)
@@ -309,7 +341,8 @@ func _in_aura(s: int) -> bool:
 		return false
 	var c := bm.squad_center[s]
 	var cp: Vector3 = cmd_pos[t]
-	return Vector2(c.x - cp.x, c.z - cp.z).length() < AURA_R + bm.squad_spread[s]
+	var ar := bm.skills.aura_r(t) if bm.skills != null else AURA_R
+	return Vector2(c.x - cp.x, c.z - cp.z).length() < ar + bm.squad_spread[s]
 
 
 ## 附近（ROUT_NEAR_R 內）有幾隊友軍正在潰散（routing = true）或沒在潰散（false）
@@ -422,7 +455,7 @@ func rally_chance(s: int) -> float:
 	p -= P_ROUT_NEAR * mini(_friends_near(s, true), 2)
 	p += P_STEADY_NEAR * mini(_friends_near(s, false), 3)
 	if _in_aura(s):
-		p += P_AURA
+		p += bm.skills.aura_rally(t) if bm.skills != null else P_AURA
 	p *= pow(P_REPEAT, rallies[s])
 	return clampf(p, P_MIN, P_MAX)
 

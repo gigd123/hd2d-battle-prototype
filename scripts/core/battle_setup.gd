@@ -39,6 +39,8 @@ var time_limit := 0.0
 var morale := true
 ## 陣型完整性（scripts/battle/battle_formation.gd）：盾牆、楔形的效果依實際排得好不好縮放；關掉就是改版前（盾牆永遠全額、楔形沒加成）
 var formation := true
+## 兩方指揮官的類型（BattleSkills.Type：0 一般＝現行、1 戰士型、2 指揮型）；要有士氣才有作用
+var commander := [0, 0]
 
 
 static func make_default() -> BattleSetup:
@@ -138,6 +140,7 @@ func to_dict() -> Dictionary:
 		"time_limit": time_limit,
 		"morale": morale,
 		"formation": formation,
+		"commander": commander.duplicate(),
 	}
 
 
@@ -180,6 +183,9 @@ static func from_dict(d: Dictionary) -> BattleSetup:
 	s.time_limit = maxf(0.0, float(d.get("time_limit", 0.0)))
 	s.morale = bool(d.get("morale", true))
 	s.formation = bool(d.get("formation", true))
+	var cm = d.get("commander", null)
+	if cm is Array and (cm as Array).size() == 2:
+		s.commander = [clampi(int(cm[0]), 0, 2), clampi(int(cm[1]), 0, 2)]
 	return s
 
 
