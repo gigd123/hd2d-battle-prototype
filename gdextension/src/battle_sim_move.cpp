@@ -340,6 +340,11 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 								trample_cd[j] = (float)trample_cooldown;
 								Vector3 vdir = v / (real_t)cav_speed;
 								double c_dmg = (10.0 + cav_speed * 1.5) * l_charge[lo[i]];
+								// 楔形（排得整齊時）：衝撞更痛、撞人後馬速保留較多（衝得進去）
+								double wedge = wedge_str(i);
+								if (wedge > 0.0) {
+									c_dmg *= 1.0 + k_wedge_dmg * wedge;
+								}
 								Vector3 c_knock = vdir * (real_t)(0.5 + cav_speed * 0.08);
 								bool braced = false;
 								if (has_guard) {
@@ -347,7 +352,7 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 									Vector3 gj = guard[j];
 									if (gj.y > 0.0f && atk_anim[j] <= 0.0f && mv_l_g_charge[lo[j]] < 1.0 &&
 											(double)Vector3(gj.x, 0, gj.z).dot(-vdir) > mv_guard_cos) {
-										double gm = mv_l_g_charge[lo[j]] * (gj.y == (real_t)mv_gd_wall ? mv_sw_charge : 1.0);
+										double gm = mv_l_g_charge[lo[j]] * (gj.y == (real_t)mv_gd_wall ? wall_mult(mv_sw_charge, wall_str(j)) : 1.0);
 										c_dmg *= gm;
 										c_knock *= (real_t)gm;
 										braced = true;
@@ -362,7 +367,7 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 									events.push_back(c_knock.z);
 									events.push_back(cav_speed);
 								}
-								v *= (real_t)(braced ? mv_brace_slow : 0.6);
+								v *= (real_t)(braced ? mv_brace_slow : (wedge > 0.0 ? 0.6 + (k_wedge_keep - 0.6) * wedge : 0.6));
 								cav_speed = v.length();
 							}
 						}
@@ -410,7 +415,7 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 						Vector3 gi = guard[i];
 						if (gi.y > 0.0f && atk_anim[i] <= 0.0f && mv_l_g_charge[lo[i]] < 1.0 &&
 								(double)Vector3(gi.x, 0, gi.z).dot(-pl_fwd) > mv_guard_cos) {
-							double gm = mv_l_g_charge[lo[i]] * (gi.y == (real_t)mv_gd_wall ? mv_sw_charge : 1.0);
+							double gm = mv_l_g_charge[lo[i]] * (gi.y == (real_t)mv_gd_wall ? wall_mult(mv_sw_charge, wall_str(i)) : 1.0);
 							t_dmg *= gm;
 							knock *= (real_t)gm;
 						}

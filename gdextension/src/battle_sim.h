@@ -128,6 +128,17 @@ private:
 	std::vector<float> l_reach, l_dmg_min, l_dmg_max, l_cd_min, l_cd_max, l_cos_half, l_acc, l_block, l_arrow, l_min_d,
 			l_close, l_knock, l_vs_cav, l_g_arrow, l_g_block, l_g_charge;
 	std::vector<int> l_max_t;
+
+	// ---- 陣型完整性（set_formation，GDScript 的 BattleFormation 每 0.25 秒算一次後傳進來）----
+	// form_str[i]：盾牆步兵 = 盾牆強度（0～1，乘在盾牆加成上）；楔形騎兵 = 楔形強度（0～1）；其他人不用。
+	// 沒傳（空陣列）= 盾牆照舊全額、沒有楔形加成（和沒有陣型完整性的版本逐值相同）
+	std::vector<float> form_str;
+	double k_wedge_dmg = 0.0, k_wedge_keep = 0.6;
+	inline double wall_str(int i) const { return i < (int)form_str.size() ? (double)form_str[i] : 1.0; }
+	inline double wedge_str(int i) const { return i < (int)form_str.size() ? (double)form_str[i] : 0.0; }
+	// 盾牆加成依強度縮放：1 + (倍率 − 1) × 強度；強度 1 時直接用原倍率（和舊版逐值相同）
+	static inline double wall_mult(double k, double s) { return s >= 1.0 ? k : 1.0 + (k - 1.0) * s; }
+	void set_formation(const PackedFloat32Array &p_strength, const PackedFloat64Array &p_consts);
 	std::vector<uint8_t> l_backoff;
 
 	// ---- 第 4 步：攻城戰（battle_sim_siege.cpp）：開戰時由 siege_setup 傳入（SiegeMap 與 BattleManager 的常數）----
