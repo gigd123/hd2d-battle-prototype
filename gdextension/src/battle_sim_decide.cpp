@@ -164,6 +164,7 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 	l_g_arrow = to_vec<float>(p_loadout[15]);
 	l_g_block = to_vec<float>(p_loadout[16]);
 	l_g_charge = to_vec<float>(p_loadout[17]);
+	l_armor = p_loadout.size() > 18 ? to_vec<float>(p_loadout[18]) : std::vector<float>();
 	dc_ready = mv_ready && u_walk_d.size() >= 4 && !l_reach.empty();
 }
 

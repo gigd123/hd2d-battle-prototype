@@ -26,6 +26,8 @@ const FALL_SAFE := 2.5
 const FALL_DMG_PER_M := 15.0
 var _fall_top := INF          # 離開地面後到過的最高點（站在地上時是 INF）
 @export var max_hp := 250.0
+## 四部位盔甲（UnitDefs.ARMORS 的 id）：受到的傷害 × (1 − 總減傷)，跟士兵同一套。目前都沒穿
+var armor: Dictionary = UnitDefs.NO_ARMOR
 @export var mount_range := 3.0
 @export var mount_duration := 0.35
 @export var blade_radius := 0.15
@@ -220,7 +222,7 @@ func configure(p_team: int, weapon_ids: Array) -> void:
 	weapon_set.clear()
 	for w in weapon_ids:
 		var k := WeaponDefs.index_of(str(w))
-		if WeaponDefs.ALL[k]["id"] == str(w) and not weapon_set.has(k):
+		if WeaponDefs.is_player(k) and WeaponDefs.ALL[k]["id"] == str(w) and not weapon_set.has(k):
 			weapon_set.append(k)
 	if not weapon_set.is_empty():
 		weapon = weapon_set[0]
@@ -250,7 +252,7 @@ func _switch_weapon(dir := 1) -> void:
 		var k := weapon_set.find(weapon)
 		weapon = weapon_set[posmod(k + dir, weapon_set.size())]
 	else:
-		weapon = posmod(weapon + dir, WeaponDefs.count())
+		weapon = posmod(weapon + dir, WeaponDefs.player_count())
 	wdef = WeaponDefs.get_def(weapon)
 	draw_t = -1.0
 	_build_visual()
@@ -419,6 +421,7 @@ func move_velocity() -> Vector3:
 func take_damage(amount: float, from_pos = null, ranged := false) -> void:
 	if dead:
 		return
+	amount *= 1.0 - UnitDefs.armor_reduce(armor)      # 盔甲減傷（跟士兵同一套：先盾、再盔甲）
 	var away := -facing
 	if from_pos != null:
 		away = global_position - (from_pos as Vector3)
@@ -899,6 +902,7 @@ func _sweep(prev_base: Vector3, prev_tip: Vector3, base: Vector3, tip: Vector3) 
 	var total := 0.0
 	var landed := 0
 	var stuck := false
+	var bounced := false
 	var long_bonus := 1.4 if mounted and (wdef["kind"] == "thrust" or float(wdef["reach_foot"]) >= 2.2) else 1.0
 	for e in order:
 		if _swing_hit.size() >= max_t:
@@ -920,7 +924,12 @@ func _sweep(prev_base: Vector3, prev_tip: Vector3, base: Vector3, tip: Vector3) 
 			dmg *= float(wdef["close_mult"])
 			stuck = wdef["stuck"]
 		var knock := to_target * (0.6 + closing * 0.12) * float(wdef["knockback"])
-		var killed: bool = battle.call("apply_damage", idx, dmg, knock, BattleManager.Src.PLAYER)
+		# 跟士兵之間同一套擋法：被盾擋下 → 沒有傷害，這一刀被彈開、直接收招
+		var res: int = battle.call("player_strike", idx, dmg, knock, global_position)
+		if res < 0:
+			bounced = true
+			break
+		var killed := res > 0
 		dmg_dealt += dmg
 		if killed:
 			total_kills += 1
@@ -932,7 +941,7 @@ func _sweep(prev_base: Vector3, prev_tip: Vector3, base: Vector3, tip: Vector3) 
 			weapon_stuck.emit(point)
 			break
 	hit_landed.emit(landed, total)
-	if stuck:
+	if stuck or bounced:
 		attack_phase = AttackPhase.RECOVER
 		attack_timer = _rt() + 0.3
 		_swing_t = -1.0
