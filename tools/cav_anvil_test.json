@@ -1,0 +1,41 @@
+{
+	"version": 1,
+	"terrain": "plains",
+	"map_size": 240,
+	"seed": 1,
+	"random_seed": false,
+	"armies": [
+		[
+			{
+				"unit": 0,
+				"loadout": "sword_shield",
+				"count": 40
+			},
+			{
+				"unit": 2,
+				"loadout": "lance",
+				"count": 20
+			}
+		],
+		[
+			{
+				"unit": 0,
+				"loadout": "spear_shield",
+				"count": 40
+			}
+		]
+	],
+	"ai_mode": [
+		1,
+		2
+	],
+	"player_side": -1,
+	"player_mounted": false,
+	"player_weapons": [
+		"sword"
+	],
+	"player_counts": false,
+	"player_respawn": false,
+	"time_limit": 0,
+	"morale": true
+}
