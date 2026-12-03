@@ -245,5 +245,10 @@ func _report(note: String) -> void:
 			"wedge_str": snappedf(fo.stat_wedge_sum / fo.stat_wedge_n, 0.01) if fo.stat_wedge_n > 0 else -1.0}
 	else:
 		r["formation"] = null
+	var sk: BattleSkills = bm.skills
+	if sk != null:
+		r["skills"] = {"type": [sk.ctype[0], sk.ctype[1]], "hero_kills": [sk.stat_hero_kills[0], sk.stat_hero_kills[1]],
+			"strikes": [sk.stat_strikes[0], sk.stat_strikes[1]], "active": [sk.stat_active[0], sk.stat_active[1]],
+			"called": [sk.stat_called[0], sk.stat_called[1]]}
 	print("METRICS " + JSON.stringify(r))
 	get_tree().quit()

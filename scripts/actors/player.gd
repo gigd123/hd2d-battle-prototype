@@ -75,6 +75,8 @@ var spawn_point := Vector3.ZERO
 
 var mounted := false
 var hp := 250.0
+## 指揮官技能（battle_skills.gd 戰士型）：自己的攻擊傷害倍率
+var skill_dmg_mult := 1.0
 var dead := false
 var facing := Vector3(0, 0, -1)
 var attack_phase := AttackPhase.NONE
@@ -842,6 +844,7 @@ func _sweep(prev_base: Vector3, prev_tip: Vector3, base: Vector3, tip: Vector3) 
 		# 相對速度在「朝向目標」方向的分量：迎面衝鋒 > 靜止 > 同向追擊
 		var closing := maxf(0.0, (my_vel - svel).dot(to_target))
 		var dmg: float = float(wdef["damage"]) + closing * float(wdef["speed_damage"]) * long_bonus
+		dmg *= skill_dmg_mult
 		if not mounted and flat_d < float(wdef["min_dist"]):
 			# 貼太近：長武器用柄打到（傷害打折）；長槍則是頂住刺不出去，這一刀直接結束
 			dmg *= float(wdef["close_mult"])
@@ -912,7 +915,7 @@ func _fire_arrow(power: float) -> void:
 					break
 		dir = (target - origin).normalized()
 	var spd := lerpf(float(wdef["arrow_speed_min"]), float(wdef["arrow_speed_max"]), power)
-	var dmg := lerpf(float(wdef["arrow_dmg_min"]), float(wdef["arrow_dmg_max"]), power)
+	var dmg := lerpf(float(wdef["arrow_dmg_min"]), float(wdef["arrow_dmg_max"]), power) * skill_dmg_mult
 	swing_started.emit(mounted)
 	arrows_fired += 1
 	if battle != null:

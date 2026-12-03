@@ -23,6 +23,7 @@ var _counts_chk: CheckBox
 var _respawn_chk: CheckBox
 var _morale_chk: CheckBox
 var _formation_chk: CheckBox
+var _cmd_opts: Array = [null, null]
 const TIME_LIMITS := [0.0, 180.0, 300.0, 600.0]
 const TIME_NAMES := ["不限", "3 分鐘", "5 分鐘", "10 分鐘"]
 
@@ -162,6 +163,7 @@ func _build() -> void:
 		_side_totals[side] = Label.new()
 		col.add_child(_side_totals[side])
 		_ai_opts[side] = _option(col, "電腦指揮時", BattleSetup.AI_MODE_NAMES, func(i): setup.ai_mode[side] = i)
+		_cmd_opts[side] = _option(col, "指揮官類型", BattleSkills.TYPE_NAMES, func(i): setup.commander[side] = i)
 
 	# --- 底部 ---
 	_total_label = Label.new()
@@ -282,6 +284,7 @@ func _refresh_all() -> void:
 		_weapon_checks[k].set_pressed_no_signal(setup.player_weapons.has(WeaponDefs.ALL[k]["id"]))
 	for side in 2:
 		_ai_opts[side].select(setup.ai_mode[side])
+		_cmd_opts[side].select(setup.commander[side])
 		_refresh_army(side)
 
 

@@ -91,6 +91,7 @@ func _ready() -> void:
 ##   --mounted           玩家開局騎馬
 ##   --no-morale／--morale   關掉／打開士氣與潰散
 ##   --no-formation／--formation   關掉／打開陣型完整性
+##   --cmd=藍,紅        兩方指揮官類型（0 一般、1 戰士型、2 指揮型），例：--cmd=1,2
 func _parse_setup_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--setup="):
@@ -116,6 +117,10 @@ func _parse_setup_args() -> void:
 			setup.formation = false     # 關掉陣型完整性（比較用，與改版前逐值相同）
 		elif a == "--formation":
 			setup.formation = true
+		elif a.begins_with("--cmd="):
+			var v := a.get_slice("=", 1).split(",")
+			if v.size() == 2:
+				setup.commander = [clampi(int(v[0]), 0, 2), clampi(int(v[1]), 0, 2)]
 		elif a.begins_with("--map-size="):
 			setup.map_size = int(a.get_slice("=", 1))
 		elif a.begins_with("--seed="):
@@ -277,6 +282,7 @@ func _setup_input_map() -> void:
 	_add_keys("form_wedge", [KEY_8])
 	_add_keys("form_shieldwall", [KEY_0])     # 盾牆（只限步兵）
 	_add_keys("toggle_keep", [KEY_9])          # 保持陣型 開／關
+	_add_keys("commander_skill", [KEY_Y])      # 指揮官主動技能（戰吼／重整號令）
 	_add_keys("toggle_debug", [KEY_F3])
 	_add_keys("cycle_directions", [KEY_F2])
 	_add_keys("toggle_backend", [KEY_F4])

@@ -273,6 +273,8 @@ var ai_team := [false, true]
 var morale: BattleMorale = null
 ## 陣型完整性（scripts/battle/battle_formation.gd）：只在用戰鬥設定開的野戰、而且設定有開時才有，否則是 null
 var formation: BattleFormation = null
+## 指揮官的角色技能與靈氣（scripts/battle/battle_skills.gd）：只在士氣有開的野戰才有，否則是 null
+var skills: BattleSkills = null
 var ai_mode := [BattleSetup.AiMode.HOLD, BattleSetup.AiMode.NORMAL]
 var _ai_charged := [false, false]
 ## 電腦指揮官（一般打法）每隊騎兵的任務（CavTask）、目標敵隊、繞側翼集合點、開始時間；只在 GDScript 小隊層用，C++ 只看到命令
@@ -522,7 +524,9 @@ func spawn_from_setup(st: BattleSetup) -> void:
 	_init_offsets()
 	if st.morale and siege == null:
 		morale = BattleMorale.new(self, st.seed_value)
+		skills = BattleSkills.new(self, morale, st.commander, st.seed_value)
 		morale.start()
+		skills.start()
 	if st.formation and siege == null:
 		formation = BattleFormation.new(self)
 		formation.start()
@@ -557,6 +561,7 @@ func _clear() -> void:
 	if morale != null:
 		morale.free_visual()
 	morale = null
+	skills = null
 	if formation != null and native != null and native.has_method("set_formation"):
 		native.set_formation(PackedFloat32Array(), PackedFloat64Array())
 	formation = null
@@ -869,6 +874,8 @@ func command_status(t: int, mask: int) -> String:
 				mor += "　陣型 %d%%" % roundi(fc * 100.0)
 		lines.append("%s%s %d 隊 %d 人　%s・%s%s%s" % ["▶ " if (mask & bits[k]) != 0 else "　 ", names[k], sel.size(), men,
 			"／".join(orders.keys()), "／".join(forms.keys()), "・保持陣型" if keep else "", mor])
+	if skills != null and skills.status_line(t) != "":
+		lines.append(skills.status_line(t))
 	return "\n".join(lines)
 
 
@@ -1091,6 +1098,12 @@ func _physics_process(delta: float) -> void:
 		t_morale = Time.get_ticks_usec() - tm
 		_morale_acc += t_morale
 		_morale_max = maxi(_morale_max, t_morale)
+	if skills != null:
+		var tk := Time.get_ticks_usec()
+		skills.tick(delta)
+		tk = Time.get_ticks_usec() - tk
+		_skill_acc += tk
+		_skill_max = maxi(_skill_max, tk)
 	if formation != null:
 		var tf := Time.get_ticks_usec()
 		formation.tick()
@@ -1129,6 +1142,10 @@ func _physics_process(delta: float) -> void:
 				print("[perf] 士氣 每物理步平均 %.3f ms　最重的一步 %.2f ms" % [_morale_acc / 120000.0, _morale_max / 1000.0])
 				_morale_acc = 0
 				_morale_max = 0
+			if skills != null:
+				print("[perf] 指揮官技能 每物理步平均 %.3f ms　最重的一步 %.2f ms" % [_skill_acc / 120000.0, _skill_max / 1000.0])
+				_skill_acc = 0
+				_skill_max = 0
 			if formation != null:
 				print("[perf] 陣型完整性 每物理步平均 %.3f ms　最重的一步 %.2f ms" % [_form_acc / 120000.0, _form_max / 1000.0])
 				_form_acc = 0
@@ -1148,6 +1165,8 @@ var t_mvpass := 0   # 野戰：移動與推擠那一段（第 2 步搬進 C++ �
 var t_morale := 0   # 士氣（GDScript，每 0.5 秒才真的算一次）的耗時（微秒）
 var _morale_acc := 0
 var _morale_max := 0
+var _skill_acc := 0
+var _skill_max := 0
 var _ai_acc := 0
 var _ai_max := 0
 var _form_acc := 0
@@ -3275,6 +3294,8 @@ func _kill_stats(i: int, src: int) -> void:
 	kills[1 - team[i]] += 1
 	if morale != null:
 		morale.on_death(i)
+	if skills != null and src == Src.PLAYER and player != null:
+		skills.on_hero_kill(player.team, pos[i])
 
 
 # ---------------------------------------------------------------------------

@@ -376,6 +376,12 @@ func _command_input(event: InputEvent) -> bool:
 					note = "（沒有盾的步兵不能排盾牆，維持原本陣型）"
 				hud.toast("%s：%s陣型%s" % [sel_name(), BattleManager.FORM_NAMES[FORM_KEYS[a]], note])
 			return true
+	if event.is_action_pressed("commander_skill"):
+		if can_command() and battle.skills != null:
+			var why := battle.skills.use_active(player.team)
+			if why != "":
+				hud.toast(why)
+		return true
 	if event.is_action_pressed("toggle_keep"):
 		if can_command():
 			var on := not battle.keep_on(player.team, sel_mask)
