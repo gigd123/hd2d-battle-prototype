@@ -140,7 +140,7 @@ const SET_SPEAR_BASE := 6.0            # 迎擊傷害 = (BASE + 馬速 × PER_SP
 const SET_SPEAR_PER_SPEED := 3.0
 const SET_SPEAR_WALL := 0.3            # 排成盾牆且盾朝著馬：迎擊傷害再 ×(1 + 這個 × 盾牆強度)
 const SET_SPEAR_SLOW := 0.25           # 被迎擊後馬速剩這麼多（舉盾擋下是 0.4、一般 0.6）
-const SET_SPEAR_SOAK := 0.6            # 迎擊時槍先頂住馬：步兵受到的衝撞傷害、擊退再 ×這個
+const SET_SPEAR_SOAK := 0.4            # 迎擊時槍先頂住馬：步兵受到的衝撞傷害、擊退再 ×這個（少受 60%）
 enum Guard { NONE, ARROW, STEADY, WALL }   # guard[i].y：0 沒舉、1 擋箭（步兵減速）、2 舉盾不減速（騎兵擋箭、步兵擋衝鋒）、3 盾牆
 
 ## 攻城戰的小隊任務
