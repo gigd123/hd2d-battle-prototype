@@ -57,6 +57,19 @@ const AI_FLANK_OUT := 20.0      # 繞側翼：集合點在敵軍陣線邊緣外�
 const AI_FLANK_REACH := 8.0     # 騎兵中心離集合點這麼近就轉身衝進去
 const AI_FLANK_TIMEOUT := 14.0  # 繞太久（被擋住）就直接衝
 const AI_FLANK_SPEED := 2.2     # 繞側翼時集結點移動速度倍率（一般列隊行進是騎兵 ×1.6，繞側翼要用跑的）
+## 電腦指揮官的陣型（盾牆、楔形；--ai-forms-off=0|1|both 關掉那一方，與改版前逐值相同，做對照用）
+## 盾牆只限持盾步兵（can_shieldwall）。效果仍依實際排列縮放（battle_formation.gd），排不整齊就沒加成
+## - 擋箭：守位中的持盾步兵隊被箭射中 → 原地排盾牆（面向不變）；AI_WALL_ARROW_QUIET 秒沒再中箭就放下；步兵衝鋒時一律放下
+## - 擋騎兵：步兵還沒衝鋒時，沒在近戰的持盾步兵隊有敵騎隊邊緣進到 AI_WALL_CAV_R 內、正以 AI_WALL_CAV_CLOSING 以上朝它衝
+##   → 轉向那隊騎兵排盾牆；敵騎離開 AI_WALL_CAV_KEEP 以外（或不再衝過來）AI_WALL_CAV_CLEAR 秒後收起，回去衝鋒／守位
+##   （衝鋒途中不停下排盾牆：試過，停下來的隊伍被丟在後面，對 PR 33 版 9:11 反而輸）
+## - 楔形：騎兵出任務（繞側翼、衝鋒、攔敵騎）時排楔形，當預備隊時維持原陣型
+const AI_WALL_ARROW_QUIET := 6.0
+const AI_WALL_CAV_R := 30.0
+const AI_WALL_CAV_CLOSING := 3.0
+const AI_WALL_CAV_KEEP := 18.0
+const AI_WALL_CAV_CLEAR := 3.0
+enum AiWall { NONE, ARROW, CAV }
 enum CavTask { NONE, FLANK, STRIKE, GUARD }
 const MARCH_SPEED := 2.6        # 列隊行進時集結點的移動速度（m/s，比步兵走路慢一點，隊伍跟得上）
 const LEASH := 3.5              # 保持陣型時，離開自己槽位超過這個距離就回位
@@ -288,6 +301,12 @@ var _ai_contact_t := [-1.0, -1.0]       # 步兵第一次貼上敵步兵／弓�
 var _ai_timer := [0.0, 0.75]
 ## 命令列 --ai-legacy=0|1|both：那一方改用舊版電腦指揮（推進到 52 m、步騎一起衝），做新舊對照用
 var _ai_legacy := [false, false]
+## 命令列 --ai-forms-off=0|1|both：那一方的電腦指揮官不用盾牆／楔形（同 PR 33 以前），做新舊對照用
+var _ai_noform := [false, false]
+## 電腦指揮官排的盾牆（AiWall）、最後一次看到威脅的時間、擋騎兵時面向的敵騎隊；只在 GDScript 小隊層用
+var _ai_wall := PackedByteArray()
+var _ai_wall_t := PackedFloat32Array()
+var _ai_wall_cav := PackedInt32Array()
 var _ai_log := OS.get_cmdline_user_args().has("--ai-log")    # 命令列加 --ai-log：印出電腦指揮官的每個決定
 ## 野戰時間上限（秒，0 = 不限）；時間到以剩餘人數判勝負，相同算平手（winner = 2）
 var time_limit := 0.0
@@ -620,6 +639,9 @@ func _clear() -> void:
 	stat_kill_src = PackedInt32Array(); stat_kill_src.resize(8)
 	_ai_charged = [false, false]
 	_cav_task = PackedByteArray()
+	_ai_wall = PackedByteArray()
+	_ai_wall_t = PackedFloat32Array()
+	_ai_wall_cav = PackedInt32Array()
 	_cav_tgt = PackedInt32Array()
 	_cav_wp = PackedVector3Array()
 	_cav_t0 = PackedFloat32Array()
@@ -632,6 +654,9 @@ func _clear() -> void:
 		if a.begins_with("--ai-legacy="):
 			var v := a.get_slice("=", 1)
 			_ai_legacy = [v == "0" or v == "both", v == "1" or v == "both"]
+		elif a.begins_with("--ai-forms-off="):
+			var v := a.get_slice("=", 1)
+			_ai_noform = [v == "0" or v == "both", v == "1" or v == "both"]
 	squad_zone = PackedByteArray()
 	squad_role = PackedByteArray()
 	squad_ladder = PackedInt32Array()
@@ -681,6 +706,9 @@ func _add_squad(t: int, anchor: Vector3, fwd: Vector3, ut: int = UnitType.INFANT
 	squad_role.append(Role.NORMAL)
 	squad_ladder.append(-1)
 	_cav_task.append(CavTask.NONE)
+	_ai_wall.append(AiWall.NONE)
+	_ai_wall_t.append(0.0)
+	_ai_wall_cav.append(-1)
 	_cav_tgt.append(-1)
 	_cav_wp.append(anchor)
 	_cav_t0.append(0.0)
@@ -1315,6 +1343,7 @@ func _ai_commander(t: int) -> void:
 				_ai_note(t, "弓兵也壓上去")
 			else:
 				_ai_archers_close_in(t)
+		_ai_walls(t)
 		_ai_cavalry(t)
 		return
 	if _ai_phase[t] == 0:
@@ -1365,9 +1394,11 @@ func _ai_commander(t: int) -> void:
 		_ai_inf_t[t] = battle_time
 		_ai_charged[t] = true
 		_enemy_charged = true
+		_ai_unwall_arrow(t)
 		issue_order(t, Order.CHARGE, Vector3.ZERO, Vector3.ZERO, MASK_INF)
 		issue_halt(t, MASK_ARC)     # 弓兵停在原地放箭；騎兵交給 _ai_cavalry
 		_ai_note(t, "步兵衝鋒（%s）" % why)
+	_ai_walls(t)
 	_ai_cavalry(t)
 
 
@@ -1652,11 +1683,114 @@ func _cav_pick(s: int, cands: Array[int], ce: Vector3, re: Vector3, side: float)
 
 
 func _cav_set(s: int, task: int, tg: int) -> void:
+	# 電腦指揮官的騎兵出任務就排楔形（衝撞加成依實際排列縮放；繞側翼途中保持陣型，衝進去時正好排好）
+	if task != CavTask.NONE and not _ai_noform[squad_team[s]] and squad_form[s] != Form.WEDGE:
+		squad_form[s] = Form.WEDGE
+		_rearrange([s] as Array[int])
 	# 繞側翼途中保持陣型（只理會貼身的敵人），不然經過敵陣線邊緣就被拉進正面混戰；衝進去時放開
 	squad_keep[s] = 1 if task == CavTask.FLANK else 0
 	_cav_task[s] = task
 	_cav_tgt[s] = tg
 	_cav_t0[s] = battle_time
+
+
+## 步兵要衝鋒了：擋箭的盾牆放下改回橫隊（盾牆移動只有半速）；擋騎兵的留著，由 _ai_walls 決定何時收
+func _ai_unwall_arrow(t: int) -> void:
+	for s in squad_count:
+		if squad_team[s] == t and _ai_wall[s] == AiWall.ARROW:
+			_ai_set_wall(s, AiWall.NONE)
+
+
+func _ai_set_wall(s: int, w: int) -> void:
+	_ai_wall[s] = w
+	_ai_wall_t[s] = battle_time
+	var f := Form.SHIELDWALL if w != AiWall.NONE else Form.LINE
+	if squad_form[s] != f:
+		squad_form[s] = f
+		_rearrange([s] as Array[int])
+
+
+## 電腦指揮官的盾牆：擋箭、擋騎兵衝鋒（每 army_think 秒一次）
+func _ai_walls(t: int) -> void:
+	if _ai_noform[t]:
+		return
+	# 敵騎隊的平均速度（隊員速度平均），沒潰散、還活著的
+	var cav: Array[int] = []
+	var cav_v: Array[Vector3] = []
+	for e in _select(1 - t, MASK_CAV):
+		var sum := Vector3.ZERO
+		var n := 0
+		var j := _sq_head[e]
+		while j != -1:
+			sum += vel[j]
+			n += 1
+			j = _sq_next[j]
+		if n > 0:
+			cav.append(e)
+			cav_v.append(sum / n)
+	var e_foot := _select(1 - t, MASK_INF | MASK_ARC)
+	for s in _select(t, MASK_INF, true):
+		if squad_order[s] == Order.ROUT and _ai_wall[s] != AiWall.NONE:
+			_ai_set_wall(s, AiWall.NONE)      # 潰散了：集結回來時是橫隊
+	for s in _select(t, MASK_INF):
+		if not can_shieldwall(s):
+			continue
+		var w := _ai_wall[s]
+		var c := squad_center[s]
+		# 正朝這隊衝過來、或已經貼上的敵騎（取最近的）
+		var threat := -1
+		var td := 1e9
+		var near_cav := false
+		for k in cav.size():
+			var e := cav[k]
+			var gap := _sq_gap(s, e)
+			if gap < AI_WALL_CAV_KEEP:
+				near_cav = true
+			var to := Vector3(c.x - squad_center[e].x, 0, c.z - squad_center[e].z)
+			var d := to.length()
+			if gap < AI_WALL_CAV_R and d > 0.01 and cav_v[k].dot(to / d) > AI_WALL_CAV_CLOSING and gap < td:
+				td = gap
+				threat = cav[k]
+		var one: Array[int] = [s]
+		var in_melee := _any_gap_below(one, e_foot, 2.0)
+		if w == AiWall.CAV:
+			if threat >= 0 or near_cav:
+				_ai_wall_t[s] = battle_time
+			if battle_time - _ai_wall_t[s] >= AI_WALL_CAV_CLEAR:
+				_ai_set_wall(s, AiWall.NONE)
+				if _ai_phase[t] >= 2:
+					squad_order[s] = Order.CHARGE
+				_ai_note(t, "步兵隊%d 收起盾牆（敵騎走了）" % s)
+			elif squad_order[s] != Order.HOLD and squad_order[s] != Order.ROUT:
+				# 被全軍命令改成衝鋒等：敵騎還在，繼續守住
+				squad_order[s] = Order.HOLD
+				squad_anchor[s] = Vector3(c.x, 0, c.z)
+			continue
+		if threat >= 0 and not in_melee and squad_order[s] != Order.ROUT and _ai_phase[t] < 2:
+			# 停下、轉向敵騎排盾牆
+			var to := squad_center[threat] - c
+			to.y = 0.0
+			if to.length_squared() > 0.01:
+				squad_facing[s] = to.normalized()
+			squad_order[s] = Order.HOLD
+			squad_anchor[s] = Vector3(c.x, 0, c.z)
+			_ai_wall_cav[s] = threat
+			_ai_set_wall(s, AiWall.CAV)
+			_ai_note(t, "步兵隊%d 轉向敵騎隊%d 排盾牆（%.0f m）" % [s, threat, td])
+			continue
+		if squad_order[s] != Order.HOLD or _ai_phase[t] >= 2:
+			if w == AiWall.ARROW:
+				_ai_set_wall(s, AiWall.NONE)
+			continue
+		if squad_guard_t[s] > 0.0:
+			if w == AiWall.NONE:
+				_ai_set_wall(s, AiWall.ARROW)
+				_ai_note(t, "步兵隊%d 中箭，原地排盾牆" % s)
+			else:
+				_ai_wall_t[s] = battle_time
+		elif w == AiWall.ARROW and battle_time - _ai_wall_t[s] >= AI_WALL_ARROW_QUIET:
+			_ai_set_wall(s, AiWall.NONE)
+			_ai_note(t, "步兵隊%d 放下盾牆（沒再中箭）" % s)
 
 
 func _ai_note(t: int, msg: String) -> void:
