@@ -238,5 +238,12 @@ func _report(note: String) -> void:
 			"cmd_down": [snappedf(mo.cmd_down_at[0], 0.1), snappedf(mo.cmd_down_at[1], 0.1)]}
 	else:
 		r["morale"] = null
+	# 陣型完整性（沒開是 null）：盾牆交戰中、楔形衝鋒中的平均強度（-1 = 沒取樣到）
+	if bm.formation != null:
+		var fo := bm.formation
+		r["formation"] = {"wall_str": snappedf(fo.stat_wall_sum / fo.stat_wall_n, 0.01) if fo.stat_wall_n > 0 else -1.0,
+			"wedge_str": snappedf(fo.stat_wedge_sum / fo.stat_wedge_n, 0.01) if fo.stat_wedge_n > 0 else -1.0}
+	else:
+		r["formation"] = null
 	print("METRICS " + JSON.stringify(r))
 	get_tree().quit()

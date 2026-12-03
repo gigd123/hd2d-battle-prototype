@@ -271,6 +271,8 @@ var stat_kill_src := PackedInt32Array()
 var ai_team := [false, true]
 ## 士氣與潰散（scripts/battle/battle_morale.gd）：只在用戰鬥設定開的野戰、而且設定有開時才有，否則是 null
 var morale: BattleMorale = null
+## 陣型完整性（scripts/battle/battle_formation.gd）：只在用戰鬥設定開的野戰、而且設定有開時才有，否則是 null
+var formation: BattleFormation = null
 var ai_mode := [BattleSetup.AiMode.HOLD, BattleSetup.AiMode.NORMAL]
 var _ai_charged := [false, false]
 ## 電腦指揮官（一般打法）每隊騎兵的任務（CavTask）、目標敵隊、繞側翼集合點、開始時間；只在 GDScript 小隊層用，C++ 只看到命令
@@ -521,6 +523,9 @@ func spawn_from_setup(st: BattleSetup) -> void:
 	if st.morale and siege == null:
 		morale = BattleMorale.new(self, st.seed_value)
 		morale.start()
+	if st.formation and siege == null:
+		formation = BattleFormation.new(self)
+		formation.start()
 	if renderer:
 		renderer.setup(self)
 
@@ -552,6 +557,9 @@ func _clear() -> void:
 	if morale != null:
 		morale.free_visual()
 	morale = null
+	if formation != null and native != null and native.has_method("set_formation"):
+		native.set_formation(PackedFloat32Array(), PackedFloat64Array())
+	formation = null
 	_mv_ready = 0
 	_dc_ready = 0
 	_sg_ready = 0
@@ -855,6 +863,10 @@ func command_status(t: int, mask: int) -> String:
 		if morale != null:
 			var ms := morale.team_summary(t, bits[k])
 			mor = "　士氣 %d" % roundi(ms.x) if ms.y == 0 else "　士氣 %d・潰散 %d 隊" % [roundi(ms.x), int(ms.y)]
+		if formation != null:
+			var fc := formation.team_summary(sel)
+			if fc >= 0.0:
+				mor += "　陣型 %d%%" % roundi(fc * 100.0)
 		lines.append("%s%s %d 隊 %d 人　%s・%s%s%s" % ["▶ " if (mask & bits[k]) != 0 else "　 ", names[k], sel.size(), men,
 			"／".join(orders.keys()), "／".join(forms.keys()), "・保持陣型" if keep else "", mor])
 	return "\n".join(lines)
@@ -1079,6 +1091,14 @@ func _physics_process(delta: float) -> void:
 		t_morale = Time.get_ticks_usec() - tm
 		_morale_acc += t_morale
 		_morale_max = maxi(_morale_max, t_morale)
+	if formation != null:
+		var tf := Time.get_ticks_usec()
+		formation.tick()
+		if formation.take_dirty() and native != null and native.has_method("set_formation"):
+			native.set_formation(formation.strength, PackedFloat64Array([BattleFormation.WEDGE_DMG, BattleFormation.WEDGE_KEEP]))
+		tf = Time.get_ticks_usec() - tf
+		_form_acc += tf
+		_form_max = maxi(_form_max, tf)
 	_guard_tick(delta)
 	var t2 := 0
 	if siege == null:
@@ -1109,6 +1129,10 @@ func _physics_process(delta: float) -> void:
 				print("[perf] 士氣 每物理步平均 %.3f ms　最重的一步 %.2f ms" % [_morale_acc / 120000.0, _morale_max / 1000.0])
 				_morale_acc = 0
 				_morale_max = 0
+			if formation != null:
+				print("[perf] 陣型完整性 每物理步平均 %.3f ms　最重的一步 %.2f ms" % [_form_acc / 120000.0, _form_max / 1000.0])
+				_form_acc = 0
+				_form_max = 0
 			if siege == null:
 				print("[perf] 電腦指揮官 每物理步平均 %.3f ms　最重的一步 %.2f ms" % [_ai_acc / 120000.0, _ai_max / 1000.0])
 				_ai_acc = 0
@@ -1126,6 +1150,8 @@ var _morale_acc := 0
 var _morale_max := 0
 var _ai_acc := 0
 var _ai_max := 0
+var _form_acc := 0
+var _form_max := 0
 var _perf_n := 0
 
 
@@ -1819,6 +1845,25 @@ func _guard_tick(delta: float) -> void:
 
 
 var _guard_dbg := OS.get_cmdline_user_args().has("--guard-dbg")   # 命令列加 --guard-dbg：每 2 秒印出雙方舉盾人數
+
+
+## 陣型完整性：盾牆士兵的盾牆強度（沒開陣型完整性 = 1，盾牆照舊全額）
+func _wall_str(i: int) -> float:
+	if formation == null or i >= formation.strength.size():
+		return 1.0
+	return formation.strength[i]
+
+
+## 陣型完整性：楔形騎兵的楔形強度（沒開 = 0，沒有加成）
+func _wedge_str(i: int) -> float:
+	if formation == null or i >= formation.strength.size():
+		return 0.0
+	return formation.strength[i]
+
+
+## 盾牆加成依強度縮放：1 + (倍率 − 1) × 強度；強度 1 時直接用原倍率（和 C++ BattleSim::wall_mult 相同）
+static func _wall_mult(k: float, s: float) -> float:
+	return k if s >= 1.0 else 1.0 + (k - 1.0) * s
 
 
 ## 小隊有人被箭射中（段末事件）：朝射手方向舉盾，持續 GUARD_ARROW_TIME 秒；連續中箭時方向慢慢轉向新的來向
@@ -2749,12 +2794,16 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 							trample_cd[j] = trample_cooldown
 							var vdir := v / cav_speed
 							var c_dmg := (10.0 + cav_speed * 1.5) * _l_charge[lo[i]]
+							# 楔形（排得整齊時）：衝撞更痛、撞人後馬速保留較多（和 C++ 同一套算式）
+							var wedge := _wedge_str(i)
+							if wedge > 0.0:
+								c_dmg *= 1.0 + BattleFormation.WEDGE_DMG * wedge
 							var c_knock := vdir * (0.5 + cav_speed * 0.08)
 							var braced := false
 							var gj := guard[j]
 							if gj.y > 0.0 and atk_anim[j] <= 0.0 and _l_g_charge[lo[j]] < 1.0 and Vector3(gj.x, 0, gj.z).dot(-vdir) > GUARD_COS:
 								# 撞上舉盾的人（盾朝著馬）：傷害、擊退都減輕，馬也被擋得比較慢
-								var gm: float = _l_g_charge[lo[j]] * (SW_CHARGE if gj.y == Guard.WALL else 1.0)
+								var gm: float = _l_g_charge[lo[j]] * (_wall_mult(SW_CHARGE, _wall_str(j)) if gj.y == Guard.WALL else 1.0)
 								c_dmg *= gm
 								c_knock *= gm
 								braced = true
@@ -2767,7 +2816,7 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 							elif state[j] != State.DEAD:
 								vel[j] = vel[j] + Vector3(c_knock.x, 0, c_knock.z) * 8.0
 								_mv_events.append_array([0.0, j, c_dmg, c_knock.x, c_knock.z, cav_speed])
-							v *= BRACE_CAV_SLOW if braced else 0.6
+							v *= BRACE_CAV_SLOW if braced else (0.6 + (BattleFormation.WEDGE_KEEP - 0.6) * wedge if wedge > 0.0 else 0.6)
 							cav_speed = v.length()
 				j = _cell_next[j]
 	# 地形障礙（岩石）
@@ -2803,7 +2852,7 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 				var gi := guard[i]
 				if gi.y > 0.0 and atk_anim[i] <= 0.0 and _l_g_charge[lo[i]] < 1.0 and Vector3(gi.x, 0, gi.z).dot(-pl_fwd) > GUARD_COS:
 					# 舉盾擋住玩家的馬：傷害、擊退都減輕
-					var gm: float = _l_g_charge[lo[i]] * (SW_CHARGE if gi.y == Guard.WALL else 1.0)
+					var gm: float = _l_g_charge[lo[i]] * (_wall_mult(SW_CHARGE, _wall_str(i)) if gi.y == Guard.WALL else 1.0)
 					t_dmg *= gm
 					knock *= gm
 				if deferred:
@@ -2957,7 +3006,7 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 		var gj := guard[j]
 		if gj.y > 0.0 and atk_anim[j] <= 0.0 and stun[j] <= 0.0 and _l_g_block[lo[j]] > 0.0 and Vector3(gj.x, 0, gj.z).dot(-dir) > GUARD_COS:
 			# 舉盾中、攻擊從舉盾方向來：擋下機率較高（盾牆再加一點）
-			if rng.randf() < _l_g_block[lo[j]] + (SW_BLOCK_ADD if gj.y == Guard.WALL else 0.0):
+			if rng.randf() < _l_g_block[lo[j]] + (SW_BLOCK_ADD * _wall_str(j) if gj.y == Guard.WALL else 0.0):
 				continue
 		elif _l_block[lo[j]] > 0.0 and stun[j] <= 0.0 and facing[j].dot(-dir) > 0.3 and rng.randf() < _l_block[lo[j]]:
 			continue                   # 正面被盾擋下
@@ -3144,7 +3193,7 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 				cover = SIEGE_WALL_ARROW_MULT
 			var gh := guard[hit]
 			if gh.y > 0.0 and atk_anim[hit] <= 0.0 and _l_g_arrow[lo[hit]] < 1.0 and Vector3(gh.x, 0, gh.z).dot(-flat) > GUARD_COS:
-				cover *= _l_g_arrow[lo[hit]] * (SW_ARROW if gh.y == Guard.WALL else 1.0)   # 舉盾方向射來的箭：大多擋掉
+				cover *= _l_g_arrow[lo[hit]] * (_wall_mult(SW_ARROW, _wall_str(hit)) if gh.y == Guard.WALL else 1.0)   # 舉盾方向射來的箭：大多擋掉
 			elif _l_arrow[lo[hit]] < 1.0 and facing[hit].dot(-flat) > 0.3:
 				cover *= _l_arrow[lo[hit]]       # 正面中箭：盾擋掉一部分
 			if apply_damage(hit, rng.randf_range(ARROW_DAMAGE_MIN, ARROW_DAMAGE_MAX) * arrow_mult[k] * cover, flat * 0.25, Src.ARROW):

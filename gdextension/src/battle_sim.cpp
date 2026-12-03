@@ -45,6 +45,7 @@ void BattleSim::_bind_methods() {
 								 "cell_next", "params"),
 			&BattleSim::move_pass);
 	ClassDB::bind_method(D_METHOD("decide_setup", "consts", "units", "loadout"), &BattleSim::decide_setup);
+	ClassDB::bind_method(D_METHOD("set_formation", "strength", "consts"), &BattleSim::set_formation);
 	ClassDB::bind_method(D_METHOD("decide_pass", "soa", "sqa", "arrows", "desired", "face", "params", "rng_state"),
 			&BattleSim::decide_pass);
 	ClassDB::bind_method(D_METHOD("arrow_pass", "soa", "squad_alive", "arrows", "params", "rng_state"),
@@ -54,7 +55,7 @@ void BattleSim::_bind_methods() {
 }
 
 String BattleSim::version() const {
-	return "battlesim 0.5 (step 4 + shields: guard, shield wall)";
+	return "battlesim 0.6 (step 4 + shields + formation cohesion)";
 }
 
 // ---------------------------------------------------------------------------
@@ -418,4 +419,13 @@ PackedFloat32Array BattleSim::get_render_buffer(int k) const {
 		return PackedFloat32Array();
 	}
 	return bufs[k];
+}
+
+// 陣型完整性：每個士兵一個強度（見 battle_sim.h 的 form_str）；consts = [楔形衝撞傷害加成, 楔形撞人後保留的馬速]
+void BattleSim::set_formation(const PackedFloat32Array &p_strength, const PackedFloat64Array &p_consts) {
+	form_str.assign(p_strength.ptr(), p_strength.ptr() + p_strength.size());
+	if (p_consts.size() >= 2) {
+		k_wedge_dmg = p_consts[0];
+		k_wedge_keep = p_consts[1];
+	}
 }

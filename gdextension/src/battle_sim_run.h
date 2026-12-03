@@ -533,7 +533,7 @@ struct DecideRun {
 			if (gj.y > 0.0f && atk_anim[j] <= 0.0f && stun[j] <= 0.0f && b.l_g_block[lo[j]] > 0.0f &&
 					(double)Vector3(gj.x, 0, gj.z).dot(-dir) > b.k_guard_cos) {
 				// 舉盾中、攻擊從舉盾方向來：擋下機率較高（盾牆再加一點）
-				if ((double)b._g_randf() < (double)b.l_g_block[lo[j]] + (gj.y == (real_t)b.gd_wall ? b.k_sw_block_add : 0.0)) {
+				if ((double)b._g_randf() < (double)b.l_g_block[lo[j]] + (gj.y == (real_t)b.gd_wall ? b.k_sw_block_add * b.wall_str(j) : 0.0)) {
 					continue;
 				}
 			} else if (b.l_block[lo[j]] > 0.0f && stun[j] <= 0.0f && (double)facing[j].dot(-dir) > 0.3 &&
@@ -849,7 +849,7 @@ struct DecideRun {
 				Vector3 gh = guard ? guard[hit] : Vector3();
 				if (gh.y > 0.0f && atk_anim[hit] <= 0.0f && b.l_g_arrow[lo[hit]] < 1.0f &&
 						(double)Vector3(gh.x, 0, gh.z).dot(-flat) > b.k_guard_cos) {
-					cover *= (double)b.l_g_arrow[lo[hit]] * (gh.y == (real_t)b.gd_wall ? b.k_sw_arrow : 1.0);
+					cover *= (double)b.l_g_arrow[lo[hit]] * (gh.y == (real_t)b.gd_wall ? BattleSim::wall_mult(b.k_sw_arrow, b.wall_str(hit)) : 1.0);
 				} else if (b.l_arrow[lo[hit]] < 1.0f && (double)facing[hit].dot(-flat) > 0.3) {
 					cover *= (double)b.l_arrow[lo[hit]];
 				}

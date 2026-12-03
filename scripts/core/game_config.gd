@@ -90,6 +90,7 @@ func _ready() -> void:
 ##   --side=blue|red|spectate   玩家陣營
 ##   --mounted           玩家開局騎馬
 ##   --no-morale／--morale   關掉／打開士氣與潰散
+##   --no-formation／--formation   關掉／打開陣型完整性
 func _parse_setup_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--setup="):
@@ -111,6 +112,10 @@ func _parse_setup_args() -> void:
 			setup.morale = false        # 關掉士氣與潰散（比較用）
 		elif a == "--morale":
 			setup.morale = true
+		elif a == "--no-formation":
+			setup.formation = false     # 關掉陣型完整性（比較用，與改版前逐值相同）
+		elif a == "--formation":
+			setup.formation = true
 		elif a.begins_with("--map-size="):
 			setup.map_size = int(a.get_slice("=", 1))
 		elif a.begins_with("--seed="):
@@ -158,6 +163,8 @@ func _parse_dev_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--flank-test="):
 			add_child(load("res://scripts/debug/flank_test.gd").new())
+		if a.begins_with("--form-test="):
+			add_child(load("res://scripts/debug/form_test.gd").new())
 	if scenario != "":
 		# 展示腳本預設用舊的固定佈陣；有給 --setup= 或 --per-side= 時改用那份野戰設定
 		legacy_layout = true
