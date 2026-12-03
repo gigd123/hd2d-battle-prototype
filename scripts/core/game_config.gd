@@ -70,6 +70,8 @@ func new_native_sim() -> Object:
 		return null
 	return ClassDB.instantiate("BattleSim")
 var legacy_layout := false
+## 長槍迎擊（--no-spear-set 關掉，比較用：關掉時和改版前逐值相同）
+var spear_set_enabled := true
 ## 從初始選單進入戰場（結算畫面才有「回選單」可用）
 var from_menu := false
 const LAST_SETUP_PATH := "user://last_setup.json"
@@ -91,6 +93,7 @@ func _ready() -> void:
 ##   --mounted           玩家開局騎馬
 ##   --no-morale／--morale   關掉／打開士氣與潰散
 ##   --no-formation／--formation   關掉／打開陣型完整性
+##   --no-spear-set     關掉長槍迎擊（比較用）
 ##   --cmd=藍,紅        兩方指揮官類型（0 一般、1 戰士型、2 指揮型），例：--cmd=1,2
 func _parse_setup_args() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -117,6 +120,8 @@ func _parse_setup_args() -> void:
 			setup.formation = false     # 關掉陣型完整性（比較用，與改版前逐值相同）
 		elif a == "--formation":
 			setup.formation = true
+		elif a == "--no-spear-set":
+			spear_set_enabled = false   # 關掉長槍迎擊（比較用，與改版前逐值相同）
 		elif a.begins_with("--cmd="):
 			var v := a.get_slice("=", 1).split(",")
 			if v.size() == 2:
@@ -170,6 +175,8 @@ func _parse_dev_args() -> void:
 			add_child(load("res://scripts/debug/flank_test.gd").new())
 		if a.begins_with("--form-test="):
 			add_child(load("res://scripts/debug/form_test.gd").new())
+		if a.begins_with("--cav-test="):
+			add_child(load("res://scripts/debug/cav_test.gd").new())
 	if scenario != "":
 		# 展示腳本預設用舊的固定佈陣；有給 --setup= 或 --per-side= 時改用那份野戰設定
 		legacy_layout = true

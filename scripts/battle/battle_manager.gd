@@ -134,6 +134,13 @@ const SW_SPACING := 0.62               # 盾牆的間距倍率（緊密是 0.72�
 const SW_ARROW := 0.5                  # 盾牆：擋箭倍率再乘上這個
 const SW_BLOCK_ADD := 0.15             # 盾牆：近戰擋下機率再加這麼多
 const SW_CHARGE := 0.6                 # 盾牆：衝撞倍率再乘上這個
+## 長槍迎擊（只在野戰）：騎兵高速從正面撞上持長槍的步兵（步兵面向左右各 60° 內）→ 騎兵反被槍刺中、馬被擋停。
+## 從側面、背後撞（步兵面向別處，例如正跟敵方步兵交戰）不會迎擊，包抄照樣有效。倍率見 UnitDefs 的 set_spear。
+const SET_SPEAR_BASE := 6.0            # 迎擊傷害 = (BASE + 馬速 × PER_SPEED) × set_spear × 盾牆加成
+const SET_SPEAR_PER_SPEED := 3.0
+const SET_SPEAR_WALL := 0.3            # 排成盾牆且盾朝著馬：迎擊傷害再 ×(1 + 這個 × 盾牆強度)
+const SET_SPEAR_SLOW := 0.25           # 被迎擊後馬速剩這麼多（舉盾擋下是 0.4、一般 0.6）
+const SET_SPEAR_SOAK := 0.6            # 迎擊時槍先頂住馬：步兵受到的衝撞傷害、擊退再 ×這個
 enum Guard { NONE, ARROW, STEADY, WALL }   # guard[i].y：0 沒舉、1 擋箭（步兵減速）、2 舉盾不減速（騎兵擋箭、步兵擋衝鋒）、3 盾牆
 
 ## 攻城戰的小隊任務
@@ -270,6 +277,7 @@ var _l_shield := PackedByteArray()
 var _l_g_arrow := PackedFloat32Array()
 var _l_g_block := PackedFloat32Array()
 var _l_g_charge := PackedFloat32Array()
+var _l_set := PackedFloat32Array()          # 長槍迎擊倍率（UnitDefs 的 set_spear；--no-spear-set 時全 0）
 
 # ---- 戰鬥統計（結算畫面） ----
 ## 擊殺來源
@@ -378,6 +386,7 @@ func _build_loadout_tables() -> void:
 	_l_shield.resize(n); _l_g_arrow.resize(n); _l_g_block.resize(n); _l_g_charge.resize(n)
 	_l_max_t.resize(n)
 	_l_backoff.resize(n)
+	_l_set.resize(n)
 	for k in n:
 		var d := UnitDefs.get_def(k)
 		_l_reach[k] = d["reach"]
@@ -400,6 +409,7 @@ func _build_loadout_tables() -> void:
 		_l_g_arrow[k] = d["guard_arrow"]
 		_l_g_block[k] = d["guard_block"]
 		_l_g_charge[k] = d["guard_charge"]
+		_l_set[k] = d["set_spear"] if GameConfig.spear_set_enabled else 0.0
 
 
 func set_renderer(r: SoldierRenderer) -> void:
@@ -577,6 +587,9 @@ func _reset_arrows() -> void:
 func _clear() -> void:
 	# 一場戰鬥一個 C++ 引擎實例（沒有 C++ 檔案或 --sim=gd 時是 null，全部走 GDScript）
 	native = GameConfig.new_native_sim()
+	dbg_set_hits = PackedInt32Array([0, 0])
+	dbg_set_kills = PackedInt32Array([0, 0])
+	dbg_set_dmg = PackedFloat32Array([0, 0])
 	if morale != null:
 		morale.free_visual()
 	morale = null
@@ -2754,7 +2767,7 @@ var _mv_ready := 0          # 0 = 還沒設定，1 = C++ 移動可用，-1 = 不
 var _mv_check_n := 0
 var _mv_check_bad := 0
 var _mv_check_max := 0.0
-var _mv_check_ev := PackedInt32Array([0, 0])
+var _mv_check_ev := PackedInt32Array([0, 0, 0])
 
 
 ## 第一次用到時把常數、地形、岩石交給 C++（之後地形不變；換場地會重建 BattleManager 的士兵，_clear 會重設）
@@ -2774,13 +2787,18 @@ func _native_move_ready() -> bool:
 	var l_g_charge := PackedFloat64Array()
 	for v in _l_g_charge:
 		l_g_charge.append(v)
+	# 長槍迎擊倍率（每種武器配置一個）接在舉盾倍率和迎擊常數後面
+	var l_set := PackedFloat64Array()
+	for v in _l_set:
+		l_set.append(v)
 	var obs := PackedVector3Array()
 	for ob in terrain.obstacles:
 		obs.append(ob)
 	var has_water := terrain.water_level != -INF
 	native.move_setup(
 		PackedFloat64Array([CAV_CHARGE_SPEED, CAV_TURN_SLOW, CAV_TURN_FAST, CAV_PUSH_SCALE, MAX_CONTACTS, UnitType.CAVALRY,
-			State.IDLE, State.MOVE, State.ENGAGE, State.DEAD, 4.0, GUARD_COS, BRACE_CAV_SLOW, SW_CHARGE, Guard.WALL]) + l_g_charge,
+			State.IDLE, State.MOVE, State.ENGAGE, State.DEAD, 4.0, GUARD_COS, BRACE_CAV_SLOW, SW_CHARGE, Guard.WALL]) + l_g_charge
+			+ PackedFloat64Array([SET_SPEAR_BASE, SET_SPEAR_PER_SPEED, SET_SPEAR_WALL, SET_SPEAR_SLOW, SET_SPEAR_SOAK]) + l_set,
 		u_run, l_charge, terrain.heights,
 		PackedFloat64Array([terrain.samples, terrain.cell, terrain.half_extent(), terrain.uphill_penalty, terrain.downhill_bonus,
 			terrain.ground_speed, 1.0 if has_water else 0.0, terrain.water_level if has_water else 0.0, BattleTerrain.OB_CELL]),
@@ -2831,7 +2849,7 @@ func _move_check(c_out: Array) -> void:
 	_mv_check_bad += bad
 	_mv_check_max = maxf(_mv_check_max, mx)
 	if _mv_check_n % 60 == 0:
-		print("[move-check] 已比對 %d 步　不一致的數值 %d 個　最大差異 %s　（含騎兵衝撞 %d 次、玩家騎馬衝撞 %d 次）" % [_mv_check_n, _mv_check_bad, str(_mv_check_max), _mv_check_ev[0], _mv_check_ev[1]])
+		print("[move-check] 已比對 %d 步　不一致的數值 %d 個　最大差異 %s　（含騎兵衝撞 %d 次、玩家騎馬衝撞 %d 次、長槍迎擊 %d 次）" % [_mv_check_n, _mv_check_bad, str(_mv_check_max), _mv_check_ev[0], _mv_check_ev[1], _mv_check_ev[2]])
 
 
 func _gd_move_pass(delta: float, ctx: Array) -> void:
@@ -2857,7 +2875,7 @@ func _player_ctx() -> Array:
 
 
 ## 衝撞事件（移動那一步只記下來，結束後依序結算傷害；擊退速度已在移動裡加上）
-## 每筆 6 個數字：種類（0 騎兵撞敵、1 玩家騎馬撞士兵）、被撞的士兵、傷害、擊退 x、擊退 z、速度
+## 每筆 6 個數字：種類（0 騎兵撞敵、1 玩家騎馬撞士兵、2 騎兵被長槍迎擊）、被撞的士兵、傷害、擊退 x、擊退 z、速度
 func _apply_move_events() -> void:
 	var k := 0
 	while k + 5 < _mv_events.size():
@@ -2870,6 +2888,13 @@ func _apply_move_events() -> void:
 		if kind == 0:
 			_damage_preknocked(j, dmg, knock, Src.CHARGE)
 			cavalry_impact.emit(pos[j] + Vector3(0, 1.0, 0), spd)
+		elif kind == 2:
+			# 長槍迎擊：衝撞的騎兵被刺中（算近戰擊殺）
+			var st := 1 - team[j]
+			dbg_set_hits[st] += 1
+			dbg_set_dmg[st] += minf(dmg, hp[j])
+			if _damage_preknocked(j, dmg, knock, Src.MELEE):
+				dbg_set_kills[st] += 1
 		else:
 			var killed := _damage_preknocked(j, dmg, knock, Src.PLAYER)
 			player.dmg_dealt += dmg
@@ -2960,6 +2985,14 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 								c_dmg *= gm
 								c_knock *= gm
 								braced = true
+							# 長槍迎擊：被撞的人持長槍、面向著馬 → 騎兵反被刺中（傷害事件）、馬被擋停（和 C++ 同一套算式）
+							var set_dmg := 0.0
+							if _l_set[lo[j]] > 0.0 and state[j] != State.DEAD and facing[j].dot(-vdir) > GUARD_COS:
+								set_dmg = (SET_SPEAR_BASE + cav_speed * SET_SPEAR_PER_SPEED) * _l_set[lo[j]]
+								if braced and gj.y == Guard.WALL:
+									set_dmg *= 1.0 + SET_SPEAR_WALL * _wall_str(j)
+								c_dmg *= SET_SPEAR_SOAK
+								c_knock *= SET_SPEAR_SOAK
 							if not deferred:
 								apply_damage(j, c_dmg, c_knock, Src.CHARGE)
 								if _deferring:
@@ -2969,7 +3002,14 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 							elif state[j] != State.DEAD:
 								vel[j] = vel[j] + Vector3(c_knock.x, 0, c_knock.z) * 8.0
 								_mv_events.append_array([0.0, j, c_dmg, c_knock.x, c_knock.z, cav_speed])
-							v *= BRACE_CAV_SLOW if braced else (0.6 + (BattleFormation.WEDGE_KEEP - 0.6) * wedge if wedge > 0.0 else 0.6)
+							if set_dmg > 0.0:
+								if not deferred:
+									apply_damage(i, set_dmg, Vector3.ZERO, Src.MELEE)
+								else:
+									_mv_events.append_array([2.0, i, set_dmg, 0.0, 0.0, cav_speed])
+								v *= SET_SPEAR_SLOW
+							else:
+								v *= BRACE_CAV_SLOW if braced else (0.6 + (BattleFormation.WEDGE_KEEP - 0.6) * wedge if wedge > 0.0 else 0.6)
 							cav_speed = v.length()
 				j = _cell_next[j]
 	# 地形障礙（岩石）
@@ -4097,6 +4137,16 @@ var dbg_arrow_kills := PackedInt32Array([0, 0])
 var dbg_melee_kills := PackedInt32Array([0, 0])
 var dbg_arrow_hits := PackedInt32Array([0, 0])
 var dbg_wall_block := PackedInt32Array([0, 0])
+var dbg_set_hits := PackedInt32Array([0, 0])     # 長槍迎擊：每方步兵刺中衝來的騎兵幾次
+var dbg_set_kills := PackedInt32Array([0, 0])    # 其中刺死幾騎
+var dbg_set_dmg := PackedFloat32Array([0, 0])
+
+
+## 結算用一行文字：長槍迎擊（沒有迎擊發生時是空字串）
+func spear_set_line() -> String:
+	if dbg_set_hits[0] + dbg_set_hits[1] == 0:
+		return ""
+	return "長槍迎擊　藍軍刺中衝來的騎兵 %d 次（刺死 %d 騎）　紅軍 %d 次（刺死 %d 騎）" % [dbg_set_hits[0], dbg_set_kills[0], dbg_set_hits[1], dbg_set_kills[1]]
 var dbg_fired := PackedInt32Array([0, 0])
 
 
