@@ -76,15 +76,15 @@ const LEASH := 3.5              # 保持陣型時，離開自己槽位超過這�
 ## 兵種（與 PlaceholderArt.Unit 相同順序）
 enum UnitType { INFANTRY, ARCHER, CAVALRY, SWORDSMAN }
 
-# --- 兵種數值表（索引 = UnitType）。原型暫定值，待遊玩調整 ---
-const U_WALK := [3.0, 3.0, 5.0, 3.0]
-const U_RUN := [4.2, 4.0, 9.5, 4.2]
-const U_HP := [100.0, 70.0, 150.0, 100.0]
-# 攻擊距離、傷害、出手間隔、盾等「手上拿什麼」的數值在 UnitDefs（scripts/battle/unit_defs.gd）的武器配置表
-const U_RADIUS := [0.38, 0.38, 0.75, 0.38]
-const U_HEIGHT := [1.8, 1.8, 2.5, 1.8]
-const U_SPACING := [1.4, 1.4, 2.4, 1.4]       # 隊形間距
-const U_NAMES := ["步兵", "弓兵", "騎兵", "劍盾兵"]
+# --- 兵種數值表（索引 = UnitType）：資料在 TroopDefs（scripts/battle/troop_defs.gd），這裡只是取出來排成陣列方便查 ---
+static var U_WALK: Array = TroopDefs.column("walk")
+static var U_RUN: Array = TroopDefs.column("run")
+static var U_HP: Array = TroopDefs.column("hp")
+# 攻擊距離、傷害、出手間隔、盾等「手上拿什麼」的數值在 UnitDefs（scripts/battle/unit_defs.gd）的裝備表
+static var U_RADIUS: Array = TroopDefs.column("radius")
+static var U_HEIGHT: Array = TroopDefs.column("height")
+static var U_SPACING: Array = TroopDefs.column("spacing")      # 隊形間距
+static var U_NAMES: Array = TroopDefs.column("name")
 ## 劍盾兵（目前只有攻城戰守方用）：出手比長槍快，正面的盾有機率擋下近戰、減少箭傷
 ## 雲梯上腳步不穩：爬梯的人出手傷害 ×0.8（被打不加傷害）
 const LADDER_DEAL_MULT := 0.8
