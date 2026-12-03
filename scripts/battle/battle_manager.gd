@@ -76,21 +76,22 @@ const LEASH := 3.5              # 保持陣型時，離開自己槽位超過這�
 ## 兵種（與 PlaceholderArt.Unit 相同順序）
 enum UnitType { INFANTRY, ARCHER, CAVALRY, SWORDSMAN }
 
-# --- 兵種數值表（索引 = UnitType）。原型暫定值，待遊玩調整 ---
-const U_WALK := [3.0, 3.0, 5.0, 3.0]
-const U_RUN := [4.2, 4.0, 9.5, 4.2]
-const U_HP := [100.0, 70.0, 150.0, 100.0]
-# 攻擊距離、傷害、出手間隔、盾等「手上拿什麼」的數值在 UnitDefs（scripts/battle/unit_defs.gd）的武器配置表
-const U_RADIUS := [0.38, 0.38, 0.75, 0.38]
-const U_HEIGHT := [1.8, 1.8, 2.5, 1.8]
-const U_SPACING := [1.4, 1.4, 2.4, 1.4]       # 隊形間距
-const U_NAMES := ["步兵", "弓兵", "騎兵", "劍盾兵"]
+# --- 兵種數值表（索引 = UnitType）：資料在 TroopDefs（scripts/battle/troop_defs.gd），這裡只是取出來排成陣列方便查 ---
+static var U_WALK: Array = TroopDefs.column("walk")
+static var U_RUN: Array = TroopDefs.column("run")
+static var U_HP: Array = TroopDefs.column("hp")
+# 攻擊距離、傷害、出手間隔、盾等「手上拿什麼」的數值在 UnitDefs（scripts/battle/unit_defs.gd）的裝備表
+static var U_RADIUS: Array = TroopDefs.column("radius")
+static var U_HEIGHT: Array = TroopDefs.column("height")
+static var U_SPACING: Array = TroopDefs.column("spacing")      # 隊形間距
+static var U_NAMES: Array = TroopDefs.column("name")
 ## 劍盾兵（目前只有攻城戰守方用）：出手比長槍快，正面的盾有機率擋下近戰、減少箭傷
 ## 雲梯上腳步不穩：爬梯的人出手傷害 ×0.8（被打不加傷害）
 const LADDER_DEAL_MULT := 0.8
 
 # 弓兵
-const ARCHER_RANGE := 42.0
+## 射程與箭傷在 UnitDefs 的「弓」；箭傷再乘上弓兵的弓箭熟練度（TroopDefs）
+static var ARCHER_RANGE: float = UnitDefs.WEAPONS["bow"]["range"]
 ## 高地優勢：每高出 1 公尺，射程 +1.5 公尺（上限 +12）、箭傷 +4%（上限 +35%）；低處射高處則相反
 const HIGH_GROUND_RANGE_PER_M := 1.5
 const HIGH_GROUND_RANGE_MAX := 12.0
@@ -105,8 +106,8 @@ const CLOSE_SHOT_DMG := 0.6
 const ARCHER_REFUGE_RANGE := 35.0           # 多遠內的己方步兵隊可以退過去
 const ARROW_GRAVITY := 12.0
 const ARROW_SPEED := 24.0              # 用來估算飛行時間（距離 / 速度）
-const ARROW_DAMAGE_MIN := 10.0
-const ARROW_DAMAGE_MAX := 15.0
+static var ARROW_DAMAGE_MIN: float = UnitDefs.WEAPONS["bow"]["arrow_dmg_min"] * TroopDefs.skill_dmg_mult(TroopDefs.get_def(UnitType.ARCHER)["bow_skill"])
+static var ARROW_DAMAGE_MAX: float = UnitDefs.WEAPONS["bow"]["arrow_dmg_max"] * TroopDefs.skill_dmg_mult(TroopDefs.get_def(UnitType.ARCHER)["bow_skill"])
 const ARROW_DAMAGE_PLAYER := 8.0
 const MAX_ARROWS := 384
 const ARROW_STUCK_TIME := 4.0
@@ -389,11 +390,13 @@ func _build_loadout_tables() -> void:
 	_l_set.resize(n)
 	for k in n:
 		var d := UnitDefs.get_def(k)
+		# 近戰熟練度（兵種表）：加快出手、增加傷害；熟練度 0 時倍率剛好 1.0
+		var ms: float = TroopDefs.get_def(d["unit"])["melee_skill"]
 		_l_reach[k] = d["reach"]
-		_l_dmg_min[k] = d["dmg_min"]
-		_l_dmg_max[k] = d["dmg_max"]
-		_l_cd_min[k] = d["cd_min"]
-		_l_cd_max[k] = d["cd_max"]
+		_l_dmg_min[k] = d["dmg_min"] * TroopDefs.skill_dmg_mult(ms)
+		_l_dmg_max[k] = d["dmg_max"] * TroopDefs.skill_dmg_mult(ms)
+		_l_cd_min[k] = d["cd_min"] * TroopDefs.skill_cd_mult(ms)
+		_l_cd_max[k] = d["cd_max"] * TroopDefs.skill_cd_mult(ms)
 		_l_cos_half[k] = cos(deg_to_rad(float(d["arc_deg"]) * 0.5))
 		_l_max_t[k] = d["max_targets"]
 		_l_acc[k] = d["accuracy"]
