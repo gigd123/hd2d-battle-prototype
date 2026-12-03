@@ -1,0 +1,186 @@
+{
+  "name": "hero",
+  "source": "builtin:hero",
+  "frame_size": [
+    136,
+    136
+  ],
+  "pixel_size": 0.045,
+  "pitch_deg": 30,
+  "supersample": 4,
+  "bottom_margin": 34,
+  "forward": "+Z",
+  "outline": true,
+  "color_levels": 24,
+  "layers": [
+    {
+      "name": "body",
+      "include": [
+        "*"
+      ],
+      "exclude": [
+        "Halberd*"
+      ],
+      "team": [
+        "*Team*"
+      ]
+    },
+    {
+      "name": "halberd",
+      "include": [
+        "Halberd*"
+      ],
+      "occluded_by": [
+        "body"
+      ]
+    }
+  ],
+  "anchors": {
+    "seat": "Seat",
+    "hand_r": "HandR",
+    "weapon_tip": "WeaponTip",
+    "head": "HeadTop"
+  },
+  "actions": [
+    {
+      "name": "idle",
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    {
+      "name": "walk",
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    {
+      "name": "run",
+      "frames": 6,
+      "fps": 11,
+      "loop": true
+    },
+    {
+      "name": "death",
+      "frames": 4,
+      "fps": 8,
+      "loop": false
+    },
+    {
+      "name": "ride_idle",
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    {
+      "name": "thrust",
+      "frames": 6,
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "name": "walk_thrust",
+      "frames": 6,
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "name": "hurt",
+      "frames": 3,
+      "fps": 10,
+      "loop": false
+    },
+    {
+      "name": "ride_thrust",
+      "frames": 6,
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "name": "heavy_a",
+      "frames": 6,
+      "fps": 10,
+      "loop": false
+    },
+    {
+      "name": "heavy_b",
+      "frames": 6,
+      "fps": 10,
+      "loop": false
+    },
+    {
+      "name": "walk_heavy_a",
+      "frames": 6,
+      "fps": 10,
+      "loop": false
+    },
+    {
+      "name": "walk_heavy_b",
+      "frames": 6,
+      "fps": 10,
+      "loop": false
+    },
+    {
+      "name": "ride_heavy_a",
+      "frames": 6,
+      "fps": 10,
+      "loop": false
+    },
+    {
+      "name": "ride_heavy_b",
+      "frames": 6,
+      "fps": 10,
+      "loop": false
+    },
+    {
+      "name": "parry",
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    {
+      "name": "walk_parry",
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    {
+      "name": "ride_parry",
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    {
+      "name": "walk_heavy_ready_a",
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    {
+      "name": "walk_heavy_ready_b",
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    {
+      "name": "walk_thrust_ready",
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    }
+  ],
+  "holdouts": [
+    {
+      "source": "builtin:horse",
+      "anim": "idle",
+      "time": 0.0,
+      "align": [
+        "Seat",
+        "Saddle"
+      ],
+      "actions": [
+        "ride_*"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+class_name HeroDefs
+extends RefCounted
+## 玩家可切換操控的英雄（原創角色）。外型在烘焙設定 tools/sprite_baker/configs/hero.json，
+## 武器資料沿用 WeaponDefs 的欄位格式（沒寫的欄位用 WeaponDefs.DEFAULT），之後要併進共用武器表時可以原樣搬過去。
+##
+## 英雄武器多兩個欄位：
+##   combo       連段：依序出哪種招式（"swing" 橫掃｜"thrust" 突刺），連按時循環；停手超過 COMBO_RESET 秒從頭開始
+##   thrust      突刺招式要覆寫的欄位（其餘沿用武器本身）；奔跑中（按住 Shift 往前）出手一律是突刺
+## 英雄只影響玩家自己，不改任何士兵數值。
+
+const COMBO_RESET := 0.6
+
+const HERO := {
+	"id": "guhong",
+	"name": "孤鴻",
+	"title": "孤鴻・方天畫戟",
+	"art": "hero",              # 預渲染圖集 art/baked/hero
+	"max_hp": 400.0,
+	"walk_speed": 5.0,
+	"run_speed": 8.8,
+	"weapon": {
+		"id": "halberd", "name": "方天畫戟", "layer": "halberd", "kind": "swing", "anim": "heavy", "hands": 2,
+		"shield": false, "block": "weapon", "block_reduce": 0.7, "block_angle_deg": 65.0,
+		# 大範圍橫掃：掃過 220°、一次最多 7 人、擊退強；太貼身是用戟桿打到（傷害打折）
+		"reach_foot": 2.9, "reach_mounted": 3.3, "damage": 34.0, "speed_damage": 3.6,
+		"windup": 0.26, "swing": 0.24, "recover": 0.32, "arc_deg": 220.0, "max_targets": 7,
+		"knockback": 1.7, "min_dist": 0.9, "close_mult": 0.6, "attack_move": 0.45,
+		"combo": ["swing", "swing", "thrust"],
+		# 突刺：出手快、刺得遠、最多穿 2 人，不會像長槍那樣貼身卡住
+		"thrust": {
+			"kind": "thrust", "anim": "thrust", "reach_foot": 3.3, "reach_mounted": 3.7,
+			"damage": 30.0, "speed_damage": 4.5, "windup": 0.16, "swing": 0.14, "recover": 0.26,
+			"max_targets": 2, "knockback": 1.2, "min_dist": 0.0, "close_mult": 1.0, "stuck": false,
+		},
+	},
+}
+
+static var _weapon: Dictionary = {}
+static var _thrust: Dictionary = {}
+
+
+## 英雄武器（橫掃招式，已補上 WeaponDefs.DEFAULT）
+static func weapon() -> Dictionary:
+	if _weapon.is_empty():
+		_weapon = WeaponDefs.DEFAULT.duplicate()
+		_weapon.merge(HERO["weapon"], true)
+		_thrust = _weapon.duplicate()
+		_thrust.merge(HERO["weapon"]["thrust"], true)
+	return _weapon
+
+
+## 英雄武器的突刺招式
+static func weapon_thrust() -> Dictionary:
+	weapon()
+	return _thrust
+
+
+static func summary() -> String:
+	var w := weapon()
+	return "%s（%s）：左鍵橫掃 %d°、最多 %d 人，連按第三下突刺 %.1f m；奔跑中出手直接突刺；右鍵用戟格擋。J 切回騎士" % [
+		HERO["name"], w["name"], int(w["arc_deg"]), int(w["max_targets"]), float(_thrust["reach_foot"])]

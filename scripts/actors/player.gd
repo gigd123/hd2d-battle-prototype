@@ -13,6 +13,7 @@ signal damaged(amount: float)
 signal blocked(point: Vector3)             # 舉盾擋下攻擊
 signal weapon_stuck(point: Vector3)        # 長槍貼身刺不出去
 signal weapon_changed(weapon_name: String)
+signal hero_changed(on: bool)
 
 enum AttackPhase { NONE, WINDUP, SWING, RECOVER }
 ## 武器數值全部在 WeaponDefs（scripts/combat/weapon_defs.gd），這裡只放跟武器無關的手感數值
@@ -115,6 +116,11 @@ var hurt_t := 0.0                # >0：受擊硬直中
 var _knock := Vector3.ZERO       # 擊退速度（逐漸衰減）
 var _flash_t := 0.0              # 受擊閃紅剩餘秒數
 var _recoil := Vector3.ZERO      # 畫面上的後仰位移（不影響判定）
+## 英雄（HeroDefs）：J 切換。英雄時 wdef 是方天畫戟（每次出手依連段換成橫掃或突刺招式）
+var hero := false
+var _combo_i := 0
+var _combo_idle := 99.0
+var _knight_stats := {}          # 切成英雄前的騎士數值（切回來時還原）
 
 
 func _ready() -> void:
@@ -141,12 +147,61 @@ func _build_visual() -> void:
 		visual.queue_free()
 	visual = LayeredActorVisual.new()
 	visual.name = "PlayerVisual"
-	_baked = GameConfig.baked_set("knight")
+	_baked = GameConfig.baked_set(art_set_name())
 	if _baked:
 		visual.setup_main_baked(_baked, visual_layers(_baked), tint)
 	else:
 		visual.setup_main(PlaceholderArt.unit_atlas_tinted(PlaceholderArt.Unit.INFANTRY, tint), PlaceholderArt.HUMAN_FRAME, PlaceholderArt.HUMAN_ROWS)
 	add_child(visual)
+
+
+## 預渲染圖集名稱：英雄用自己的圖集，其餘是騎士（馬上的騎士圖也跟著換）
+func art_set_name() -> String:
+	return String(HeroDefs.HERO["art"]) if hero else "knight"
+
+
+## 切換成英雄／切回騎士。出手或拉弓中不能切；血量依比例換算
+func set_hero(on: bool) -> void:
+	if on == hero or attack_phase != AttackPhase.NONE or draw_t >= 0.0 or _release_t >= 0.0:
+		return
+	var ratio := hp / maxf(max_hp, 1.0)
+	var old_layer: String = wdef["layer"]
+	var old_baked := _baked
+	hero = on
+	if on:
+		_knight_stats = {"max_hp": max_hp, "walk_speed": walk_speed, "run_speed": run_speed}
+		max_hp = HeroDefs.HERO["max_hp"]
+		walk_speed = HeroDefs.HERO["walk_speed"]
+		run_speed = HeroDefs.HERO["run_speed"]
+		wdef = HeroDefs.weapon()
+	else:
+		max_hp = _knight_stats.get("max_hp", max_hp)
+		walk_speed = _knight_stats.get("walk_speed", walk_speed)
+		run_speed = _knight_stats.get("run_speed", run_speed)
+		wdef = WeaponDefs.get_def(weapon)
+	if not dead:
+		hp = max_hp * ratio
+	_combo_i = 0
+	blocking = false
+	_build_visual()
+	if horse:
+		horse.call("_build_visual")
+	if old_baked and old_baked != _baked:
+		old_baked.release_layer(old_layer)
+	hero_changed.emit(on)
+	weapon_changed.emit(wdef["name"])
+
+
+## 英雄出手：奔跑中一律突刺，否則照連段（橫掃、橫掃、突刺）；停手太久連段從頭開始
+func _pick_hero_move() -> void:
+	if _combo_idle > HeroDefs.COMBO_RESET:
+		_combo_i = 0
+	var combo: Array = HeroDefs.HERO["weapon"]["combo"]
+	var move: String = combo[_combo_i % combo.size()]
+	if Input.is_action_pressed("sprint") and (mounted or Vector2(velocity.x, velocity.z).length() > walk_speed + 0.5):
+		move = "thrust"
+	_combo_i += 1
+	wdef = HeroDefs.weapon_thrust() if move == "thrust" else HeroDefs.weapon()
 
 
 ## 目前武器要疊哪些圖層：身體＋（盾）＋武器。舊的烘焙圖沒有盾／該武器圖層時自動略過。
@@ -169,7 +224,8 @@ func configure(p_team: int, weapon_ids: Array) -> void:
 			weapon_set.append(k)
 	if not weapon_set.is_empty():
 		weapon = weapon_set[0]
-		wdef = WeaponDefs.get_def(weapon)
+		if not hero:
+			wdef = WeaponDefs.get_def(weapon)
 	_build_visual()
 	if horse:
 		horse.call("_build_visual")
@@ -187,6 +243,8 @@ func mount_instant() -> void:
 
 ## 換武器：dir = +1 下一把、-1 上一把（有攜帶清單時只在清單內切換）
 func _switch_weapon(dir := 1) -> void:
+	if hero:
+		return                         # 英雄只帶方天畫戟
 	var old_layer: String = wdef["layer"]
 	if weapon_set.size() > 0:
 		var k := weapon_set.find(weapon)
@@ -205,7 +263,7 @@ func _switch_weapon(dir := 1) -> void:
 
 
 func weapon_name() -> String:
-	return wdef["name"]
+	return ("%s・%s" % [HeroDefs.HERO["name"], wdef["name"]]) if hero else String(wdef["name"])
 
 
 func is_bow() -> bool:
@@ -431,6 +489,12 @@ func rider_anim_row() -> int:
 
 
 # ---------------------------------------------------------------------------
+## J：切換英雄（用輸入事件，低幀率時一次按鍵也只切一次）
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("toggle_hero") and not event.is_echo():
+		set_hero(not hero)
+
+
 func _physics_process(delta: float) -> void:
 	_update_debug_sweeps(delta)
 	hurt_t = maxf(hurt_t - delta, 0.0)
@@ -463,6 +527,9 @@ func _physics_process(delta: float) -> void:
 			_switch_weapon(-1)
 	if Input.is_action_just_pressed("aim_view"):
 		aim_view = 2 if aim_view == 1 else 1
+	if hero and attack_phase == AttackPhase.NONE:
+		wdef = HeroDefs.weapon()       # 沒在出手時回到橫掃招式（格擋、提示都看它）
+		_combo_idle += delta
 
 	if is_bow():
 		blocking = false
@@ -648,6 +715,9 @@ func _respawn() -> void:
 # 揮擊與掃掠命中
 # ---------------------------------------------------------------------------
 func _begin_attack() -> void:
+	if hero:
+		_pick_hero_move()
+		_combo_idle = 0.0
 	attack_phase = AttackPhase.WINDUP
 	_release_wait = 0.0
 	_st_scale = 1.0
