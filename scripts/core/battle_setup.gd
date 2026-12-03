@@ -177,7 +177,7 @@ static func from_dict(d: Dictionary) -> BattleSetup:
 	if pw is Array:
 		var ws: Array = []
 		for w in pw:
-			if WeaponDefs.index_of(str(w)) >= 0 and WeaponDefs.ALL[WeaponDefs.index_of(str(w))]["id"] == str(w) and not ws.has(str(w)):
+			if WeaponDefs.is_player(WeaponDefs.index_of(str(w))) and WeaponDefs.ALL[WeaponDefs.index_of(str(w))]["id"] == str(w) and not ws.has(str(w)):
 				ws.append(str(w))
 		if not ws.is_empty():
 			s.player_weapons = ws

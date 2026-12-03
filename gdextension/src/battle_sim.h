@@ -87,9 +87,9 @@ private:
 	double mv_guard_cos = 0.5, mv_brace_slow = 0.4, mv_sw_charge = 0.6;
 	int mv_gd_wall = 3;
 	std::vector<double> mv_l_g_charge;
-	// 長槍迎擊（GDScript 的 SET_SPEAR_*、UnitDefs 的 set_spear）：沒傳＝全 0＝不迎擊（舊行為）
-	double mv_set_base = 0.0, mv_set_per_speed = 0.0, mv_set_wall = 0.0, mv_set_slow = 0.25, mv_set_soak = 1.0;
-	std::vector<double> mv_l_set;
+	// 長槍截停（GDScript 的 SET_SPEAR_*、UnitDefs 的 set_spear／set_slow）：沒傳＝全 0＝不截停
+	double mv_set_per_speed = 0.0, mv_set_wall = 0.0, mv_set_cos = 1.0, mv_set_max_reach = 0.0;
+	std::vector<double> mv_l_set, mv_l_set_reach, mv_l_set_base, mv_l_set_slow;
 	// 地形（和 BattleTerrain 同一套高度表與規則）
 	std::vector<float> heights;
 	int samples = 0;
@@ -130,6 +130,8 @@ private:
 	std::vector<double> u_walk_d, u_run_d, u_spacing, u_height;
 	std::vector<float> l_reach, l_dmg_min, l_dmg_max, l_cd_min, l_cd_max, l_cos_half, l_acc, l_block, l_arrow, l_min_d,
 			l_close, l_knock, l_vs_cav, l_g_arrow, l_g_block, l_g_charge;
+	// 盔甲：每種武器配置受到的傷害倍率（1 − armor_reduce）；decide_setup 的 loadout 第 18 個陣列，沒傳 = 全 1（舊行為）
+	std::vector<float> l_armor;
 	std::vector<int> l_max_t;
 
 	// ---- 陣型完整性（set_formation，GDScript 的 BattleFormation 每 0.25 秒算一次後傳進來）----
@@ -200,7 +202,7 @@ public:
 			const PackedVector3Array &p_facing, const PackedVector3Array &p_push, const PackedByteArray &p_state,
 			const PackedFloat32Array &p_trample_cd, const PackedByteArray &p_utype, const PackedByteArray &p_team,
 			const PackedFloat32Array &p_rad, const PackedByteArray &p_lo, const PackedFloat32Array &p_atk_anim,
-			const PackedVector3Array &p_guard, const PackedVector3Array &p_desired, const PackedVector3Array &p_face, const PackedInt32Array &p_cell_head,
+			const PackedFloat32Array &p_set_ready, const PackedVector3Array &p_guard, const PackedVector3Array &p_desired, const PackedVector3Array &p_face, const PackedInt32Array &p_cell_head,
 			const PackedInt32Array &p_cell_next, const PackedFloat64Array &p_params);
 
 	// 決策、出手、箭矢（第 3 步，野戰）

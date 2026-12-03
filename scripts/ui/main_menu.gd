@@ -115,7 +115,7 @@ func _build() -> void:
 	var wg := GridContainer.new()
 	wg.columns = 2
 	left.add_child(wg)
-	for k in WeaponDefs.count():
+	for k in WeaponDefs.player_count():
 		var d := WeaponDefs.get_def(k)
 		var cb := CheckBox.new()
 		cb.text = d["name"]

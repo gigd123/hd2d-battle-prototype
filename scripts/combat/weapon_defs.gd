@@ -1,6 +1,12 @@
 class_name WeaponDefs
 extends RefCounted
-## 武器定義表（資料驅動）：新增武器 = 在 ALL 加一筆，再在烘焙設定加一個同名圖層。
+## 武器表（資料驅動）：玩家與士兵共用這一張（2026-12-03 起）。新增武器 = 在 ALL 加一筆，再在烘焙設定加一個同名圖層。
+##
+## 同一把武器有兩組數值，因為操作深度不同（玩家手動、士兵簡化自動），但盾、盔甲、受傷的規則共用：
+##   上層欄位  玩家用：真的算武器軌跡掃過誰、準備／揮出／收招時間
+##   troop     士兵用（UnitDefs 的武器配置會讀它）：攻擊距離、傷害範圍、出手間隔、扇形角度、命中人數等，
+##             欄位說明見 UnitDefs。沒有 troop 的武器士兵不能用。
+##   player    false = 只有士兵用（不出現在玩家的武器選單、不能切換到）；這些放在表的最後面
 ##
 ## 欄位說明（沒寫的用 DEFAULT 的值）：
 ##   name        顯示名稱
@@ -19,25 +25,33 @@ extends RefCounted
 ##   knockback   擊退距離倍率（錘子高：把人打退、打出硬直）
 ##   min_dist    目標比這更近就是「貼身」：close_mult 傷害倍率；stuck = 刺不出去、動作直接中斷
 ##   attack_move 出手時的移動速度倍率
+##   intercept_slow  玩家步行用這把武器刺中／砍中正在衝鋒的騎兵 → 馬被截停，馬速剩這麼多（0 = 不會截停；長槍 0.25、大劍 0.5）
 const DEFAULT := {
 	"name": "?", "layer": "sword", "kind": "swing", "anim": "swing", "hands": 1,
 	"shield": true, "block": "shield", "block_reduce": 0.85, "block_angle_deg": 75.0,
 	"reach_foot": 1.45, "reach_mounted": 1.9, "damage": 20.0, "speed_damage": 3.0,
 	"windup": 0.16, "swing": 0.14, "recover": 0.20, "arc_deg": 110.0, "max_targets": 3,
-	"knockback": 1.0, "min_dist": 0.0, "close_mult": 1.0, "stuck": false, "attack_move": 0.55,
+	"knockback": 1.0, "min_dist": 0.0, "close_mult": 1.0, "stuck": false, "attack_move": 0.55, "intercept_slow": 0.0,
 }
 
 const ALL := [
-	{"id": "sword", "name": "單手劍", "layer": "sword"},
+	{"id": "sword", "name": "單手劍", "layer": "sword",
+		"troop": {"reach": 1.5, "dmg_min": 10.0, "dmg_max": 15.0, "cd_min": 0.85, "cd_max": 1.25,
+			"arc_deg": 110.0, "max_targets": 2}},
 	{"id": "spear", "name": "長槍", "layer": "spear", "kind": "thrust", "anim": "thrust",
 		"reach_foot": 2.7, "reach_mounted": 3.3, "damage": 22.0, "speed_damage": 4.2,
 		"windup": 0.20, "swing": 0.14, "recover": 0.30, "max_targets": 2,
-		"min_dist": 1.1, "close_mult": 0.35, "stuck": true},
+		"min_dist": 1.1, "close_mult": 0.35, "stuck": true, "intercept_slow": 0.25,
+		"troop": {"reach": 2.1, "dmg_min": 9.0, "dmg_max": 14.0, "arc_deg": 30.0, "max_targets": 1,
+			"min_dist": 1.0, "close_mult": 0.5, "backoff": true, "set_spear": 1.0, "set_slow": 0.25}},
 	{"id": "greatsword", "name": "大劍", "layer": "greatsword", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.7, "block_angle_deg": 60.0,
 		"reach_foot": 2.05, "reach_mounted": 2.4, "damage": 32.0,
 		"windup": 0.28, "swing": 0.20, "recover": 0.32, "arc_deg": 170.0, "max_targets": 5,
-		"knockback": 1.3, "attack_move": 0.4},
+		"knockback": 1.3, "attack_move": 0.4, "intercept_slow": 0.5,
+		# 士兵的大劍：大範圍重擊；也能截停騎兵，但揮得慢，只把馬速打掉一半（長槍剩四分之一）
+		"troop": {"reach": 2.0, "dmg_min": 15.0, "dmg_max": 21.0, "cd_min": 1.6, "cd_max": 2.2,
+			"arc_deg": 160.0, "max_targets": 3, "knock": 1.3, "set_spear": 1.0, "set_slow": 0.5}},
 	{"id": "axe_hs", "name": "單手短柄斧", "layer": "axe_hs",
 		"reach_foot": 1.2, "reach_mounted": 1.7, "damage": 25.0,
 		"windup": 0.18, "swing": 0.14, "recover": 0.26, "arc_deg": 90.0, "max_targets": 2, "knockback": 1.1},
@@ -48,7 +62,9 @@ const ALL := [
 		"shield": false, "block": "weapon", "block_reduce": 0.55, "block_angle_deg": 55.0,
 		"reach_foot": 1.7, "reach_mounted": 2.1, "damage": 36.0,
 		"windup": 0.30, "swing": 0.20, "recover": 0.36, "arc_deg": 140.0, "max_targets": 3,
-		"knockback": 1.4, "attack_move": 0.4},
+		"knockback": 1.4, "attack_move": 0.4,
+		"troop": {"reach": 1.7, "dmg_min": 17.0, "dmg_max": 24.0, "cd_min": 1.7, "cd_max": 2.3,
+			"arc_deg": 140.0, "max_targets": 2, "knock": 1.4}},
 	{"id": "axe_tl", "name": "雙手長柄斧", "layer": "axe_tl", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.55, "block_angle_deg": 55.0,
 		"reach_foot": 2.4, "reach_mounted": 2.8, "damage": 42.0, "speed_damage": 3.6,
@@ -64,7 +80,9 @@ const ALL := [
 		"shield": false, "block": "weapon", "block_reduce": 0.5, "block_angle_deg": 55.0,
 		"reach_foot": 1.6, "reach_mounted": 2.0, "damage": 30.0,
 		"windup": 0.32, "swing": 0.22, "recover": 0.40, "arc_deg": 130.0, "max_targets": 3,
-		"knockback": 3.2, "attack_move": 0.4},
+		"knockback": 3.2, "attack_move": 0.4,
+		"troop": {"reach": 1.6, "dmg_min": 13.0, "dmg_max": 19.0, "cd_min": 1.6, "cd_max": 2.2,
+			"arc_deg": 130.0, "max_targets": 2, "knock": 3.0}},
 	{"id": "mace_tl", "name": "雙手長柄錘", "layer": "mace_tl", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.5, "block_angle_deg": 55.0,
 		"reach_foot": 2.3, "reach_mounted": 2.7, "damage": 34.0, "speed_damage": 3.6,
@@ -73,7 +91,23 @@ const ALL := [
 	{"id": "bow", "name": "弓", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5,
 		"draw_time": 0.8, "min_draw": 0.25, "arrow_dmg_min": 18.0, "arrow_dmg_max": 45.0,
-		"arrow_speed_min": 32.0, "arrow_speed_max": 62.0, "recover": 0.35},
+		"arrow_speed_min": 32.0, "arrow_speed_max": 62.0, "recover": 0.35,
+		# 士兵的弓：range 射程（公尺）、arrow_dmg_min/max 每支箭的傷害（BattleManager 的 ARCHER_RANGE、ARROW_DAMAGE_* 從這裡取）；
+		# 放箭間隔（2.4～3.2 秒）目前還寫在 GDScript 和 C++ 裡；近身時用副武器
+		"troop": {"range": 42.0, "arrow_dmg_min": 10.0, "arrow_dmg_max": 15.0}},
+	# --- 以下只有士兵用（player = false）---
+	{"id": "pike", "name": "雙手長槍", "layer": "spear", "kind": "thrust", "anim": "thrust", "hands": 2, "player": false,
+		"troop": {"reach": 2.5, "dmg_min": 11.0, "dmg_max": 16.0, "arc_deg": 30.0, "max_targets": 1,
+			"min_dist": 1.1, "close_mult": 0.5, "backoff": true, "set_spear": 1.4, "set_slow": 0.25}},
+	# 短刀：弓兵的副武器（以前寫成「弓身與短刀」），傷害約步兵一半
+	{"id": "dagger", "name": "短刀", "layer": "sword", "player": false,
+		"troop": {"reach": 1.4, "dmg_min": 5.0, "dmg_max": 8.0, "arc_deg": 90.0, "max_targets": 1}},
+	{"id": "lance", "name": "騎槍", "layer": "spear", "kind": "thrust", "anim": "thrust", "player": false,
+		"troop": {"reach": 2.0, "dmg_min": 11.0, "dmg_max": 16.0, "arc_deg": 40.0, "max_targets": 1, "charge_mult": 1.3}},
+	# 騎兵的劍：馬上揮砍，距離比步兵的劍長
+	{"id": "cav_sword", "name": "騎兵劍", "layer": "sword", "player": false,
+		"troop": {"reach": 1.9, "dmg_min": 11.0, "dmg_max": 16.0, "cd_min": 0.9, "cd_max": 1.3,
+			"arc_deg": 110.0, "max_targets": 2}},
 ]
 
 static var _resolved: Array = []
@@ -91,6 +125,27 @@ static func get_def(i: int) -> Dictionary:
 
 static func count() -> int:
 	return ALL.size()
+
+
+## 玩家可以用的武器數量（只有士兵用的武器排在最後面，編號 0 ～ player_count() - 1 是玩家的）
+static func player_count() -> int:
+	var n := 0
+	for d in ALL:
+		if d.get("player", true):
+			n += 1
+	return n
+
+
+static func is_player(i: int) -> bool:
+	return i >= 0 and i < ALL.size() and ALL[i].get("player", true)
+
+
+## 用 id 找武器（已補上預設值）；找不到回傳空字典
+static func by_id(id: String) -> Dictionary:
+	for i in ALL.size():
+		if ALL[i]["id"] == id:
+			return get_def(i)
+	return {}
 
 
 static func index_of(id: String) -> int:

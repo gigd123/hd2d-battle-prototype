@@ -241,6 +241,14 @@ func setup(scenario: String) -> void:
 				[0.05, "isolate", ""], [0.2, "hitlog", ""], [0.3, "tap", "interact"], [1.6, "aimbot", "ridepass"],
 				[1.6, "hold", "move_forward"], [90.0, "ridereport", ""], [90.1, "quit", ""],
 			]
+		"foot_stop":
+			# 玩家步行拿長槍（或 --ride-weapon=編號）迎擊衝鋒的騎兵：每輪把一個紅軍騎兵擺在正前方 30 公尺、全速朝玩家衝，
+			# 玩家在馬進到約 3.6 公尺時出手；印出「出手幾次、刺中幾次、把馬截停幾次、被撞幾次」
+			steps = [[0.05, "isolate", ""], [0.3, "footstop", ""], [400.0, "quit", ""]]
+		"strike_test":
+			# 玩家步行近戰打士兵：每 0.7 秒把一個紅兵（輪流換小隊）擺到玩家正前方 1.2 公尺、面向玩家，玩家出手一次；
+			# 結束時印出每種武器配置「命中幾次、被盾擋下幾次」。--strike-wall：讓紅兵排盾牆（舉盾朝玩家）
+			steps = [[0.05, "isolate", ""], [0.3, "striketest", ""], [400.0, "quit", ""]]
 		"ride_hits":
 			# 騎馬揮砍命中率：上馬全速衝向敵人、從目標右側（或左側）擦身而過，按住攻擊、接近時放開
 			# 結束時印出「揮出幾次、命中幾次」。武器用 --ride-weapon=編號（預設 0 單手劍）
@@ -499,6 +507,154 @@ func _process(_delta: float) -> void:
 
 
 var _pt_active := false
+var _st_active := false
+var _fs_active := false
+var _fs_round := 0
+var _fs_phase := 0
+var _fs_e := -1
+var _fs_t := 0.0
+var _fs_swings := 0
+var _fs_trampled := 0
+var _fs_hp0 := 0.0
+const FS_ROUNDS := 20
+
+
+## --scenario=foot_stop：玩家步行持長槍迎擊衝來的騎兵
+func _foot_stop_step(delta: float) -> void:
+	var bf := get_tree().current_scene
+	var bm: BattleManager = bf.get("battle")
+	var pl: PlayerController = bf.get("player")
+	var rig: OrbitFollowCamera = bf.get("cam_rig")
+	var ter: BattleTerrain = bf.get("terrain")
+	rig.yaw = atan2(-1.0, 0.0)
+	_fs_t += delta
+	if _fs_phase == 0:
+		if _fs_round >= FS_ROUNDS:
+			_fs_active = false
+			print("[foot_stop] 武器 %s　出手 %d 次　截停 %d 次　被撞 %d 次" % [pl.weapon_name(), _fs_swings, bm.dbg_pl_stops, _fs_trampled])
+			get_tree().quit()
+			return
+		_fs_e = -1
+		for j in bm.count:
+			if bm.team[j] == 1 and bm.state[j] != BattleManager.State.DEAD and bm.utype[j] == BattleManager.UnitType.CAVALRY:
+				_fs_e = j
+				break
+		if _fs_e < 0:
+			_fs_active = false
+			print("[foot_stop] 沒有紅軍騎兵了")
+			return
+		var base := Vector3(0, 0, 0)
+		base.y = ter.get_height(0, 0) + 0.1
+		pl.global_position = base
+		pl.facing = Vector3(1, 0, 0)
+		pl.hp = 9999.0
+		_fs_hp0 = pl.hp
+		var ep := Vector3(30.0, 0, 0)
+		ep.y = ter.get_height(ep.x, ep.z)
+		bm.pos[_fs_e] = ep
+		bm.prev_pos[_fs_e] = ep
+		bm.facing[_fs_e] = Vector3(-1, 0, 0)
+		bm.vel[_fs_e] = Vector3(-9.0, 0, 0)
+		bm.hp[_fs_e] = 9999.0
+		var sq := bm.squad[_fs_e]
+		bm.squad_order[sq] = BattleManager.Order.CHARGE
+		bm.target[_fs_e] = BattleManager.TARGET_PLAYER
+		_fs_phase = 1
+		_fs_t = 0.0
+		return
+	var d := Vector2(bm.pos[_fs_e].x - pl.global_position.x, bm.pos[_fs_e].z - pl.global_position.z).length()
+	if pl.hp < _fs_hp0 - 0.5 and _fs_phase < 3:
+		_fs_trampled += 1
+		_fs_phase = 3
+	if _fs_phase == 1 and d < 3.6 + float(pl.wdef["windup"]) * 9.0:
+		pl.attack_phase = 0
+		Input.action_press("attack")
+		var ev := InputEventAction.new()
+		ev.action = "attack"
+		ev.pressed = true
+		Input.parse_input_event(ev)
+		get_tree().create_timer(0.05).timeout.connect(func(): Input.action_release("attack"))
+		_fs_swings += 1
+		_fs_phase = 2
+	if _fs_t > 4.0:
+		_fs_round += 1
+		_fs_phase = 0
+var _st_round := 0
+var _st_t := 0.0
+const ST_ROUNDS := 150
+
+
+## --scenario=strike_test：玩家步行近戰打擺在面前的紅兵，統計命中／被盾擋下
+func _strike_test_step(delta: float) -> void:
+	var bf := get_tree().current_scene
+	var bm: BattleManager = bf.get("battle")
+	var pl: PlayerController = bf.get("player")
+	var rig: OrbitFollowCamera = bf.get("cam_rig")
+	var ter: BattleTerrain = bf.get("terrain")
+	_st_t -= delta
+	pl.hp = 9999.0
+	# 紅兵不出手（出手的那一下會放下盾，這裡只量盾擋得住幾成）
+	for j in bm.count:
+		if bm.team[j] == 1:
+			bm.atk_cooldown[j] = 99.0
+			bm.atk_anim[j] = 0.0
+	if _st_t > 0.0:
+		return
+	if _st_round >= ST_ROUNDS:
+		_st_active = false
+		var names := []
+		for l in bm.dbg_player_strikes:
+			var c: Array = bm.dbg_player_strikes[l]
+			names.append("%s 命中 %d、被盾擋下 %d" % [UnitDefs.get_def(l)["name"], c[0], c[1]])
+		print("[strike_test] %s　%s" % ["盾牆" if OS.get_cmdline_user_args().has("--strike-wall") else "一般", "　".join(names)])
+		get_tree().quit()
+		return
+	# 輪流挑每個紅軍小隊還活著的那個人
+	var alive: Array[int] = []
+	for j in bm.count:
+		if bm.team[j] == 1 and bm.state[j] != BattleManager.State.DEAD:
+			alive.append(j)
+	if alive.is_empty():
+		_st_active = false
+		return
+	var e: int = alive[_st_round % alive.size()]
+	var base := Vector3(0, 0, 0)
+	base.y = ter.get_height(0, 0) + 0.1
+	pl.global_position = base
+	pl.facing = Vector3(1, 0, 0)
+	rig.yaw = atan2(-1.0, 0.0)
+	# 其他紅兵移到遠處，免得擋路
+	for j in alive:
+		if j != e:
+			var far := Vector3(40.0 + 3.0 * (j % 10), 0, 40.0 + 3.0 * int(j / 10))
+			far.y = ter.get_height(far.x, far.z)
+			bm.pos[j] = far
+			bm.prev_pos[j] = far
+	var ep := Vector3(1.2, 0, 0)
+	ep.y = ter.get_height(ep.x, ep.z)
+	bm.pos[e] = ep
+	bm.prev_pos[e] = ep
+	bm.vel[e] = Vector3.ZERO
+	bm.facing[e] = Vector3(-1, 0, 0)
+	bm.hp[e] = 9999.0
+	bm.stun[e] = 0.0
+	bm.atk_anim[e] = 0.0
+	var sq := bm.squad[e]
+	bm.squad_order[sq] = BattleManager.Order.HOLD
+	bm.squad_anchor[sq] = ep
+	bm.squad_facing[sq] = Vector3(-1, 0, 0)
+	if OS.get_cmdline_user_args().has("--strike-wall") and bm.can_shieldwall(sq):
+		bm.squad_form[sq] = BattleManager.Form.SHIELDWALL
+		bm.guard[e] = Vector3(-1, BattleManager.Guard.WALL, 0)
+	pl.attack_phase = 0
+	Input.action_press("attack")
+	var ev := InputEventAction.new()
+	ev.action = "attack"
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	get_tree().create_timer(0.05).timeout.connect(func(): Input.action_release("attack"))
+	_st_round += 1
+	_st_t = 0.7
 var _pt_trial := -1
 var _pt_phase := 0            # 0 擺位、1 衝刺中（按住）、2 已放開等結果
 var _pt_t := 0.0
@@ -653,6 +809,10 @@ func _physics_process(delta: float) -> void:
 	_t += delta
 	if _pt_active:
 		_pass_test_step(delta)
+	if _st_active:
+		_strike_test_step(delta)
+	if _fs_active:
+		_foot_stop_step(delta)
 	if _aimbot:
 		_update_aimbot()
 	if _op_active:
@@ -847,6 +1007,14 @@ func _run(step: Array) -> void:
 			if not mpl.swing_started.is_connected(_on_swing):
 				mpl.swing_started.connect(_on_swing)
 				mpl.hit_landed.connect(_on_hit)
+		"footstop":
+			_fs_active = true
+			_fs_round = 0
+			_fs_phase = 0
+		"striketest":
+			_st_active = true
+			_st_round = 0
+			_st_t = 0.0
 		"passtest":
 			_pt_active = true
 			_pt_trial = -1
