@@ -444,6 +444,7 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 					Vector3 side_dir = Vector3(-pl_fwd.z, 0, pl_fwd.x) * (real_t)(lat_d >= 0.0 ? 1.0 : -1.0);
 					Vector3 knock = (pl_fwd * (real_t)0.3 + side_dir).normalized() * (real_t)(0.6 + pl_speed * 0.1);
 					double t_dmg = 6.0 + pl_speed * 1.2;
+					bool pl_braced = false;
 					if (has_guard) {
 						// 舉盾擋住玩家的馬：傷害、擊退都減輕
 						Vector3 gi = guard[i];
@@ -452,7 +453,18 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 							double gm = mv_l_g_charge[lo[i]] * (gi.y == (real_t)mv_gd_wall ? wall_mult(mv_sw_charge, wall_str(i)) : 1.0);
 							t_dmg *= gm;
 							knock *= (real_t)gm;
+							pl_braced = true;
 						}
+					}
+					// 長槍迎擊（和電腦騎兵同一套）：持長槍、面向著玩家的馬 → 玩家反被刺中（事件種類 3）、馬被擋停（GDScript 處理）
+					double pl_set = 0.0;
+					if (mv_l_set[lo[i]] > 0.0 && state[i] != st_dead_mv && (double)facing[i].dot(-pl_fwd) > mv_guard_cos) {
+						pl_set = (mv_set_base + pl_speed * mv_set_per_speed) * mv_l_set[lo[i]];
+						if (pl_braced && guard[i].y == (real_t)mv_gd_wall) {
+							pl_set *= 1.0 + mv_set_wall * wall_str(i);
+						}
+						t_dmg *= mv_set_soak;
+						knock *= (real_t)mv_set_soak;
 					}
 					vel[i] = vel[i] + Vector3(knock.x, 0, knock.z) * (real_t)8.0;
 					events.push_back(1.0);
@@ -461,6 +473,14 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 					events.push_back(knock.x);
 					events.push_back(knock.z);
 					events.push_back(pl_speed);
+					if (pl_set > 0.0) {
+						events.push_back(3.0);
+						events.push_back(i);
+						events.push_back(pl_set);
+						events.push_back(0.0);
+						events.push_back(0.0);
+						events.push_back(pl_speed);
+					}
 					v = vel[i];
 				}
 			}

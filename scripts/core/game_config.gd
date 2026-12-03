@@ -177,6 +177,8 @@ func _parse_dev_args() -> void:
 			add_child(load("res://scripts/debug/form_test.gd").new())
 		if a.begins_with("--cav-test="):
 			add_child(load("res://scripts/debug/cav_test.gd").new())
+		if a.begins_with("--spear-ride="):
+			add_child(load("res://scripts/debug/spear_ride_test.gd").new())
 	if scenario != "":
 		# 展示腳本預設用舊的固定佈陣；有給 --setup= 或 --per-side= 時改用那份野戰設定
 		legacy_layout = true

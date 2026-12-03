@@ -246,7 +246,7 @@ func _report(note: String) -> void:
 	else:
 		r["formation"] = null
 	# 長槍迎擊：每方步兵刺中衝來的騎兵幾次、刺死幾騎
-	r["spear_set"] = {"hits": [bm.dbg_set_hits[0], bm.dbg_set_hits[1]], "kills": [bm.dbg_set_kills[0], bm.dbg_set_kills[1]]}
+	r["spear_set"] = {"hits": [bm.dbg_set_hits[0], bm.dbg_set_hits[1]], "kills": [bm.dbg_set_kills[0], bm.dbg_set_kills[1]], "player_hits": bm.dbg_set_pl_hits, "player_dmg": snappedf(bm.dbg_set_pl_dmg, 0.1)}
 	var sk: BattleSkills = bm.skills
 	if sk != null:
 		r["skills"] = {"type": [sk.ctype[0], sk.ctype[1]], "hero_kills": [sk.stat_hero_kills[0], sk.stat_hero_kills[1]],

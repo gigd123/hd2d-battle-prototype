@@ -590,6 +590,8 @@ func _clear() -> void:
 	dbg_set_hits = PackedInt32Array([0, 0])
 	dbg_set_kills = PackedInt32Array([0, 0])
 	dbg_set_dmg = PackedFloat32Array([0, 0])
+	dbg_set_pl_hits = 0
+	dbg_set_pl_dmg = 0.0
 	if morale != null:
 		morale.free_visual()
 	morale = null
@@ -2767,7 +2769,7 @@ var _mv_ready := 0          # 0 = 還沒設定，1 = C++ 移動可用，-1 = 不
 var _mv_check_n := 0
 var _mv_check_bad := 0
 var _mv_check_max := 0.0
-var _mv_check_ev := PackedInt32Array([0, 0, 0])
+var _mv_check_ev := PackedInt32Array([0, 0, 0, 0])
 
 
 ## 第一次用到時把常數、地形、岩石交給 C++（之後地形不變；換場地會重建 BattleManager 的士兵，_clear 會重設）
@@ -2849,7 +2851,7 @@ func _move_check(c_out: Array) -> void:
 	_mv_check_bad += bad
 	_mv_check_max = maxf(_mv_check_max, mx)
 	if _mv_check_n % 60 == 0:
-		print("[move-check] 已比對 %d 步　不一致的數值 %d 個　最大差異 %s　（含騎兵衝撞 %d 次、玩家騎馬衝撞 %d 次、長槍迎擊 %d 次）" % [_mv_check_n, _mv_check_bad, str(_mv_check_max), _mv_check_ev[0], _mv_check_ev[1], _mv_check_ev[2]])
+		print("[move-check] 已比對 %d 步　不一致的數值 %d 個　最大差異 %s　（含騎兵衝撞 %d 次、玩家騎馬衝撞 %d 次、長槍迎擊 %d 次、玩家被迎擊 %d 次）" % [_mv_check_n, _mv_check_bad, str(_mv_check_max), _mv_check_ev[0], _mv_check_ev[1], _mv_check_ev[2], _mv_check_ev[3]])
 
 
 func _gd_move_pass(delta: float, ctx: Array) -> void:
@@ -2875,7 +2877,7 @@ func _player_ctx() -> Array:
 
 
 ## 衝撞事件（移動那一步只記下來，結束後依序結算傷害；擊退速度已在移動裡加上）
-## 每筆 6 個數字：種類（0 騎兵撞敵、1 玩家騎馬撞士兵、2 騎兵被長槍迎擊）、被撞的士兵、傷害、擊退 x、擊退 z、速度
+## 每筆 6 個數字：種類（0 騎兵撞敵、1 玩家騎馬撞士兵、2 騎兵被長槍迎擊、3 玩家被長槍迎擊）、被撞的士兵、傷害、擊退 x、擊退 z、速度
 func _apply_move_events() -> void:
 	var k := 0
 	while k + 5 < _mv_events.size():
@@ -2888,6 +2890,8 @@ func _apply_move_events() -> void:
 		if kind == 0:
 			_damage_preknocked(j, dmg, knock, Src.CHARGE)
 			cavalry_impact.emit(pos[j] + Vector3(0, 1.0, 0), spd)
+		elif kind == 3:
+			_player_speared(j, dmg)
 		elif kind == 2:
 			# 長槍迎擊：衝撞的騎兵被刺中（算近戰擊殺）
 			var st := 1 - team[j]
@@ -2901,6 +2905,18 @@ func _apply_move_events() -> void:
 			if killed:
 				player.total_kills += 1
 			trampled.emit(pos[j] + Vector3(0, 1.0, 0), spd, killed)
+
+
+## 長槍迎擊刺中玩家：j = 刺中的士兵。玩家照常可以舉盾擋（take_damage 會判斷），馬速剩 SET_SPEAR_SLOW
+func _player_speared(j: int, dmg: float) -> void:
+	if player == null or player.dead:
+		return
+	dbg_set_pl_hits += 1
+	dbg_set_pl_dmg += dmg
+	_hurt_player(3, dmg, pos[j])
+	if player.mounted and player.horse:
+		player.horse.speed *= SET_SPEAR_SLOW
+		player.horse.side *= SET_SPEAR_SLOW
 
 
 ## 和 apply_damage 一樣，但擊退速度已經在移動裡加過了
@@ -3043,16 +3059,31 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 				var knock := (pl_fwd * 0.3 + side_dir).normalized() * (0.6 + pl_speed * 0.1)
 				var t_dmg := 6.0 + pl_speed * 1.2
 				var gi := guard[i]
+				var pl_braced := false
 				if gi.y > 0.0 and atk_anim[i] <= 0.0 and _l_g_charge[lo[i]] < 1.0 and Vector3(gi.x, 0, gi.z).dot(-pl_fwd) > GUARD_COS:
 					# 舉盾擋住玩家的馬：傷害、擊退都減輕
 					var gm: float = _l_g_charge[lo[i]] * (_wall_mult(SW_CHARGE, _wall_str(i)) if gi.y == Guard.WALL else 1.0)
 					t_dmg *= gm
 					knock *= gm
+					pl_braced = true
+				# 長槍迎擊（和電腦騎兵同一套規則）：持長槍、面向著玩家的馬 → 玩家反被刺中、馬被擋停（和 C++ 同一套算式）。
+				# 只在野戰（攻城戰維持原樣，攻城平衡另外調過）
+				var pl_set := 0.0
+				if siege == null and _l_set[lo[i]] > 0.0 and state[i] != State.DEAD and facing[i].dot(-pl_fwd) > GUARD_COS:
+					pl_set = (SET_SPEAR_BASE + pl_speed * SET_SPEAR_PER_SPEED) * _l_set[lo[i]]
+					if pl_braced and gi.y == Guard.WALL:
+						pl_set *= 1.0 + SET_SPEAR_WALL * _wall_str(i)
+					t_dmg *= SET_SPEAR_SOAK
+					knock *= SET_SPEAR_SOAK
 				if deferred:
 					vel[i] = vel[i] + Vector3(knock.x, 0, knock.z) * 8.0
 					_mv_events.append_array([1.0, i, t_dmg, knock.x, knock.z, pl_speed])
+					if pl_set > 0.0:
+						_mv_events.append_array([3.0, i, pl_set, 0.0, 0.0, pl_speed])
 					v = vel[i]
 				else:
+					if pl_set > 0.0:
+						_player_speared(i, pl_set)
 					var killed := apply_damage(i, t_dmg, knock, Src.PLAYER)
 					v = vel[i]
 					if _deferring:
@@ -4139,14 +4170,19 @@ var dbg_arrow_hits := PackedInt32Array([0, 0])
 var dbg_wall_block := PackedInt32Array([0, 0])
 var dbg_set_hits := PackedInt32Array([0, 0])     # 長槍迎擊：每方步兵刺中衝來的騎兵幾次
 var dbg_set_kills := PackedInt32Array([0, 0])    # 其中刺死幾騎
+var dbg_set_pl_hits := 0                          # 長槍迎擊：玩家騎馬衝撞時被刺中幾次
+var dbg_set_pl_dmg := 0.0                         # 玩家因此受到的傷害（舉盾減傷前）
 var dbg_set_dmg := PackedFloat32Array([0, 0])
 
 
 ## 結算用一行文字：長槍迎擊（沒有迎擊發生時是空字串）
 func spear_set_line() -> String:
-	if dbg_set_hits[0] + dbg_set_hits[1] == 0:
+	if dbg_set_hits[0] + dbg_set_hits[1] + dbg_set_pl_hits == 0:
 		return ""
-	return "長槍迎擊　藍軍刺中衝來的騎兵 %d 次（刺死 %d 騎）　紅軍 %d 次（刺死 %d 騎）" % [dbg_set_hits[0], dbg_set_kills[0], dbg_set_hits[1], dbg_set_kills[1]]
+	var line := "長槍迎擊　藍軍刺中衝來的騎兵 %d 次（刺死 %d 騎）　紅軍 %d 次（刺死 %d 騎）" % [dbg_set_hits[0], dbg_set_kills[0], dbg_set_hits[1], dbg_set_kills[1]]
+	if dbg_set_pl_hits > 0:
+		line += "　玩家騎馬被刺 %d 次（%d 傷害）" % [dbg_set_pl_hits, roundi(dbg_set_pl_dmg)]
+	return line
 var dbg_fired := PackedInt32Array([0, 0])
 
 
