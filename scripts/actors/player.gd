@@ -80,6 +80,8 @@ var mounted := false
 var hp := 250.0
 ## 指揮官技能（battle_skills.gd 戰士型）：自己的攻擊傷害倍率
 var skill_dmg_mult := 1.0
+## 指揮官技能（戰士型）：血量倍率。騎士和英雄都乘這個，按 J 切換也不會掉（用 apply_skill_hp_mult 設定）
+var skill_hp_mult := 1.0
 var dead := false
 var facing := Vector3(0, 0, -1)
 var attack_phase := AttackPhase.NONE
@@ -162,6 +164,13 @@ func art_set_name() -> String:
 	return String(HeroDefs.HERO["art"]) if hero else "knight"
 
 
+## 設定指揮官血量倍率：目前形態（騎士或英雄）的原始血量 × m，之後切換形態也一直乘著。重複呼叫不會疊乘
+func apply_skill_hp_mult(m: float) -> void:
+	var base := max_hp / skill_hp_mult
+	skill_hp_mult = maxf(m, 0.01)
+	max_hp = base * skill_hp_mult
+
+
 ## 切換成英雄／切回騎士。出手或拉弓中不能切；血量依比例換算
 func set_hero(on: bool) -> void:
 	if on == hero or attack_phase != AttackPhase.NONE or draw_t >= 0.0 or _release_t >= 0.0:
@@ -171,13 +180,14 @@ func set_hero(on: bool) -> void:
 	var old_baked := _baked
 	hero = on
 	if on:
-		_knight_stats = {"max_hp": max_hp, "walk_speed": walk_speed, "run_speed": run_speed}
-		max_hp = HeroDefs.HERO["max_hp"]
+		# 存的是沒乘指揮官倍率的騎士原始血量
+		_knight_stats = {"max_hp": max_hp / skill_hp_mult, "walk_speed": walk_speed, "run_speed": run_speed}
+		max_hp = HeroDefs.HERO["max_hp"] * skill_hp_mult
 		walk_speed = HeroDefs.HERO["walk_speed"]
 		run_speed = HeroDefs.HERO["run_speed"]
 		wdef = HeroDefs.weapon()
 	else:
-		max_hp = _knight_stats.get("max_hp", max_hp)
+		max_hp = _knight_stats.get("max_hp", max_hp / skill_hp_mult) * skill_hp_mult
 		walk_speed = _knight_stats.get("walk_speed", walk_speed)
 		run_speed = _knight_stats.get("run_speed", run_speed)
 		wdef = WeaponDefs.get_def(weapon)

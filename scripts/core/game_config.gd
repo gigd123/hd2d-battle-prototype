@@ -296,6 +296,7 @@ func _setup_input_map() -> void:
 	_add_keys("form_shieldwall", [KEY_0])     # 盾牆（只限步兵）
 	_add_keys("toggle_keep", [KEY_9])          # 保持陣型 開／關
 	_add_keys("commander_skill", [KEY_Y])      # 指揮官主動技能（戰吼／重整號令）
+	_add_keys("commander_strike", [KEY_U])     # 戰士型指揮官的猛擊
 	_add_keys("toggle_debug", [KEY_F3])
 	_add_keys("cycle_directions", [KEY_F2])
 	_add_keys("toggle_backend", [KEY_F4])

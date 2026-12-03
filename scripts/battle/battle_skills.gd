@@ -5,7 +5,7 @@ extends RefCounted
 ## 指揮官就是帶隊的人（玩家那一方是玩家，電腦那一方是主將士兵，見 battle_morale.gd），每一方可以選一種類型：
 ##   一般（現行）：和改版前完全相同（主將在後方弓兵隊、血 ×3、30 m 指揮靈氣）。
 ##   戰士型：衝在最前面打。主將放在最前排中間的步兵隊、血 ×5。
-##     被動「猛擊」：每 STRIKE_CD 秒對正前方最多 3 人重擊（不吃格擋），電腦主將自動放；玩家則是自己的攻擊傷害 ×1.2、血 ×1.5。
+##     被動「猛擊」：每 STRIKE_CD 秒對正前方最多 3 人重擊（不吃格擋），電腦主將自動放；玩家按 U 手動放（player_strike），另外自己的攻擊傷害 ×1.2、血 ×1.5。
 ##     靈氣「勇武」：身邊 15 m 的友軍小隊，交戰造成的士氣下降 ×0.8。
 ##     「威名」：指揮官親手殺敵（猛擊、玩家擊殺）時，附近友軍士氣 +、附近敵軍士氣 −（間接打擊，不能單獨讓敵人潰散）。
 ##     主動「戰吼」（玩家按 Y，電腦交戰中自動）：15 m 內友軍士氣 +12，敵軍 −5（間接）。冷卻 30 秒。
@@ -16,6 +16,12 @@ extends RefCounted
 ##
 ## 數值上限（CAP_*）：類型表裡的數字開戰時會先夾在上限內，之後加入技能等級、裝備、多名英雄時也不能超過；
 ## 同一個小隊被好幾個靈氣罩到時不疊加，取效果最強的那一個。
+
+## 只給畫面／聲音用（scripts/fx/skill_fx.gd 接）：發出時不改任何戰鬥狀態、不用亂數，拿掉接收端戰鬥結果完全相同。
+## kind：&"shout" 戰吼、&"call" 重整號令、&"strike" 猛擊。
+## shout／call：pos＝指揮官位置、radius＝範圍、friends／foes＝這次受影響的小隊編號。
+## strike：pos＝出手者位置、dir＝面向（水平）、radius＝攻擊距離、landed＝有沒有打中人。
+signal skill_fx(kind: StringName, team: int, pos: Vector3, dir: Vector3, radius: float, friends: PackedInt32Array, foes: PackedInt32Array, landed: bool)
 
 enum Type { NONE, WARRIOR, COMMANDER }
 const TYPE_NAMES := ["一般（現行）", "戰士型（衝前線、猛擊、戰吼）", "指揮型（大範圍靈氣、重整號令）"]
@@ -132,10 +138,8 @@ func start() -> void:
 	_fame_used.fill(0.0)
 	var pl := bm.player
 	if pl != null:
-		if not pl.has_meta("base_max_hp"):
-			pl.set_meta("base_max_hp", pl.max_hp)
 		var c: Dictionary = cfg[pl.team]
-		pl.max_hp = float(pl.get_meta("base_max_hp")) * float(c["player_hp"])
+		pl.apply_skill_hp_mult(float(c["player_hp"]))   # 騎士、英雄都乘，按 J 切換不會掉
 		pl.hp = pl.max_hp
 		pl.skill_dmg_mult = float(c["player_dmg"])
 
@@ -241,14 +245,19 @@ func _shout(t: int) -> void:
 	var fear := minf(SHOUT_FEAR, CAP_BOOST)
 	var nf := 0
 	var ne := 0
+	var fr := PackedInt32Array()
+	var fo := PackedInt32Array()
 	for s in _squads_near(t, SHOUT_R, true):
 		if not mo.is_routing(s):
 			mo.morale[s] = minf(mo.morale[s] + boost, maxf(mo._cap(s), mo.morale[s]))
 			nf += 1
+			fr.append(s)
 	for s in _squads_near(t, SHOUT_R, false):
 		if not mo.is_routing(s):
 			mo.morale[s] = mo._hit_indirect(s, mo.morale[s], -fear)
 			ne += 1
+			fo.append(s)
+	skill_fx.emit(&"shout", t, mo.cmd_pos[t], Vector3.ZERO, SHOUT_R, fr, fo, nf + ne > 0)
 	if _log:
 		print("[skill] t=%.1f %s 戰吼：友軍 %d 隊、敵軍 %d 隊" % [bm.battle_time, BattleSetup.SIDE_NAMES[t], nf, ne])
 
@@ -257,6 +266,7 @@ func _rally_call(t: int) -> void:
 	var boost := minf(CALL_BOOST, CAP_BOOST)
 	var ok := 0
 	var tried := 0
+	var fr := PackedInt32Array()
 	for s in _squads_near(t, CALL_R, true):
 		if mo.is_routing(s):
 			if mo.fate[s] != 0 or mo.rout_t[s] < CALL_MIN_ROUT_T:
@@ -268,9 +278,12 @@ func _rally_call(t: int) -> void:
 			if rng.randf() < p:
 				mo._rally(s)
 				ok += 1
+				fr.append(s)
 		else:
 			mo.morale[s] = minf(mo.morale[s] + boost, maxf(mo._cap(s), mo.morale[s]))
+			fr.append(s)
 	stat_called[t] += ok
+	skill_fx.emit(&"call", t, mo.cmd_pos[t], Vector3.ZERO, CALL_R, fr, PackedInt32Array(), not fr.is_empty())
 	if _log:
 		print("[skill] t=%.1f %s 重整號令：潰散 %d 隊擲骰、%d 隊重新集結" % [bm.battle_time, BattleSetup.SIDE_NAMES[t], tried, ok])
 
@@ -300,26 +313,9 @@ func _try_strike(t: int) -> void:
 	if f.length_squared() < 0.0001:
 		return
 	f = f.normalized()
-	var cos_half := cos(deg_to_rad(STRIKE_ARC_DEG * 0.5))
-	var cand: Array = []
-	for s in bm.squad_count:
-		if bm.squad_team[s] == t or bm.squad_alive[s] <= 0:
-			continue
-		var c := bm.squad_center[s]
-		var rr := STRIKE_REACH + bm.squad_spread[s] + 1.0
-		if (c.x - p.x) * (c.x - p.x) + (c.z - p.z) * (c.z - p.z) > rr * rr:
-			continue
-		var j := bm._sq_head[s]
-		while j != -1:
-			var to := bm.pos[j] - p
-			to.y = 0.0
-			var d := to.length()
-			if d <= STRIKE_REACH and (d < 0.3 or to.dot(f) / d >= cos_half):
-				cand.append(Vector2(d, j))
-			j = bm._sq_next[j]
+	var cand := _strike_cands(t, p, f)
 	if cand.is_empty():
 		return
-	cand.sort()
 	strike_cd[t] = maxf(STRIKE_CD, MIN_STRIKE_CD)
 	stat_strikes[t] += 1
 	var landed := false
@@ -339,6 +335,82 @@ func _try_strike(t: int) -> void:
 	bm.atk_anim[l] = 0.45
 	bm.atk_cooldown[l] = maxf(bm.atk_cooldown[l], 0.6)
 	bm.soldier_struck.emit(p + f * 0.6 + Vector3(0, 1.2, 0), landed)
+	skill_fx.emit(&"strike", t, p, f, STRIKE_REACH, PackedInt32Array(), PackedInt32Array(), landed)
+
+
+## 猛擊的目標：p 點朝 f（已正規化、水平）方向扇形內的敵人，回傳依距離排好的 Vector2(距離, 士兵編號)
+## skip_dead：跳過這一步稍早才倒下、還留在小隊串列裡的人（玩家用；電腦主將維持原本行為，戰鬥結果不變）
+func _strike_cands(t: int, p: Vector3, f: Vector3, skip_dead := false) -> Array:
+	var cos_half := cos(deg_to_rad(STRIKE_ARC_DEG * 0.5))
+	var cand: Array = []
+	for s in bm.squad_count:
+		if bm.squad_team[s] == t or bm.squad_alive[s] <= 0:
+			continue
+		var c := bm.squad_center[s]
+		var rr := STRIKE_REACH + bm.squad_spread[s] + 1.0
+		if (c.x - p.x) * (c.x - p.x) + (c.z - p.z) * (c.z - p.z) > rr * rr:
+			continue
+		var j := bm._sq_head[s]
+		while j != -1:
+			var to := bm.pos[j] - p
+			to.y = 0.0
+			var d := to.length()
+			if not (skip_dead and bm.state[j] == BattleManager.State.DEAD) and d <= STRIKE_REACH and (d < 0.3 or to.dot(f) / d >= cos_half):
+				cand.append(Vector2(d, j))
+			j = bm._sq_next[j]
+	cand.sort()
+	return cand
+
+
+## 玩家（戰士型指揮官）的「猛擊」（按 U）：和電腦主將同一招，從玩家位置朝面向打正前方最多 3 人、不吃格擋。
+## 傷害夾在 CAP_STRIKE_DMG 內、不再乘玩家的傷害倍率；算玩家親手擊殺（威名、擊殺數照算）。
+## 前方沒有敵人時不放、不進冷卻。回傳提示文字（成功時是命中結果）
+func player_strike(pl) -> String:
+	var t: int = pl.team
+	if not bool(cfg[t]["strike"]):
+		return "只有戰士型指揮官有猛擊（開戰前在選單選戰士型）"
+	if not mo.cmd_up[t]:
+		return "指揮官已重傷退場"
+	if strike_cd[t] > 0.0:
+		return "猛擊冷卻中（%.1f 秒）" % strike_cd[t]
+	var p: Vector3 = pl.global_position
+	var f: Vector3 = pl.facing
+	f.y = 0.0
+	if f.length_squared() < 0.0001:
+		return ""
+	f = f.normalized()
+	var cand := _strike_cands(t, p, f, true)
+	if cand.is_empty():
+		return "猛擊：前方 %.1f 公尺內沒有敵人" % STRIKE_REACH
+	strike_cd[t] = maxf(STRIKE_CD, MIN_STRIKE_CD)
+	stat_strikes[t] += 1
+	var hits := 0
+	var kills := 0
+	for k in mini(cand.size(), mini(STRIKE_TARGETS, CAP_STRIKE_TARGETS)):
+		var j := int(cand[k].y)
+		if rng.randf() >= STRIKE_ACC:
+			continue
+		var to := bm.pos[j] - p
+		to.y = 0.0
+		var dir := to.normalized() if to.length_squared() > 0.0001 else f
+		var dmg := minf(rng.randf_range(STRIKE_DMG.x, STRIKE_DMG.y), CAP_STRIKE_DMG)
+		var point := bm.pos[j] + Vector3(0, 1.2, 0) - dir * 0.3
+		hits += 1
+		# Src.PLAYER：擊殺時 battle_manager 會呼叫 on_hero_kill（威名）
+		var killed := bm.apply_damage(j, dmg, dir * 0.15 * STRIKE_KNOCK, BattleManager.Src.PLAYER)
+		pl.dmg_dealt += dmg
+		if killed:
+			kills += 1
+			stat_strike_kills[t] += 1
+			pl.total_kills += 1
+		pl.hit_detail.emit(point, dmg, killed, 0.0)
+	bm.soldier_struck.emit(p + f * 0.6 + Vector3(0, 1.2, 0), hits > 0)
+	skill_fx.emit(&"strike", t, p, f, STRIKE_REACH, PackedInt32Array(), PackedInt32Array(), hits > 0)
+	if _log:
+		print("[skill] t=%.1f %s 玩家猛擊：命中 %d、擊殺 %d" % [bm.battle_time, BattleSetup.SIDE_NAMES[t], hits, kills])
+	if hits == 0:
+		return "猛擊落空"
+	return "猛擊！命中 %d 人%s" % [hits, ("、擊殺 %d" % kills) if kills > 0 else ""]
 
 
 ## 指揮官親手殺敵（猛擊、玩家擊殺）：「威名」（只有戰士型）
@@ -372,7 +444,10 @@ func status_line(t: int) -> String:
 	if ctype[t] == Type.NONE:
 		return ""
 	var a := "就緒" if active_cd[t] <= 0.0 else "冷卻 %d 秒" % ceili(active_cd[t])
-	return "指揮官：%s　［Y］%s %s" % [TYPE_SHORT[ctype[t]], cfg[t]["active"], a]
+	var line := "指揮官：%s　［Y］%s %s" % [TYPE_SHORT[ctype[t]], cfg[t]["active"], a]
+	if bool(cfg[t]["strike"]) and mo.lord[t] < 0:
+		line += "　［U］猛擊 %s" % ("就緒" if strike_cd[t] <= 0.0 else "冷卻 %.1f 秒" % strike_cd[t])
+	return line
 
 
 func summary_line() -> String:
