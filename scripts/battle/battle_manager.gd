@@ -91,7 +91,7 @@ const LADDER_DEAL_MULT := 0.8
 
 # 弓兵
 ## 射程與箭傷在 UnitDefs 的「弓」；箭傷再乘上弓兵的弓箭熟練度（TroopDefs）
-static var ARCHER_RANGE: float = UnitDefs.WEAPONS["bow"]["range"]
+static var ARCHER_RANGE: float = WeaponDefs.by_id("bow")["troop"]["range"]
 ## 高地優勢：每高出 1 公尺，射程 +1.5 公尺（上限 +12）、箭傷 +4%（上限 +35%）；低處射高處則相反
 const HIGH_GROUND_RANGE_PER_M := 1.5
 const HIGH_GROUND_RANGE_MAX := 12.0
@@ -106,8 +106,8 @@ const CLOSE_SHOT_DMG := 0.6
 const ARCHER_REFUGE_RANGE := 35.0           # 多遠內的己方步兵隊可以退過去
 const ARROW_GRAVITY := 12.0
 const ARROW_SPEED := 24.0              # 用來估算飛行時間（距離 / 速度）
-static var ARROW_DAMAGE_MIN: float = UnitDefs.WEAPONS["bow"]["arrow_dmg_min"] * TroopDefs.skill_dmg_mult(TroopDefs.get_def(UnitType.ARCHER)["bow_skill"])
-static var ARROW_DAMAGE_MAX: float = UnitDefs.WEAPONS["bow"]["arrow_dmg_max"] * TroopDefs.skill_dmg_mult(TroopDefs.get_def(UnitType.ARCHER)["bow_skill"])
+static var ARROW_DAMAGE_MIN: float = WeaponDefs.by_id("bow")["troop"]["arrow_dmg_min"] * TroopDefs.skill_dmg_mult(TroopDefs.get_def(UnitType.ARCHER)["bow_skill"])
+static var ARROW_DAMAGE_MAX: float = WeaponDefs.by_id("bow")["troop"]["arrow_dmg_max"] * TroopDefs.skill_dmg_mult(TroopDefs.get_def(UnitType.ARCHER)["bow_skill"])
 const ARROW_DAMAGE_PLAYER := 8.0
 const MAX_ARROWS := 384
 const ARROW_STUCK_TIME := 4.0
@@ -278,6 +278,7 @@ var _l_shield := PackedByteArray()
 var _l_g_arrow := PackedFloat32Array()
 var _l_g_block := PackedFloat32Array()
 var _l_g_charge := PackedFloat32Array()
+var _l_armor := PackedFloat32Array()        # 盔甲：受到的傷害倍率 = 1 − UnitDefs 的 armor_reduce（沒穿 = 1）
 var _l_set := PackedFloat32Array()          # 長槍迎擊倍率（UnitDefs 的 set_spear；--no-spear-set 時全 0）
 
 # ---- 戰鬥統計（結算畫面） ----
@@ -339,6 +340,7 @@ var terrain: BattleTerrain
 var player: PlayerController            # 可為 null（壓力測試）
 var renderer: SoldierRenderer
 var rng := RandomNumberGenerator.new()
+var _player_rng := RandomNumberGenerator.new()   # 玩家出手被盾擋下的機率用（不動 rng，士兵之間的結果不變）
 
 # --- 攻城戰（siege == null 時是一般野戰，以下都不作用）---
 var siege: SiegeMap = null
@@ -372,6 +374,7 @@ func setup(p_terrain: BattleTerrain, p_player: PlayerController) -> void:
 	terrain = p_terrain
 	player = p_player
 	rng.seed = GameConfig.battle_seed
+	_player_rng.seed = GameConfig.battle_seed + 7919
 	_grid_origin = -terrain.half_extent()
 	_grid_w = int(ceil(terrain.size_m / cell_size)) + 1
 	_cell_head.resize(_grid_w * _grid_w)
@@ -388,6 +391,7 @@ func _build_loadout_tables() -> void:
 	_l_max_t.resize(n)
 	_l_backoff.resize(n)
 	_l_set.resize(n)
+	_l_armor.resize(n)
 	for k in n:
 		var d := UnitDefs.get_def(k)
 		# 近戰熟練度（兵種表）：加快出手、增加傷害；熟練度 0 時倍率剛好 1.0
@@ -412,6 +416,7 @@ func _build_loadout_tables() -> void:
 		_l_g_arrow[k] = d["guard_arrow"]
 		_l_g_block[k] = d["guard_block"]
 		_l_g_charge[k] = d["guard_charge"]
+		_l_armor[k] = 1.0 - float(d["armor_reduce"])
 		_l_set[k] = d["set_spear"] if GameConfig.spear_set_enabled else 0.0
 
 
@@ -2677,7 +2682,7 @@ func _native_decide_ready() -> bool:
 			Guard.ARROW, Guard.WALL, SW_SPACING, Order.ROUT, BattleMorale.ROUT_SPEED]),
 		[PackedFloat64Array(U_WALK), PackedFloat64Array(U_RUN), PackedFloat64Array(U_SPACING), PackedFloat64Array(U_HEIGHT)],
 		[_l_reach, _l_dmg_min, _l_dmg_max, _l_cd_min, _l_cd_max, _l_cos_half, _l_max_t, _l_acc, _l_block, _l_arrow, _l_min_d,
-			_l_close, _l_backoff, _l_knock, _l_vs_cav, _l_g_arrow, _l_g_block, _l_g_charge])
+			_l_close, _l_backoff, _l_knock, _l_vs_cav, _l_g_arrow, _l_g_block, _l_g_charge, _l_armor])
 	_dc_ready = 1
 	return true
 
@@ -3404,25 +3409,27 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 				break
 	if hit != -1:
 		var flat := Vector3(v.x, 0, v.z).normalized()
+		# 盾擋箭（士兵和玩家射的箭同一套）：攻城牆頭掩護、舉盾方向射來的箭大多擋掉、正面中箭盾擋掉一部分
+		var cover := 1.0
+		if siege != null and lvl[hit] == 1 and pos[hit].x < SiegeMap.WALL_X1:
+			cover = SIEGE_WALL_ARROW_MULT
+		var gh := guard[hit]
+		if gh.y > 0.0 and atk_anim[hit] <= 0.0 and _l_g_arrow[lo[hit]] < 1.0 and Vector3(gh.x, 0, gh.z).dot(-flat) > GUARD_COS:
+			cover *= _l_g_arrow[lo[hit]] * (_wall_mult(SW_ARROW, _wall_str(hit)) if gh.y == Guard.WALL else 1.0)
+		elif _l_arrow[lo[hit]] < 1.0 and facing[hit].dot(-flat) > 0.3:
+			cover *= _l_arrow[lo[hit]]
 		if arrow_dmg[k] > 0.0:
-			var killed := apply_damage(hit, arrow_dmg[k], flat * 0.35, Src.PLAYER)
+			var pdmg := arrow_dmg[k] * cover
+			var killed := apply_damage(hit, pdmg, flat * 0.35, Src.PLAYER)
 			if player:
 				if _deferring:
-					_ev(5, arrow_dmg[k], 1.0 if killed else 0.0, p)
+					_ev(5, pdmg, 1.0 if killed else 0.0, p)
 				else:
-					player.on_arrow_hit(p, arrow_dmg[k], killed)
+					player.on_arrow_hit(p, pdmg, killed)
 		else:
 			dbg_arrow_hits[tm] += 1
 			if arrow_src[k] >= 0 and arrow_src[k] < count:
 				arc_blocked[arrow_src[k]] = 0
-			var cover := 1.0
-			if siege != null and lvl[hit] == 1 and pos[hit].x < SiegeMap.WALL_X1:
-				cover = SIEGE_WALL_ARROW_MULT
-			var gh := guard[hit]
-			if gh.y > 0.0 and atk_anim[hit] <= 0.0 and _l_g_arrow[lo[hit]] < 1.0 and Vector3(gh.x, 0, gh.z).dot(-flat) > GUARD_COS:
-				cover *= _l_g_arrow[lo[hit]] * (_wall_mult(SW_ARROW, _wall_str(hit)) if gh.y == Guard.WALL else 1.0)   # 舉盾方向射來的箭：大多擋掉
-			elif _l_arrow[lo[hit]] < 1.0 and facing[hit].dot(-flat) > 0.3:
-				cover *= _l_arrow[lo[hit]]       # 正面中箭：盾擋掉一部分
 			if apply_damage(hit, rng.randf_range(ARROW_DAMAGE_MIN, ARROW_DAMAGE_MAX) * arrow_mult[k] * cover, flat * 0.25, Src.ARROW):
 				dbg_arrow_kills[tm] += 1
 			if siege == null:
@@ -3438,6 +3445,39 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 
 # ---------------------------------------------------------------------------
 # 給玩家武器與馬使用的查詢
+
+## 玩家的近戰砍中士兵：跟士兵之間的近戰同一套擋法（舉盾方向擋下機率、盾牆加成、正面盾擋下機率），擋下就沒傷害；
+## 沒擋下才扣血（apply_damage 裡再算盔甲）。回傳 -1 被盾擋下、0 命中、1 命中而且死亡。
+## 用自己的亂數，不動戰場的 rng（士兵之間的戰鬥結果不受玩家出手影響）。
+func player_strike(j: int, dmg: float, knock: Vector3, from: Vector3) -> int:
+	if j < 0 or j >= count or state[j] == State.DEAD:
+		return 0
+	var res := _player_strike(j, dmg, knock, from)
+	var c: Array = dbg_player_strikes.get(int(lo[j]), [0, 0])
+	c[0 if res >= 0 else 1] += 1
+	dbg_player_strikes[int(lo[j])] = c
+	return res
+
+
+## 開發統計：玩家砍中每種武器配置的士兵 [命中次數, 被盾擋下次數]（--scenario=strike_test 印出）
+var dbg_player_strikes := {}
+
+
+func _player_strike(j: int, dmg: float, knock: Vector3, from: Vector3) -> int:
+	var to := pos[j] - from
+	to.y = 0.0
+	var d := to.length()
+	var dir := to / d if d > 0.001 else -facing[j]
+	var gj := guard[j]
+	if gj.y > 0.0 and atk_anim[j] <= 0.0 and stun[j] <= 0.0 and _l_g_block[lo[j]] > 0.0 and Vector3(gj.x, 0, gj.z).dot(-dir) > GUARD_COS:
+		if _player_rng.randf() < _l_g_block[lo[j]] + (SW_BLOCK_ADD * _wall_str(j) if gj.y == Guard.WALL else 0.0):
+			_fx_struck(pos[j] + Vector3(0, 1.2, 0) - dir * 0.3, false)
+			return -1
+	elif _l_block[lo[j]] > 0.0 and stun[j] <= 0.0 and facing[j].dot(-dir) > 0.3 and _player_rng.randf() < _l_block[lo[j]]:
+		_fx_struck(pos[j] + Vector3(0, 1.2, 0) - dir * 0.3, false)
+		return -1
+	return 1 if apply_damage(j, dmg, knock, Src.PLAYER) else 0
+
 # ---------------------------------------------------------------------------
 ## 弓兵有效射程：dh = 射手高度 − 目標高度
 static func archer_range(dh: float) -> float:
@@ -3464,7 +3504,7 @@ func apply_damage(i: int, dmg: float, knock: Vector3, src: int = Src.MELEE) -> b
 	vel[i] = vel[i] + Vector3(knock.x, 0, knock.z) * 8.0
 	if immortal:
 		return false
-	hp[i] -= dmg
+	hp[i] -= dmg * _l_armor[lo[i]]      # 盔甲減傷（近戰、箭、衝撞、玩家都一樣；C++ 同一套）
 	if hp[i] <= 0.0:
 		_kill(i)
 		return true

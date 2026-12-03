@@ -451,7 +451,9 @@ struct DecideRun {
 		if (immortal) {
 			return false;
 		}
-		hp[i] = (float)((double)hp[i] - dmg);
+		// 盔甲減傷（GDScript 的 apply_damage 同一套）
+		double armor = b.l_armor.empty() ? 1.0 : (double)b.l_armor[lo[i]];
+		hp[i] = (float)((double)hp[i] - dmg * armor);
 		if (hp[i] <= 0.0f) {
 			kill(i, src);
 			return true;
@@ -832,26 +834,28 @@ struct DecideRun {
 		}
 		if (hit != -1) {
 			Vector3 flat = Vector3(v.x, 0, v.z).normalized();
+			// 盾擋箭（士兵和玩家射的箭同一套）
+			double cover = 1.0;
+			if (siege && lvl[hit] == 1 && (double)pos[hit].x < b.sg_wall_x1) {
+				cover = b.k_wall_arrow_mult;
+			}
+			Vector3 gh = guard ? guard[hit] : Vector3();
+			if (gh.y > 0.0f && atk_anim[hit] <= 0.0f && b.l_g_arrow[lo[hit]] < 1.0f &&
+					(double)Vector3(gh.x, 0, gh.z).dot(-flat) > b.k_guard_cos) {
+				cover *= (double)b.l_g_arrow[lo[hit]] * (gh.y == (real_t)b.gd_wall ? BattleSim::wall_mult(b.k_sw_arrow, b.wall_str(hit)) : 1.0);
+			} else if (b.l_arrow[lo[hit]] < 1.0f && (double)facing[hit].dot(-flat) > 0.3) {
+				cover *= (double)b.l_arrow[lo[hit]];
+			}
 			if (a_dmg[k] > 0.0f) {
-				bool killed = apply_damage(hit, a_dmg[k], flat * (real_t)0.35, b.src_player);
+				double pdmg = (double)a_dmg[k] * cover;
+				bool killed = apply_damage(hit, pdmg, flat * (real_t)0.35, b.src_player);
 				if (pl_exists) {
-					ev(5, a_dmg[k], killed ? 1 : 0, p);
+					ev(5, pdmg, killed ? 1 : 0, p);
 				}
 			} else {
 				counters[4 + tm] += 1;
 				if (a_src[k] >= 0 && a_src[k] < cnt) {
 					arc_blocked[a_src[k]] = 0;
-				}
-				double cover = 1.0;
-				if (siege && lvl[hit] == 1 && (double)pos[hit].x < b.sg_wall_x1) {
-					cover = b.k_wall_arrow_mult;
-				}
-				Vector3 gh = guard ? guard[hit] : Vector3();
-				if (gh.y > 0.0f && atk_anim[hit] <= 0.0f && b.l_g_arrow[lo[hit]] < 1.0f &&
-						(double)Vector3(gh.x, 0, gh.z).dot(-flat) > b.k_guard_cos) {
-					cover *= (double)b.l_g_arrow[lo[hit]] * (gh.y == (real_t)b.gd_wall ? BattleSim::wall_mult(b.k_sw_arrow, b.wall_str(hit)) : 1.0);
-				} else if (b.l_arrow[lo[hit]] < 1.0f && (double)facing[hit].dot(-flat) > 0.3) {
-					cover *= (double)b.l_arrow[lo[hit]];
 				}
 				if (apply_damage(hit, (double)b._g_range(b.k_arrow_dmg_min, b.k_arrow_dmg_max) * (double)a_mult[k] * cover,
 							flat * (real_t)0.25, b.src_arrow)) {

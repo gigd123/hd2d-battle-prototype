@@ -130,6 +130,8 @@ private:
 	std::vector<double> u_walk_d, u_run_d, u_spacing, u_height;
 	std::vector<float> l_reach, l_dmg_min, l_dmg_max, l_cd_min, l_cd_max, l_cos_half, l_acc, l_block, l_arrow, l_min_d,
 			l_close, l_knock, l_vs_cav, l_g_arrow, l_g_block, l_g_charge;
+	// 盔甲：每種武器配置受到的傷害倍率（1 − armor_reduce）；decide_setup 的 loadout 第 18 個陣列，沒傳 = 全 1（舊行為）
+	std::vector<float> l_armor;
 	std::vector<int> l_max_t;
 
 	// ---- 陣型完整性（set_formation，GDScript 的 BattleFormation 每 0.25 秒算一次後傳進來）----
