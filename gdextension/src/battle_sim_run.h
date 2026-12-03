@@ -550,7 +550,12 @@ struct DecideRun {
 			if (siege && lvl[i] == 2) {
 				dmg *= b.k_ladder_deal_mult;
 			}
-			if (apply_damage(j, dmg, dir * (real_t)0.15 * (real_t)b.l_knock[l], b.src_melee)) {
+			Vector3 kn = dir * (real_t)0.15 * (real_t)b.l_knock[l];
+			double wj = b.mor_waver(j);
+			if (wj > 0.0) {
+				kn *= (real_t)(1.0 + b.k_waver_knock * wj); // 士氣動搖：比較容易被擊退
+			}
+			if (apply_damage(j, dmg, kn, b.src_melee)) {
 				counters[0 + my_team] += 1;
 			}
 			landed = true;
@@ -720,6 +725,10 @@ struct DecideRun {
 					atk_anim[i] = 0.45f;
 					atk_hit_at[i] = 0.25f;
 					atk_cooldown[i] = b._g_range(b.l_cd_min[lo[i]], b.l_cd_max[lo[i]]);
+					double wv = b.mor_waver(i);
+					if (wv > 0.0) {
+						atk_cooldown[i] = (float)((double)atk_cooldown[i] * (1.0 + b.k_waver_cd * wv)); // 士氣動搖：出手慢一點
+					}
 				}
 			}
 		}

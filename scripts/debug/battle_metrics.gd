@@ -236,6 +236,11 @@ func _report(note: String) -> void:
 			"rallies": [mo.stat_rallies[0], mo.stat_rallies[1]],
 			"first_rout": [snappedf(mo.first_rout_at[0], 0.1), snappedf(mo.first_rout_at[1], 0.1)],
 			"cmd_down": [snappedf(mo.cmd_down_at[0], 0.1), snappedf(mo.cmd_down_at[1], 0.1)]}
+		if mo.waver_on:
+			# 士氣動搖：沒潰散的小隊有多少比例的時間在動搖／有銳氣
+			var sm := mo.stat_mod
+			r["morale"]["waver_share"] = [snappedf(sm[1] / maxf(sm[0], 1), 0.001), snappedf(sm[4] / maxf(sm[3], 1), 0.001)]
+			r["morale"]["eager_share"] = [snappedf(sm[2] / maxf(sm[0], 1), 0.001), snappedf(sm[5] / maxf(sm[3], 1), 0.001)]
 	else:
 		r["morale"] = null
 	# 陣型完整性（沒開是 null）：盾牆交戰中、楔形衝鋒中的平均強度（-1 = 沒取樣到）

@@ -37,6 +37,8 @@ var player_respawn := false
 var time_limit := 0.0
 ## 士氣與潰散（scripts/battle/battle_morale.gd）：關掉就是改版前的打到最後一人
 var morale := true
+## 士氣動搖（battle_morale.gd 檔頭）：士氣低時出手稍慢、稍微容易被擊退，士氣高時騎兵衝撞稍強；要有士氣才有作用，關掉＝改版前
+var waver := true
 ## 陣型完整性（scripts/battle/battle_formation.gd）：盾牆、楔形的效果依實際排得好不好縮放；關掉就是改版前（盾牆永遠全額、楔形沒加成）
 var formation := true
 ## 兩方指揮官的類型（BattleSkills.Type：0 一般＝現行、1 戰士型、2 指揮型）；要有士氣才有作用
@@ -139,6 +141,7 @@ func to_dict() -> Dictionary:
 		"player_respawn": player_respawn,
 		"time_limit": time_limit,
 		"morale": morale,
+		"waver": waver,
 		"formation": formation,
 		"commander": commander.duplicate(),
 	}
@@ -182,6 +185,7 @@ static func from_dict(d: Dictionary) -> BattleSetup:
 	s.player_respawn = bool(d.get("player_respawn", false))
 	s.time_limit = maxf(0.0, float(d.get("time_limit", 0.0)))
 	s.morale = bool(d.get("morale", true))
+	s.waver = bool(d.get("waver", true))
 	s.formation = bool(d.get("formation", true))
 	var cm = d.get("commander", null)
 	if cm is Array and (cm as Array).size() == 2:
@@ -225,4 +229,4 @@ func summary() -> String:
 			ws.append(str(WeaponDefs.get_def(WeaponDefs.index_of(str(w)))["name"]))
 		who = "%s・%s・%s%s" % [SIDE_NAMES[player_side], "騎馬" if player_mounted else "步行", "／".join(ws), "（計入人數）" if player_counts else ""]
 	return "%s　%s　地圖 %d m%s　｜　%s　｜　玩家：%s" % [
-		BattleTerrain.TYPE_NAMES[terrain_type], "種子 %d" % seed_value, resolved_map_size(), ("" if morale else "　不計士氣") + ("" if formation else "　不計陣型完整性"), "　".join(parts), who]
+		BattleTerrain.TYPE_NAMES[terrain_type], "種子 %d" % seed_value, resolved_map_size(), ("" if morale else "　不計士氣") + ("" if (waver or not morale) else "　不計士氣動搖") + ("" if formation else "　不計陣型完整性"), "　".join(parts), who]

@@ -46,6 +46,7 @@ void BattleSim::_bind_methods() {
 			&BattleSim::move_pass);
 	ClassDB::bind_method(D_METHOD("decide_setup", "consts", "units", "loadout"), &BattleSim::decide_setup);
 	ClassDB::bind_method(D_METHOD("set_formation", "strength", "consts"), &BattleSim::set_formation);
+	ClassDB::bind_method(D_METHOD("set_morale_mod", "mod", "consts"), &BattleSim::set_morale_mod);
 	ClassDB::bind_method(D_METHOD("decide_pass", "soa", "sqa", "arrows", "desired", "face", "params", "rng_state"),
 			&BattleSim::decide_pass);
 	ClassDB::bind_method(D_METHOD("arrow_pass", "soa", "squad_alive", "arrows", "params", "rng_state"),
@@ -427,5 +428,15 @@ void BattleSim::set_formation(const PackedFloat32Array &p_strength, const Packed
 	if (p_consts.size() >= 2) {
 		k_wedge_dmg = p_consts[0];
 		k_wedge_keep = p_consts[1];
+	}
+}
+
+// 士氣動搖與銳氣：每個士兵一個數字（見 battle_sim.h 的 mor_mod）；consts = [動搖出手間隔加成, 動搖擊退加成, 銳氣衝撞加成]
+void BattleSim::set_morale_mod(const PackedFloat32Array &p_mod, const PackedFloat64Array &p_consts) {
+	mor_mod.assign(p_mod.ptr(), p_mod.ptr() + p_mod.size());
+	if (p_consts.size() >= 3) {
+		k_waver_cd = p_consts[0];
+		k_waver_knock = p_consts[1];
+		k_eager_charge = p_consts[2];
 	}
 }
