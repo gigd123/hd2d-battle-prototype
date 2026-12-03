@@ -87,6 +87,9 @@ private:
 	double mv_guard_cos = 0.5, mv_brace_slow = 0.4, mv_sw_charge = 0.6;
 	int mv_gd_wall = 3;
 	std::vector<double> mv_l_g_charge;
+	// 長槍迎擊（GDScript 的 SET_SPEAR_*、UnitDefs 的 set_spear）：沒傳＝全 0＝不迎擊（舊行為）
+	double mv_set_base = 0.0, mv_set_per_speed = 0.0, mv_set_wall = 0.0, mv_set_slow = 0.25, mv_set_soak = 1.0;
+	std::vector<double> mv_l_set;
 	// 地形（和 BattleTerrain 同一套高度表與規則）
 	std::vector<float> heights;
 	int samples = 0;

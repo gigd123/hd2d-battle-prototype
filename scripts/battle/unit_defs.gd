@@ -22,12 +22,14 @@ extends RefCounted
 ##   guard_arrow   舉盾時，從舉盾方向（左右各 60° 內）射來的箭的傷害倍率（有盾的配置才有）
 ##   guard_block   舉盾時，從舉盾方向來的近戰被擋下的機率
 ##   guard_charge  舉盾時，從舉盾方向撞來的騎兵衝撞（傷害、擊退）倍率
+##   set_spear     長槍迎擊倍率：騎兵從正面（面向左右各 60° 內）衝撞這個人時，騎兵反被槍刺中的傷害倍率（0 = 不會迎擊）
 const DEFAULT := {
 	"id": "?", "name": "?", "unit": 0, "layer": "sword", "anim": "swing", "shield": false,
 	"block": 0.0, "arrow_mult": 1.0, "reach": 1.5, "dmg_min": 10.0, "dmg_max": 15.0,
 	"cd_min": 1.2, "cd_max": 1.8, "arc_deg": 100.0, "max_targets": 2, "accuracy": 0.75,
 	"min_dist": 0.0, "close_mult": 1.0, "backoff": false, "knock": 1.0, "vs_cavalry": 1.0,
 	"charge_mult": 1.0, "hidden": false, "guard_arrow": 1.0, "guard_block": 0.0, "guard_charge": 1.0,
+	"set_spear": 0.0,
 }
 
 const ALL := [
@@ -35,14 +37,14 @@ const ALL := [
 	{"id": "spear_shield", "name": "長槍＋盾", "unit": 0, "layer": "spear", "anim": "thrust", "shield": true,
 		"block": 0.15, "arrow_mult": 0.75, "reach": 2.1, "dmg_min": 9.0, "dmg_max": 14.0,
 		"arc_deg": 30.0, "max_targets": 1, "min_dist": 1.0, "close_mult": 0.5, "backoff": true, "vs_cavalry": 1.3,
-		"guard_arrow": 0.3, "guard_block": 0.45, "guard_charge": 0.5},
+		"guard_arrow": 0.3, "guard_block": 0.45, "guard_charge": 0.5, "set_spear": 1.0},
 	{"id": "sword_shield", "name": "劍＋盾", "unit": 0, "layer": "sword", "anim": "swing", "shield": true,
 		"block": 0.3, "arrow_mult": 0.6, "reach": 1.5, "dmg_min": 10.0, "dmg_max": 15.0,
 		"cd_min": 0.85, "cd_max": 1.25, "arc_deg": 110.0, "max_targets": 2,
 		"guard_arrow": 0.2, "guard_block": 0.6, "guard_charge": 0.45},
 	{"id": "pike", "name": "雙手長槍", "unit": 0, "layer": "spear", "anim": "thrust",
 		"reach": 2.5, "dmg_min": 11.0, "dmg_max": 16.0, "arc_deg": 30.0, "max_targets": 1,
-		"min_dist": 1.1, "close_mult": 0.5, "backoff": true, "vs_cavalry": 1.8},
+		"min_dist": 1.1, "close_mult": 0.5, "backoff": true, "vs_cavalry": 1.8, "set_spear": 1.4},
 	{"id": "greatsword", "name": "大劍", "unit": 0, "layer": "greatsword", "anim": "heavy",
 		"reach": 2.0, "dmg_min": 15.0, "dmg_max": 21.0, "cd_min": 1.6, "cd_max": 2.2,
 		"arc_deg": 160.0, "max_targets": 3, "knock": 1.3},
