@@ -11,7 +11,7 @@ extends RefCounted
 ##   指揮官倒下（附近的小隊立刻大跌，遠的等消息傳到才跌）。
 ## - 回升：沒在交戰時慢慢回升（指揮官在附近回得更快）、附近有敵人陣亡。
 ## - 上限：全軍陣亡越多上限越低，指揮官倒下（消息傳到後）再低一截。
-## 低於 ROUT_AT 就潰散：整隊往自己後方的地圖邊緣跑（避開最近的敵人）。跑了 RALLY_MIN_T 秒、附近沒有敵人時擲一次骰：
+## 低於這隊的潰散門檻（各隊在 18～30 之間不同）就潰散：整隊往自己後方的地圖邊緣跑（避開最近的敵人）。跑了 RALLY_MIN_T 秒、附近沒有敵人時擲一次骰：
 ## 成功 = 重新集結（士氣回到 RALLY_MORALE）；失敗 = 一路逃出戰場（到地圖邊緣就離開，不算陣亡）。
 ## 重新集結機率不是固定兩段，而是依指揮官在不在、全軍與小隊傷亡、潰散時被包圍的程度、附近友軍逐步變化
 ## （參考點：指揮官在場、傷亡不重 ≈ 7 成集結；指揮官倒下＋傷亡慘重 ≈ 1 成）。
@@ -19,7 +19,9 @@ extends RefCounted
 
 const TICK := 0.5
 const START := 100.0
-const ROUT_AT := 30.0           # 士氣低於這個就潰散
+const ROUT_AT := 30.0           # 士氣低於這個就潰散（每隊開戰時在 ROUT_AT − ROUT_AT_SPREAD ～ ROUT_AT 之間抽一個，
+                                # 各隊韌性不同，整條陣線不會在同一刻一起崩）
+const ROUT_AT_SPREAD := 12.0
 const LOSS_EACH := 0.6          # 自己小隊每陣亡一人：扣 (100 / 開場人數) × 這個
 const NEAR_DEATH := 0.4         # 附近（NEAR_R 內）別隊友軍每陣亡一人
 const NEAR_KILL := 0.4          # 附近每陣亡一名敵人：回升
@@ -29,13 +31,13 @@ const FIGHT_DRAIN := 0.5        # 每秒：近身交戰中（× 壓力）。正�
 const FLANK_DRAIN := 4.0        # 每秒：側面／背後受攻擊（加權比例 × 壓力）。前後以小隊面向（命令給的方向）為準
 const SURROUND_DRAIN := 4.0     # 每秒：被包圍（攻擊來自多個方向）× 壓力
 const SURROUND_FROM := 0.35     # 包圍程度超過這個才算（混戰時攻擊方向本來就有點分散）
-const ROUT_NEAR_DRAIN := 1.0    # 每秒：附近每一隊正在潰散的友軍（最多算 2 隊）
+const ROUT_NEAR_DRAIN := 0.4    # 每秒：附近每一隊正在潰散的友軍（最多算 2 隊）
 ## 間接打擊（指揮官倒下、附近友軍陣亡、附近友軍潰散）不能單獨把傷亡輕的小隊打到潰散：
 ## 這些只能把士氣壓到「間接下限」，下限 = INDIRECT_FLOOR − 小隊損失比例 × INDIRECT_LOSS。
-## 沒傷亡的小隊最低只到 45（離潰散 30 還有距離），損失 30% 是 33（還不會因此潰散），損失 40% 是 29，50% 是 25，損失全部才沒有下限。
+## 沒傷亡的小隊最低只到 45，損失 30% 是 37.5、一半是 32.5（都還在潰散門檻 18～30 之上），損失 6 成以上才可能因此潰散，全滅前最低 20。
 ## 真正讓小隊潰散的還是自己的傷亡、近身交戰、被側擊和包圍。
 const INDIRECT_FLOOR := 45.0
-const INDIRECT_LOSS := 40.0
+const INDIRECT_LOSS := 25.0
 const ROUT_NEAR_R := 25.0
 const REGEN := 1.5              # 每秒：沒在交戰時回升（指揮官在場）
 const REGEN_DOWN := 0.5         # 指揮官倒下（消息傳到後）
@@ -55,12 +57,12 @@ const EDGE := 6.0               # 逃兵離地圖邊緣這麼近就離開戰場
 const LORD_HP := 3.0            # 主將血量倍率
 const ROUT_SPEED := 0.9         # 潰散時的速度（× 跑步速度），追兵追得上（交給 C++ 的常數）
 # 重新集結機率
-const P_BASE := 0.80            # 指揮官在場
+const P_BASE := 0.85            # 指揮官在場
 const P_BASE_DOWN := 0.55       # 指揮官倒下（消息已傳到）
 const P_ARMY_LOSS := 0.4        # × 全軍損失比例
 const P_SQUAD_LOSS := 0.2       # × 小隊損失比例
 const P_SURROUND := 0.2         # × 潰散當下被包圍程度
-const P_ROUT_NEAR := 0.05       # 附近每一隊潰散中的友軍（最多算 2 隊）
+const P_ROUT_NEAR := 0.03       # 附近每一隊潰散中的友軍（最多算 2 隊）
 const P_STEADY_NEAR := 0.05     # 附近每一隊沒潰散的友軍（最多 3 隊）
 const P_AURA := 0.1             # 在指揮官附近
 const P_REPEAT := 0.6           # 已經重新集結過幾次：機率再乘上這個的次方
@@ -73,6 +75,7 @@ var _acc := 0.0
 var _half := 0                         # 這一輪算哪一半的小隊（編號奇偶）
 # 小隊
 var morale := PackedFloat32Array()
+var rout_at := PackedFloat32Array()   # 這隊的潰散門檻（見 ROUT_AT_SPREAD）
 var size0 := PackedInt32Array()
 var rout_t := PackedFloat32Array()
 var fate := PackedByteArray()          # 潰散中：0 還沒決定、1 決定逃離戰場
@@ -114,6 +117,9 @@ func _init(p_bm: BattleManager, seed_value: int) -> void:
 func start() -> void:
 	var n := bm.squad_count
 	morale.resize(n); morale.fill(START)
+	rout_at.resize(n)
+	for s in n:
+		rout_at[s] = ROUT_AT - rng.randf() * ROUT_AT_SPREAD
 	size0.resize(n); size0.fill(0)
 	rout_t.resize(n); rout_t.fill(0.0)
 	fate.resize(n); fate.fill(0)
@@ -322,7 +328,7 @@ func tick(delta: float) -> void:
 			m = maxf(cap, m - 2.0 * dt)
 		m = clampf(m, 0.0, 100.0)
 		morale[s] = m
-		if m <= ROUT_AT:
+		if m <= rout_at[s]:
 			_start_rout(s)
 	_flush_msgs()
 
