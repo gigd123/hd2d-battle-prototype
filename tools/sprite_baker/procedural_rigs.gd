@@ -35,6 +35,8 @@ static func build(rig_name: String) -> Node3D:
 			return build_knight()
 		"horse":
 			return build_horse()
+		"hero":
+			return build_hero()
 	push_error("ProceduralRigs: 不認識的內建模型 " + rig_name)
 	return null
 
@@ -300,6 +302,125 @@ static func build_knight() -> Node3D:
 		"walk_thrust_ready": [_knight_walk_thrust_ready, 0.8, true],
 	})
 	return root
+
+
+# ---------------------------------------------------------------------------
+# 英雄「孤鴻」（原創）：沿用騎士的骨架與全部動作，換掉頭盔與外衣，
+# 加上黑髮夾銀白長髮、紅披風、毛皮肩飾、深色甲衣；武器是方天畫戟（圖層 halberd）
+# ---------------------------------------------------------------------------
+const C_HERO_ARMOR := Color(0.20, 0.20, 0.25)
+const C_HERO_ARMOR_HI := Color(0.36, 0.37, 0.44)
+const C_HERO_CLOTH := Color(0.13, 0.12, 0.15)
+const C_HERO_HAIR := Color(0.07, 0.07, 0.09)
+const C_HERO_SILVER := Color(0.86, 0.87, 0.90)
+const C_HERO_CAPE := Color(0.72, 0.10, 0.09)
+const C_HERO_CAPE_DARK := Color(0.50, 0.06, 0.06)
+const C_HERO_FUR := Color(0.72, 0.56, 0.36)
+const C_HERO_FUR_LIGHT := Color(0.90, 0.84, 0.72)
+const C_HERO_SKIN := Color(0.98, 0.86, 0.76)
+const C_HALBERD_SHAFT := Color(0.16, 0.13, 0.13)
+const C_HALBERD_BLADE := Color(0.80, 0.83, 0.88)
+
+
+static func build_hero() -> Node3D:
+	var root := build_knight()
+	root.name = "Hero"
+	# 拿掉騎士的頭盔、盾與其他武器（英雄只帶方天畫戟）
+	var drop := ["Coif", "Helm", "HelmTop", "Visor", "Nasal", "Crest_Team", "TunicStripe", "Buckle"]
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var nm := String(n.name)
+		if nm in drop or nm.begins_with("Shield") or nm.begins_with("Sword") or nm.begins_with("Spear") \
+				or nm.begins_with("GSword") or nm.begins_with("Axe") or nm.begins_with("Mace") or nm.begins_with("Bow"):
+			n.get_parent().remove_child(n)
+			n.free()
+	# 深色甲衣：原本的陣營色外衣改成深色，只留腰帶上的一條陣營色綁帶分辨敵我
+	_recolor(root, "Mail", C_HERO_CLOTH)
+	_recolor(root, "Tunic_Team", C_HERO_ARMOR)
+	(root.find_child("Tunic_Team", true, false) as Node).name = "Cuirass"
+	_recolor(root, "Skirt_Team", C_HERO_CLOTH)
+	(root.find_child("Skirt_Team", true, false) as Node).name = "Skirt"
+	_recolor(root, "Belt", C_HERO_ARMOR_HI)
+	for s in ["L", "R"]:
+		_recolor(root, "UpperArm" + s, C_HERO_CLOTH)
+		_recolor(root, "Forearm" + s, C_HERO_CLOTH)
+		_recolor(root, "Bracer" + s, C_HERO_ARMOR_HI)
+		_recolor(root, "Glove" + s, C_HERO_ARMOR)
+		_recolor(root, "Thigh" + s, C_HERO_CLOTH)
+		_recolor(root, "Shin" + s, C_HERO_CLOTH)
+		_recolor(root, "Greave" + s, C_HERO_ARMOR)
+		_recolor(root, "Boot" + s, C_HERO_HAIR)
+		_recolor(root, "Pauldron" + s, C_HERO_ARMOR_HI)
+	var hips := root.find_child("Hips", true, false) as Node3D
+	_box(hips, "Sash_Team", Vector3(0.40, 0.05, 0.29), Vector3(0, 0.0, 0), C_TEAM)
+	# 長下襬（前後兩片）
+	_box(hips, "TassetF", Vector3(0.30, 0.34, 0.03), Vector3(0, -0.24, 0.13), C_HERO_ARMOR, Vector3(-6, 0, 0))
+	_box(hips, "TassetB", Vector3(0.34, 0.38, 0.03), Vector3(0, -0.26, -0.13), C_HERO_CLOTH, Vector3(6, 0, 0))
+	var spine := root.find_child("Spine", true, false) as Node3D
+	# 胸前的環扣
+	for i in 3:
+		_box(spine, "ChestRing%d" % i, Vector3(0.07, 0.07, 0.02), Vector3(0, 0.30 - i * 0.11, 0.16), C_HERO_ARMOR_HI)
+	# 毛皮肩飾：圍在肩頸一圈，外緣淺色
+	_box(spine, "FurBack", Vector3(0.60, 0.14, 0.18), Vector3(0, 0.45, -0.07), C_HERO_FUR)
+	_box(spine, "FurL", Vector3(0.22, 0.13, 0.34), Vector3(0.24, 0.47, 0.0), C_HERO_FUR, Vector3(0, 0, -20))
+	_box(spine, "FurR", Vector3(0.22, 0.13, 0.34), Vector3(-0.24, 0.47, 0.0), C_HERO_FUR, Vector3(0, 0, 20))
+	_box(spine, "FurEdgeL", Vector3(0.10, 0.07, 0.36), Vector3(0.36, 0.42, 0.0), C_HERO_FUR_LIGHT, Vector3(0, 0, -30))
+	_box(spine, "FurEdgeR", Vector3(0.10, 0.07, 0.36), Vector3(-0.36, 0.42, 0.0), C_HERO_FUR_LIGHT, Vector3(0, 0, 30))
+	_box(spine, "FurCollar", Vector3(0.30, 0.10, 0.10), Vector3(0, 0.50, 0.10), C_HERO_FUR_LIGHT)
+	# 紅披風：掛在背後，往後下方飄開（上下兩段，下段更往後揚）
+	var cape := _joint(spine, "CapeMount", Vector3(0, 0.46, -0.16))
+	cape.rotation_degrees = Vector3(-14, 0, 0)
+	_box(cape, "CapeUpper", Vector3(0.62, 0.55, 0.03), Vector3(0, -0.27, 0), C_HERO_CAPE)
+	var cape_low := _joint(cape, "CapeLowerMount", Vector3(0, -0.52, 0))
+	cape_low.rotation_degrees = Vector3(-16, 0, 0)
+	_box(cape_low, "CapeLower", Vector3(0.70, 0.62, 0.03), Vector3(0, -0.30, 0), C_HERO_CAPE)
+	_box(cape_low, "CapeHem", Vector3(0.72, 0.06, 0.035), Vector3(0, -0.60, 0), C_HERO_CAPE_DARK)
+	# 頭：露出臉，黑色長髮披到背後，前額兩側各一撮銀白髮
+	var head := root.find_child("Head", true, false) as Node3D
+	_box(head, "Face", Vector3(0.20, 0.24, 0.20), Vector3(0, 0.15, 0.01), C_HERO_SKIN)
+	_box(head, "Brow", Vector3(0.17, 0.025, 0.02), Vector3(0, 0.20, 0.115), C_HERO_HAIR)
+	_box(head, "HairTop", Vector3(0.24, 0.10, 0.25), Vector3(0, 0.29, -0.01), C_HERO_HAIR)
+	_box(head, "HairBack", Vector3(0.26, 0.30, 0.10), Vector3(0, 0.14, -0.11), C_HERO_HAIR)
+	_box(head, "HairSideL", Vector3(0.04, 0.26, 0.18), Vector3(0.12, 0.13, -0.02), C_HERO_HAIR)
+	_box(head, "HairSideR", Vector3(0.04, 0.26, 0.18), Vector3(-0.12, 0.13, -0.02), C_HERO_HAIR)
+	_box(head, "SilverL", Vector3(0.07, 0.52, 0.07), Vector3(0.12, 0.02, 0.09), C_HERO_SILVER, Vector3(10, 0, 4))
+	_box(head, "SilverR", Vector3(0.07, 0.52, 0.07), Vector3(-0.12, 0.02, 0.09), C_HERO_SILVER, Vector3(10, 0, -4))
+	_box(head, "SilverTop", Vector3(0.22, 0.05, 0.10), Vector3(0, 0.33, 0.04), C_HERO_SILVER)
+	# 長髮掛在脖子後面（跟著上身，不跟頭轉）：一路垂到背中間
+	var neck := root.find_child("Neck", true, false) as Node3D
+	var hair := _joint(neck, "HairMount", Vector3(0, 0.14, -0.15))
+	hair.rotation_degrees = Vector3(-10, 0, 0)
+	_box(hair, "HairLong", Vector3(0.28, 0.62, 0.06), Vector3(0, -0.24, 0), C_HERO_HAIR)
+	_box(hair, "HairLongSilverL", Vector3(0.07, 0.58, 0.065), Vector3(0.10, -0.24, 0.002), C_HERO_SILVER)
+	_box(hair, "HairLongSilverR", Vector3(0.07, 0.58, 0.065), Vector3(-0.10, -0.24, 0.002), C_HERO_SILVER)
+	# 方天畫戟：長柄、頂端槍尖、兩側月牙刃、槍尖下紅纓
+	var wpn := root.find_child("WeaponMount", true, false) as Node3D
+	_build_halberd(wpn)
+	return root
+
+
+static func _recolor(root: Node3D, n: String, c: Color) -> void:
+	var mi := root.find_child(n, true, false) as MeshInstance3D
+	if mi:
+		mi.mesh.surface_set_material(0, _mat(c))
+
+
+static func _build_halberd(wpn: Node3D) -> void:
+	var y0 := -0.75
+	var y1 := 1.85
+	_cyl(wpn, "Halberd_Shaft", 0.026, 0.026, y1 - y0, Vector3(0, (y0 + y1) * 0.5, 0), C_HALBERD_SHAFT)
+	_cyl(wpn, "Halberd_Butt", 0.035, 0.022, 0.12, Vector3(0, y0 - 0.05, 0), C_GOLD)
+	_cyl(wpn, "Halberd_Collar", 0.045, 0.045, 0.10, Vector3(0, y1 - 0.02, 0), C_GOLD)
+	_box(wpn, "Halberd_Tassel", Vector3(0.13, 0.22, 0.13), Vector3(0, y1 - 0.18, 0), C_HERO_CAPE)
+	# 槍尖
+	_box(wpn, "Halberd_Tip", Vector3(0.09, 0.55, 0.025), Vector3(0, y1 + 0.32, 0), C_HALBERD_BLADE)
+	_cyl(wpn, "Halberd_Point", 0.0, 0.065, 0.20, Vector3(0, y1 + 0.68, 0), C_HALBERD_BLADE, Vector3.ZERO, 4)
+	# 兩側月牙刃：每邊三片刃排成一道弧，刃口朝外
+	for side in [1.0, -1.0]:
+		var sn := "L" if side > 0.0 else "R"
+		_box(wpn, "Halberd_Arm" + sn, Vector3(0.14, 0.04, 0.03), Vector3(0.08 * side, y1 + 0.14, 0), C_GOLD)
+		_box(wpn, "Halberd_Moon%s0" % sn, Vector3(0.07, 0.22, 0.02), Vector3(0.19 * side, y1 + 0.30, 0), C_HALBERD_BLADE, Vector3(0, 0, -28 * side))
+		_box(wpn, "Halberd_Moon%s1" % sn, Vector3(0.08, 0.18, 0.02), Vector3(0.22 * side, y1 + 0.13, 0), C_HALBERD_BLADE)
+		_box(wpn, "Halberd_Moon%s2" % sn, Vector3(0.07, 0.22, 0.02), Vector3(0.19 * side, y1 - 0.04, 0), C_HALBERD_BLADE, Vector3(0, 0, 28 * side))
 
 
 ## 其餘近戰武器：握把都在右手（WeaponMount 的 +Y 是武器朝外的方向）。

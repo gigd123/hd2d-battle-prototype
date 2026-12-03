@@ -78,6 +78,8 @@ func _ready() -> void:
 	if setup and not spectator:
 		player.configure(setup.player_side, setup.player_weapons)
 		player.respawn_enabled = setup.player_respawn
+		if setup.player_hero:
+			player.set_hero(true)
 	battle.setup(terrain, null if (stress_mode or spectator) else player)
 	battle.siege = siege_map
 	battle.set_renderer(make_renderer())
@@ -92,7 +94,7 @@ func _ready() -> void:
 		player.battle = battle
 		player.hit_landed.connect(_on_hit_landed)
 		player.arrow_hit_confirmed.connect(func(p: Vector3, d: float, k: bool): hud.on_arrow_hit(p, d, k))
-		player.weapon_changed.connect(func(_n: String): hud.toast(WeaponDefs.summary(player.wdef), 3.0))
+		player.weapon_changed.connect(func(_n: String): hud.toast(HeroDefs.summary() if player.hero else WeaponDefs.summary(player.wdef), 3.0))
 		player.died.connect(_on_player_died)
 
 	if not stress_mode:

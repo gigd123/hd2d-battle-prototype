@@ -94,6 +94,7 @@ func _ready() -> void:
 ##   --no-morale／--morale   關掉／打開士氣與潰散
 ##   --no-formation／--formation   關掉／打開陣型完整性
 ##   --no-spear-set     關掉長槍迎擊（比較用）
+##   --hero             玩家以英雄「孤鴻」（方天畫戟）出戰
 ##   --cmd=藍,紅        兩方指揮官類型（0 一般、1 戰士型、2 指揮型），例：--cmd=1,2
 func _parse_setup_args() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -112,6 +113,8 @@ func _parse_setup_args() -> void:
 			setup.player_side = 1 if v == "red" else (-1 if v == "spectate" else 0)
 		elif a == "--mounted":
 			setup.player_mounted = true
+		elif a == "--hero":
+			setup.player_hero = true    # 以英雄「孤鴻」出戰
 		elif a == "--no-morale":
 			setup.morale = false        # 關掉士氣與潰散（比較用）
 		elif a == "--morale":
@@ -273,6 +276,7 @@ func _setup_input_map() -> void:
 	_add_keys("block", [KEY_C])
 	_add_keys("switch_weapon", [KEY_Q])       # 下一把武器
 	_add_keys("prev_weapon", [KEY_Z])         # 上一把武器
+	_add_keys("toggle_hero", [KEY_J])         # 切換成英雄「孤鴻」（方天畫戟）⇄ 騎士
 	_add_keys("aim_view", [KEY_F])            # 弓的瞄準視角：第三人稱肩後 ⇄ 第一人稱
 	# 部隊指揮：先選兵種（Shift 加選），再下命令；命令只對選取的兵種有效
 	_add_keys("select_all", [KEY_1])

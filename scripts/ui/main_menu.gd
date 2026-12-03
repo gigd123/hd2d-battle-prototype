@@ -21,6 +21,7 @@ var _side_opt: OptionButton
 var _mounted_chk: CheckBox
 var _counts_chk: CheckBox
 var _respawn_chk: CheckBox
+var _hero_chk: CheckBox
 var _morale_chk: CheckBox
 var _formation_chk: CheckBox
 var _cmd_opts: Array = [null, null]
@@ -107,6 +108,7 @@ func _build() -> void:
 		setup.player_counts = on
 		_refresh_totals())
 	_respawn_chk = _check(left, "陣亡後在後方重生（不勾 = 改成觀戰）", func(on): setup.player_respawn = on)
+	_hero_chk = _check(left, "以英雄「孤鴻」出戰（方天畫戟；戰場中按 J 隨時切換）", func(on): setup.player_hero = on)
 	var wl := Label.new()
 	wl.text = "攜帶武器（Q／Z 切換，第一把是開場武器）"
 	left.add_child(wl)
@@ -278,6 +280,7 @@ func _refresh_all() -> void:
 	_mounted_chk.set_pressed_no_signal(setup.player_mounted)
 	_counts_chk.set_pressed_no_signal(setup.player_counts)
 	_respawn_chk.set_pressed_no_signal(setup.player_respawn)
+	_hero_chk.set_pressed_no_signal(setup.player_hero)
 	_morale_chk.set_pressed_no_signal(setup.morale)
 	_formation_chk.set_pressed_no_signal(setup.formation)
 	for k in _weapon_checks.size():

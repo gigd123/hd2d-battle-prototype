@@ -115,6 +115,14 @@ func setup(scenario: String) -> void:
 			_field_seg(55.0, "snow", 9, "雙手短柄錘：重擊、擊退強", "melee")
 			_field_seg(68.0, "plains", 2, "大劍：範圍大、傷害高、沒有盾，只能用劍格擋", "great")
 			steps.append([81.0, "quit", ""])
+		"hero":
+			# 英雄「孤鴻」：J 切成英雄 → 傳送到敵陣前 → 往前走進敵陣連續出手（掃、掃、刺）；印出每招命中人數
+			steps = [[1.0, "cam", "12"], [1.2, "tap", "toggle_hero"], [1.3, "herolog", ""], [1.4, "warp", "14"],
+				[1.6, "shot", "h00_hero"], [1.8, "hold", "move_forward"]]
+			for k in 22:
+				steps.append([3.0 + k * 0.85, "tap", "attack"])
+			steps += [[3.62, "shot", "h01_sweep"], [5.33, "shot", "h02_sweep"], [7.0, "release", "move_forward"],
+				[9.0, "shot", "h03_melee"], [12.0, "shot", "h04_melee"], [22.0, "herolog", "report"], [22.1, "report", ""], [22.2, "quit", ""]]
 		"battle":
 			# 玩家完全不操作，觀察戰鬥能否自行分出勝負（每 10 秒印一次戰況）
 			for k in range(1, 25):
@@ -283,6 +291,7 @@ var _aimbot := false
 var _aim_target := -1
 var _aim_mode := ""
 var _auto_atk := true
+var _herolog: Array = []
 var _hits := 0
 var _swings := 0
 var _pass_side := 1.0
@@ -977,6 +986,36 @@ func _run(step: Array) -> void:
 				print("[ride_dmg] " + "　".join(parts))
 			print("[ride_hits] 武器 %s　揮出 %d 次　有砍到人 %d 次（%.0f%%）　放開前目標已被馬撞到 %d 次" % [
 				get_tree().current_scene.get("player").call("weapon_name"), _swings, _swing_hits, 100.0 * _swing_hits / maxf(_swings, 1), _rammed])
+		"warp":
+			# 把玩家傳送到最近一群敵兵前方 arg 公尺處、面向他們
+			var wbf := get_tree().current_scene
+			var wbm: BattleManager = wbf.get("battle")
+			var wpl: PlayerController = wbf.get("player")
+			var c := Vector3.ZERO
+			var n := 0
+			for i in wbm.count:
+				if wbm.team[i] != wpl.team and wbm.state[i] != BattleManager.State.DEAD and wbm.utype[i] == BattleManager.UnitType.INFANTRY:
+					c += wbm.pos[i]
+					n += 1
+			c /= maxf(n, 1)
+			var dirx := -1.0 if wpl.team == 0 else 1.0
+			var wp := Vector3(c.x + dirx * float(arg), 0, c.z)
+			var tr: BattleTerrain = wbf.get("terrain")
+			wp.y = tr.get_height(wp.x, wp.z) + 0.1
+			wpl.global_position = wp
+			wpl.facing = Vector3(-dirx, 0, 0)
+			var wrig: OrbitFollowCamera = wbf.get("cam_rig")
+			wrig.yaw = -PI * 0.5 if wpl.team == 0 else PI * 0.5
+		"herolog":
+			var hp_: PlayerController = get_tree().current_scene.get("player")
+			if arg == "report":
+				var parts: Array[String] = []
+				for e in _herolog:
+					parts.append("%s %d人" % [e[0], e[1]])
+				print("[hero] %s　出手 %d 次：%s　擊殺 %d　生命 %d/%d" % [hp_.weapon_name(), _herolog.size(), "、".join(parts), hp_.total_kills, hp_.hp, hp_.max_hp])
+			else:
+				hp_.swing_started.connect(func(_m): _herolog.append([("刺" if hp_.wdef["kind"] == "thrust" else "掃"), 0]))
+				hp_.hit_landed.connect(func(n, _d): if not _herolog.is_empty(): _herolog[-1][1] += n)
 		"autoatk":
 			_auto_atk = arg == "on"
 		"nofollowcam":

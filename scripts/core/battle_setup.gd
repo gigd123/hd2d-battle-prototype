@@ -33,6 +33,8 @@ var player_weapons: Array = ["sword", "spear", "bow"]
 var player_counts := false
 ## 玩家陣亡後：true = 4 秒後在後方重生；false = 改成觀戰直到分出勝負
 var player_respawn := false
+## 玩家以英雄「孤鴻」（HeroDefs，方天畫戟）出戰；戰場中也可以按 J 切換
+var player_hero := false
 ## 時間上限（秒），0 = 不限；時間到以剩餘人數判勝負
 var time_limit := 0.0
 ## 士氣與潰散（scripts/battle/battle_morale.gd）：關掉就是改版前的打到最後一人
@@ -137,6 +139,7 @@ func to_dict() -> Dictionary:
 		"player_weapons": player_weapons.duplicate(),
 		"player_counts": player_counts,
 		"player_respawn": player_respawn,
+		"player_hero": player_hero,
 		"time_limit": time_limit,
 		"morale": morale,
 		"formation": formation,
@@ -180,6 +183,7 @@ static func from_dict(d: Dictionary) -> BattleSetup:
 			s.player_weapons = ws
 	s.player_counts = bool(d.get("player_counts", false))
 	s.player_respawn = bool(d.get("player_respawn", false))
+	s.player_hero = bool(d.get("player_hero", false))
 	s.time_limit = maxf(0.0, float(d.get("time_limit", 0.0)))
 	s.morale = bool(d.get("morale", true))
 	s.formation = bool(d.get("formation", true))
@@ -223,6 +227,8 @@ func summary() -> String:
 		var ws: Array[String] = []
 		for w in player_weapons:
 			ws.append(str(WeaponDefs.get_def(WeaponDefs.index_of(str(w)))["name"]))
+		if player_hero:
+			ws = [str(HeroDefs.HERO["title"])]
 		who = "%s・%s・%s%s" % [SIDE_NAMES[player_side], "騎馬" if player_mounted else "步行", "／".join(ws), "（計入人數）" if player_counts else ""]
 	return "%s　%s　地圖 %d m%s　｜　%s　｜　玩家：%s" % [
 		BattleTerrain.TYPE_NAMES[terrain_type], "種子 %d" % seed_value, resolved_map_size(), ("" if morale else "　不計士氣") + ("" if formation else "　不計陣型完整性"), "　".join(parts), who]
