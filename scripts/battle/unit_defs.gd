@@ -60,8 +60,10 @@ const WEAPONS := {
 	"mace_2h": {"name": "雙手錘", "layer": "mace_ts", "anim": "heavy",
 		"reach": 1.6, "dmg_min": 13.0, "dmg_max": 19.0, "cd_min": 1.6, "cd_max": 2.2,
 		"arc_deg": 130.0, "max_targets": 2, "knock": 3.0},
-	# 弓：放箭的數值目前在 BattleManager 的 ARROW_* 常數；近身時用副武器
-	"bow": {"name": "弓", "layer": "bow", "anim": "bow", "ranged": true},
+	# 弓：range 射程（公尺）、arrow_dmg_min/max 每支箭的傷害（BattleManager 的 ARCHER_RANGE、ARROW_DAMAGE_* 從這裡取）；
+	# 放箭間隔（2.4～3.2 秒）目前還寫在 GDScript 和 C++ 裡，之後一起搬；近身時用副武器
+	"bow": {"name": "弓", "layer": "bow", "anim": "bow", "ranged": true,
+		"range": 42.0, "arrow_dmg_min": 10.0, "arrow_dmg_max": 15.0},
 	# 短刀：弓兵的副武器（以前寫成「弓身與短刀」），傷害約步兵一半
 	"dagger": {"name": "短刀", "layer": "sword", "anim": "swing",
 		"reach": 1.4, "dmg_min": 5.0, "dmg_max": 8.0, "arc_deg": 90.0, "max_targets": 1},
@@ -73,17 +75,13 @@ const WEAPONS := {
 		"arc_deg": 110.0, "max_targets": 2},
 }
 
-## 盾。目前同一面盾配不同武器的數值不一樣（例：配長槍時單手撐槍，擋得比配劍少），先照舊分開寫
+## 盾。同一面盾配什麼武器都擋得一樣（2026-12-03 Leo 決定）；數值沿用原本預設配置（長槍＋盾、騎槍＋盾）的盾
 const SHIELDS := {
 	"none": {"name": "無", "shield": false},
-	"inf_spear": {"name": "步兵盾（配長槍）", "shield": true,
+	"inf_shield": {"name": "步兵盾", "shield": true,
 		"block": 0.15, "arrow_mult": 0.75, "guard_arrow": 0.3, "guard_block": 0.45, "guard_charge": 0.5},
-	"inf_sword": {"name": "步兵盾（配劍）", "shield": true,
-		"block": 0.3, "arrow_mult": 0.6, "guard_arrow": 0.2, "guard_block": 0.6, "guard_charge": 0.45},
-	"cav_lance": {"name": "騎兵盾（配騎槍）", "shield": true,
+	"cav_shield": {"name": "騎兵盾", "shield": true,
 		"block": 0.15, "arrow_mult": 0.75, "guard_arrow": 0.35, "guard_block": 0.4, "guard_charge": 0.7},
-	"cav_sword": {"name": "騎兵盾（配劍）", "shield": true,
-		"block": 0.3, "arrow_mult": 0.6, "guard_arrow": 0.25, "guard_block": 0.55, "guard_charge": 0.7},
 	# 攻城戰專用（沿用攻城平衡版本）
 	"siege_plain": {"name": "盾（攻城，不擋）", "shield": true},
 	"siege_guard": {"name": "劍盾兵的盾（攻城）", "shield": true, "block": 0.4, "arrow_mult": 0.5},
@@ -100,8 +98,8 @@ const ARMORS := {
 ## 武器配置：weapon 主武器、shield 盾、armor 盔甲、sidearm 副武器（"" = 沒有）、over = 只給這個配置的數值覆寫
 const ALL := [
 	# --- 步兵 ---
-	{"id": "spear_shield", "name": "長槍＋盾", "unit": 0, "weapon": "spear", "shield": "inf_spear", "armor": "none", "sidearm": ""},
-	{"id": "sword_shield", "name": "劍＋盾", "unit": 0, "weapon": "sword", "shield": "inf_sword", "armor": "none", "sidearm": ""},
+	{"id": "spear_shield", "name": "長槍＋盾", "unit": 0, "weapon": "spear", "shield": "inf_shield", "armor": "none", "sidearm": ""},
+	{"id": "sword_shield", "name": "劍＋盾", "unit": 0, "weapon": "sword", "shield": "inf_shield", "armor": "none", "sidearm": ""},
 	{"id": "pike", "name": "雙手長槍", "unit": 0, "weapon": "pike", "shield": "none", "armor": "none", "sidearm": ""},
 	{"id": "greatsword", "name": "大劍", "unit": 0, "weapon": "greatsword", "shield": "none", "armor": "none", "sidearm": ""},
 	{"id": "axe_2h", "name": "雙手斧", "unit": 0, "weapon": "axe_2h", "shield": "none", "armor": "none", "sidearm": ""},
@@ -109,8 +107,8 @@ const ALL := [
 	# --- 弓兵（6 公尺外放箭；2.2 公尺內用副武器短刀） ---
 	{"id": "bow", "name": "弓", "unit": 1, "weapon": "bow", "shield": "none", "armor": "none", "sidearm": "dagger"},
 	# --- 騎兵 ---
-	{"id": "lance", "name": "騎槍＋盾", "unit": 2, "weapon": "lance", "shield": "cav_lance", "armor": "none", "sidearm": ""},
-	{"id": "cav_sword", "name": "劍＋盾", "unit": 2, "weapon": "cav_sword", "shield": "cav_sword", "armor": "none", "sidearm": ""},
+	{"id": "lance", "name": "騎槍＋盾", "unit": 2, "weapon": "lance", "shield": "cav_shield", "armor": "none", "sidearm": ""},
+	{"id": "cav_sword", "name": "劍＋盾", "unit": 2, "weapon": "cav_sword", "shield": "cav_shield", "armor": "none", "sidearm": ""},
 	# --- 攻城戰專用（hidden：不出現在選單）：沿用攻城平衡版本的數值，長槍兵與騎兵的盾不擋 ---
 	{"id": "siege_spear", "name": "長槍＋盾（攻城）", "unit": 0, "weapon": "spear", "shield": "siege_plain", "armor": "none", "sidearm": "",
 		"hidden": true, "over": {"vs_cavalry": 1.0, "set_spear": 0.0}},

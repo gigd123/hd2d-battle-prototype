@@ -12,11 +12,19 @@ extends RefCounted
 ##   radius    碰撞半徑（公尺）；height = 身高（判斷箭有沒有射中）；spacing = 隊形間距
 ##   mounted   騎在馬上（目前只是標示，騎兵的行為仍看兵種編號）
 ##
-## 以下欄位「尚未生效」：先把位置留好，數值與用法之後再決定（提案 2.1 的等級與熟練度）。
+## 熟練度（2026-12-03 Leo 決定：只加快出手速度、增加一些傷害，不影響命中與格擋）：
+##   melee_skill   近戰熟練度：近戰出手間隔 × skill_cd_mult、傷害 × skill_dmg_mult（弓兵的副武器也算）
+##   bow_skill     弓箭熟練度：箭的傷害 × skill_dmg_mult（射速要改 C++，之後再接）
+## 目前所有兵種都是 0（= 跟以前完全一樣）；之後兵種升級樹再給數值。
+##
+## 以下欄位「尚未生效」：
 ##   level         等級
-##   melee_skill   近戰熟練度
-##   bow_skill     弓箭熟練度
 ##   riding_skill  騎術熟練度
+##
+## 每 1 點熟練度：出手間隔縮短 SKILL_CD_PER、傷害增加 SKILL_DMG_PER（暫定，100 點 = 快 20%、傷害 +30%）
+const SKILL_CD_PER := 0.002
+const SKILL_DMG_PER := 0.003
+
 const ALL := [
 	{"id": "infantry", "name": "步兵", "hp": 100.0, "walk": 3.0, "run": 4.2,
 		"radius": 0.38, "height": 1.8, "spacing": 1.4, "mounted": false,
@@ -48,3 +56,13 @@ static func column(key: String) -> Array:
 	for d in ALL:
 		out.append(d[key])
 	return out
+
+
+## 熟練度換算成出手間隔倍率（熟練度 0 = 1.0）
+static func skill_cd_mult(skill: float) -> float:
+	return 1.0 - SKILL_CD_PER * skill
+
+
+## 熟練度換算成傷害倍率（熟練度 0 = 1.0）
+static func skill_dmg_mult(skill: float) -> float:
+	return 1.0 + SKILL_DMG_PER * skill
