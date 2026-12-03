@@ -79,7 +79,7 @@ func _build() -> void:
 	root.add_child(cols)
 
 	# --- 左：地圖與玩家 ---
-	var left := _section(cols, "地圖", 400)
+	var left := _section(cols, "地圖", 400, true)
 	_terrain_opt = _option(left, "場地", BattleTerrain.TYPE_NAMES, func(i): setup.terrain_type = i)
 	_size_opt = _option(left, "地圖尺寸", BattleSetup.MAP_SIZE_NAMES, func(i):
 		setup.map_size = BattleSetup.MAP_SIZES[i]
@@ -212,7 +212,8 @@ func _build() -> void:
 	bottom.add_child(quit)
 
 
-func _section(parent: Control, title: String, width: float) -> VBoxContainer:
+## scroll = true：內容太高時在框內捲動，不會把整個版面撐高（否則底部「開始戰鬥」會被擠出畫面）。
+func _section(parent: Control, title: String, width: float, scroll := false) -> VBoxContainer:
 	var pc := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.12, 0.13, 0.17)
@@ -224,7 +225,14 @@ func _section(parent: Control, title: String, width: float) -> VBoxContainer:
 	parent.add_child(pc)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
-	pc.add_child(box)
+	if scroll:
+		var sc := ScrollContainer.new()
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		pc.add_child(sc)
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.add_child(box)
+	else:
+		pc.add_child(box)
 	_header(box, title)
 	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL if width <= 0.0 else Control.SIZE_FILL
 	return box
