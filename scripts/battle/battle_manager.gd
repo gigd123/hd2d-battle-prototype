@@ -552,7 +552,7 @@ func spawn_from_setup(st: BattleSetup) -> void:
 		rear_x[t] = clampf(sign_x * (deploy_gap * 0.5 + max_depth + 9.0), -lim, lim)
 	_init_offsets()
 	if st.morale and siege == null:
-		morale = BattleMorale.new(self, st.seed_value)
+		morale = BattleMorale.new(self, st.seed_value, st.waver)
 		skills = BattleSkills.new(self, morale, st.commander, st.seed_value)
 		morale.start()
 		skills.start()
@@ -911,6 +911,8 @@ func command_status(t: int, mask: int) -> String:
 		if morale != null:
 			var ms := morale.team_summary(t, bits[k])
 			mor = "　士氣 %d" % roundi(ms.x) if ms.y == 0 else "　士氣 %d・潰散 %d 隊" % [roundi(ms.x), int(ms.y)]
+			if morale.waver_on and ms.x > 0.0 and ms.x < BattleMorale.WAVER_AT:
+				mor += "（動搖）"
 		if formation != null:
 			var fc := formation.team_summary(sel)
 			if fc >= 0.0:
@@ -1138,6 +1140,8 @@ func _physics_process(delta: float) -> void:
 	if morale != null:
 		var tm := Time.get_ticks_usec()
 		morale.tick(delta)
+		if morale.take_mod_dirty() and native != null and native.has_method("set_morale_mod"):
+			native.set_morale_mod(morale.mod, PackedFloat64Array([BattleMorale.WAVER_CD, BattleMorale.WAVER_KNOCK, BattleMorale.EAGER_CHARGE]))
 		t_morale = Time.get_ticks_usec() - tm
 		_morale_acc += t_morale
 		_morale_max = maxi(_morale_max, t_morale)
@@ -2029,6 +2033,16 @@ func _wedge_str(i: int) -> float:
 	return formation.strength[i]
 
 
+## 士氣動搖（battle_morale.gd 的 mod）：0～1，沒開士氣或動搖 = 0
+func _waver(i: int) -> float:
+	return morale.waver(i) if morale != null else 0.0
+
+
+## 士氣銳氣：0～1，沒開 = 0
+func _eager(i: int) -> float:
+	return morale.eager(i) if morale != null else 0.0
+
+
 ## 盾牆加成依強度縮放：1 + (倍率 − 1) × 強度；強度 1 時直接用原倍率（和 C++ BattleSim::wall_mult 相同）
 static func _wall_mult(k: float, s: float) -> float:
 	return k if s >= 1.0 else 1.0 + (k - 1.0) * s
@@ -2390,6 +2404,9 @@ func _move_and_fight(delta: float) -> void:
 						atk_anim[i] = 0.45
 						atk_hit_at[i] = 0.25
 						atk_cooldown[i] = rng.randf_range(_l_cd_min[lo[i]], _l_cd_max[lo[i]])
+						var wv := _waver(i)
+						if wv > 0.0:
+							atk_cooldown[i] = atk_cooldown[i] * (1.0 + BattleMorale.WAVER_CD * wv)   # 士氣動搖：出手慢一點
 		if use_slot:
 			var sq_i := squad[i]
 			var order := squad_order[sq_i]
@@ -2992,6 +3009,9 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 							var wedge := _wedge_str(i)
 							if wedge > 0.0:
 								c_dmg *= 1.0 + BattleFormation.WEDGE_DMG * wedge
+							var eg := _eager(i)
+							if eg > 0.0:
+								c_dmg *= 1.0 + BattleMorale.EAGER_CHARGE * eg   # 士氣高昂：衝撞稍強
 							var c_knock := vdir * (0.5 + cav_speed * 0.08)
 							var braced := false
 							var gj := guard[j]
@@ -3241,7 +3261,11 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 			dmg *= _l_vs_cav[l]
 		if siege != null and lvl[i] == 2:
 			dmg *= LADDER_DEAL_MULT
-		if apply_damage(j, dmg, dir * 0.15 * _l_knock[l], Src.MELEE):
+		var kn := dir * 0.15 * _l_knock[l]
+		var wj := _waver(j)
+		if wj > 0.0:
+			kn *= 1.0 + BattleMorale.WAVER_KNOCK * wj      # 士氣動搖：比較容易被擊退
+		if apply_damage(j, dmg, kn, Src.MELEE):
 			dbg_melee_kills[my_team] += 1
 		landed = true
 	_fx_struck(fx_point, landed)

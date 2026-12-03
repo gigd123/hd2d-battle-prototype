@@ -23,6 +23,7 @@ var _counts_chk: CheckBox
 var _respawn_chk: CheckBox
 var _morale_chk: CheckBox
 var _formation_chk: CheckBox
+var _waver_chk: CheckBox
 var _cmd_opts: Array = [null, null]
 const TIME_LIMITS := [0.0, 180.0, 300.0, 600.0]
 const TIME_NAMES := ["不限", "3 分鐘", "5 分鐘", "10 分鐘"]
@@ -94,6 +95,7 @@ func _build() -> void:
 	seed_row.add_child(_seed_random)
 	_time_opt = _option(left, "時間上限", TIME_NAMES, func(i): setup.time_limit = TIME_LIMITS[i])
 	_morale_chk = _check(left, "士氣與潰散（被側擊、包圍、傷亡、指揮官倒下會潰逃）", func(on): setup.morale = on)
+	_waver_chk = _check(left, "士氣動搖（士氣低出手稍慢、易被擊退，士氣高衝鋒稍強；效果很小）", func(on): setup.waver = on)
 	_formation_chk = _check(left, "陣型完整性（盾牆、楔形排得越整齊效果越強）", func(on): setup.formation = on)
 
 	_header(left, "玩家")
@@ -280,6 +282,7 @@ func _refresh_all() -> void:
 	_respawn_chk.set_pressed_no_signal(setup.player_respawn)
 	_morale_chk.set_pressed_no_signal(setup.morale)
 	_formation_chk.set_pressed_no_signal(setup.formation)
+	_waver_chk.set_pressed_no_signal(setup.waver)
 	for k in _weapon_checks.size():
 		_weapon_checks[k].set_pressed_no_signal(setup.player_weapons.has(WeaponDefs.ALL[k]["id"]))
 	for side in 2:

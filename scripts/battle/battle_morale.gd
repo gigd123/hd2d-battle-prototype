@@ -16,6 +16,12 @@ extends RefCounted
 ## 重新集結機率不是固定兩段，而是依指揮官在不在、全軍與小隊傷亡、潰散時被包圍的程度、附近友軍逐步變化
 ## （參考點：指揮官在場、傷亡不重 ≈ 7 成集結；指揮官倒下＋傷亡慘重 ≈ 1 成）。
 ## 一方所有小隊都在潰散（而且玩家不在那一方或已倒下）持續 BROKEN_WIN 秒 → 另一方獲勝。
+##
+## 動搖與銳氣（選單「士氣動搖」，預設開；關掉＝和改版前逐值相同）：士氣不只決定會不會潰散，還有很小的中間效果。
+## 刻意做得不明顯，上限保守：
+## - 動搖：士氣低於 WAVER_AT 開始，越接近潰散線越明顯（30 時全額）。近戰出手間隔最多 +WAVER_CD、被近戰打中的擊退距離最多 +WAVER_KNOCK。
+## - 銳氣：士氣高於 EAGER_AT 開始（100 時全額）。騎兵衝撞傷害最多 +EAGER_CHARGE。士氣上限會隨全軍傷亡下降，所以銳氣多半只在開戰前段。
+## 全部在這裡算成每個士兵一個數字（mod：負＝動搖程度、正＝銳氣程度），C++ 只收這個陣列（set_morale_mod）乘在原本公式上。
 
 const TICK := 0.5
 const START := 100.0
@@ -66,6 +72,12 @@ const P_AURA := 0.1             # 在指揮官附近
 const P_REPEAT := 0.6           # 已經重新集結過幾次：機率再乘上這個的次方
 const P_MIN := 0.05
 const P_MAX := 0.95
+# 動搖與銳氣（見檔頭）
+const WAVER_AT := 50.0          # 士氣低於這個開始動搖（到 ROUT_AT 時全額）
+const WAVER_CD := 0.12          # 動搖：近戰出手間隔最多 +12%
+const WAVER_KNOCK := 0.3        # 動搖：被近戰打中的擊退距離最多 +30%（原本很小，約 0.1～0.2 公尺）
+const EAGER_AT := 85.0          # 士氣高於這個有銳氣（100 時全額）
+const EAGER_CHARGE := 0.08      # 銳氣：騎兵衝撞傷害最多 +8%
 
 var bm: BattleManager
 var rng := RandomNumberGenerator.new()
@@ -101,11 +113,17 @@ var _lord_down_at := -1.0             # 開發用 --lord-down-at=秒：那一刻
 var _routing := PackedInt32Array()     # 這一輪開頭正在潰散的小隊
 var _why := PackedVector4Array()       # 最近一輪：x 側擊加權、y 包圍、z 壓力、w 附近潰散友軍
 var _flag: Node3D = null
+## 動搖與銳氣：每個士兵一個數字（負＝動搖程度 0～1、正＝銳氣程度 0～1，0＝沒效果）。關掉時一直是 0
+var waver_on := true
+var mod := PackedFloat32Array()
+var _mod_dirty := false
+var stat_mod := PackedInt32Array([0, 0, 0, 0, 0, 0])   # 統計：陣營 × 3 +（0 取樣的小隊次數、1 動搖中、2 有銳氣），潰散中的不算
 var _flags: Array[Node3D] = [null, null]
 
 
-func _init(p_bm: BattleManager, seed_value: int) -> void:
+func _init(p_bm: BattleManager, seed_value: int, p_waver := true) -> void:
 	bm = p_bm
+	waver_on = p_waver
 	rng.seed = hash(seed_value) ^ 0x6d6f72616c65
 	stat_fled.resize(8)
 
@@ -122,6 +140,8 @@ func start() -> void:
 	surround.resize(n); surround.fill(0.0)
 	_loss.resize(n); _loss.fill(0)
 	_near.resize(n); _near.fill(0.0)
+	mod.resize(bm.count); mod.fill(0.0)
+	_mod_dirty = false
 	for i in bm.count:
 		size0[bm.squad[i]] += 1
 	for t in 2:
@@ -324,7 +344,59 @@ func tick(delta: float) -> void:
 		morale[s] = m
 		if m <= ROUT_AT:
 			_start_rout(s)
+	if waver_on:
+		for s in range(_half, n, 2):
+			_update_mod(s)
 	_flush_msgs()
+
+
+## 動搖程度 0～1（士氣 WAVER_AT → ROUT_AT）
+static func waver_of(m: float) -> float:
+	return clampf((WAVER_AT - m) / (WAVER_AT - ROUT_AT), 0.0, 1.0)
+
+
+## 銳氣程度 0～1（士氣 EAGER_AT → 100）
+static func eager_of(m: float) -> float:
+	return clampf((m - EAGER_AT) / (100.0 - EAGER_AT), 0.0, 1.0)
+
+
+## 把小隊士氣換成隊員的 mod（有變才寫，標記要重傳給 C++）
+func _update_mod(s: int) -> void:
+	if bm.squad_alive[s] <= 0:
+		return
+	var m := morale[s]
+	var v := -waver_of(m) if m < WAVER_AT else eager_of(m)
+	if not is_routing(s):
+		var t3 := bm.squad_team[s] * 3
+		stat_mod[t3] += 1
+		if v < 0.0:
+			stat_mod[t3 + 1] += 1
+		elif v > 0.0:
+			stat_mod[t3 + 2] += 1
+	v = snappedf(v, 1.0 / 64.0)        # 取 1/64 的倍數：float32 存得剛好，也不用每點士氣變動都重傳
+	var j := bm._sq_head[s]
+	if j == -1 or mod[j] == v:
+		return
+	while j != -1:
+		mod[j] = v
+		j = bm._sq_next[j]
+	_mod_dirty = true
+
+
+## 這一步 mod 有沒有變（有就重傳給 C++）
+func take_mod_dirty() -> bool:
+	var d := _mod_dirty
+	_mod_dirty = false
+	return d
+
+
+## 士兵 i 的動搖程度、銳氣程度（GDScript 參考版用）
+func waver(i: int) -> float:
+	return maxf(-mod[i], 0.0) if i < mod.size() else 0.0
+
+
+func eager(i: int) -> float:
+	return maxf(mod[i], 0.0) if i < mod.size() else 0.0
 
 
 func _army_loss(t: int) -> float:

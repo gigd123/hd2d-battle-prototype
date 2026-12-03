@@ -93,6 +93,7 @@ func _ready() -> void:
 ##   --mounted           玩家開局騎馬
 ##   --no-morale／--morale   關掉／打開士氣與潰散
 ##   --no-formation／--formation   關掉／打開陣型完整性
+##   --no-waver／--waver   關掉／打開士氣動搖（士氣低時出手稍慢、易被擊退，士氣高時衝撞稍強）
 ##   --no-spear-set     關掉長槍迎擊（比較用）
 ##   --cmd=藍,紅        兩方指揮官類型（0 一般、1 戰士型、2 指揮型），例：--cmd=1,2
 func _parse_setup_args() -> void:
@@ -116,6 +117,10 @@ func _parse_setup_args() -> void:
 			setup.morale = false        # 關掉士氣與潰散（比較用）
 		elif a == "--morale":
 			setup.morale = true
+		elif a == "--no-waver":
+			setup.waver = false         # 關掉士氣動搖（比較用，與改版前逐值相同）
+		elif a == "--waver":
+			setup.waver = true
 		elif a == "--no-formation":
 			setup.formation = false     # 關掉陣型完整性（比較用，與改版前逐值相同）
 		elif a == "--formation":

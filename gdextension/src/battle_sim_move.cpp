@@ -359,6 +359,10 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 								if (wedge > 0.0) {
 									c_dmg *= 1.0 + k_wedge_dmg * wedge;
 								}
+								double eg = mor_eager(i);
+								if (eg > 0.0) {
+									c_dmg *= 1.0 + k_eager_charge * eg; // 士氣高昂：衝撞稍強
+								}
 								Vector3 c_knock = vdir * (real_t)(0.5 + cav_speed * 0.08);
 								bool braced = false;
 								if (has_guard) {

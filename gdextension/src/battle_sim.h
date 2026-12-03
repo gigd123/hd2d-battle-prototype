@@ -144,6 +144,14 @@ private:
 	void set_formation(const PackedFloat32Array &p_strength, const PackedFloat64Array &p_consts);
 	std::vector<uint8_t> l_backoff;
 
+	// ---- 士氣動搖與銳氣（set_morale_mod，GDScript 的 BattleMorale 有變才傳進來）----
+	// mor_mod[i]：負 = 動搖程度（0～1）、正 = 銳氣程度（0～1）。沒傳（空陣列）= 全 0 = 沒效果（和改版前逐值相同）
+	std::vector<float> mor_mod;
+	double k_waver_cd = 0.0, k_waver_knock = 0.0, k_eager_charge = 0.0;
+	inline double mor_waver(int i) const { return i < (int)mor_mod.size() && mor_mod[i] < 0.0f ? -(double)mor_mod[i] : 0.0; }
+	inline double mor_eager(int i) const { return i < (int)mor_mod.size() && mor_mod[i] > 0.0f ? (double)mor_mod[i] : 0.0; }
+	void set_morale_mod(const PackedFloat32Array &p_mod, const PackedFloat64Array &p_consts);
+
 	// ---- 第 4 步：攻城戰（battle_sim_siege.cpp）：開戰時由 siege_setup 傳入（SiegeMap 與 BattleManager 的常數）----
 	bool sg_ready = false;
 	double sg_wall_x0 = 8, sg_wall_x1 = 12, sg_walk_x0 = 8.7, sg_wall_h = 6.5, sg_parapet_h = 1.15, sg_gate_half = 2.5,
