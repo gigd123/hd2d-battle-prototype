@@ -72,7 +72,7 @@ func _build_visual() -> void:
 	visual = LayeredActorVisual.new()
 	visual.name = "HorseVisual"
 	_baked = GameConfig.baked_set("horse")
-	var rider_set := GameConfig.baked_set("knight")
+	var rider_set := GameConfig.baked_set(_owner_player.call("art_set_name") if _owner_player and _owner_player.has_method("art_set_name") else "knight")
 	# 馬衣與騎士的陣營色跟著主人（紅軍玩家是紅色）
 	var cloth: Color = CLOTH_TINT
 	if _owner_player and "tint" in _owner_player:
