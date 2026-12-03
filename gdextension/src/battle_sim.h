@@ -87,9 +87,9 @@ private:
 	double mv_guard_cos = 0.5, mv_brace_slow = 0.4, mv_sw_charge = 0.6;
 	int mv_gd_wall = 3;
 	std::vector<double> mv_l_g_charge;
-	// 長槍迎擊（GDScript 的 SET_SPEAR_*、UnitDefs 的 set_spear）：沒傳＝全 0＝不迎擊（舊行為）
-	double mv_set_base = 0.0, mv_set_per_speed = 0.0, mv_set_wall = 0.0, mv_set_slow = 0.25, mv_set_soak = 1.0;
-	std::vector<double> mv_l_set;
+	// 長槍截停（GDScript 的 SET_SPEAR_*、UnitDefs 的 set_spear／set_slow）：沒傳＝全 0＝不截停
+	double mv_set_per_speed = 0.0, mv_set_wall = 0.0, mv_set_cos = 1.0, mv_set_max_reach = 0.0;
+	std::vector<double> mv_l_set, mv_l_set_reach, mv_l_set_base, mv_l_set_slow;
 	// 地形（和 BattleTerrain 同一套高度表與規則）
 	std::vector<float> heights;
 	int samples = 0;
@@ -202,7 +202,7 @@ public:
 			const PackedVector3Array &p_facing, const PackedVector3Array &p_push, const PackedByteArray &p_state,
 			const PackedFloat32Array &p_trample_cd, const PackedByteArray &p_utype, const PackedByteArray &p_team,
 			const PackedFloat32Array &p_rad, const PackedByteArray &p_lo, const PackedFloat32Array &p_atk_anim,
-			const PackedVector3Array &p_guard, const PackedVector3Array &p_desired, const PackedVector3Array &p_face, const PackedInt32Array &p_cell_head,
+			const PackedFloat32Array &p_set_ready, const PackedVector3Array &p_guard, const PackedVector3Array &p_desired, const PackedVector3Array &p_face, const PackedInt32Array &p_cell_head,
 			const PackedInt32Array &p_cell_next, const PackedFloat64Array &p_params);
 
 	// 決策、出手、箭矢（第 3 步，野戰）

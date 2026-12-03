@@ -83,27 +83,36 @@ void BattleSim::move_setup(const PackedFloat64Array &p_consts, const PackedFloat
 	map_margin = p_consts[10];
 	mv_l_g_charge.clear();
 	mv_l_set.clear();
+	mv_l_set_reach.clear();
+	mv_l_set_base.clear();
+	mv_l_set_slow.clear();
+	mv_set_max_reach = 0.0;
 	const int64_t nl = p_l_charge.size();
 	if (p_consts.size() >= 15) {
 		mv_guard_cos = p_consts[11];
 		mv_brace_slow = p_consts[12];
 		mv_sw_charge = p_consts[13];
 		mv_gd_wall = (int)p_consts[14];
-		// 常數後面：舉盾衝撞倍率 nl 個 → 長槍迎擊常數 5 個 → 迎擊倍率 nl 個（舊版只有前者）
+		// 常數後面：舉盾衝撞倍率 nl 個 → 長槍截停常數 4 個 → 截停倍率、槍尖距離、平均傷害、截停後馬速各 nl 個
 		int64_t end_g = std::min<int64_t>(p_consts.size(), 15 + nl);
 		mv_l_g_charge.assign(p_consts.ptr() + 15, p_consts.ptr() + end_g);
-		if (p_consts.size() >= 15 + nl + 5 + nl) {
+		if (p_consts.size() >= 15 + nl + 4 + 4 * nl) {
 			const double *c = p_consts.ptr() + 15 + nl;
-			mv_set_base = c[0];
-			mv_set_per_speed = c[1];
-			mv_set_wall = c[2];
-			mv_set_slow = c[3];
-			mv_set_soak = c[4];
-			mv_l_set.assign(c + 5, c + 5 + nl);
+			mv_set_per_speed = c[0];
+			mv_set_wall = c[1];
+			mv_set_cos = c[2];
+			mv_set_max_reach = c[3];
+			mv_l_set.assign(c + 4, c + 4 + nl);
+			mv_l_set_reach.assign(c + 4 + nl, c + 4 + 2 * nl);
+			mv_l_set_base.assign(c + 4 + 2 * nl, c + 4 + 3 * nl);
+			mv_l_set_slow.assign(c + 4 + 3 * nl, c + 4 + 4 * nl);
 		}
 	}
 	mv_l_g_charge.resize(nl, 1.0);
 	mv_l_set.resize(nl, 0.0);
+	mv_l_set_reach.resize(nl, 0.0);
+	mv_l_set_base.resize(nl, 0.0);
+	mv_l_set_slow.resize(nl, 1.0);
 	u_run.assign(p_u_run.ptr(), p_u_run.ptr() + p_u_run.size());
 	l_charge.assign(p_l_charge.ptr(), p_l_charge.ptr() + p_l_charge.size());
 	heights.assign(p_heights.ptr(), p_heights.ptr() + p_heights.size());
@@ -242,7 +251,7 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 		const PackedVector3Array &p_vel, const PackedVector3Array &p_facing, const PackedVector3Array &p_push,
 		const PackedByteArray &p_state, const PackedFloat32Array &p_trample_cd, const PackedByteArray &p_utype,
 		const PackedByteArray &p_team, const PackedFloat32Array &p_rad, const PackedByteArray &p_lo,
-		const PackedFloat32Array &p_atk_anim, const PackedVector3Array &p_guard, const PackedVector3Array &p_desired, const PackedVector3Array &p_face,
+		const PackedFloat32Array &p_atk_anim, const PackedFloat32Array &p_set_ready, const PackedVector3Array &p_guard, const PackedVector3Array &p_desired, const PackedVector3Array &p_face,
 		const PackedInt32Array &p_cell_head, const PackedInt32Array &p_cell_next, const PackedFloat64Array &p_params) {
 	// 會改的陣列先複製一份（GDScript 那邊還持有原陣列），算完整塊傳回去
 	PackedVector3Array o_pos = p_pos;
@@ -276,6 +285,10 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 	const float *rad = p_rad.ptr();
 	const uint8_t *lo = p_lo.ptr();
 	const float *atk_anim = p_atk_anim.ptr();
+	// 長槍截停：每個人下一次能截停的時間（戰鬥時間，秒）；params[17] = 現在的戰鬥時間
+	const bool has_set_ready = p_set_ready.size() == p_pos.size();
+	const float *set_ready = p_set_ready.ptr();
+	const double now = p_params[17];
 	const bool has_guard = p_guard.size() == p_pos.size();
 	const Vector3 *guard = p_guard.ptr();
 	const Vector3 *desired_in = p_desired.ptr();
@@ -297,6 +310,7 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 	const double cell_size = p_params[15];
 	const int grid_w = (int)p_params[16];
 	const double lim = half - map_margin;
+	bool pl_set_done = false;   // 這一輪已經有人刺中玩家的馬（一輪最多一次）
 
 	for (int i = p_phase; i < cnt; i += p_div) {
 		if (state[i] == st_dead_mv) {
@@ -320,6 +334,55 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 		double ddz = ddl > 0.1 ? (double)desired.z / ddl : 0.0;
 		int cx = clampi_((int)(((double)p.x - grid_origin) / cell_size), 0, grid_w - 1);
 		int cz = clampi_((int)(((double)p.z - grid_origin) / cell_size), 0, grid_w - 1);
+		// 長槍截停：衝鋒中衝進前方長槍／大劍兵的槍尖 → 被刺中（事件種類 2）、馬被截停（撞上之前就停下，後面不算衝撞）
+		if (cav_speed > cav_charge_speed && mv_set_max_reach > 0.0) {
+			double vdx = (double)v.x / cav_speed;
+			double vdz = (double)v.z / cav_speed;
+			int sj = -1;
+			double best = INFINITY;
+			int rc = (int)std::ceil((mv_set_max_reach + my_r) / cell_size);
+			for (int gz = std::max(cz - rc, 0); gz < std::min(cz + rc + 1, grid_w); gz++) {
+				for (int gx = std::max(cx - rc, 0); gx < std::min(cx + rc + 1, grid_w); gx++) {
+					int j = cell_head[gz * grid_w + gx];
+					while (j != -1) {
+						int lj = lo[j];
+						if (team[j] != my_team && mv_l_set[lj] > 0.0 && state[j] != st_dead_mv && atk_anim[j] <= 0.0f &&
+								(!has_set_ready || (double)set_ready[j] <= now)) {
+							double dx = (double)pos[j].x - (double)p.x;
+							double dz = (double)pos[j].z - (double)p.z;
+							double d = std::sqrt(dx * dx + dz * dz);
+							if (d > 0.001 && d <= mv_l_set_reach[lj] + my_r && d < best) {
+								double ux = dx / d;
+								double uz = dz / d;
+								if (ux * vdx + uz * vdz > mv_set_cos &&
+										-((double)facing[j].x * ux + (double)facing[j].z * uz) > mv_guard_cos) {
+									sj = j;
+									best = d;
+								}
+							}
+						}
+						j = cell_next[j];
+					}
+				}
+			}
+			if (sj >= 0) {
+				double sd = (mv_l_set_base[lo[sj]] + cav_speed * mv_set_per_speed) * mv_l_set[lo[sj]];
+				if (has_guard) {
+					Vector3 gs = guard[sj];
+					if (gs.y == (real_t)mv_gd_wall && -((double)gs.x * vdx + (double)gs.z * vdz) > mv_guard_cos) {
+						sd *= 1.0 + mv_set_wall * wall_str(sj);
+					}
+				}
+				events.push_back(2.0);
+				events.push_back(i);
+				events.push_back(sd);
+				events.push_back(sj);
+				events.push_back(0.0);
+				events.push_back(cav_speed);
+				v *= (real_t)mv_l_set_slow[lo[sj]];
+				cav_speed = v.length();
+			}
+		}
 		int contacts = 0;
 		for (int gz = std::max(cz - 1, 0); gz < std::min(cz + 2, grid_w); gz++) {
 			if (contacts >= max_contacts) {
@@ -372,16 +435,6 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 										braced = true;
 									}
 								}
-								// 長槍迎擊：被撞的人持長槍、面向著馬 → 騎兵反被刺中（事件）、馬被擋停
-								double set_dmg = 0.0;
-								if (mv_l_set[lo[j]] > 0.0 && state[j] != st_dead_mv && (double)facing[j].dot(-vdir) > mv_guard_cos) {
-									set_dmg = (mv_set_base + cav_speed * mv_set_per_speed) * mv_l_set[lo[j]];
-									if (braced && guard[j].y == (real_t)mv_gd_wall) {
-										set_dmg *= 1.0 + mv_set_wall * wall_str(j);
-									}
-									c_dmg *= mv_set_soak;
-									c_knock *= (real_t)mv_set_soak;
-								}
 								if (state[j] != st_dead_mv) {
 									vel[j] = vel[j] + Vector3(c_knock.x, 0, c_knock.z) * (real_t)8.0;
 									events.push_back(0.0);
@@ -391,17 +444,7 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 									events.push_back(c_knock.z);
 									events.push_back(cav_speed);
 								}
-								if (set_dmg > 0.0) {
-									events.push_back(2.0);
-									events.push_back(i);
-									events.push_back(set_dmg);
-									events.push_back(0.0);
-									events.push_back(0.0);
-									events.push_back(cav_speed);
-									v *= (real_t)mv_set_slow;
-								} else {
-									v *= (real_t)(braced ? mv_brace_slow : (wedge > 0.0 ? 0.6 + (k_wedge_keep - 0.6) * wedge : 0.6));
-								}
+								v *= (real_t)(braced ? mv_brace_slow : (wedge > 0.0 ? 0.6 + (k_wedge_keep - 0.6) * wedge : 0.6));
 								cav_speed = v.length();
 							}
 						}
@@ -432,13 +475,41 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 			double rz = (double)p.z - (double)pl_pos.z;
 			double rd2 = rx * rx + rz * rz;
 			double min_d = pl_radius + my_r;
+			// 長槍截停玩家的馬（和電腦騎兵同一套規則）：玩家騎馬衝進這個人的槍尖 → 刺中玩家（事件種類 3）、馬被截停（GDScript 處理）
+			bool stabbed_pl = false;
+			if (pl_mounted && pl_speed > trample_speed && team[i] != pl_team && !pl_set_done && mv_l_set[lo[i]] > 0.0 &&
+					atk_anim[i] <= 0.0f && (!has_set_ready || (double)set_ready[i] <= now)) {
+				double sd2 = std::sqrt(rd2);
+				if (sd2 > 0.001 && sd2 <= mv_l_set_reach[lo[i]] + pl_radius) {
+					double ux = rx / sd2;
+					double uz = rz / sd2;
+					if (ux * (double)pl_fwd.x + uz * (double)pl_fwd.z > mv_set_cos &&
+							-((double)facing[i].x * ux + (double)facing[i].z * uz) > mv_guard_cos) {
+						double pl_set = (mv_l_set_base[lo[i]] + pl_speed * mv_set_per_speed) * mv_l_set[lo[i]];
+						if (has_guard) {
+							Vector3 gs = guard[i];
+							if (gs.y == (real_t)mv_gd_wall && -((double)gs.x * (double)pl_fwd.x + (double)gs.z * (double)pl_fwd.z) > mv_guard_cos) {
+								pl_set *= 1.0 + mv_set_wall * wall_str(i);
+							}
+						}
+						events.push_back(3.0);
+						events.push_back(i);
+						events.push_back(pl_set);
+						events.push_back(0.0);
+						events.push_back(0.0);
+						events.push_back(pl_speed);
+						pl_set_done = true;
+						stabbed_pl = true;
+					}
+				}
+			}
 			if (rd2 < min_d * min_d && rd2 > 0.000001) {
 				double rd = std::sqrt(rd2);
 				push.x = (real_t)((double)push.x + rx / rd * (min_d - rd) * 3.0);
 				push.z = (real_t)((double)push.z + rz / rd * (min_d - rd) * 3.0);
 				double ahead_d = rx * (double)pl_fwd.x + rz * (double)pl_fwd.z;
 				if (pl_mounted && pl_speed > trample_speed && team[i] != pl_team && trample_cd[i] <= 0.0f &&
-						ahead_d > -0.3) {
+						ahead_d > -0.3 && !stabbed_pl) {
 					trample_cd[i] = (float)trample_cooldown;
 					double lat_d = rx * -(double)pl_fwd.z + rz * (double)pl_fwd.x;
 					Vector3 side_dir = Vector3(-pl_fwd.z, 0, pl_fwd.x) * (real_t)(lat_d >= 0.0 ? 1.0 : -1.0);
@@ -456,16 +527,6 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 							pl_braced = true;
 						}
 					}
-					// 長槍迎擊（和電腦騎兵同一套）：持長槍、面向著玩家的馬 → 玩家反被刺中（事件種類 3）、馬被擋停（GDScript 處理）
-					double pl_set = 0.0;
-					if (mv_l_set[lo[i]] > 0.0 && state[i] != st_dead_mv && (double)facing[i].dot(-pl_fwd) > mv_guard_cos) {
-						pl_set = (mv_set_base + pl_speed * mv_set_per_speed) * mv_l_set[lo[i]];
-						if (pl_braced && guard[i].y == (real_t)mv_gd_wall) {
-							pl_set *= 1.0 + mv_set_wall * wall_str(i);
-						}
-						t_dmg *= mv_set_soak;
-						knock *= (real_t)mv_set_soak;
-					}
 					vel[i] = vel[i] + Vector3(knock.x, 0, knock.z) * (real_t)8.0;
 					events.push_back(1.0);
 					events.push_back(i);
@@ -473,14 +534,6 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 					events.push_back(knock.x);
 					events.push_back(knock.z);
 					events.push_back(pl_speed);
-					if (pl_set > 0.0) {
-						events.push_back(3.0);
-						events.push_back(i);
-						events.push_back(pl_set);
-						events.push_back(0.0);
-						events.push_back(0.0);
-						events.push_back(pl_speed);
-					}
 					v = vel[i];
 				}
 			}
