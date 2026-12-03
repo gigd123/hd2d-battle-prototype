@@ -444,11 +444,11 @@ static func crack_tex() -> Texture2D:
 					var a := (1.0 - r / 0.22) * 0.55
 					img.set_pixel(x, y, Color(0.35, 0.2, 0.1, a))
 		for k in 9:
-			var ang := deg_to_rad(rng._rng.randf_range(-80.0, 80.0)) - PI * 0.5   # -PI/2 是上方（前方）
-			_crack_line(img, rng, c, ang, n * rng._rng.randf_range(0.3, 0.47), 5.0, 2)
+			var ang := deg_to_rad(rng.randf_range(-80.0, 80.0)) - PI * 0.5   # -PI/2 是上方（前方）
+			_crack_line(img, rng, c, ang, n * rng.randf_range(0.3, 0.47), 5.0, 2)
 		for k in 4:                                                          # 往後也有幾道短的
-			var ang := deg_to_rad(rng._rng.randf_range(100.0, 260.0)) - PI * 0.5
-			_crack_line(img, rng, c, ang, n * rng._rng.randf_range(0.1, 0.18), 3.5, 0)
+			var ang := deg_to_rad(rng.randf_range(100.0, 260.0)) - PI * 0.5
+			_crack_line(img, rng, c, ang, n * rng.randf_range(0.1, 0.18), 3.5, 0)
 		_tex["crack"] = ImageTexture.create_from_image(img)
 	return _tex["crack"]
 
@@ -458,13 +458,13 @@ static func _crack_line(img: Image, rng: RandomNumberGenerator, from: Vector2, a
 	var step := 3.0
 	var steps := int(length / step)
 	for i in steps:
-		ang += rng._rng.randf_range(-0.35, 0.35)
+		ang += rng.randf_range(-0.35, 0.35)
 		var q := p + Vector2(cos(ang), sin(ang)) * step
 		var w := width * (1.0 - float(i) / steps * 0.75)
 		_stroke(img, p, q, w)
 		p = q
 		if branches > 0 and i > 3 and rng.randf() < 0.12:
-			_crack_line(img, rng, p, ang + rng._rng.randf_range(-0.9, 0.9), length * rng._rng.randf_range(0.2, 0.4), w * 0.7, branches - 1)
+			_crack_line(img, rng, p, ang + rng.randf_range(-0.9, 0.9), length * rng.randf_range(0.2, 0.4), w * 0.7, branches - 1)
 			branches -= 1
 
 
@@ -494,6 +494,8 @@ static func glow_of(tex: Texture2D) -> Texture2D:
 	var key := "glow_%d" % tex.get_instance_id()
 	if not _tex.has(key):
 		var img := tex.get_image()
+		if img == null:                   # 無畫面模式（--headless）拿不到圖，直接用原圖
+			return tex
 		img.convert(Image.FORMAT_RGBA8)
 		for y in img.get_height():
 			for x in img.get_width():
