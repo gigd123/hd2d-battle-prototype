@@ -384,6 +384,12 @@ func _command_input(event: InputEvent) -> bool:
 			if why != "":
 				hud.toast(why)
 		return true
+	if event.is_action_pressed("commander_strike"):
+		if can_command() and battle.skills != null:
+			var msg := battle.skills.player_strike(player)
+			if msg != "":
+				hud.toast(msg, 1.0)
+		return true
 	if event.is_action_pressed("toggle_keep"):
 		if can_command():
 			var on := not battle.keep_on(player.team, sel_mask)
