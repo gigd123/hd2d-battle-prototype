@@ -25,12 +25,13 @@ extends RefCounted
 ##   knockback   擊退距離倍率（錘子高：把人打退、打出硬直）
 ##   min_dist    目標比這更近就是「貼身」：close_mult 傷害倍率；stuck = 刺不出去、動作直接中斷
 ##   attack_move 出手時的移動速度倍率
+##   intercept_slow  玩家步行用這把武器刺中／砍中正在衝鋒的騎兵 → 馬被截停，馬速剩這麼多（0 = 不會截停；長槍 0.25、大劍 0.5）
 const DEFAULT := {
 	"name": "?", "layer": "sword", "kind": "swing", "anim": "swing", "hands": 1,
 	"shield": true, "block": "shield", "block_reduce": 0.85, "block_angle_deg": 75.0,
 	"reach_foot": 1.45, "reach_mounted": 1.9, "damage": 20.0, "speed_damage": 3.0,
 	"windup": 0.16, "swing": 0.14, "recover": 0.20, "arc_deg": 110.0, "max_targets": 3,
-	"knockback": 1.0, "min_dist": 0.0, "close_mult": 1.0, "stuck": false, "attack_move": 0.55,
+	"knockback": 1.0, "min_dist": 0.0, "close_mult": 1.0, "stuck": false, "attack_move": 0.55, "intercept_slow": 0.0,
 }
 
 const ALL := [
@@ -40,17 +41,17 @@ const ALL := [
 	{"id": "spear", "name": "長槍", "layer": "spear", "kind": "thrust", "anim": "thrust",
 		"reach_foot": 2.7, "reach_mounted": 3.3, "damage": 22.0, "speed_damage": 4.2,
 		"windup": 0.20, "swing": 0.14, "recover": 0.30, "max_targets": 2,
-		"min_dist": 1.1, "close_mult": 0.35, "stuck": true,
+		"min_dist": 1.1, "close_mult": 0.35, "stuck": true, "intercept_slow": 0.25,
 		"troop": {"reach": 2.1, "dmg_min": 9.0, "dmg_max": 14.0, "arc_deg": 30.0, "max_targets": 1,
-			"min_dist": 1.0, "close_mult": 0.5, "backoff": true, "vs_cavalry": 1.3, "set_spear": 1.0}},
+			"min_dist": 1.0, "close_mult": 0.5, "backoff": true, "set_spear": 1.0, "set_slow": 0.25}},
 	{"id": "greatsword", "name": "大劍", "layer": "greatsword", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.7, "block_angle_deg": 60.0,
 		"reach_foot": 2.05, "reach_mounted": 2.4, "damage": 32.0,
 		"windup": 0.28, "swing": 0.20, "recover": 0.32, "arc_deg": 170.0, "max_targets": 5,
-		"knockback": 1.3, "attack_move": 0.4,
-		# 士兵的大劍：大範圍重擊；目前沒有反騎兵（vs_cavalry 1、不迎擊）
+		"knockback": 1.3, "attack_move": 0.4, "intercept_slow": 0.5,
+		# 士兵的大劍：大範圍重擊；也能截停騎兵，但揮得慢，只把馬速打掉一半（長槍剩四分之一）
 		"troop": {"reach": 2.0, "dmg_min": 15.0, "dmg_max": 21.0, "cd_min": 1.6, "cd_max": 2.2,
-			"arc_deg": 160.0, "max_targets": 3, "knock": 1.3}},
+			"arc_deg": 160.0, "max_targets": 3, "knock": 1.3, "set_spear": 1.0, "set_slow": 0.5}},
 	{"id": "axe_hs", "name": "單手短柄斧", "layer": "axe_hs",
 		"reach_foot": 1.2, "reach_mounted": 1.7, "damage": 25.0,
 		"windup": 0.18, "swing": 0.14, "recover": 0.26, "arc_deg": 90.0, "max_targets": 2, "knockback": 1.1},
@@ -97,7 +98,7 @@ const ALL := [
 	# --- 以下只有士兵用（player = false）---
 	{"id": "pike", "name": "雙手長槍", "layer": "spear", "kind": "thrust", "anim": "thrust", "hands": 2, "player": false,
 		"troop": {"reach": 2.5, "dmg_min": 11.0, "dmg_max": 16.0, "arc_deg": 30.0, "max_targets": 1,
-			"min_dist": 1.1, "close_mult": 0.5, "backoff": true, "vs_cavalry": 1.8, "set_spear": 1.4}},
+			"min_dist": 1.1, "close_mult": 0.5, "backoff": true, "set_spear": 1.4, "set_slow": 0.25}},
 	# 短刀：弓兵的副武器（以前寫成「弓身與短刀」），傷害約步兵一半
 	{"id": "dagger", "name": "短刀", "layer": "sword", "player": false,
 		"troop": {"reach": 1.4, "dmg_min": 5.0, "dmg_max": 8.0, "arc_deg": 90.0, "max_targets": 1}},

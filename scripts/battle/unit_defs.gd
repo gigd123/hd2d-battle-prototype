@@ -27,7 +27,8 @@ extends RefCounted
 ##   guard_arrow   舉盾時，從舉盾方向（左右各 60° 內）射來的箭的傷害倍率（有盾的配置才有）
 ##   guard_block   舉盾時，從舉盾方向來的近戰被擋下的機率
 ##   guard_charge  舉盾時，從舉盾方向撞來的騎兵衝撞（傷害、擊退）倍率
-##   set_spear     長槍迎擊倍率：騎兵從正面（面向左右各 60° 內）衝撞這個人時，騎兵反被槍刺中的傷害倍率（0 = 不會迎擊）
+##   set_spear     長槍截停：衝鋒的騎兵從正面（面向左右各 60° 內）衝進攻擊距離時，被刺中的傷害倍率（0 = 不會截停；攻擊距離還要至少 1.9）
+##   set_slow      長槍截停：截停後馬速剩多少（長槍 0.25、大劍 0.5）
 ##   armor_reduce  盔甲總減傷（0～ARMOR_CAP）：這個人受到的所有傷害（近戰、箭、衝撞、玩家）× (1 − armor_reduce)
 ##   weapon_id / shield_id / sidearm_id / armor   組成這個配置的裝備（沒有副武器是 ""；armor 是四部位的字典）
 const DEFAULT := {
@@ -36,7 +37,7 @@ const DEFAULT := {
 	"cd_min": 1.2, "cd_max": 1.8, "arc_deg": 100.0, "max_targets": 2, "accuracy": 0.75,
 	"min_dist": 0.0, "close_mult": 1.0, "backoff": false, "knock": 1.0, "vs_cavalry": 1.0,
 	"charge_mult": 1.0, "hidden": false, "guard_arrow": 1.0, "guard_block": 0.0, "guard_charge": 1.0,
-	"set_spear": 0.0,
+	"set_spear": 0.0, "set_slow": 0.25,
 }
 
 ## 盾。同一面盾配什麼武器都擋得一樣（2026-12-03 Leo 決定）；數值沿用原本預設配置（長槍＋盾、騎槍＋盾）的盾
@@ -86,7 +87,7 @@ const ALL := [
 	{"id": "cav_sword", "name": "劍＋盾", "unit": 2, "weapon": "cav_sword", "shield": "cav_shield", "armor": NO_ARMOR, "sidearm": ""},
 	# --- 攻城戰專用（hidden：不出現在選單）：沿用攻城平衡版本的數值，長槍兵與騎兵的盾不擋 ---
 	{"id": "siege_spear", "name": "長槍＋盾（攻城）", "unit": 0, "weapon": "spear", "shield": "siege_plain", "armor": NO_ARMOR, "sidearm": "",
-		"hidden": true, "over": {"vs_cavalry": 1.0, "set_spear": 0.0}},
+		"hidden": true, "over": {"set_spear": 0.0}},
 	{"id": "siege_lance", "name": "騎槍＋盾（攻城）", "unit": 2, "weapon": "lance", "shield": "siege_plain", "armor": NO_ARMOR, "sidearm": "",
 		"hidden": true, "over": {"charge_mult": 1.0}},
 	# --- 攻城戰守方的劍盾兵（數值沿用攻城平衡版本） ---

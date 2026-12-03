@@ -135,13 +135,15 @@ const SW_SPACING := 0.62               # 盾牆的間距倍率（緊密是 0.72�
 const SW_ARROW := 0.5                  # 盾牆：擋箭倍率再乘上這個
 const SW_BLOCK_ADD := 0.15             # 盾牆：近戰擋下機率再加這麼多
 const SW_CHARGE := 0.6                 # 盾牆：衝撞倍率再乘上這個
-## 長槍迎擊（只在野戰）：騎兵高速從正面撞上持長槍的步兵（步兵面向左右各 60° 內）→ 騎兵反被槍刺中、馬被擋停。
-## 從側面、背後撞（步兵面向別處，例如正跟敵方步兵交戰）不會迎擊，包抄照樣有效。倍率見 UnitDefs 的 set_spear。
-const SET_SPEAR_BASE := 6.0            # 迎擊傷害 = (BASE + 馬速 × PER_SPEED) × set_spear × 盾牆加成
-const SET_SPEAR_PER_SPEED := 3.0
-const SET_SPEAR_WALL := 0.3            # 排成盾牆且盾朝著馬：迎擊傷害再 ×(1 + 這個 × 盾牆強度)
-const SET_SPEAR_SLOW := 0.25           # 被迎擊後馬速剩這麼多（舉盾擋下是 0.4、一般 0.6）
-const SET_SPEAR_SOAK := 0.6            # 迎擊時槍先頂住馬：步兵受到的衝撞傷害、擊退再 ×這個
+## 長槍截停（只在野戰）：騎兵高速衝鋒、衝進前方長槍／大劍兵的攻擊距離（槍尖碰到馬）→ 騎兵被刺中、馬被截停。
+## 截停發生在撞上之前，所以截停成功的步兵不吃衝撞；沒截停到（沒面向馬、正在出手、刺完還沒收回）就照常被撞、吃全額衝撞。
+## 誰能截停看 UnitDefs 的 set_spear（刺中傷害倍率，0 = 不會）、攻擊距離（至少 SET_MIN_REACH）與 set_slow（截停後馬速剩多少）。
+const SET_MIN_REACH := 1.9             # 攻擊距離至少這麼長才來得及在馬撞上前刺到（劍、斧、錘都不夠長）
+const SET_SPEAR_PER_SPEED := 3.0       # 刺中傷害 = (武器平均傷害 + 馬速 × 這個) × set_spear × 盾牆加成
+const SET_SPEAR_WALL := 0.3            # 排成盾牆且盾朝著馬：刺中傷害再 ×(1 + 這個 × 盾牆強度)
+const SET_APPROACH_COS := 0.77         # 馬頭要大致對著這個人（左右約 40° 內）才會衝進槍尖
+const SET_ANIM := 0.6                  # 刺出去的動作秒數
+const SET_RECOVER := 3.0               # 刺完要收槍、重新架好：這麼多秒內不能再截停下一匹（但可以照常近戰）
 enum Guard { NONE, ARROW, STEADY, WALL }   # guard[i].y：0 沒舉、1 擋箭（步兵減速）、2 舉盾不減速（騎兵擋箭、步兵擋衝鋒）、3 盾牆
 
 ## 攻城戰的小隊任務
@@ -196,6 +198,7 @@ var hit_flash := PackedFloat32Array()
 var dead_time := PackedFloat32Array()
 var attackers := PackedInt32Array()     # 每個目標目前被幾人鎖定（每步重算）
 var trample_cd := PackedFloat32Array()  # 被馬撞後的冷卻（避免同一人每步都被撞）
+var set_ready := PackedFloat32Array()   # 長槍截停：這個人下一次能截停的戰鬥時間（刺完要收槍、重新架好）
 var utype := PackedByteArray()          # 兵種
 var rad := PackedFloat32Array()         # 碰撞半徑（依兵種）
 var engage_t := PackedFloat32Array()    # 騎兵：已纏鬥秒數
@@ -279,7 +282,12 @@ var _l_g_arrow := PackedFloat32Array()
 var _l_g_block := PackedFloat32Array()
 var _l_g_charge := PackedFloat32Array()
 var _l_armor := PackedFloat32Array()        # 盔甲：受到的傷害倍率 = 1 − UnitDefs 的 armor_reduce（沒穿 = 1）
-var _l_set := PackedFloat32Array()          # 長槍迎擊倍率（UnitDefs 的 set_spear；--no-spear-set 時全 0）
+var _l_set := PackedFloat32Array()          # 長槍截停：刺中傷害倍率（UnitDefs 的 set_spear；攻擊距離不夠或 --no-spear-set 時 0）
+var _l_set_reach := PackedFloat32Array()    # 長槍截停：槍尖距離（= 攻擊距離；不會截停的是 0）
+var _l_set_base := PackedFloat32Array()     # 長槍截停：武器平均傷害
+var _l_set_slow := PackedFloat32Array()     # 長槍截停：截停後馬速剩多少
+var _set_max_reach := 0.0                   # 所有配置裡最長的槍尖距離（找截停者的搜尋半徑）
+var _pl_set_done := false                   # 這一輪移動已經有人刺中玩家的馬（一輪最多一次）
 
 # ---- 戰鬥統計（結算畫面） ----
 ## 擊殺來源
@@ -391,6 +399,8 @@ func _build_loadout_tables() -> void:
 	_l_max_t.resize(n)
 	_l_backoff.resize(n)
 	_l_set.resize(n)
+	_l_set_reach.resize(n); _l_set_base.resize(n); _l_set_slow.resize(n)
+	_set_max_reach = 0.0
 	_l_armor.resize(n)
 	for k in n:
 		var d := UnitDefs.get_def(k)
@@ -417,7 +427,13 @@ func _build_loadout_tables() -> void:
 		_l_g_block[k] = d["guard_block"]
 		_l_g_charge[k] = d["guard_charge"]
 		_l_armor[k] = 1.0 - float(d["armor_reduce"])
-		_l_set[k] = d["set_spear"] if GameConfig.spear_set_enabled else 0.0
+		var can_set: bool = GameConfig.spear_set_enabled and float(d["set_spear"]) > 0.0 and float(d["reach"]) >= SET_MIN_REACH
+		_l_set[k] = d["set_spear"] if can_set else 0.0
+		_l_set_reach[k] = d["reach"] if can_set else 0.0
+		_l_set_base[k] = (float(d["dmg_min"]) + float(d["dmg_max"])) * 0.5
+		_l_set_slow[k] = d["set_slow"]
+		if can_set:
+			_set_max_reach = maxf(_set_max_reach, float(d["reach"]))
 
 
 func set_renderer(r: SoldierRenderer) -> void:
@@ -632,6 +648,7 @@ func _clear() -> void:
 	dead_time = PackedFloat32Array()
 	attackers = PackedInt32Array()
 	trample_cd = PackedFloat32Array()
+	set_ready = PackedFloat32Array()
 	utype = PackedByteArray()
 	rad = PackedFloat32Array()
 	engage_t = PackedFloat32Array()
@@ -773,6 +790,7 @@ func _add_soldier(t: int, sq: int, k: int) -> void:
 	dead_time.append(0.0)
 	attackers.append(0)
 	trample_cd.append(0.0)
+	set_ready.append(0.0)
 	squad_alive[sq] += 1
 	alive_count[t] += 1
 	count += 1
@@ -2471,7 +2489,7 @@ func _field_move_pass(delta: float) -> void:
 		if chk:
 			snap = [pos.duplicate(), vel.duplicate(), facing.duplicate(), push_s.duplicate(), state.duplicate(), trample_cd.duplicate()]
 		var out: Array = native.move_pass(_sim_phase, sim_div, delta, pos, vel, facing, push_s, state, trample_cd,
-				utype, team, rad, lo, atk_anim, guard, _mv_desired, _mv_face, _cell_head, _cell_next, _move_params(delta, ctx))
+				utype, team, rad, lo, atk_anim, set_ready, guard, _mv_desired, _mv_face, _cell_head, _cell_next, _move_params(delta, ctx))
 		if chk:
 			var c_out := out
 			pos = snap[0]; vel = snap[1]; facing = snap[2]; push_s = snap[3]; state = snap[4]; trample_cd = snap[5]
@@ -2797,10 +2815,11 @@ func _native_move_ready() -> bool:
 	var l_g_charge := PackedFloat64Array()
 	for v in _l_g_charge:
 		l_g_charge.append(v)
-	# 長槍迎擊倍率（每種武器配置一個）接在舉盾倍率和迎擊常數後面
+	# 長槍截停：常數 4 個，再接每種武器配置的倍率、槍尖距離、平均傷害、截停後馬速
 	var l_set := PackedFloat64Array()
-	for v in _l_set:
-		l_set.append(v)
+	for arr in [_l_set, _l_set_reach, _l_set_base, _l_set_slow]:
+		for v in arr:
+			l_set.append(v)
 	var obs := PackedVector3Array()
 	for ob in terrain.obstacles:
 		obs.append(ob)
@@ -2808,7 +2827,7 @@ func _native_move_ready() -> bool:
 	native.move_setup(
 		PackedFloat64Array([CAV_CHARGE_SPEED, CAV_TURN_SLOW, CAV_TURN_FAST, CAV_PUSH_SCALE, MAX_CONTACTS, UnitType.CAVALRY,
 			State.IDLE, State.MOVE, State.ENGAGE, State.DEAD, 4.0, GUARD_COS, BRACE_CAV_SLOW, SW_CHARGE, Guard.WALL]) + l_g_charge
-			+ PackedFloat64Array([SET_SPEAR_BASE, SET_SPEAR_PER_SPEED, SET_SPEAR_WALL, SET_SPEAR_SLOW, SET_SPEAR_SOAK]) + l_set,
+			+ PackedFloat64Array([SET_SPEAR_PER_SPEED, SET_SPEAR_WALL, SET_APPROACH_COS, _set_max_reach]) + l_set,
 		u_run, l_charge, terrain.heights,
 		PackedFloat64Array([terrain.samples, terrain.cell, terrain.half_extent(), terrain.uphill_penalty, terrain.downhill_bonus,
 			terrain.ground_speed, 1.0 if has_water else 0.0, terrain.water_level if has_water else 0.0, BattleTerrain.OB_CELL]),
@@ -2821,7 +2840,7 @@ func _move_params(delta: float, ctx: Array) -> PackedFloat64Array:
 	var pp: Vector3 = ctx[1]
 	var pf: Vector3 = ctx[2]
 	return PackedFloat64Array([delta, 1.0 if ctx[0] else 0.0, pp.x, pp.y, pp.z, pf.x, pf.y, pf.z, ctx[3], ctx[4],
-		1.0 if ctx[5] else 0.0, ctx[6], trample_speed, trample_cooldown, _grid_origin, cell_size, _grid_w, 0.0])
+		1.0 if ctx[5] else 0.0, ctx[6], trample_speed, trample_cooldown, _grid_origin, cell_size, _grid_w, battle_time])
 
 
 ## --sim=check：C++ 版和 GDScript 版從同一份輸入各算一次，逐值比對（遊戲照 GDScript 版的結果繼續）
@@ -2863,6 +2882,7 @@ func _move_check(c_out: Array) -> void:
 
 
 func _gd_move_pass(delta: float, ctx: Array) -> void:
+	_pl_set_done = false
 	for i in range(_sim_phase, count, sim_div):
 		if state[i] != State.DEAD:
 			_move_one(i, _mv_desired[i], _mv_face[i], 0, delta, true, ctx)
@@ -2885,7 +2905,8 @@ func _player_ctx() -> Array:
 
 
 ## 衝撞事件（移動那一步只記下來，結束後依序結算傷害；擊退速度已在移動裡加上）
-## 每筆 6 個數字：種類（0 騎兵撞敵、1 玩家騎馬撞士兵、2 騎兵被長槍迎擊、3 玩家被長槍迎擊）、被撞的士兵、傷害、擊退 x、擊退 z、速度
+## 每筆 6 個數字：種類（0 騎兵撞敵、1 玩家騎馬撞士兵、2 騎兵被長槍截停、3 玩家被長槍截停）、被撞的士兵、傷害、擊退 x、擊退 z、速度
+## 種類 2 的「擊退 x」放的是刺中它的步兵編號
 func _apply_move_events() -> void:
 	var k := 0
 	while k + 5 < _mv_events.size():
@@ -2901,11 +2922,12 @@ func _apply_move_events() -> void:
 		elif kind == 3:
 			_player_speared(j, dmg)
 		elif kind == 2:
-			# 長槍迎擊：衝撞的騎兵被刺中（算近戰擊殺）
+			# 長槍截停：衝鋒的騎兵被刺中（算近戰擊殺）；刺的人播刺擊動作、進入出手冷卻
 			var st := 1 - team[j]
 			dbg_set_hits[st] += 1
 			dbg_set_dmg[st] += minf(dmg, hp[j])
-			if _damage_preknocked(j, dmg, knock, Src.MELEE):
+			_set_busy(int(_mv_events[k - 3]))
+			if _damage_preknocked(j, dmg, Vector3.ZERO, Src.MELEE):
 				dbg_set_kills[st] += 1
 		else:
 			var killed := _damage_preknocked(j, dmg, knock, Src.PLAYER)
@@ -2915,16 +2937,26 @@ func _apply_move_events() -> void:
 			trampled.emit(pos[j] + Vector3(0, 1.0, 0), spd, killed)
 
 
-## 長槍迎擊刺中玩家：j = 刺中的士兵。玩家照常可以舉盾擋（take_damage 會判斷），馬速剩 SET_SPEAR_SLOW
+## 刺出截停的那個人：播刺擊動作、進入出手冷卻（這段時間不能再截停下一匹）
+func _set_busy(j: int) -> void:
+	if j < 0 or j >= count or state[j] == State.DEAD:
+		return
+	atk_anim[j] = SET_ANIM
+	atk_cooldown[j] = maxf(atk_cooldown[j], SET_ANIM)
+	set_ready[j] = battle_time + SET_RECOVER
+
+
+## 長槍截停刺中玩家的馬：j = 刺中的士兵。玩家照常可以舉盾擋（take_damage 會判斷），馬速剩 set_slow
 func _player_speared(j: int, dmg: float) -> void:
 	if player == null or player.dead:
 		return
 	dbg_set_pl_hits += 1
 	dbg_set_pl_dmg += dmg
+	_set_busy(j)
 	_hurt_player(3, dmg, pos[j])
 	if player.mounted and player.horse:
-		player.horse.speed *= SET_SPEAR_SLOW
-		player.horse.side *= SET_SPEAR_SLOW
+		player.horse.speed *= _l_set_slow[lo[j]]
+		player.horse.side *= _l_set_slow[lo[j]]
 
 
 ## 和 apply_damage 一樣，但擊退速度已經在移動裡加過了
@@ -2966,6 +2998,37 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 	var ddz := desired.z / ddl if ddl > 0.1 else 0.0
 	var cx := clampi(int((p.x - _grid_origin) / cell_size), 0, _grid_w - 1)
 	var cz := clampi(int((p.z - _grid_origin) / cell_size), 0, _grid_w - 1)
+	# 長槍截停：衝鋒中衝進前方長槍／大劍兵的槍尖 → 被刺中、馬被截停（撞上之前就停下，所以後面不算衝撞）（和 C++ 同一套算式）
+	if deferred and siege == null and cav_speed > CAV_CHARGE_SPEED and _set_max_reach > 0.0:
+		var vdx := v.x / cav_speed
+		var vdz := v.z / cav_speed
+		var sj := -1
+		var best := INF
+		var rc := int(ceil((_set_max_reach + my_r) / cell_size))
+		for gz in range(maxi(cz - rc, 0), mini(cz + rc + 1, _grid_w)):
+			for gx in range(maxi(cx - rc, 0), mini(cx + rc + 1, _grid_w)):
+				var j := _cell_head[gz * _grid_w + gx]
+				while j != -1:
+					var lj := lo[j]
+					if team[j] != my_team and _l_set[lj] > 0.0 and state[j] != State.DEAD and atk_anim[j] <= 0.0 and set_ready[j] <= battle_time:
+						var dx := pos[j].x - p.x
+						var dz := pos[j].z - p.z
+						var d := sqrt(dx * dx + dz * dz)
+						if d > 0.001 and d <= _l_set_reach[lj] + my_r and d < best:
+							var ux := dx / d
+							var uz := dz / d
+							if ux * vdx + uz * vdz > SET_APPROACH_COS and -(facing[j].x * ux + facing[j].z * uz) > GUARD_COS:
+								sj = j
+								best = d
+					j = _cell_next[j]
+		if sj >= 0:
+			var sd := (_l_set_base[lo[sj]] + cav_speed * SET_SPEAR_PER_SPEED) * _l_set[lo[sj]]
+			var gs := guard[sj]
+			if gs.y == Guard.WALL and -(gs.x * vdx + gs.z * vdz) > GUARD_COS:
+				sd *= 1.0 + SET_SPEAR_WALL * _wall_str(sj)
+			_mv_events.append_array([2.0, i, sd, sj, 0.0, cav_speed])
+			v *= _l_set_slow[lo[sj]]
+			cav_speed = v.length()
 	var contacts := 0
 	for gz in range(maxi(cz - 1, 0), mini(cz + 2, _grid_w)):
 		if contacts >= MAX_CONTACTS:
@@ -3009,14 +3072,6 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 								c_dmg *= gm
 								c_knock *= gm
 								braced = true
-							# 長槍迎擊：被撞的人持長槍、面向著馬 → 騎兵反被刺中（傷害事件）、馬被擋停（和 C++ 同一套算式）
-							var set_dmg := 0.0
-							if _l_set[lo[j]] > 0.0 and state[j] != State.DEAD and facing[j].dot(-vdir) > GUARD_COS:
-								set_dmg = (SET_SPEAR_BASE + cav_speed * SET_SPEAR_PER_SPEED) * _l_set[lo[j]]
-								if braced and gj.y == Guard.WALL:
-									set_dmg *= 1.0 + SET_SPEAR_WALL * _wall_str(j)
-								c_dmg *= SET_SPEAR_SOAK
-								c_knock *= SET_SPEAR_SOAK
 							if not deferred:
 								apply_damage(j, c_dmg, c_knock, Src.CHARGE)
 								if _deferring:
@@ -3026,14 +3081,7 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 							elif state[j] != State.DEAD:
 								vel[j] = vel[j] + Vector3(c_knock.x, 0, c_knock.z) * 8.0
 								_mv_events.append_array([0.0, j, c_dmg, c_knock.x, c_knock.z, cav_speed])
-							if set_dmg > 0.0:
-								if not deferred:
-									apply_damage(i, set_dmg, Vector3.ZERO, Src.MELEE)
-								else:
-									_mv_events.append_array([2.0, i, set_dmg, 0.0, 0.0, cav_speed])
-								v *= SET_SPEAR_SLOW
-							else:
-								v *= BRACE_CAV_SLOW if braced else (0.6 + (BattleFormation.WEDGE_KEEP - 0.6) * wedge if wedge > 0.0 else 0.6)
+							v *= BRACE_CAV_SLOW if braced else (0.6 + (BattleFormation.WEDGE_KEEP - 0.6) * wedge if wedge > 0.0 else 0.6)
 							cav_speed = v.length()
 				j = _cell_next[j]
 	# 地形障礙（岩石）
@@ -3052,6 +3100,22 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 		var rz := p.z - pl_pos.z
 		var rd2 := rx * rx + rz * rz
 		var min_d := pl_radius + my_r
+		# 長槍截停玩家的馬（和電腦騎兵同一套規則）：玩家騎馬衝進這個人的槍尖 → 刺中玩家、馬被截停（GDScript 段末處理）。一輪最多一次
+		var stabbed_pl := false
+		if deferred and siege == null and pl_mounted and pl_speed > trample_speed and team[i] != pl_team and not _pl_set_done \
+				and _l_set[lo[i]] > 0.0 and atk_anim[i] <= 0.0 and set_ready[i] <= battle_time:
+			var sd2 := sqrt(rd2)
+			if sd2 > 0.001 and sd2 <= _l_set_reach[lo[i]] + pl_radius:
+				var ux := rx / sd2
+				var uz := rz / sd2
+				if ux * pl_fwd.x + uz * pl_fwd.z > SET_APPROACH_COS and -(facing[i].x * ux + facing[i].z * uz) > GUARD_COS:
+					var pl_set := (_l_set_base[lo[i]] + pl_speed * SET_SPEAR_PER_SPEED) * _l_set[lo[i]]
+					var gs := guard[i]
+					if gs.y == Guard.WALL and -(gs.x * pl_fwd.x + gs.z * pl_fwd.z) > GUARD_COS:
+						pl_set *= 1.0 + SET_SPEAR_WALL * _wall_str(i)
+					_mv_events.append_array([3.0, i, pl_set, 0.0, 0.0, pl_speed])
+					_pl_set_done = true
+					stabbed_pl = true
 		if rd2 < min_d * min_d and rd2 > 0.000001:
 			var rd := sqrt(rd2)
 			push.x += rx / rd * (min_d - rd) * 3.0
@@ -3059,7 +3123,7 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 			# 衝撞：高速騎馬正面撞上敵兵 → 傷害＋往前擊飛（速度越快越痛、飛越遠）
 			var ahead_d := rx * pl_fwd.x + rz * pl_fwd.z
 			if pl_mounted and pl_speed > trample_speed and team[i] != pl_team \
-					and trample_cd[i] <= 0.0 and ahead_d > -0.3:
+					and trample_cd[i] <= 0.0 and ahead_d > -0.3 and not stabbed_pl:
 				trample_cd[i] = trample_cooldown
 				# 被馬撞的人主要往兩側飛（以前多半往前飛，飛到馬頭前方反而砍不到）
 				var lat_d := rx * -pl_fwd.z + rz * pl_fwd.x
@@ -3074,24 +3138,11 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 					t_dmg *= gm
 					knock *= gm
 					pl_braced = true
-				# 長槍迎擊（和電腦騎兵同一套規則）：持長槍、面向著玩家的馬 → 玩家反被刺中、馬被擋停（和 C++ 同一套算式）。
-				# 只在野戰（攻城戰維持原樣，攻城平衡另外調過）
-				var pl_set := 0.0
-				if siege == null and _l_set[lo[i]] > 0.0 and state[i] != State.DEAD and facing[i].dot(-pl_fwd) > GUARD_COS:
-					pl_set = (SET_SPEAR_BASE + pl_speed * SET_SPEAR_PER_SPEED) * _l_set[lo[i]]
-					if pl_braced and gi.y == Guard.WALL:
-						pl_set *= 1.0 + SET_SPEAR_WALL * _wall_str(i)
-					t_dmg *= SET_SPEAR_SOAK
-					knock *= SET_SPEAR_SOAK
 				if deferred:
 					vel[i] = vel[i] + Vector3(knock.x, 0, knock.z) * 8.0
 					_mv_events.append_array([1.0, i, t_dmg, knock.x, knock.z, pl_speed])
-					if pl_set > 0.0:
-						_mv_events.append_array([3.0, i, pl_set, 0.0, 0.0, pl_speed])
 					v = vel[i]
 				else:
-					if pl_set > 0.0:
-						_player_speared(i, pl_set)
 					var killed := apply_damage(i, t_dmg, knock, Src.PLAYER)
 					v = vel[i]
 					if _deferring:
@@ -3449,10 +3500,15 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 ## 玩家的近戰砍中士兵：跟士兵之間的近戰同一套擋法（舉盾方向擋下機率、盾牆加成、正面盾擋下機率），擋下就沒傷害；
 ## 沒擋下才扣血（apply_damage 裡再算盔甲）。回傳 -1 被盾擋下、0 命中、1 命中而且死亡。
 ## 用自己的亂數，不動戰場的 rng（士兵之間的戰鬥結果不受玩家出手影響）。
-func player_strike(j: int, dmg: float, knock: Vector3, from: Vector3) -> int:
+## stop_slow > 0：玩家的武器能截停騎兵（長槍、大劍）；砍中正在衝鋒的騎兵 → 馬速剩這麼多（跟士兵截停同一個結果）
+func player_strike(j: int, dmg: float, knock: Vector3, from: Vector3, stop_slow := 0.0) -> int:
 	if j < 0 or j >= count or state[j] == State.DEAD:
 		return 0
+	var cav_fast := siege == null and stop_slow > 0.0 and utype[j] == UnitType.CAVALRY and vel[j].length() > CAV_CHARGE_SPEED
 	var res := _player_strike(j, dmg, knock, from)
+	if res >= 0 and cav_fast and state[j] != State.DEAD:
+		vel[j] = vel[j] * stop_slow
+		dbg_pl_stops += 1
 	var c: Array = dbg_player_strikes.get(int(lo[j]), [0, 0])
 	c[0 if res >= 0 else 1] += 1
 	dbg_player_strikes[int(lo[j])] = c
@@ -3461,6 +3517,7 @@ func player_strike(j: int, dmg: float, knock: Vector3, from: Vector3) -> int:
 
 ## 開發統計：玩家砍中每種武器配置的士兵 [命中次數, 被盾擋下次數]（--scenario=strike_test 印出）
 var dbg_player_strikes := {}
+var dbg_pl_stops := 0       # 玩家步行截停衝鋒騎兵的次數
 
 
 func _player_strike(j: int, dmg: float, knock: Vector3, from: Vector3) -> int:

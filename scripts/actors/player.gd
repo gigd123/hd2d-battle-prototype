@@ -925,7 +925,7 @@ func _sweep(prev_base: Vector3, prev_tip: Vector3, base: Vector3, tip: Vector3) 
 			stuck = wdef["stuck"]
 		var knock := to_target * (0.6 + closing * 0.12) * float(wdef["knockback"])
 		# 跟士兵之間同一套擋法：被盾擋下 → 沒有傷害，這一刀被彈開、直接收招
-		var res: int = battle.call("player_strike", idx, dmg, knock, global_position)
+		var res: int = battle.call("player_strike", idx, dmg, knock, global_position, 0.0 if mounted else float(wdef.get("intercept_slow", 0.0)))
 		if res < 0:
 			bounced = true
 			break
