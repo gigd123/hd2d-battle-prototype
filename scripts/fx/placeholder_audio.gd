@@ -126,6 +126,65 @@ static func thunk() -> AudioStreamWAV:
 	return _cache["thunk"]
 
 
+## 戰吼：好幾個略微走音的低沉鋸齒波（一群人一起吼），音高先往上推再落下，加一點喉音噪音，約 1 秒。
+static func war_cry() -> AudioStreamWAV:
+	if not _cache.has("war_cry"):
+		var len_s := 1.05
+		var n := int(RATE * len_s)
+		var data := PackedFloat32Array()
+		data.resize(n)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 31
+		var voices := [[1.0, 0.0], [1.013, 0.3], [0.987, 0.7], [1.5, 0.15], [0.75, 0.5]]
+		var phase := PackedFloat32Array([0, 0, 0, 0, 0])
+		var lp := 0.0
+		var nlp := 0.0
+		for i in n:
+			var t := float(i) / RATE
+			var k := t / len_s
+			var base := lerpf(115.0, 165.0, minf(k / 0.35, 1.0)) - maxf(0.0, k - 0.6) * 90.0
+			var v := 0.0
+			for j in voices.size():
+				var f: float = base * float(voices[j][0]) * (1.0 + 0.012 * sin(TAU * (5.5 + j) * t + float(voices[j][1]) * TAU))
+				phase[j] = fmod(phase[j] + f / RATE, 1.0)
+				v += (phase[j] * 2.0 - 1.0) * (0.6 if j < 3 else 0.35)
+			lp += (v - lp) * 0.18                     # 拿掉刺耳高頻
+			nlp += (rng.randf_range(-1.0, 1.0) - nlp) * 0.3
+			var env := minf(t / 0.06, 1.0) * (1.0 - smoothstep(0.55, 1.0, k))
+			data[i] = (lp * 0.32 + nlp * 0.25) * env
+		_cache["war_cry"] = _make(data)
+	return _cache["war_cry"]
+
+
+## 號角（重整號令）：兩個五度音的柔和方波，慢起音、長尾音。
+static func horn() -> AudioStreamWAV:
+	if not _cache.has("horn"):
+		var len_s := 1.2
+		var n := int(RATE * len_s)
+		var data := PackedFloat32Array()
+		data.resize(n)
+		var lp := 0.0
+		for i in n:
+			var t := float(i) / RATE
+			var v := clampf(sin(TAU * 220.0 * t) * 1.8, -1.0, 1.0) + 0.6 * clampf(sin(TAU * 330.0 * t) * 1.8, -1.0, 1.0)
+			lp += (v - lp) * 0.12
+			var env := minf(t / 0.15, 1.0) * (1.0 - smoothstep(0.8, len_s, t))
+			data[i] = lp * env * 0.4
+		_cache["horn"] = _make(data)
+	return _cache["horn"]
+
+
+## 猛擊砸地：很低的重擊＋碎石噪音拖尾（比騎兵衝撞更沉、更長）。
+static func ground_slam() -> AudioStreamWAV:
+	if not _cache.has("ground_slam"):
+		var body := _thump_data(0.45, 75.0, 28.0, 0.0, 1.0)
+		var rubble := _noise_burst(0.35, 0.18, 17)
+		for i in rubble.size():
+			rubble[i] *= exp(-float(i) / RATE * 7.0)
+		_cache["ground_slam"] = _make(_mix(body, rubble, 0.7))
+	return _cache["ground_slam"]
+
+
 static func _thump(length: float, f0: float, f1: float, noise_len: float, gain: float) -> AudioStreamWAV:
 	return _make(_thump_data(length, f0, f1, noise_len, gain))
 

@@ -102,6 +102,10 @@ func _ready() -> void:
 		fx.name = "CombatFX"
 		add_child(fx)
 		fx.setup(player, cam_rig, battle)
+		var sfx := SkillFX.new()   # 戰吼、猛擊、重整號令的特效（只看不影響戰鬥）
+		sfx.name = "SkillFX"
+		sfx.setup(battle, null if spectator else player, cam_rig)
+		add_child(sfx)
 
 	debug_draw = DebugDraw.new()
 	debug_draw.name = "DebugDraw"

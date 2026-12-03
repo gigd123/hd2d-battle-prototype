@@ -123,6 +123,15 @@ func setup(scenario: String) -> void:
 				steps.append([3.0 + k * 0.85, "tap", "attack"])
 			steps += [[3.62, "shot", "h01_sweep"], [5.33, "shot", "h02_sweep"], [7.0, "release", "move_forward"],
 				[9.0, "shot", "h03_melee"], [12.0, "shot", "h04_melee"], [22.0, "herolog", "report"], [22.1, "report", ""], [22.2, "quit", ""]]
+		"skill_fx":
+			# 戰士型指揮官特效（用 --cmd=1,1 啟動）：傳送到敵陣前、往前走，放戰吼（Y）再連放猛擊（U），沿途截圖
+			steps = [[1.0, "cam", "16"], [1.4, "warp", "9"], [1.6, "shot", "k00_before"], [1.8, "hold", "move_forward"],
+				[3.0, "release", "move_forward"], [3.2, "tap", "commander_skill"],
+				[3.35, "shot", "k01_shout"], [3.6, "shot", "k02_shout"], [4.0, "shot", "k03_shout"],
+				[4.6, "warp", "1.6"], [5.1, "tap", "commander_strike"],
+				[5.16, "shot", "k04_strike"], [5.35, "shot", "k05_strike"], [6.2, "shot", "k06_strike"],
+				[9.0, "warp", "1.6"], [9.3, "tap", "commander_strike"], [9.36, "shot", "k07_strike"], [9.6, "shot", "k08_strike"],
+				[14.0, "report", ""], [14.1, "quit", ""]]
 		"battle":
 			# 玩家完全不操作，觀察戰鬥能否自行分出勝負（每 10 秒印一次戰況）
 			for k in range(1, 25):

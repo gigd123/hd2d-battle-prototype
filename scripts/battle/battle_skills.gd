@@ -17,6 +17,12 @@ extends RefCounted
 ## 數值上限（CAP_*）：類型表裡的數字開戰時會先夾在上限內，之後加入技能等級、裝備、多名英雄時也不能超過；
 ## 同一個小隊被好幾個靈氣罩到時不疊加，取效果最強的那一個。
 
+## 只給畫面／聲音用（scripts/fx/skill_fx.gd 接）：發出時不改任何戰鬥狀態、不用亂數，拿掉接收端戰鬥結果完全相同。
+## kind：&"shout" 戰吼、&"call" 重整號令、&"strike" 猛擊。
+## shout／call：pos＝指揮官位置、radius＝範圍、friends／foes＝這次受影響的小隊編號。
+## strike：pos＝出手者位置、dir＝面向（水平）、radius＝攻擊距離、landed＝有沒有打中人。
+signal skill_fx(kind: StringName, team: int, pos: Vector3, dir: Vector3, radius: float, friends: PackedInt32Array, foes: PackedInt32Array, landed: bool)
+
 enum Type { NONE, WARRIOR, COMMANDER }
 const TYPE_NAMES := ["一般（現行）", "戰士型（衝前線、猛擊、戰吼）", "指揮型（大範圍靈氣、重整號令）"]
 const TYPE_SHORT := ["一般", "戰士型", "指揮型"]
@@ -239,14 +245,19 @@ func _shout(t: int) -> void:
 	var fear := minf(SHOUT_FEAR, CAP_BOOST)
 	var nf := 0
 	var ne := 0
+	var fr := PackedInt32Array()
+	var fo := PackedInt32Array()
 	for s in _squads_near(t, SHOUT_R, true):
 		if not mo.is_routing(s):
 			mo.morale[s] = minf(mo.morale[s] + boost, maxf(mo._cap(s), mo.morale[s]))
 			nf += 1
+			fr.append(s)
 	for s in _squads_near(t, SHOUT_R, false):
 		if not mo.is_routing(s):
 			mo.morale[s] = mo._hit_indirect(s, mo.morale[s], -fear)
 			ne += 1
+			fo.append(s)
+	skill_fx.emit(&"shout", t, mo.cmd_pos[t], Vector3.ZERO, SHOUT_R, fr, fo, nf + ne > 0)
 	if _log:
 		print("[skill] t=%.1f %s 戰吼：友軍 %d 隊、敵軍 %d 隊" % [bm.battle_time, BattleSetup.SIDE_NAMES[t], nf, ne])
 
@@ -255,6 +266,7 @@ func _rally_call(t: int) -> void:
 	var boost := minf(CALL_BOOST, CAP_BOOST)
 	var ok := 0
 	var tried := 0
+	var fr := PackedInt32Array()
 	for s in _squads_near(t, CALL_R, true):
 		if mo.is_routing(s):
 			if mo.fate[s] != 0 or mo.rout_t[s] < CALL_MIN_ROUT_T:
@@ -266,9 +278,12 @@ func _rally_call(t: int) -> void:
 			if rng.randf() < p:
 				mo._rally(s)
 				ok += 1
+				fr.append(s)
 		else:
 			mo.morale[s] = minf(mo.morale[s] + boost, maxf(mo._cap(s), mo.morale[s]))
+			fr.append(s)
 	stat_called[t] += ok
+	skill_fx.emit(&"call", t, mo.cmd_pos[t], Vector3.ZERO, CALL_R, fr, PackedInt32Array(), not fr.is_empty())
 	if _log:
 		print("[skill] t=%.1f %s 重整號令：潰散 %d 隊擲骰、%d 隊重新集結" % [bm.battle_time, BattleSetup.SIDE_NAMES[t], tried, ok])
 
@@ -320,6 +335,7 @@ func _try_strike(t: int) -> void:
 	bm.atk_anim[l] = 0.45
 	bm.atk_cooldown[l] = maxf(bm.atk_cooldown[l], 0.6)
 	bm.soldier_struck.emit(p + f * 0.6 + Vector3(0, 1.2, 0), landed)
+	skill_fx.emit(&"strike", t, p, f, STRIKE_REACH, PackedInt32Array(), PackedInt32Array(), landed)
 
 
 ## 猛擊的目標：p 點朝 f（已正規化、水平）方向扇形內的敵人，回傳依距離排好的 Vector2(距離, 士兵編號)
@@ -389,6 +405,7 @@ func player_strike(pl) -> String:
 			pl.total_kills += 1
 		pl.hit_detail.emit(point, dmg, killed, 0.0)
 	bm.soldier_struck.emit(p + f * 0.6 + Vector3(0, 1.2, 0), hits > 0)
+	skill_fx.emit(&"strike", t, p, f, STRIKE_REACH, PackedInt32Array(), PackedInt32Array(), hits > 0)
 	if _log:
 		print("[skill] t=%.1f %s 玩家猛擊：命中 %d、擊殺 %d" % [bm.battle_time, BattleSetup.SIDE_NAMES[t], hits, kills])
 	if hits == 0:
