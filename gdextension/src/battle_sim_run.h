@@ -90,6 +90,7 @@ struct DecideRun {
 	const int32_t *cell_head = nullptr, *cell_next = nullptr, *sq_head = nullptr, *sq_next = nullptr;
 	const float *rad = nullptr;
 	uint8_t *arc_blocked = nullptr;
+	uint8_t *side_out = nullptr;           // 弓兵拿著副武器（1）；沒傳就是 nullptr（不換副武器）
 	const Vector3 *guard = nullptr;        // 舉盾：x、z = 方向，y = 種類（0 沒舉、1 擋箭、2 不減速、3 盾牆）；沒傳就是 nullptr（都沒舉）
 	// 小隊
 	const uint8_t *sq_team = nullptr, *sq_order = nullptr, *sq_type = nullptr, *sq_form = nullptr, *sq_keep = nullptr;
@@ -134,7 +135,7 @@ struct DecideRun {
 	double trample_speed = 0.0, trample_cooldown = 0.0;
 	// 輸出
 	PackedFloat64Array events;
-	int counters[10] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };   // 近戰擊殺 ×2、放箭 ×2、箭命中 ×2、箭擊殺 ×2、箭插在城牆上 ×2
+	int counters[12] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };   // 近戰擊殺 ×2、放箭 ×2、箭命中 ×2、箭擊殺 ×2、箭插在城牆上 ×2、弓兵拔短刀 ×2
 
 	explicit DecideRun(BattleSim &p_b) :
 			b(p_b) {}
@@ -628,7 +629,46 @@ struct DecideRun {
 		}
 		a_dmg[k] = 0.0f;
 		counters[2 + team[i]] += 1;
-		ev(1, 0, 0, start);
+		ev(1, tg, flight, start);   // 目標與飛行時間：GDScript 段末用來讓目標小隊先舉盾
+	}
+
+	// GDScript _sidearm_switch：弓兵換副武器，回傳這一步是否拿著副武器
+	bool sidearm_switch(int i, const Vector3 &p, int tg) {
+		if (tg == NO_TARGET) {
+			if (side_out[i] == 1) {
+				side_out[i] = 0;
+				atk_cooldown[i] = (float)maxd((double)atk_cooldown[i], b.k_side_switch);
+			}
+			return false;
+		}
+		Vector3 tp = target_pos(tg);
+		double d = (double)Vector2(tp.x - p.x, tp.z - p.z).length();
+		bool mounted = (tg >= 0 && utype[tg] == b.ut_cav) || (tg == TARGET_PLAYER && pl_mounted);
+		if (side_out[i] == 0) {
+			if (d < (mounted ? b.k_point_blank : b.k_side_draw)) {
+				side_out[i] = 1;
+				atk_cooldown[i] = (float)maxd((double)atk_cooldown[i], b.k_side_switch);
+				atk_anim[i] = 0.0f;
+				counters[10 + team[i]] += 1;
+			}
+		} else if (d > (mounted ? b.k_side_sheathe_cav : b.k_side_sheathe)) {
+			side_out[i] = 0;
+			atk_cooldown[i] = (float)maxd((double)atk_cooldown[i], b.k_side_switch);
+		}
+		return side_out[i] == 1;
+	}
+
+	// GDScript _drawn_leashed：拿著短刀的弓兵遵守保持陣型
+	bool drawn_leashed(int i, const Vector3 &tp) const {
+		int sq = squad[i];
+		int order = sq_order[sq];
+		if (order == b.or_charge || order == b.or_attack) {
+			return false;
+		}
+		if (sq_keep[sq] != 1 && sq_form[sq] != b.fm_shieldwall && order != b.or_move) {
+			return false;
+		}
+		return (double)tp.distance_to(slot_position(sq, slot[i])) > (double)b.l_reach[lo[i]] + b.k_leash + 1.5;
 	}
 
 	// GDScript _move_and_fight 的決策段（野戰），結果放進 desired / face
@@ -661,6 +701,10 @@ struct DecideRun {
 		double run = b.u_run_d[ut];
 		trample_cd[i] = (float)maxd((double)trample_cd[i] - delta, 0.0);
 		bool use_slot = tg == NO_TARGET;
+		bool drawn = false;
+		if (side_out && !b.l_side.empty() && b.l_side[lo[i]] == 1 && stun[i] <= 0.0f) {
+			drawn = sidearm_switch(i, p, tg);
+		}
 		if (stun[i] > 0.0f) {
 			stun[i] = (float)((double)stun[i] - delta);
 			use_slot = false;
@@ -678,7 +722,9 @@ struct DecideRun {
 				face = to / (real_t)d;
 			}
 			int sq_i = squad[i];
-			if (ut == b.ut_arc && d > b.k_archer_min_range) {
+			if (drawn && d > reach * 0.85 && drawn_leashed(i, tp)) {
+				use_slot = true;
+			} else if (ut == b.ut_arc && !drawn && d > b.k_archer_min_range) {
 				if (sq_order[sq_i] == b.or_move && (double)p.distance_squared_to(slot_position(sq_i, slot[i])) > 9.0) {
 					use_slot = true;
 				} else if (d > archer_range((double)p.y - (double)tp.y)) {
@@ -692,7 +738,7 @@ struct DecideRun {
 					atk_cooldown[i] = b._g_range(2.4, 3.2);
 					fire_arrow(i, p, tg, d, false);
 				}
-			} else if (ut == b.ut_arc && d > b.k_point_blank) {
+			} else if (ut == b.ut_arc && !drawn && d > b.k_point_blank) {
 				Vector3 refuge;
 				if (archer_refuge(i, p, tg, refuge)) {
 					Vector3 away = refuge - p;
@@ -900,6 +946,7 @@ struct SoaCopies {
 	PackedByteArray lvl;
 	PackedVector3Array push_s;
 	PackedVector3Array guard;
+	PackedByteArray side_out;
 
 	explicit SoaCopies(const Array &s) {
 		pos = s[0];
@@ -936,6 +983,9 @@ struct SoaCopies {
 		if (s.size() > 31) {
 			guard = s[31];
 		}
+		if (s.size() > 32) {
+			side_out = s[32];
+		}
 	}
 
 	void bind(DecideRun &r) {
@@ -971,6 +1021,7 @@ struct SoaCopies {
 		r.arc_blocked = arc_blocked.ptrw();
 		r.lvl = lvl.ptrw();
 		r.guard = guard.size() == pos.size() ? guard.ptr() : nullptr;
+		r.side_out = side_out.size() == pos.size() ? side_out.ptrw() : nullptr;
 	}
 
 	// 攻城戰：同一段裡也做移動，朝向與推擠要可寫
@@ -1004,6 +1055,7 @@ struct SoaCopies {
 		o.push_back(facing);
 		o.push_back(push_s);
 		o.push_back(lvl);
+		o.push_back(side_out);
 		return o;
 	}
 };
@@ -1052,7 +1104,7 @@ struct ArrowCopies {
 // 計數：[近戰擊殺 ×2, 放箭 ×2, 箭命中 ×2, 箭擊殺 ×2, c8, c9, 箭插在城牆上 ×2]
 inline PackedInt32Array bsrun_counters(const DecideRun &r, int c8, int c9) {
 	PackedInt32Array counters;
-	counters.resize(12);
+	counters.resize(14);
 	for (int k = 0; k < 8; k++) {
 		counters[k] = r.counters[k];
 	}
@@ -1060,6 +1112,8 @@ inline PackedInt32Array bsrun_counters(const DecideRun &r, int c8, int c9) {
 	counters[9] = c9;
 	counters[10] = r.counters[8];
 	counters[11] = r.counters[9];
+	counters[12] = r.counters[10];
+	counters[13] = r.counters[11];
 	return counters;
 }
 

@@ -142,6 +142,12 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 	// 士氣（潰散）：舊的 GDScript 沒傳就當沒有這個命令
 	or_rout = p_consts.size() > 53 ? (int)c[52] : -1;
 	k_rout_speed = p_consts.size() > 53 ? c[53] : 1.0;
+	if (p_consts.size() > 57) {
+		k_side_draw = c[54];
+		k_side_sheathe = c[55];
+		k_side_sheathe_cav = c[56];
+		k_side_switch = c[57];
+	}
 	u_walk_d = to_vec<double>(p_units[0]);
 	u_run_d = to_vec<double>(p_units[1]);
 	u_spacing = to_vec<double>(p_units[2]);
@@ -165,6 +171,7 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 	l_g_block = to_vec<float>(p_loadout[16]);
 	l_g_charge = to_vec<float>(p_loadout[17]);
 	l_armor = p_loadout.size() > 18 ? to_vec<float>(p_loadout[18]) : std::vector<float>();
+	l_side = p_loadout.size() > 19 ? to_vec<uint8_t>(p_loadout[19]) : std::vector<uint8_t>();
 	dc_ready = mv_ready && u_walk_d.size() >= 4 && !l_reach.empty();
 }
 
