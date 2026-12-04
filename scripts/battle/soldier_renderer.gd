@@ -29,9 +29,21 @@ func setup(bm: BattleManager) -> void:
 		var l := bm.lo[i]
 		if _arts[l] == null:
 			_arts[l] = SoldierArt.for_loadout(l)
+	# 騎兵落馬後的步兵圖集先合成好（第一次落馬時才合成會卡一下）
+	if bm._horses_on:
+		for l in UnitDefs.count():
+			var dl: int = UnitDefs.get_def(l)["dismount"]
+			if _arts[l] != null and dl >= 0 and _arts[dl] == null:
+				_arts[dl] = SoldierArt.for_loadout(dl)
 	_create(bm)
 	_setup_shadows(_n)
 	_setup_arrows()
+
+
+## 有士兵中途換了武器配置（騎兵落馬變步兵）：重新分配圖集。預設整個重建（MultiMesh 版很快、圖集有快取）；
+## Sprite3D 版只換那幾個人的圖（見 SpriteSoldierRenderer）
+func relayout(bm: BattleManager) -> void:
+	setup(bm)
 
 
 ## 1 = 屍體已消失、已隱藏，之後每幀直接跳過

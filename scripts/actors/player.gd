@@ -124,6 +124,11 @@ var _force_swing := false        # 測試或程式觸發的揮擊：不等放開
 signal arrow_hit_confirmed(point: Vector3, damage: float, killed: bool)
 var hurt_t := 0.0                # >0：受擊硬直中
 var _knock := Vector3.ZERO       # 擊退速度（逐漸衰減）
+## 落馬（馬被打死）：倒地這麼多秒，不能移動、出手、舉盾
+const KNOCKDOWN_TIME := 1.5
+var down_t := 0.0
+var _hrng := RandomNumberGenerator.new()     # 打在馬身上還是人身上（玩家自己的亂數，不動士兵之間的亂數）
+var horse_kills_taken := 0                   # 開發統計：騎的馬被打死幾次
 var _flash_t := 0.0              # 受擊閃紅剩餘秒數
 var _recoil := Vector3.ZERO      # 畫面上的後仰位移（不影響判定）
 ## 英雄（HeroDefs）：測試功能選單切換。英雄時 wdef 是方天畫戟（每次出手依連段換成橫掃或突刺招式）
@@ -258,7 +263,7 @@ func configure(p_team: int, weapon_ids: Array) -> void:
 
 ## 開局直接在馬上（不播上馬動作）
 func mount_instant() -> void:
-	if horse == null or mounted:
+	if horse == null or mounted or horse.dead:
 		return
 	_start_mount()
 	_mount_t = -1.0
@@ -404,6 +409,8 @@ func _baked_foot_row() -> int:
 	if attack_phase != AttackPhase.NONE:
 		var fb := ("thrust" if wdef["anim"] == "thrust" else ("attack_a" if _swing_dir > 0.0 else "attack_b"))
 		return _row_or(_attack_action(false), fb, attack_anim_progress())
+	if down_t > 0.0:
+		return _row_or("hurt", "idle", 1.0)          # 落馬倒地（還沒有倒地動作圖，先停在受擊姿勢）
 	if hurt_t > 0.0 and not blocking:
 		return _row_or("hurt", "idle", 1.0 - hurt_t / hurt_time)
 	if blocking:
@@ -441,9 +448,15 @@ func move_velocity() -> Vector3:
 
 ## from_pos：攻擊來源位置（決定擊退方向）；不給就往面向的反方向退
 ## ranged：是不是箭（用武器格擋擋不了箭，盾可以）
-func take_damage(amount: float, from_pos = null, ranged := false) -> void:
+## horse_ch：騎馬時這一擊打在馬身上的機率（0 = 一定打人；舉盾擋下的照舊算擋在盾上）
+func take_damage(amount: float, from_pos = null, ranged := false, horse_ch := 0.0) -> void:
 	if dead:
 		return
+	if horse_ch > 0.0 and is_seated() and horse and not horse.dead and _horse_can_be_hurt() and not _blocks(from_pos, ranged):
+		if _hrng.randf() < horse_ch:
+			if horse.take_damage(amount):
+				_horse_killed()
+			return
 	amount *= 1.0 - UnitDefs.armor_reduce(armor)      # 盔甲減傷（跟士兵同一套：先盾、再盔甲）
 	var away := -facing
 	if from_pos != null:
@@ -479,6 +492,37 @@ func take_damage(amount: float, from_pos = null, ranged := false) -> void:
 	damaged.emit(amount)
 	if hp <= 0.0:
 		_die()
+
+
+## 這一擊會不會被舉著的盾／武器擋到（跟 take_damage 裡的判斷相同）
+func _blocks(from_pos, ranged: bool) -> bool:
+	if not blocking or from_pos == null:
+		return false
+	var can_guard: bool = wdef["block"] == "shield" or (wdef["block"] == "weapon" and not ranged)
+	var away: Vector3 = global_position - (from_pos as Vector3)
+	away.y = 0.0
+	away = away.normalized() if away.length_squared() > 0.0001 else -facing
+	return can_guard and facing.dot(-away) > cos(deg_to_rad(wdef["block_angle_deg"]))
+
+
+func _horse_can_be_hurt() -> bool:
+	return GameConfig.horse_hp_enabled and battle != null and battle.get("siege") == null
+
+
+## 騎的馬被打死：摔下馬、倒地 KNOCKDOWN_TIME 秒（玩家不會因此死亡）
+func _horse_killed() -> void:
+	horse_kills_taken += 1
+	var v := horse.forward() * horse.speed
+	_dismount()
+	down_t = KNOCKDOWN_TIME
+	blocking = false
+	attack_phase = AttackPhase.NONE
+	_swing_t = -1.0
+	_attack_buffered = false
+	draw_t = -1.0
+	_knock = Vector3(v.x, 0, v.z) * 0.3       # 摔出去滑一小段
+	# 摔傷：跟士兵落馬同一套（BattleManager.HORSE_FALL_*），越快摔得越重
+	take_damage(BattleManager.HORSE_FALL_DMG + Vector2(v.x, v.z).length() * BattleManager.HORSE_FALL_PER_SPEED)
 
 
 func _die() -> void:
@@ -534,10 +578,18 @@ func _physics_process(delta: float) -> void:
 		dir = dir.normalized()
 	var jump := Input.is_action_just_pressed("jump")
 
+	if down_t > 0.0:
+		# 落馬倒地：不能動、不能出手，只有擊退的速度慢慢停下
+		down_t -= delta
+		blocking = false
+		_move_on_foot(Vector3.ZERO, Vector2.ZERO, false, delta)
+		_store_pos()
+		return
+
 	if Input.is_action_just_pressed("mount") and _mount_t < 0.0:
 		if mounted:
 			_dismount()
-		elif horse and global_position.distance_to(horse.global_position) <= mount_range:
+		elif horse and not horse.dead and global_position.distance_to(horse.global_position) <= mount_range:
 			_start_mount()
 
 	if attack_phase == AttackPhase.NONE and draw_t < 0.0:
@@ -721,6 +773,9 @@ func _is_free(p: Vector3) -> bool:
 func _respawn() -> void:
 	dead = false
 	hp = max_hp
+	down_t = 0.0
+	if horse and horse.dead:
+		horse.revive()
 	if mounted:
 		mounted = false
 		horse.rider = null

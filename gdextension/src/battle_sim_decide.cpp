@@ -148,6 +148,17 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 		k_side_sheathe_cav = c[56];
 		k_side_switch = c[57];
 	}
+	if (p_consts.size() > 62) {
+		k_horse_melee = c[58];
+		k_horse_arrow = c[59];
+		k_horse_charge = c[60];
+		k_horse_knockdown = c[61];
+		src_charge_dc = (int)c[62];
+	}
+	if (p_consts.size() > 64) {
+		k_horse_fall = c[63];
+		k_horse_fall_speed = c[64];
+	}
 	u_walk_d = to_vec<double>(p_units[0]);
 	u_run_d = to_vec<double>(p_units[1]);
 	u_spacing = to_vec<double>(p_units[2]);
@@ -172,6 +183,7 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 	l_g_charge = to_vec<float>(p_loadout[17]);
 	l_armor = p_loadout.size() > 18 ? to_vec<float>(p_loadout[18]) : std::vector<float>();
 	l_side = p_loadout.size() > 19 ? to_vec<uint8_t>(p_loadout[19]) : std::vector<uint8_t>();
+	l_horse_armor = p_loadout.size() > 20 ? to_vec<float>(p_loadout[20]) : std::vector<float>();
 	dc_ready = mv_ready && u_walk_d.size() >= 4 && !l_reach.empty();
 }
 

@@ -154,6 +154,19 @@ const SET_SPEAR_WALL := 0.3            # 排成盾牆且盾朝著馬：刺中傷
 const SET_APPROACH_COS := 0.77         # 馬頭要大致對著這個人（左右約 40° 內）才會衝進槍尖
 const SET_ANIM := 0.6                  # 刺出去的動作秒數
 const SET_RECOVER := 3.0               # 刺完要收槍、重新架好：這麼多秒內不能再截停下一匹（但可以照常近戰）
+## 馬匹獨立血量與落馬（Phase 4，只在野戰；--no-horse-hp 關掉 = 和改版前逐值相同）：
+## 騎兵的騎士和馬各有一條血（TroopDefs 的 rider_hp 與 HORSES）。打到騎馬的人時先擲一次「打在馬身上」的機率（依攻擊種類），
+## 打到馬就扣馬的血（馬鎧減傷），否則扣騎士的血（騎士的盔甲減傷）。馬死了騎士摔下來：變成步兵（UnitDefs 的 dismount 配置，
+## 同一把武器、同一面盾）、倒地 HORSE_KNOCKDOWN 秒不能動也不能出手，之後照小隊命令用走的繼續打。
+## 玩家的攻擊（近戰用玩家自己的亂數擲、箭與技能一律打騎士）不動士兵之間的亂數。
+const HORSE_HIT_MELEE := 0.4           # 步兵、騎兵近戰砍到騎兵：打在馬身上的機率
+const HORSE_HIT_ARROW := 0.5           # 箭（馬的身體比人大）
+const HORSE_HIT_CHARGE := 0.5          # 騎兵互撞
+const HORSE_HIT_SET := 0.8             # 長槍截停：槍尖是對著衝來的馬
+const HORSE_HIT_PLAYER := 0.4          # 玩家近戰砍到騎兵（用玩家自己的亂數擲）
+const HORSE_KNOCKDOWN := 1.5           # 落馬後倒地幾秒
+const HORSE_FALL_DMG := 15.0           # 摔下馬騎士受的傷：HORSE_FALL_DMG + 當下速度 × HORSE_FALL_PER_SPEED（騎士的盔甲照樣減傷）
+const HORSE_FALL_PER_SPEED := 2.0
 enum Guard { NONE, ARROW, STEADY, WALL }   # guard[i].y：0 沒舉、1 擋箭（步兵減速）、2 舉盾不減速（騎兵擋箭、步兵擋衝鋒）、3 盾牆
 
 ## 攻城戰的小隊任務
@@ -223,6 +236,8 @@ var lo := PackedByteArray()             # 武器配置（UnitDefs 的編號）�
 var guard := PackedVector3Array()       # 舉盾：x、z = 舉盾方向（水平單位向量），y = Guard 種類；(0,0,0) = 沒舉。由 _guard_tick 依小隊狀態寫入
 var guard_list := PackedInt32Array()    # 目前 guard 不是 0 的士兵（畫面只畫這些人的盾）
 var side_out := PackedByteArray()       # 弓兵：1 = 收起弓、拿著副武器（短刀）；見 SIDEARM_*
+var horse_hp := PackedFloat32Array()    # 馬的血量（> 0 = 騎在活馬上；0 = 沒有馬或馬死了）。騎士先死時馬的血留著（之後 Phase 5 空馬用）
+var ut0 := PackedByteArray()            # 開場時的兵種（落馬的騎兵陣亡、逃跑時仍算騎兵）
 
 # --- 箭矢（固定容量環狀緩衝）---
 var arrow_pos := PackedVector3Array()
@@ -299,6 +314,13 @@ var _l_set := PackedFloat32Array()          # 長槍截停：刺中傷害倍率�
 var _l_set_reach := PackedFloat32Array()    # 長槍截停：槍尖距離（= 攻擊距離；不會截停的是 0）
 var _l_set_base := PackedFloat32Array()     # 長槍截停：武器平均傷害
 var _l_set_slow := PackedFloat32Array()     # 長槍截停：截停後馬速剩多少
+var _l_horse_armor := PackedFloat32Array()  # 馬受到的傷害倍率（1 − 馬鎧減傷）
+var _l_dismount := PackedInt32Array()       # 落馬後換成的配置（-1 = 沒有）
+var _horses_on := false                     # 這場有沒有馬匹獨立血量（野戰、沒加 --no-horse-hp）
+## 落馬統計：[陣營] 馬被打死的次數；落馬後又陣亡的騎士
+var n_horse_dead := PackedInt32Array([0, 0])
+var n_dismount_dead := PackedInt32Array([0, 0])
+var _dismounted_dirty := false              # 有人落馬換了配置：畫面要重新分配士兵圖集（_process 裡做一次）
 var _set_max_reach := 0.0                   # 所有配置裡最長的槍尖距離（找截停者的搜尋半徑）
 var _pl_set_done := false                   # 這一輪移動已經有人刺中玩家的馬（一輪最多一次）
 
@@ -416,6 +438,8 @@ func _build_loadout_tables() -> void:
 	_set_max_reach = 0.0
 	_l_armor.resize(n)
 	_l_side.resize(n)
+	_l_horse_armor.resize(n)
+	_l_dismount.resize(n)
 	for k in n:
 		var d := UnitDefs.get_def(k)
 		# 近戰熟練度（兵種表）：加快出手、增加傷害；熟練度 0 時倍率剛好 1.0
@@ -447,6 +471,9 @@ func _build_loadout_tables() -> void:
 		_l_set_reach[k] = d["reach"] if can_set else 0.0
 		_l_set_base[k] = (float(d["dmg_min"]) + float(d["dmg_max"])) * 0.5
 		_l_set_slow[k] = d["set_slow"]
+		var hd := TroopDefs.horse_of(d["unit"])
+		_l_horse_armor[k] = 1.0 - float(hd.get("armor_reduce", 0.0))
+		_l_dismount[k] = d["dismount"]
 		if can_set:
 			_set_max_reach = maxf(_set_max_reach, float(d["reach"]))
 
@@ -673,6 +700,12 @@ func _clear() -> void:
 	guard = PackedVector3Array()
 	guard_list = PackedInt32Array()
 	side_out = PackedByteArray()
+	horse_hp = PackedFloat32Array()
+	ut0 = PackedByteArray()
+	_horses_on = GameConfig.horse_hp_enabled and siege == null
+	n_horse_dead = PackedInt32Array([0, 0])
+	n_dismount_dead = PackedInt32Array([0, 0])
+	_dismounted_dirty = false
 	lvl = PackedByteArray()
 	lo = PackedByteArray()
 	squad_lo = PackedByteArray()
@@ -787,6 +820,7 @@ func _add_soldier(t: int, sq: int, k: int) -> void:
 	utype.append(ut)
 	lo.append(squad_lo[sq])
 	stat_start[t * 4 + ut] += 1
+	ut0.append(ut)
 	rad.append(U_RADIUS[ut])
 	engage_t.append(0.0)
 	arc_blocked.append(0)
@@ -797,7 +831,13 @@ func _add_soldier(t: int, sq: int, k: int) -> void:
 	team.append(t)
 	squad.append(sq)
 	slot.append(k)
-	hp.append(U_HP[ut])
+	var hd := TroopDefs.horse_of(ut)
+	if _horses_on and not hd.is_empty() and _l_dismount[squad_lo[sq]] >= 0:
+		hp.append(TroopDefs.get_def(ut)["rider_hp"])
+		horse_hp.append(hd["hp"])
+	else:
+		hp.append(U_HP[ut])
+		horse_hp.append(0.0)
 	state.append(State.IDLE)
 	target.append(NO_TARGET)
 	think_timer.append(rng.randf() * think_far)
@@ -2595,11 +2635,11 @@ func _field_move_pass(delta: float) -> void:
 var _dc_ready := 0          # 0 = 還沒設定，1 = C++ 決策可用，-1 = 不可用
 var _dc_check_n := 0
 var _dc_check_bad := 0
-var _dc_check_ev := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+var _dc_check_ev := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 var _dc_check_print := 0
 const _DC_NAMES := ["pos", "prev_pos", "vel", "hp", "state", "target", "think_timer", "atk_cooldown", "atk_anim",
 	"atk_hit_at", "stun", "hit_flash", "dead_time", "attackers", "trample_cd", "engage_t", "disengage_t", "arc_blocked",
-	"facing", "push_s", "lvl", "side_out"]
+	"facing", "push_s", "lvl", "side_out", "horse_hp"]
 const _AR_NAMES := ["arrow_pos", "arrow_vel", "arrow_team", "arrow_src", "arrow_state", "arrow_life", "arrow_mult", "arrow_dmg"]
 
 
@@ -2787,10 +2827,11 @@ func _native_decide_ready() -> bool:
 			UnitType.SWORDSMAN, Order.MOVE, Order.CHARGE, Order.ATTACK, Form.TIGHT, Form.LOOSE, Form.WEDGE, State.DEAD,
 			Src.MELEE, Src.ARROW, Src.PLAYER, Form.SHIELDWALL, GUARD_COS, GUARD_SPEED, SW_SPEED, SW_ARROW, SW_BLOCK_ADD,
 			Guard.ARROW, Guard.WALL, SW_SPACING, Order.ROUT, BattleMorale.ROUT_SPEED,
-			SIDEARM_DRAW, SIDEARM_SHEATHE, SIDEARM_SHEATHE_CAV, SIDEARM_SWITCH]),
+			SIDEARM_DRAW, SIDEARM_SHEATHE, SIDEARM_SHEATHE_CAV, SIDEARM_SWITCH,
+			HORSE_HIT_MELEE, HORSE_HIT_ARROW, HORSE_HIT_CHARGE, HORSE_KNOCKDOWN, Src.CHARGE, HORSE_FALL_DMG, HORSE_FALL_PER_SPEED]),
 		[PackedFloat64Array(U_WALK), PackedFloat64Array(U_RUN), PackedFloat64Array(U_SPACING), PackedFloat64Array(U_HEIGHT)],
 		[_l_reach, _l_dmg_min, _l_dmg_max, _l_cd_min, _l_cd_max, _l_cos_half, _l_max_t, _l_acc, _l_block, _l_arrow, _l_min_d,
-			_l_close, _l_backoff, _l_knock, _l_vs_cav, _l_g_arrow, _l_g_block, _l_g_charge, _l_armor, _l_side])
+			_l_close, _l_backoff, _l_knock, _l_vs_cav, _l_g_arrow, _l_g_block, _l_g_charge, _l_armor, _l_side, _l_horse_armor])
 	_dc_ready = 1
 	return true
 
@@ -2798,7 +2839,7 @@ func _native_decide_ready() -> bool:
 func _decide_soa() -> Array:
 	return [pos, prev_pos, vel, facing, team, squad, slot, hp, state, target, think_timer, atk_cooldown, atk_anim,
 		atk_hit_at, stun, hit_flash, dead_time, attackers, trample_cd, utype, engage_t, disengage_t, lo,
-		_cell_head, _cell_next, _sq_head, _sq_next, rad, arc_blocked, lvl, push_s, guard, side_out]
+		_cell_head, _cell_next, _sq_head, _sq_next, rad, arc_blocked, lvl, push_s, guard, side_out, horse_hp]
 
 
 func _decide_sqa() -> Array:
@@ -2829,6 +2870,8 @@ func _decide_take(o: Array) -> void:
 	facing = o[18]; push_s = o[19]; lvl = o[20]
 	if o.size() > 21:
 		side_out = o[21]
+	if o.size() > 22:
+		horse_hp = o[22]
 
 
 func _arrows_take(a: Array) -> void:
@@ -2838,7 +2881,7 @@ func _arrows_take(a: Array) -> void:
 
 func _dc_current() -> Array:
 	return [pos, prev_pos, vel, hp, state, target, think_timer, atk_cooldown, atk_anim, atk_hit_at, stun, hit_flash,
-		dead_time, attackers, trample_cd, engage_t, disengage_t, arc_blocked, facing, push_s, lvl, side_out]
+		dead_time, attackers, trample_cd, engage_t, disengage_t, arc_blocked, facing, push_s, lvl, side_out, horse_hp]
 
 
 ## C++ 結果和剛跑完的 GDScript 結果逐值比對（遊戲照 GDScript 版的結果繼續）
@@ -2880,7 +2923,7 @@ func _dc_check_done(bad: int) -> void:
 	_dc_check_bad += bad
 	if _dc_check_n % 120 == 0:
 		var e := _dc_check_ev
-		print("[decide-check] 已比對 %d 段　不一致 %d 處　（含出手 %d、放箭 %d、箭落地或命中 %d、砍中玩家 %d、箭射中玩家 %d、玩家箭命中 %d、陣亡 %d、騎兵衝撞 %d、玩家騎馬衝撞 %d、中箭舉盾 %d）" % [_dc_check_n, _dc_check_bad, e[0], e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9]])
+		print("[decide-check] 已比對 %d 段　不一致 %d 處　（含出手 %d、放箭 %d、箭落地或命中 %d、砍中玩家 %d、箭射中玩家 %d、玩家箭命中 %d、陣亡 %d、騎兵衝撞 %d、玩家騎馬衝撞 %d、中箭舉盾 %d、馬被打死 %d）" % [_dc_check_n, _dc_check_bad, e[0], e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9], e[10]])
 
 
 var _mv_ready := 0          # 0 = 還沒設定，1 = C++ 移動可用，-1 = 不可用
@@ -3019,7 +3062,7 @@ func _apply_move_events() -> void:
 			dbg_set_hits[st] += 1
 			dbg_set_dmg[st] += minf(dmg, hp[j])
 			_set_busy(int(_mv_events[k - 3]))
-			if _damage_preknocked(j, dmg, Vector3.ZERO, Src.MELEE):
+			if _damage_preknocked(j, dmg, Vector3.ZERO, Src.MELEE, HORSE_HIT_SET):
 				dbg_set_kills[st] += 1
 		else:
 			var killed := _damage_preknocked(j, dmg, knock, Src.PLAYER)
@@ -3045,19 +3088,20 @@ func _player_speared(j: int, dmg: float) -> void:
 	dbg_set_pl_hits += 1
 	dbg_set_pl_dmg += dmg
 	_set_busy(j)
-	_hurt_player(3, dmg, pos[j])
+	player.take_damage(dmg, pos[j], false, HORSE_HIT_SET)      # 槍尖對著馬：多半刺在馬身上
 	if player.mounted and player.horse:
 		player.horse.speed *= _l_set_slow[lo[j]]
 		player.horse.side *= _l_set_slow[lo[j]]
 
 
 ## 和 apply_damage 一樣，但擊退速度已經在移動裡加過了
-func _damage_preknocked(i: int, dmg: float, knock: Vector3, src: int) -> bool:
+func _damage_preknocked(i: int, dmg: float, knock: Vector3, src: int, horse_ch := -1.0) -> bool:
 	if state[i] == State.DEAD:
 		return false
 	var v := vel[i]
-	var killed := apply_damage(i, dmg, knock, src)
-	vel[i] = v
+	var riding := horse_hp[i] > 0.0
+	var killed := apply_damage(i, dmg, knock, src, horse_ch)
+	vel[i] = v * 0.3 if (riding and horse_hp[i] <= 0.0) else v     # 這一下把馬打死了：落馬，速度照落馬算
 	return killed
 
 
@@ -3625,7 +3669,11 @@ func _player_strike(j: int, dmg: float, knock: Vector3, from: Vector3) -> int:
 	elif _l_block[lo[j]] > 0.0 and stun[j] <= 0.0 and facing[j].dot(-dir) > 0.3 and _player_rng.randf() < _l_block[lo[j]]:
 		_fx_struck(pos[j] + Vector3(0, 1.2, 0) - dir * 0.3, false)
 		return -1
-	return 1 if apply_damage(j, dmg, knock, Src.PLAYER) else 0
+	# 打到騎馬的士兵：用玩家自己的亂數擲打在馬身上還是騎士身上（不動士兵之間的亂數）
+	var hch := 0.0
+	if horse_hp[j] > 0.0:
+		hch = 1.0 if _player_rng.randf() < HORSE_HIT_PLAYER else 0.0
+	return 1 if apply_damage(j, dmg, knock, Src.PLAYER, hch) else 0
 
 # ---------------------------------------------------------------------------
 ## 弓兵有效射程：dh = 射手高度 − 目標高度
@@ -3642,7 +3690,8 @@ func soldier_velocity(i: int) -> Vector3:
 
 
 ## 回傳 true 表示這一擊造成死亡。knock：水平擊退位移（公尺）。
-func apply_damage(i: int, dmg: float, knock: Vector3, src: int = Src.MELEE) -> bool:
+## horse_ch：打在馬身上的機率（< 0 = 依攻擊種類 HORSE_HIT_*）；0 或 1 時不擲亂數（玩家的攻擊先用玩家自己的亂數擲好再傳 0／1）
+func apply_damage(i: int, dmg: float, knock: Vector3, src: int = Src.MELEE, horse_ch := -1.0) -> bool:
 	if state[i] == State.DEAD:
 		return false
 	_last_src = src
@@ -3653,6 +3702,25 @@ func apply_damage(i: int, dmg: float, knock: Vector3, src: int = Src.MELEE) -> b
 	vel[i] = vel[i] + Vector3(knock.x, 0, knock.z) * 8.0
 	if immortal:
 		return false
+	if horse_hp[i] > 0.0:
+		# 騎在活馬上：這一擊可能打在馬身上（C++ 的 apply_damage 同一套、同樣的擲骰順序）
+		var ch := horse_ch if horse_ch >= 0.0 else _horse_hit(src)
+		if ch >= 1.0 or (ch > 0.0 and rng.randf() < ch):
+			horse_hp[i] -= dmg * _l_horse_armor[lo[i]]
+			if horse_hp[i] <= 0.0:
+				horse_hp[i] = 0.0
+				stun[i] = HORSE_KNOCKDOWN
+				if _deferring:
+					_ev(10, i, src, pos[i])      # 換配置、統計在段末（C++ 也是這樣傳回來）
+				else:
+					_dismount(i)
+				# 摔下馬：騎士受摔傷（越快摔得越重），可能就這樣摔死
+				var v := vel[i]
+				hp[i] -= (HORSE_FALL_DMG + Vector2(v.x, v.z).length() * HORSE_FALL_PER_SPEED) * _l_armor[lo[i]]
+				if hp[i] <= 0.0:
+					_kill(i)
+					return true
+			return false
 	hp[i] -= dmg * _l_armor[lo[i]]      # 盔甲減傷（近戰、箭、衝撞、玩家都一樣；C++ 同一套）
 	if hp[i] <= 0.0:
 		_kill(i)
@@ -3661,6 +3729,66 @@ func apply_damage(i: int, dmg: float, knock: Vector3, src: int = Src.MELEE) -> b
 
 
 var _last_src := 0
+
+
+## 依攻擊種類打在馬身上的機率（玩家的攻擊另外擲，這裡是 0 = 打騎士）
+static func _horse_hit(src: int) -> float:
+	match src:
+		Src.MELEE:
+			return HORSE_HIT_MELEE
+		Src.ARROW:
+			return HORSE_HIT_ARROW
+		Src.CHARGE:
+			return HORSE_HIT_CHARGE
+	return 0.0
+
+
+## 馬被打死：騎士摔下來變步兵（同一把武器、同一面盾），倒地 HORSE_KNOCKDOWN 秒。
+## 馬的血量歸零、倒地硬直在 apply_damage 裡已經設好（C++ 也一樣），這裡換兵種、配置與統計
+func _dismount(i: int) -> void:
+	var nl := _l_dismount[lo[i]]
+	if nl < 0 or utype[i] != UnitType.CAVALRY:
+		return
+	n_horse_dead[team[i]] += 1
+	utype[i] = UnitType.INFANTRY
+	lo[i] = nl
+	rad[i] = U_RADIUS[UnitType.INFANTRY]
+	stun[i] = HORSE_KNOCKDOWN
+	atk_anim[i] = 0.0
+	atk_hit_at[i] = 0.0
+	engage_t[i] = 0.0
+	disengage_t[i] = 0.0
+	vel[i] = vel[i] * 0.3            # 摔下來：衝鋒的速度大半沒了（剩下的在倒地硬直裡滑停）
+	_dismounted_dirty = true
+	if state[i] != State.DEAD:
+		cavalry_impact.emit(pos[i] + Vector3(0, 0.6, 0), 4.0)
+	# 整隊都沒有騎著馬的人了：小隊改當步兵隊（指令、陣型、電腦指揮官都照步兵處理）
+	var s := squad[i]
+	if squad_type[s] == UnitType.CAVALRY:
+		var mounted_left := false
+		for k in count:
+			if squad[k] == s and state[k] != State.DEAD and utype[k] == UnitType.CAVALRY:
+				mounted_left = true
+				break
+		if not mounted_left:
+			squad_type[s] = UnitType.INFANTRY
+			squad_lo[s] = nl
+			_cav_task[s] = CavTask.NONE
+
+
+## 開發統計（METRICS）：馬被打死幾匹、落馬後又陣亡幾人、目前還騎著馬的人
+func horse_metrics() -> Dictionary:
+	var riding := [0, 0]
+	for i in count:
+		if state[i] != State.DEAD and horse_hp[i] > 0.0:
+			riding[team[i]] += 1
+	return {"on": _horses_on, "dead": [n_horse_dead[0], n_horse_dead[1]], "dismount_dead": [n_dismount_dead[0], n_dismount_dead[1]], "riding": riding}
+
+
+func horse_line() -> String:
+	if not _horses_on or n_horse_dead[0] + n_horse_dead[1] == 0:
+		return ""
+	return "落馬　藍軍騎兵被打死馬 %d 匹（落馬後陣亡 %d）　紅軍 %d 匹（落馬後陣亡 %d）" % [n_horse_dead[0], n_dismount_dead[0], n_horse_dead[1], n_dismount_dead[1]]
 
 
 func _kill(i: int) -> void:
@@ -3685,7 +3813,9 @@ func _kill(i: int) -> void:
 
 ## 陣亡統計（陣營存活數、擊殺數、死因）
 func _kill_stats(i: int, src: int) -> void:
-	stat_dead[team[i] * 4 + utype[i]] += 1
+	stat_dead[team[i] * 4 + ut0[i]] += 1
+	if ut0[i] != utype[i] and ut0[i] == UnitType.CAVALRY:
+		n_dismount_dead[team[i]] += 1
 	stat_kill_src[(1 - team[i]) * 4 + src] += 1
 	alive_count[team[i]] -= 1
 	kills[1 - team[i]] += 1
@@ -3735,9 +3865,9 @@ func _hurt_player(kind: int, dmg: float, from: Vector3) -> void:
 	if _deferring:
 		_ev(kind, dmg, 0.0, from)
 	elif kind == 3:
-		player.take_damage(dmg, from)
+		player.take_damage(dmg, from, false, HORSE_HIT_MELEE)
 	else:
-		player.take_damage(dmg, from, true)
+		player.take_damage(dmg, from, true, HORSE_HIT_ARROW)
 
 
 func _flush_events() -> void:
@@ -3760,10 +3890,10 @@ func _flush_events() -> void:
 				arrow_hit.emit(p, a != 0.0)
 			3:
 				if player:
-					player.take_damage(a, p)
+					player.take_damage(a, p, false, HORSE_HIT_MELEE)
 			4:
 				if player:
-					player.take_damage(a, p, true)
+					player.take_damage(a, p, true, HORSE_HIT_ARROW)
 			5:
 				if player:
 					player.on_arrow_hit(p, a, b != 0.0)
@@ -3779,6 +3909,8 @@ func _flush_events() -> void:
 				trampled.emit(p, a, b != 0.0)
 			9:
 				_on_arrow_guard(int(a), p)
+			10:
+				_dismount(int(a))
 
 
 ## 線段掃掠命中：前一步刀身 (a0→b0) 到這一步刀身 (a1→b1) 掃過的四邊形，
@@ -3989,6 +4121,9 @@ func _process(_delta: float) -> void:
 	if renderer == null:
 		return
 	var t0 := Time.get_ticks_usec()
+	if _dismounted_dirty:
+		_dismounted_dirty = false
+		renderer.relayout(self)          # 有騎兵落馬換了配置：重新分配士兵圖集
 	renderer.render(self, get_viewport().get_camera_3d(), interp_fraction())
 	t_render = Time.get_ticks_usec() - t0
 	if morale != null:

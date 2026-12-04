@@ -25,6 +25,13 @@ extends CharacterBody3D
 @export var side_max_speed := 3.0      # 前進速度超過這個值就不能側步，A/D 改成讓馬頭偏一點
 @export var steer_bias_deg := 35.0     # 前進中按 A/D，馬頭相對滑鼠方向偏幾度
 
+## 馬的血量（Phase 4，2026-12-04）：玩家騎馬時被士兵打中，有機率打在馬身上（BattleManager.HORSE_HIT_*）；
+## 馬死了玩家摔下來（不能再上這匹馬，重生時馬跟著復活）。數值取 TroopDefs.HORSES 的戰馬；--no-horse-hp 或攻城戰時馬不會受傷
+var max_hp := 120.0
+var hp := 120.0
+var dead := false
+var armor_mult := 1.0                  # 1 − 馬鎧減傷
+var _flash_t := 0.0                    # 受擊閃紅
 var heading := 0.0                     # 朝向（yaw），forward = (sin, 0, cos)
 var speed := 0.0
 var rider: Node3D = null
@@ -132,6 +139,39 @@ func teleport(p: Vector3, new_heading: float) -> void:
 	velocity = Vector3.ZERO
 	_prev_pos = p
 	_cur_pos = p
+
+
+## 馬受傷：回傳 true = 這一下把馬打死了
+func take_damage(amount: float) -> bool:
+	if dead:
+		return false
+	hp -= amount * armor_mult
+	_flash_t = 0.18
+	if hp <= 0.0:
+		hp = 0.0
+		die()
+		return true
+	return false
+
+
+## 馬倒下：停住、不再擋路，畫面變暗、往下沉一點當屍體
+func die() -> void:
+	dead = true
+	speed = 0.0
+	side = 0.0
+	_desired = Vector3.ZERO
+	var cs := get_node_or_null("Shape") as CollisionShape3D
+	if cs:
+		cs.set_deferred("disabled", true)
+
+
+## 重生時馬跟著復活
+func revive() -> void:
+	dead = false
+	hp = max_hp
+	var cs := get_node_or_null("Shape") as CollisionShape3D
+	if cs:
+		cs.set_deferred("disabled", false)
 
 
 func _physics_process(delta: float) -> void:
@@ -270,4 +310,8 @@ func _process(_delta: float) -> void:
 	if rider != null and rider.has_method("rider_anim_row"):
 		rider_row = rider.call("rider_anim_row")
 	visual.set_attach_visible(rider != null and rider.call("is_seated") and not rider.call("first_person"))
+	# 馬受擊閃紅、倒下後變暗（騎士的圖層由玩家自己染）
+	_flash_t = maxf(_flash_t - _delta, 0.0)
+	var tint := Color(0.45, 0.42, 0.4) if dead else (Color(1.0, 0.35, 0.3) if _flash_t > 0.0 else Color.WHITE)
+	visual.set_main_tint(tint)
 	visual.update_visual(visual_position(), forward(), cam, anim_row(), rider_row)
