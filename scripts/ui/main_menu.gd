@@ -1,5 +1,6 @@
 extends Control
-## 初始選單：設定地圖、雙方編成（兵種 × 武器配置 × 人數）、AI、玩家角色，然後開打。
+## 初始選單：開始戰鬥／戰鬥設定／按鍵操作說明／測試功能／離開遊戲。
+## 「戰鬥設定」頁：設定地圖、雙方編成（兵種 × 武器配置 × 人數）、AI、玩家角色，然後開打。
 ## 全部只是在填 BattleSetup；按「開始戰鬥」時存成 user://last_setup.json，下次打開選單會記得。
 ## 以啟動參數直接指定戰場（--scenario、--setup、--siege、--per-side、--side、--screenshot）時跳過選單。
 
@@ -25,6 +26,9 @@ var _hero_chk: CheckBox
 var _morale_chk: CheckBox
 var _formation_chk: CheckBox
 var _cmd_opts: Array = [null, null]
+var _home: Control                     # 首頁（五個按鈕）
+var _settings_page: Control            # 戰鬥設定頁
+var _sub_page: Control = null          # 按鍵操作說明／測試功能（點了才建立）
 const TIME_LIMITS := [0.0, 180.0, 300.0, 600.0]
 const TIME_NAMES := ["不限", "3 分鐘", "5 分鐘", "10 分鐘"]
 
@@ -43,7 +47,105 @@ func _ready() -> void:
 	var last := BattleSetup.load_json(GameConfig.LAST_SETUP_PATH)
 	setup = last if last else GameConfig.setup.duplicate_setup()
 	_build()
+	_build_home()
 	_refresh_all()
+	_show_home()
+
+
+# ---------------------------------------------------------------------------
+# 首頁與子頁面
+# ---------------------------------------------------------------------------
+func _build_home() -> void:
+	_home = CenterContainer.new()
+	_home.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_home)
+	var box := VBoxContainer.new()
+	box.custom_minimum_size = Vector2(380, 0)
+	box.add_theme_constant_override("separation", 14)
+	_home.add_child(box)
+	var title := Label.new()
+	title.text = "戰鬥測試平台"
+	title.add_theme_font_size_override("font_size", 40)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	var sub := Label.new()
+	sub.text = "「開始戰鬥」沿用上次的戰鬥設定"
+	sub.modulate = Color(1, 1, 1, 0.6)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(sub)
+	box.add_child(Control.new())
+	for item in [["開始戰鬥", func(): _go_battle(true)], ["戰鬥設定", _show_settings],
+			["按鍵操作說明", func(): _show_sub("help")], ["測試功能", func(): _show_sub("tests")],
+			["離開遊戲", func(): get_tree().quit()]]:
+		var b := Button.new()
+		b.text = item[0]
+		b.custom_minimum_size = Vector2(380, 54)
+		b.add_theme_font_size_override("font_size", 22)
+		b.pressed.connect(item[1])
+		box.add_child(b)
+
+
+func _show_home() -> void:
+	_close_sub()
+	_home.visible = true
+	_settings_page.visible = false
+
+
+func _show_settings() -> void:
+	_close_sub()
+	_home.visible = false
+	_settings_page.visible = true
+
+
+func _close_sub() -> void:
+	if _sub_page:
+		_sub_page.queue_free()
+		_sub_page = null
+
+
+## kind = "help"（按鍵操作說明）或 "tests"（測試功能）
+func _show_sub(kind: String) -> void:
+	_close_sub()
+	_home.visible = false
+	_settings_page.visible = false
+	_sub_page = CenterContainer.new()
+	_sub_page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_sub_page)
+	var pc := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.12, 0.13, 0.17)
+	sb.set_corner_radius_all(8)
+	sb.set_content_margin_all(24)
+	pc.add_theme_stylebox_override("panel", sb)
+	_sub_page.add_child(pc)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	pc.add_child(box)
+	var t := Label.new()
+	t.text = "按鍵操作說明" if kind == "help" else "測試功能"
+	t.add_theme_font_size_override("font_size", 30)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(t)
+	if kind == "help":
+		MenuPages.build_controls(box)
+	else:
+		var note := Label.new()
+		note.text = "開發用的切換，進入戰場後生效（戰鬥中也可以按 Esc →「測試功能」）"
+		note.modulate = Color(1, 1, 1, 0.6)
+		box.add_child(note)
+		MenuPages.build_tests(box, null, func(left: bool):
+			if not left and _sub_page != null:
+				_show_sub("tests"))
+	var back := Button.new()
+	back.text = "返回（Esc）"
+	back.custom_minimum_size = Vector2(0, 44)
+	back.pressed.connect(_show_home)
+	box.add_child(back)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _home and event.is_action_pressed("menu") and not _home.visible:
+		_show_home()
 
 
 # ---------------------------------------------------------------------------
@@ -57,6 +159,7 @@ func _build() -> void:
 	add_child(bg)
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_settings_page = margin
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 24)
 	add_child(margin)
@@ -65,7 +168,7 @@ func _build() -> void:
 	margin.add_child(root)
 
 	var title := Label.new()
-	title.text = "戰鬥測試平台"
+	title.text = "戰鬥設定"
 	title.add_theme_font_size_override("font_size", 34)
 	root.add_child(title)
 	var sub := Label.new()
@@ -108,9 +211,9 @@ func _build() -> void:
 		setup.player_counts = on
 		_refresh_totals())
 	_respawn_chk = _check(left, "陣亡後在後方重生（不勾 = 改成觀戰）", func(on): setup.player_respawn = on)
-	_hero_chk = _check(left, "以英雄「孤鴻」出戰（方天畫戟；戰場中按 J 隨時切換）", func(on): setup.player_hero = on)
+	_hero_chk = _check(left, "以英雄「孤鴻」出戰（方天畫戟；戰鬥中可在 Esc →「測試功能」切換）", func(on): setup.player_hero = on)
 	var wl := Label.new()
-	wl.text = "攜帶武器（Q／Z 切換，第一把是開場武器）"
+	wl.text = "攜帶武器（Q 循環切換，第一把是開場武器）"
 	left.add_child(wl)
 	var wg := GridContainer.new()
 	wg.columns = 2
@@ -194,21 +297,13 @@ func _build() -> void:
 		setup = BattleSetup.make_default()
 		_refresh_all())
 	bottom.add_child(reset)
-	var siege := Button.new()
-	siege.text = "攻城戰（固定編成）"
-	siege.custom_minimum_size = Vector2(0, 52)
-	siege.pressed.connect(func():
-		GameConfig.siege_mode = true
-		GameConfig.siege_side = -1
-		get_tree().change_scene_to_file(BATTLE_SCENE))
-	bottom.add_child(siege)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bottom.add_child(spacer)
 	var quit := Button.new()
-	quit.text = "結束"
+	quit.text = "返回"
 	quit.custom_minimum_size = Vector2(100, 52)
-	quit.pressed.connect(func(): get_tree().quit())
+	quit.pressed.connect(_show_home)
 	bottom.add_child(quit)
 
 
@@ -388,6 +483,7 @@ func _toggle_weapon(id: String, on: bool) -> void:
 func _go_battle(from_menu: bool) -> void:
 	if from_menu:
 		if setup.side_total(0) == 0 or setup.side_total(1) == 0:
+			_show_settings()
 			return
 		if setup.random_seed:
 			setup.seed_value = randi() % 100000

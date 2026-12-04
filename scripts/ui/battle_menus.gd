@@ -28,43 +28,97 @@ func close() -> void:
 	if _panel:
 		_panel.queue_free()
 		_panel = null
-	if _kind == "pause":
+	if _kind in PAUSE_KINDS:
 		get_tree().paused = false
 		if _was_captured:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_kind = ""
 
 
+## 選單開著時遊戲暫停，戰場收不到輸入；Esc 在這裡處理（這個節點暫停中照常運作）
+func _unhandled_input(event: InputEvent) -> void:
+	if is_open() and event.is_action_pressed("menu"):
+		get_viewport().set_input_as_handled()
+		back()
+
+
+## Esc：子頁面（按鍵說明、測試功能）回到暫停選單，其他直接關掉
+func back() -> void:
+	if _kind == "help" or _kind == "tests":
+		_show_pause_page()
+	else:
+		close()
+
+
 # ---------------------------------------------------------------------------
-# 暫停選單
+# 暫停選單（Esc）：繼續戰鬥／按鍵操作說明／測試功能／重新開始戰鬥／返回初始選單
+# 選單開著時滑鼠放開、遊戲暫停
 # ---------------------------------------------------------------------------
+const PAUSE_KINDS := ["pause", "help", "tests"]
+
+
 func toggle_pause() -> void:
-	if _kind == "pause":
+	if _kind in PAUSE_KINDS:
 		close()
 		return
 	if _panel:
 		return
-	_kind = "pause"
 	_was_captured = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = true
+	_show_pause_page()
+
+
+func _clear_panel() -> void:
+	if _panel:
+		_panel.queue_free()
+		_panel = null
+
+
+func _show_pause_page() -> void:
+	_clear_panel()
+	_kind = "pause"
 	var box := _make_panel("暫停", 420)
-	_add_button(box, "繼續（Esc）", close)
-	_add_button(box, "重新開始（同樣設定）", _restart)
-	_add_button(box, "回到初始選單", _to_menu)
-	_add_button(box, "結束遊戲", func(): get_tree().quit())
+	_add_button(box, "繼續戰鬥", close)
+	_add_button(box, "按鍵操作說明", _show_help_page)
+	_add_button(box, "測試功能", _show_tests_page)
+	_add_button(box, "重新開始戰鬥", _restart)
+	_add_button(box, "返回初始選單", _to_menu)
 	var hint := Label.new()
-	hint.text = "暫停中可以用滑鼠點選；按 Esc 或「繼續」回到戰場"
+	hint.text = "按 Esc 或「繼續戰鬥」回到戰場"
 	hint.add_theme_font_size_override("font_size", 14)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(hint)
+
+
+func _show_help_page() -> void:
+	_clear_panel()
+	_kind = "help"
+	var box := _make_panel("按鍵操作說明", 900)
+	MenuPages.build_controls(box)
+	_add_button(box, "返回（Esc）", _show_pause_page)
+
+
+func _show_tests_page() -> void:
+	_clear_panel()
+	_kind = "tests"
+	var box := _make_panel("測試功能", 620)
+	var bf := get_parent() as Battlefield
+	MenuPages.build_tests(box, bf, func(reloaded: bool):
+		if reloaded:
+			get_tree().paused = false
+			_panel = null
+			_kind = ""
+		elif is_instance_valid(self) and _kind == "tests":
+			_show_tests_page())
+	_add_button(box, "返回（Esc）", _show_pause_page)
 
 
 # ---------------------------------------------------------------------------
 # 戰後結算
 # ---------------------------------------------------------------------------
 func show_results() -> void:
-	if _kind == "pause":
+	if _kind in PAUSE_KINDS:
 		close()
 	if _panel:
 		_panel.queue_free()

@@ -3838,7 +3838,7 @@ func stats_text() -> String:
 	s += "\n戰場邏輯 %.2f ms（網格 %.2f／決策 %.2f［%d 次］／移動戰鬥 %.2f／箭矢 %.2f［%d 支］）　士兵畫面 %.2f ms" % [
 		t_total / 1000.0, t_grid / 1000.0, t_think / 1000.0, think_calls, t_move / 1000.0, t_arrows / 1000.0, arrows_in_flight, t_render / 1000.0]
 	if winner != -1:
-		s += "\n%s！按 R 重開" % winner_text(winner)
+		s += "\n%s！（Esc 選單可重新開始）" % winner_text(winner)
 	return s
 
 
@@ -4260,7 +4260,7 @@ func _siege_stats_text() -> String:
 		t_total / 1000.0, t_grid / 1000.0, t_think / 1000.0, think_calls, t_move / 1000.0, t_arrows / 1000.0, arrows_in_flight, t_render / 1000.0]
 	if winner != -1:
 		var w := "攻方" if winner == att else "守方"
-		s += "\n%s勝利！%s（按 R 重開）" % [w, "（時間到）" if alive_count[0] > 0 and alive_count[1] > 0 else ""]
+		s += "\n%s勝利！%s（Esc 選單可重新開始）" % [w, "（時間到）" if alive_count[0] > 0 and alive_count[1] > 0 else ""]
 	return s
 
 

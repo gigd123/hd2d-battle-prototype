@@ -11,7 +11,7 @@ extends CharacterBody3D
 @export var gallop_speed := 16.8
 @export var accel := 5.0              # 低速時的加速度（m/s²）；越接近極速加速越慢
 @export var accel_top := 1.6           # 接近極速時的加速度
-@export var sprint_accel_mult := 1.5   # 按住 Shift 時加速度倍率（踢馬加速）
+@export var sprint_accel_mult := 1.5   # 按住 W 前進時的加速度倍率（踢馬加速；沒有衝刺鍵，等於改版前一直按著 Shift）
 @export var coast_decel := 2.2         # 放開前進後自然減速（m/s²），慢慢停下
 @export var brake := 9.0               # 按後退時的煞車
 @export var turn_rate_slow := 2.8      # 低速時每秒可轉的弧度
@@ -110,12 +110,13 @@ func set_drive(desired: Vector3, sprint: bool) -> void:
 ## 跟步行一樣的操作：look = 滑鼠方向（相機水平前方），input = WASD（x 右、y 前）。
 ## 馬不能像人一樣自由平移，所以：
 ## - 馬頭會以有限的轉向速度轉向滑鼠方向（站著不動時原地轉）
-## - W 前進、S 慢慢倒退
+## - 按住 W 逐漸加速：慢走 → 小跑 → 奔馳（加速曲線本身就是騎乘手感）；放開 W 慢慢減速
+## - S 勒馬急停，停下後繼續按住才慢慢倒退
 ## - A/D：低速時慢慢側步；前進中改成讓馬頭往那邊偏，走出斜線
-func set_drive_look(look: Vector3, input: Vector2, sprint: bool) -> void:
+func set_drive_look(look: Vector3, input: Vector2) -> void:
 	_look = look
 	_input = input
-	_sprint = sprint
+	_sprint = input.y > 0.1
 	_look_mode = true
 
 
@@ -148,7 +149,7 @@ func _physics_process(delta: float) -> void:
 		var tr := lerpf(turn_rate_slow, turn_rate_fast, t)
 		heading = wrapf(heading + clampf(diff, -tr * delta, tr * delta), -PI, PI)
 		if _input.y > 0.1:
-			# 按住前進：一路加速到極速（不必按 Shift）；放開才慢慢減速
+			# 按住前進：一路加速到極速（沒有衝刺鍵）；放開才慢慢減速
 			target_speed = gallop_speed * minf(_input.y, 1.0)
 			if absf(diff) > sharp_turn_angle:
 				target_speed = minf(target_speed, trot_speed * 0.4)

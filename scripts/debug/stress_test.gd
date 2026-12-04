@@ -226,7 +226,7 @@ func _finish() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("release_mouse") and _run_index >= _runs.size():
+	if event.is_action_pressed("menu") and _run_index >= _runs.size():
 		get_tree().quit()
 
 

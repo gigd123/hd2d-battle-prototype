@@ -1,0 +1,125 @@
+class_name MenuPages
+extends RefCounted
+## 初始選單與戰鬥中 Esc 選單共用的兩個頁面：「按鍵操作說明」與「測試功能」。
+## 按鍵說明直接讀 InputMap（InputBindings.help_rows），之後改鍵也會跟著變。
+## 測試功能都是開發用，不佔快捷鍵，只在這裡點選。
+
+
+## 按鍵操作說明：四組分兩欄排
+static func build_controls(parent: Control) -> void:
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 36)
+	parent.add_child(cols)
+	var left := VBoxContainer.new()
+	var right := VBoxContainer.new()
+	for c in [left, right]:
+		c.add_theme_constant_override("separation", 4)
+		c.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		cols.add_child(c)
+	for gi in InputBindings.GROUPS.size():
+		var g: String = InputBindings.GROUPS[gi]
+		var col := left if gi == 0 else right
+		var h := Label.new()
+		h.text = g
+		h.add_theme_font_size_override("font_size", 20)
+		h.add_theme_color_override("font_color", Color(1.0, 0.88, 0.6))
+		col.add_child(h)
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation", 16)
+		grid.add_theme_constant_override("v_separation", 2)
+		col.add_child(grid)
+		for r in InputBindings.help_rows(g):
+			var k := Label.new()
+			k.text = r[0]
+			k.custom_minimum_size = Vector2(92, 0)
+			k.add_theme_color_override("font_color", Color(0.75, 0.88, 1.0))
+			grid.add_child(k)
+			var d := Label.new()
+			d.text = r[1]
+			grid.add_child(d)
+		if gi > 0:
+			col.add_child(Control.new())   # 組與組之間空一點
+	var note := Label.new()
+	note.text = "盾牆只適用於有盾的步兵。按鍵之後會開放自訂，這裡顯示的是目前的配置。"
+	note.modulate = Color(1, 1, 1, 0.6)
+	note.add_theme_font_size_override("font_size", 14)
+	parent.add_child(note)
+
+
+## 測試功能按鈕。bf = 戰場（初始選單時是 null，只列全域設定與攻城戰入口）。
+## after(reloaded) 在每次點選後呼叫：reloaded = true 表示場景要切換了，選單應該關掉；否則重建頁面更新文字。
+static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> void:
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 8)
+	parent.add_child(grid)
+	var add := func(text: String, cb: Callable, enabled := true) -> void:
+		var b := Button.new()
+		b.text = text
+		b.custom_minimum_size = Vector2(300, 38)
+		b.disabled = not enabled
+		b.pressed.connect(cb)
+		grid.add_child(b)
+	var run := func(id: String) -> void:
+		var reloaded := false
+		if bf:
+			reloaded = bf.run_test(id)
+		else:
+			_apply_global(id)
+		after.call(reloaded)
+
+	add.call("方向數：%s" % GameConfig.direction_mode_name(), run.bind("directions"))
+	add.call("除錯資訊（武器軌跡、小隊目標）：%s" % _on_off(GameConfig.debug_draw), run.bind("debug_draw"))
+	var has_cpp := ClassDB.class_exists("BattleSim")
+	add.call("戰場運算：%s" % ("C++" if GameConfig.native_sim_enabled() else ("GDScript" if has_cpp else "GDScript（C++ 未載入）")),
+		run.bind("sim_backend"), has_cpp)
+	add.call("士兵畫面：%s" % GameConfig.backend_name(), run.bind("soldier_backend"))
+	add.call("後製特效：%s" % _on_off(GameConfig.postfx_enabled), run.bind("postfx"))
+	add.call("看板模式：%s" % ("完全面向相機" if GameConfig.full_billboard else "Y 軸直立"), run.bind("billboard"))
+	add.call("角色美術：%s" % GameConfig.art_mode_name(), run.bind("art"))
+	if bf == null:
+		# 初始選單：直接進攻城戰（場地、英雄等在「戰鬥設定」裡選）
+		add.call("攻城戰（攻方 400 人）", func():
+			GameConfig.siege_mode = true
+			GameConfig.siege_side = 0
+			after.call(true)
+			parent.get_tree().change_scene_to_file("res://scenes/battlefield.tscn"))
+		add.call("攻城戰（守方 200 人）", func():
+			GameConfig.siege_mode = true
+			GameConfig.siege_side = 1
+			after.call(true)
+			parent.get_tree().change_scene_to_file("res://scenes/battlefield.tscn"))
+		return
+	if bf.player and not bf.spectator:
+		add.call("英雄「孤鴻」（方天畫戟）：%s" % _on_off(bf.player.hero), run.bind("hero"))
+	add.call("下一個場地（目前：%s）" % bf.terrain.type_name(), run.bind("next_terrain"))
+	add.call("隨機場地", run.bind("random_terrain"))
+	add.call("切換到野戰" if bf.siege_map else "切換到攻城戰", run.bind("siege"))
+	if bf.siege_map:
+		add.call("攻城戰換邊（目前：%s）" % ("攻方" if GameConfig.siege_side == 0 else "守方"), run.bind("siege_side"))
+	add.call("重開戰鬥", run.bind("restart"))
+
+
+## 初始選單用：只改全域設定（進戰場後生效）
+static func _apply_global(id: String) -> void:
+	match id:
+		"directions":
+			GameConfig.cycle_direction_mode()
+		"debug_draw":
+			GameConfig.debug_draw = not GameConfig.debug_draw
+		"sim_backend":
+			GameConfig.sim_backend = GameConfig.SimBackend.GD if GameConfig.native_sim_enabled() else GameConfig.SimBackend.CPP
+		"soldier_backend":
+			GameConfig.soldier_backend = 1 - GameConfig.soldier_backend
+		"postfx":
+			GameConfig.postfx_enabled = not GameConfig.postfx_enabled
+		"billboard":
+			GameConfig.full_billboard = not GameConfig.full_billboard
+		"art":
+			GameConfig.toggle_art_mode()
+
+
+static func _on_off(on: bool) -> String:
+	return "開" if on else "關"

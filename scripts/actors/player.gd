@@ -20,7 +20,13 @@ enum AttackPhase { NONE, WINDUP, SWING, RECOVER }
 
 @export var walk_speed := 5.0
 @export var run_speed := 8.5
+## 沒有衝刺鍵：按住 W 往前時，速度從 walk_speed 逐漸加到 run_speed（秒數）；舉盾、拉弓、後退、平移時維持步行速度
+@export var run_ramp_time := 1.2
+@export var run_ramp_down_time := 0.3
 @export var gravity := 25.0
+## 跳躍初速（重力 25 → 約 0.85 公尺高，低於摔落傷害門檻）
+@export var jump_speed := 6.5
+var _run_ramp := 0.0          # 0 = 步行速度、1 = 跑步極速
 ## 摔落傷害：從高處掉下來，超過 FALL_SAFE 公尺的部分每公尺扣 FALL_DMG_PER_M（城牆 6.5 公尺約扣 60）
 const FALL_SAFE := 2.5
 const FALL_DMG_PER_M := 15.0
@@ -80,7 +86,7 @@ var mounted := false
 var hp := 250.0
 ## 指揮官技能（battle_skills.gd 戰士型）：自己的攻擊傷害倍率
 var skill_dmg_mult := 1.0
-## 指揮官技能（戰士型）：血量倍率。騎士和英雄都乘這個，按 J 切換也不會掉（用 apply_skill_hp_mult 設定）
+## 指揮官技能（戰士型）：血量倍率。騎士和英雄都乘這個，切換英雄也不會掉（用 apply_skill_hp_mult 設定）
 var skill_hp_mult := 1.0
 var dead := false
 var facing := Vector3(0, 0, -1)
@@ -120,7 +126,7 @@ var hurt_t := 0.0                # >0：受擊硬直中
 var _knock := Vector3.ZERO       # 擊退速度（逐漸衰減）
 var _flash_t := 0.0              # 受擊閃紅剩餘秒數
 var _recoil := Vector3.ZERO      # 畫面上的後仰位移（不影響判定）
-## 英雄（HeroDefs）：J 切換。英雄時 wdef 是方天畫戟（每次出手依連段換成橫掃或突刺招式）
+## 英雄（HeroDefs）：測試功能選單切換。英雄時 wdef 是方天畫戟（每次出手依連段換成橫掃或突刺招式）
 var hero := false
 var _combo_i := 0
 var _combo_idle := 99.0
@@ -210,10 +216,17 @@ func _pick_hero_move() -> void:
 		_combo_i = 0
 	var combo: Array = HeroDefs.HERO["weapon"]["combo"]
 	var move: String = combo[_combo_i % combo.size()]
-	if Input.is_action_pressed("sprint") and (mounted or Vector2(velocity.x, velocity.z).length() > walk_speed + 0.5):
+	if _is_running():
 		move = "thrust"
 	_combo_i += 1
 	wdef = HeroDefs.weapon_thrust() if move == "thrust" else HeroDefs.weapon()
+
+
+## 正在奔跑或奔馳（英雄出手改突刺用）：步行超過步行速度、騎馬超過小跑
+func _is_running() -> bool:
+	if mounted:
+		return horse != null and horse.speed > horse.trot_speed
+	return Vector2(velocity.x, velocity.z).length() > walk_speed + 0.5
 
 
 ## 目前武器要疊哪些圖層：身體＋（盾）＋武器。舊的烘焙圖沒有盾／該武器圖層時自動略過。
@@ -502,12 +515,6 @@ func rider_anim_row() -> int:
 
 
 # ---------------------------------------------------------------------------
-## J：切換英雄（用輸入事件，低幀率時一次按鍵也只切一次）
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_hero") and not event.is_echo():
-		set_hero(not hero)
-
-
 func _physics_process(delta: float) -> void:
 	_update_debug_sweeps(delta)
 	hurt_t = maxf(hurt_t - delta, 0.0)
@@ -525,9 +532,9 @@ func _physics_process(delta: float) -> void:
 		dir = cam_rig.flat_right() * input.x + cam_rig.flat_forward() * input.y
 	if dir.length() > 1.0:
 		dir = dir.normalized()
-	var sprint := Input.is_action_pressed("sprint")
+	var jump := Input.is_action_just_pressed("jump")
 
-	if Input.is_action_just_pressed("interact") and _mount_t < 0.0:
+	if Input.is_action_just_pressed("mount") and _mount_t < 0.0:
 		if mounted:
 			_dismount()
 		elif horse and global_position.distance_to(horse.global_position) <= mount_range:
@@ -536,8 +543,6 @@ func _physics_process(delta: float) -> void:
 	if attack_phase == AttackPhase.NONE and draw_t < 0.0:
 		if Input.is_action_just_pressed("switch_weapon"):
 			_switch_weapon(1)
-		elif Input.is_action_just_pressed("prev_weapon"):
-			_switch_weapon(-1)
 	if Input.is_action_just_pressed("aim_view"):
 		aim_view = 2 if aim_view == 1 else 1
 	if hero and attack_phase == AttackPhase.NONE:
@@ -564,27 +569,31 @@ func _physics_process(delta: float) -> void:
 	if _mount_t >= 0.0:
 		_update_mount_transition(delta)
 	elif mounted:
-		# 騎馬：跟步行一樣由滑鼠決定方向、W 前進 S 後退（細節見 Horse.set_drive_look），朝向 = 馬頭方向
+		# 騎馬：跟步行一樣由滑鼠決定方向、按住 W 逐漸加速（慢走→小跑→奔馳）、S 勒馬急停（細節見 Horse.set_drive_look）
 		if cam_rig:
-			horse.set_drive_look(cam_rig.flat_forward(), input, sprint)
+			horse.set_drive_look(cam_rig.flat_forward(), input)
 		else:
-			horse.set_drive(dir, sprint)
+			horse.set_drive(dir, true)
 		global_position = horse.global_position
 		facing = horse.forward()
 	else:
-		_move_on_foot(dir, input, sprint, delta)
+		_move_on_foot(dir, input, jump, delta)
 
 	_update_attack(delta)
 	_store_pos()
 
 
 ## 步行：朝向由滑鼠（相機）決定，WASD 只決定相對相機的前後左右，不改朝向 → 可以邊打邊後退。
-## 往後退與平移比較慢；只有往前時才能奔跑。
-func _move_on_foot(dir: Vector3, input: Vector2, sprint: bool, delta: float) -> void:
+## 往後退與平移比較慢；只有往前時才會加速成奔跑（按住 W 越跑越快，沒有衝刺鍵）。
+func _move_on_foot(dir: Vector3, input: Vector2, jump: bool, delta: float) -> void:
 	if cam_rig and attack_phase != AttackPhase.SWING and attack_phase != AttackPhase.RECOVER:
 		facing = cam_rig.flat_forward()      # 揮出後到收招前鎖定，掃掠弧線才不會被滑鼠甩歪
-	var can_run := sprint and input.y > 0.3 and not blocking and draw_t < 0.0
-	var spd := run_speed if can_run else walk_speed
+	var can_run := input.y > 0.3 and not blocking and draw_t < 0.0
+	if can_run:
+		_run_ramp = minf(_run_ramp + delta / run_ramp_time, 1.0)
+	else:
+		_run_ramp = maxf(_run_ramp - delta / run_ramp_down_time, 0.0)
+	var spd := lerpf(walk_speed, run_speed, _run_ramp) if can_run else walk_speed
 	if input.length() > 0.01:
 		var n := input.normalized()
 		spd *= lerpf(1.0, back_speed_scale if n.y < 0.0 else strafe_speed_scale, minf(absf(n.y) if n.y < 0.0 else absf(n.x), 1.0))
@@ -602,6 +611,8 @@ func _move_on_foot(dir: Vector3, input: Vector2, sprint: bool, delta: float) -> 
 	_knock = _knock.move_toward(Vector3.ZERO, 18.0 * delta)
 	if is_on_floor():
 		velocity.y = -1.0
+		if jump and hurt_t <= 0.0 and not blocking:
+			velocity.y = jump_speed
 	else:
 		velocity.y -= gravity * delta
 	move_and_slide()
