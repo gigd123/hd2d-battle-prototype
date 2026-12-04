@@ -18,7 +18,7 @@ func setup(scenario: String) -> void:
 				[0.5, "shot", "00_start"],
 				[0.6, "hold", "move_right"],      # 往馬走（馬在玩家右側 +X）
 				[1.0, "release", "move_right"],
-				[1.1, "tap", "interact"],
+				[1.1, "tap", "mount"],
 				[1.7, "shot", "01_mounted"],
 				[1.8, "hold", "move_forward"],
 				[1.8, "hold", "sprint"],
@@ -32,7 +32,7 @@ func setup(scenario: String) -> void:
 				[7.6, "tap", "attack"],
 				[8.0, "release", "move_forward"],
 				[8.0, "release", "sprint"],
-				[9.5, "tap", "interact"],
+				[9.5, "tap", "mount"],
 				[10.0, "shot", "06_dismounted"],
 				[10.2, "quit", ""],
 			]
@@ -64,14 +64,14 @@ func setup(scenario: String) -> void:
 			steps = [[0.1, "clear_enemies", ""], [0.2, "mount_at", "24,9,-1.5708"], [0.3, "yaw", "1.5708"], [0.5, "hold", "move_forward"]]
 			for k in 16:
 				steps.append([1.0 + k * 0.5, "rpos", ""])
-			steps.append_array([[8.6, "release", "move_forward"], [9.0, "rpos", ""], [9.2, "tap", "interact"],
+			steps.append_array([[8.6, "release", "move_forward"], [9.0, "rpos", ""], [9.2, "tap", "mount"],
 				[9.5, "rpos", ""], [10.0, "rpos", ""], [11.0, "rpos", ""], [11.5, "quit", ""]])
 		"ram_block":
 			# 騎馬從側面、步行從正前方各朝攻城槌衝一次（用 --siege=attack 啟動）：應該被車身擋住，不能穿過去
 			steps = [[0.1, "mount_at", "-37,9,0"], [0.2, "yaw", "0"], [0.3, "hold", "move_forward"]]
 			for k in 8:
 				steps.append([0.8 + k * 0.5, "rpos", ""])
-			steps.append_array([[4.8, "release", "move_forward"], [5.0, "tap", "interact"], [6.0, "teleport", "-29,0"],
+			steps.append_array([[4.8, "release", "move_forward"], [5.0, "tap", "mount"], [6.0, "teleport", "-29,0"],
 				[6.2, "hold", "move_forward"]])
 			for k in 6:
 				steps.append([6.6 + k * 0.5, "rpos", ""])
@@ -79,7 +79,7 @@ func setup(scenario: String) -> void:
 		"ramp_drop":
 			# 在坡道中段下馬（兩側懸空）：人應該從坡道邊掉下去並受摔傷
 			steps = [[0.1, "clear_enemies", ""], [0.2, "mount_at", "15.5,9,-1.5708,4.6"], [0.3, "yaw", "1.5708"],
-				[1.5, "rpos", ""], [1.6, "tap", "interact"], [2.0, "hold", "move_left"], [2.8, "release", "move_left"]]
+				[1.5, "rpos", ""], [1.6, "tap", "mount"], [2.0, "hold", "move_left"], [2.8, "release", "move_left"]]
 			for k in 8:
 				steps.append([1.7 + k * 0.25, "rpos", ""])
 			steps.append([4.0, "quit", ""])
@@ -117,20 +117,20 @@ func setup(scenario: String) -> void:
 			steps.append([81.0, "quit", ""])
 		"hero":
 			# 英雄「孤鴻」：J 切成英雄 → 傳送到敵陣前 → 往前走進敵陣連續出手（掃、掃、刺）；印出每招命中人數
-			steps = [[1.0, "cam", "12"], [1.2, "tap", "toggle_hero"], [1.3, "herolog", ""], [1.4, "warp", "14"],
+			steps = [[1.0, "cam", "12"], [1.2, "hero", "on"], [1.3, "herolog", ""], [1.4, "warp", "14"],
 				[1.6, "shot", "h00_hero"], [1.8, "hold", "move_forward"]]
 			for k in 22:
 				steps.append([3.0 + k * 0.85, "tap", "attack"])
 			steps += [[3.62, "shot", "h01_sweep"], [5.33, "shot", "h02_sweep"], [7.0, "release", "move_forward"],
 				[9.0, "shot", "h03_melee"], [12.0, "shot", "h04_melee"], [22.0, "herolog", "report"], [22.1, "report", ""], [22.2, "quit", ""]]
 		"skill_fx":
-			# 戰士型指揮官特效（用 --cmd=1,1 啟動）：傳送到敵陣前、往前走，放戰吼（Y）再連放猛擊（U），沿途截圖
+			# 戰士型指揮官特效（用 --cmd=1,1 啟動）：傳送到敵陣前、往前走，放戰吼（E）再連放猛擊（F），沿途截圖
 			steps = [[1.0, "cam", "16"], [1.4, "warp", "9"], [1.6, "shot", "k00_before"], [1.8, "hold", "move_forward"],
-				[3.0, "release", "move_forward"], [3.2, "tap", "commander_skill"],
+				[3.0, "release", "move_forward"], [3.2, "tap", "skill_1"],
 				[3.35, "shot", "k01_shout"], [3.6, "shot", "k02_shout"], [4.0, "shot", "k03_shout"],
-				[4.6, "warp", "1.6"], [5.1, "tap", "commander_strike"],
+				[4.6, "warp", "1.6"], [5.1, "tap", "skill_2"],
 				[5.16, "shot", "k04_strike"], [5.35, "shot", "k05_strike"], [6.2, "shot", "k06_strike"],
-				[9.0, "warp", "1.6"], [9.3, "tap", "commander_strike"], [9.36, "shot", "k07_strike"], [9.6, "shot", "k08_strike"],
+				[9.0, "warp", "1.6"], [9.3, "tap", "skill_2"], [9.36, "shot", "k07_strike"], [9.6, "shot", "k08_strike"],
 				[14.0, "report", ""], [14.1, "quit", ""]]
 		"battle":
 			# 玩家完全不操作，觀察戰鬥能否自行分出勝負（每 10 秒印一次戰況）
@@ -141,7 +141,7 @@ func setup(scenario: String) -> void:
 			# 騎馬中下命令：衝鋒 → 跟隨 → 集結，並截圖
 			steps = [
 				[0.1, "cam", "26"],
-				[0.6, "hold", "move_right"], [1.0, "release", "move_right"], [1.1, "tap", "interact"],
+				[0.6, "hold", "move_right"], [1.0, "release", "move_right"], [1.1, "tap", "mount"],
 				[1.8, "tap", "order_charge"], [2.0, "hold", "move_forward"], [3.5, "hold", "sprint"],
 				[6.0, "shot", "10_charge"], [6.5, "tap", "attack"], [7.0, "tap", "attack"],
 				[8.0, "shot", "11_melee"], [8.5, "tap", "order_follow"], [9.0, "hold", "move_left"],
@@ -151,7 +151,7 @@ func setup(scenario: String) -> void:
 		"demo":
 			# 展示影片：上馬 → 下令衝鋒 → 奔馳衝入敵陣連續揮擊 → 回轉再衝 → 下令跟隨 → 下馬
 			steps = [
-				[0.0, "cam", "20"], [0.0, "followcam", ""], [0.8, "tap", "interact"],
+				[0.0, "cam", "20"], [0.0, "followcam", ""], [0.8, "tap", "mount"],
 				[1.8, "tap", "order_charge"], [2.0, "hold", "move_forward"], [2.8, "hold", "sprint"],
 				[5.40, "tap", "attack"],
 				[6.06, "tap", "attack"],
@@ -172,7 +172,7 @@ func setup(scenario: String) -> void:
 				[15.2, "tap", "order_follow"],
 				[15.4, "release", "sprint"],
 				[17.5, "release", "move_forward"],
-				[19.0, "tap", "interact"],
+				[19.0, "tap", "mount"],
 				[20.5, "tap", "attack"],
 				[22.0, "report", ""], [22.1, "quit", ""],
 			]
@@ -187,7 +187,7 @@ func setup(scenario: String) -> void:
 				[8.0, "shot", "f03b_out_of_tree"],
 				[8.5, "tap", "order_follow"], [8.6, "camp", "24,62"], [9.0, "hold", "move_forward"],
 				[12.5, "shot", "f04_topdown_march"], [14.0, "release", "move_forward"],
-				[14.5, "terrain", "snow"], [14.8, "camp", "8,14"], [15.0, "tap", "interact"], [15.6, "followcam", ""],
+				[14.5, "terrain", "snow"], [14.8, "camp", "8,14"], [15.0, "tap", "mount"], [15.6, "followcam", ""],
 				[15.8, "hold", "move_left"], [16.4, "hold", "sprint"],
 				[19.0, "release", "sprint"], [19.5, "shot", "f05_horse_snow"], [20.5, "release", "move_left"],
 				[21.8, "shot", "f06_horse_snow_stop"], [22.3, "quit", ""],
@@ -238,7 +238,7 @@ func setup(scenario: String) -> void:
 			# 跟 ride_hits 一樣，但先把戰場清成稀疏的單兵（藍軍全部移除、紅軍只留每隊 1 人、原地不動），
 			# 每次擦身的側向距離與放開時機隨機（模擬真人手感），看有幾成能砍中
 			steps = [
-				[0.05, "isolate", ""], [0.2, "hitlog", ""], [0.3, "tap", "interact"], [1.6, "aimbot", "ridepass"],
+				[0.05, "isolate", ""], [0.2, "hitlog", ""], [0.3, "tap", "mount"], [1.6, "aimbot", "ridepass"],
 				[1.6, "hold", "move_forward"], [90.0, "ridereport", ""], [90.1, "quit", ""],
 			]
 		"foot_stop":
@@ -253,7 +253,7 @@ func setup(scenario: String) -> void:
 			# 騎馬揮砍命中率：上馬全速衝向敵人、從目標右側（或左側）擦身而過，按住攻擊、接近時放開
 			# 結束時印出「揮出幾次、命中幾次」。武器用 --ride-weapon=編號（預設 0 單手劍）
 			steps = [
-				[0.1, "charge_team", "1"], [0.2, "hitlog", ""], [0.3, "tap", "interact"], [1.6, "aimbot", "ridepass"],
+				[0.1, "charge_team", "1"], [0.2, "hitlog", ""], [0.3, "tap", "mount"], [1.6, "aimbot", "ridepass"],
 				[1.6, "hold", "move_forward"], [60.0, "ridereport", ""], [60.1, "quit", ""],
 			]
 		"away_test":
@@ -294,6 +294,8 @@ func setup(scenario: String) -> void:
 			steps.append([keys.size() * 7.0, "quit", ""])
 		_:
 			steps = [[0.5, "quit", ""]]
+	# 沒有衝刺鍵了（按住 W 自然加速）：舊腳本裡按住／放開 sprint 的步驟略過
+	steps = steps.filter(func(st): return not (st[1] in ["hold", "release", "tap"] and st[2] == "sprint"))
 	# 依時間排序（同一時間的步驟保持原本順序）
 	for k in steps.size():
 		steps[k].append(k)
@@ -345,7 +347,7 @@ func _field_seg(t0: float, terrain: String, weapon_idx: int, caption: String, st
 	else:
 		add.call(0.25, "charge", "")
 	if style == "mounted":
-		add.call(0.4, "tap", "interact")
+		add.call(0.4, "tap", "mount")
 	add.call(2.8, "playercam", "-1.5708,6.5,14")
 	add.call(2.8, "hud_show", "")
 	add.call(2.85, "caption", "%s・%s" % [BattleTerrain.TYPE_NAMES[ter_i], caption])
@@ -369,7 +371,7 @@ func _field_seg(t0: float, terrain: String, weapon_idx: int, caption: String, st
 			while tt < 15.0:
 				if n == 4:
 					add.call(tt - 0.2, "tap", "aim_view")
-					add.call(tt - 0.15, "caption", "切換第一人稱瞄準（F 鍵）")
+					add.call(tt - 0.15, "caption", "切換第一人稱瞄準（滑鼠中鍵）")
 				add.call(tt, "hold", "attack")
 				add.call(tt + 0.95, "release", "attack")
 				tt += 1.45
@@ -848,6 +850,10 @@ func _run(step: Array) -> void:
 			await get_tree().physics_frame
 			await get_tree().physics_frame
 			Input.action_release(arg)
+		"hero":
+			# 切換英雄（原本的 J 鍵已移到測試功能選單）
+			var hpl: PlayerController = get_tree().current_scene.get("player")
+			hpl.set_hero(arg != "off")
 		"cmd":
 			var cbf := get_tree().current_scene
 			var cbm: BattleManager = cbf.get("battle")

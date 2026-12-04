@@ -22,17 +22,9 @@ func _ready() -> void:
 	_help = _make_label(Vector2(12, 0), 14)
 	_help.anchor_top = 1.0
 	_help.anchor_bottom = 1.0
-	_help.offset_top = -215
-	_help.text = "\n".join([
-		"WASD 移動　Shift 奔跑/奔馳　E 上馬/下馬　左鍵/空白 攻擊（弓：按住拉弓、放開射出）　右鍵/C 舉盾或格擋",
-		"Q／Z 換下一把／上一把武器　F 弓的瞄準視角：肩後 ⇄ 第一人稱　J 切換英雄「孤鴻」（方天畫戟）",
-		"滑鼠 旋轉相機　滾輪 縮放　Esc 暫停／回選單",
-		"指揮　1 全軍 2 步兵 3 弓兵 4 騎兵（Shift 加選）　G 衝鋒　H 在此集結　T 跟隨我　B 移動到準心處　X 前進（Shift 後退）　N 攻擊準心處敵隊",
-		"陣型　5 橫隊　6 緊密　7 鬆散　8 楔形　0 盾牆（持盾步兵）　9 保持陣型 開／關　Y 指揮官技能",
-		"R 重開戰局　F2 切換方向數　F3 除錯繪製　F4 士兵畫面後端　F5 後製效果　F6 Billboard 方式",
-		"F8 換場地　F9 隨機場地　V 觀戰鏡頭　F10 野戰 ⇄ 攻城戰　F11 攻城戰換邊",
-	])
-	_help.offset_top = -255
+	_help.offset_top = -40
+	# 完整按鍵說明在 Esc 選單裡（讀 InputMap，改鍵後也正確）；畫面上只留一行提示
+	_help.text = "%s 選單：按鍵操作說明、測試功能、重新開始" % InputBindings.key_text("menu")
 	_cmd = _make_label(Vector2.ZERO, 15)
 	_cmd.anchor_left = 1.0
 	_cmd.anchor_right = 1.0
@@ -148,5 +140,5 @@ func _process(delta: float) -> void:
 			state += "・拉弓 %d%%" % int(player.draw_power() * 100.0)
 		lines.append("玩家：%s　武器 %s　生命 %d/%d　速度 %.1f m/s　擊殺 %d" % [state, player.weapon_name(), player.hp, player.max_hp, spd, player.total_kills])
 		if not player.mounted and player.horse and player.global_position.distance_to(player.horse.global_position) < player.mount_range:
-			lines.append("按 E 上馬")
+			lines.append("按 %s 上馬" % InputBindings.key_text("mount"))
 	_info.text = "\n".join(lines)

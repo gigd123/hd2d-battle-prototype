@@ -139,7 +139,7 @@ func start() -> void:
 	var pl := bm.player
 	if pl != null:
 		var c: Dictionary = cfg[pl.team]
-		pl.apply_skill_hp_mult(float(c["player_hp"]))   # 騎士、英雄都乘，按 J 切換不會掉
+		pl.apply_skill_hp_mult(float(c["player_hp"]))   # 騎士、英雄都乘，切換英雄不會掉
 		pl.hp = pl.max_hp
 		pl.skill_dmg_mult = float(c["player_dmg"])
 

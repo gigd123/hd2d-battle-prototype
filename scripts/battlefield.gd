@@ -140,9 +140,9 @@ func _ready() -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		if siege_map:
 			if GameConfig.siege_side == 0:
-				hud.toast("攻城戰：你是攻方（400 人）。三道雲梯已架好，攻城槌往城門推進（F11 換守方）", 5.0)
+				hud.toast("攻城戰：你是攻方（400 人）。三道雲梯已架好，攻城槌往城門推進（Esc → 測試功能可換守方）", 5.0)
 			else:
-				hud.toast("攻城戰：你是守方（200 人）。守住城牆與城門 10 分鐘（F11 換攻方）", 5.0)
+				hud.toast("攻城戰：你是守方（200 人）。守住城牆與城門 10 分鐘（Esc → 測試功能可換攻方）", 5.0)
 		else:
 			hud.toast("場地：%s　%s（%d m）　Esc 暫停／回選單" % [terrain.type_name(), BattleTerrain.TYPE_HINTS[terrain.terrain_type], terrain.size_m], 4.0)
 
@@ -177,60 +177,74 @@ func _spawn_player_and_horse(at: Vector3) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if menus and menus.is_open():
-		if event.is_action_pressed("release_mouse"):
-			menus.close()
-		return
-	if event.is_action_pressed("release_mouse"):
+		return                         # 選單開著時 Esc 由 BattleMenus 處理（遊戲暫停中，這裡收不到）
+	if event.is_action_pressed("menu"):
 		if stress_mode:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
 		elif _picker == null:
 			menus.toggle_pause()
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	elif event.is_action_pressed("cycle_directions"):
-		GameConfig.cycle_direction_mode()
-	elif event.is_action_pressed("toggle_debug"):
-		GameConfig.debug_draw = not GameConfig.debug_draw
-	elif event.is_action_pressed("next_terrain"):
-		GameConfig.siege_mode = false
-		GameConfig.next_terrain()
-		get_tree().reload_current_scene()
-	elif event.is_action_pressed("random_terrain"):
-		GameConfig.siege_mode = false
-		GameConfig.random_terrain()
-		get_tree().reload_current_scene()
-	elif event.is_action_pressed("toggle_siege"):
-		GameConfig.siege_mode = not GameConfig.siege_mode
-		GameConfig.siege_side = -1
-		get_tree().reload_current_scene()
-	elif event.is_action_pressed("swap_siege_side") and siege_map:
-		GameConfig.siege_side = 1 - GameConfig.siege_side
-		get_tree().reload_current_scene()
 	elif event.is_action_pressed("spectate") and not spectator:
 		var on := cam_rig.toggle_spectate(battle_center())
 		hud.toast("觀戰鏡頭（滾輪調整距離，V 返回）" if on else "回到玩家相機")
-	elif event.is_action_pressed("toggle_backend"):
-		GameConfig.soldier_backend = 1 - GameConfig.soldier_backend
-		restart_battle()
-		hud.toast("士兵畫面後端：" + GameConfig.backend_name())
-	elif event.is_action_pressed("restart_battle"):
-		if setup or siege_map:
-			get_tree().reload_current_scene()
-		else:
-			restart_battle()
-			hud.toast("重開戰局")
 	elif _command_input(event):
 		pass
-	elif event.is_action_pressed("toggle_billboard"):
-		GameConfig.full_billboard = not GameConfig.full_billboard
-		hud.toast("Billboard：" + ("完全面向相機" if GameConfig.full_billboard else "Y 軸直立"))
-	elif event.is_action_pressed("toggle_art"):
-		GameConfig.toggle_art_mode()
-		restart_battle()
-		hud.toast("角色美術：" + GameConfig.art_mode_name())
-	elif event.is_action_pressed("toggle_postfx"):
-		GameConfig.postfx_enabled = not GameConfig.postfx_enabled
-		apply_postfx()
+
+
+# ---------------------------------------------------------------------------
+# 測試功能（Esc 選單 →「測試功能」點選，沒有快捷鍵）。id 見 TestMenu.ITEMS
+# 回傳 true = 場景會重新載入（選單要關掉）
+# ---------------------------------------------------------------------------
+func run_test(id: String) -> bool:
+	match id:
+		"directions":
+			GameConfig.cycle_direction_mode()
+		"debug_draw":
+			GameConfig.debug_draw = not GameConfig.debug_draw
+		"sim_backend":
+			GameConfig.sim_backend = GameConfig.SimBackend.GD if GameConfig.native_sim_enabled() else GameConfig.SimBackend.CPP
+			get_tree().reload_current_scene()
+			return true
+		"soldier_backend":
+			GameConfig.soldier_backend = 1 - GameConfig.soldier_backend
+			restart_battle()
+			hud.toast("士兵畫面後端：" + GameConfig.backend_name())
+		"postfx":
+			GameConfig.postfx_enabled = not GameConfig.postfx_enabled
+			apply_postfx()
+		"billboard":
+			GameConfig.full_billboard = not GameConfig.full_billboard
+		"art":
+			GameConfig.toggle_art_mode()
+			restart_battle()
+		"hero":
+			if player and not spectator:
+				player.set_hero(not player.hero)
+		"next_terrain":
+			GameConfig.siege_mode = false
+			GameConfig.next_terrain()
+			get_tree().reload_current_scene()
+			return true
+		"random_terrain":
+			GameConfig.siege_mode = false
+			GameConfig.random_terrain()
+			get_tree().reload_current_scene()
+			return true
+		"siege":
+			GameConfig.siege_mode = not GameConfig.siege_mode
+			GameConfig.siege_side = -1
+			get_tree().reload_current_scene()
+			return true
+		"siege_side":
+			if siege_map:
+				GameConfig.siege_side = 1 - GameConfig.siege_side
+				get_tree().reload_current_scene()
+				return true
+		"restart":
+			menus._restart()
+			return true
+	return false
 
 
 static func make_renderer() -> SoldierRenderer:
@@ -328,7 +342,7 @@ func _show_side_picker() -> void:
 			get_tree().reload_current_scene())
 		box.add_child(b)
 	var hint := Label.new()
-	hint.text = "遊戲中按 F11 換邊、F10 回到野戰"
+	hint.text = "遊戲中按 Esc →「測試功能」可換邊或回到野戰"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(hint)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -347,6 +361,8 @@ const FORM_KEYS := {
 	"form_loose": BattleManager.Form.LOOSE, "form_wedge": BattleManager.Form.WEDGE,
 	"form_shieldwall": BattleManager.Form.SHIELDWALL,
 }
+## 自訂編隊 1～6（5～0 鍵）：按鍵先保留，功能之後做
+const GROUP_KEYS := ["group_1", "group_2", "group_3", "group_4", "group_5", "group_6"]
 const ADVANCE_STEP := 15.0
 ## 目前選取的兵種（BattleManager.MASK_*）
 var sel_mask: int = BattleManager.MASK_ALL
@@ -367,7 +383,8 @@ func _command_input(event: InputEvent) -> bool:
 			if not can_command():
 				return true
 			var m: int = SEL_KEYS[a]
-			if Input.is_key_pressed(KEY_SHIFT) and m != BattleManager.MASK_ALL and sel_mask != BattleManager.MASK_ALL:
+			# Ctrl＋數字加選（Shift 已經是上下馬）
+			if Input.is_key_pressed(KEY_CTRL) and m != BattleManager.MASK_ALL and sel_mask != BattleManager.MASK_ALL:
 				sel_mask |= m
 			else:
 				sel_mask = m
@@ -382,13 +399,22 @@ func _command_input(event: InputEvent) -> bool:
 					note = "（沒有盾的步兵不能排盾牆，維持原本陣型）"
 				hud.toast("%s：%s陣型%s" % [sel_name(), BattleManager.FORM_NAMES[FORM_KEYS[a]], note])
 			return true
-	if event.is_action_pressed("commander_skill"):
+	for g in GROUP_KEYS:
+		if event.is_action_pressed(g):
+			if can_command():
+				hud.toast("自訂編隊尚未開放（按鍵先保留）")
+			return true
+	if event.is_action_pressed("skill_1"):
 		if can_command() and battle.skills != null:
 			var why := battle.skills.use_active(player.team)
 			if why != "":
 				hud.toast(why)
 		return true
-	if event.is_action_pressed("commander_strike"):
+	if event.is_action_pressed("skill_3"):
+		if can_command():
+			hud.toast("技能 3 尚未設定", 1.0)
+		return true
+	if event.is_action_pressed("skill_2"):
 		if can_command() and battle.skills != null:
 			var msg := battle.skills.player_strike(player)
 			if msg != "":
@@ -412,9 +438,9 @@ func _command_input(event: InputEvent) -> bool:
 			var at := aim_point()
 			_order(BattleManager.Order.MOVE, "移動到那裡！", at, _flat(at - player.global_position))
 			_show_marker(at, Color(0.4, 0.8, 1.0))
-	elif event.is_action_pressed("order_advance"):
+	elif event.is_action_pressed("order_advance") or event.is_action_pressed("order_retreat"):
 		if can_command():
-			var back := Input.is_key_pressed(KEY_SHIFT)
+			var back := event.is_action_pressed("order_retreat")
 			battle.issue_advance(t, -ADVANCE_STEP if back else ADVANCE_STEP, Vector3.ZERO, sel_mask)
 			hud.toast("%s：%s %d 公尺" % [sel_name(), "後退" if back else "前進", int(ADVANCE_STEP)])
 	elif event.is_action_pressed("order_attack"):

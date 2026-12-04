@@ -22,12 +22,12 @@ enum ArtMode { BAKED, PLACEHOLDER }
 const MAX_DIRECTIONS := 8
 
 var direction_mode: int = DirectionMode.DIR_8
-## 預設 MultiMesh（2026-12-01 本機 500v500：MultiMesh 235 FPS、Sprite3D 151 FPS）；F4 或 --backend=sprite 切回 Sprite3D。
+## 預設 MultiMesh（2026-12-01 本機 500v500：MultiMesh 235 FPS、Sprite3D 151 FPS）；測試功能選單或 --backend=sprite 切回 Sprite3D。
 var soldier_backend: int = SoldierBackend.MULTIMESH
-## 預設用預渲染圖；找不到 art/baked/ 的檔案時各角色會自動退回佔位圖。F7 切換。
+## 預設用預渲染圖；找不到 art/baked/ 的檔案時各角色會自動退回佔位圖。測試功能選單切換。
 var art_mode: int = ArtMode.BAKED
 ## Billboard 方式：false = Y 軸（直立紙片，報告建議的起點）；true = 完全面向相機。
-## 相機俯角大時，Y 軸 Billboard 在畫面邊緣會有透視傾斜；兩種都保留，F6 切換比較。
+## 相機俯角大時，Y 軸 Billboard 在畫面邊緣會有透視傾斜；兩種都保留，測試功能選單切換比較。
 var full_billboard := false
 ## 相機接近正上方俯視時（OrbitFollowCamera 設定），Y 軸紙片會變成一條線，暫時自動改成完全面向相機
 var auto_full_billboard := false
@@ -37,12 +37,12 @@ var postfx_enabled := true
 var battle_seed := 12345
 ## 除錯繪製（武器掃掠軌跡、小隊目標等）
 var debug_draw := false
-## 場地類型（BattleTerrain.Type）：F8 下一種、F9 隨機；啟動參數 --terrain=plains|hills|forest|river|snow|random
+## 場地類型（BattleTerrain.Type）：啟動參數 --terrain=plains|hills|forest|river|snow|random
 var terrain_type := 1
 ## 俯角補償（0 = 關，1 = 完全補償）：Y 軸 Billboard 是直立紙片，相機越往下看，畫面上就越扁。
 ## 依相機俯角把角色往上拉長，讓俯視時比例接近正常。完全面向相機模式本來就不會扁，不套用。
 var pitch_compensation := 0.85
-## 攻城戰：F10 切換野戰 ⇄ 攻城戰；siege_side：0 = 玩家當攻方（400 人）、1 = 守方（200 人）、-1 = 還沒選（開局先跳選邊畫面）
+## 攻城戰（測試功能選單切換）；siege_side：0 = 玩家當攻方（400 人）、1 = 守方（200 人）、-1 = 還沒選（開局先跳選邊畫面）
 ## 啟動參數 --siege=attack|defend 直接進入
 var siege_mode := false
 var siege_side := -1
@@ -180,6 +180,8 @@ func _parse_dev_args() -> void:
 			add_child(load("res://scripts/debug/form_test.gd").new())
 		if a.begins_with("--cav-test="):
 			add_child(load("res://scripts/debug/cav_test.gd").new())
+		if a == "--controls-test":
+			add_child(load("res://scripts/debug/controls_test.gd").new())
 		if a.begins_with("--spear-ride="):
 			add_child(load("res://scripts/debug/spear_ride_test.gd").new())
 	if scenario != "":
@@ -261,74 +263,11 @@ func backend_name() -> String:
 
 
 # ---------------------------------------------------------------------------
-# 輸入對應：用程式建立，避免手寫 project.godot 的冗長格式，也方便之後改鍵。
+# 輸入對應：預設按鍵全部在 InputBindings（scripts/core/input_bindings.gd），這裡只負責套用。
+# 測試功能（方向數、除錯繪製、後端、場地切換…）沒有快捷鍵，改在選單的「測試功能」點選。
 # ---------------------------------------------------------------------------
 func _setup_input_map() -> void:
-	_add_keys("move_forward", [KEY_W, KEY_UP])
-	_add_keys("move_back", [KEY_S, KEY_DOWN])
-	_add_keys("move_left", [KEY_A, KEY_LEFT])
-	_add_keys("move_right", [KEY_D, KEY_RIGHT])
-	_add_keys("sprint", [KEY_SHIFT])
-	_add_keys("interact", [KEY_E])            # 上馬 / 下馬
-	_add_mouse("attack", MOUSE_BUTTON_LEFT)
-	_add_keys("attack", [KEY_SPACE])
-	_add_mouse("block", MOUSE_BUTTON_RIGHT)    # 舉盾（按住）
-	_add_keys("block", [KEY_C])
-	_add_keys("switch_weapon", [KEY_Q])       # 下一把武器
-	_add_keys("prev_weapon", [KEY_Z])         # 上一把武器
-	_add_keys("toggle_hero", [KEY_J])         # 切換成英雄「孤鴻」（方天畫戟）⇄ 騎士
-	_add_keys("aim_view", [KEY_F])            # 弓的瞄準視角：第三人稱肩後 ⇄ 第一人稱
-	# 部隊指揮：先選兵種（Shift 加選），再下命令；命令只對選取的兵種有效
-	_add_keys("select_all", [KEY_1])
-	_add_keys("select_inf", [KEY_2])
-	_add_keys("select_arc", [KEY_3])
-	_add_keys("select_cav", [KEY_4])
-	_add_keys("order_charge", [KEY_G])         # 衝鋒
-	_add_keys("order_hold", [KEY_H])           # 在此集結（守位）
-	_add_keys("order_follow", [KEY_T])         # 跟隨我
-	_add_keys("order_move", [KEY_B])           # 移動到準心指的地點（包抄、佔位）
-	_add_keys("order_advance", [KEY_X])        # 前進 15 公尺（Shift＋X 後退）
-	_add_keys("order_attack", [KEY_N])         # 攻擊準心附近的敵方小隊
-	_add_keys("form_line", [KEY_5])
-	_add_keys("form_tight", [KEY_6])
-	_add_keys("form_loose", [KEY_7])
-	_add_keys("form_wedge", [KEY_8])
-	_add_keys("form_shieldwall", [KEY_0])     # 盾牆（只限步兵）
-	_add_keys("toggle_keep", [KEY_9])          # 保持陣型 開／關
-	_add_keys("commander_skill", [KEY_Y])      # 指揮官主動技能（戰吼／重整號令）
-	_add_keys("commander_strike", [KEY_U])     # 戰士型指揮官的猛擊
-	_add_keys("toggle_debug", [KEY_F3])
-	_add_keys("cycle_directions", [KEY_F2])
-	_add_keys("toggle_backend", [KEY_F4])
-	_add_keys("toggle_postfx", [KEY_F5])
-	_add_keys("toggle_billboard", [KEY_F6])
-	_add_keys("toggle_art", [KEY_F7])
-	_add_keys("restart_battle", [KEY_R])
-	_add_keys("release_mouse", [KEY_ESCAPE])
-	_add_mouse("zoom_in", MOUSE_BUTTON_WHEEL_UP)
-	_add_mouse("zoom_out", MOUSE_BUTTON_WHEEL_DOWN)
-	_add_keys("next_terrain", [KEY_F8])
-	_add_keys("random_terrain", [KEY_F9])
-	_add_keys("spectate", [KEY_V])             # 觀戰鏡頭
-	_add_keys("toggle_siege", [KEY_F10])       # 野戰 ⇄ 攻城戰
-	_add_keys("swap_siege_side", [KEY_F11])    # 攻城戰：攻方 ⇄ 守方（重開）
-
-
-func _add_keys(action: StringName, keys: Array) -> void:
-	if not InputMap.has_action(action):
-		InputMap.add_action(action)
-	for k in keys:
-		var ev := InputEventKey.new()
-		ev.physical_keycode = k
-		InputMap.action_add_event(action, ev)
-
-
-func _add_mouse(action: StringName, button: MouseButton) -> void:
-	if not InputMap.has_action(action):
-		InputMap.add_action(action)
-	var ev := InputEventMouseButton.new()
-	ev.button_index = button
-	InputMap.action_add_event(action, ev)
+	InputBindings.apply_defaults()
 
 
 # ---------------------------------------------------------------------------
