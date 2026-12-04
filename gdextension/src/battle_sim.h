@@ -127,11 +127,15 @@ private:
 	// 士氣（decide_setup 常數 [52..53]）：潰散命令編號（-1 = 沒有）、潰散時的速度倍率（× 跑步速度）
 	int or_rout = -1;
 	double k_rout_speed = 1.0;
+	// 士兵自主反應：弓兵換副武器（decide_setup 常數 [54..57]）：拔刀距離（步行敵人）、收刀距離（步行／騎兵）、換武器秒數
+	double k_side_draw = 3.0, k_side_sheathe = 7.0, k_side_sheathe_cav = 3.5, k_side_switch = 0.6;
 	std::vector<double> u_walk_d, u_run_d, u_spacing, u_height;
 	std::vector<float> l_reach, l_dmg_min, l_dmg_max, l_cd_min, l_cd_max, l_cos_half, l_acc, l_block, l_arrow, l_min_d,
 			l_close, l_knock, l_vs_cav, l_g_arrow, l_g_block, l_g_charge;
 	// 盔甲：每種武器配置受到的傷害倍率（1 − armor_reduce）；decide_setup 的 loadout 第 18 個陣列，沒傳 = 全 1（舊行為）
 	std::vector<float> l_armor;
+	// 1 = 弓類主武器＋有副武器（近身會換副武器）；loadout 第 19 個陣列，沒傳 = 全 0（舊行為）
+	std::vector<uint8_t> l_side;
 	std::vector<int> l_max_t;
 
 	// ---- 陣型完整性（set_formation，GDScript 的 BattleFormation 每 0.25 秒算一次後傳進來）----

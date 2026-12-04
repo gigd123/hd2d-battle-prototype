@@ -218,6 +218,10 @@ func run_test(id: String) -> bool:
 		"art":
 			GameConfig.toggle_art_mode()
 			restart_battle()
+		"reactions":
+			GameConfig.reactions_enabled = not GameConfig.reactions_enabled
+			get_tree().reload_current_scene()
+			return true
 		"hero":
 			if player and not spectator:
 				player.set_hero(not player.hero)
