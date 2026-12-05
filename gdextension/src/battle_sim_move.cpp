@@ -125,6 +125,7 @@ void BattleSim::move_setup(const PackedFloat64Array &p_consts, const PackedFloat
 	has_water = p_terrain[6] != 0.0;
 	water_level = p_terrain[7];
 	ob_cell = p_terrain[8];
+	cav_uphill = p_terrain.size() > 9 ? p_terrain[9] : 1.0;
 	// 岩石格子：和 BattleTerrain._build_obstacle_grid 一樣（同樣的登記順序）
 	double size_m = half * 2.0;
 	ob_w = (int)std::ceil(size_m / ob_cell);
@@ -160,12 +161,12 @@ double BattleSim::_height(double x, double z) const {
 	return lerpd(lerpd(h00, h10, tx), lerpd(h01, h11, tx), tz);
 }
 
-double BattleSim::_move_factor(double x, double z, double dx, double dz) const {
+double BattleSim::_move_factor(double x, double z, double dx, double dz, double up_scale) const {
 	double h0 = _height(x, z);
 	double grade = (_height(x + dx * 1.5, z + dz * 1.5) - h0) / 1.5;
 	double f = 1.0;
 	if (grade > 0.0) {
-		f = std::max(0.35, 1.0 - grade * uphill);
+		f = std::max(0.35, 1.0 - grade * uphill * up_scale);
 	} else {
 		f = 1.0 + std::min(-grade, 0.4) * downhill;
 	}
@@ -551,7 +552,7 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 		// 地形：上坡變慢、下坡稍快，涉水與積雪減速
 		double dl = len2f(desired.x, desired.z);
 		if (dl > 0.1) {
-			desired *= (real_t)_move_factor(p.x, p.z, (double)desired.x / dl, (double)desired.z / dl);
+			desired *= (real_t)_move_factor(p.x, p.z, (double)desired.x / dl, (double)desired.z / dl, ut == ut_cav_mv ? cav_uphill : 1.0);
 		}
 		if (ut == ut_cav_mv) {
 			// 馬不能橫著走：身體朝向以有限速度轉向目標方向，速度只沿身體朝向

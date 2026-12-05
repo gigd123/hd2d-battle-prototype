@@ -474,6 +474,7 @@ struct DecideRun {
 				}
 				return false;
 			}
+			dmg *= b.k_mounted_rider;
 		}
 		// 盔甲減傷（GDScript 的 apply_damage 同一套）
 		double armor = b.l_armor.empty() ? 1.0 : (double)b.l_armor[lo[i]];

@@ -101,7 +101,8 @@ private:
 	std::vector<std::vector<Vector3>> ob_grid;
 	// 網格重建的結果（GDScript 取回去給找敵、箭矢等用）
 	double _height(double x, double z) const;
-	double _move_factor(double x, double z, double dx, double dz) const;
+	double cav_uphill = 1.0;   // 騎兵上坡減速倍率（terrain 第 10 個數字，沒傳 = 1）
+	double _move_factor(double x, double z, double dx, double dz, double up_scale = 1.0) const;
 
 	// ---- 第 3 步：決策、出手、箭矢（battle_sim_decide.cpp）：開戰時由 decide_setup 傳入 ----
 	// 戰鬥亂數：和 Godot RandomNumberGenerator 同一套 PCG32，state 每次呼叫由 GDScript 傳進來、算完傳回去
@@ -132,7 +133,8 @@ private:
 	// 馬匹獨立血量（decide_setup 常數 [58..62]）：近戰／箭／衝撞打在馬身上的機率、落馬倒地秒數、衝撞的死因編號。
 	// 沒傳 = 全 0 = 一律打騎士（士兵陣列沒傳馬的血量時也一樣，和舊版逐值相同）
 	double k_horse_melee = 0.0, k_horse_arrow = 0.0, k_horse_charge = 0.0, k_horse_knockdown = 1.5;
-	double k_horse_fall = 0.0, k_horse_fall_speed = 0.0;   // 摔傷 = k_horse_fall + 速度 × k_horse_fall_speed（常數 [63..64]）
+	double k_horse_fall = 0.0, k_horse_fall_speed = 0.0;
+	double k_mounted_rider = 1.0;   // 騎在活馬上的騎士受到的傷害倍率（常數 [65]）   // 摔傷 = k_horse_fall + 速度 × k_horse_fall_speed（常數 [63..64]）
 	int src_charge_dc = 2;
 	// 馬受到的傷害倍率（1 − 馬鎧減傷）；loadout 第 20 個陣列，沒傳 = 全 1
 	std::vector<float> l_horse_armor;

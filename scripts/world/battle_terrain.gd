@@ -166,12 +166,13 @@ func ground_factor(x: float, z: float) -> float:
 
 ## 往 (dx, dz)（單位向量）方向移動時的速度倍率 = 坡度 × 地面。
 ## 士兵、馬、步行玩家共用同一條規則。
-func move_factor(x: float, z: float, dx: float, dz: float) -> float:
+## up_scale：上坡減速再乘這個（騎兵用 BattleManager.CAV_UPHILL：馬衝上坡比人走上坡有力）
+func move_factor(x: float, z: float, dx: float, dz: float, up_scale := 1.0) -> float:
 	var h0 := get_height(x, z)
 	var grade := (get_height(x + dx * 1.5, z + dz * 1.5) - h0) / 1.5
 	var f := 1.0
 	if grade > 0.0:
-		f = maxf(0.35, 1.0 - grade * uphill_penalty)
+		f = maxf(0.35, 1.0 - grade * uphill_penalty * up_scale)
 	else:
 		f = 1.0 + minf(-grade, 0.4) * downhill_bonus
 	if ground_speed != 1.0:

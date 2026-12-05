@@ -167,6 +167,12 @@ const HORSE_HIT_PLAYER := 0.4          # 玩家近戰砍到騎兵（用玩家自
 const HORSE_KNOCKDOWN := 1.5           # 落馬後倒地幾秒
 const HORSE_FALL_DMG := 15.0           # 摔下馬騎士受的傷：HORSE_FALL_DMG + 當下速度 × HORSE_FALL_PER_SPEED（騎士的盔甲照樣減傷）
 const HORSE_FALL_PER_SPEED := 2.0
+## 騎在馬上的騎士比較難砍（坐得高、盾在身側、馬在動）：沒打在馬身上的傷害 × 這個。摔下馬後就沒有了
+## （2026-12-05 Leo：平原騎兵打劍盾要大勝；直接加騎士血量會讓落馬後的騎兵也變硬，撞盾牆長槍反而會贏）
+const MOUNTED_RIDER_MULT := 0.6
+## 騎兵上坡的減速只有步兵的這麼多（2026-12-05 Leo：低地往高地衝也要有一定強度）。
+## 以前丘陵山脊（平均坡度約 0.35）上馬速會掉到約 5.8 m/s，低於衝撞門檻 6 m/s，往上衝等於沒有衝撞
+const CAV_UPHILL := 0.5
 enum Guard { NONE, ARROW, STEADY, WALL }   # guard[i].y：0 沒舉、1 擋箭（步兵減速）、2 舉盾不減速（騎兵擋箭、步兵擋衝鋒）、3 盾牆
 
 ## 攻城戰的小隊任務
@@ -2828,7 +2834,7 @@ func _native_decide_ready() -> bool:
 			Src.MELEE, Src.ARROW, Src.PLAYER, Form.SHIELDWALL, GUARD_COS, GUARD_SPEED, SW_SPEED, SW_ARROW, SW_BLOCK_ADD,
 			Guard.ARROW, Guard.WALL, SW_SPACING, Order.ROUT, BattleMorale.ROUT_SPEED,
 			SIDEARM_DRAW, SIDEARM_SHEATHE, SIDEARM_SHEATHE_CAV, SIDEARM_SWITCH,
-			HORSE_HIT_MELEE, HORSE_HIT_ARROW, HORSE_HIT_CHARGE, HORSE_KNOCKDOWN, Src.CHARGE, HORSE_FALL_DMG, HORSE_FALL_PER_SPEED]),
+			HORSE_HIT_MELEE, HORSE_HIT_ARROW, HORSE_HIT_CHARGE, HORSE_KNOCKDOWN, Src.CHARGE, HORSE_FALL_DMG, HORSE_FALL_PER_SPEED, MOUNTED_RIDER_MULT]),
 		[PackedFloat64Array(U_WALK), PackedFloat64Array(U_RUN), PackedFloat64Array(U_SPACING), PackedFloat64Array(U_HEIGHT)],
 		[_l_reach, _l_dmg_min, _l_dmg_max, _l_cd_min, _l_cd_max, _l_cos_half, _l_max_t, _l_acc, _l_block, _l_arrow, _l_min_d,
 			_l_close, _l_backoff, _l_knock, _l_vs_cav, _l_g_arrow, _l_g_block, _l_g_charge, _l_armor, _l_side, _l_horse_armor])
@@ -2965,7 +2971,8 @@ func _native_move_ready() -> bool:
 			+ PackedFloat64Array([SET_SPEAR_PER_SPEED, SET_SPEAR_WALL, SET_APPROACH_COS, _set_max_reach]) + l_set,
 		u_run, l_charge, terrain.heights,
 		PackedFloat64Array([terrain.samples, terrain.cell, terrain.half_extent(), terrain.uphill_penalty, terrain.downhill_bonus,
-			terrain.ground_speed, 1.0 if has_water else 0.0, terrain.water_level if has_water else 0.0, BattleTerrain.OB_CELL]),
+			terrain.ground_speed, 1.0 if has_water else 0.0, terrain.water_level if has_water else 0.0, BattleTerrain.OB_CELL,
+			CAV_UPHILL if siege == null else 1.0]),
 		obs)
 	_mv_ready = 1
 	return true
@@ -3299,7 +3306,7 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 	# 地形：上坡變慢、下坡稍快，涉水與積雪減速
 	var dl := Vector2(desired.x, desired.z).length()
 	if dl > 0.1 and lvl[i] == 0:
-		desired *= terrain.move_factor(p.x, p.z, desired.x / dl, desired.z / dl)
+		desired *= terrain.move_factor(p.x, p.z, desired.x / dl, desired.z / dl, CAV_UPHILL if (ut == UnitType.CAVALRY and siege == null) else 1.0)
 	if ut == UnitType.CAVALRY:
 		# 馬不能橫著走：身體朝向以有限速度轉向目標方向，速度只沿身體朝向
 		var want := face
@@ -3721,6 +3728,7 @@ func apply_damage(i: int, dmg: float, knock: Vector3, src: int = Src.MELEE, hors
 					_kill(i)
 					return true
 			return false
+		dmg *= MOUNTED_RIDER_MULT
 	hp[i] -= dmg * _l_armor[lo[i]]      # 盔甲減傷（近戰、箭、衝撞、玩家都一樣；C++ 同一套）
 	if hp[i] <= 0.0:
 		_kill(i)

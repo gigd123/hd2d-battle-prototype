@@ -159,6 +159,7 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 		k_horse_fall = c[63];
 		k_horse_fall_speed = c[64];
 	}
+	k_mounted_rider = p_consts.size() > 65 ? c[65] : 1.0;
 	u_walk_d = to_vec<double>(p_units[0]);
 	u_run_d = to_vec<double>(p_units[1]);
 	u_spacing = to_vec<double>(p_units[2]);
