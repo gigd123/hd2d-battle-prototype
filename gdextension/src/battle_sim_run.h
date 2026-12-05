@@ -91,6 +91,7 @@ struct DecideRun {
 	const float *rad = nullptr;
 	uint8_t *arc_blocked = nullptr;
 	uint8_t *side_out = nullptr;           // 弓兵拿著副武器（1）；沒傳就是 nullptr（不換副武器）
+	float *horse_hp = nullptr;             // 馬的血量（> 0 = 騎在活馬上）；沒傳就是 nullptr（一律打騎士）
 	const Vector3 *guard = nullptr;        // 舉盾：x、z = 方向，y = 種類（0 沒舉、1 擋箭、2 不減速、3 盾牆）；沒傳就是 nullptr（都沒舉）
 	// 小隊
 	const uint8_t *sq_team = nullptr, *sq_order = nullptr, *sq_type = nullptr, *sq_form = nullptr, *sq_keep = nullptr;
@@ -451,6 +452,29 @@ struct DecideRun {
 		vel[i] = vel[i] + Vector3(knock.x, 0, knock.z) * (real_t)8.0;
 		if (immortal) {
 			return false;
+		}
+		// 騎在活馬上：這一擊可能打在馬身上（GDScript 的 apply_damage 同一套、同樣的擲骰順序；機率 0 或 1 時不擲）
+		if (horse_hp && horse_hp[i] > 0.0f) {
+			double ch = src == b.src_melee ? b.k_horse_melee : (src == b.src_arrow ? b.k_horse_arrow : (src == b.src_charge_dc ? b.k_horse_charge : 0.0));
+			if (ch >= 1.0 || (ch > 0.0 && (double)b._g_randf() < ch)) {
+				double ha = b.l_horse_armor.empty() ? 1.0 : (double)b.l_horse_armor[lo[i]];
+				horse_hp[i] = (float)((double)horse_hp[i] - dmg * ha);
+				if (horse_hp[i] <= 0.0f) {
+					horse_hp[i] = 0.0f;
+					stun[i] = (float)b.k_horse_knockdown;
+					ev(10, i, src, pos[i]);   // 換配置、統計在 GDScript 段末做（落馬）
+					// 摔下馬：騎士受摔傷（越快摔得越重），可能就這樣摔死
+					Vector3 v = vel[i];
+					double armor = b.l_armor.empty() ? 1.0 : (double)b.l_armor[lo[i]];
+					hp[i] = (float)((double)hp[i] - (b.k_horse_fall + (double)Vector2(v.x, v.z).length() * b.k_horse_fall_speed) * armor);
+					if (hp[i] <= 0.0f) {
+						kill(i, src);
+						return true;
+					}
+				}
+				return false;
+			}
+			dmg *= b.k_mounted_rider;
 		}
 		// 盔甲減傷（GDScript 的 apply_damage 同一套）
 		double armor = b.l_armor.empty() ? 1.0 : (double)b.l_armor[lo[i]];
@@ -947,6 +971,7 @@ struct SoaCopies {
 	PackedVector3Array push_s;
 	PackedVector3Array guard;
 	PackedByteArray side_out;
+	PackedFloat32Array horse_hp;
 
 	explicit SoaCopies(const Array &s) {
 		pos = s[0];
@@ -986,6 +1011,9 @@ struct SoaCopies {
 		if (s.size() > 32) {
 			side_out = s[32];
 		}
+		if (s.size() > 33) {
+			horse_hp = s[33];
+		}
 	}
 
 	void bind(DecideRun &r) {
@@ -1022,6 +1050,7 @@ struct SoaCopies {
 		r.lvl = lvl.ptrw();
 		r.guard = guard.size() == pos.size() ? guard.ptr() : nullptr;
 		r.side_out = side_out.size() == pos.size() ? side_out.ptrw() : nullptr;
+		r.horse_hp = horse_hp.size() == pos.size() ? horse_hp.ptrw() : nullptr;
 	}
 
 	// 攻城戰：同一段裡也做移動，朝向與推擠要可寫
@@ -1056,6 +1085,7 @@ struct SoaCopies {
 		o.push_back(push_s);
 		o.push_back(lvl);
 		o.push_back(side_out);
+		o.push_back(horse_hp);
 		return o;
 	}
 };

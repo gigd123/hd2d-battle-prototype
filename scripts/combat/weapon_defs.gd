@@ -99,9 +99,10 @@ const ALL := [
 	{"id": "pike", "name": "雙手長槍", "layer": "spear", "kind": "thrust", "anim": "thrust", "hands": 2, "player": false,
 		"troop": {"reach": 2.5, "dmg_min": 11.0, "dmg_max": 16.0, "arc_deg": 30.0, "max_targets": 1,
 			"min_dist": 1.1, "close_mult": 0.5, "backoff": true, "set_spear": 1.4, "set_slow": 0.25}},
-	# 短刀：弓兵的副武器（以前寫成「弓身與短刀」），傷害約步兵一半
+	# 短刀：弓兵的副武器（以前寫成「弓身與短刀」）。2026-12-04 調高：5～8 → 8～12、出手間隔 1.2～1.8 → 1.0～1.4（短刀出手快）。
+	# 每秒傷害約和長槍兵相當，但弓兵只有 70 血、沒有盾、距離短，正面對打還是輸步兵，只是不會一碰就全滅
 	{"id": "dagger", "name": "短刀", "layer": "sword", "player": false,
-		"troop": {"reach": 1.4, "dmg_min": 5.0, "dmg_max": 8.0, "arc_deg": 90.0, "max_targets": 1}},
+		"troop": {"reach": 1.4, "dmg_min": 8.0, "dmg_max": 12.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 90.0, "max_targets": 1}},
 	{"id": "lance", "name": "騎槍", "layer": "spear", "kind": "thrust", "anim": "thrust", "player": false,
 		"troop": {"reach": 2.0, "dmg_min": 11.0, "dmg_max": 16.0, "arc_deg": 40.0, "max_targets": 1, "charge_mult": 1.3}},
 	# 騎兵的劍：馬上揮砍，距離比步兵的劍長

@@ -108,6 +108,14 @@ func set_tint(c: Color) -> void:
 			(n as Sprite3D).modulate = c
 
 
+## 只染主圖層（馬）與它的疊加層
+func set_main_tint(c: Color) -> void:
+	if main_sprite:
+		main_sprite.modulate = c
+	for k in main_overlays:
+		(main_overlays[k] as Sprite3D).modulate = c
+
+
 ## 只染附掛圖層（騎士）
 func set_attach_tint(c: Color) -> void:
 	if attach_sprite:

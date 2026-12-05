@@ -144,6 +144,8 @@ func show_results() -> void:
 		src.text += "\n" + battle.spear_set_line()
 	if battle.reaction_line() != "":
 		src.text += "\n" + battle.reaction_line()
+	if battle.horse_line() != "":
+		src.text += "\n" + battle.horse_line()
 	src.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(src)
 	if player:
@@ -270,6 +272,8 @@ func results_text() -> String:
 		lines.append(battle.spear_set_line())
 	if battle.reaction_line() != "":
 		lines.append(battle.reaction_line())
+	if battle.horse_line() != "":
+		lines.append(battle.horse_line())
 	if player:
 		lines.append(_player_line())
 	lines.append("遊戲版本：%s" % ProjectSettings.get_setting("application/config/version", "dev"))

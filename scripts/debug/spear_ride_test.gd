@@ -88,6 +88,9 @@ func _physics_process(delta: float) -> void:
 func _start_run() -> void:
 	if pl.dead:
 		pl.call("_respawn")
+	if pl.horse.dead:
+		pl.horse.revive()              # 每輪換一匹馬（馬被刺死的次數記在 horse_kills_taken）
+	pl.down_t = 0.0
 	var rc := bm._army_center(1)
 	var rf := Vector3.ZERO
 	for s in bm.squad_count:
@@ -137,3 +140,4 @@ func _report() -> void:
 	print("[spear_ride] 合計 %d 輪（%s）：撞到 %d 人、被刺 %d 次、平均每輪扣血 %.0f（玩家生命 %.0f）、重傷退場 %d 次、撞死 %d 人" % [
 		runs, mode, _sum["tramples"], _sum["hits"], _sum["dmg"] / maxf(runs, 1), pl.max_hp, _sum["down"], _sum["kills"]])
 	print("[spear_ride] " + bm.spear_set_line())
+	print("[spear_ride] 玩家的馬被打死 %d 次（馬 %d 血）" % [pl.horse_kills_taken, pl.horse.max_hp])

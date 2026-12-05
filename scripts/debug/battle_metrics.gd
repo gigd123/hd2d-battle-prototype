@@ -230,6 +230,15 @@ func _report(note: String) -> void:
 	for k in 8:
 		dead[k / 4] += bm.stat_dead[k]
 	r["dead"] = dead
+	# 各兵種開場／陣亡 [藍步, 藍弓, 藍騎, 藍劍盾, 紅步, 紅弓, 紅騎, 紅劍盾]
+	var sd: Array = []
+	var ss: Array = []
+	for k in bm.stat_dead.size():
+		sd.append(bm.stat_dead[k])
+		ss.append(bm.stat_start[k])
+	r["stat_dead"] = sd
+	r["stat_start"] = ss
+	r["horses"] = bm.horse_metrics() if bm.has_method("horse_metrics") else null
 	if bm.morale != null:
 		var mo := bm.morale
 		r["morale"] = {"fled": [mo.fled_total(0), mo.fled_total(1)], "routs": [mo.stat_routs[0], mo.stat_routs[1]],

@@ -152,6 +152,10 @@ func _spawn_player_and_horse(at: Vector3) -> void:
 	horse = Horse.new()
 	horse.name = "Horse"
 	horse.terrain = terrain
+	var hd: Dictionary = TroopDefs.HORSES["warhorse"]       # 玩家的馬跟騎兵的戰馬同一張表
+	horse.max_hp = hd["hp"]
+	horse.hp = hd["hp"]
+	horse.armor_mult = 1.0 - float(hd["armor_reduce"])
 	add_child(horse)
 	var hp := at + Vector3(2.5, 0, 0)
 	horse.teleport(Vector3(hp.x, terrain.get_height(hp.x, hp.z) + 0.1, hp.z), PI * 0.5)
@@ -222,6 +226,10 @@ func run_test(id: String) -> bool:
 			GameConfig.reactions_enabled = not GameConfig.reactions_enabled
 			get_tree().reload_current_scene()
 			return true
+		"horse_hp":
+			GameConfig.horse_hp_enabled = not GameConfig.horse_hp_enabled
+			get_tree().reload_current_scene()
+			return true
 		"hero":
 			if player and not spectator:
 				player.set_hero(not player.hero)
@@ -264,6 +272,9 @@ func restart_battle() -> void:
 	_spawn_soldiers()
 	if player:
 		player.hp = player.max_hp
+		player.down_t = 0.0
+		if horse and horse.dead:
+			horse.revive()
 		if siege_map:
 			_place_player_for_siege()
 

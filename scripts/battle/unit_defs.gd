@@ -30,6 +30,7 @@ extends RefCounted
 ##   set_spear     長槍截停：衝鋒的騎兵從正面（面向左右各 60° 內）衝進攻擊距離時，被刺中的傷害倍率（0 = 不會截停；攻擊距離還要至少 1.9）
 ##   set_slow      長槍截停：截停後馬速剩多少（長槍 0.25、大劍 0.5）
 ##   armor_reduce  盔甲總減傷（0～ARMOR_CAP）：這個人受到的所有傷害（近戰、箭、衝撞、玩家）× (1 − armor_reduce)
+##   dismount      落馬後換成哪個配置的編號（-1 = 沒有；騎兵配置才有，見 ALL 的 "dismount"）
 ##   weapon_id / shield_id / sidearm_id / armor   組成這個配置的裝備（沒有副武器是 ""；armor 是四部位的字典）
 const DEFAULT := {
 	"id": "?", "name": "?", "unit": 0, "layer": "sword", "anim": "swing", "shield": false,
@@ -83,13 +84,19 @@ const ALL := [
 	# --- 弓兵（6 公尺外放箭；2.2 公尺內用副武器短刀） ---
 	{"id": "bow", "name": "弓", "unit": 1, "weapon": "bow", "shield": "none", "armor": NO_ARMOR, "sidearm": "dagger"},
 	# --- 騎兵 ---
-	{"id": "lance", "name": "騎槍＋盾", "unit": 2, "weapon": "lance", "shield": "cav_shield", "armor": NO_ARMOR, "sidearm": ""},
-	{"id": "cav_sword", "name": "劍＋盾", "unit": 2, "weapon": "cav_sword", "shield": "cav_shield", "armor": NO_ARMOR, "sidearm": ""},
+	# dismount：馬被打死、騎士摔下來後換成的步兵配置（同一把武器、同一面盾，只是用走的）
+	{"id": "lance", "name": "騎槍＋盾", "unit": 2, "weapon": "lance", "shield": "cav_shield", "armor": NO_ARMOR, "sidearm": "", "dismount": "dis_lance"},
+	{"id": "cav_sword", "name": "劍＋盾", "unit": 2, "weapon": "cav_sword", "shield": "cav_shield", "armor": NO_ARMOR, "sidearm": "", "dismount": "dis_sword"},
 	# --- 攻城戰專用（hidden：不出現在選單）：沿用攻城平衡版本的數值，長槍兵與騎兵的盾不擋 ---
 	{"id": "siege_spear", "name": "長槍＋盾（攻城）", "unit": 0, "weapon": "spear", "shield": "siege_plain", "armor": NO_ARMOR, "sidearm": "",
 		"hidden": true, "over": {"set_spear": 0.0}},
 	{"id": "siege_lance", "name": "騎槍＋盾（攻城）", "unit": 2, "weapon": "lance", "shield": "siege_plain", "armor": NO_ARMOR, "sidearm": "",
 		"hidden": true, "over": {"charge_mult": 1.0}},
+	# --- 落馬的騎兵（hidden）：步兵身體，拿原本的騎槍或劍、原本的騎兵盾 ---
+	{"id": "dis_lance", "name": "落馬騎兵（騎槍＋盾）", "unit": 0, "weapon": "lance", "shield": "cav_shield", "armor": NO_ARMOR, "sidearm": "",
+		"hidden": true},
+	{"id": "dis_sword", "name": "落馬騎兵（劍＋盾）", "unit": 0, "weapon": "sword", "shield": "cav_shield", "armor": NO_ARMOR, "sidearm": "",
+		"hidden": true},
 	# --- 攻城戰守方的劍盾兵（數值沿用攻城平衡版本） ---
 	{"id": "siege_sword_shield", "name": "劍盾兵", "unit": 3, "weapon": "sword", "shield": "siege_guard", "armor": NO_ARMOR, "sidearm": "",
 		"hidden": true, "over": {"max_targets": 1}},
@@ -126,6 +133,7 @@ static func _flatten(c: Dictionary) -> Dictionary:
 	r["name"] = c["name"]
 	r["unit"] = c["unit"]
 	r["hidden"] = c.get("hidden", false)
+	r["dismount"] = index_of(c.get("dismount", "")) if c.get("dismount", "") != "" else -1
 	r["weapon_id"] = c["weapon"]
 	r["shield_id"] = c["shield"]
 	r["sidearm_id"] = side

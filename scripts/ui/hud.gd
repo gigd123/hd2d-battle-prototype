@@ -138,7 +138,14 @@ func _process(delta: float) -> void:
 			state += "・舉盾" if player.wdef["block"] == "shield" else "・格擋"
 		if player.is_aiming():
 			state += "・拉弓 %d%%" % int(player.draw_power() * 100.0)
-		lines.append("玩家：%s　武器 %s　生命 %d/%d　速度 %.1f m/s　擊殺 %d" % [state, player.weapon_name(), player.hp, player.max_hp, spd, player.total_kills])
-		if not player.mounted and player.horse and player.global_position.distance_to(player.horse.global_position) < player.mount_range:
+		if player.down_t > 0.0:
+			state = "落馬倒地"
+		var horse_txt := ""
+		if player.horse and player.horse.dead:
+			horse_txt = "　馬：倒下（重生後復活）"
+		elif player.mounted and player.horse:
+			horse_txt = "　馬 %d/%d" % [player.horse.hp, player.horse.max_hp]
+		lines.append("玩家：%s　武器 %s　生命 %d/%d%s　速度 %.1f m/s　擊殺 %d" % [state, player.weapon_name(), player.hp, player.max_hp, horse_txt, spd, player.total_kills])
+		if not player.mounted and player.horse and not player.horse.dead and player.global_position.distance_to(player.horse.global_position) < player.mount_range:
 			lines.append("按 %s 上馬" % InputBindings.key_text("mount"))
 	_info.text = "\n".join(lines)
