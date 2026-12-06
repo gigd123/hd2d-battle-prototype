@@ -112,6 +112,15 @@ const SIDEARM_DRAW := 3.0
 const SIDEARM_SHEATHE := 7.0
 const SIDEARM_SHEATHE_CAV := 3.5
 const SIDEARM_SWITCH := 0.6
+## 弓兵近身自保（2026-12-06）：
+## - 拉開距離：步行的敵人逼近到 ARCHER_MIN_RANGE 內、但沒有人正衝著自己來（沒人把自己當目標）→ 先往後退開，回到射程再放箭；
+##   小隊命令優先：保持陣型、盾牆、行進、潰散不退；守位／跟隨時離自己的隊形位置不超過 ARCHER_STEPBACK_LEASH。
+## - 短刀出手快：拿短刀時蓄力 SIDEARM_WINDUP 秒（一般近戰 0.25 秒）。
+## - 不被打斷鎖死：拿短刀時蓄力中被打中，冷卻最多剩 SIDEARM_RECOVER 秒（一般近戰整段冷卻白費）。
+## - 鑽進長槍內側：拿短刀打會往後退的長武器（長槍）時，出手時還繼續往前貼，貼到對方的近身距離（min_dist）內。
+const ARCHER_STEPBACK_LEASH := 8.0
+const SIDEARM_WINDUP := 0.15
+const SIDEARM_RECOVER := 0.35
 const ARROW_GRAVITY := 12.0
 const ARROW_SPEED := 24.0              # 用來估算飛行時間（距離 / 速度）
 static var ARROW_DAMAGE_MIN: float = WeaponDefs.by_id("bow")["troop"]["arrow_dmg_min"] * TroopDefs.skill_dmg_mult(TroopDefs.get_def(UnitType.ARCHER)["bow_skill"])
@@ -2204,6 +2213,21 @@ func _sidearm_switch(i: int, p: Vector3, tg: int) -> bool:
 	return side_out[i] == 1
 
 
+## 弓兵近身自保：步行的敵人在近射距離內時，要不要先往後退開（見 ARCHER_STEPBACK_LEASH 上面的說明）
+func _archer_stepback(i: int, p: Vector3, tg: int) -> bool:
+	if attackers[i] > 0:
+		return false                     # 有人正衝著自己來：退不掉（步兵跑得比弓兵快），照舊近射、再近就拔刀
+	if tg == TARGET_PLAYER or (tg >= 0 and utype[tg] == UnitType.CAVALRY):
+		return false
+	var sq := squad[i]
+	var order := squad_order[sq]
+	if squad_keep[sq] == 1 or squad_form[sq] == Form.SHIELDWALL or order == Order.MOVE or order == Order.ROUT:
+		return false
+	if order == Order.CHARGE or order == Order.ATTACK:
+		return true
+	return p.distance_to(slot_position(sq, slot[i])) < ARCHER_STEPBACK_LEASH
+
+
 ## 拿著短刀的弓兵遵守保持陣型（同 _think 的 leash）：目標離自己的隊形位置太遠就不追
 func _drawn_leashed(i: int, tp: Vector3) -> bool:
 	var sq := squad[i]
@@ -2536,7 +2560,9 @@ func _move_and_fight(delta: float) -> void:
 					# 弓兵被近身（只在野戰）：被騎兵衝就往己方步兵退，否則近距離射（較弱）
 					# 攻城戰不套用：牆上弓兵對梯頂近射會讓守方變強（雲端實測攻守勝負翻轉）
 					var refuge := _archer_refuge(i, p, tg)
-					if refuge != Vector3.INF:
+					if _l_side[lo[i]] == 1 and refuge == Vector3.INF and _archer_stepback(i, p, tg):
+						desired = -face * walk          # 沒人衝著自己來：面向敵人往後退，拉開到射程再射
+					elif refuge != Vector3.INF:
 						var away := refuge - p
 						away.y = 0.0
 						desired = away.normalized() * run
@@ -2550,6 +2576,8 @@ func _move_and_fight(delta: float) -> void:
 				else:
 					if _l_backoff[lo[i]] and d < _l_min_d[lo[i]]:
 						desired = -face * walk * 0.6
+					elif drawn and tg >= 0 and _l_backoff[lo[tg]] and d > _l_min_d[lo[tg]] * 0.8:
+						desired = face * walk * 0.7     # 短刀對長槍：繼續往內側貼
 					if ut == UnitType.CAVALRY:
 						engage_t[i] += delta
 						if engage_t[i] > CAV_MELEE_TIME:
@@ -2559,7 +2587,7 @@ func _move_and_fight(delta: float) -> void:
 					if atk_cooldown[i] <= 0.0 and atk_hit_at[i] <= 0.0:
 						# 出手：蓄力 0.25 秒後結算
 						atk_anim[i] = 0.45
-						atk_hit_at[i] = 0.25
+						atk_hit_at[i] = SIDEARM_WINDUP if drawn else 0.25
 						atk_cooldown[i] = rng.randf_range(_l_cd_min[lo[i]], _l_cd_max[lo[i]])
 		if use_slot:
 			var sq_i := squad[i]
@@ -2847,7 +2875,8 @@ func _native_decide_ready() -> bool:
 			Src.MELEE, Src.ARROW, Src.PLAYER, Form.SHIELDWALL, GUARD_COS, GUARD_SPEED, SW_SPEED, SW_ARROW, SW_BLOCK_ADD,
 			Guard.ARROW, Guard.WALL, SW_SPACING, Order.ROUT, BattleMorale.ROUT_SPEED,
 			SIDEARM_DRAW, SIDEARM_SHEATHE, SIDEARM_SHEATHE_CAV, SIDEARM_SWITCH,
-			HORSE_HIT_MELEE, HORSE_HIT_ARROW, HORSE_HIT_CHARGE, HORSE_KNOCKDOWN, Src.CHARGE, HORSE_FALL_DMG, HORSE_FALL_PER_SPEED, MOUNTED_RIDER_MULT]),
+			HORSE_HIT_MELEE, HORSE_HIT_ARROW, HORSE_HIT_CHARGE, HORSE_KNOCKDOWN, Src.CHARGE, HORSE_FALL_DMG, HORSE_FALL_PER_SPEED, MOUNTED_RIDER_MULT,
+			ARCHER_STEPBACK_LEASH, SIDEARM_WINDUP, SIDEARM_RECOVER]),
 		[PackedFloat64Array(U_WALK), PackedFloat64Array(U_RUN), PackedFloat64Array(U_SPACING), PackedFloat64Array(U_HEIGHT)],
 		[_l_reach, _l_dmg_min, _l_dmg_max, _l_cd_min, _l_cd_max, _l_cos_half, _l_max_t, _l_acc, _l_block, _l_arrow, _l_min_d,
 			_l_close, _l_backoff, _l_knock, _l_vs_cav, _l_g_arrow, _l_g_block, _l_g_charge, _l_armor, _l_side, _l_horse_armor])
@@ -3717,6 +3746,8 @@ func apply_damage(i: int, dmg: float, knock: Vector3, src: int = Src.MELEE, hors
 	_last_src = src
 	hit_flash[i] = 0.15
 	stun[i] = 0.25 + knock.length() * 0.15
+	if atk_hit_at[i] > 0.0 and side_out.size() > i and side_out[i] == 1:
+		atk_cooldown[i] = minf(atk_cooldown[i], SIDEARM_RECOVER)   # 拿短刀的弓兵：被打斷很快能再出手
 	atk_hit_at[i] = 0.0          # 被打中會中斷出手
 	# 擊退改成速度衝量：硬直期間速度以每秒 8 倍衰減，總位移約等於 knock 長度，畫面上是滑出去而不是瞬移
 	vel[i] = vel[i] + Vector3(knock.x, 0, knock.z) * 8.0
