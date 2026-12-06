@@ -69,7 +69,7 @@ const AI_WALL_CAV_R := 30.0
 const AI_WALL_CAV_CLOSING := 3.0
 const AI_WALL_CAV_KEEP := 18.0
 const AI_WALL_CAV_CLEAR := 3.0
-enum AiWall { NONE, ARROW, CAV }
+enum AiWall { NONE, ARROW, CAV, HOLD }   # HOLD：守位的長槍盾兵等敵人逼近時排盾牆迎戰（2026-12-06）
 enum CavTask { NONE, FLANK, STRIKE, GUARD }
 const MARCH_SPEED := 2.6        # 列隊行進時集結點的移動速度（m/s，比步兵走路慢一點，隊伍跟得上）
 const LEASH := 3.5              # 保持陣型時，離開自己槽位超過這個距離就回位
@@ -1428,6 +1428,7 @@ func _army_tick(delta: float) -> void:
 			continue
 		if mode == BattleSetup.AiMode.HOLD:
 			if _enemy_near_squads(t, 24.0):
+				_ai_hold_walls(t)
 				_ai_charge(t, MASK_ALL)
 			continue
 		if _ai_phase[t] == 0:
@@ -1836,6 +1837,18 @@ func _ai_set_wall(s: int, w: int) -> void:
 	if squad_form[s] != f:
 		squad_form[s] = f
 		_rearrange([s] as Array[int])
+
+
+## 守位的電腦軍隊等到敵人逼近要迎戰時：持盾的長槍兵（會邊退邊刺的武器）排盾牆迎上去，不再散開衝出去。
+## 以前守位的槍盾被衝過來的劍盾撞進貼身距離，劍盾只死約 5 人、槍盾全滅（約 1.4:10）；排盾牆後長槍的距離才發揮得出來。
+## 守位模式不跑 _ai_walls，所以這面盾牆一直留到潰散（潰散時 _ai_walls 不會收，但潰散中本來就不舉盾）。
+func _ai_hold_walls(t: int) -> void:
+	if _ai_noform[t]:
+		return
+	for s in squad_count:
+		if squad_team[s] == t and squad_alive[s] > 0 and squad_type[s] == UnitType.INFANTRY \
+				and _l_backoff[squad_lo[s]] == 1 and can_shieldwall(s) and _ai_wall[s] == AiWall.NONE:
+			_ai_set_wall(s, AiWall.HOLD)
 
 
 ## 電腦指揮官的盾牆：擋箭、擋騎兵衝鋒（每 army_think 秒一次）
