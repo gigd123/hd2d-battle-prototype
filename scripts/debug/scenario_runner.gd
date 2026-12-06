@@ -132,6 +132,20 @@ func setup(scenario: String) -> void:
 				[5.16, "shot", "k04_strike"], [5.35, "shot", "k05_strike"], [6.2, "shot", "k06_strike"],
 				[9.0, "warp", "1.6"], [9.3, "tap", "skill_2"], [9.36, "shot", "k07_strike"], [9.6, "shot", "k08_strike"],
 				[14.0, "report", ""], [14.1, "quit", ""]]
+		"skill_anim":
+			# 技能動作與馬倒地（用 --cmd=1,1 啟動）：步行戰吼、猛擊 → 騎馬戰吼、猛擊 → 馬被打死倒地 → 電腦主將戰吼／猛擊 → 士兵的馬倒地
+			steps = [[1.0, "cam", "8"], [1.2, "nofollowcam", ""], [1.4, "warp", "7"], [1.6, "shot", "s00_before"],
+				[1.8, "skill", "shout"], [2.1, "shot", "s01_warcry"], [2.5, "shot", "s02_warcry"],
+				[3.4, "warp", "3"], [3.6, "skill", "strike"], [3.62, "shot", "s03_slam"], [3.75, "shot", "s04_slam"],
+				[5.0, "warp", "9"], [5.1, "horsehere", ""], [5.2, "mount", ""], [5.6, "skill", "shout"], [5.9, "shot", "s05_ride_warcry"],
+				[6.3, "shot", "s06_ride_warcry"], [7.4, "warp", "3.5"], [7.5, "horsehere", ""], [7.6, "mount", ""], [7.8, "skill", "strike"],
+				[7.82, "shot", "s07_ride_slam"], [7.95, "shot", "s08_ride_slam"],
+				[9.0, "warp", "9"], [9.1, "horsehere", ""], [9.2, "mount", ""], [9.5, "horsekill", ""],
+				[9.7, "shot", "s09_horse_fall"], [10.2, "shot", "s10_horse_fall"], [11.0, "shot", "s11_horse_dead"],
+				[11.8, "cam", "11"], [12.0, "lordcam", ""], [12.2, "skill", "lord_shout"], [12.5, "shot", "s12_lord_warcry"], [12.6, "lordcheck", ""],
+				[13.4, "skill", "lord_strike"], [13.45, "shot", "s13_lord_slam"], [13.5, "lordcheck", ""],
+				[14.3, "cam", "14"], [14.5, "cavhorses", "6"], [14.8, "shot", "s14_cav_fall"], [15.6, "shot", "s15_cav_dead"],
+				[16.0, "report", ""], [16.1, "quit", ""]]
 		"battle":
 			# 玩家完全不操作，觀察戰鬥能否自行分出勝負（每 10 秒印一次戰況）
 			for k in range(1, 25):
@@ -1102,6 +1116,78 @@ func _run(step: Array) -> void:
 			wpl.facing = Vector3(-dirx, 0, 0)
 			var wrig: OrbitFollowCamera = wbf.get("cam_rig")
 			wrig.yaw = -PI * 0.5 if wpl.team == 0 else PI * 0.5
+		"skill":
+			# 直接放技能（不經過按鍵、不管冷卻）：shout／strike＝玩家，lord_shout／lord_strike＝紅軍電腦主將
+			var sbm: BattleManager = get_tree().current_scene.get("battle")
+			var spl: PlayerController = get_tree().current_scene.get("player")
+			var sk := sbm.skills
+			sk.strike_cd.fill(0.0)
+			sk.active_cd.fill(0.0)
+			match arg:
+				"shout":
+					print("[scenario] 戰吼 ", sk.use_active(spl.team))
+				"strike":
+					print("[scenario] 猛擊 ", sk.player_strike(spl))
+				"lord_shout":
+					print("[scenario] 主將戰吼 ", sk.use_active(1 - spl.team))
+				"lord_strike":
+					var lt := 1 - spl.team
+					var before := sk.stat_strikes[lt]
+					sk._try_strike(lt)
+					if sk.stat_strikes[lt] == before:
+						sbm.play_skill_anim(sbm.morale.lord[lt], &"slam")     # 前方沒人打不出去：只播動作看畫面
+					print("[scenario] 主將猛擊 ", sk.stat_strikes[lt])
+		"lordcheck":
+			# 讀回電腦主將那一個 MultiMesh 實例的幀，確認是技能動作的列
+			var qbm: BattleManager = get_tree().current_scene.get("battle")
+			var r = qbm.renderer
+			var ql: int = qbm.morale.lord[1]
+			if r is MultiMeshSoldierRenderer and ql >= 0:
+				var mm: MultiMesh = r._mms[r._kind[ql]]
+				var cd := RenderingServer.multimesh_instance_get_custom_data(mm.get_rid(), r._slot[ql])
+				var art: SoldierArt = r._arts[qbm.lo[ql]]
+				print("[scenario] 主將幀列 %d　技能動作列：%s　C++ %s" % [int(cd.r) / 8, str({"warcry": art.actions.get("warcry"), "walk_warcry": art.actions.get("walk_warcry"), "slam": art.actions.get("slam"), "walk_slam": art.actions.get("walk_slam")}), qbm.native != null])
+		"horsehere":
+			var hpl: PlayerController = get_tree().current_scene.get("player")
+			if hpl.horse:
+				hpl.horse.teleport(hpl.global_position, atan2(hpl.facing.x, hpl.facing.z))
+		"horsekill":
+			var kpl: PlayerController = get_tree().current_scene.get("player")
+			if kpl.horse and kpl.mounted:
+				kpl.horse.take_damage(99999.0)
+				kpl.call("_horse_killed")
+		"lordcam":
+			# 玩家（步行）站到紅軍主將旁邊，面向主將
+			var lbm: BattleManager = get_tree().current_scene.get("battle")
+			var lpl: PlayerController = get_tree().current_scene.get("player")
+			var l: int = lbm.morale.lord[1 - lpl.team]
+			if lpl.mounted:
+				lpl.call("_dismount")
+			if l >= 0:
+				var lp := lbm.pos[l]
+				lpl.global_position = lp + Vector3(-7.0 if lpl.team == 0 else 7.0, 0.3, 4.0)
+				lpl.facing = Vector3(1.0 if lpl.team == 0 else -1.0, 0, 0)
+				var lrig: OrbitFollowCamera = get_tree().current_scene.get("cam_rig")
+				lrig.yaw = -PI * 0.5 if lpl.team == 0 else PI * 0.5
+				lbm.immortal = true
+		"cavhorses":
+			# 把紅軍前 arg 個騎兵的馬打死（只打馬），玩家站到旁邊看
+			var cbm: BattleManager = get_tree().current_scene.get("battle")
+			var cpl: PlayerController = get_tree().current_scene.get("player")
+			cbm.immortal = false
+			var killed := 0
+			var at := Vector3.ZERO
+			for i in cbm.count:
+				if killed >= int(arg):
+					break
+				if cbm.team[i] != cpl.team and cbm.state[i] != BattleManager.State.DEAD and cbm.horse_hp[i] > 0.0:
+					if killed == 0:
+						at = cbm.pos[i]
+						cpl.global_position = at + Vector3(-7.0 if cpl.team == 0 else 7.0, 0.3, 0.0)
+						cpl.facing = Vector3(1.0 if cpl.team == 0 else -1.0, 0, 0)
+					cbm.apply_damage(i, 99999.0, Vector3.ZERO, BattleManager.Src.MELEE, 1.0)
+					killed += 1
+			print("[scenario] 打死紅軍馬 %d 匹" % killed)
 		"herolog":
 			var hp_: PlayerController = get_tree().current_scene.get("player")
 			if arg == "report":

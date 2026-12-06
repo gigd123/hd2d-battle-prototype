@@ -152,6 +152,7 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 		super.render(bm, cam, frac)
 		return
 	var check := GameConfig.sim_backend == GameConfig.SimBackend.CHECK
+	skill_overrides = not check          # 比對模式不畫技能動作（只在 GDScript 版畫會被當成不一致）
 	if check:
 		super.render(bm, cam, frac)
 	var b := cam.global_basis
@@ -166,10 +167,31 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 	if check:
 		_compare_native()
 		return
+	_apply_skill_native(bm, cam)
+	_render_corpses(bm, cam)
 	var fb := GameConfig.use_full_billboard()
 	for k in _mms.size():
 		if _mms[k] != null:
 			_mats[k].set_shader_parameter("full_billboard", fb)
+
+
+## C++ 已經把整塊緩衝區交給繪圖伺服器：正在放技能的電腦主將（通常只有 0～2 人）再單獨改寫那一個實例的幀
+func _apply_skill_native(bm: BattleManager, cam: Camera3D) -> void:
+	if bm.skill_anim.is_empty():
+		return
+	var b := cam.global_basis
+	var now := bm.battle_time
+	for i in bm.skill_anim.keys():
+		if i >= _n or _mms[_kind[i]] == null:
+			bm.skill_anim.erase(i)
+			continue
+		var row := _skill_row(bm, i, _arts[bm.lo[i]], now)
+		if row < 0:
+			continue
+		var dir := DirectionUtil.resolve_with(bm.facing[i], b, GameConfig.direction_count(), GameConfig.mirror_enabled())
+		var flash := 1.0 if bm.hit_flash[i] > 0.0 else 0.0
+		RenderingServer.multimesh_instance_set_custom_data(_mms[_kind[i]].get_rid(), _slot[i],
+			Color(float(row * 8 + dir.x), 1.0 if dir.y == 1 else 0.0, flash, 0.0))
 
 
 ## --sim=check：GDScript 版與 C++ 版的緩衝區逐值比對，每 60 幀印一次累計結果

@@ -154,9 +154,13 @@ func take_damage(amount: float) -> bool:
 	return false
 
 
-## 馬倒下：停住、不再擋路，畫面變暗、往下沉一點當屍體
+var _died_ms := 0
+
+
+## 馬倒下：停住、不再擋路，播倒地動作（前腳跪下、往側面翻倒），畫面變暗當屍體
 func die() -> void:
 	dead = true
+	_died_ms = Time.get_ticks_msec()
 	speed = 0.0
 	side = 0.0
 	_desired = Vector3.ZERO
@@ -289,6 +293,8 @@ func _update_floor_hit() -> void:
 
 
 func anim_row() -> int:
+	if _baked and dead and _baked.has_action("death"):
+		return _baked.row_at_time("death", (Time.get_ticks_msec() - _died_ms) / 1000.0)
 	if _baked:
 		var moving := absf(speed) + absf(side)
 		if moving < 0.6:

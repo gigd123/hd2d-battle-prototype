@@ -1,7 +1,10 @@
 {
   "name": "horse",
   "source": "builtin:horse",
-  "frame_size": [96, 80],
+  "frame_size": [
+    96,
+    80
+  ],
   "pixel_size": 0.045,
   "pitch_deg": 30,
   "supersample": 4,
@@ -10,14 +13,43 @@
   "outline": true,
   "color_levels": 24,
   "layers": [
-    {"name": "horse", "include": ["*"], "team": ["*Team*"]}
+    {
+      "name": "horse",
+      "include": [
+        "*"
+      ],
+      "team": [
+        "*Team*"
+      ]
+    }
   ],
   "anchors": {
     "saddle": "Saddle"
   },
   "actions": [
-    {"name": "idle", "frames": 2, "fps": 2, "loop": true},
-    {"name": "trot", "frames": 6, "fps": 9, "loop": true},
-    {"name": "gallop", "frames": 6, "fps": 11, "loop": true}
+    {
+      "name": "idle",
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    {
+      "name": "trot",
+      "frames": 6,
+      "fps": 9,
+      "loop": true
+    },
+    {
+      "name": "gallop",
+      "frames": 6,
+      "fps": 11,
+      "loop": true
+    },
+    {
+      "name": "death",
+      "frames": 6,
+      "fps": 7,
+      "loop": false
+    }
   ]
 }
