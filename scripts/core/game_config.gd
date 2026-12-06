@@ -76,6 +76,8 @@ var spear_set_enabled := true
 var reactions_enabled := true
 ## 馬匹獨立血量與落馬（--no-horse-hp 關掉，比較用：關掉時和改版前逐值相同；攻城戰一律沒有）
 var horse_hp_enabled := true
+## 落馬的騎兵重新騎上己方空馬（--no-remount 關掉，比較用：關掉時戰鬥結果和沒有空馬時逐值相同）
+var remount_enabled := true
 ## 從初始選單進入戰場（結算畫面才有「回選單」可用）
 var from_menu := false
 const LAST_SETUP_PATH := "user://last_setup.json"
@@ -100,6 +102,7 @@ func _ready() -> void:
 ##   --no-spear-set     關掉長槍迎擊（比較用）
 ##   --no-reactions     關掉士兵自主反應（比較用）
 ##   --no-horse-hp      關掉馬匹獨立血量與落馬（比較用）
+##   --no-remount       落馬騎兵不會重新騎上空馬（比較用）
 ##   --hero             玩家以英雄「孤鴻」（方天畫戟）出戰
 ##   --cmd=藍,紅        兩方指揮官類型（0 一般、1 戰士型、2 指揮型），例：--cmd=1,2
 func _parse_setup_args() -> void:
@@ -135,6 +138,8 @@ func _parse_setup_args() -> void:
 			reactions_enabled = false   # 關掉士兵自主反應（比較用，行為與改版前相同）
 		elif a == "--no-horse-hp":
 			horse_hp_enabled = false    # 關掉馬匹獨立血量與落馬（比較用，與改版前逐值相同）
+		elif a == "--no-remount":
+			remount_enabled = false     # 落馬騎兵不重新上空馬（比較用：戰鬥結果與沒有空馬時逐值相同）
 		elif a.begins_with("--cmd="):
 			var v := a.get_slice("=", 1).split(",")
 			if v.size() == 2:
