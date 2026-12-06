@@ -89,7 +89,9 @@ const ALL := [
 	{"id": "cav_sword", "name": "劍＋盾", "unit": 2, "weapon": "cav_sword", "shield": "cav_shield", "armor": NO_ARMOR, "sidearm": "", "dismount": "dis_sword"},
 	# --- 攻城戰專用（hidden：不出現在選單）：沿用攻城平衡版本的數值，長槍兵與騎兵的盾不擋 ---
 	{"id": "siege_spear", "name": "長槍＋盾（攻城）", "unit": 0, "weapon": "spear", "shield": "siege_plain", "armor": NO_ARMOR, "sidearm": "",
-		"hidden": true, "over": {"set_spear": 0.0}},
+		"hidden": true, "over": {"set_spear": 0.0,
+			# 2026-12-06 野戰長槍調強時，攻城保留舊數值（攻城平衡另外調過）
+			"dmg_min": 9.0, "dmg_max": 14.0, "cd_min": 1.2, "cd_max": 1.8, "min_dist": 1.0, "close_mult": 0.5}},
 	{"id": "siege_lance", "name": "騎槍＋盾（攻城）", "unit": 2, "weapon": "lance", "shield": "siege_plain", "armor": NO_ARMOR, "sidearm": "",
 		"hidden": true, "over": {"charge_mult": 1.0}},
 	# --- 落馬的騎兵（hidden）：步兵身體，拿原本的騎槍或劍、原本的騎兵盾 ---
