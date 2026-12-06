@@ -241,6 +241,10 @@ func _compose_foot(bs: BakedSpriteSet, weapon: String, with_shield: bool, anim: 
 		if bs.has_action(sk):
 			pick.append(sk)
 			names.append(sk)
+	# 落馬倒地再爬起（騎兵落馬後換成的步兵配置播；走 skill_row("fall")）
+	if bs.has_action("fall_getup"):
+		pick.append("fall_getup")
+		names.append("fall")
 	var total := 0
 	for n in pick:
 		total += int(bs.actions[n]["frames"])

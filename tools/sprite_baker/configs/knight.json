@@ -630,6 +630,12 @@
       "frames": 6,
       "fps": 10,
       "loop": false
+    },
+    {
+      "name": "fall_getup",
+      "frames": 12,
+      "fps": 8,
+      "loop": false
     }
   ],
   "holdouts": [

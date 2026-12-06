@@ -414,7 +414,10 @@ func _baked_foot_row() -> int:
 		var fb := ("thrust" if wdef["anim"] == "thrust" else ("attack_a" if _swing_dir > 0.0 else "attack_b"))
 		return _row_or(_attack_action(false), fb, attack_anim_progress())
 	if down_t > 0.0:
-		return _row_or("hurt", "idle", 1.0)          # 落馬倒地（還沒有倒地動作圖，先停在受擊姿勢）
+		# 落馬倒地再爬起（舊的烘焙圖沒有這組動作就停在受擊姿勢）
+		if _baked.has_action("fall_getup"):
+			return _baked.row_at_progress("fall_getup", clampf(1.0 - down_t / KNOCKDOWN_TIME, 0.0, 0.999))
+		return _row_or("hurt", "idle", 1.0)
 	if _skill_anim != &"" and not blocking and hurt_t <= 0.0:
 		var sa := ("walk_" + _skill_anim) if spd > 0.3 else String(_skill_anim)
 		return _row_or(sa, String(_skill_anim), _skill_anim_progress())
@@ -616,6 +619,8 @@ func _physics_process(delta: float) -> void:
 			_dismount()
 		elif horse and not horse.dead and global_position.distance_to(horse.global_position) <= mount_range:
 			_start_mount()
+		elif horse and horse.dead:
+			_take_loose_horse()
 
 	if attack_phase == AttackPhase.NONE and draw_t < 0.0:
 		if Input.is_action_just_pressed("switch_weapon"):
@@ -732,6 +737,30 @@ func _start_mount() -> void:
 	horse.rider = self
 	_shape.disabled = true
 	velocity = Vector3.ZERO
+
+
+## 自己的馬死了：騎走附近的己方空馬（騎士陣亡留下的馬，見 LooseHorses）。
+## 做法是讓玩家的馬在空馬的位置復活（馬血用空馬剩下的），原本那匹死馬在原地留一具馬屍（只有畫面）
+func _take_loose_horse() -> bool:
+	if battle == null:
+		return false
+	var lh = battle.get("loose")
+	if lh == null:
+		return false
+	var k: int = lh.nearest(global_position, team, mount_range)
+	if k < 0:
+		return false
+	var r = battle.get("renderer")
+	if r != null:
+		r.add_horse_corpse(horse.global_position, horse.forward(), team, float(battle.get("battle_time")) - SoldierRenderer.HORSE_FALL_TIME)
+	var f: Vector3 = lh.face[k]
+	horse.revive()
+	horse.hp = minf(lh.hp[k], horse.max_hp)
+	horse.teleport(lh.pos[k], atan2(f.x, f.z))
+	lh.remove(k)
+	lh.n_player_take += 1
+	_start_mount()
+	return true
 
 
 func _update_mount_transition(delta: float) -> void:

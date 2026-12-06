@@ -176,13 +176,14 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 		_shadow_mm.buffer = shadow_buf
 	_render_arrows(bm)
 	_render_corpses(bm, cam)
+	_render_loose(bm, cam)
 	_end_frame()
 
 
 # ---------------------------------------------------------------------------
 # 指揮官技能動作（電腦主將放戰吼／猛擊）：只有畫面，那一個士兵改畫技能的圖
 # ---------------------------------------------------------------------------
-const SKILL_ANIM_LEN := {&"warcry": 1.2, &"slam": 0.6}
+const SKILL_ANIM_LEN := {&"warcry": 1.2, &"slam": 0.6, &"fall": BattleManager.HORSE_KNOCKDOWN}
 ## false = 不畫技能動作（--sim=check 時 GDScript 版與 C++ 版的緩衝區要逐值相同）
 var skill_overrides := true
 
@@ -290,6 +291,27 @@ func _setup_corpses() -> bool:
 	_corpse_mmi.layers = 1 << (LayeredActorVisual.SPRITE_LAYER - 1)
 	_corpse_mmi.custom_aabb = AABB(Vector3(-400, -50, -400), Vector3(800, 150, 800))
 	add_child(_corpse_mmi)
+	# 空馬（騎士陣亡、馬還活著）：同一張馬的圖集與材質，另一個 MultiMesh
+	_loose_mm = MultiMesh.new()
+	_loose_mm.transform_format = MultiMesh.TRANSFORM_3D
+	_loose_mm.use_colors = true
+	_loose_mm.use_custom_data = true
+	_loose_mm.mesh = quad
+	_loose_mm.instance_count = LooseHorses.MAX
+	_loose_buf.resize(LooseHorses.MAX * 20)
+	for k in LooseHorses.MAX:
+		var o := k * 20
+		_loose_buf[o] = 1.0
+		_loose_buf[o + 5] = 1.0
+		_loose_buf[o + 10] = 1.0
+		_loose_buf[o + 7] = -10000.0
+	var lmi := MultiMeshInstance3D.new()
+	lmi.name = "LooseHorses"
+	lmi.multimesh = _loose_mm
+	lmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lmi.layers = _corpse_mmi.layers
+	lmi.custom_aabb = _corpse_mmi.custom_aabb
+	add_child(lmi)
 	return true
 
 
@@ -328,6 +350,55 @@ func _render_corpses(bm: BattleManager, cam: Camera3D) -> void:
 	if any:
 		_corpse_mm.buffer = buf
 	_corpse_mat.set_shader_parameter("full_billboard", GameConfig.use_full_billboard())
+
+
+# ---------------------------------------------------------------------------
+# 空馬（LooseHorses）：受驚狂奔、閒晃、低頭吃草。只有畫面（預渲染圖才有；佔位圖不畫）
+# ---------------------------------------------------------------------------
+var _loose_mm: MultiMesh
+var _loose_buf := PackedFloat32Array()
+var _loose_shown := false
+
+
+func _render_loose(bm: BattleManager, cam: Camera3D) -> void:
+	var lh := bm.loose
+	if lh == null or (lh.active == 0 and not _loose_shown):
+		return
+	if not _setup_corpses():
+		return
+	var b := cam.global_basis
+	var dc := GameConfig.direction_count()
+	var mirror := GameConfig.mirror_enabled()
+	var fr := Engine.get_physics_interpolation_fraction()
+	var has_graze := _horse_bs.has_action("graze")
+	var buf := _loose_buf
+	_loose_buf = PackedFloat32Array()
+	for k in LooseHorses.MAX:
+		var o := k * 20
+		if lh.mode[k] == LooseHorses.Mode.NONE:
+			buf[o + 7] = -10000.0
+			continue
+		var p := lh.prev_pos[k].lerp(lh.pos[k], fr)
+		var dir := DirectionUtil.resolve_with(lh.face[k], b, dc, mirror)
+		var act := lh.anim_of(k)
+		if act == "graze" and not has_graze:
+			act = "idle"
+		var row := _horse_bs.row_at_time(act, lh.phase[k]) if act != "idle" and act != "graze" else _horse_bs.row_at_time(act, bm.battle_time + k * 0.37)
+		var c: Color = TEAM_COLORS[clampi(lh.team[k], 0, 1)]
+		buf[o + 3] = p.x
+		buf[o + 7] = p.y
+		buf[o + 11] = p.z
+		buf[o + 12] = c.r
+		buf[o + 13] = c.g
+		buf[o + 14] = c.b
+		buf[o + 15] = 1.0
+		buf[o + 16] = float(row * 8 + dir.x)
+		buf[o + 17] = 1.0 if dir.y == 1 else 0.0
+		buf[o + 18] = 0.0
+		buf[o + 19] = 0.0
+	_loose_buf = buf
+	_loose_mm.buffer = buf
+	_loose_shown = lh.active > 0
 
 
 func _render_arrows(bm: BattleManager) -> void:
