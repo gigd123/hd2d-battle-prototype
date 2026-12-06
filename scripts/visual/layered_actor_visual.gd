@@ -17,6 +17,9 @@ var main_sprite: Sprite3D
 var attach_sprite: Sprite3D
 var main_anchors: AnchorSet
 var attach_anchors: AnchorSet
+## 預渲染圖集（幀編號要考慮分頁，見 BakedSpriteSet.frame_of）；佔位圖是 null
+var main_bs: BakedSpriteSet
+var attach_bs: BakedSpriteSet
 var parent_point := "saddle"
 var child_point := "seat"
 var shadow: Decal
@@ -37,11 +40,11 @@ func _init() -> void:
 
 
 ## origin：精靈原點（腳底中心）在幀內的像素座標；(-1,-1) = 幀底部中央
-static func make_sprite(tex: Texture2D, frame_size: Vector2i, rows: int, pixel_size := PlaceholderArt.PIXEL_SIZE, origin := Vector2(-1, -1)) -> Sprite3D:
+static func make_sprite(tex: Texture2D, frame_size: Vector2i, rows: int, pixel_size := PlaceholderArt.PIXEL_SIZE, origin := Vector2(-1, -1), bs: BakedSpriteSet = null) -> Sprite3D:
 	var s := Sprite3D.new()
 	s.texture = tex
-	s.hframes = 8
-	s.vframes = rows
+	s.hframes = bs.hframes if bs else 8
+	s.vframes = bs.vframes if bs else rows
 	s.pixel_size = pixel_size
 	s.billboard = GameConfig.billboard_mode()
 	s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
@@ -56,8 +59,9 @@ static func make_sprite(tex: Texture2D, frame_size: Vector2i, rows: int, pixel_s
 	return s
 
 
-func setup_main(tex: Texture2D, frame_size: Vector2i, rows: int, anchors: AnchorSet = null, shadow_size := 1.2, pixel_size := PlaceholderArt.PIXEL_SIZE, origin := Vector2(-1, -1)) -> void:
-	main_sprite = make_sprite(tex, frame_size, rows, pixel_size, origin)
+func setup_main(tex: Texture2D, frame_size: Vector2i, rows: int, anchors: AnchorSet = null, shadow_size := 1.2, pixel_size := PlaceholderArt.PIXEL_SIZE, origin := Vector2(-1, -1), bs: BakedSpriteSet = null) -> void:
+	main_bs = bs
+	main_sprite = make_sprite(tex, frame_size, rows, pixel_size, origin, bs)
 	main_sprite.name = "Main"
 	main_anchors = anchors
 	add_child(main_sprite)
@@ -71,8 +75,9 @@ func setup_main(tex: Texture2D, frame_size: Vector2i, rows: int, anchors: Anchor
 	add_child(shadow)
 
 
-func setup_attach(tex: Texture2D, frame_size: Vector2i, rows: int, anchors: AnchorSet, p_parent_point: String, p_child_point: String, pixel_size := PlaceholderArt.PIXEL_SIZE, origin := Vector2(-1, -1)) -> void:
-	attach_sprite = make_sprite(tex, frame_size, rows, pixel_size, origin)
+func setup_attach(tex: Texture2D, frame_size: Vector2i, rows: int, anchors: AnchorSet, p_parent_point: String, p_child_point: String, pixel_size := PlaceholderArt.PIXEL_SIZE, origin := Vector2(-1, -1), bs: BakedSpriteSet = null) -> void:
+	attach_bs = bs
+	attach_sprite = make_sprite(tex, frame_size, rows, pixel_size, origin, bs)
 	attach_sprite.name = "Attach"
 	attach_anchors = anchors
 	parent_point = p_parent_point
@@ -83,18 +88,18 @@ func setup_attach(tex: Texture2D, frame_size: Vector2i, rows: int, anchors: Anch
 
 ## 用預渲染圖集建立主圖層：layer_names[0] 是本體，其餘是疊加層（武器等）
 func setup_main_baked(bs: BakedSpriteSet, layer_names: Array, tint := Color(0, 0, 0, 0), shadow_size := 1.2) -> void:
-	setup_main(bs.texture(layer_names[0], tint), bs.frame_size, bs.rows, bs.anchors, shadow_size, bs.pixel_size, bs.origin)
+	setup_main(bs.texture(layer_names[0], tint), bs.frame_size, bs.rows, bs.anchors, shadow_size, bs.pixel_size, bs.origin, bs)
 	for i in range(1, layer_names.size()):
-		var s := make_sprite(bs.texture(layer_names[i], tint), bs.frame_size, bs.rows, bs.pixel_size, bs.origin)
+		var s := make_sprite(bs.texture(layer_names[i], tint), bs.frame_size, bs.rows, bs.pixel_size, bs.origin, bs)
 		s.name = "Overlay_" + layer_names[i]
 		add_child(s)
 		main_overlays[layer_names[i]] = s
 
 
 func setup_attach_baked(bs: BakedSpriteSet, layer_names: Array, p_parent_point: String, p_child_point: String, tint := Color(0, 0, 0, 0)) -> void:
-	setup_attach(bs.texture(layer_names[0], tint), bs.frame_size, bs.rows, bs.anchors, p_parent_point, p_child_point, bs.pixel_size, bs.origin)
+	setup_attach(bs.texture(layer_names[0], tint), bs.frame_size, bs.rows, bs.anchors, p_parent_point, p_child_point, bs.pixel_size, bs.origin, bs)
 	for i in range(1, layer_names.size()):
-		var s := make_sprite(bs.texture(layer_names[i], tint), bs.frame_size, bs.rows, bs.pixel_size, bs.origin)
+		var s := make_sprite(bs.texture(layer_names[i], tint), bs.frame_size, bs.rows, bs.pixel_size, bs.origin, bs)
 		s.name = "AttachOverlay_" + layer_names[i]
 		s.visible = false
 		add_child(s)
@@ -158,7 +163,7 @@ func update_visual(world_pos: Vector3, facing: Vector3, cam: Camera3D, main_row:
 		if n is Sprite3D:
 			(n as Sprite3D).scale = sc
 	main_sprite.global_position = world_pos
-	main_sprite.frame = main_row * 8 + dir.x
+	main_sprite.frame = main_bs.frame_of(main_row, dir.x) if main_bs else main_row * 8 + dir.x
 	main_sprite.flip_h = last_flip
 	main_sprite.billboard = bb
 	shadow.global_position = world_pos + Vector3(0, 0.5, 0)
@@ -185,7 +190,7 @@ func update_visual(world_pos: Vector3, facing: Vector3, cam: Camera3D, main_row:
 		last_attach_origin = world_pos + right * p.x + up * p.y * st
 		var pos := world_pos + right * (p.x - c.x) + up * (p.y - c.y) * st + to_cam * (LAYER_GAP * layer)
 		attach_sprite.global_position = pos
-		attach_sprite.frame = attach_row * 8 + dir.x
+		attach_sprite.frame = attach_bs.frame_of(attach_row, dir.x) if attach_bs else attach_row * 8 + dir.x
 		attach_sprite.flip_h = last_flip
 		attach_sprite.billboard = bb
 		k = 1

@@ -97,6 +97,8 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 	var cam_pos := cam.global_position
 	var cam_fwd := -cam_basis.z
 	var has_guard := bm.guard.size() == _n
+	var skill_map: Dictionary = bm.skill_anim
+	var has_skill := skill_overrides and not skill_map.is_empty()
 	for i in _n:
 		if _gone[i] == 1:
 			continue                   # 屍體已經消失：不用再算（以前每幀都會重算所有陣亡者）
@@ -151,6 +153,11 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 		elif guarding:
 			kind = SoldierArt.Kind.GUARD
 		var row := art.row_for(kind, t, progress, spd)
+		if has_skill and not dead and skill_map.has(i):
+			var sr := _skill_row(bm, i, art, now)
+			if sr >= 0:
+				row = sr
+				dir = DirectionUtil.resolve_with(bm.facing[i], cam_basis, dir_count, mirror)
 		var flash := 1.0 if (bm.hit_flash[i] > 0.0 and not dead) else 0.0
 		_draw_soldier(i, p, row * 8 + dir.x, dir.y == 1, flash, 1.0 if dead else 0.0, visible_now)
 		# 腳下陰影（騎兵較大）
@@ -168,7 +175,159 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 	if _shadow_mm and _n > 0:
 		_shadow_mm.buffer = shadow_buf
 	_render_arrows(bm)
+	_render_corpses(bm, cam)
 	_end_frame()
+
+
+# ---------------------------------------------------------------------------
+# 指揮官技能動作（電腦主將放戰吼／猛擊）：只有畫面，那一個士兵改畫技能的圖
+# ---------------------------------------------------------------------------
+const SKILL_ANIM_LEN := {&"warcry": 1.2, &"slam": 0.6}
+## false = 不畫技能動作（--sim=check 時 GDScript 版與 C++ 版的緩衝區要逐值相同）
+var skill_overrides := true
+
+
+## 士兵 i 這一幀的技能動作列；播完或沒有圖回傳 -1（播完會從清單移除）
+func _skill_row(bm: BattleManager, i: int, art: SoldierArt, now: float) -> int:
+	var e: Array = bm.skill_anim[i]
+	var len: float = SKILL_ANIM_LEN.get(e[0], 0.0)
+	var el := now - float(e[1])
+	if el < 0.0 or el >= len or bm.state[i] == BattleManager.State.DEAD:
+		bm.skill_anim.erase(i)
+		return -1
+	return art.skill_row(String(e[0]), bm.vel[i].length() > 0.8, el / len)
+
+
+# ---------------------------------------------------------------------------
+# 死掉的馬：騎兵的馬被打死（落馬）時留在原地，播倒地動作（前腳跪下、往側面翻倒），之後變暗當屍體，
+# 跟士兵屍體一樣 corpse_time 秒後消失。只有畫面（預渲染圖才有；佔位圖不畫）。
+# ---------------------------------------------------------------------------
+const MAX_HORSE_CORPSES := 256
+const HORSE_FALL_TIME := 0.9            # 倒地動作長度（烘焙設定 horse death）
+var _horse_bs: BakedSpriteSet = null
+var _corpse_mm: MultiMesh
+var _corpse_mmi: MultiMeshInstance3D
+var _corpse_mat: ShaderMaterial
+var _corpse_buf := PackedFloat32Array()
+var _c_pos := PackedVector3Array()
+var _c_face := PackedVector3Array()
+var _c_team := PackedByteArray()
+var _c_t := PackedFloat32Array()
+var _c_next := 0
+var _c_last_now := 0.0
+
+
+func add_horse_corpse(p: Vector3, face: Vector3, team_id: int, now: float) -> void:
+	if not _setup_corpses():
+		return
+	var k := _c_next
+	_c_next = (_c_next + 1) % MAX_HORSE_CORPSES
+	_c_pos[k] = p
+	var f := Vector3(face.x, 0.0, face.z)
+	_c_face[k] = f.normalized() if f.length_squared() > 0.0001 else Vector3.FORWARD
+	_c_team[k] = team_id
+	_c_t[k] = now
+	var c: Color = TEAM_COLORS[clampi(team_id, 0, 1)]
+	var o := k * 20
+	_corpse_buf[o + 12] = c.r
+	_corpse_buf[o + 13] = c.g
+	_corpse_buf[o + 14] = c.b
+	_corpse_buf[o + 15] = 1.0
+
+
+## 第一次有馬死掉時才建立（沒有預渲染馬或沒有倒地動作時回傳 false）
+func _setup_corpses() -> bool:
+	if _corpse_mm != null:
+		return true
+	var bs := GameConfig.baked_set("horse")
+	if bs == null or not bs.has_action("death"):
+		return false
+	_horse_bs = bs
+	# 陣營色遮罩編在透明度（0.75 = 乘陣營色），跟士兵 MultiMesh 同一個著色器
+	var img: Image = bs._image(bs.layers["horse"]["image"]).duplicate()
+	var mask: Image = bs._image(bs.layers["horse"]["team_mask"]) if bs.layers["horse"].has("team_mask") else null
+	if mask:
+		var data := img.get_data()
+		var md := mask.get_data()
+		for i in md.size():
+			if md[i] > 127 and data[i * 4 + 3] > 0:
+				data[i * 4 + 3] = 191
+		img = Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, data)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(bs.frame_size) * bs.pixel_size
+	var below := (bs.frame_size.y - bs.origin.y) * bs.pixel_size
+	quad.center_offset = Vector3(0, quad.size.y * 0.5 - below, 0)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/soldier_billboard.gdshader")
+	mat.set_shader_parameter("atlas", ImageTexture.create_from_image(img))
+	mat.set_shader_parameter("grid", Vector2(8, bs.rows))
+	mat.set_shader_parameter("alpha_team_mask", true)
+	mat.set_shader_parameter("pitch_comp", GameConfig.pitch_compensation)
+	quad.material = mat
+	_corpse_mat = mat
+	_corpse_mm = MultiMesh.new()
+	_corpse_mm.transform_format = MultiMesh.TRANSFORM_3D
+	_corpse_mm.use_colors = true
+	_corpse_mm.use_custom_data = true
+	_corpse_mm.mesh = quad
+	_corpse_mm.instance_count = MAX_HORSE_CORPSES
+	_c_pos.resize(MAX_HORSE_CORPSES)
+	_c_face.resize(MAX_HORSE_CORPSES)
+	_c_team.resize(MAX_HORSE_CORPSES)
+	_c_t.resize(MAX_HORSE_CORPSES)
+	_c_t.fill(-1e9)
+	_corpse_buf.resize(MAX_HORSE_CORPSES * 20)
+	for k in MAX_HORSE_CORPSES:
+		var o := k * 20
+		_corpse_buf[o] = 1.0
+		_corpse_buf[o + 5] = 1.0
+		_corpse_buf[o + 10] = 1.0
+		_corpse_buf[o + 7] = -10000.0
+	_corpse_mmi = MultiMeshInstance3D.new()
+	_corpse_mmi.name = "HorseCorpses"
+	_corpse_mmi.multimesh = _corpse_mm
+	_corpse_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_corpse_mmi.layers = 1 << (LayeredActorVisual.SPRITE_LAYER - 1)
+	_corpse_mmi.custom_aabb = AABB(Vector3(-400, -50, -400), Vector3(800, 150, 800))
+	add_child(_corpse_mmi)
+	return true
+
+
+func _render_corpses(bm: BattleManager, cam: Camera3D) -> void:
+	if _corpse_mm == null:
+		return
+	var now := bm.battle_time
+	if now + 1.0 < _c_last_now:
+		_c_t.fill(-1e9)            # 新的一場（時間歸零）：清掉上一場的馬屍
+	_c_last_now = now
+	var b := cam.global_basis
+	var dc := GameConfig.direction_count()
+	var mirror := GameConfig.mirror_enabled()
+	var buf := _corpse_buf
+	_corpse_buf = PackedFloat32Array()
+	var any := false
+	for k in MAX_HORSE_CORPSES:
+		var o := k * 20
+		var el := now - _c_t[k]
+		if el < 0.0 or el > bm.corpse_time:
+			if buf[o + 7] > -9999.0:
+				buf[o + 7] = -10000.0
+				any = true
+			continue
+		any = true
+		var p := _c_pos[k]
+		var dir := DirectionUtil.resolve_with(_c_face[k], b, dc, mirror)
+		buf[o + 3] = p.x
+		buf[o + 7] = p.y
+		buf[o + 11] = p.z
+		buf[o + 16] = float(_horse_bs.row_at_time("death", el) * 8 + dir.x)
+		buf[o + 17] = 1.0 if dir.y == 1 else 0.0
+		buf[o + 18] = 0.0
+		buf[o + 19] = clampf((el - HORSE_FALL_TIME * 0.5) / HORSE_FALL_TIME, 0.0, 1.0)
+	_corpse_buf = buf
+	if any:
+		_corpse_mm.buffer = buf
+	_corpse_mat.set_shader_parameter("full_billboard", GameConfig.use_full_billboard())
 
 
 func _render_arrows(bm: BattleManager) -> void:

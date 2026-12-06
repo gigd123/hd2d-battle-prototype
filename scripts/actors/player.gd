@@ -88,6 +88,10 @@ var hp := 250.0
 var skill_dmg_mult := 1.0
 ## 指揮官技能（戰士型）：血量倍率。騎士和英雄都乘這個，切換英雄也不會掉（用 apply_skill_hp_mult 設定）
 var skill_hp_mult := 1.0
+## 指揮官技能的動作（只有畫面）：&"warcry" 戰吼／重整號令（高舉武器揮動）、&"slam" 猛擊（從頭頂往下砸；騎馬時往馬側前方劈）
+const SKILL_ANIM_LEN := {&"warcry": 1.2, &"slam": 0.6}
+var _skill_anim := &""
+var _skill_anim_left := 0.0
 var dead := false
 var facing := Vector3(0, 0, -1)
 var attack_phase := AttackPhase.NONE
@@ -411,6 +415,9 @@ func _baked_foot_row() -> int:
 		return _row_or(_attack_action(false), fb, attack_anim_progress())
 	if down_t > 0.0:
 		return _row_or("hurt", "idle", 1.0)          # 落馬倒地（還沒有倒地動作圖，先停在受擊姿勢）
+	if _skill_anim != &"" and not blocking and hurt_t <= 0.0:
+		var sa := ("walk_" + _skill_anim) if spd > 0.3 else String(_skill_anim)
+		return _row_or(sa, String(_skill_anim), _skill_anim_progress())
 	if hurt_t > 0.0 and not blocking:
 		return _row_or("hurt", "idle", 1.0 - hurt_t / hurt_time)
 	if blocking:
@@ -540,12 +547,26 @@ func _die() -> void:
 	died.emit()
 
 
+## 放技能時播對應動作（BattleSkills 呼叫）。不影響操作：期間照常能移動、出手（出手、舉盾時改播那些動作）
+func play_skill_anim(kind: StringName) -> void:
+	if dead or not SKILL_ANIM_LEN.has(kind):
+		return
+	_skill_anim = kind
+	_skill_anim_left = SKILL_ANIM_LEN[kind]
+
+
+func _skill_anim_progress() -> float:
+	return clampf(1.0 - _skill_anim_left / float(SKILL_ANIM_LEN[_skill_anim]), 0.0, 0.999)
+
+
 func rider_anim_row() -> int:
 	if _baked:
 		if is_bow() and (draw_t >= 0.0 or _release_t >= 0.0):
 			return _row_or("ride_bow", "ride_idle", 0.0)
 		if attack_phase != AttackPhase.NONE:
 			return _row_or(_attack_action(true), "ride_attack_a", attack_anim_progress())
+		if _skill_anim != &"" and not blocking:
+			return _row_or("ride_" + _skill_anim, "ride_idle", _skill_anim_progress())
 		if blocking:
 			return _row_or(_guard_action("ride_"), "ride_idle", fmod(Time.get_ticks_msec() / 1000.0, 1.0))
 		return _baked.row_at_time("ride_idle", Time.get_ticks_msec() / 1000.0)
@@ -562,6 +583,10 @@ func rider_anim_row() -> int:
 func _physics_process(delta: float) -> void:
 	_update_debug_sweeps(delta)
 	hurt_t = maxf(hurt_t - delta, 0.0)
+	if _skill_anim != &"":
+		_skill_anim_left -= delta
+		if _skill_anim_left <= 0.0 or dead or down_t > 0.0:
+			_skill_anim = &""
 	if dead:
 		if respawn_enabled:
 			_respawn_timer -= delta
@@ -794,6 +819,7 @@ func _respawn() -> void:
 # 揮擊與掃掠命中
 # ---------------------------------------------------------------------------
 func _begin_attack() -> void:
+	_skill_anim = &""             # 出手就不再播技能動作
 	if hero:
 		_pick_hero_move()
 		_combo_idle = 0.0

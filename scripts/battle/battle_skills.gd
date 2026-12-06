@@ -5,7 +5,7 @@ extends RefCounted
 ## 指揮官就是帶隊的人（玩家那一方是玩家，電腦那一方是主將士兵，見 battle_morale.gd），每一方可以選一種類型：
 ##   一般（現行）：和改版前完全相同（主將在後方弓兵隊、血 ×3、30 m 指揮靈氣）。
 ##   戰士型：衝在最前面打。主將放在最前排中間的步兵隊、血 ×5。
-##     被動「猛擊」：每 STRIKE_CD 秒對正前方最多 3 人重擊（不吃格擋），電腦主將自動放；玩家按 U 手動放（player_strike），另外自己的攻擊傷害 ×1.2、血 ×1.5。
+##     被動「猛擊」：每 STRIKE_CD 秒對正前方最多 3 人重擊（不吃格擋），電腦主將自動放；玩家按 F 手動放（player_strike，範圍與傷害較大，見 PLAYER_STRIKE_*），另外自己的攻擊傷害 ×1.2、血 ×1.5。
 ##     靈氣「勇武」：身邊 15 m 的友軍小隊，交戰造成的士氣下降 ×0.8。
 ##     「威名」：指揮官親手殺敵（猛擊、玩家擊殺）時，附近友軍士氣 +、附近敵軍士氣 −（間接打擊，不能單獨讓敵人潰散）。
 ##     主動「戰吼」（玩家按 Y，電腦交戰中自動）：15 m 內友軍士氣 +12，敵軍 −5（間接）。冷卻 30 秒。
@@ -61,6 +61,15 @@ const STRIKE_TARGETS := 3
 const STRIKE_DMG := Vector2(30.0, 40.0)
 const STRIKE_ACC := 0.85
 const STRIKE_KNOCK := 1.6
+# 玩家自己的猛擊（2026-12-06 Leo：原本比孤鴻一刀普攻還弱 → 只加強玩家那一份，電腦主將沿用上面的數值、AI 對打平衡不變）
+const PLAYER_STRIKE_REACH := 3.5
+const PLAYER_STRIKE_ARC_DEG := 180.0
+const PLAYER_STRIKE_TARGETS := 6
+const PLAYER_STRIKE_DMG := Vector2(55.0, 70.0)
+const PLAYER_STRIKE_KNOCK := 2.4
+const PLAYER_STRIKE_STUN := 1.0       # 被砸中的人站不穩這麼久（不能出手、不能移動）
+const CAP_PLAYER_STRIKE_DMG := 70.0
+const CAP_PLAYER_STRIKE_TARGETS := 6
 const FAME_R := 15.0
 const FAME_BOOST := 2.0         # 每殺一人：附近友軍 +
 const FAME_FEAR := 2.0          # 每殺一人：附近敵軍 −（間接）
@@ -229,6 +238,7 @@ func use_active(t: int) -> String:
 	if active_cd[t] > 0.0:
 		return "%s冷卻中（%d 秒）" % [cfg[t]["active"], ceili(active_cd[t])]
 	stat_active[t] += 1
+	_play_anim(t, &"warcry")
 	if ctype[t] == Type.WARRIOR:
 		_shout(t)
 		active_cd[t] = maxf(SHOUT_CD, MIN_ACTIVE_CD)
@@ -334,20 +344,21 @@ func _try_strike(t: int) -> void:
 			on_hero_kill(t, kp)
 	bm.atk_anim[l] = 0.45
 	bm.atk_cooldown[l] = maxf(bm.atk_cooldown[l], 0.6)
+	_play_anim(t, &"slam")
 	bm.soldier_struck.emit(p + f * 0.6 + Vector3(0, 1.2, 0), landed)
 	skill_fx.emit(&"strike", t, p, f, STRIKE_REACH, PackedInt32Array(), PackedInt32Array(), landed)
 
 
 ## 猛擊的目標：p 點朝 f（已正規化、水平）方向扇形內的敵人，回傳依距離排好的 Vector2(距離, 士兵編號)
 ## skip_dead：跳過這一步稍早才倒下、還留在小隊串列裡的人（玩家用；電腦主將維持原本行為，戰鬥結果不變）
-func _strike_cands(t: int, p: Vector3, f: Vector3, skip_dead := false) -> Array:
-	var cos_half := cos(deg_to_rad(STRIKE_ARC_DEG * 0.5))
+func _strike_cands(t: int, p: Vector3, f: Vector3, skip_dead := false, reach := STRIKE_REACH, arc_deg := STRIKE_ARC_DEG) -> Array:
+	var cos_half := cos(deg_to_rad(arc_deg * 0.5))
 	var cand: Array = []
 	for s in bm.squad_count:
 		if bm.squad_team[s] == t or bm.squad_alive[s] <= 0:
 			continue
 		var c := bm.squad_center[s]
-		var rr := STRIKE_REACH + bm.squad_spread[s] + 1.0
+		var rr := reach + bm.squad_spread[s] + 1.0
 		if (c.x - p.x) * (c.x - p.x) + (c.z - p.z) * (c.z - p.z) > rr * rr:
 			continue
 		var j := bm._sq_head[s]
@@ -355,15 +366,16 @@ func _strike_cands(t: int, p: Vector3, f: Vector3, skip_dead := false) -> Array:
 			var to := bm.pos[j] - p
 			to.y = 0.0
 			var d := to.length()
-			if not (skip_dead and bm.state[j] == BattleManager.State.DEAD) and d <= STRIKE_REACH and (d < 0.3 or to.dot(f) / d >= cos_half):
+			if not (skip_dead and bm.state[j] == BattleManager.State.DEAD) and d <= reach and (d < 0.3 or to.dot(f) / d >= cos_half):
 				cand.append(Vector2(d, j))
 			j = bm._sq_next[j]
 	cand.sort()
 	return cand
 
 
-## 玩家（戰士型指揮官）的「猛擊」（按 U）：和電腦主將同一招，從玩家位置朝面向打正前方最多 3 人、不吃格擋。
-## 傷害夾在 CAP_STRIKE_DMG 內、不再乘玩家的傷害倍率；算玩家親手擊殺（威名、擊殺數照算）。
+## 玩家（戰士型指揮官）的「猛擊」（按 F）：從玩家位置朝面向打正前方扇形（PLAYER_STRIKE_*：3.5 m、180°、最多 6 人）、不吃格擋，
+## 沒被打死的人硬直 PLAYER_STRIKE_STUN 秒。電腦主將的猛擊仍是 STRIKE_*（2.4 m、140°、3 人）。
+## 傷害夾在 CAP_PLAYER_STRIKE_DMG 內、不再乘玩家的傷害倍率；算玩家親手擊殺（威名、擊殺數照算）。
 ## 前方沒有敵人時不放、不進冷卻。回傳提示文字（成功時是命中結果）
 func player_strike(pl) -> String:
 	var t: int = pl.team
@@ -379,25 +391,28 @@ func player_strike(pl) -> String:
 	if f.length_squared() < 0.0001:
 		return ""
 	f = f.normalized()
-	var cand := _strike_cands(t, p, f, true)
+	var cand := _strike_cands(t, p, f, true, PLAYER_STRIKE_REACH, PLAYER_STRIKE_ARC_DEG)
 	if cand.is_empty():
-		return "猛擊：前方 %.1f 公尺內沒有敵人" % STRIKE_REACH
+		return "猛擊：前方 %.1f 公尺內沒有敵人" % PLAYER_STRIKE_REACH
 	strike_cd[t] = maxf(STRIKE_CD, MIN_STRIKE_CD)
 	stat_strikes[t] += 1
+	_play_anim(t, &"slam")
 	var hits := 0
 	var kills := 0
-	for k in mini(cand.size(), mini(STRIKE_TARGETS, CAP_STRIKE_TARGETS)):
+	for k in mini(cand.size(), mini(PLAYER_STRIKE_TARGETS, CAP_PLAYER_STRIKE_TARGETS)):
 		var j := int(cand[k].y)
 		if rng.randf() >= STRIKE_ACC:
 			continue
 		var to := bm.pos[j] - p
 		to.y = 0.0
 		var dir := to.normalized() if to.length_squared() > 0.0001 else f
-		var dmg := minf(rng.randf_range(STRIKE_DMG.x, STRIKE_DMG.y), CAP_STRIKE_DMG)
+		var dmg := minf(rng.randf_range(PLAYER_STRIKE_DMG.x, PLAYER_STRIKE_DMG.y), CAP_PLAYER_STRIKE_DMG)
 		var point := bm.pos[j] + Vector3(0, 1.2, 0) - dir * 0.3
 		hits += 1
 		# Src.PLAYER：擊殺時 battle_manager 會呼叫 on_hero_kill（威名）
-		var killed := bm.apply_damage(j, dmg, dir * 0.15 * STRIKE_KNOCK, BattleManager.Src.PLAYER)
+		var killed := bm.apply_damage(j, dmg, dir * 0.15 * PLAYER_STRIKE_KNOCK, BattleManager.Src.PLAYER)
+		if not killed:
+			bm.stun[j] = maxf(bm.stun[j], PLAYER_STRIKE_STUN)
 		pl.dmg_dealt += dmg
 		if killed:
 			kills += 1
@@ -405,12 +420,21 @@ func player_strike(pl) -> String:
 			pl.total_kills += 1
 		pl.hit_detail.emit(point, dmg, killed, 0.0)
 	bm.soldier_struck.emit(p + f * 0.6 + Vector3(0, 1.2, 0), hits > 0)
-	skill_fx.emit(&"strike", t, p, f, STRIKE_REACH, PackedInt32Array(), PackedInt32Array(), hits > 0)
+	skill_fx.emit(&"strike", t, p, f, PLAYER_STRIKE_REACH, PackedInt32Array(), PackedInt32Array(), hits > 0)
 	if _log:
 		print("[skill] t=%.1f %s 玩家猛擊：命中 %d、擊殺 %d" % [bm.battle_time, BattleSetup.SIDE_NAMES[t], hits, kills])
 	if hits == 0:
 		return "猛擊落空"
 	return "猛擊！命中 %d 人%s" % [hits, ("、擊殺 %d" % kills) if kills > 0 else ""]
+
+
+## 技能動作（只給畫面用，不改戰鬥狀態）：電腦主將由士兵畫面播，玩家那一方由玩家角色播
+func _play_anim(t: int, kind: StringName) -> void:
+	var l := mo.lord[t]
+	if l >= 0:
+		bm.play_skill_anim(l, kind)
+	elif bm.player != null and int(bm.player.team) == t and bm.player.has_method("play_skill_anim"):
+		bm.player.play_skill_anim(kind)
 
 
 ## 指揮官親手殺敵（猛擊、玩家擊殺）：「威名」（只有戰士型）

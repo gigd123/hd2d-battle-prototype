@@ -327,6 +327,8 @@ var _horses_on := false                     # 這場有沒有馬匹獨立血量�
 var n_horse_dead := PackedInt32Array([0, 0])
 var n_dismount_dead := PackedInt32Array([0, 0])
 var _dismounted_dirty := false              # 有人落馬換了配置：畫面要重新分配士兵圖集（_process 裡做一次）
+## 只給畫面用：正在播技能動作的士兵（電腦主將）→ [動作名 &"warcry"／&"slam", 開始的 battle_time]。不影響戰鬥
+var skill_anim := {}
 var _set_max_reach := 0.0                   # 所有配置裡最長的槍尖距離（找截停者的搜尋半徑）
 var _pl_set_done := false                   # 這一輪移動已經有人刺中玩家的馬（一輪最多一次）
 
@@ -712,6 +714,7 @@ func _clear() -> void:
 	n_horse_dead = PackedInt32Array([0, 0])
 	n_dismount_dead = PackedInt32Array([0, 0])
 	_dismounted_dirty = false
+	skill_anim = {}
 	lvl = PackedByteArray()
 	lo = PackedByteArray()
 	squad_lo = PackedByteArray()
@@ -3758,6 +3761,8 @@ func _dismount(i: int) -> void:
 	if nl < 0 or utype[i] != UnitType.CAVALRY:
 		return
 	n_horse_dead[team[i]] += 1
+	if renderer != null:
+		renderer.add_horse_corpse(pos[i], facing[i], team[i], battle_time)    # 只有畫面：死掉的馬留在原地播倒地動作
 	utype[i] = UnitType.INFANTRY
 	lo[i] = nl
 	rad[i] = U_RADIUS[UnitType.INFANTRY]
@@ -3782,6 +3787,12 @@ func _dismount(i: int) -> void:
 			squad_type[s] = UnitType.INFANTRY
 			squad_lo[s] = nl
 			_cav_task[s] = CavTask.NONE
+
+
+## 技能動作（只有畫面；BattleSkills 在電腦主將放戰吼／猛擊時呼叫）
+func play_skill_anim(i: int, kind: StringName) -> void:
+	if i >= 0 and i < count and state[i] != State.DEAD:
+		skill_anim[i] = [kind, battle_time]
 
 
 ## 開發統計（METRICS）：馬被打死幾匹、落馬後又陣亡幾人、目前還騎著馬的人

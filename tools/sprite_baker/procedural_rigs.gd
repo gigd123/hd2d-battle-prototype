@@ -300,6 +300,13 @@ static func build_knight() -> Node3D:
 		"walk_heavy_ready_a": [_knight_walk_heavy_ready_a, 0.8, true],
 		"walk_heavy_ready_b": [_knight_walk_heavy_ready_b, 0.8, true],
 		"walk_thrust_ready": [_knight_walk_thrust_ready, 0.8, true],
+		# 第六輪：指揮官技能。戰吼＝高舉武器左右揮動；猛擊＝武器從頭頂往前下方砸地（騎馬時往馬側前方劈下）
+		"warcry": [_knight_warcry, 1.2, false],
+		"walk_warcry": [_knight_walk_warcry, 1.2, false],
+		"ride_warcry": [_knight_ride_warcry, 1.2, false],
+		"slam": [_knight_slam, 0.6, false],
+		"walk_slam": [_knight_walk_slam, 0.6, false],
+		"ride_slam": [_knight_ride_slam, 0.6, false],
 	})
 	return root
 
@@ -801,6 +808,7 @@ static func build_horse() -> Node3D:
 		"idle": [_horse_idle, 1.6, true],
 		"trot": [_horse_trot, 0.7, true],
 		"gallop": [_horse_gallop, 0.6, true],
+		"death": [_horse_death, 0.9, false],
 	})
 	return root
 
@@ -848,6 +856,148 @@ static func _horse_gallop(t: float) -> Dictionary:
 	p["HeadJ"] = [Vector3(52, 0, 0)]
 	p["Tail"] = [Vector3(-120 + 8.0 * sin(ph), 0, 0)]
 	return p
+
+
+## 馬倒下：前腳先跪、身體往前栽，接著往側面翻倒躺平，四腳伸出、脖子貼地
+static func _horse_death(t: float) -> Dictionary:
+	var legs0 := _horse_legs(0, 0, 0, 0, 0, 0)
+	var k0 := _merge(legs0, {
+		"Body": [Vector3.ZERO, Vector3.ZERO], "Neck": [Vector3(38, 0, 0)], "HeadJ": [Vector3(62, 0, 0)],
+		"Tail": [Vector3(-150, 0, 0)]})
+	var k1 := {
+		"Body": [Vector3(16, 0, 4), Vector3(0, -0.30, 0)], "Neck": [Vector3(58, 0, 0)], "HeadJ": [Vector3(48, 0, 0)],
+		"Tail": [Vector3(-160, 0, 0)],
+		"LegFL": [Vector3(-8, 0, 0)], "KneeFL": [Vector3(118, 0, 0)],
+		"LegFR": [Vector3(-14, 0, 0)], "KneeFR": [Vector3(112, 0, 0)],
+		"LegHL": [Vector3(8, 0, 0)], "KneeHL": [Vector3(-18, 0, 0)],
+		"LegHR": [Vector3(10, 0, 0)], "KneeHR": [Vector3(-14, 0, 0)]}
+	var k2 := {
+		"Body": [Vector3(8, 0, 58), Vector3(0, -0.62, 0)], "Neck": [Vector3(72, 0, 0)], "HeadJ": [Vector3(34, 0, 0)],
+		"Tail": [Vector3(-170, 0, 0)],
+		"LegFL": [Vector3(-20, 0, 0)], "KneeFL": [Vector3(70, 0, 0)],
+		"LegFR": [Vector3(-12, 0, 0)], "KneeFR": [Vector3(80, 0, 0)],
+		"LegHL": [Vector3(18, 0, 0)], "KneeHL": [Vector3(-20, 0, 0)],
+		"LegHR": [Vector3(8, 0, 0)], "KneeHR": [Vector3(-26, 0, 0)]}
+	var k3 := {
+		"Body": [Vector3(0, 0, 84), Vector3(0, -0.84, 0)], "Neck": [Vector3(84, 0, 0)], "HeadJ": [Vector3(18, 0, 0)],
+		"Tail": [Vector3(-176, 0, 0)],
+		"LegFL": [Vector3(-28, 0, 0)], "KneeFL": [Vector3(26, 0, 0)],
+		"LegFR": [Vector3(-8, 0, 0)], "KneeFR": [Vector3(48, 0, 0)],
+		"LegHL": [Vector3(22, 0, 0)], "KneeHL": [Vector3(-12, 0, 0)],
+		"LegHR": [Vector3(6, 0, 0)], "KneeHR": [Vector3(-30, 0, 0)]}
+	return _keyed([[0.0, k0], [0.3, k1], [0.65, k2], [1.0, k3]], t)
+
+
+# ---------------------------------------------------------------------------
+# 第六輪：指揮官技能動作
+# ---------------------------------------------------------------------------
+## 戰吼上半身：右手把武器高舉過頭、左右揮動兩次，左手握拳，胸口挺起、頭往上仰
+## ride：騎馬時身體動作小一點（不往後仰太多）
+static func _warcry_keys(ride: bool) -> Array:
+	var lean := -4.0 if ride else -9.0
+	var k := func(sh_z: float, sp_z: float, raise: float) -> Dictionary:
+		var r := raise
+		return {
+			"Spine": [Vector3(lean * r, 0, sp_z)],
+			"Head": [Vector3(-20.0 * r, 0, -sp_z * 0.5)],
+			"ShoulderR": [Vector3(lerpf(-12, -162, r), 0, lerpf(-6, sh_z, r))],
+			"ElbowR": [Vector3(lerpf(-48, -12, r), 0, 0)],
+			"HandR": [Vector3(lerpf(10, 90, r), 0, 0)],
+			"ShoulderL": [Vector3(lerpf(-28, -46, r), 0, lerpf(10, 46, r))],
+			"ElbowL": [Vector3(lerpf(-62, -100, r), 0, 0)],
+			"HandL": [Vector3.ZERO],
+		}
+	return [
+		[0.0, k.call(-6, 0, 0.0)],
+		[0.18, k.call(-10, 0, 1.0)],
+		[0.34, k.call(-34, 6, 1.0)],      # 往外揮
+		[0.50, k.call(14, -5, 1.0)],      # 往頭頂內側揮
+		[0.66, k.call(-34, 6, 1.0)],
+		[0.82, k.call(-8, 0, 1.0)],
+		[1.0, k.call(-6, 0, 0.35)],       # 收回一半（遊戲裡接回平常的架勢）
+	]
+
+
+static func _knight_warcry(t: float) -> Dictionary:
+	var legs := _knight_legs_stand()
+	legs["LegL"] = [Vector3(-10, 0, 6)]
+	legs["LegR"] = [Vector3(8, 0, -6)]
+	legs["Hips"] = [Vector3.ZERO, Vector3(0, -0.02, 0)]
+	return _merge(legs, _keyed(_warcry_keys(false), t))
+
+
+## 邊走邊喊：下半身走 1.5 步（走路循環 0.8 秒、戰吼 1.2 秒）
+static func _knight_walk_warcry(t: float) -> Dictionary:
+	return _merge(_walk_legs(fmod(t * 1.5, 1.0)), _keyed(_warcry_keys(false), t))
+
+
+static func _knight_ride_warcry(t: float) -> Dictionary:
+	return _merge(_knight_legs_ride(), _keyed(_warcry_keys(true), t))
+
+
+## 猛擊上半身（步行）：一開始武器已經舉在頭頂（技能是按下就打中，動作要快），往前下方砸到地上、停一下、收回
+static func _slam_keys() -> Array:
+	var k := func(sp_x: float, sh_x: float, sh_y: float, el: float, hand: float, shl_x: float, shl_z: float, ell: float, head: float) -> Dictionary:
+		return {
+			"Spine": [Vector3(sp_x, 0, 0)],
+			"Head": [Vector3(head, 0, 0)],
+			"ShoulderR": [Vector3(sh_x, sh_y, -6)],
+			"ElbowR": [Vector3(el, 0, 0)],
+			"HandR": [Vector3(hand, 0, 0)],
+			"ShoulderL": [Vector3(shl_x, 0, shl_z)],
+			"ElbowL": [Vector3(ell, 0, 0)],
+			"HandL": [Vector3.ZERO],
+		}
+	return [
+		[0.0, k.call(-12, -174, 0, -55, 35, -120, 30, -60, -8)],     # 高舉過頭
+		[0.18, k.call(14, -110, 4, -20, 80, -80, 28, -50, -14)],     # 往下砸
+		[0.32, k.call(40, -52, 8, -4, 96, -40, 34, -60, -28)],       # 砸到地面
+		[0.6, k.call(42, -50, 8, -4, 96, -38, 36, -62, -28)],        # 停住
+		[1.0, k.call(4, -14, 0, -48, 12, -28, 12, -62, -2)],         # 收回架勢
+	]
+
+
+static func _slam_legs(t: float) -> Dictionary:
+	var e := clampf(t / 0.32, 0.0, 1.0) * (1.0 - smoothstep(0.6, 1.0, t))
+	var legs := _knight_legs_stand()
+	legs["LegL"] = [Vector3(-10 - 30.0 * e, 0, 6)]
+	legs["LegR"] = [Vector3(8 + 12.0 * e, 0, -6)]
+	legs["KneeL"] = [Vector3(8 + 44.0 * e, 0, 0)]
+	legs["KneeR"] = [Vector3(8 + 34.0 * e, 0, 0)]
+	legs["FootL"] = [Vector3(-2 + 6.0 * e, 0, 0)]
+	legs["Hips"] = [Vector3.ZERO, Vector3(0, -0.03 - 0.17 * e, 0)]
+	return legs
+
+
+static func _knight_slam(t: float) -> Dictionary:
+	return _merge(_slam_legs(t), _keyed(_slam_keys(), t))
+
+
+static func _knight_walk_slam(t: float) -> Dictionary:
+	return _merge(_walk_legs(fmod(t * 0.75, 1.0)), _keyed(_slam_keys(), t))
+
+
+## 馬上猛擊：武器從頭頂往馬的右前方劈下，身體跟著前傾、往右側壓低，左手留在韁繩
+static func _knight_ride_slam(t: float) -> Dictionary:
+	var k := func(sp: Vector3, sh: Vector3, el: float, hand: float, head: Vector3) -> Dictionary:
+		return {
+			"Spine": [sp],
+			"Head": [head],
+			"ShoulderR": [sh],
+			"ElbowR": [Vector3(el, 0, 0)],
+			"HandR": [Vector3(hand, 0, 0)],
+			"ShoulderL": [Vector3(-35, 0, 14)],
+			"ElbowL": [Vector3(-70, 0, 0)],
+			"HandL": [Vector3.ZERO],
+		}
+	var keys := [
+		[0.0, k.call(Vector3(-10, -18, 0), Vector3(-174, 0, -14), -55, 35, Vector3(-6, 9, 0))],
+		[0.18, k.call(Vector3(10, -14, 8), Vector3(-110, -10, -26), -18, 80, Vector3(-10, 7, -4))],
+		[0.32, k.call(Vector3(26, -10, 18), Vector3(-48, -14, -42), -4, 96, Vector3(-18, 5, -9))],
+		[0.6, k.call(Vector3(27, -10, 18), Vector3(-46, -14, -42), -4, 96, Vector3(-18, 5, -9))],
+		[1.0, k.call(Vector3(-2, 0, 0), Vector3(-25, 0, -10), -55, 10, Vector3.ZERO)],
+	]
+	return _merge(_knight_legs_ride(), _keyed(keys, t))
 
 
 # ---------------------------------------------------------------------------

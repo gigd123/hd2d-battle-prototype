@@ -11,6 +11,7 @@ extends RefCounted
 enum Kind { IDLE, WALK, RUN, ATTACK, DEAD, WALK_ATTACK, GUARD, GUARD_WALK, GUARD_RUN }
 
 const CAV_TOP_PAD := 40           # 騎兵合成圖在馬的幀上方多留的高度（騎士上半身與舉劍）
+const SKILL_ACTIONS := ["warcry", "walk_warcry", "slam", "walk_slam"]
 
 var baked := false
 var unit := 0
@@ -114,6 +115,17 @@ func row_for(kind: int, t: float, progress: float, speed: float) -> int:
 		Kind.GUARD_RUN:
 			return _row("guard_run" if has_guard() else "run", t, -1.0)
 	return _row("idle", t, -1.0)
+
+
+## 指揮官技能動作（電腦主將放戰吼／猛擊時，只有那一個士兵播）：skill = "warcry"／"slam"；progress 0..1。
+## 沒有這組圖（佔位圖、舊的烘焙圖）回傳 -1，呼叫端照原本的動作畫
+func skill_row(skill: String, moving: bool, progress: float) -> int:
+	if not baked:
+		return -1
+	var act := ("walk_" + skill) if moving and actions.has("walk_" + skill) else skill
+	if not actions.has(act):
+		return -1
+	return _row(act, 0.0, progress)
 
 
 ## 有沒有舉盾的圖（預渲染、帶盾的配置才有）：舉盾時畫士兵原本的盾舉在身前，不另外畫東西
@@ -224,6 +236,11 @@ func _compose_foot(bs: BakedSpriteSet, weapon: String, with_shield: bool, anim: 
 	if guard_ok:
 		pick.append_array(["block", "walk_block"])
 		names.append_array(["guard", "guard_walk"])
+	# 指揮官技能動作（戰吼、猛擊；原地與邊走）
+	for sk in SKILL_ACTIONS:
+		if bs.has_action(sk):
+			pick.append(sk)
+			names.append(sk)
 	var total := 0
 	for n in pick:
 		total += int(bs.actions[n]["frames"])
@@ -312,6 +329,18 @@ func _compose_cavalry(horse: BakedSpriteSet, knight: BakedSpriteSet, weapon: Str
 			actions[pair[0]] = [plan.size(), n, float(hd["fps"]), true]
 			for f in n:
 				plan.append([int(hd["row"]) + f, int(r_blk["row"]) + (f % bf), false])
+	# 指揮官技能動作：騎士用 ride_warcry／ride_slam，馬站著（原地）或奔馳（邊走）
+	for sk in ["warcry", "slam"]:
+		if not knight.has_action("ride_" + sk):
+			continue
+		var rs: Dictionary = knight.actions["ride_" + sk]
+		var n := int(rs["frames"])
+		for pair in [[sk, h_idle], ["walk_" + sk, gallop]]:
+			var hd: Dictionary = pair[1]
+			var hn := int(hd["frames"])
+			actions[pair[0]] = [plan.size(), n, float(rs["fps"]), false]
+			for f in n:
+				plan.append([int(hd["row"]) + (f % hn), int(rs["row"]) + f, false])
 	rows = plan.size()
 	_rgba = Image.create_empty(frame.x * 8, frame.y * rows, false, Image.FORMAT_RGBA8)
 	_mask = Image.create_empty(frame.x * 8, frame.y * rows, false, Image.FORMAT_L8)

@@ -594,6 +594,42 @@
       "frames": 6,
       "fps": 8,
       "loop": true
+    },
+    {
+      "name": "warcry",
+      "frames": 8,
+      "fps": 7,
+      "loop": false
+    },
+    {
+      "name": "walk_warcry",
+      "frames": 8,
+      "fps": 7,
+      "loop": false
+    },
+    {
+      "name": "ride_warcry",
+      "frames": 8,
+      "fps": 7,
+      "loop": false
+    },
+    {
+      "name": "slam",
+      "frames": 6,
+      "fps": 10,
+      "loop": false
+    },
+    {
+      "name": "walk_slam",
+      "frames": 6,
+      "fps": 10,
+      "loop": false
+    },
+    {
+      "name": "ride_slam",
+      "frames": 6,
+      "fps": 10,
+      "loop": false
     }
   ],
   "holdouts": [

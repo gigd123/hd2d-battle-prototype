@@ -21,6 +21,13 @@ var layers: Dictionary = {}
 var layer_order: Array[String] = []
 var anchors: AnchorSet
 
+## 顯示卡單張貼圖的高度上限（大多數顯示卡是 16384）。圖集比這高時，給 Sprite3D 的貼圖改成「分頁」排法：
+## 第 0～page_rows-1 列放在最左邊 8 欄，下一段放在右邊 8 欄……（PNG 檔本身仍是 8 欄 × rows 列，合成士兵圖集照舊讀）
+const MAX_TEX_SIZE := 16384
+var page_rows := 1
+var hframes := 8                  # Sprite3D 用的欄數（8 × 頁數）
+var vframes := 1                  # Sprite3D 用的列數（＝ page_rows）
+
 static var _cache: Dictionary = {}
 var _tex_cache: Dictionary = {}
 var _img_cache: Dictionary = {}
@@ -55,6 +62,10 @@ func _load(p_dir: String) -> bool:
 	for L in meta["layers"]:
 		layers[L["name"]] = L
 		layer_order.append(L["name"])
+	page_rows = rows if rows * frame_size.y <= MAX_TEX_SIZE else maxi(1, MAX_TEX_SIZE / frame_size.y)
+	var pages := ceili(float(rows) / page_rows)
+	hframes = 8 * pages
+	vframes = page_rows
 	anchors = AnchorSet.new()
 	anchors.frame_size = frame_size
 	anchors.columns = 8
@@ -103,6 +114,11 @@ func row_at_progress(action: String, p: float) -> int:
 	return int(a["row"]) + f
 
 
+## Sprite3D 的幀編號（考慮分頁）：row = 動作列、col = 方向欄
+func frame_of(row: int, col: int) -> int:
+	return (row % page_rows) * hframes + (row / page_rows) * 8 + col
+
+
 ## 圖層貼圖；tint 不是透明色時，陣營色遮罩內的像素乘上 tint（保留原本的明暗）
 func texture(layer: String, tint := Color(0, 0, 0, 0)) -> Texture2D:
 	var key := layer + "|" + (tint.to_html() if tint.a > 0.0 else "-")
@@ -126,9 +142,22 @@ func texture(layer: String, tint := Color(0, 0, 0, 0)) -> Texture2D:
 					data[i + 1] = int(data[i + 1] * tint.g)
 					data[i + 2] = int(data[i + 2] * tint.b)
 		img = Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, data)
+	if hframes > 8:
+		img = _paged(img)
 	var tex := ImageTexture.create_from_image(img)
 	_tex_cache[key] = tex
 	return tex
+
+
+## 8 欄 × rows 列 → 分頁排法（見 MAX_TEX_SIZE）
+func _paged(src: Image) -> Image:
+	var w := frame_size.x * 8
+	var out := Image.create_empty(w * (hframes / 8), frame_size.y * page_rows, false, src.get_format())
+	for pg in hframes / 8:
+		var r0 := pg * page_rows
+		var n := mini(page_rows, rows - r0)
+		out.blit_rect(src, Rect2i(0, r0 * frame_size.y, w, n * frame_size.y), Vector2i(pg * w, 0))
+	return out
 
 
 ## 釋放某個圖層的貼圖與影像快取（換武器時把用不到的武器圖層丟掉）
@@ -147,9 +176,12 @@ func _image(file: String) -> Image:
 	var path := dir.path_join(file)
 	var img: Image = null
 	if ResourceLoader.exists(path):
-		var tex := load(path) as Texture2D
-		if tex:
-			img = tex.get_image()
+		# 高度超過貼圖上限的圖集用「Image」匯入（不建立顯示卡貼圖），其他是一般貼圖匯入
+		var res = load(path)
+		if res is Image:
+			img = (res as Image).duplicate()
+		elif res is Texture2D:
+			img = (res as Texture2D).get_image()
 	if img == null:
 		img = Image.load_from_file(ProjectSettings.globalize_path(path))
 	if img:
