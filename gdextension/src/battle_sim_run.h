@@ -448,6 +448,9 @@ struct DecideRun {
 		}
 		hit_flash[i] = 0.15f;
 		stun[i] = (float)(0.25 + (double)knock.length() * 0.15);
+		if (atk_hit_at[i] > 0.0f && side_out && side_out[i] == 1) {
+			atk_cooldown[i] = (float)mind((double)atk_cooldown[i], b.k_side_recover);   // GDScript 同：拿短刀被打斷很快能再出手
+		}
 		atk_hit_at[i] = 0.0f;
 		vel[i] = vel[i] + Vector3(knock.x, 0, knock.z) * (real_t)8.0;
 		if (immortal) {
@@ -682,6 +685,25 @@ struct DecideRun {
 		return side_out[i] == 1;
 	}
 
+	// GDScript _archer_stepback：步行的敵人在近射距離內、沒人衝著自己來 → 先往後退開
+	bool archer_stepback(int i, const Vector3 &p, int tg) const {
+		if (b.k_stepback_leash < 0.0 || attackers[i] > 0) {
+			return false;
+		}
+		if (tg == TARGET_PLAYER || (tg >= 0 && utype[tg] == b.ut_cav)) {
+			return false;
+		}
+		int sq = squad[i];
+		int order = sq_order[sq];
+		if (sq_keep[sq] == 1 || sq_form[sq] == b.fm_shieldwall || order == b.or_move || order == b.or_rout) {
+			return false;
+		}
+		if (order == b.or_charge || order == b.or_attack) {
+			return true;
+		}
+		return (double)p.distance_to(slot_position(sq, slot[i])) < b.k_stepback_leash;
+	}
+
 	// GDScript _drawn_leashed：拿著短刀的弓兵遵守保持陣型
 	bool drawn_leashed(int i, const Vector3 &tp) const {
 		int sq = squad[i];
@@ -764,7 +786,10 @@ struct DecideRun {
 				}
 			} else if (ut == b.ut_arc && !drawn && d > b.k_point_blank) {
 				Vector3 refuge;
-				if (archer_refuge(i, p, tg, refuge)) {
+				bool has_refuge = archer_refuge(i, p, tg, refuge);
+				if (!b.l_side.empty() && b.l_side[lo[i]] == 1 && !has_refuge && archer_stepback(i, p, tg)) {
+					desired = -face * (real_t)walk;
+				} else if (has_refuge) {
 					Vector3 away = refuge - p;
 					away.y = 0.0;
 					desired = away.normalized() * (real_t)run;
@@ -779,6 +804,8 @@ struct DecideRun {
 			} else {
 				if (b.l_backoff[lo[i]] && d < (double)b.l_min_d[lo[i]]) {
 					desired = -face * (real_t)walk * (real_t)0.6;
+				} else if (drawn && tg >= 0 && b.l_backoff[lo[tg]] && d > (double)b.l_min_d[lo[tg]] * 0.8) {
+					desired = face * (real_t)walk * (real_t)0.7;
 				}
 				if (ut == b.ut_cav) {
 					engage_t[i] = (float)((double)engage_t[i] + delta);
@@ -790,7 +817,7 @@ struct DecideRun {
 				}
 				if (atk_cooldown[i] <= 0.0f && atk_hit_at[i] <= 0.0f) {
 					atk_anim[i] = 0.45f;
-					atk_hit_at[i] = 0.25f;
+					atk_hit_at[i] = (float)(drawn ? b.k_side_windup : 0.25);
 					atk_cooldown[i] = b._g_range(b.l_cd_min[lo[i]], b.l_cd_max[lo[i]]);
 				}
 			}

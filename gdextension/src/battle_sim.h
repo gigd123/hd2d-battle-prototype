@@ -134,6 +134,8 @@ private:
 	// 沒傳 = 全 0 = 一律打騎士（士兵陣列沒傳馬的血量時也一樣，和舊版逐值相同）
 	double k_horse_melee = 0.0, k_horse_arrow = 0.0, k_horse_charge = 0.0, k_horse_knockdown = 1.5;
 	double k_horse_fall = 0.0, k_horse_fall_speed = 0.0;
+	// 弓兵近身自保（常數 [66..68]）：後退時離隊形位置的上限（< 0 = 不後退）、短刀蓄力秒數、短刀被打斷後冷卻上限。沒傳 = 舊版行為
+	double k_stepback_leash = -1.0, k_side_windup = 0.25, k_side_recover = 1e9;
 	double k_mounted_rider = 1.0;   // 騎在活馬上的騎士受到的傷害倍率（常數 [65]）   // 摔傷 = k_horse_fall + 速度 × k_horse_fall_speed（常數 [63..64]）
 	int src_charge_dc = 2;
 	// 馬受到的傷害倍率（1 − 馬鎧減傷）；loadout 第 20 個陣列，沒傳 = 全 1
