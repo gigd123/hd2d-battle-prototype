@@ -146,6 +146,14 @@ func setup(scenario: String) -> void:
 				[13.4, "skill", "lord_strike"], [13.45, "shot", "s13_lord_slam"], [13.5, "lordcheck", ""],
 				[14.3, "cam", "14"], [14.5, "cavhorses", "6"], [14.8, "shot", "s14_cav_fall"], [15.6, "shot", "s15_cav_dead"],
 				[16.0, "report", ""], [16.1, "quit", ""]]
+		"loose_horse":
+			# 空馬與落馬動作：打死己方前 8 名騎兵的騎士（馬留下來狂奔、閒晃、吃草）→ 打死另外 4 匹馬（騎士摔倒再爬起）
+			# → 空馬走向落馬騎兵、重新上馬 → 玩家的馬被打死、騎走旁邊的空馬
+			steps = [[1.0, "cam", "16"], [1.2, "nofollowcam", ""], [1.4, "cavriders", "8"], [1.6, "shot", "l00_riders_dead"],
+				[2.6, "shot", "l01_loose_flee"], [9.0, "shot", "l02_loose_calm"], [9.2, "cavhorses_own", "4"],
+				[9.35, "shot", "l03_fall"], [9.75, "shot", "l04_fall"], [10.15, "shot", "l05_getup"], [10.5, "shot", "l06_getup"],
+				[11.0, "shot", "l07_up"], [16.0, "shot", "l08_seek"], [22.0, "shot", "l09_remount"], [22.1, "looselog", ""],
+				[22.5, "playertake", ""], [23.2, "shot", "l10_player_take"], [23.3, "looselog", ""], [23.4, "quit", ""]]
 		"battle":
 			# 玩家完全不操作，觀察戰鬥能否自行分出勝負（每 10 秒印一次戰況）
 			for k in range(1, 25):
@@ -1188,6 +1196,37 @@ func _run(step: Array) -> void:
 					cbm.apply_damage(i, 99999.0, Vector3.ZERO, BattleManager.Src.MELEE, 1.0)
 					killed += 1
 			print("[scenario] 打死紅軍馬 %d 匹" % killed)
+		"cavriders", "cavhorses_own":
+			# 玩家自己陣營前 arg 個騎兵：cavriders 只打死騎士（馬留下變空馬），cavhorses_own 只打死馬（騎士落馬）
+			var obm: BattleManager = get_tree().current_scene.get("battle")
+			var opl: PlayerController = get_tree().current_scene.get("player")
+			var n_ok := 0
+			for i in obm.count:
+				if n_ok >= int(arg):
+					break
+				if obm.team[i] == opl.team and obm.state[i] != BattleManager.State.DEAD and obm.horse_hp[i] > 0.0:
+					if n_ok == 0 and action == "cavriders":
+						opl.global_position = obm.pos[i] + Vector3(0.0, 0.3, 9.0)
+						opl.facing = Vector3(0, 0, -1)
+						var orig: OrbitFollowCamera = get_tree().current_scene.get("cam_rig")
+						orig.yaw = PI
+					obm.apply_damage(i, 99999.0, Vector3.ZERO, BattleManager.Src.MELEE, 0.0 if action == "cavriders" else 1.0)
+					n_ok += 1
+			print("[scenario] %s %d" % [action, n_ok])
+		"looselog":
+			var lgb: BattleManager = get_tree().current_scene.get("battle")
+			print("[scenario] ", lgb.horse_line().replace("\n", "　"), "　場上空馬 %d　玩家騎走 %d" % [lgb.loose.active, lgb.loose.n_player_take])
+		"playertake":
+			# 玩家的馬死了：站到最近的己方空馬旁邊按上馬
+			var tbm: BattleManager = get_tree().current_scene.get("battle")
+			var tpl: PlayerController = get_tree().current_scene.get("player")
+			if tpl.mounted:
+				tpl.call("_dismount")
+			tpl.horse.die()
+			var k := tbm.loose.nearest(tpl.global_position, tpl.team, 9999.0)
+			if k >= 0:
+				tpl.global_position = tbm.loose.pos[k] + Vector3(1.2, 0.3, 0.0)
+				print("[scenario] 玩家騎走空馬 ", tpl.call("_take_loose_horse"), "　馬血 %d" % tpl.horse.hp)
 		"herolog":
 			var hp_: PlayerController = get_tree().current_scene.get("player")
 			if arg == "report":

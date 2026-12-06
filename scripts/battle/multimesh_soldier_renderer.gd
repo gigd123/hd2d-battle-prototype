@@ -169,6 +169,7 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 		return
 	_apply_skill_native(bm, cam)
 	_render_corpses(bm, cam)
+	_render_loose(bm, cam)
 	var fb := GameConfig.use_full_billboard()
 	for k in _mms.size():
 		if _mms[k] != null:

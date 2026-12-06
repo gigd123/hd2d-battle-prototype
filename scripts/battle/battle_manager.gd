@@ -335,6 +335,11 @@ var _horses_on := false                     # 這場有沒有馬匹獨立血量�
 ## 落馬統計：[陣營] 馬被打死的次數；落馬後又陣亡的騎士
 var n_horse_dead := PackedInt32Array([0, 0])
 var n_dismount_dead := PackedInt32Array([0, 0])
+## 空馬（Phase 5 前半）：騎士先陣亡時馬留在戰場上遊蕩，落馬的騎兵可以重新騎上去（見 LooseHorses）
+var loose: LooseHorses = null
+var _lo_mount := {}                         # 落馬的士兵 → 原本騎馬時的配置（重新上馬時換回來）
+var _sq_cav_lo := {}                        # 整隊落馬改成步兵隊的小隊 → 原本的騎兵配置（有人重新上馬時換回騎兵隊）
+const REMOUNT_TIME := LooseHorses.REMOUNT_TIME
 var _dismounted_dirty := false              # 有人落馬換了配置：畫面要重新分配士兵圖集（_process 裡做一次）
 ## 只給畫面用：正在播技能動作的士兵（電腦主將）→ [動作名 &"warcry"／&"slam", 開始的 battle_time]。不影響戰鬥
 var skill_anim := {}
@@ -720,6 +725,9 @@ func _clear() -> void:
 	horse_hp = PackedFloat32Array()
 	ut0 = PackedByteArray()
 	_horses_on = GameConfig.horse_hp_enabled and siege == null
+	loose = LooseHorses.new() if _horses_on else null
+	_lo_mount = {}
+	_sq_cav_lo = {}
 	n_horse_dead = PackedInt32Array([0, 0])
 	n_dismount_dead = PackedInt32Array([0, 0])
 	_dismounted_dirty = false
@@ -1272,6 +1280,8 @@ func _physics_process(delta: float) -> void:
 		_siege_soldiers(sd)
 	var t3 := Time.get_ticks_usec()
 	_field_arrows(delta)
+	if loose != null:
+		loose.tick(self, delta)          # 空馬（只有野戰）：遊蕩、走向落馬騎兵、重新上馬
 	var t4 := Time.get_ticks_usec()
 	t_arrows = t4 - t3
 
@@ -3794,10 +3804,12 @@ func _dismount(i: int) -> void:
 	n_horse_dead[team[i]] += 1
 	if renderer != null:
 		renderer.add_horse_corpse(pos[i], facing[i], team[i], battle_time)    # 只有畫面：死掉的馬留在原地播倒地動作
+	_lo_mount[i] = lo[i]
 	utype[i] = UnitType.INFANTRY
 	lo[i] = nl
 	rad[i] = U_RADIUS[UnitType.INFANTRY]
 	stun[i] = HORSE_KNOCKDOWN
+	play_skill_anim(i, &"fall")      # 只有畫面：摔倒在地、再爬起來（長度同 HORSE_KNOCKDOWN）
 	atk_anim[i] = 0.0
 	atk_hit_at[i] = 0.0
 	engage_t[i] = 0.0
@@ -3815,9 +3827,42 @@ func _dismount(i: int) -> void:
 				mounted_left = true
 				break
 		if not mounted_left:
+			_sq_cav_lo[s] = squad_lo[s]
 			squad_type[s] = UnitType.INFANTRY
 			squad_lo[s] = nl
 			_cav_task[s] = CavTask.NONE
+
+
+## 這個士兵是不是落馬的騎兵、可以重新上馬（空馬用來挑要走向誰）
+func can_remount(i: int) -> bool:
+	return state[i] != State.DEAD and utype[i] == UnitType.INFANTRY and _lo_mount.has(i) and GameConfig.remount_enabled
+
+
+## 空馬走到落馬騎兵身邊：騎兵沒在倒地或出手就上馬（換回騎兵配置、馬血用這匹空馬剩下的），花 REMOUNT_TIME 秒。
+## 整隊落馬改成步兵隊的小隊，有人重新上馬就換回騎兵隊（跟 _dismount 反過來）
+func try_remount(i: int, h: float) -> bool:
+	if not can_remount(i) or stun[i] > 0.0 or atk_anim[i] > 0.0:
+		return false
+	utype[i] = UnitType.CAVALRY
+	lo[i] = _lo_mount[i]
+	_lo_mount.erase(i)
+	rad[i] = U_RADIUS[UnitType.CAVALRY]
+	horse_hp[i] = h
+	stun[i] = REMOUNT_TIME
+	atk_anim[i] = 0.0
+	atk_hit_at[i] = 0.0
+	engage_t[i] = 0.0
+	disengage_t[i] = 0.0
+	vel[i] = Vector3.ZERO
+	skill_anim.erase(i)
+	_dismounted_dirty = true
+	var s := squad[i]
+	if squad_type[s] != UnitType.CAVALRY and _sq_cav_lo.has(s):
+		squad_type[s] = UnitType.CAVALRY
+		squad_lo[s] = _sq_cav_lo[s]
+		_sq_cav_lo.erase(s)
+		_cav_task[s] = CavTask.NONE
+	return true
 
 
 ## 技能動作（只有畫面；BattleSkills 在電腦主將放戰吼／猛擊時呼叫）
@@ -3832,13 +3877,20 @@ func horse_metrics() -> Dictionary:
 	for i in count:
 		if state[i] != State.DEAD and horse_hp[i] > 0.0:
 			riding[team[i]] += 1
-	return {"on": _horses_on, "dead": [n_horse_dead[0], n_horse_dead[1]], "dismount_dead": [n_dismount_dead[0], n_dismount_dead[1]], "riding": riding}
+	var lh := {"loose": [0, 0], "remount": [0, 0], "now": 0}
+	if loose != null:
+		lh = {"loose": [loose.n_spawned[0], loose.n_spawned[1]], "remount": [loose.n_remount[0], loose.n_remount[1]], "now": loose.active}
+	return {"on": _horses_on, "dead": [n_horse_dead[0], n_horse_dead[1]], "dismount_dead": [n_dismount_dead[0], n_dismount_dead[1]], "riding": riding,
+		"loose": lh["loose"], "remount": lh["remount"], "loose_now": lh["now"]}
 
 
 func horse_line() -> String:
-	if not _horses_on or n_horse_dead[0] + n_horse_dead[1] == 0:
+	if not _horses_on or (n_horse_dead[0] + n_horse_dead[1] == 0 and (loose == null or loose.n_spawned[0] + loose.n_spawned[1] == 0)):
 		return ""
-	return "落馬　藍軍騎兵被打死馬 %d 匹（落馬後陣亡 %d）　紅軍 %d 匹（落馬後陣亡 %d）" % [n_horse_dead[0], n_dismount_dead[0], n_horse_dead[1], n_dismount_dead[1]]
+	var line := "落馬　藍軍騎兵被打死馬 %d 匹（落馬後陣亡 %d）　紅軍 %d 匹（落馬後陣亡 %d）" % [n_horse_dead[0], n_dismount_dead[0], n_horse_dead[1], n_dismount_dead[1]]
+	if loose != null:
+		line += "\n空馬　藍軍 %d 匹（重新上馬 %d）　紅軍 %d 匹（重新上馬 %d）" % [loose.n_spawned[0], loose.n_remount[0], loose.n_spawned[1], loose.n_remount[1]]
+	return line
 
 
 func _kill(i: int) -> void:
@@ -3863,6 +3915,10 @@ func _kill(i: int) -> void:
 
 ## 陣亡統計（陣營存活數、擊殺數、死因）
 func _kill_stats(i: int, src: int) -> void:
+	if horse_hp[i] > 0.0 and loose != null:
+		# 騎士先死、馬還活著：留下一匹空馬（只有野戰有馬血）。陣亡者的馬血不歸零（_damage_preknocked 用它判斷是不是摔下馬，
+		# 改了會讓屍體滑行速度跟以前不同）；每人只會陣亡一次，不會重複留下空馬
+		loose.spawn(pos[i], vel[i], facing[i], team[i], horse_hp[i])
 	stat_dead[team[i] * 4 + ut0[i]] += 1
 	if ut0[i] != utype[i] and ut0[i] == UnitType.CAVALRY:
 		n_dismount_dead[team[i]] += 1
