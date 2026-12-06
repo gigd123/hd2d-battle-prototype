@@ -38,12 +38,15 @@ const ALL := [
 	{"id": "sword", "name": "單手劍", "layer": "sword",
 		"troop": {"reach": 1.5, "dmg_min": 10.0, "dmg_max": 15.0, "cd_min": 0.85, "cd_max": 1.25,
 			"arc_deg": 110.0, "max_targets": 2}},
+	# 長槍（士兵）2026-12-06 調強：劍盾對槍盾以前約 1 換 10，Leo 要劍盾仍勝但傷亡約 2～3:10。
+	# 傷害 9～14 → 10～15、出手間隔 1.2～1.8 → 1.0～1.4、貼身距離 1.0 → 1.5（敵人進到 1.5 m 內就邊退邊刺，保持長槍的距離優勢）、
+	# 貼身傷害 ×0.5 → ×0.75。劍盾輸的主因是劍出手快又一刀 2 人，長槍兵一直被打斷出手，所以只加傷害沒用，要靠保持距離。
 	{"id": "spear", "name": "長槍", "layer": "spear", "kind": "thrust", "anim": "thrust",
 		"reach_foot": 2.7, "reach_mounted": 3.3, "damage": 22.0, "speed_damage": 4.2,
 		"windup": 0.20, "swing": 0.14, "recover": 0.30, "max_targets": 2,
 		"min_dist": 1.1, "close_mult": 0.35, "stuck": true, "intercept_slow": 0.25,
-		"troop": {"reach": 2.1, "dmg_min": 9.0, "dmg_max": 14.0, "arc_deg": 30.0, "max_targets": 1,
-			"min_dist": 1.0, "close_mult": 0.5, "backoff": true, "set_spear": 1.0, "set_slow": 0.25}},
+		"troop": {"reach": 2.1, "dmg_min": 10.0, "dmg_max": 15.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 30.0, "max_targets": 1,
+			"min_dist": 1.5, "close_mult": 0.75, "backoff": true, "set_spear": 1.0, "set_slow": 0.25}},
 	{"id": "greatsword", "name": "大劍", "layer": "greatsword", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.7, "block_angle_deg": 60.0,
 		"reach_foot": 2.05, "reach_mounted": 2.4, "damage": 32.0,
