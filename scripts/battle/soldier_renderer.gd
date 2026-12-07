@@ -284,6 +284,9 @@ func _setup_corpses() -> bool:
 		_corpse_buf[o + 5] = 1.0
 		_corpse_buf[o + 10] = 1.0
 		_corpse_buf[o + 7] = -10000.0
+	# 一建立就先把「全部藏起來」的緩衝區送出去：沒送的話 256 個實例都在地圖正中央 (0,0,0)，
+	# 著色器的看板只看位置不看縮放 → 空馬比馬屍先出現時，地圖中央會疊出一大團破圖（2026-12-07 修）
+	_corpse_mm.buffer = _corpse_buf
 	_corpse_mmi = MultiMeshInstance3D.new()
 	_corpse_mmi.name = "HorseCorpses"
 	_corpse_mmi.multimesh = _corpse_mm
@@ -305,6 +308,7 @@ func _setup_corpses() -> bool:
 		_loose_buf[o + 5] = 1.0
 		_loose_buf[o + 10] = 1.0
 		_loose_buf[o + 7] = -10000.0
+	_loose_mm.buffer = _loose_buf
 	var lmi := MultiMeshInstance3D.new()
 	lmi.name = "LooseHorses"
 	lmi.multimesh = _loose_mm

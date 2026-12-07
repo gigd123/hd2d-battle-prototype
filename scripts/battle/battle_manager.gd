@@ -3893,9 +3893,10 @@ func horse_metrics() -> Dictionary:
 			riding[team[i]] += 1
 	var lh := {"loose": [0, 0], "remount": [0, 0], "now": 0}
 	if loose != null:
-		lh = {"loose": [loose.n_spawned[0], loose.n_spawned[1]], "remount": [loose.n_remount[0], loose.n_remount[1]], "now": loose.active}
+		lh = {"loose": [loose.n_spawned[0], loose.n_spawned[1]], "remount": [loose.n_remount[0], loose.n_remount[1]], "now": loose.active,
+			"remount_foe": [loose.n_remount_foe[0], loose.n_remount_foe[1]]}
 	return {"on": _horses_on, "dead": [n_horse_dead[0], n_horse_dead[1]], "dismount_dead": [n_dismount_dead[0], n_dismount_dead[1]], "riding": riding,
-		"loose": lh["loose"], "remount": lh["remount"], "loose_now": lh["now"]}
+		"loose": lh["loose"], "remount": lh["remount"], "loose_now": lh["now"], "remount_foe": lh.get("remount_foe", [0, 0])}
 
 
 func horse_line() -> String:
@@ -3903,7 +3904,8 @@ func horse_line() -> String:
 		return ""
 	var line := "落馬　藍軍騎兵被打死馬 %d 匹（落馬後陣亡 %d）　紅軍 %d 匹（落馬後陣亡 %d）" % [n_horse_dead[0], n_dismount_dead[0], n_horse_dead[1], n_dismount_dead[1]]
 	if loose != null:
-		line += "\n空馬　藍軍 %d 匹（重新上馬 %d）　紅軍 %d 匹（重新上馬 %d）" % [loose.n_spawned[0], loose.n_remount[0], loose.n_spawned[1], loose.n_remount[1]]
+		line += "\n空馬　藍軍 %d 匹　紅軍 %d 匹　重新上馬　藍軍 %d（騎敵方的馬 %d）　紅軍 %d（騎敵方的馬 %d）" % [loose.n_spawned[0], loose.n_spawned[1],
+			loose.n_remount[0], loose.n_remount_foe[0], loose.n_remount[1], loose.n_remount_foe[1]]
 	return line
 
 

@@ -5,13 +5,13 @@ extends RefCounted
 ## 指揮官就是帶隊的人（玩家那一方是玩家，電腦那一方是主將士兵，見 battle_morale.gd），每一方可以選一種類型：
 ##   一般（現行）：和改版前完全相同（主將在後方弓兵隊、血 ×3、30 m 指揮靈氣）。
 ##   戰士型：衝在最前面打。主將放在最前排中間的步兵隊、血 ×5。
-##     被動「猛擊」：每 STRIKE_CD 秒對正前方最多 3 人重擊（不吃格擋），電腦主將自動放；玩家按 F 手動放（player_strike，範圍與傷害較大，見 PLAYER_STRIKE_*），另外自己的攻擊傷害 ×1.2、血 ×1.5。
+##     被動「猛擊」：每 STRIKE_CD 秒對正前方最多 3 人重擊（不吃格擋），電腦主將自動放；玩家按 R 手動放（player_strike：高舉武器砸地、前方扇形擊退，見 PLAYER_STRIKE_*），另外自己的攻擊傷害 ×1.2、血 ×1.5。
 ##     靈氣「勇武」：身邊 15 m 的友軍小隊，交戰造成的士氣下降 ×0.8。
 ##     「威名」：指揮官親手殺敵（猛擊、玩家擊殺）時，附近友軍士氣 +、附近敵軍士氣 −（間接打擊，不能單獨讓敵人潰散）。
-##     主動「戰吼」（玩家按 Y，電腦交戰中自動）：15 m 內友軍士氣 +12，敵軍 −5（間接）。冷卻 30 秒。
+##     主動「戰吼」（玩家按 E，電腦交戰中自動）：15 m 內友軍士氣 +12，敵軍 −5（間接）。冷卻 30 秒。
 ##   指揮型：待在陣線後方（和現行一樣在弓兵隊、血 ×3），不親自拚殺。
 ##     靈氣「統帥」：指揮靈氣範圍 30 → 45 m；範圍內士氣下降 ×0.75、回升 +4.5（現行 +3）、潰散後重新集結機率 +0.2（現行 +0.1）。
-##     主動「重整號令」（玩家按 Y，電腦有友軍潰散或快崩潰時自動）：60 m 內潰散中的小隊立刻擲一次集結骰（機率 +0.3），
+##     主動「重整號令」（玩家按 E，電腦有友軍潰散或快崩潰時自動）：60 m 內潰散中的小隊立刻擲一次集結骰（機率 +0.3），
 ##       沒潰散的小隊士氣 +8。冷卻 40 秒。
 ##
 ## 數值上限（CAP_*）：類型表裡的數字開戰時會先夾在上限內，之後加入技能等級、裝備、多名英雄時也不能超過；
@@ -61,15 +61,17 @@ const STRIKE_TARGETS := 3
 const STRIKE_DMG := Vector2(30.0, 40.0)
 const STRIKE_ACC := 0.85
 const STRIKE_KNOCK := 1.6
-# 玩家自己的猛擊（2026-12-06 Leo：原本比孤鴻一刀普攻還弱 → 只加強玩家那一份，電腦主將沿用上面的數值、AI 對打平衡不變）
+# 玩家自己的猛擊（只有玩家那一份，電腦主將沿用上面的數值、AI 對打平衡不變）
+# 2026-12-06：55～70、180°、6 人、硬直 1 秒、按下就打中。
+# 2026-12-07 Leo 改版：高舉武器砸地 → 前方扇形範圍攻擊，傷害低一點、把人擊退一小段、限近戰武器、前方沒人也能放
 const PLAYER_STRIKE_REACH := 3.5
-const PLAYER_STRIKE_ARC_DEG := 180.0
-const PLAYER_STRIKE_TARGETS := 6
-const PLAYER_STRIKE_DMG := Vector2(55.0, 70.0)
-const PLAYER_STRIKE_KNOCK := 2.4
-const PLAYER_STRIKE_STUN := 1.0       # 被砸中的人站不穩這麼久（不能出手、不能移動）
-const CAP_PLAYER_STRIKE_DMG := 70.0
-const CAP_PLAYER_STRIKE_TARGETS := 6
+const PLAYER_STRIKE_ARC_DEG := 150.0
+const PLAYER_STRIKE_TARGETS := 8      # 扇形內最多打幾人（近的先算）
+const PLAYER_STRIKE_DMG := Vector2(35.0, 45.0)
+const PLAYER_STRIKE_KNOCK := 2.5      # 擊退力道：空地上約被推開 2 公尺，擠在陣線裡（後面有人頂著）約 1～1.4 公尺
+const PLAYER_STRIKE_STUN := 0.8       # 被砸中的人站不穩這麼久（不能出手、不能移動）
+const CAP_PLAYER_STRIKE_DMG := 45.0
+const CAP_PLAYER_STRIKE_TARGETS := 8
 const FAME_R := 15.0
 const FAME_BOOST := 2.0         # 每殺一人：附近友軍 +
 const FAME_FEAR := 2.0          # 每殺一人：附近敵軍 −（間接）
@@ -229,7 +231,7 @@ func _ai_wants_active(t: int) -> bool:
 	return false
 
 
-## 主動技能（玩家按 Y、電腦自動）。回傳提示文字（冷卻中、沒有技能時回傳原因）
+## 主動技能（玩家按 E、電腦自動）。回傳提示文字（冷卻中、沒有技能時回傳原因）
 func use_active(t: int) -> String:
 	if ctype[t] == Type.NONE:
 		return "指揮官類型「一般」沒有主動技能（開戰前在選單選戰士型或指揮型）"
@@ -373,44 +375,53 @@ func _strike_cands(t: int, p: Vector3, f: Vector3, skip_dead := false, reach := 
 	return cand
 
 
-## 玩家（戰士型指揮官）的「猛擊」（按 F）：從玩家位置朝面向打正前方扇形（PLAYER_STRIKE_*：3.5 m、180°、最多 6 人）、不吃格擋，
-## 沒被打死的人硬直 PLAYER_STRIKE_STUN 秒。電腦主將的猛擊仍是 STRIKE_*（2.4 m、140°、3 人）。
+## 玩家（戰士型指揮官）的「猛擊」（按 R，2026-12-07 改版）：把武器高舉、砸在地上，對正前方扇形（PLAYER_STRIKE_*）裡的所有敵人
+## 造成傷害（不吃格擋、不會落空）並往外擊退約 PLAYER_STRIKE_KNOCK 公尺，沒被打死的人站不穩 PLAYER_STRIKE_STUN 秒。
+## 限近戰武器（拿弓不能放）；前方沒有敵人也能放（一樣進冷卻）。
+## 分兩段：player_strike() 檢查能不能放、開始冷卻與舉武器動作；武器砸到地上那一刻玩家呼叫 player_strike_impact() 才結算。
+## 電腦主將的猛擊仍是 STRIKE_*（2.4 m、140°、3 人、按下就打中），沒改。
 ## 傷害夾在 CAP_PLAYER_STRIKE_DMG 內、不再乘玩家的傷害倍率；算玩家親手擊殺（威名、擊殺數照算）。
-## 前方沒有敵人時不放、不進冷卻。回傳提示文字（成功時是命中結果）
+## 回傳空字串＝開始出招；否則是不能放的原因（給畫面提示）
 func player_strike(pl) -> String:
 	var t: int = pl.team
 	if not bool(cfg[t]["strike"]):
 		return "只有戰士型指揮官有猛擊（開戰前在選單選戰士型）"
 	if not mo.cmd_up[t]:
 		return "指揮官已重傷退場"
+	if pl.is_bow():
+		return "猛擊要用近戰武器（按 %s 換武器）" % InputBindings.key_text("switch_weapon")
 	if strike_cd[t] > 0.0:
 		return "猛擊冷卻中（%.1f 秒）" % strike_cd[t]
+	if not pl.can_start_slam():
+		return ""
+	strike_cd[t] = maxf(STRIKE_CD, MIN_STRIKE_CD)
+	stat_strikes[t] += 1
+	pl.start_slam()
+	return ""
+
+
+## 猛擊砸到地面：結算扇形內的敵人（玩家的 start_slam 計時到了呼叫）。回傳命中結果文字
+func player_strike_impact(pl) -> String:
+	var t: int = pl.team
 	var p: Vector3 = pl.global_position
 	var f: Vector3 = pl.facing
 	f.y = 0.0
 	if f.length_squared() < 0.0001:
-		return ""
+		f = Vector3.FORWARD
 	f = f.normalized()
 	var cand := _strike_cands(t, p, f, true, PLAYER_STRIKE_REACH, PLAYER_STRIKE_ARC_DEG)
-	if cand.is_empty():
-		return "猛擊：前方 %.1f 公尺內沒有敵人" % PLAYER_STRIKE_REACH
-	strike_cd[t] = maxf(STRIKE_CD, MIN_STRIKE_CD)
-	stat_strikes[t] += 1
-	_play_anim(t, &"slam")
 	var hits := 0
 	var kills := 0
 	for k in mini(cand.size(), mini(PLAYER_STRIKE_TARGETS, CAP_PLAYER_STRIKE_TARGETS)):
 		var j := int(cand[k].y)
-		if rng.randf() >= STRIKE_ACC:
-			continue
 		var to := bm.pos[j] - p
 		to.y = 0.0
 		var dir := to.normalized() if to.length_squared() > 0.0001 else f
 		var dmg := minf(rng.randf_range(PLAYER_STRIKE_DMG.x, PLAYER_STRIKE_DMG.y), CAP_PLAYER_STRIKE_DMG)
 		var point := bm.pos[j] + Vector3(0, 1.2, 0) - dir * 0.3
 		hits += 1
-		# Src.PLAYER：擊殺時 battle_manager 會呼叫 on_hero_kill（威名）
-		var killed := bm.apply_damage(j, dmg, dir * 0.15 * PLAYER_STRIKE_KNOCK, BattleManager.Src.PLAYER)
+		# Src.PLAYER：擊殺時 battle_manager 會呼叫 on_hero_kill（威名）。knock 的長度≈被推開的距離
+		var killed := bm.apply_damage(j, dmg, dir * PLAYER_STRIKE_KNOCK, BattleManager.Src.PLAYER)
 		if not killed:
 			bm.stun[j] = maxf(bm.stun[j], PLAYER_STRIKE_STUN)
 		pl.dmg_dealt += dmg
@@ -424,7 +435,7 @@ func player_strike(pl) -> String:
 	if _log:
 		print("[skill] t=%.1f %s 玩家猛擊：命中 %d、擊殺 %d" % [bm.battle_time, BattleSetup.SIDE_NAMES[t], hits, kills])
 	if hits == 0:
-		return "猛擊落空"
+		return ""
 	return "猛擊！命中 %d 人%s" % [hits, ("、擊殺 %d" % kills) if kills > 0 else ""]
 
 
@@ -468,9 +479,10 @@ func status_line(t: int) -> String:
 	if ctype[t] == Type.NONE:
 		return ""
 	var a := "就緒" if active_cd[t] <= 0.0 else "冷卻 %d 秒" % ceili(active_cd[t])
-	var line := "指揮官：%s　［Y］%s %s" % [TYPE_SHORT[ctype[t]], cfg[t]["active"], a]
+	var line := "指揮官：%s　［%s］%s %s" % [TYPE_SHORT[ctype[t]], InputBindings.key_text("skill_1"), cfg[t]["active"], a]
 	if bool(cfg[t]["strike"]) and mo.lord[t] < 0:
-		line += "　［U］猛擊 %s" % ("就緒" if strike_cd[t] <= 0.0 else "冷卻 %.1f 秒" % strike_cd[t])
+		var st := "就緒" if strike_cd[t] <= 0.0 else "冷卻 %.1f 秒" % strike_cd[t]
+		line += "　［%s］猛擊 %s" % [InputBindings.key_text("skill_2"), st]
 	return line
 
 

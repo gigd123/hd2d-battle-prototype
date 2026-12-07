@@ -28,6 +28,7 @@ var showcase := false
 var _help: Label
 var _toast: Label
 var _crosshair: Label                 # 弓箭瞄準時的準心（拉滿變紅）
+var _interact_lbl: Label              # 互動提示「按 F 上馬」（畫面中央偏下）
 var _hitmark: Label                   # 箭射中時準心外圍閃一下的 ✕（擊殺是紅色、比較大）
 var _hittext: Label                   # 準心下方的「命中 32」「擊殺！」
 var _hit_t := 0.0
@@ -108,6 +109,10 @@ func _ready() -> void:
 	_hittext = _make_label(Vector2.ZERO, 20)
 	_center(_hittext, Vector2(240, 30), 45.0)
 	_hittext.visible = false
+	_interact_lbl = _make_label(Vector2.ZERO, 22)
+	_center(_interact_lbl, Vector2(420, 34), 90.0)
+	_interact_lbl.add_theme_color_override("font_color", Color(1.0, 0.93, 0.6))
+	_interact_lbl.visible = false
 	_toast = _make_label(Vector2(0, 150), 22)
 	_toast.anchor_left = 0.5
 	_toast.anchor_right = 0.5
@@ -421,7 +426,7 @@ func _process(delta: float) -> void:
 	_update_news(delta)
 	_update_player()
 	if showcase:
-		for c in [_troop_panel, _log_panel, _me_panel, _cmd_panel, _debug, _help, _banner, _banner_sub, _crosshair]:
+		for c in [_troop_panel, _log_panel, _me_panel, _cmd_panel, _debug, _help, _banner, _banner_sub, _crosshair, _interact_lbl]:
 			(c as CanvasItem).visible = false
 
 
@@ -608,6 +613,7 @@ func _player_state() -> String:
 
 func _update_player() -> void:
 	_me_panel.visible = player != null
+	_interact_lbl.visible = false
 	if player == null:
 		return
 	# 武器欄：目前武器亮起來（Q 循環）
@@ -631,11 +637,13 @@ func _update_player() -> void:
 			_horse_bar.value = h.hp / maxf(h.max_hp, 1.0)
 			_horse_lbl.text = "%d / %d" % [maxi(int(ceil(h.hp)), 0), int(h.max_hp)]
 			_horse_row.modulate.a = 1.0 if player.mounted else 0.55
+	# 互動提示（上馬／下馬，之後 NPC 對話也走這裡）：畫面中央偏下，和按下互動鍵執行的是同一個選項（Interaction.best）
+	var ip := Interaction.prompt(player)
+	_interact_lbl.text = ip
+	_interact_lbl.visible = ip != "" and not showcase
 	var hint := ""
 	if h != null and h.dead and not player.mounted:
-		hint = "戰馬倒下（重生後復活）"
-	elif not player.mounted and h != null and not h.dead and player.global_position.distance_to(h.global_position) < player.mount_range:
-		hint = "按 %s 上馬" % InputBindings.key_text("mount")
+		hint = "戰馬倒下（重生後復活，或騎附近的空馬）"
 	_hint_lbl.text = hint
 	_hint_lbl.visible = hint != ""
 

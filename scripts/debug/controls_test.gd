@@ -70,9 +70,10 @@ func _run() -> void:
 	# --- 上馬、按住 W ---
 	pl.global_position = bf.horse.global_position + Vector3(1.0, 0, 0)
 	await _wait(0.1)
-	await _tap("mount")
+	out.append("靠近馬的提示：「%s」" % bf.hud._interact_lbl.text)
+	await _tap("interact")
 	await _wait(0.6)
-	out.append("Shift 上馬：%s" % ("成功" if pl.is_seated() else "失敗"))
+	out.append("F 上馬：%s" % ("成功" if pl.is_seated() else "失敗"))
 	Input.action_press("move_forward")
 	var marks: Array[String] = []
 	var prev := 0.0
@@ -104,9 +105,22 @@ func _run() -> void:
 	await _tap("skill_1")
 	await _wait(0.1)
 	out.append("E：%s" % bf.hud._toast.text)
-	await _tap("mount")
+	await _tap("skill_2")
+	await _wait(0.1)
+	out.append("R：%s" % bf.hud._toast.text)
+	# 下馬：鏡頭平視時按 F 不會下馬（沒有提示），往下看才出現「按 F 下馬」
+	bf.cam_rig.pitch_deg = 30.0
+	await _wait(0.1)
+	await _tap("interact")
+	await _wait(0.3)
+	out.append("平視按 F：%s（提示「%s」）" % ["仍在馬上" if pl.mounted else "下馬了", bf.hud._interact_lbl.text])
+	bf.cam_rig.pitch_deg = 60.0
+	await _wait(0.1)
+	out.append("往下看的提示：「%s」" % bf.hud._interact_lbl.text)
+	await _tap("interact")
 	await _wait(0.6)
-	out.append("Shift 下馬：%s" % ("成功" if not pl.mounted else "失敗"))
+	out.append("F 下馬：%s" % ("成功" if not pl.mounted else "失敗"))
+	bf.cam_rig.pitch_deg = 35.0
 	# --- 選單 ---
 	await _tap("menu")
 	await _wait(0.2)

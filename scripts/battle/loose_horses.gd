@@ -1,8 +1,9 @@
 class_name LooseHorses
 extends RefCounted
 ## 空馬（Phase 5 前半）：騎兵的騎士先陣亡、馬還活著時，馬不再跟著消失，而是留在戰場上：
-## 先受驚往外狂奔幾秒，安靜下來後慢慢走動、低頭吃草；附近有同陣營落馬的騎兵時會走過去讓他重新上馬。
-## 玩家的馬死了也可以按上馬鍵騎走附近的己方空馬。
+## 先受驚往外狂奔幾秒，安靜下來後慢慢走動、低頭吃草；附近有落馬的騎兵時會走過去讓他重新上馬（不分陣營：
+## 2026-12-07 Leo「落馬的騎士只要看到其他馬都可以騎，敵方的也是」；--remount-own 改回只配同陣營，比較用）。
+## 玩家走到空馬旁邊按互動鍵（F）也能騎走，同樣不分陣營。
 ##
 ## 只在野戰、而且有馬匹血量時才有（GameConfig.horse_hp_enabled）。空馬不會被攻擊、不擋路、不影響士兵之間的戰鬥；
 ## 唯一影響戰局的是「重新上馬」（--no-remount 關掉 = 戰鬥結果和沒有空馬時逐值相同，比較用）。
@@ -14,7 +15,7 @@ const TROT_SPEED := 5.0          # 走向落馬騎兵（小跑，追得上走路
 const WALK_SPEED := 1.4          # 閒晃
 const ACCEL := 6.0               # 加減速（m/s²）：騎士剛死時馬順著衝鋒的速度慢慢停下來
 const SPOOK_R := 2.4             # 敵兵靠這麼近：再受驚跑開一小段
-const SEEK_R := 40.0             # 安靜下來的空馬會走向這個距離內的同陣營落馬騎兵
+const SEEK_R := 40.0             # 安靜下來的空馬會走向這個距離內的落馬騎兵（看得到的距離）
 const REMOUNT_R := 1.7           # 走到這麼近、騎兵沒在倒地或出手：上馬
 const REMOUNT_TIME := 0.6        # 上馬花的時間（期間不能動也不能出手）
 const SOLDIER_GAP := 1.3         # 空馬和士兵保持的距離（只是畫面上不要疊在一起）
@@ -39,6 +40,9 @@ var rng := RandomNumberGenerator.new()
 var n_spawned := PackedInt32Array([0, 0])
 var n_remount := PackedInt32Array([0, 0])
 var n_player_take := 0
+var n_player_take_foe := 0
+var n_remount_foe := PackedInt32Array([0, 0])   # 騎上敵方的馬（依騎兵陣營）
+var own_only := OS.get_cmdline_user_args().has("--remount-own")
 
 
 func _init() -> void:
@@ -50,7 +54,8 @@ func _init() -> void:
 
 
 ## 騎士陣亡、馬還活著：留下一匹空馬（順著原本的速度衝出去，然後受驚狂奔）
-func spawn(p: Vector3, v: Vector3, f: Vector3, team_id: int, horse_hp: float) -> void:
+## calm = true：不受驚、直接站著（玩家換騎別匹馬時，留下原本那匹）
+func spawn(p: Vector3, v: Vector3, f: Vector3, team_id: int, horse_hp: float, calm := false) -> void:
 	var k := -1
 	for j in MAX:
 		var c := (_next + j) % MAX
@@ -79,6 +84,10 @@ func spawn(p: Vector3, v: Vector3, f: Vector3, team_id: int, horse_hp: float) ->
 	timer[k] = rng.randf_range(2.0, 3.5)
 	seek[k] = -1
 	phase[k] = rng.randf() * 3.0
+	if calm:
+		mode[k] = Mode.IDLE
+		timer[k] = 2.0
+		return                 # 玩家換馬留下的，不算進「騎士陣亡留下的空馬」統計
 	n_spawned[clampi(team_id, 0, 1)] += 1
 
 
@@ -89,12 +98,12 @@ func remove(k: int) -> void:
 		seek[k] = -1
 
 
-## 玩家按上馬鍵：附近 r 公尺內最近的己方空馬（-1 = 沒有）
+## 玩家互動：附近 r 公尺內最近的空馬（team_id = -1 不分陣營；-1 = 沒有）
 func nearest(p: Vector3, team_id: int, r: float) -> int:
 	var best := -1
 	var bd := r * r
 	for k in MAX:
-		if mode[k] == Mode.NONE or team[k] != team_id:
+		if mode[k] == Mode.NONE or (team_id >= 0 and team[k] != team_id):
 			continue
 		var d := Vector2(pos[k].x - p.x, pos[k].z - p.z).length_squared()
 		if d <= bd:
@@ -140,7 +149,7 @@ func tick(bm: BattleManager, delta: float) -> void:
 					if d2 < SOLDIER_GAP * SOLDIER_GAP and d2 > 0.0001:
 						var d := sqrt(d2)
 						push += Vector3(ox / d, 0.0, oz / d) * (SOLDIER_GAP - d)
-					if bm.team[j] != team[k] and d2 < enemy_d:
+					if bm.team[j] != team[k] and j != seek[k] and d2 < enemy_d:     # 正要讓他騎的敵方騎兵不會嚇跑馬
 						enemy_d = d2
 						enemy_dir = Vector3(ox, 0.0, oz)
 					j = bm._cell_next[j]
@@ -175,7 +184,9 @@ func tick(bm: BattleManager, delta: float) -> void:
 					var d := to.length()
 					if d < REMOUNT_R:
 						if bm.try_remount(j, hp[k]):
-							n_remount[clampi(team[k], 0, 1)] += 1
+							n_remount[clampi(bm.team[j], 0, 1)] += 1
+							if bm.team[j] != team[k]:
+								n_remount_foe[clampi(bm.team[j], 0, 1)] += 1
 							remove(k)
 							continue
 					elif d > 0.01:
@@ -223,7 +234,7 @@ func tick(bm: BattleManager, delta: float) -> void:
 		phase[k] += delta * maxf(0.6, hs / (5.0 if hs > 5.0 else 2.5))
 
 
-## 每秒一次：安靜下來的空馬找最近的同陣營落馬騎兵（同一個騎兵只配一匹）
+## 每秒一次：安靜下來的空馬找最近的落馬騎兵（不分陣營；同一個騎兵只配一匹）
 func _assign_seek(bm: BattleManager) -> void:
 	var taken := {}
 	for k in MAX:
@@ -242,7 +253,7 @@ func _assign_seek(bm: BattleManager) -> void:
 		var best := -1
 		var bd := SEEK_R * SEEK_R
 		for i in cand:
-			if taken.has(i) or bm.team[i] != team[k]:
+			if taken.has(i) or (own_only and bm.team[i] != team[k]):
 				continue
 			var d := Vector2(bm.pos[i].x - pos[k].x, bm.pos[i].z - pos[k].z).length_squared()
 			if d < bd:

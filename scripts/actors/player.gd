@@ -14,6 +14,7 @@ signal blocked(point: Vector3)             # 舉盾擋下攻擊
 signal weapon_stuck(point: Vector3)        # 長槍貼身刺不出去
 signal weapon_changed(weapon_name: String)
 signal hero_changed(on: bool)
+signal slam_result(text: String)          # 猛擊砸到地面的結果（給畫面提示）
 
 enum AttackPhase { NONE, WINDUP, SWING, RECOVER }
 ## 武器數值全部在 WeaponDefs（scripts/combat/weapon_defs.gd），這裡只放跟武器無關的手感數值
@@ -89,7 +90,14 @@ var skill_dmg_mult := 1.0
 ## 指揮官技能（戰士型）：血量倍率。騎士和英雄都乘這個，切換英雄也不會掉（用 apply_skill_hp_mult 設定）
 var skill_hp_mult := 1.0
 ## 指揮官技能的動作（只有畫面）：&"warcry" 戰吼／重整號令（高舉武器揮動）、&"slam" 猛擊（從頭頂往下砸；騎馬時往馬側前方劈）
-const SKILL_ANIM_LEN := {&"warcry": 1.2, &"slam": 0.6}
+## 猛擊（玩家按 R）：先把武器高舉停 SLAM_RAISE 秒，再播 0.6 秒的砸地動作；動作的 32% 時武器碰到地面＝結算傷害的時刻
+const SLAM_RAISE := 0.3
+const SLAM_ANIM := 0.6
+const SLAM_IMPACT := SLAM_RAISE + SLAM_ANIM * 0.32
+const SLAM_MOVE := 0.35               # 出招中步行速度倍率
+const SKILL_ANIM_LEN := {&"warcry": 1.2, &"slam": SLAM_RAISE + SLAM_ANIM}
+var _slam_t := -1.0                   # 猛擊出招經過秒數（-1 = 沒有在放）
+var _slam_done := false
 var _skill_anim := &""
 var _skill_anim_left := 0.0
 var dead := false
@@ -559,7 +567,47 @@ func play_skill_anim(kind: StringName) -> void:
 
 
 func _skill_anim_progress() -> float:
+	if _skill_anim == &"slam":
+		# 前 SLAM_RAISE 秒停在第一格（武器高舉過頭），之後才往下砸
+		var el := float(SKILL_ANIM_LEN[&"slam"]) - _skill_anim_left
+		return clampf((el - SLAM_RAISE) / SLAM_ANIM, 0.0, 0.999)
 	return clampf(1.0 - _skill_anim_left / float(SKILL_ANIM_LEN[_skill_anim]), 0.0, 0.999)
+
+
+# ---------------------------------------------------------------------------
+# 猛擊（BattleSkills.player_strike 檢查完冷卻後呼叫 start_slam；砸到地面時回呼 player_strike_impact）
+# ---------------------------------------------------------------------------
+func can_start_slam() -> bool:
+	return not dead and down_t <= 0.0 and _mount_t < 0.0 and attack_phase == AttackPhase.NONE and draw_t < 0.0 and _slam_t < 0.0 and not is_bow()
+
+
+func is_slamming() -> bool:
+	return _slam_t >= 0.0
+
+
+func start_slam() -> void:
+	_slam_t = 0.0
+	_slam_done = false
+	blocking = false
+	play_skill_anim(&"slam")
+
+
+func _update_slam(delta: float) -> void:
+	if _slam_t < 0.0:
+		return
+	if dead or down_t > 0.0:
+		_slam_t = -1.0            # 倒地、陣亡：這一招取消（冷卻照算）
+		return
+	_slam_t += delta
+	if not _slam_done and _slam_t >= SLAM_IMPACT:
+		_slam_done = true
+		var sk = battle.get("skills") if battle != null else null
+		if sk != null:
+			var msg: String = sk.player_strike_impact(self)
+			if msg != "":
+				slam_result.emit(msg)
+	if _slam_t >= SLAM_RAISE + SLAM_ANIM:
+		_slam_t = -1.0
 
 
 func rider_anim_row() -> int:
@@ -614,13 +662,12 @@ func _physics_process(delta: float) -> void:
 		_store_pos()
 		return
 
-	if Input.is_action_just_pressed("mount") and _mount_t < 0.0:
-		if mounted:
-			_dismount()
-		elif horse and not horse.dead and global_position.distance_to(horse.global_position) <= mount_range:
-			_start_mount()
-		elif horse and horse.dead:
-			_take_loose_horse()
+	_update_slam(delta)
+	if Input.is_action_just_pressed("interact"):
+		# 互動鍵：上馬／下馬／之後的 NPC 對話，選項和畫面提示同一份（Interaction.best）
+		var it := Interaction.best(self)
+		if not it.is_empty():
+			(it["act"] as Callable).call()
 
 	if attack_phase == AttackPhase.NONE and draw_t < 0.0:
 		if Input.is_action_just_pressed("switch_weapon"):
@@ -636,13 +683,13 @@ func _physics_process(delta: float) -> void:
 		_update_bow(delta)
 	else:
 		# 右鍵舉盾（或用雙手武器格擋）：硬直中舉不起來；蓄力中舉起會取消這一刀，揮出後要等收招完
-		var want_block: bool = Input.is_action_pressed("block") and _mount_t < 0.0 and hurt_t <= 0.0 and wdef["block"] != "none"
+		var want_block: bool = Input.is_action_pressed("block") and _mount_t < 0.0 and hurt_t <= 0.0 and wdef["block"] != "none" and _slam_t < 0.0
 		if want_block and attack_phase == AttackPhase.WINDUP:
 			attack_phase = AttackPhase.NONE
 			_attack_buffered = false
 		blocking = want_block and attack_phase == AttackPhase.NONE
 
-		if Input.is_action_just_pressed("attack") and _mount_t < 0.0 and not blocking:
+		if Input.is_action_just_pressed("attack") and _mount_t < 0.0 and not blocking and _slam_t < 0.0:
 			if attack_phase == AttackPhase.NONE:
 				_begin_attack()
 			elif attack_phase == AttackPhase.RECOVER or attack_phase == AttackPhase.SWING:
@@ -670,7 +717,7 @@ func _physics_process(delta: float) -> void:
 func _move_on_foot(dir: Vector3, input: Vector2, jump: bool, delta: float) -> void:
 	if cam_rig and attack_phase != AttackPhase.SWING and attack_phase != AttackPhase.RECOVER:
 		facing = cam_rig.flat_forward()      # 揮出後到收招前鎖定，掃掠弧線才不會被滑鼠甩歪
-	var can_run := input.y > 0.3 and not blocking and draw_t < 0.0
+	var can_run := input.y > 0.3 and not blocking and draw_t < 0.0 and _slam_t < 0.0
 	if can_run:
 		_run_ramp = minf(_run_ramp + delta / run_ramp_time, 1.0)
 	else:
@@ -683,6 +730,8 @@ func _move_on_foot(dir: Vector3, input: Vector2, jump: bool, delta: float) -> vo
 		spd *= float(wdef["attack_move"])
 	if blocking:
 		spd *= block_speed_scale
+	if _slam_t >= 0.0:
+		spd *= SLAM_MOVE
 	if hurt_t > 0.0:
 		spd *= 0.3
 	var dl := Vector2(dir.x, dir.z).length()
@@ -739,26 +788,36 @@ func _start_mount() -> void:
 	velocity = Vector3.ZERO
 
 
-## 自己的馬死了：騎走附近的己方空馬（騎士陣亡留下的馬，見 LooseHorses）。
-## 做法是讓玩家的馬在空馬的位置復活（馬血用空馬剩下的），原本那匹死馬在原地留一具馬屍（只有畫面）
-func _take_loose_horse() -> bool:
-	if battle == null:
+## 騎走附近的空馬（騎士陣亡留下的馬，見 LooseHorses），不分陣營，敵方的馬也可以。k = 空馬編號（-1 = 找 mount_range 內最近的一匹）。
+## 做法是讓玩家的馬移到空馬的位置（馬血用空馬剩下的）：原本的馬死了就在原地留一具馬屍（只有畫面），
+## 還活著（例如落馬後馬跑遠了）就把它留在原地變成一匹己方空馬
+func _take_loose_horse(k := -1) -> bool:
+	if battle == null or horse == null:
 		return false
 	var lh = battle.get("loose")
 	if lh == null:
 		return false
-	var k: int = lh.nearest(global_position, team, mount_range)
 	if k < 0:
+		k = lh.nearest(global_position, -1, mount_range)
+	if k < 0 or k >= lh.MAX or lh.mode[k] == LooseHorses.Mode.NONE:
 		return false
-	var r = battle.get("renderer")
-	if r != null:
-		r.add_horse_corpse(horse.global_position, horse.forward(), team, float(battle.get("battle_time")) - SoldierRenderer.HORSE_FALL_TIME)
 	var f: Vector3 = lh.face[k]
-	horse.revive()
-	horse.hp = minf(lh.hp[k], horse.max_hp)
-	horse.teleport(lh.pos[k], atan2(f.x, f.z))
+	var to: Vector3 = lh.pos[k]
+	var new_hp: float = lh.hp[k]
+	var foe: bool = int(lh.team[k]) != team
 	lh.remove(k)
+	if horse.dead:
+		var r = battle.get("renderer")
+		if r != null:
+			r.add_horse_corpse(horse.global_position, horse.forward(), team, float(battle.get("battle_time")) - SoldierRenderer.HORSE_FALL_TIME)
+	else:
+		lh.spawn(horse.global_position, Vector3.ZERO, horse.forward(), team, horse.hp, true)
+	horse.revive()
+	horse.hp = minf(new_hp, horse.max_hp)
+	horse.teleport(to, atan2(f.x, f.z))
 	lh.n_player_take += 1
+	if foe:
+		lh.n_player_take_foe += 1
 	_start_mount()
 	return true
 
