@@ -44,7 +44,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Esc：子頁面（按鍵說明、測試功能）回到暫停選單，其他直接關掉
 func back() -> void:
-	if _kind == "help" or _kind == "tests":
+	if _kind == "help" or _kind == "tests" or _kind == "info":
 		_show_pause_page()
 	else:
 		close()
@@ -54,7 +54,7 @@ func back() -> void:
 # 暫停選單（Esc）：繼續戰鬥／按鍵操作說明／測試功能／重新開始戰鬥／返回初始選單
 # 選單開著時滑鼠放開、遊戲暫停
 # ---------------------------------------------------------------------------
-const PAUSE_KINDS := ["pause", "help", "tests"]
+const PAUSE_KINDS := ["pause", "help", "tests", "info"]
 
 
 func toggle_pause() -> void:
@@ -81,6 +81,7 @@ func _show_pause_page() -> void:
 	var box := _make_panel("暫停", 420)
 	_add_button(box, "繼續戰鬥", close)
 	_add_button(box, "按鍵操作說明", _show_help_page)
+	_add_button(box, "戰場資訊（效能、除錯）", _show_info_page)
 	_add_button(box, "測試功能", _show_tests_page)
 	_add_button(box, "重新開始戰鬥", _restart)
 	_add_button(box, "返回初始選單", _to_menu)
@@ -96,6 +97,30 @@ func _show_help_page() -> void:
 	_kind = "help"
 	var box := _make_panel("按鍵操作說明", 900)
 	MenuPages.build_controls(box)
+	_add_button(box, "返回（Esc）", _show_pause_page)
+
+
+## 戰場資訊：原本畫面左上角的效能與除錯文字（暫停當下的數值），可切換是否常駐在左下角
+func _show_info_page() -> void:
+	_clear_panel()
+	_kind = "info"
+	var box := _make_panel("戰場資訊", 860)
+	var bf := get_parent() as Battlefield
+	var txt := Label.new()
+	txt.text = bf.hud.debug_text() if bf != null and bf.hud != null else ""
+	txt.add_theme_font_size_override("font_size", 15)
+	txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(txt)
+	if battle != null and battle.morale != null:
+		var mo := Label.new()
+		mo.text = battle.morale.summary_line()
+		mo.add_theme_font_size_override("font_size", 14)
+		mo.modulate = Color(1, 1, 1, 0.75)
+		mo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(mo)
+	_add_button(box, "在畫面左下角常駐顯示：%s" % ("開" if GameConfig.hud_debug else "關"), func():
+		GameConfig.hud_debug = not GameConfig.hud_debug
+		_show_info_page())
 	_add_button(box, "返回（Esc）", _show_pause_page)
 
 

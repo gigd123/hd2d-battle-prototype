@@ -19,6 +19,7 @@ signal arrow_fired(point: Vector3)
 signal arrow_hit(point: Vector3, on_unit: bool)
 signal cavalry_impact(point: Vector3, speed: float)            # 騎兵衝撞敵兵
 signal siege_event(text: String)                               # 攻城戰的戰況提示（城門被攻破等）
+signal squad_morale_event(kind: StringName, squad: int)          # 某隊潰散（&"rout"）或重新集結（&"rally"）：只給畫面通知用
 signal morale_event(text: String)                              # 士氣的戰況提示（潰散、重新集結、指揮官倒下）
 
 enum State { IDLE, MOVE, ENGAGE, DEAD }

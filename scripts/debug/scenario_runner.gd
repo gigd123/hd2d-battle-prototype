@@ -900,8 +900,7 @@ func _run(step: Array) -> void:
 			rig.pitch_deg = 22.0
 			# 展示用：只留場地名稱提示
 			var hud: BattleHUD = bf.get("hud")
-			for c in hud.get_children():
-				(c as Label).visible = false
+			hud.showcase = true
 			hud.toast("場地：%s　%s" % [ter.type_name(), BattleTerrain.TYPE_HINTS[ter.terrain_type]], 6.5)
 		"camp":
 			# 參數：距離, 俯角
@@ -941,8 +940,7 @@ func _run(step: Array) -> void:
 			rig.yaw = float(v[3])
 			rig.pitch_deg = 26.0
 			var hud: BattleHUD = bf.get("hud")
-			for c in hud.get_children():
-				(c as Label).visible = false
+			hud.showcase = true
 		"charge":
 			var bm: BattleManager = get_tree().current_scene.get("battle")
 			bm.issue_order(0, BattleManager.Order.CHARGE, Vector3.ZERO, Vector3.ZERO)

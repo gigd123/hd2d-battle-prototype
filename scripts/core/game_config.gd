@@ -35,6 +35,8 @@ var auto_full_billboard := false
 var postfx_enabled := true
 ## 固定亂數種子：同一種子重跑，戰場生成與 AI 隨機值一致（便於比較）。
 var battle_seed := 12345
+## 戰鬥畫面左下角顯示效能與除錯文字（Esc →「戰場資訊」切換；預設關，左上角改放部隊總覽）
+var hud_debug := false
 ## 除錯繪製（武器掃掠軌跡、小隊目標等）
 var debug_draw := false
 ## 場地類型（BattleTerrain.Type）：啟動參數 --terrain=plains|hills|forest|river|snow|random
