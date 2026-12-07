@@ -279,7 +279,7 @@ func _build_troop_panel() -> void:
 
 
 func _build_log_panel() -> void:
-	_log_panel = _make_panel(0.45)
+	_log_panel = _make_panel(0.6)
 	_log_panel.position = Vector2(12, 250)
 	_log_panel.visible = false
 	add_child(_log_panel)

@@ -166,7 +166,7 @@ func _publish(p: Dictionary) -> void:
 				title = "%s%s開始崩潰" % [side, where]
 			else:
 				title = "%s多處陣線崩潰" % side
-			var detail := "%s潰散%s，目前 %d／%d 隊潰散中" % [type_txt, spread, rr.x, rr.y]
+			var detail := "%s潰散%s，存活小隊 %d／%d 隊潰散中" % [type_txt, spread, rr.x, rr.y]
 			_out([title, detail, Tier.MAJOR, mine])
 		else:
 			var tier := Tier.NOTICE if n >= NOTICE_COUNT else Tier.MINOR
