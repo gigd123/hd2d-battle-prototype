@@ -416,7 +416,7 @@ func _start_rout(s: int) -> void:
 		bm.atk_hit_at[j] = 0.0
 		j = bm._sq_next[j]
 	_set_flee_anchor(s)
-	_msg(t, "%s一隊潰散！" % _type_name(s))
+	bm.squad_morale_event.emit(&"rout", s)   # 畫面通知由 HUD 合併、分級（BattleNews），這裡不再逐隊跳提示
 	if _log:
 		var w := _why[s] if s < _why.size() else Vector4.ZERO
 		print("[morale] t=%.1f 潰散 %s%s 隊%d 剩 %d/%d 全軍損失 %.0f%% 側擊 %.2f 包圍 %.2f 壓力 %.2f 附近潰散 %d 上限 %.0f 知道指揮官倒下 %d" % [
@@ -482,7 +482,7 @@ func _rally(s: int) -> void:
 		bm.squad_order[s] = BattleManager.Order.CHARGE
 	else:
 		bm.squad_order[s] = BattleManager.Order.HOLD
-	_msg(t, "%s一隊重新集結" % _type_name(s))
+	bm.squad_morale_event.emit(&"rally", s)
 
 
 ## 逃跑方向：往自己後方的地圖邊緣，同時避開最近的敵人

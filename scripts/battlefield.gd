@@ -88,7 +88,6 @@ func _ready() -> void:
 		_place_player_for_setup()
 	battle.battle_finished.connect(_on_battle_finished)
 	battle.siege_event.connect(func(t: String): if hud: hud.toast(t, 3.0))
-	battle.morale_event.connect(func(t: String): if hud: hud.toast(t, 3.0))
 	if not stress_mode and not spectator:
 		horse.battle = battle
 		player.battle = battle
@@ -119,6 +118,8 @@ func _ready() -> void:
 	hud.battle = battle
 	hud.visible = not stress_mode
 	add_child(hud)
+	# 潰散、集結、指揮官倒下等士氣事件：合併、分級後顯示在事件欄與橫幅（BattleNews）
+	hud.attach_news(0 if (spectator or player == null) else player.team, spectator or player == null)
 
 	menus = BattleMenus.new()
 	menus.name = "Menus"
