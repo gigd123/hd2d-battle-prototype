@@ -3,6 +3,7 @@ extends Node
 ## 用法：godot --path . -- --scenario=ride --shots=/某資料夾
 ## 每一步是 [開始秒數, 動作, 參數]。
 
+var _kb := {}
 var shots_dir := "user://scenario_shots"
 var steps: Array = []
 var _t := 0.0
@@ -132,6 +133,17 @@ func setup(scenario: String) -> void:
 				[5.16, "shot", "k04_strike"], [5.35, "shot", "k05_strike"], [6.2, "shot", "k06_strike"],
 				[9.0, "warp", "1.6"], [9.3, "tap", "skill_2"], [9.36, "shot", "k07_strike"], [9.6, "shot", "k08_strike"],
 				[14.0, "report", ""], [14.1, "quit", ""]]
+		"slam":
+			# 猛擊改版（2026-12-07，用 --cmd=1,1 啟動）：前方沒人也能放 → 拿弓不能放 → 衝進敵陣前砸地（舉起、砸地、擊退截圖、量擊退距離）
+			steps = [[1.0, "cam", "10"], [1.4, "warp", "14"], [1.6, "tap", "skill_2"], [1.75, "shot", "m00_raise_empty"],
+				[2.2, "shot", "m01_slam_empty"], [2.4, "toast", ""], [2.6, "bowcheck", ""],
+				[6.0, "warp", "1.5"], [6.05, "kbprobe", ""], [6.1, "tap", "skill_2"], [6.3, "shot", "m02_raise"],
+				[6.62, "shot", "m03_impact"], [6.75, "toast", ""], [6.95, "kbreport", ""], [7.2, "shot", "m04_knockback"], [7.3, "kbreport", ""],
+				# 互動提示：靠近自己的馬 → 靠近敵方空馬（騎走）→ 騎馬往下看出現下馬
+				[8.0, "warp", "16"], [8.1, "horsebeside", ""], [8.5, "shot", "m05_prompt_mount"], [8.6, "prompt", ""],
+				[8.8, "foeloose", ""], [9.2, "shot", "m06_prompt_foe"], [9.3, "prompt", ""], [9.4, "tap", "interact"],
+				[10.2, "prompt", ""], [10.3, "pitch", "62"], [10.6, "shot", "m07_prompt_dismount"], [10.7, "prompt", ""],
+				[11.0, "report", ""], [11.1, "quit", ""]]
 		"skill_anim":
 			# 技能動作與馬倒地（用 --cmd=1,1 啟動）：步行戰吼、猛擊 → 騎馬戰吼、猛擊 → 馬被打死倒地 → 電腦主將戰吼／猛擊 → 士兵的馬倒地
 			steps = [[1.0, "cam", "8"], [1.2, "nofollowcam", ""], [1.4, "warp", "7"], [1.6, "shot", "s00_before"],
@@ -863,6 +875,12 @@ func _run(step: Array) -> void:
 		"release":
 			Input.action_release(arg)
 		"tap":
+			if arg == "mount":
+				# 舊腳本的「上馬鍵」：2026-12-07 起上下馬都是互動鍵；騎在馬上時先把鏡頭壓低（往下看才出現下馬）
+				arg = "interact"
+				var tpl = get_tree().current_scene.get("player")
+				if tpl != null and tpl.mounted and tpl.cam_rig != null:
+					tpl.cam_rig.pitch_deg = maxf(tpl.cam_rig.pitch_deg, Interaction.DISMOUNT_PITCH + 5.0)
 			# 同時送出輸入事件（_unhandled_input 用）與動作狀態（Input.is_action_* 用）
 			var ev := InputEventAction.new()
 			ev.action = arg
@@ -1122,6 +1140,51 @@ func _run(step: Array) -> void:
 			wpl.facing = Vector3(-dirx, 0, 0)
 			var wrig: OrbitFollowCamera = wbf.get("cam_rig")
 			wrig.yaw = -PI * 0.5 if wpl.team == 0 else PI * 0.5
+		"horsebeside", "foeloose":
+			var bpl2: PlayerController = get_tree().current_scene.get("player")
+			var r := Vector3(-bpl2.facing.z, 0, bpl2.facing.x) * 1.8
+			if action == "horsebeside":
+				bpl2.horse.teleport(bpl2.global_position + r, atan2(bpl2.facing.x, bpl2.facing.z))
+			else:
+				# 自己的馬移走，旁邊放一匹敵方的空馬（安靜站著）
+				bpl2.horse.teleport(bpl2.global_position + Vector3(25, 0, 0), 0.0)
+				var lbm: BattleManager = get_tree().current_scene.get("battle")
+				lbm.loose.spawn(bpl2.global_position + r, Vector3.ZERO, bpl2.facing, 1 - bpl2.team, 70.0, true)
+		"prompt":
+			var ppl: PlayerController = get_tree().current_scene.get("player")
+			print("[scenario] 互動提示：「%s」　騎馬=%s" % [Interaction.prompt(ppl), ppl.mounted])
+		"pitch":
+			get_tree().current_scene.get("cam_rig").pitch_deg = float(arg)
+		"toast":
+			var thud = get_tree().current_scene.get("hud")
+			print("[scenario] 提示：", thud._toast.text if thud != null else "")
+		"bowcheck":
+			var bpl: PlayerController = get_tree().current_scene.get("player")
+			var bsk = get_tree().current_scene.get("battle").skills
+			bsk.strike_cd.fill(0.0)
+			var keep := bpl.wdef
+			bpl.wdef = WeaponDefs.get_def(WeaponDefs.index_of("bow"))
+			print("[scenario] 拿弓放猛擊：", bsk.player_strike(bpl), "　出招中=", bpl.is_slamming())
+			bpl.wdef = keep
+			bsk.strike_cd.fill(0.0)
+		"kbprobe":
+			var kbm: BattleManager = get_tree().current_scene.get("battle")
+			var kpl: PlayerController = get_tree().current_scene.get("player")
+			_kb = {}
+			for i in kbm.count:
+				if kbm.team[i] != kpl.team and kbm.state[i] != BattleManager.State.DEAD and kbm.pos[i].distance_to(kpl.global_position) < 5.0:
+					_kb[i] = [kbm.pos[i], kbm.hp[i]]
+		"kbreport":
+			var rbm: BattleManager = get_tree().current_scene.get("battle")
+			var rpl: PlayerController = get_tree().current_scene.get("player")
+			var moved: Array[String] = []
+			for i in _kb:
+				if rbm.hp[i] < _kb[i][1] or rbm.state[i] == BattleManager.State.DEAD:
+					var a0: Vector3 = _kb[i][0]
+					var d0 := Vector2(a0.x - rpl.global_position.x, a0.z - rpl.global_position.z).length()
+					var d1 := Vector2(rbm.pos[i].x - rpl.global_position.x, rbm.pos[i].z - rpl.global_position.z).length()
+					moved.append("%.1f→%.1f m（扣 %.0f%s）" % [d0, d1, _kb[i][1] - maxf(rbm.hp[i], 0.0), "、死" if rbm.state[i] == BattleManager.State.DEAD else ""])
+			print("[scenario] 猛擊命中 %d 人，離玩家距離：%s" % [moved.size(), "　".join(moved)])
 		"skill":
 			# 直接放技能（不經過按鍵、不管冷卻）：shout／strike＝玩家，lord_shout／lord_strike＝紅軍電腦主將
 			var sbm: BattleManager = get_tree().current_scene.get("battle")
