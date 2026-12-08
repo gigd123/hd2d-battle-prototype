@@ -283,6 +283,9 @@ func setup(scenario: String) -> void:
 			# 玩家的盾牌耐久（2026-12-08）：直接呼叫 take_damage 檢查完全格擋、耐久、破盾傷害與反應、盾破後改武器格擋、背後不擋、
 			# 長槍截停照舊減傷但扣耐久、箭只扣耐久；印出每一項的預期值與實際值，最後一行 PASS／FAIL
 			steps = [[0.05, "isolate", ""], [0.3, "shieldtest", ""], [1.0, "quit", ""]]
+		"skills_test":
+			# 人物技能點數與武器熟練度（2026-12-08）：直接改 GameConfig.char_stats 檢查每項效果、上限、切換英雄、0 點跟原本一樣
+			steps = [[0.05, "isolate", ""], [0.3, "skillstest", ""], [1.0, "quit", ""]]
 		"strike_test":
 			# 玩家步行近戰打士兵：每 0.7 秒把一個紅兵（輪流換小隊）擺到玩家正前方 1.2 公尺、面向玩家，玩家出手一次；
 			# 結束時印出每種武器配置「命中幾次、被盾擋下幾次」。--strike-wall：讓紅兵排盾牆（舉盾朝玩家）
@@ -681,6 +684,91 @@ func _shield_test() -> void:
 	pl._hold_t = 2.0
 	chk.call("蓄力滿的破盾係數 ×1.5", float(pl.strike_shield_info()[0]) / float(pl.wdef["shield_dmg"]), 1.5)
 	print("[shield_test] %s" % ("PASS" if ok[0] else "FAIL"))
+
+
+## --scenario=skills_test：人物技能與熟練度的效果檢查（不經過士兵 AI）
+func _skills_test() -> void:
+	var pl: PlayerController = get_tree().current_scene.get("player")
+	var ok := [true]
+	var chk := func(what: String, got: float, want: float) -> void:
+		var good := absf(got - want) < 0.01
+		ok[0] = ok[0] and good
+		print("[skills_test] %s %s：%.3f（預期 %.3f）" % ["OK " if good else "NG ", what, got, want])
+	if pl.mounted:
+		pl.call("_dismount")
+	pl.weapon = WeaponDefs.index_of("sword")
+	pl.wdef = WeaponDefs.get_def(pl.weapon)
+	var st: CharacterStats = GameConfig.char_stats["knight"]
+	chk.call("0 點：生命上限 250", pl.max_hp, 250.0)
+	chk.call("0 點：盾 120", pl.shield_max, 120.0)
+	chk.call("0 點：奔跑 8.5", pl.run_spd(), 8.5)
+	chk.call("0 點：近戰倍率 1.0", pl.melee_dmg_mult(), 1.0)
+	chk.call("0 點：單手劍蓄力 0.16", pl._wt(), 0.16)
+	chk.call("0 點：馬速倍率 1.0", pl.ride_speed_mult(), 1.0)
+	pl.hp = 125.0
+	st.set_skill("physique", 10)
+	pl.refresh_stats()
+	chk.call("體魄 10：生命上限 350", pl.max_hp, 350.0)
+	chk.call("體魄 10：半血照比例 175", pl.hp, 175.0)
+	pl.apply_skill_hp_mult(1.5)
+	chk.call("體魄 10＋戰士型 ×1.5：生命上限 525", pl.max_hp, 525.0)
+	pl.apply_skill_hp_mult(1.0)
+	chk.call("拿掉戰士型：回到 350（不會疊乘）", pl.max_hp, 350.0)
+	st.set_skill("run", 10)
+	chk.call("跑速 10：步行 5.75", pl.walk_spd(), 5.75)
+	chk.call("跑速 10：奔跑 9.775", pl.run_spd(), 9.775)
+	st.set_skill("riding", 10)
+	chk.call("騎術 10：馬速倍率 1.15", pl.ride_speed_mult(), 1.15)
+	pl.shield_hp = 60.0
+	st.set_skill("shield", 10)
+	pl.refresh_stats()
+	chk.call("盾防 10：盾上限 192", pl.shield_max, 192.0)
+	chk.call("盾防 10：剩一半的盾照比例 96", pl.shield_hp, 96.0)
+	chk.call("盾防 10：舉盾角度 90", pl._guard_angle(), 90.0)
+	st.set_skill("power", 5)
+	chk.call("強擊 5：近戰 ×1.15", pl.melee_dmg_mult(), 1.15)
+	pl.skill_dmg_mult = 1.2
+	chk.call("強擊 5＋戰士型 1.2：×1.35", pl.melee_dmg_mult(), 1.35)
+	st.set_skill("power", 10)
+	chk.call("強擊 10＋戰士型 1.2：上限 ×1.4", pl.melee_dmg_mult(), 1.4)
+	pl.skill_dmg_mult = 1.0
+	chk.call("強擊 10：×1.3", pl.melee_dmg_mult(), 1.3)
+	st.set_skill("archery", 10)
+	chk.call("弓術 10：傷害 ×1.3", st.bow_dmg_mult(), 1.3)
+	chk.call("弓術 10：箭速 ×1.25", st.arrow_speed_mult(), 1.25)
+	st.set_prof("one_hand", 100)
+	chk.call("單手熟練 100：劍蓄力 0.16 × 0.85", pl._wt(), 0.136)
+	chk.call("單手熟練 100：劍收招 0.20 × 0.85", pl._rt(), 0.17)
+	pl.wdef = WeaponDefs.by_id("greatsword")
+	chk.call("單手熟練不影響大劍（雙手）", pl._wt(), 0.28)
+	st.set_prof("two_hand", 50)
+	chk.call("雙手熟練 50：大劍蓄力 0.28 × 0.925", pl._wt(), 0.259)
+	pl.wdef = WeaponDefs.by_id("spear")
+	chk.call("長槍算長桿（0 點）", pl._st(), 0.14)
+	pl.wdef = WeaponDefs.by_id("bow")
+	st.set_prof("bow", 100)
+	chk.call("弓熟練 100：收招 0.35 × 0.85", pl._rt(), 0.2975)
+	chk.call("兵種熟練度 0：出手間隔倍率 1.0", TroopDefs.prof_cd_mult(0, WeaponDefs.by_id("sword")), 1.0)
+	# 切成英雄：英雄有自己一份（全 0）
+	pl.weapon = WeaponDefs.index_of("sword")
+	pl.wdef = WeaponDefs.get_def(pl.weapon)
+	pl.hp = pl.max_hp
+	pl.set_hero(true)
+	chk.call("英雄（0 點）：生命上限 400", pl.max_hp, 400.0)
+	chk.call("英雄（0 點）：奔跑 8.8", pl.run_spd(), 8.8)
+	GameConfig.char_stats["hero"].set_skill("physique", 5)
+	pl.refresh_stats()
+	chk.call("英雄體魄 5：480", pl.max_hp, 480.0)
+	chk.call("方天畫戟算長桿", 1.0 if CharacterStats.weapon_class(pl.wdef) == "polearm" else 0.0, 1.0)
+	pl.set_hero(false)
+	chk.call("切回騎士：350", pl.max_hp, 350.0)
+	# 歸零
+	GameConfig.char_stats["knight"] = CharacterStats.from_profile("knight")
+	GameConfig.char_stats["hero"] = CharacterStats.from_profile("guhong")
+	pl.refresh_stats()
+	chk.call("歸零：生命上限 250", pl.max_hp, 250.0)
+	chk.call("歸零：盾 120", pl.shield_max, 120.0)
+	print("[skills_test] %s" % ("PASS" if ok[0] else "FAIL"))
 
 
 var _st_round := 0
@@ -1127,6 +1215,8 @@ func _run(step: Array) -> void:
 			_fs_phase = 0
 		"shieldtest":
 			_shield_test()
+		"skillstest":
+			_skills_test()
 		"striketest":
 			_st_active = true
 			_st_round = 0

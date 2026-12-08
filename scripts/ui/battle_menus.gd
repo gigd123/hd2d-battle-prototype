@@ -44,7 +44,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Esc：子頁面（按鍵說明、測試功能）回到暫停選單，其他直接關掉
 func back() -> void:
-	if _kind == "help" or _kind == "tests" or _kind == "info":
+	if _kind == "stats":
+		_show_tests_page()
+	elif _kind == "help" or _kind == "tests" or _kind == "info":
 		_show_pause_page()
 	else:
 		close()
@@ -54,7 +56,7 @@ func back() -> void:
 # 暫停選單（Esc）：繼續戰鬥／按鍵操作說明／測試功能／重新開始戰鬥／返回初始選單
 # 選單開著時滑鼠放開、遊戲暫停
 # ---------------------------------------------------------------------------
-const PAUSE_KINDS := ["pause", "help", "tests", "info"]
+const PAUSE_KINDS := ["pause", "help", "tests", "info", "stats"]
 
 
 func toggle_pause() -> void:
@@ -136,7 +138,80 @@ func _show_tests_page() -> void:
 			_kind = ""
 		elif is_instance_valid(self) and _kind == "tests":
 			_show_tests_page())
+	_add_button(box, "人物技能點數與武器熟練度", _show_stats_page)
 	_add_button(box, "返回（Esc）", _show_pause_page)
+
+
+## 人物技能點數與武器熟練度（測試用：每項自由加減，不限總點數；重開戰鬥也保留）
+func _show_stats_page() -> void:
+	_clear_panel()
+	_kind = "stats"
+	var box := _make_panel("人物技能點數與武器熟練度", 820)
+	var bf := get_parent() as Battlefield
+	var pl: PlayerController = bf.player if bf != null else null
+	var is_hero := pl != null and pl.hero
+	var st: CharacterStats = GameConfig.char_stats["hero" if is_hero else "knight"]
+	var who := Label.new()
+	who.text = "目前角色：%s　已用技能點 %d　（騎士與英雄各自一份；一般士兵不用這套）" % ["英雄孤鴻" if is_hero else "騎士（玩家）", st.total_points()]
+	who.add_theme_font_size_override("font_size", 16)
+	box.add_child(who)
+	var changed := func() -> void:
+		if pl != null:
+			pl.refresh_stats()
+		_show_stats_page()
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 4)
+	box.add_child(grid)
+	var row := func(name: String, val: String, minus: Callable, plus: Callable, eff: String) -> void:
+		var n := Label.new()
+		n.text = name
+		n.custom_minimum_size = Vector2(70, 0)
+		n.add_theme_color_override("font_color", Color(1.0, 0.88, 0.6))
+		grid.add_child(n)
+		var v := Label.new()
+		v.text = val
+		v.custom_minimum_size = Vector2(70, 0)
+		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		grid.add_child(v)
+		for pair in [["－", minus], ["＋", plus]]:
+			var b := Button.new()
+			b.text = pair[0]
+			b.custom_minimum_size = Vector2(44, 32)
+			b.pressed.connect(pair[1])
+			grid.add_child(b)
+		var e := Label.new()
+		e.text = eff
+		e.modulate = Color(1, 1, 1, 0.8)
+		grid.add_child(e)
+	for d in CharacterStats.SKILLS:
+		var id: String = d["id"]
+		row.call(d["name"], "%d / %d" % [st.skill(id), CharacterStats.SKILL_MAX],
+			func(): st.set_skill(id, st.skill(id) - 1); changed.call(),
+			func(): st.set_skill(id, st.skill(id) + 1); changed.call(),
+			st.skill_effect(id))
+	for d in CharacterStats.PROFS:
+		var id: String = d["id"]
+		row.call(d["name"] + "熟練", "%d / %d" % [int(st.prof[id]), CharacterStats.PROF_MAX],
+			func(): st.set_prof(id, int(st.prof[id]) - CharacterStats.PROF_STEP); changed.call(),
+			func(): st.set_prof(id, int(st.prof[id]) + CharacterStats.PROF_STEP); changed.call(),
+			st.prof_effect(id))
+	if pl != null:
+		var cur := Label.new()
+		cur.text = "手上：%s（%s熟練）　生命 %d/%d　盾 %d/%d　步行 %.1f／奔跑 %.1f m/s　近戰傷害 ×%.2f" % [
+			pl.weapon_name(), CharacterStats.class_name_of(CharacterStats.weapon_class(pl.wdef)),
+			int(ceil(pl.hp)), int(pl.max_hp), int(ceil(pl.shield_hp)), int(pl.shield_max), pl.walk_spd(), pl.run_spd(), pl.melee_dmg_mult()]
+		cur.add_theme_font_size_override("font_size", 15)
+		cur.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(cur)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 10)
+	box.add_child(hb)
+	_add_button(hb, "全部歸零", func():
+		GameConfig.char_stats["hero" if is_hero else "knight"] = CharacterStats.from_profile("guhong" if is_hero else "knight")
+		changed.call(), 200)
+	_add_button(hb, "返回測試功能（Esc）", _show_tests_page, 260)
 
 
 # ---------------------------------------------------------------------------
