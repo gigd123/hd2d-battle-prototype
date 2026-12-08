@@ -239,6 +239,8 @@ func _report(note: String) -> void:
 	r["stat_dead"] = sd
 	r["stat_start"] = ss
 	r["horses"] = bm.horse_metrics() if bm.has_method("horse_metrics") else null
+	if bm.has_method("shield_metrics"):
+		r["shield"] = bm.shield_metrics()
 	if bm.morale != null:
 		var mo := bm.morale
 		r["morale"] = {"fled": [mo.fled_total(0), mo.fled_total(1)], "routs": [mo.stat_routs[0], mo.stat_routs[1]],

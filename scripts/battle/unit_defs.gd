@@ -31,6 +31,10 @@ extends RefCounted
 ##   set_slow      長槍截停：截停後馬速剩多少（長槍 0.25、大劍 0.5）
 ##   armor_reduce  盔甲總減傷（0～ARMOR_CAP）：這個人受到的所有傷害（近戰、箭、衝撞、玩家）× (1 − armor_reduce)
 ##   dismount      落馬後換成哪個配置的編號（-1 = 沒有；騎兵配置才有，見 ALL 的 "dismount"）
+##   broken        盾被打破後換成哪個配置的編號（-1 = 沒有盾或不會破；同一把武器、沒有盾，見 ALL 的 "broken"）
+##   shield_hp     盾牌最大耐久（0 = 沒有盾或不會破；攻城戰的盾不算耐久）
+##   shield_dmg / break_dmg / break_react   這個配置的近戰武器破盾能力（WeaponDefs 的同名欄位；弓兵用副武器短刀的）
+##   charge_shield / charge_break           騎兵衝撞撞在盾上的破盾能力（WeaponDefs 的同名欄位）
 ##   weapon_id / shield_id / sidearm_id / armor   組成這個配置的裝備（沒有副武器是 ""；armor 是四部位的字典）
 const DEFAULT := {
 	"id": "?", "name": "?", "unit": 0, "layer": "sword", "anim": "swing", "shield": false,
@@ -38,16 +42,23 @@ const DEFAULT := {
 	"cd_min": 1.2, "cd_max": 1.8, "arc_deg": 100.0, "max_targets": 2, "accuracy": 0.75,
 	"min_dist": 0.0, "close_mult": 1.0, "backoff": false, "knock": 1.0, "vs_cavalry": 1.0,
 	"charge_mult": 1.0, "hidden": false, "guard_arrow": 1.0, "guard_block": 0.0, "guard_charge": 1.0,
-	"set_spear": 0.0, "set_slow": 0.25,
+	"set_spear": 0.0, "set_slow": 0.25, "shield_hp": 0.0, "shield_mat": "", "break_fx": "",
 }
 
 ## 盾。同一面盾配什麼武器都擋得一樣（2026-12-03 Leo 決定）；數值沿用原本預設配置（長槍＋盾、騎槍＋盾）的盾
+## 盾牌耐久（2026-12-08，第一版數值待試玩）：
+##   shield_hp        最大耐久。擋下攻擊（近戰、箭、衝撞）會扣「傷害 × 攻擊武器的破盾係數」，歸零就破掉，這場戰鬥剩下的時間當作沒盾
+##   shield_mat       材質（之後不同材質用不同破壞效果）；break_fx 破掉時的效果類型
+##   block_angle_deg  玩家舉盾擋得到的角度（正前方左右各幾度）；士兵舉盾固定左右 60°（BattleManager.GUARD_COS）
+## 之後要加很厚重的大盾（塔盾、方盾）：在這裡加一筆、shield_hp 給高（例如 300 以上），騎槍衝撞就撞不破
 const SHIELDS := {
 	"none": {"name": "無", "shield": false},
 	"inf_shield": {"name": "步兵盾", "shield": true,
-		"block": 0.15, "arrow_mult": 0.75, "guard_arrow": 0.3, "guard_block": 0.45, "guard_charge": 0.5},
+		"block": 0.15, "arrow_mult": 0.75, "guard_arrow": 0.3, "guard_block": 0.45, "guard_charge": 0.5,
+		"shield_hp": 120.0, "shield_mat": "wood", "break_fx": "splinter", "block_angle_deg": 75.0},
 	"cav_shield": {"name": "騎兵盾", "shield": true,
-		"block": 0.15, "arrow_mult": 0.75, "guard_arrow": 0.35, "guard_block": 0.4, "guard_charge": 0.7},
+		"block": 0.15, "arrow_mult": 0.75, "guard_arrow": 0.35, "guard_block": 0.4, "guard_charge": 0.7,
+		"shield_hp": 100.0, "shield_mat": "wood", "break_fx": "splinter", "block_angle_deg": 75.0},
 	# 攻城戰專用（沿用攻城平衡版本）
 	"siege_plain": {"name": "盾（攻城，不擋）", "shield": true},
 	"siege_guard": {"name": "劍盾兵的盾（攻城）", "shield": true, "block": 0.4, "arrow_mult": 0.5},
@@ -75,8 +86,8 @@ const NO_ARMOR := {"head": "none", "body": "none", "hands": "none", "legs": "non
 ## 武器配置：weapon 主武器（WeaponDefs 的 id）、shield 盾、armor 四部位盔甲、sidearm 副武器（"" = 沒有）、over = 只給這個配置的數值覆寫
 const ALL := [
 	# --- 步兵 ---
-	{"id": "spear_shield", "name": "長槍＋盾", "unit": 0, "weapon": "spear", "shield": "inf_shield", "armor": NO_ARMOR, "sidearm": ""},
-	{"id": "sword_shield", "name": "劍＋盾", "unit": 0, "weapon": "sword", "shield": "inf_shield", "armor": NO_ARMOR, "sidearm": ""},
+	{"id": "spear_shield", "name": "長槍＋盾", "unit": 0, "weapon": "spear", "shield": "inf_shield", "armor": NO_ARMOR, "sidearm": "", "broken": "br_spear"},
+	{"id": "sword_shield", "name": "劍＋盾", "unit": 0, "weapon": "sword", "shield": "inf_shield", "armor": NO_ARMOR, "sidearm": "", "broken": "br_sword"},
 	{"id": "pike", "name": "雙手長槍", "unit": 0, "weapon": "pike", "shield": "none", "armor": NO_ARMOR, "sidearm": ""},
 	{"id": "greatsword", "name": "大劍", "unit": 0, "weapon": "greatsword", "shield": "none", "armor": NO_ARMOR, "sidearm": ""},
 	{"id": "axe_2h", "name": "雙手斧", "unit": 0, "weapon": "axe_ts", "shield": "none", "armor": NO_ARMOR, "sidearm": ""},
@@ -85,8 +96,8 @@ const ALL := [
 	{"id": "bow", "name": "弓", "unit": 1, "weapon": "bow", "shield": "none", "armor": NO_ARMOR, "sidearm": "dagger"},
 	# --- 騎兵 ---
 	# dismount：馬被打死、騎士摔下來後換成的步兵配置（同一把武器、同一面盾，只是用走的）
-	{"id": "lance", "name": "騎槍＋盾", "unit": 2, "weapon": "lance", "shield": "cav_shield", "armor": NO_ARMOR, "sidearm": "", "dismount": "dis_lance"},
-	{"id": "cav_sword", "name": "劍＋盾", "unit": 2, "weapon": "cav_sword", "shield": "cav_shield", "armor": NO_ARMOR, "sidearm": "", "dismount": "dis_sword"},
+	{"id": "lance", "name": "騎槍＋盾", "unit": 2, "weapon": "lance", "shield": "cav_shield", "armor": NO_ARMOR, "sidearm": "", "dismount": "dis_lance", "broken": "br_lance"},
+	{"id": "cav_sword", "name": "劍＋盾", "unit": 2, "weapon": "cav_sword", "shield": "cav_shield", "armor": NO_ARMOR, "sidearm": "", "dismount": "dis_sword", "broken": "br_cav_sword"},
 	# --- 攻城戰專用（hidden：不出現在選單）：沿用攻城平衡版本的數值，長槍兵與騎兵的盾不擋 ---
 	{"id": "siege_spear", "name": "長槍＋盾（攻城）", "unit": 0, "weapon": "spear", "shield": "siege_plain", "armor": NO_ARMOR, "sidearm": "",
 		"hidden": true, "over": {"set_spear": 0.0,
@@ -96,13 +107,26 @@ const ALL := [
 		"hidden": true, "over": {"charge_mult": 1.0}},
 	# --- 落馬的騎兵（hidden）：步兵身體，拿原本的騎槍或劍、原本的騎兵盾 ---
 	{"id": "dis_lance", "name": "落馬騎兵（騎槍＋盾）", "unit": 0, "weapon": "lance", "shield": "cav_shield", "armor": NO_ARMOR, "sidearm": "",
-		"hidden": true},
+		"hidden": true, "broken": "br_dis_lance"},
 	{"id": "dis_sword", "name": "落馬騎兵（劍＋盾）", "unit": 0, "weapon": "sword", "shield": "cav_shield", "armor": NO_ARMOR, "sidearm": "",
-		"hidden": true},
+		"hidden": true, "broken": "br_dis_sword"},
 	# --- 攻城戰守方的劍盾兵（數值沿用攻城平衡版本） ---
 	{"id": "siege_sword_shield", "name": "劍盾兵", "unit": 3, "weapon": "sword", "shield": "siege_guard", "armor": NO_ARMOR, "sidearm": "",
 		"hidden": true, "over": {"max_targets": 1}},
+	# --- 盾被打破的士兵（hidden，2026-12-08）：同一把武器、同一套盔甲，沒有盾（畫面也不畫盾）。編號接在最後，前面的配置編號不變 ---
+	{"id": "br_spear", "name": "長槍（盾已破）", "unit": 0, "weapon": "spear", "shield": "none", "armor": NO_ARMOR, "sidearm": "", "hidden": true},
+	{"id": "br_sword", "name": "劍（盾已破）", "unit": 0, "weapon": "sword", "shield": "none", "armor": NO_ARMOR, "sidearm": "", "hidden": true},
+	{"id": "br_lance", "name": "騎槍（盾已破）", "unit": 2, "weapon": "lance", "shield": "none", "armor": NO_ARMOR, "sidearm": "",
+		"hidden": true, "dismount": "br_dis_lance"},
+	{"id": "br_cav_sword", "name": "騎兵劍（盾已破）", "unit": 2, "weapon": "cav_sword", "shield": "none", "armor": NO_ARMOR, "sidearm": "",
+		"hidden": true, "dismount": "br_dis_sword"},
+	{"id": "br_dis_lance", "name": "落馬騎兵（騎槍，盾已破）", "unit": 0, "weapon": "lance", "shield": "none", "armor": NO_ARMOR, "sidearm": "", "hidden": true},
+	{"id": "br_dis_sword", "name": "落馬騎兵（劍，盾已破）", "unit": 0, "weapon": "sword", "shield": "none", "armor": NO_ARMOR, "sidearm": "", "hidden": true},
 ]
+
+## 玩家拿單手武器時用的盾（玩家跟士兵同一套耐久規則）
+const PLAYER_SHIELD := "inf_shield"
+
 
 ## 四部位盔甲的總減傷：各部位 reduce 加起來，最多 ARMOR_CAP（玩家也用這個）
 static func armor_reduce(armor: Dictionary) -> float:
@@ -125,6 +149,12 @@ static func _flatten(c: Dictionary) -> Dictionary:
 		r.merge(WeaponDefs.by_id(side)["troop"], true)
 	r["layer"] = w["layer"]
 	r["anim"] = w["anim"]
+	# 破盾能力：近戰用的那把武器（弓兵用副武器）
+	var mw: Dictionary = WeaponDefs.by_id(side) if (side != "" and w["kind"] == "bow") else w
+	for k in ["shield_dmg", "break_dmg", "break_react"]:
+		r[k] = mw[k]
+	r["charge_shield"] = w["charge_shield"]
+	r["charge_break"] = w["charge_break"]
 	r.merge(w["troop"], true)
 	for k in SHIELDS[c["shield"]]:
 		if k != "name":
@@ -136,6 +166,9 @@ static func _flatten(c: Dictionary) -> Dictionary:
 	r["unit"] = c["unit"]
 	r["hidden"] = c.get("hidden", false)
 	r["dismount"] = index_of(c.get("dismount", "")) if c.get("dismount", "") != "" else -1
+	r["broken"] = index_of(c.get("broken", "")) if c.get("broken", "") != "" else -1
+	if r["broken"] < 0:
+		r["shield_hp"] = 0.0         # 沒有「破盾後」配置的盾不算耐久（攻城戰的盾）
 	r["weapon_id"] = c["weapon"]
 	r["shield_id"] = c["shield"]
 	r["sidearm_id"] = side

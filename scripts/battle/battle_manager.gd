@@ -18,6 +18,7 @@ signal trampled(point: Vector3, speed: float, killed: bool)   # 玩家騎馬撞�
 signal arrow_fired(point: Vector3)
 signal arrow_hit(point: Vector3, on_unit: bool)
 signal cavalry_impact(point: Vector3, speed: float)            # 騎兵衝撞敵兵
+signal shield_broken(point: Vector3, react: int)               # 士兵的盾被打破（react：BreakReact，只給畫面／音效）
 signal siege_event(text: String)                               # 攻城戰的戰況提示（城門被攻破等）
 signal squad_morale_event(kind: StringName, squad: int)          # 某隊潰散（&"rout"）或重新集結（&"rally"）：只給畫面通知用
 signal morale_event(text: String)                              # 士氣的戰況提示（潰散、重新集結、指揮官倒下）
@@ -183,6 +184,16 @@ const MOUNTED_RIDER_MULT := 0.6
 ## 騎兵上坡的減速只有步兵的這麼多（2026-12-05 Leo：低地往高地衝也要有一定強度）。
 ## 以前丘陵山脊（平均坡度約 0.35）上馬速會掉到約 5.8 m/s，低於衝撞門檻 6 m/s，往上衝等於沒有衝撞
 const CAV_UPHILL := 0.5
+## 盾牌耐久與破盾（2026-12-08，只在野戰；--no-shield-hp 關掉 = 士兵之間和改版前逐值相同）：
+## 盾擋下攻擊（近戰擋下機率照舊；箭改成「擋下機率 = 1 − 原本的箭傷倍率」，平均傷害不變）→ 這一下人完全不受傷，
+## 盾扣「這一擊的傷害 × 攻擊武器的破盾係數」（UnitDefs／WeaponDefs 的 shield_hp、shield_dmg）。
+## 耐久歸零 = 破盾：換成同武器、沒有盾的配置（UnitDefs 的 broken），這場戰鬥剩下的時間不能舉盾、擋箭、排盾牆；
+## 破的那一下持盾者另外受「這一擊的傷害 × break_dmg」（照樣算盔甲），並依 break_react 硬直／被推開。
+## 騎兵衝撞撞在舉起的盾上照舊只是減傷（盾不會讓人完全不受傷），但也會扣盾的耐久（騎槍特別多，見 WeaponDefs 的 charge_shield）。
+enum BreakReact { NONE, LIGHT, HEAVY, BLUNT }
+const BREAK_STUN := [0.0, 0.45, 0.7, 0.9]       # 破盾時士兵的硬直秒數（依 BreakReact）
+const BREAK_KNOCK := [0.0, 0.1, 0.25, 0.55]     # 破盾時被推開的距離（公尺）
+static var ARROW_SHIELD_DMG: float = WeaponDefs.by_id("bow")["shield_dmg"]
 enum Guard { NONE, ARROW, STEADY, WALL }   # guard[i].y：0 沒舉、1 擋箭（步兵減速）、2 舉盾不減速（騎兵擋箭、步兵擋衝鋒）、3 盾牆
 
 ## 攻城戰的小隊任務
@@ -332,6 +343,18 @@ var _l_set_base := PackedFloat32Array()     # 長槍截停：武器平均傷害
 var _l_set_slow := PackedFloat32Array()     # 長槍截停：截停後馬速剩多少
 var _l_horse_armor := PackedFloat32Array()  # 馬受到的傷害倍率（1 − 馬鎧減傷）
 var _l_dismount := PackedInt32Array()       # 落馬後換成的配置（-1 = 沒有）
+var _l_broken := PackedInt32Array()         # 盾被打破後換成的配置（-1 = 沒有盾或不會破）
+var _l_shield_hp := PackedFloat32Array()    # 盾牌最大耐久（0 = 沒有）
+var _l_shield_dmg := PackedFloat32Array()   # 這個配置的近戰打在盾上：耐久損耗 = 傷害 × 這個
+var _l_break_dmg := PackedFloat32Array()    # 這個配置的近戰把盾打破：額外傷害 = 傷害 × 這個
+var _l_break_react := PackedInt32Array()    # 這個配置的近戰把盾打破時，持盾者的反應（BreakReact）
+var _l_charge_shield := PackedFloat32Array()  # 衝撞撞在盾上：耐久損耗 = 衝撞傷害（減傷前）× 這個
+var _l_charge_break := PackedFloat32Array()   # 衝撞撞破盾：額外傷害 = 衝撞傷害（減傷前）× 這個
+var _shields_on := false                    # 這場有沒有盾牌耐久（野戰、沒加 --no-shield-hp）
+var shield_hp := PackedFloat32Array()       # 每個士兵的盾牌耐久：> 0 還在、0 沒有盾或已經破了、-1 不算耐久（攻城戰、--no-shield-hp）
+var n_shield_broken := PackedInt32Array([0, 0])   # 統計：[陣營] 被打破的盾
+var n_charge_broken := PackedInt32Array([0, 0])   # 統計：[陣營] 被騎兵衝撞撞破的盾（n_shield_broken 也算在內）
+var n_shield_blocks := PackedInt32Array([0, 0])   # 統計：[陣營] 用盾擋下的攻擊（近戰＋箭＋玩家；只在段末事件裡算不到的 C++ 段落不算）
 var _horses_on := false                     # 這場有沒有馬匹獨立血量（野戰、沒加 --no-horse-hp）
 ## 落馬統計：[陣營] 馬被打死的次數；落馬後又陣亡的騎士
 var n_horse_dead := PackedInt32Array([0, 0])
@@ -463,6 +486,8 @@ func _build_loadout_tables() -> void:
 	_l_side.resize(n)
 	_l_horse_armor.resize(n)
 	_l_dismount.resize(n)
+	_l_broken.resize(n); _l_shield_hp.resize(n); _l_shield_dmg.resize(n); _l_break_dmg.resize(n); _l_break_react.resize(n)
+	_l_charge_shield.resize(n); _l_charge_break.resize(n)
 	for k in n:
 		var d := UnitDefs.get_def(k)
 		# 近戰熟練度（兵種表）：加快出手、增加傷害；熟練度 0 時倍率剛好 1.0
@@ -497,8 +522,27 @@ func _build_loadout_tables() -> void:
 		var hd := TroopDefs.horse_of(d["unit"])
 		_l_horse_armor[k] = 1.0 - float(hd.get("armor_reduce", 0.0))
 		_l_dismount[k] = d["dismount"]
+		_l_broken[k] = d["broken"]
+		_l_shield_hp[k] = d["shield_hp"]
+		_l_shield_dmg[k] = d["shield_dmg"]
+		_l_break_dmg[k] = d["break_dmg"]
+		_l_break_react[k] = break_react_id(d["break_react"])
+		_l_charge_shield[k] = d["charge_shield"]
+		_l_charge_break[k] = d["charge_break"]
 		if can_set:
 			_set_max_reach = maxf(_set_max_reach, float(d["reach"]))
+
+
+## WeaponDefs 的 break_react 字串 → BreakReact
+static func break_react_id(r: String) -> int:
+	match r:
+		"none":
+			return BreakReact.NONE
+		"heavy":
+			return BreakReact.HEAVY
+		"blunt":
+			return BreakReact.BLUNT
+	return BreakReact.LIGHT
 
 
 func set_renderer(r: SoldierRenderer) -> void:
@@ -724,8 +768,13 @@ func _clear() -> void:
 	guard_list = PackedInt32Array()
 	side_out = PackedByteArray()
 	horse_hp = PackedFloat32Array()
+	shield_hp = PackedFloat32Array()
 	ut0 = PackedByteArray()
 	_horses_on = GameConfig.horse_hp_enabled and siege == null
+	_shields_on = GameConfig.shield_hp_enabled and siege == null
+	n_shield_broken = PackedInt32Array([0, 0])
+	n_shield_blocks = PackedInt32Array([0, 0])
+	n_charge_broken = PackedInt32Array([0, 0])
 	loose = LooseHorses.new() if _horses_on else null
 	_lo_mount = {}
 	_sq_cav_lo = {}
@@ -865,6 +914,7 @@ func _add_soldier(t: int, sq: int, k: int) -> void:
 	else:
 		hp.append(U_HP[ut])
 		horse_hp.append(0.0)
+	shield_hp.append(_l_shield_hp[squad_lo[sq]] if _shields_on else -1.0)
 	state.append(State.IDLE)
 	target.append(NO_TARGET)
 	think_timer.append(rng.randf() * think_far)
@@ -2123,7 +2173,7 @@ func _guard_tick(delta: float) -> void:
 		dirty = true
 		var j := _sq_head[s]
 		while j != -1:
-			guard[j] = want
+			guard[j] = want if _l_shield[lo[j]] == 1 else Vector3.ZERO    # 盾已經破了的人不舉
 			j = _sq_next[j]
 	if _guard_dbg and Engine.get_physics_frames() % 120 == 0:
 		var kc := [0, 0, 0, 0, 0, 0, 0, 0]
@@ -2696,11 +2746,11 @@ func _field_move_pass(delta: float) -> void:
 var _dc_ready := 0          # 0 = 還沒設定，1 = C++ 決策可用，-1 = 不可用
 var _dc_check_n := 0
 var _dc_check_bad := 0
-var _dc_check_ev := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+var _dc_check_ev := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 var _dc_check_print := 0
 const _DC_NAMES := ["pos", "prev_pos", "vel", "hp", "state", "target", "think_timer", "atk_cooldown", "atk_anim",
 	"atk_hit_at", "stun", "hit_flash", "dead_time", "attackers", "trample_cd", "engage_t", "disengage_t", "arc_blocked",
-	"facing", "push_s", "lvl", "side_out", "horse_hp"]
+	"facing", "push_s", "lvl", "side_out", "horse_hp", "shield_hp"]
 const _AR_NAMES := ["arrow_pos", "arrow_vel", "arrow_team", "arrow_src", "arrow_state", "arrow_life", "arrow_mult", "arrow_dmg"]
 
 
@@ -2715,7 +2765,7 @@ func _field_decide(sd: float) -> void:
 	var out: Array = native.decide_pass(_decide_soa(), _decide_sqa(), _arrow_arrays(), _mv_desired, _mv_face,
 			_decide_params(sd), rng.state)
 	if chk:
-		var dbg0 := [dbg_melee_kills.duplicate(), dbg_fired.duplicate(), n_side_draw.duplicate()]
+		var dbg0 := [dbg_melee_kills.duplicate(), dbg_fired.duplicate(), n_side_draw.duplicate(), n_shield_blocks.duplicate()]
 		_gd_decide(sd)
 		var c: PackedInt32Array = out[6]
 		var bad := _dc_compare(out[0], out[1], out[2], out[5], out[7], "決策")
@@ -2724,7 +2774,7 @@ func _field_decide(sd: float) -> void:
 		if int(out[8]) != _arrow_next: bad += 1; _dc_note("決策 arrow_next")
 		var d4 := PackedInt32Array([dbg_melee_kills[0] - dbg0[0][0], dbg_melee_kills[1] - dbg0[0][1], dbg_fired[0] - dbg0[1][0],
 			dbg_fired[1] - dbg0[1][1], 0, 0, 0, 0, think_calls, _player_att_n, 0, 0,
-			n_side_draw[0] - dbg0[2][0], n_side_draw[1] - dbg0[2][1]])
+			n_side_draw[0] - dbg0[2][0], n_side_draw[1] - dbg0[2][1], n_shield_blocks[0] - dbg0[3][0], n_shield_blocks[1] - dbg0[3][1]])
 		if c != d4: bad += 1; _dc_note("決策 計數 %s vs %s" % [str(c), str(d4)])
 		_dc_check_done(bad)
 	else:
@@ -2741,6 +2791,8 @@ func _field_decide(sd: float) -> void:
 		_player_att_n = c[9]
 		if c.size() > 13:
 			n_side_draw[0] += c[12]; n_side_draw[1] += c[13]
+		if c.size() > 15:
+			n_shield_blocks[0] += c[14]; n_shield_blocks[1] += c[15]
 		rng.state = out[7]
 		_arrow_next = out[8]
 	_flush_events()
@@ -2777,7 +2829,7 @@ func _siege_soldiers(sd: float) -> void:
 		var bad := _dc_compare(out[0], out[1], out[2], out[3], out[5], "攻城")
 		if int(out[6]) != _arrow_next: bad += 1; _dc_note("攻城 arrow_next")
 		var d4 := PackedInt32Array([dbg_melee_kills[0] - dbg0[0][0], dbg_melee_kills[1] - dbg0[0][1], dbg_fired[0] - dbg0[1][0],
-			dbg_fired[1] - dbg0[1][1], 0, 0, 0, 0, think_calls, _player_att_n, 0, 0, 0, 0])
+			dbg_fired[1] - dbg0[1][1], 0, 0, 0, 0, think_calls, _player_att_n, 0, 0, 0, 0, 0, 0])
 		if c != d4: bad += 1; _dc_note("攻城 計數 %s vs %s" % [str(c), str(d4)])
 		_dc_check_done(bad)
 	else:
@@ -2847,7 +2899,7 @@ func _field_arrows(delta: float) -> void:
 		1.0 if siege != null else 0.0, siege.base_y if siege != null else 0.0, 1.0 if (siege != null and siege.gate_broken) else 0.0])
 	var out: Array = native.arrow_pass(_decide_soa(), squad_alive, _arrow_arrays(), params, rng.state)
 	if chk:
-		var dbg0 := [dbg_arrow_hits.duplicate(), dbg_arrow_kills.duplicate(), dbg_wall_block.duplicate()]
+		var dbg0 := [dbg_arrow_hits.duplicate(), dbg_arrow_kills.duplicate(), dbg_wall_block.duplicate(), n_shield_blocks.duplicate()]
 		_deferring = true
 		_update_arrows(delta)
 		_deferring = false
@@ -2855,7 +2907,7 @@ func _field_arrows(delta: float) -> void:
 		var bad := _dc_compare(out[0], out[1], out[2], out[3], out[5], "箭矢")
 		var d4 := PackedInt32Array([0, 0, 0, 0, dbg_arrow_hits[0] - dbg0[0][0], dbg_arrow_hits[1] - dbg0[0][1],
 			dbg_arrow_kills[0] - dbg0[1][0], dbg_arrow_kills[1] - dbg0[1][1], arrows_in_flight, 0,
-			dbg_wall_block[0] - dbg0[2][0], dbg_wall_block[1] - dbg0[2][1], 0, 0])
+			dbg_wall_block[0] - dbg0[2][0], dbg_wall_block[1] - dbg0[2][1], 0, 0, n_shield_blocks[0] - dbg0[3][0], n_shield_blocks[1] - dbg0[3][1]])
 		if c != d4: bad += 1; _dc_note("箭矢 計數 %s vs %s" % [str(c), str(d4)])
 		_dc_check_done(bad)
 	else:
@@ -2867,6 +2919,8 @@ func _field_arrows(delta: float) -> void:
 		dbg_arrow_hits[0] += c[4]; dbg_arrow_hits[1] += c[5]
 		dbg_arrow_kills[0] += c[6]; dbg_arrow_kills[1] += c[7]
 		dbg_wall_block[0] += c[10]; dbg_wall_block[1] += c[11]
+		if c.size() > 15:
+			n_shield_blocks[0] += c[14]; n_shield_blocks[1] += c[15]
 		arrows_in_flight = c[8]
 		rng.state = out[5]
 	_flush_events()
@@ -2890,10 +2944,12 @@ func _native_decide_ready() -> bool:
 			Guard.ARROW, Guard.WALL, SW_SPACING, Order.ROUT, BattleMorale.ROUT_SPEED,
 			SIDEARM_DRAW, SIDEARM_SHEATHE, SIDEARM_SHEATHE_CAV, SIDEARM_SWITCH,
 			HORSE_HIT_MELEE, HORSE_HIT_ARROW, HORSE_HIT_CHARGE, HORSE_KNOCKDOWN, Src.CHARGE, HORSE_FALL_DMG, HORSE_FALL_PER_SPEED, MOUNTED_RIDER_MULT,
-			ARCHER_STEPBACK_LEASH, SIDEARM_WINDUP, SIDEARM_RECOVER]),
+			ARCHER_STEPBACK_LEASH, SIDEARM_WINDUP, SIDEARM_RECOVER,
+			ARROW_SHIELD_DMG, BreakReact.NONE] + BREAK_STUN + BREAK_KNOCK),
 		[PackedFloat64Array(U_WALK), PackedFloat64Array(U_RUN), PackedFloat64Array(U_SPACING), PackedFloat64Array(U_HEIGHT)],
 		[_l_reach, _l_dmg_min, _l_dmg_max, _l_cd_min, _l_cd_max, _l_cos_half, _l_max_t, _l_acc, _l_block, _l_arrow, _l_min_d,
-			_l_close, _l_backoff, _l_knock, _l_vs_cav, _l_g_arrow, _l_g_block, _l_g_charge, _l_armor, _l_side, _l_horse_armor])
+			_l_close, _l_backoff, _l_knock, _l_vs_cav, _l_g_arrow, _l_g_block, _l_g_charge, _l_armor, _l_side, _l_horse_armor,
+			_l_shield_dmg, _l_break_dmg, _l_break_react])
 	_dc_ready = 1
 	return true
 
@@ -2901,7 +2957,7 @@ func _native_decide_ready() -> bool:
 func _decide_soa() -> Array:
 	return [pos, prev_pos, vel, facing, team, squad, slot, hp, state, target, think_timer, atk_cooldown, atk_anim,
 		atk_hit_at, stun, hit_flash, dead_time, attackers, trample_cd, utype, engage_t, disengage_t, lo,
-		_cell_head, _cell_next, _sq_head, _sq_next, rad, arc_blocked, lvl, push_s, guard, side_out, horse_hp]
+		_cell_head, _cell_next, _sq_head, _sq_next, rad, arc_blocked, lvl, push_s, guard, side_out, horse_hp, shield_hp]
 
 
 func _decide_sqa() -> Array:
@@ -2934,6 +2990,8 @@ func _decide_take(o: Array) -> void:
 		side_out = o[21]
 	if o.size() > 22:
 		horse_hp = o[22]
+	if o.size() > 23:
+		shield_hp = o[23]
 
 
 func _arrows_take(a: Array) -> void:
@@ -2943,7 +3001,7 @@ func _arrows_take(a: Array) -> void:
 
 func _dc_current() -> Array:
 	return [pos, prev_pos, vel, hp, state, target, think_timer, atk_cooldown, atk_anim, atk_hit_at, stun, hit_flash,
-		dead_time, attackers, trample_cd, engage_t, disengage_t, arc_blocked, facing, push_s, lvl, side_out, horse_hp]
+		dead_time, attackers, trample_cd, engage_t, disengage_t, arc_blocked, facing, push_s, lvl, side_out, horse_hp, shield_hp]
 
 
 ## C++ 結果和剛跑完的 GDScript 結果逐值比對（遊戲照 GDScript 版的結果繼續）
@@ -2985,14 +3043,14 @@ func _dc_check_done(bad: int) -> void:
 	_dc_check_bad += bad
 	if _dc_check_n % 120 == 0:
 		var e := _dc_check_ev
-		print("[decide-check] 已比對 %d 段　不一致 %d 處　（含出手 %d、放箭 %d、箭落地或命中 %d、砍中玩家 %d、箭射中玩家 %d、玩家箭命中 %d、陣亡 %d、騎兵衝撞 %d、玩家騎馬衝撞 %d、中箭舉盾 %d、馬被打死 %d）" % [_dc_check_n, _dc_check_bad, e[0], e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9], e[10]])
+		print("[decide-check] 已比對 %d 段　不一致 %d 處　（含出手 %d、放箭 %d、箭落地或命中 %d、砍中玩家 %d、箭射中玩家 %d、玩家箭命中 %d、陣亡 %d、騎兵衝撞 %d、玩家騎馬衝撞 %d、中箭舉盾 %d、馬被打死 %d、盾被打破 %d）" % [_dc_check_n, _dc_check_bad, e[0], e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9], e[10], e[11]])
 
 
 var _mv_ready := 0          # 0 = 還沒設定，1 = C++ 移動可用，-1 = 不可用
 var _mv_check_n := 0
 var _mv_check_bad := 0
 var _mv_check_max := 0.0
-var _mv_check_ev := PackedInt32Array([0, 0, 0, 0])
+var _mv_check_ev := PackedInt32Array([0, 0, 0, 0, 0])
 
 
 ## 第一次用到時把常數、地形、岩石交給 C++（之後地形不變；換場地會重建 BattleManager 的士兵，_clear 會重設）
@@ -3076,7 +3134,7 @@ func _move_check(c_out: Array) -> void:
 	_mv_check_bad += bad
 	_mv_check_max = maxf(_mv_check_max, mx)
 	if _mv_check_n % 60 == 0:
-		print("[move-check] 已比對 %d 步　不一致的數值 %d 個　最大差異 %s　（含騎兵衝撞 %d 次、玩家騎馬衝撞 %d 次、長槍迎擊 %d 次、玩家被迎擊 %d 次）" % [_mv_check_n, _mv_check_bad, str(_mv_check_max), _mv_check_ev[0], _mv_check_ev[1], _mv_check_ev[2], _mv_check_ev[3]])
+		print("[move-check] 已比對 %d 步　不一致的數值 %d 個　最大差異 %s　（含騎兵衝撞 %d 次、玩家騎馬衝撞 %d 次、長槍迎擊 %d 次、玩家被迎擊 %d 次、撞在盾上 %d 次）" % [_mv_check_n, _mv_check_bad, str(_mv_check_max), _mv_check_ev[0], _mv_check_ev[1], _mv_check_ev[2], _mv_check_ev[3], _mv_check_ev[4]])
 
 
 func _gd_move_pass(delta: float, ctx: Array) -> void:
@@ -3117,6 +3175,15 @@ func _apply_move_events() -> void:
 		if kind == 0:
 			_damage_preknocked(j, dmg, knock, Src.CHARGE)
 			cavalry_impact.emit(pos[j] + Vector3(0, 1.0, 0), spd)
+		elif kind == 4:
+			# 騎兵撞在舉起的盾上：盾照舊只減傷（dmg 已經乘過了），另外扣盾的耐久；撞破了再加破盾傷害
+			var ci := int(spd)
+			var had := shield_hp[j] > 0.0
+			dmg += _charge_shield(j, ci, dmg)
+			_damage_preknocked(j, dmg, knock, Src.CHARGE)
+			if had and shield_hp[j] == 0.0 and state[j] != State.DEAD:
+				stun[j] = maxf(stun[j], BREAK_STUN[BreakReact.HEAVY])     # 盾被撞破：失衡久一點
+			cavalry_impact.emit(pos[j] + Vector3(0, 1.0, 0), vel[ci].length() / BRACE_CAV_SLOW if ci >= 0 and ci < count else 8.0)
 		elif kind == 3:
 			_player_speared(j, dmg)
 		elif kind == 2:
@@ -3135,6 +3202,24 @@ func _apply_move_events() -> void:
 			trampled.emit(pos[j] + Vector3(0, 1.0, 0), spd, killed)
 
 
+## 衝撞撞在舉起的盾上：用減傷前的衝撞傷害（dmg ÷ 舉盾倍率）× 騎兵武器的 charge_shield 扣盾的耐久。
+## 撞破了回傳要加上的破盾傷害（減傷前衝撞傷害 × charge_break），並換成沒盾的配置、硬直；沒破回傳 0
+func _charge_shield(j: int, ci: int, dmg: float) -> float:
+	if shield_hp[j] <= 0.0 or ci < 0 or ci >= count or state[j] == State.DEAD:
+		return 0.0
+	var gj := guard[j]
+	var gm: float = _l_g_charge[lo[j]] * (_wall_mult(SW_CHARGE, _wall_str(j)) if gj.y == Guard.WALL else 1.0)
+	var raw := dmg / maxf(gm, 0.05)
+	n_shield_blocks[team[j]] += 1
+	shield_hp[j] -= raw * _l_charge_shield[lo[ci]]
+	if shield_hp[j] > 0.0:
+		return 0.0
+	shield_hp[j] = 0.0
+	n_charge_broken[team[j]] += 1
+	_break_shield(j, BreakReact.HEAVY)
+	return raw * _l_charge_break[lo[ci]]
+
+
 ## 刺出截停的那個人：播刺擊動作、進入出手冷卻（這段時間不能再截停下一匹）
 func _set_busy(j: int) -> void:
 	if j < 0 or j >= count or state[j] == State.DEAD:
@@ -3151,7 +3236,7 @@ func _player_speared(j: int, dmg: float) -> void:
 	dbg_set_pl_hits += 1
 	dbg_set_pl_dmg += dmg
 	_set_busy(j)
-	player.take_damage(dmg, pos[j], false, HORSE_HIT_SET)      # 槍尖對著馬：多半刺在馬身上
+	player.take_damage(dmg, pos[j], false, HORSE_HIT_SET, shield_info(lo[j]), true)      # 槍尖對著馬：多半刺在馬身上
 	if player.mounted and player.horse:
 		player.horse.speed *= _l_set_slow[lo[j]]
 		player.horse.side *= _l_set_slow[lo[j]]
@@ -3279,7 +3364,8 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 									cavalry_impact.emit(pos[j] + Vector3(0, 1.0, 0), cav_speed)
 							elif state[j] != State.DEAD:
 								vel[j] = vel[j] + Vector3(c_knock.x, 0, c_knock.z) * 8.0
-								_mv_events.append_array([0.0, j, c_dmg, c_knock.x, c_knock.z, cav_speed])
+								# 撞在舉起的盾上：事件 4，最後一格改放衝撞的騎兵（段末算盾的耐久要用他的騎槍）；其餘照舊是事件 0（最後一格 = 速度）
+								_mv_events.append_array([4.0 if braced else 0.0, j, c_dmg, c_knock.x, c_knock.z, float(i) if braced else cav_speed])
 							v *= BRACE_CAV_SLOW if braced else (0.6 + (BattleFormation.WEDGE_KEEP - 0.6) * wedge if wedge > 0.0 else 0.6)
 							cav_speed = v.length()
 				j = _cell_next[j]
@@ -3447,7 +3533,7 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 			var pd := rng.randf_range(_l_dmg_min[l], _l_dmg_max[l])
 			if siege != null and lvl[i] == 2:
 				pd *= LADDER_DEAL_MULT
-			_hurt_player(3, pd, p)
+			_hurt_player(3, pd, p, l)
 			_fx_struck(fx_point, true)
 		else:
 			_fx_struck(fx_point, false)
@@ -3486,12 +3572,14 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 		var d := to.length()
 		var dir := to / d if d > 0.001 else face
 		var gj := guard[j]
-		if gj.y > 0.0 and atk_anim[j] <= 0.0 and stun[j] <= 0.0 and _l_g_block[lo[j]] > 0.0 and Vector3(gj.x, 0, gj.z).dot(-dir) > GUARD_COS:
+		var blocked := false
+		if gj.y > 0.0 and atk_anim[j] <= 0.0 and stun[j] <= 0.0 and _l_g_block[lo[j]] > 0.0 and shield_hp[j] != 0.0 and Vector3(gj.x, 0, gj.z).dot(-dir) > GUARD_COS:
 			# 舉盾中、攻擊從舉盾方向來：擋下機率較高（盾牆再加一點）
-			if rng.randf() < _l_g_block[lo[j]] + (SW_BLOCK_ADD * _wall_str(j) if gj.y == Guard.WALL else 0.0):
-				continue
-		elif _l_block[lo[j]] > 0.0 and stun[j] <= 0.0 and facing[j].dot(-dir) > 0.3 and rng.randf() < _l_block[lo[j]]:
-			continue                   # 正面被盾擋下
+			blocked = rng.randf() < _l_g_block[lo[j]] + (SW_BLOCK_ADD * _wall_str(j) if gj.y == Guard.WALL else 0.0)
+		elif _l_block[lo[j]] > 0.0 and stun[j] <= 0.0 and shield_hp[j] != 0.0 and facing[j].dot(-dir) > 0.3 and rng.randf() < _l_block[lo[j]]:
+			blocked = true             # 正面被盾擋下
+		if blocked and shield_hp[j] < 0.0:
+			continue                   # 盾不算耐久（攻城戰、--no-shield-hp）：照舊擋下就沒事
 		var dmg := rng.randf_range(_l_dmg_min[l], _l_dmg_max[l])
 		if d < _l_min_d[l]:
 			dmg *= _l_close[l]
@@ -3499,6 +3587,13 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 			dmg *= _l_vs_cav[l]
 		if siege != null and lvl[i] == 2:
 			dmg *= LADDER_DEAL_MULT
+		if blocked:
+			# 盾完全擋下這一擊，只扣盾的耐久；剛好打破時持盾者另外受破盾傷害（C++ 同一套）
+			n_shield_blocks[team[j]] += 1
+			if _shield_hit(j, dmg, _l_shield_dmg[l], _l_break_dmg[l], _l_break_react[l], dir, Src.MELEE):
+				dbg_melee_kills[my_team] += 1
+			landed = true
+			continue
 		if apply_damage(j, dmg, dir * 0.15 * _l_knock[l], Src.MELEE):
 			dbg_melee_kills[my_team] += 1
 		landed = true
@@ -3664,11 +3759,28 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 		if siege != null and lvl[hit] == 1 and pos[hit].x < SiegeMap.WALL_X1:
 			cover = SIEGE_WALL_ARROW_MULT
 		var gh := guard[hit]
-		if gh.y > 0.0 and atk_anim[hit] <= 0.0 and _l_g_arrow[lo[hit]] < 1.0 and Vector3(gh.x, 0, gh.z).dot(-flat) > GUARD_COS:
-			cover *= _l_g_arrow[lo[hit]] * (_wall_mult(SW_ARROW, _wall_str(hit)) if gh.y == Guard.WALL else 1.0)
-		elif _l_arrow[lo[hit]] < 1.0 and facing[hit].dot(-flat) > 0.3:
-			cover *= _l_arrow[lo[hit]]
-		if arrow_dmg[k] > 0.0:
+		var sm := 1.0           # 盾的箭傷倍率（1 = 沒擋到）
+		if gh.y > 0.0 and atk_anim[hit] <= 0.0 and _l_g_arrow[lo[hit]] < 1.0 and shield_hp[hit] != 0.0 and Vector3(gh.x, 0, gh.z).dot(-flat) > GUARD_COS:
+			sm = _l_g_arrow[lo[hit]] * (_wall_mult(SW_ARROW, _wall_str(hit)) if gh.y == Guard.WALL else 1.0)
+		elif _l_arrow[lo[hit]] < 1.0 and shield_hp[hit] != 0.0 and facing[hit].dot(-flat) > 0.3:
+			sm = _l_arrow[lo[hit]]
+		# 盾不算耐久：照舊直接乘箭傷倍率。算耐久：擋下機率 = 1 − 倍率（平均傷害相同），擋下的箭只扣盾的耐久（C++ 同一套）
+		var shield_block := false
+		if shield_hp[hit] < 0.0:
+			cover *= sm
+		elif sm < 1.0:
+			shield_block = rng.randf() >= sm
+		if shield_block:
+			n_shield_blocks[team[hit]] += 1
+			var bd := arrow_dmg[k] if arrow_dmg[k] > 0.0 else rng.randf_range(ARROW_DAMAGE_MIN, ARROW_DAMAGE_MAX) * arrow_mult[k]
+			_shield_hit(hit, bd * cover, ARROW_SHIELD_DMG, 0.0, BreakReact.NONE, flat, Src.PLAYER if arrow_dmg[k] > 0.0 else Src.ARROW)
+			if arrow_dmg[k] <= 0.0:
+				dbg_arrow_hits[tm] += 1
+				if arrow_src[k] >= 0 and arrow_src[k] < count:
+					arc_blocked[arrow_src[k]] = 0
+				if siege == null:
+					_ev(9, hit, 0.0, flat)
+		elif arrow_dmg[k] > 0.0:
 			var pdmg := arrow_dmg[k] * cover
 			var killed := apply_damage(hit, pdmg, flat * 0.35, Src.PLAYER)
 			if player:
@@ -3688,7 +3800,7 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 		_fx_arrow_hit(p, true)
 		return
 	if pl_ok and tm != player.team and p.distance_to(pl_center) < pl_r:
-		_hurt_player(4, ARROW_DAMAGE_PLAYER * arrow_mult[k], p - v.normalized())
+		_hurt_player(4, ARROW_DAMAGE_PLAYER * arrow_mult[k], p - v.normalized(), -1)
 		arrow_state[k] = 0
 		_fx_arrow_hit(p, true)
 
@@ -3700,17 +3812,19 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 ## 沒擋下才扣血（apply_damage 裡再算盔甲）。回傳 -1 被盾擋下、0 命中、1 命中而且死亡。
 ## 用自己的亂數，不動戰場的 rng（士兵之間的戰鬥結果不受玩家出手影響）。
 ## stop_slow > 0：玩家的武器能截停騎兵（長槍、大劍）；砍中正在衝鋒的騎兵 → 馬速剩這麼多（跟士兵截停同一個結果）
-func player_strike(j: int, dmg: float, knock: Vector3, from: Vector3, stop_slow := 0.0) -> int:
+## sh：玩家這一擊的破盾能力 [破盾係數（已含蓄力加成）, 破盾額外傷害係數, BreakReact]；回傳 -2 = 被盾擋下但把盾打破了
+func player_strike(j: int, dmg: float, knock: Vector3, from: Vector3, stop_slow := 0.0, sh := [1.0, 0.2, BreakReact.LIGHT]) -> int:
 	if j < 0 or j >= count or state[j] == State.DEAD:
 		return 0
 	var cav_fast := siege == null and stop_slow > 0.0 and utype[j] == UnitType.CAVALRY and vel[j].length() > CAV_CHARGE_SPEED
-	var res := _player_strike(j, dmg, knock, from)
+	var l0 := int(lo[j])          # 盾被打破時 lo 會換掉，統計記在原本的配置
+	var res := _player_strike(j, dmg, knock, from, sh)
 	if res >= 0 and cav_fast and state[j] != State.DEAD:
 		vel[j] = vel[j] * stop_slow
 		dbg_pl_stops += 1
-	var c: Array = dbg_player_strikes.get(int(lo[j]), [0, 0])
+	var c: Array = dbg_player_strikes.get(l0, [0, 0])
 	c[0 if res >= 0 else 1] += 1
-	dbg_player_strikes[int(lo[j])] = c
+	dbg_player_strikes[l0] = c
 	return res
 
 
@@ -3719,18 +3833,24 @@ var dbg_player_strikes := {}
 var dbg_pl_stops := 0       # 玩家步行截停衝鋒騎兵的次數
 
 
-func _player_strike(j: int, dmg: float, knock: Vector3, from: Vector3) -> int:
+func _player_strike(j: int, dmg: float, knock: Vector3, from: Vector3, sh: Array) -> int:
 	var to := pos[j] - from
 	to.y = 0.0
 	var d := to.length()
 	var dir := to / d if d > 0.001 else -facing[j]
 	var gj := guard[j]
-	if gj.y > 0.0 and atk_anim[j] <= 0.0 and stun[j] <= 0.0 and _l_g_block[lo[j]] > 0.0 and Vector3(gj.x, 0, gj.z).dot(-dir) > GUARD_COS:
-		if _player_rng.randf() < _l_g_block[lo[j]] + (SW_BLOCK_ADD * _wall_str(j) if gj.y == Guard.WALL else 0.0):
-			_fx_struck(pos[j] + Vector3(0, 1.2, 0) - dir * 0.3, false)
-			return -1
-	elif _l_block[lo[j]] > 0.0 and stun[j] <= 0.0 and facing[j].dot(-dir) > 0.3 and _player_rng.randf() < _l_block[lo[j]]:
+	var blocked := false
+	if gj.y > 0.0 and atk_anim[j] <= 0.0 and stun[j] <= 0.0 and _l_g_block[lo[j]] > 0.0 and shield_hp[j] != 0.0 and Vector3(gj.x, 0, gj.z).dot(-dir) > GUARD_COS:
+		blocked = _player_rng.randf() < _l_g_block[lo[j]] + (SW_BLOCK_ADD * _wall_str(j) if gj.y == Guard.WALL else 0.0)
+	elif _l_block[lo[j]] > 0.0 and stun[j] <= 0.0 and shield_hp[j] != 0.0 and facing[j].dot(-dir) > 0.3 and _player_rng.randf() < _l_block[lo[j]]:
+		blocked = true
+	if blocked:
 		_fx_struck(pos[j] + Vector3(0, 1.2, 0) - dir * 0.3, false)
+		if shield_hp[j] > 0.0:
+			n_shield_blocks[team[j]] += 1
+			_shield_hit(j, dmg, float(sh[0]), float(sh[1]), int(sh[2]), dir, Src.PLAYER)
+			if shield_hp[j] <= 0.0:
+				return 1 if state[j] == State.DEAD else -2
 		return -1
 	# 打到騎馬的士兵：用玩家自己的亂數擲打在馬身上還是騎士身上（不動士兵之間的亂數）
 	var hch := 0.0
@@ -3843,8 +3963,44 @@ func _dismount(i: int) -> void:
 		if not mounted_left:
 			_sq_cav_lo[s] = squad_lo[s]
 			squad_type[s] = UnitType.INFANTRY
-			squad_lo[s] = nl
+			# 小隊的配置用小隊原本的落馬配置（這個人可能盾已經破了，不能讓整隊被當成沒盾）
+			squad_lo[s] = _l_dismount[squad_lo[s]] if _l_dismount[squad_lo[s]] >= 0 else nl
 			_cav_task[s] = CavTask.NONE
+
+
+## 盾擋下一擊：扣盾的耐久（傷害 × 破盾係數）。打破了 → 換成沒盾的配置（段末事件 11，C++ 也一樣）、
+## 持盾者受「傷害 × 破盾額外傷害係數」（apply_damage，照樣算盔甲）並依反應硬直、被推開。回傳 true = 破盾那一下把人打死了
+func _shield_hit(j: int, dmg: float, sd: float, bk: float, react: int, dir: Vector3, src: int) -> bool:
+	if shield_hp[j] <= 0.0:
+		return false
+	shield_hp[j] -= dmg * sd
+	if shield_hp[j] > 0.0:
+		return false
+	shield_hp[j] = 0.0
+	if _deferring:
+		_ev(11, j, react, pos[j])
+	else:
+		_break_shield(j, react)
+	if react == BreakReact.NONE:
+		return false
+	var killed := false
+	if bk > 0.0:
+		killed = apply_damage(j, dmg * bk, dir * BREAK_KNOCK[react], src)
+	if not killed:
+		stun[j] = maxf(stun[j], BREAK_STUN[react])
+	return killed
+
+
+## 盾破了：換成同武器、沒有盾的配置（畫面不畫盾、不能再舉盾擋箭排盾牆），放下舉著的盾、破盾特效與統計
+func _break_shield(i: int, react: int) -> void:
+	n_shield_broken[team[i]] += 1
+	var nl := _l_broken[lo[i]]
+	if nl >= 0:
+		lo[i] = nl
+		guard[i] = Vector3.ZERO
+		_dismounted_dirty = true         # 畫面重新分配士兵圖集（沒有盾的那張）
+	if state[i] != State.DEAD:
+		shield_broken.emit(pos[i] + Vector3(0, 1.1 if utype[i] != UnitType.CAVALRY else 1.9, 0), react)
 
 
 ## 這個士兵是不是落馬的騎兵、可以重新上馬（空馬用來挑要走向誰）
@@ -3859,6 +4015,8 @@ func try_remount(i: int, h: float) -> bool:
 		return false
 	utype[i] = UnitType.CAVALRY
 	lo[i] = _lo_mount[i]
+	if shield_hp[i] == 0.0 and _l_broken[lo[i]] >= 0:
+		lo[i] = _l_broken[lo[i]]       # 落馬前後盾已經破了：上馬後還是沒有盾
 	_lo_mount.erase(i)
 	rad[i] = U_RADIUS[UnitType.CAVALRY]
 	horse_hp[i] = h
@@ -3897,6 +4055,22 @@ func horse_metrics() -> Dictionary:
 			"remount_foe": [loose.n_remount_foe[0], loose.n_remount_foe[1]]}
 	return {"on": _horses_on, "dead": [n_horse_dead[0], n_horse_dead[1]], "dismount_dead": [n_dismount_dead[0], n_dismount_dead[1]], "riding": riding,
 		"loose": lh["loose"], "remount": lh["remount"], "loose_now": lh["now"], "remount_foe": lh.get("remount_foe", [0, 0])}
+
+
+## 開發統計（METRICS）：盾擋下幾次、被打破幾面（其中被騎兵撞破的）、戰鬥結束時還有盾的人
+func shield_metrics() -> Dictionary:
+	var left := [0, 0]
+	for i in count:
+		if state[i] != State.DEAD and shield_hp[i] > 0.0:
+			left[team[i]] += 1
+	return {"on": _shields_on, "blocks": [n_shield_blocks[0], n_shield_blocks[1]], "broken": [n_shield_broken[0], n_shield_broken[1]],
+		"charge_broken": [n_charge_broken[0], n_charge_broken[1]], "left": left}
+
+
+func shield_line() -> String:
+	if not _shields_on or n_shield_broken[0] + n_shield_broken[1] == 0:
+		return ""
+	return "破盾　藍軍被打破 %d 面（騎兵撞破 %d）　紅軍 %d 面（騎兵撞破 %d）" % [n_shield_broken[0], n_charge_broken[0], n_shield_broken[1], n_charge_broken[1]]
 
 
 func horse_line() -> String:
@@ -3954,6 +4128,8 @@ func _kill_stats(i: int, src: int) -> void:
 #   0 士兵出手（a = 命中）　1 放箭　2 箭落地／命中（a = 射中人）　3 士兵砍中玩家（a = 傷害，xyz = 出手位置）
 #   4 箭射中玩家（a = 傷害，xyz = 來向）　5 玩家的箭射中士兵（a = 傷害，b = 擊殺）　6 士兵陣亡（a = 編號，b = 死因）
 #   攻城戰另有：7 騎兵衝撞特效（a = 速度）　8 玩家騎馬撞到士兵（a = 速度，b = 擊殺）
+#   9 小隊被箭射中（舉盾）　10 落馬（a = 編號）　11 盾被打破（a = 編號，b = BreakReact）
+#   3 的 b = 出手士兵的配置（玩家的盾用它算破盾）
 # ---------------------------------------------------------------------------
 var _deferring := false
 var _dc_events := PackedFloat64Array()
@@ -3982,14 +4158,21 @@ func _fx_arrow_hit(p: Vector3, on_unit: bool) -> void:
 		arrow_hit.emit(p, on_unit)
 
 
-## kind 3：近戰（from = 出手的士兵位置）；4：箭（from = 來向）
-func _hurt_player(kind: int, dmg: float, from: Vector3) -> void:
+## kind 3：近戰（from = 出手的士兵位置，l = 出手士兵的配置）；4：箭（from = 來向）
+func _hurt_player(kind: int, dmg: float, from: Vector3, l: int) -> void:
 	if _deferring:
-		_ev(kind, dmg, 0.0, from)
+		_ev(kind, dmg, l if kind == 3 else 0, from)
 	elif kind == 3:
-		player.take_damage(dmg, from, false, HORSE_HIT_MELEE)
+		player.take_damage(dmg, from, false, HORSE_HIT_MELEE, shield_info(l))
 	else:
-		player.take_damage(dmg, from, true, HORSE_HIT_ARROW)
+		player.take_damage(dmg, from, true, HORSE_HIT_ARROW, shield_info(-1))
+
+
+## 給玩家的盾用：配置 l 的近戰破盾能力 [破盾係數, 破盾額外傷害係數, BreakReact]；l < 0 = 士兵的箭
+func shield_info(l: int) -> Array:
+	if l < 0 or l >= _l_shield_dmg.size():
+		return [ARROW_SHIELD_DMG, 0.0, BreakReact.NONE]
+	return [_l_shield_dmg[l], _l_break_dmg[l], _l_break_react[l]]
 
 
 func _flush_events() -> void:
@@ -4012,10 +4195,10 @@ func _flush_events() -> void:
 				arrow_hit.emit(p, a != 0.0)
 			3:
 				if player:
-					player.take_damage(a, p, false, HORSE_HIT_MELEE)
+					player.take_damage(a, p, false, HORSE_HIT_MELEE, shield_info(int(b)))
 			4:
 				if player:
-					player.take_damage(a, p, true, HORSE_HIT_ARROW)
+					player.take_damage(a, p, true, HORSE_HIT_ARROW, shield_info(-1))
 			5:
 				if player:
 					player.on_arrow_hit(p, a, b != 0.0)
@@ -4033,6 +4216,8 @@ func _flush_events() -> void:
 				_on_arrow_guard(int(a), p)
 			10:
 				_dismount(int(a))
+			11:
+				_break_shield(int(a), int(b))
 
 
 ## 線段掃掠命中：前一步刀身 (a0→b0) 到這一步刀身 (a1→b1) 掃過的四邊形，

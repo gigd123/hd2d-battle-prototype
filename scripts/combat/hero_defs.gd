@@ -25,12 +25,15 @@ const HERO := {
 		"reach_foot": 2.9, "reach_mounted": 3.3, "damage": 34.0, "speed_damage": 3.6,
 		"windup": 0.26, "swing": 0.24, "recover": 0.32, "arc_deg": 220.0, "max_targets": 7,
 		"knockback": 1.7, "min_dist": 0.9, "close_mult": 0.6, "attack_move": 0.45,
+		# 破盾：方天畫戟橫掃算重型揮斬長兵器（中高、像大劍）；突刺跟長槍一樣普通
+		"shield_dmg": 1.3, "break_dmg": 0.5, "break_react": "heavy",
 		"combo": ["swing", "swing", "thrust"],
 		# 突刺：出手快、刺得遠、最多穿 2 人，不會像長槍那樣貼身卡住
 		"thrust": {
 			"kind": "thrust", "anim": "thrust", "reach_foot": 3.3, "reach_mounted": 3.7,
 			"damage": 30.0, "speed_damage": 4.5, "windup": 0.16, "swing": 0.14, "recover": 0.26,
 			"max_targets": 2, "knockback": 1.2, "min_dist": 0.0, "close_mult": 1.0, "stuck": false,
+			"shield_dmg": 1.0, "break_dmg": 0.2, "break_react": "light",
 		},
 	},
 }

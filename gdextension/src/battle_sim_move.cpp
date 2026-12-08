@@ -438,12 +438,13 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 								}
 								if (state[j] != st_dead_mv) {
 									vel[j] = vel[j] + Vector3(c_knock.x, 0, c_knock.z) * (real_t)8.0;
-									events.push_back(0.0);
+									// 撞在舉起的盾上：事件 4，最後一格改放衝撞的騎兵（GDScript 段末算盾的耐久）
+									events.push_back(braced ? 4.0 : 0.0);
 									events.push_back(j);
 									events.push_back(c_dmg);
 									events.push_back(c_knock.x);
 									events.push_back(c_knock.z);
-									events.push_back(cav_speed);
+									events.push_back(braced ? (double)i : cav_speed);
 								}
 								v *= (real_t)(braced ? mv_brace_slow : (wedge > 0.0 ? 0.6 + (k_wedge_keep - 0.6) * wedge : 0.6));
 								cav_speed = v.length();

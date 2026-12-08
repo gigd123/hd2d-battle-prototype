@@ -92,6 +92,7 @@ struct DecideRun {
 	uint8_t *arc_blocked = nullptr;
 	uint8_t *side_out = nullptr;           // 弓兵拿著副武器（1）；沒傳就是 nullptr（不換副武器）
 	float *horse_hp = nullptr;             // 馬的血量（> 0 = 騎在活馬上）；沒傳就是 nullptr（一律打騎士）
+	float *shield_hp = nullptr;            // 盾牌耐久（> 0 還在、0 沒有或已破、-1 不算耐久）；沒傳就是 nullptr（= 全部 -1，舊行為）
 	const Vector3 *guard = nullptr;        // 舉盾：x、z = 方向，y = 種類（0 沒舉、1 擋箭、2 不減速、3 盾牆）；沒傳就是 nullptr（都沒舉）
 	// 小隊
 	const uint8_t *sq_team = nullptr, *sq_order = nullptr, *sq_type = nullptr, *sq_form = nullptr, *sq_keep = nullptr;
@@ -136,7 +137,7 @@ struct DecideRun {
 	double trample_speed = 0.0, trample_cooldown = 0.0;
 	// 輸出
 	PackedFloat64Array events;
-	int counters[12] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };   // 近戰擊殺 ×2、放箭 ×2、箭命中 ×2、箭擊殺 ×2、箭插在城牆上 ×2、弓兵拔短刀 ×2
+	int counters[14] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };   // 近戰擊殺 ×2、放箭 ×2、箭命中 ×2、箭擊殺 ×2、箭插在城牆上 ×2、弓兵拔短刀 ×2、盾擋下 ×2（擋的那一方）
 
 	explicit DecideRun(BattleSim &p_b) :
 			b(p_b) {}
@@ -489,6 +490,32 @@ struct DecideRun {
 		return false;
 	}
 
+	inline float shp(int j) const { return shield_hp ? shield_hp[j] : -1.0f; }
+
+	// 盾擋下一擊：扣盾的耐久；打破了 → 事件 11（GDScript 段末換成沒盾的配置）、破盾傷害與硬直（GDScript 的 _shield_hit 同一套）
+	bool shield_hit(int j, double dmg, double sd, double bk, int react, const Vector3 &dir, int src) {
+		if (!shield_hp || shield_hp[j] <= 0.0f) {
+			return false;
+		}
+		shield_hp[j] = (float)((double)shield_hp[j] - dmg * sd);
+		if (shield_hp[j] > 0.0f) {
+			return false;
+		}
+		shield_hp[j] = 0.0f;
+		ev(11, j, react, pos[j]);
+		if (react == b.br_none || react < 0 || react > 3) {
+			return false;
+		}
+		bool killed = false;
+		if (bk > 0.0) {
+			killed = apply_damage(j, dmg * bk, dir * (real_t)b.k_break_knock[react], src);
+		}
+		if (!killed) {
+			stun[j] = (float)maxd((double)stun[j], b.k_break_stun[react]);
+		}
+		return killed;
+	}
+
 	struct Cand {
 		float x;
 		float y;
@@ -513,7 +540,7 @@ struct DecideRun {
 				if (siege && lvl[i] == 2) {
 					pd *= b.k_ladder_deal_mult;
 				}
-				ev(3, pd, 0, p);
+				ev(3, pd, l, p);
 				ev(0, 1, 0, fx_point);
 			} else {
 				ev(0, 0, 0, fx_point);
@@ -560,15 +587,17 @@ struct DecideRun {
 			double d = (double)to.length();
 			Vector3 dir = d > 0.001 ? to / (real_t)d : face;
 			Vector3 gj = guard ? guard[j] : Vector3();
-			if (gj.y > 0.0f && atk_anim[j] <= 0.0f && stun[j] <= 0.0f && b.l_g_block[lo[j]] > 0.0f &&
+			bool blocked = false;
+			if (gj.y > 0.0f && atk_anim[j] <= 0.0f && stun[j] <= 0.0f && b.l_g_block[lo[j]] > 0.0f && shp(j) != 0.0f &&
 					(double)Vector3(gj.x, 0, gj.z).dot(-dir) > b.k_guard_cos) {
 				// 舉盾中、攻擊從舉盾方向來：擋下機率較高（盾牆再加一點）
-				if ((double)b._g_randf() < (double)b.l_g_block[lo[j]] + (gj.y == (real_t)b.gd_wall ? b.k_sw_block_add * b.wall_str(j) : 0.0)) {
-					continue;
-				}
-			} else if (b.l_block[lo[j]] > 0.0f && stun[j] <= 0.0f && (double)facing[j].dot(-dir) > 0.3 &&
+				blocked = (double)b._g_randf() < (double)b.l_g_block[lo[j]] + (gj.y == (real_t)b.gd_wall ? b.k_sw_block_add * b.wall_str(j) : 0.0);
+			} else if (b.l_block[lo[j]] > 0.0f && stun[j] <= 0.0f && shp(j) != 0.0f && (double)facing[j].dot(-dir) > 0.3 &&
 					(double)b._g_randf() < (double)b.l_block[lo[j]]) {
-				continue;
+				blocked = true;
+			}
+			if (blocked && shp(j) < 0.0f) {
+				continue;   // 盾不算耐久：照舊擋下就沒事
 			}
 			double dmg = b._g_range(b.l_dmg_min[l], b.l_dmg_max[l]);
 			if (d < (double)b.l_min_d[l]) {
@@ -579,6 +608,15 @@ struct DecideRun {
 			}
 			if (siege && lvl[i] == 2) {
 				dmg *= b.k_ladder_deal_mult;
+			}
+			if (blocked) {
+				// 盾完全擋下這一擊，只扣盾的耐久（GDScript 同一套）
+				counters[12 + team[j]] += 1;
+				if (shield_hit(j, dmg, (double)b.l_shield_dmg[l], (double)b.l_break_dmg[l], b.l_break_react[l], dir, b.src_melee)) {
+					counters[0 + my_team] += 1;
+				}
+				landed = true;
+				continue;
 			}
 			if (apply_damage(j, dmg, dir * (real_t)0.15 * (real_t)b.l_knock[l], b.src_melee)) {
 				counters[0 + my_team] += 1;
@@ -937,13 +975,34 @@ struct DecideRun {
 				cover = b.k_wall_arrow_mult;
 			}
 			Vector3 gh = guard ? guard[hit] : Vector3();
-			if (gh.y > 0.0f && atk_anim[hit] <= 0.0f && b.l_g_arrow[lo[hit]] < 1.0f &&
+			double sm = 1.0;
+			if (gh.y > 0.0f && atk_anim[hit] <= 0.0f && b.l_g_arrow[lo[hit]] < 1.0f && shp(hit) != 0.0f &&
 					(double)Vector3(gh.x, 0, gh.z).dot(-flat) > b.k_guard_cos) {
-				cover *= (double)b.l_g_arrow[lo[hit]] * (gh.y == (real_t)b.gd_wall ? BattleSim::wall_mult(b.k_sw_arrow, b.wall_str(hit)) : 1.0);
-			} else if (b.l_arrow[lo[hit]] < 1.0f && (double)facing[hit].dot(-flat) > 0.3) {
-				cover *= (double)b.l_arrow[lo[hit]];
+				sm = (double)b.l_g_arrow[lo[hit]] * (gh.y == (real_t)b.gd_wall ? BattleSim::wall_mult(b.k_sw_arrow, b.wall_str(hit)) : 1.0);
+			} else if (b.l_arrow[lo[hit]] < 1.0f && shp(hit) != 0.0f && (double)facing[hit].dot(-flat) > 0.3) {
+				sm = (double)b.l_arrow[lo[hit]];
 			}
-			if (a_dmg[k] > 0.0f) {
+			// 盾不算耐久：照舊乘箭傷倍率。算耐久：擋下機率 = 1 − 倍率，擋下的箭只扣盾的耐久（GDScript 同一套）
+			bool shield_block = false;
+			if (shp(hit) < 0.0f) {
+				cover *= sm;
+			} else if (sm < 1.0) {
+				shield_block = (double)b._g_randf() >= sm;
+			}
+			if (shield_block) {
+				counters[12 + team[hit]] += 1;
+				double bd = a_dmg[k] > 0.0f ? (double)a_dmg[k] : (double)b._g_range(b.k_arrow_dmg_min, b.k_arrow_dmg_max) * (double)a_mult[k];
+				shield_hit(hit, bd * cover, b.k_arrow_shield_dmg, 0.0, b.br_none, flat, a_dmg[k] > 0.0f ? b.src_player : b.src_arrow);
+				if (a_dmg[k] <= 0.0f) {
+					counters[4 + tm] += 1;
+					if (a_src[k] >= 0 && a_src[k] < cnt) {
+						arc_blocked[a_src[k]] = 0;
+					}
+					if (!siege) {
+						ev(9, hit, 0, flat);
+					}
+				}
+			} else if (a_dmg[k] > 0.0f) {
 				double pdmg = (double)a_dmg[k] * cover;
 				bool killed = apply_damage(hit, pdmg, flat * (real_t)0.35, b.src_player);
 				if (pl_exists) {
@@ -999,6 +1058,7 @@ struct SoaCopies {
 	PackedVector3Array guard;
 	PackedByteArray side_out;
 	PackedFloat32Array horse_hp;
+	PackedFloat32Array shield_hp;
 
 	explicit SoaCopies(const Array &s) {
 		pos = s[0];
@@ -1041,6 +1101,9 @@ struct SoaCopies {
 		if (s.size() > 33) {
 			horse_hp = s[33];
 		}
+		if (s.size() > 34) {
+			shield_hp = s[34];
+		}
 	}
 
 	void bind(DecideRun &r) {
@@ -1078,6 +1141,7 @@ struct SoaCopies {
 		r.guard = guard.size() == pos.size() ? guard.ptr() : nullptr;
 		r.side_out = side_out.size() == pos.size() ? side_out.ptrw() : nullptr;
 		r.horse_hp = horse_hp.size() == pos.size() ? horse_hp.ptrw() : nullptr;
+		r.shield_hp = shield_hp.size() == pos.size() ? shield_hp.ptrw() : nullptr;
 	}
 
 	// 攻城戰：同一段裡也做移動，朝向與推擠要可寫
@@ -1113,6 +1177,7 @@ struct SoaCopies {
 		o.push_back(lvl);
 		o.push_back(side_out);
 		o.push_back(horse_hp);
+		o.push_back(shield_hp);
 		return o;
 	}
 };
@@ -1161,7 +1226,7 @@ struct ArrowCopies {
 // 計數：[近戰擊殺 ×2, 放箭 ×2, 箭命中 ×2, 箭擊殺 ×2, c8, c9, 箭插在城牆上 ×2]
 inline PackedInt32Array bsrun_counters(const DecideRun &r, int c8, int c9) {
 	PackedInt32Array counters;
-	counters.resize(14);
+	counters.resize(16);
 	for (int k = 0; k < 8; k++) {
 		counters[k] = r.counters[k];
 	}
@@ -1171,6 +1236,8 @@ inline PackedInt32Array bsrun_counters(const DecideRun &r, int c8, int c9) {
 	counters[11] = r.counters[9];
 	counters[12] = r.counters[10];
 	counters[13] = r.counters[11];
+	counters[14] = r.counters[12];
+	counters[15] = r.counters[13];
 	return counters;
 }
 

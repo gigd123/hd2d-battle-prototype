@@ -26,12 +26,20 @@ extends RefCounted
 ##   min_dist    目標比這更近就是「貼身」：close_mult 傷害倍率；stuck = 刺不出去、動作直接中斷
 ##   attack_move 出手時的移動速度倍率
 ##   intercept_slow  玩家步行用這把武器刺中／砍中正在衝鋒的騎兵 → 馬被截停，馬速剩這麼多（0 = 不會截停；長槍 0.25、大劍 0.5）
+## 破盾（2026-12-08，玩家與士兵共用；數值是第一版，等試玩調）：
+##   shield_dmg      破盾係數：打在盾上時，盾牌耐久損耗 = 這一擊的傷害 × shield_dmg（盾擋下的那一下人不受傷）
+##   break_dmg       破盾額外傷害係數：這一擊剛好把盾打破時，持盾者受到「這一擊的傷害 × break_dmg」（再算盔甲減傷）
+##   break_react     破盾時持盾者的反應："light" 手臂被震開（劍、刀、槍）｜"heavy" 身體後仰短暫失衡（斧、大劍等揮砍）｜
+##                   "blunt" 鈍擊、失衡較重還會被推開（錘）｜"none" 只破盾、人沒事（箭）
+##   charge_shield / charge_break   騎兵衝撞撞在舉起的盾上：耐久損耗 = 衝撞傷害 × charge_shield；撞破時額外傷害 = 衝撞傷害 × charge_break
+##                   （騎槍特別高：全速平舉衝撞一下就能撞破一般的盾，只有很厚重的大盾撐得住）
 const DEFAULT := {
 	"name": "?", "layer": "sword", "kind": "swing", "anim": "swing", "hands": 1,
 	"shield": true, "block": "shield", "block_reduce": 0.85, "block_angle_deg": 75.0,
 	"reach_foot": 1.45, "reach_mounted": 1.9, "damage": 20.0, "speed_damage": 3.0,
 	"windup": 0.16, "swing": 0.14, "recover": 0.20, "arc_deg": 110.0, "max_targets": 3,
 	"knockback": 1.0, "min_dist": 0.0, "close_mult": 1.0, "stuck": false, "attack_move": 0.55, "intercept_slow": 0.0,
+	"shield_dmg": 1.0, "break_dmg": 0.2, "break_react": "light", "charge_shield": 1.0, "charge_break": 0.3,
 }
 
 const ALL := [
@@ -47,7 +55,7 @@ const ALL := [
 		"min_dist": 1.1, "close_mult": 0.35, "stuck": true, "intercept_slow": 0.25,
 		"troop": {"reach": 2.1, "dmg_min": 10.0, "dmg_max": 15.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 30.0, "max_targets": 1,
 			"min_dist": 1.5, "close_mult": 0.75, "backoff": true, "set_spear": 1.0, "set_slow": 0.25}},
-	{"id": "greatsword", "name": "大劍", "layer": "greatsword", "anim": "heavy", "hands": 2,
+	{"id": "greatsword", "name": "大劍", "shield_dmg": 1.3, "break_dmg": 0.5, "break_react": "heavy", "layer": "greatsword", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.7, "block_angle_deg": 60.0,
 		"reach_foot": 2.05, "reach_mounted": 2.4, "damage": 32.0,
 		"windup": 0.28, "swing": 0.20, "recover": 0.32, "arc_deg": 170.0, "max_targets": 5,
@@ -55,43 +63,43 @@ const ALL := [
 		# 士兵的大劍：大範圍重擊；也能截停騎兵，但揮得慢，只把馬速打掉一半（長槍剩四分之一）
 		"troop": {"reach": 2.0, "dmg_min": 15.0, "dmg_max": 21.0, "cd_min": 1.6, "cd_max": 2.2,
 			"arc_deg": 160.0, "max_targets": 3, "knock": 1.3, "set_spear": 1.0, "set_slow": 0.5}},
-	{"id": "axe_hs", "name": "單手短柄斧", "layer": "axe_hs",
+	{"id": "axe_hs", "name": "單手短柄斧", "shield_dmg": 1.6, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_hs",
 		"reach_foot": 1.2, "reach_mounted": 1.7, "damage": 25.0,
 		"windup": 0.18, "swing": 0.14, "recover": 0.26, "arc_deg": 90.0, "max_targets": 2, "knockback": 1.1},
-	{"id": "axe_hl", "name": "單手長柄斧", "layer": "axe_hl",
+	{"id": "axe_hl", "name": "單手長柄斧", "shield_dmg": 1.6, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_hl",
 		"reach_foot": 1.55, "reach_mounted": 2.0, "damage": 27.0,
 		"windup": 0.22, "swing": 0.16, "recover": 0.28, "arc_deg": 100.0, "max_targets": 2, "knockback": 1.1},
-	{"id": "axe_ts", "name": "雙手短柄斧", "layer": "axe_ts", "anim": "heavy", "hands": 2,
+	{"id": "axe_ts", "name": "雙手短柄斧", "shield_dmg": 2.0, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_ts", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.55, "block_angle_deg": 55.0,
 		"reach_foot": 1.7, "reach_mounted": 2.1, "damage": 36.0,
 		"windup": 0.30, "swing": 0.20, "recover": 0.36, "arc_deg": 140.0, "max_targets": 3,
 		"knockback": 1.4, "attack_move": 0.4,
 		"troop": {"reach": 1.7, "dmg_min": 17.0, "dmg_max": 24.0, "cd_min": 1.7, "cd_max": 2.3,
 			"arc_deg": 140.0, "max_targets": 2, "knock": 1.4}},
-	{"id": "axe_tl", "name": "雙手長柄斧", "layer": "axe_tl", "anim": "heavy", "hands": 2,
+	{"id": "axe_tl", "name": "雙手長柄斧", "shield_dmg": 2.0, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_tl", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.55, "block_angle_deg": 55.0,
 		"reach_foot": 2.4, "reach_mounted": 2.8, "damage": 42.0, "speed_damage": 3.6,
 		"windup": 0.38, "swing": 0.22, "recover": 0.42, "arc_deg": 130.0, "max_targets": 3,
 		"knockback": 1.5, "min_dist": 1.0, "close_mult": 0.5, "attack_move": 0.35},
-	{"id": "mace_hs", "name": "單手短柄錘", "layer": "mace_hs",
+	{"id": "mace_hs", "name": "單手短柄錘", "shield_dmg": 1.5, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hs",
 		"reach_foot": 1.15, "reach_mounted": 1.6, "damage": 18.0,
 		"windup": 0.16, "swing": 0.14, "recover": 0.22, "arc_deg": 90.0, "max_targets": 2, "knockback": 2.0},
-	{"id": "mace_hl", "name": "單手長柄錘", "layer": "mace_hl",
+	{"id": "mace_hl", "name": "單手長柄錘", "shield_dmg": 1.5, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hl",
 		"reach_foot": 1.5, "reach_mounted": 1.95, "damage": 20.0,
 		"windup": 0.20, "swing": 0.16, "recover": 0.26, "arc_deg": 100.0, "max_targets": 2, "knockback": 2.2},
-	{"id": "mace_ts", "name": "雙手短柄錘", "layer": "mace_ts", "anim": "heavy", "hands": 2,
+	{"id": "mace_ts", "name": "雙手短柄錘", "shield_dmg": 1.9, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_ts", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.5, "block_angle_deg": 55.0,
 		"reach_foot": 1.6, "reach_mounted": 2.0, "damage": 30.0,
 		"windup": 0.32, "swing": 0.22, "recover": 0.40, "arc_deg": 130.0, "max_targets": 3,
 		"knockback": 3.2, "attack_move": 0.4,
 		"troop": {"reach": 1.6, "dmg_min": 13.0, "dmg_max": 19.0, "cd_min": 1.6, "cd_max": 2.2,
 			"arc_deg": 130.0, "max_targets": 2, "knock": 3.0}},
-	{"id": "mace_tl", "name": "雙手長柄錘", "layer": "mace_tl", "anim": "heavy", "hands": 2,
+	{"id": "mace_tl", "name": "雙手長柄錘", "shield_dmg": 1.9, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_tl", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.5, "block_angle_deg": 55.0,
 		"reach_foot": 2.3, "reach_mounted": 2.7, "damage": 34.0, "speed_damage": 3.6,
 		"windup": 0.40, "swing": 0.22, "recover": 0.44, "arc_deg": 120.0, "max_targets": 3,
 		"knockback": 3.4, "min_dist": 1.0, "close_mult": 0.5, "attack_move": 0.35},
-	{"id": "bow", "name": "弓", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
+	{"id": "bow", "name": "弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5,
 		"draw_time": 0.8, "min_draw": 0.25, "arrow_dmg_min": 18.0, "arrow_dmg_max": 45.0,
 		"arrow_speed_min": 32.0, "arrow_speed_max": 62.0, "recover": 0.35,
@@ -106,7 +114,7 @@ const ALL := [
 	# 每秒傷害約和長槍兵相當，但弓兵只有 70 血、沒有盾、距離短，正面對打還是輸步兵，只是不會一碰就全滅
 	{"id": "dagger", "name": "短刀", "layer": "sword", "player": false,
 		"troop": {"reach": 1.4, "dmg_min": 8.0, "dmg_max": 12.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 90.0, "max_targets": 1}},
-	{"id": "lance", "name": "騎槍", "layer": "spear", "kind": "thrust", "anim": "thrust", "player": false,
+	{"id": "lance", "name": "騎槍", "charge_shield": 3.0, "charge_break": 0.6, "layer": "spear", "kind": "thrust", "anim": "thrust", "player": false,
 		"troop": {"reach": 2.0, "dmg_min": 11.0, "dmg_max": 16.0, "arc_deg": 40.0, "max_targets": 1, "charge_mult": 1.3}},
 	# 騎兵的劍：馬上揮砍，距離比步兵的劍長
 	{"id": "cav_sword", "name": "騎兵劍", "layer": "sword", "player": false,

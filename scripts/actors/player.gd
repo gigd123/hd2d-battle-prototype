@@ -11,6 +11,8 @@ signal swing_started(mounted: bool)
 signal hit_detail(point: Vector3, damage: float, killed: bool, closing_speed: float)
 signal damaged(amount: float)
 signal blocked(point: Vector3)             # 舉盾擋下攻擊
+signal shield_broken(point: Vector3, react: int)   # 自己的盾被打破（react：BattleManager.BreakReact）
+signal shield_break_dealt(point: Vector3)  # 自己把士兵的盾打破
 signal weapon_stuck(point: Vector3)        # 長槍貼身刺不出去
 signal weapon_changed(weapon_name: String)
 signal hero_changed(on: bool)
@@ -51,6 +53,20 @@ var _release_wait := 0.0
 var _st_scale := 1.0          # 馬上放開時敵人已經很近：這一刀揮快一點，免得刀還沒到敵人就已經擦身而過
 var _thrust_dir := Vector3.ZERO           # 馬上刺擊：鎖定的水平方向（沒有目標時為零 → 用正前方）
 @export var block_speed_scale := 0.5
+## 盾牌耐久（2026-12-08，跟士兵同一套）：拿單手武器時的盾是 UnitDefs.PLAYER_SHIELD。舉盾擋下 = 這一下完全不受傷，
+## 盾扣「傷害 × 攻擊武器的破盾係數」；歸零就破掉，這場戰鬥剩下的時間沒有盾（陣亡重生才換新盾）。
+## 盾破了以後單手武器改用武器格擋（BROKEN_PARRY_*，跟雙手武器一樣擋不了箭）。--no-shield-hp 或攻城戰：回到舊的減傷 85%
+const BROKEN_PARRY_REDUCE := 0.5
+const BROKEN_PARRY_ANGLE := 55.0
+## 破盾時自己的反應（依攻擊的 BreakReact：沒有、輕、重、鈍擊）：硬直秒數（期間不能舉盾、出手會被打斷）、被推開的初速
+const BREAK_HURT := [0.0, 0.35, 0.6, 0.8]
+const BREAK_PUSH := [0.0, 2.5, 4.5, 7.0]
+## 蓄力越久破盾越多（傷害不變）：預備姿勢停滿 HOLD_SHIELD_FULL 秒，破盾係數 × (1 + HOLD_SHIELD_BONUS)
+const HOLD_SHIELD_FULL := 1.0
+const HOLD_SHIELD_BONUS := 0.5
+var shield_max: float = UnitDefs.SHIELDS[UnitDefs.PLAYER_SHIELD]["shield_hp"]
+var shield_hp := shield_max
+var _hold_t := 0.0               # 這一刀在預備姿勢停了幾秒（放開才揮出）
 # 步伐（每跑一個動畫循環前進的距離，越大步伐越大）
 @export var walk_stride := 1.9
 @export var run_stride := 3.2
@@ -249,7 +265,7 @@ func _is_running() -> bool:
 ## 目前武器要疊哪些圖層：身體＋（盾）＋武器。舊的烘焙圖沒有盾／該武器圖層時自動略過。
 func visual_layers(bs: BakedSpriteSet) -> Array:
 	var out := ["body"]
-	if wdef["shield"] and bs.has_layer("shield"):
+	if wdef["shield"] and not (shield_counts() and shield_hp <= 0.0) and bs.has_layer("shield"):
 		out.append("shield")
 	out.append(wdef["layer"] if bs.has_layer(wdef["layer"]) else "sword")
 	return out
@@ -393,7 +409,7 @@ func _rt() -> float:
 
 ## 舉盾或用武器格擋時的動作名（block / walk_block / ride_block，或 parry 系列）
 func _guard_action(prefix: String) -> String:
-	var base := "parry" if wdef["block"] == "weapon" else "block"
+	var base := "parry" if guard_kind() == "weapon" else "block"
 	return prefix + base
 
 
@@ -467,9 +483,12 @@ func move_velocity() -> Vector3:
 ## from_pos：攻擊來源位置（決定擊退方向）；不給就往面向的反方向退
 ## ranged：是不是箭（用武器格擋擋不了箭，盾可以）
 ## horse_ch：騎馬時這一擊打在馬身上的機率（0 = 一定打人；舉盾擋下的照舊算擋在盾上）
-func take_damage(amount: float, from_pos = null, ranged := false, horse_ch := 0.0) -> void:
+## sh：攻擊的破盾能力 [破盾係數, 破盾額外傷害係數, BreakReact]（BattleManager.shield_info）；沒給 = 普通武器
+## impact：衝擊型的攻擊（長槍截停刺中衝鋒的馬）：盾照舊只減傷、不會完全擋下，但一樣扣盾的耐久（2026-12-08 Leo 同意）
+func take_damage(amount: float, from_pos = null, ranged := false, horse_ch := 0.0, sh: Array = [], impact := false) -> void:
 	if dead:
 		return
+	var raw := amount
 	if horse_ch > 0.0 and is_seated() and horse and not horse.dead and _horse_can_be_hurt() and not _blocks(from_pos, ranged):
 		if _hrng.randf() < horse_ch:
 			if horse.take_damage(amount):
@@ -481,14 +500,27 @@ func take_damage(amount: float, from_pos = null, ranged := false, horse_ch := 0.
 		away = global_position - (from_pos as Vector3)
 		away.y = 0.0
 		away = away.normalized() if away.length_squared() > 0.0001 else -facing
-	# 舉盾：正前方的攻擊大幅減傷，不會硬直也不會被打斷
-	var can_guard: bool = wdef["block"] == "shield" or (wdef["block"] == "weapon" and not ranged)
-	if blocking and can_guard and from_pos != null and facing.dot(-away) > cos(deg_to_rad(wdef["block_angle_deg"])):
-		hp -= amount * (1.0 - float(wdef["block_reduce"]))
-		dmg_taken += amount * (1.0 - float(wdef["block_reduce"]))
+	# 舉盾：正前方的攻擊不會硬直也不會被打斷。盾算耐久時完全擋下（只扣盾的耐久）；武器格擋（或盾不算耐久）照舊減傷
+	if _blocks(from_pos, ranged):
+		var bpoint := global_position + Vector3(0, 2.0 if mounted else 1.1, 0) - away * 0.5
 		if not mounted:
 			_knock = away * 1.6
-		blocked.emit(global_position + Vector3(0, 2.0 if mounted else 1.1, 0) - away * 0.5)
+		if guard_kind() == "shield" and shield_counts():
+			var sd: float = float(sh[0]) if sh.size() > 2 else 1.0
+			shield_hp -= raw * sd
+			if impact:
+				hp -= amount * (1.0 - _guard_reduce())
+				dmg_taken += amount * (1.0 - _guard_reduce())
+			blocked.emit(bpoint)
+			if shield_hp <= 0.0:
+				_break_own_shield(raw, sh, away, bpoint)
+			elif hp <= 0.0:
+				_die()
+			return
+		var red := _guard_reduce()
+		hp -= amount * (1.0 - red)
+		dmg_taken += amount * (1.0 - red)
+		blocked.emit(bpoint)
 		if hp <= 0.0:
 			_die()
 		return
@@ -512,15 +544,69 @@ func take_damage(amount: float, from_pos = null, ranged := false, horse_ch := 0.
 		_die()
 
 
-## 這一擊會不會被舉著的盾／武器擋到（跟 take_damage 裡的判斷相同）
+## 這一擊會不會被舉著的盾／武器擋到（take_damage 也用這個判斷）
 func _blocks(from_pos, ranged: bool) -> bool:
 	if not blocking or from_pos == null:
 		return false
-	var can_guard: bool = wdef["block"] == "shield" or (wdef["block"] == "weapon" and not ranged)
+	var gk := guard_kind()
+	var can_guard: bool = gk == "shield" or (gk == "weapon" and not ranged)
 	var away: Vector3 = global_position - (from_pos as Vector3)
 	away.y = 0.0
 	away = away.normalized() if away.length_squared() > 0.0001 else -facing
-	return can_guard and facing.dot(-away) > cos(deg_to_rad(wdef["block_angle_deg"]))
+	return can_guard and facing.dot(-away) > cos(deg_to_rad(_guard_angle()))
+
+
+## 這場的盾算不算耐久（野戰、沒加 --no-shield-hp）
+func shield_counts() -> bool:
+	return GameConfig.shield_hp_enabled and (battle == null or battle.get("siege") == null)
+
+
+## 右鍵格擋用什麼："shield" 舉盾｜"weapon" 用武器格擋（雙手武器，或盾已經破了的單手武器）｜"none"
+func guard_kind() -> String:
+	var b: String = wdef["block"]
+	if b == "shield" and shield_counts() and shield_hp <= 0.0:
+		return "weapon"
+	return b
+
+
+func _guard_reduce() -> float:
+	if wdef["block"] == "shield" and guard_kind() == "weapon":
+		return BROKEN_PARRY_REDUCE
+	return float(wdef["block_reduce"])
+
+
+func _guard_angle() -> float:
+	if wdef["block"] == "shield" and guard_kind() == "weapon":
+		return BROKEN_PARRY_ANGLE
+	return float(wdef["block_angle_deg"])
+
+
+## 自己的盾被打破：盾不見了（畫面重組）、受破盾傷害（這一擊的傷害 × 破盾額外傷害係數，再算盔甲）、
+## 依攻擊種類硬直與被推開（同一個受擊動作，只是長短、力道不同）
+func _break_own_shield(raw: float, sh: Array, away: Vector3, point: Vector3) -> void:
+	shield_hp = 0.0
+	var react: int = int(sh[2]) if sh.size() > 2 else BattleManager.BreakReact.LIGHT
+	var bonus: float = raw * (float(sh[1]) if sh.size() > 2 else 0.2) * (1.0 - UnitDefs.armor_reduce(armor))
+	blocking = false
+	_build_visual()
+	if horse:
+		horse.call("_build_visual")
+	shield_broken.emit(point, react)
+	if react == BattleManager.BreakReact.NONE:
+		if hp <= 0.0:
+			_die()
+		return
+	hurt_t = BREAK_HURT[react]
+	_flash_t = 0.18
+	_recoil = away * (0.15 if mounted else 0.3) * (1.0 + 0.5 * float(react - 1))
+	if not mounted:
+		_knock = away * BREAK_PUSH[react]
+	if bonus > 0.0:
+		hp -= bonus
+		dmg_taken += bonus
+		damaged.emit(bonus)
+	if hp <= 0.0:
+		_die()
 
 
 func _horse_can_be_hurt() -> bool:
@@ -683,7 +769,7 @@ func _physics_process(delta: float) -> void:
 		_update_bow(delta)
 	else:
 		# 右鍵舉盾（或用雙手武器格擋）：硬直中舉不起來；蓄力中舉起會取消這一刀，揮出後要等收招完
-		var want_block: bool = Input.is_action_pressed("block") and _mount_t < 0.0 and hurt_t <= 0.0 and wdef["block"] != "none" and _slam_t < 0.0
+		var want_block: bool = Input.is_action_pressed("block") and _mount_t < 0.0 and hurt_t <= 0.0 and guard_kind() != "none" and _slam_t < 0.0
 		if want_block and attack_phase == AttackPhase.WINDUP:
 			attack_phase = AttackPhase.NONE
 			_attack_buffered = false
@@ -886,6 +972,9 @@ func _is_free(p: Vector3) -> bool:
 func _respawn() -> void:
 	dead = false
 	hp = max_hp
+	if shield_hp < shield_max:
+		shield_hp = shield_max     # 重生換一面新盾
+		_build_visual()
 	down_t = 0.0
 	if horse and horse.dead:
 		horse.revive()
@@ -912,6 +1001,7 @@ func _begin_attack() -> void:
 		_pick_hero_move()
 		_combo_idle = 0.0
 	attack_phase = AttackPhase.WINDUP
+	_hold_t = 0.0
 	_release_wait = 0.0
 	_st_scale = 1.0
 	attack_timer = _wt()
@@ -937,6 +1027,7 @@ func _update_attack(delta: float) -> void:
 			# 按住攻擊鍵：蓄力做完後停在預備姿勢，放開才揮出（傷害不會因為按得久而變高）
 			if attack_timer <= 0.0 and hold_to_swing and Input.is_action_pressed("attack") and not _force_swing:
 				attack_timer = 0.0
+				_hold_t += delta               # 蓄力停在預備姿勢：破盾越多（傷害不變）
 			elif attack_timer <= 0.0 and mounted and _mounted_should_wait(delta):
 				attack_timer = 0.0             # 馬上放開得太早：等敵人進到好砍的距離再揮（最多 MOUNTED_RELEASE_WAIT 秒）
 			elif attack_timer <= 0.0:
@@ -1115,7 +1206,11 @@ func _sweep(prev_base: Vector3, prev_tip: Vector3, base: Vector3, tip: Vector3) 
 			stuck = wdef["stuck"]
 		var knock := to_target * (0.6 + closing * 0.12) * float(wdef["knockback"])
 		# 跟士兵之間同一套擋法：被盾擋下 → 沒有傷害，這一刀被彈開、直接收招
-		var res: int = battle.call("player_strike", idx, dmg, knock, global_position, 0.0 if mounted else float(wdef.get("intercept_slow", 0.0)))
+		var res: int = battle.call("player_strike", idx, dmg, knock, global_position, 0.0 if mounted else float(wdef.get("intercept_slow", 0.0)), strike_shield_info())
+		if res == -2:
+			# 盾被這一刀打破：這一下的傷害被盾擋掉了，但刀沒有被彈開（繼續掃後面的人）
+			shield_break_dealt.emit(spos + Vector3(0, 1.2, 0) - to_target * 0.3)
+			continue
 		if res < 0:
 			bounced = true
 			break
@@ -1135,6 +1230,12 @@ func _sweep(prev_base: Vector3, prev_tip: Vector3, base: Vector3, tip: Vector3) 
 		attack_phase = AttackPhase.RECOVER
 		attack_timer = _rt() + 0.3
 		_swing_t = -1.0
+
+
+## 這一刀的破盾能力 [破盾係數 × 蓄力加成, 破盾額外傷害係數, BreakReact]
+func strike_shield_info() -> Array:
+	var hold := 1.0 + HOLD_SHIELD_BONUS * clampf(_hold_t / HOLD_SHIELD_FULL, 0.0, 1.0)
+	return [float(wdef["shield_dmg"]) * hold, float(wdef["break_dmg"]), BattleManager.break_react_id(wdef["break_react"])]
 
 
 # ---------------------------------------------------------------------------

@@ -66,6 +66,9 @@ var _hp_lbl: Label
 var _horse_row: HBoxContainer
 var _horse_bar: ProgressBar
 var _horse_lbl: Label
+var _shield_row: HBoxContainer       # 盾牌耐久（拿單手武器、有盾耐久時才顯示）
+var _shield_bar: ProgressBar
+var _shield_lbl: Label
 var _hint_lbl: Label
 
 
@@ -328,6 +331,10 @@ func _build_player_panel() -> void:
 	var hrow := _stat_row(box, "生命", Color(0.82, 0.2, 0.18))
 	_hp_bar = hrow[0]
 	_hp_lbl = hrow[1]
+	var srow2 := _stat_row(box, "盾牌", Color(0.55, 0.62, 0.72))
+	_shield_bar = srow2[0]
+	_shield_lbl = srow2[1]
+	_shield_row = srow2[2]
 	var mrow := _stat_row(box, "戰馬", Color(0.78, 0.55, 0.25))
 	_horse_bar = mrow[0]
 	_horse_lbl = mrow[1]
@@ -605,7 +612,7 @@ func _player_state() -> String:
 		return "落馬倒地"
 	var state := "騎馬" if player.mounted else "步行"
 	if player.blocking:
-		state += "・舉盾" if player.wdef["block"] == "shield" else "・格擋"
+		state += "・舉盾" if player.guard_kind() == "shield" else "・格擋"
 	if player.is_aiming():
 		state += "・拉弓 %d%%" % int(player.draw_power() * 100.0)
 	return state
@@ -626,6 +633,16 @@ func _update_player() -> void:
 	_kills_lbl.text = "擊殺 %d" % player.total_kills
 	_hp_bar.value = player.hp / maxf(player.max_hp, 1.0)
 	_hp_lbl.text = "%d / %d" % [maxi(int(ceil(player.hp)), 0), int(player.max_hp)]
+	_shield_row.visible = player.shield_counts() and player.wdef["block"] == "shield"
+	if _shield_row.visible:
+		if player.shield_hp <= 0.0:
+			_shield_bar.value = 0.0
+			_shield_lbl.text = "已破"
+			_shield_row.modulate.a = 0.6
+		else:
+			_shield_bar.value = player.shield_hp / maxf(player.shield_max, 1.0)
+			_shield_lbl.text = "%d / %d" % [int(ceil(player.shield_hp)), int(player.shield_max)]
+			_shield_row.modulate.a = 1.0
 	var h := player.horse
 	_horse_row.visible = h != null
 	if h != null:
