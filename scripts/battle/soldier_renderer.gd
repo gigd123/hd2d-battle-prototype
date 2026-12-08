@@ -35,6 +35,16 @@ func setup(bm: BattleManager) -> void:
 			var dl: int = UnitDefs.get_def(l)["dismount"]
 			if _arts[l] != null and dl >= 0 and _arts[dl] == null:
 				_arts[dl] = SoldierArt.for_loadout(dl)
+	# 盾被打破後（同武器、沒有盾）的圖集也先合成好，連同它落馬後的那張
+	if bm._shields_on:
+		for l in UnitDefs.count():
+			var bl: int = UnitDefs.get_def(l)["broken"]
+			if _arts[l] != null and bl >= 0:
+				if _arts[bl] == null:
+					_arts[bl] = SoldierArt.for_loadout(bl)
+				var bdl: int = UnitDefs.get_def(bl)["dismount"]
+				if bm._horses_on and bdl >= 0 and _arts[bdl] == null:
+					_arts[bdl] = SoldierArt.for_loadout(bdl)
 	_create(bm)
 	_setup_shadows(_n)
 	_setup_arrows()

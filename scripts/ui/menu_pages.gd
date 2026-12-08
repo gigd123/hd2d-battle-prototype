@@ -81,6 +81,7 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 	add.call("角色美術：%s" % GameConfig.art_mode_name(), run.bind("art"))
 	add.call("士兵自主反應（見箭舉盾、弓兵拔短刀）：%s" % _on_off(GameConfig.reactions_enabled), run.bind("reactions"))
 	add.call("馬匹獨立血量與落馬：%s" % _on_off(GameConfig.horse_hp_enabled), run.bind("horse_hp"))
+	add.call("盾牌耐久與破盾：%s" % _on_off(GameConfig.shield_hp_enabled), run.bind("shield_hp"))
 	if bf == null:
 		# 初始選單：直接進攻城戰（場地、英雄等在「戰鬥設定」裡選）
 		add.call("攻城戰（攻方 400 人）", func():
@@ -125,6 +126,8 @@ static func _apply_global(id: String) -> void:
 			GameConfig.reactions_enabled = not GameConfig.reactions_enabled
 		"horse_hp":
 			GameConfig.horse_hp_enabled = not GameConfig.horse_hp_enabled
+		"shield_hp":
+			GameConfig.shield_hp_enabled = not GameConfig.shield_hp_enabled
 
 
 static func _on_off(on: bool) -> String:

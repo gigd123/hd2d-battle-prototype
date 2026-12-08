@@ -185,6 +185,22 @@ static func ground_slam() -> AudioStreamWAV:
 	return _cache["ground_slam"]
 
 
+## 盾牌破裂：木頭裂開的「喀啦」（幾段短促的高頻爆裂）＋中低頻的悶響
+static func shield_crack() -> AudioStreamWAV:
+	if not _cache.has("shield_crack"):
+		var body := _thump_data(0.22, 190.0, 70.0, 0.0, 0.8)
+		var crack := PackedFloat32Array()
+		crack.resize(body.size())
+		for k in 4:
+			var burst := _noise_burst(0.03, 0.85, 21 + k)
+			var at := int(RATE * (0.005 + 0.028 * k))
+			for i in burst.size():
+				if at + i < crack.size():
+					crack[at + i] += burst[i] * (1.0 - 0.18 * k)
+		_cache["shield_crack"] = _make(_mix(body, crack, 1.0))
+	return _cache["shield_crack"]
+
+
 static func _thump(length: float, f0: float, f1: float, noise_len: float, gain: float) -> AudioStreamWAV:
 	return _make(_thump_data(length, f0, f1, noise_len, gain))
 

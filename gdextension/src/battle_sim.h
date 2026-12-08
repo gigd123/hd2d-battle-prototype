@@ -140,6 +140,13 @@ private:
 	int src_charge_dc = 2;
 	// 馬受到的傷害倍率（1 − 馬鎧減傷）；loadout 第 20 個陣列，沒傳 = 全 1
 	std::vector<float> l_horse_armor;
+	// 盾牌耐久與破盾（常數 [69..78]、loadout 第 21～23 個陣列）：箭的破盾係數、「沒有反應」的編號、四種反應的硬直秒數與推開距離；
+	// 每種配置的近戰破盾係數、破盾額外傷害係數、破盾反應。士兵陣列沒傳 shield_hp（或值是 -1）= 盾不算耐久（舊行為）
+	double k_arrow_shield_dmg = 1.0;
+	int br_none = 0;
+	double k_break_stun[4] = { 0.0, 0.0, 0.0, 0.0 }, k_break_knock[4] = { 0.0, 0.0, 0.0, 0.0 };
+	std::vector<float> l_shield_dmg, l_break_dmg;
+	std::vector<int> l_break_react;
 	std::vector<double> u_walk_d, u_run_d, u_spacing, u_height;
 	std::vector<float> l_reach, l_dmg_min, l_dmg_max, l_cd_min, l_cd_max, l_cos_half, l_acc, l_block, l_arrow, l_min_d,
 			l_close, l_knock, l_vs_cav, l_g_arrow, l_g_block, l_g_charge;

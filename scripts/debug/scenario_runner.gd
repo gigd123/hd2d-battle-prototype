@@ -279,6 +279,10 @@ func setup(scenario: String) -> void:
 			# 玩家步行拿長槍（或 --ride-weapon=編號）迎擊衝鋒的騎兵：每輪把一個紅軍騎兵擺在正前方 30 公尺、全速朝玩家衝，
 			# 玩家在馬進到約 3.6 公尺時出手；印出「出手幾次、刺中幾次、把馬截停幾次、被撞幾次」
 			steps = [[0.05, "isolate", ""], [0.3, "footstop", ""], [400.0, "quit", ""]]
+		"shield_test":
+			# 玩家的盾牌耐久（2026-12-08）：直接呼叫 take_damage 檢查完全格擋、耐久、破盾傷害與反應、盾破後改武器格擋、背後不擋、
+			# 長槍截停照舊減傷但扣耐久、箭只扣耐久；印出每一項的預期值與實際值，最後一行 PASS／FAIL
+			steps = [[0.05, "isolate", ""], [0.3, "shieldtest", ""], [1.0, "quit", ""]]
 		"strike_test":
 			# 玩家步行近戰打士兵：每 0.7 秒把一個紅兵（輪流換小隊）擺到玩家正前方 1.2 公尺、面向玩家，玩家出手一次；
 			# 結束時印出每種武器配置「命中幾次、被盾擋下幾次」。--strike-wall：讓紅兵排盾牆（舉盾朝玩家）
@@ -615,7 +619,72 @@ func _foot_stop_step(delta: float) -> void:
 	if _fs_t > 4.0:
 		_fs_round += 1
 		_fs_phase = 0
+## --scenario=shield_test：玩家盾牌的規則檢查（不經過士兵 AI，直接呼叫 take_damage）
+func _shield_test() -> void:
+	var pl: PlayerController = get_tree().current_scene.get("player")
+	var ok := [true]
+	var chk := func(what: String, got: float, want: float) -> void:
+		var good := absf(got - want) < 0.01
+		ok[0] = ok[0] and good
+		print("[shield_test] %s %s：%.2f（預期 %.2f）" % ["OK " if good else "NG ", what, got, want])
+	if pl.mounted:
+		pl.call("_dismount")
+	pl.hp = 250.0
+	pl.max_hp = 250.0
+	pl.armor = UnitDefs.NO_ARMOR
+	pl.shield_hp = pl.shield_max
+	pl.facing = Vector3(0, 0, -1)
+	var front := pl.global_position + Vector3(0, 0, -2)
+	var back := pl.global_position + Vector3(0, 0, 2)
+	var axe := [2.0, 0.5, BattleManager.BreakReact.HEAVY]
+	pl.blocking = true
+	pl.take_damage(20.0, front, false, 0.0, axe)
+	chk.call("斧 20 舉盾擋下：生命不變", pl.hp, 250.0)
+	chk.call("斧 20 舉盾擋下：盾扣 40", pl.shield_hp, 80.0)
+	pl.take_damage(20.0, front, false, 0.0, axe)
+	pl.take_damage(20.0, front, false, 0.0, axe)
+	chk.call("第 3 下：盾剩 0 以上嗎（120 − 120 = 0 → 已破）", pl.shield_hp, 0.0)
+	chk.call("第 3 下破盾：受 20 × 0.5 = 10", pl.hp, 240.0)
+	chk.call("破盾後硬直（重擊 0.6 秒）", pl.hurt_t, 0.6)
+	chk.call("破盾後放下格擋", 1.0 if pl.blocking else 0.0, 0.0)
+	chk.call("盾破後改用武器格擋", 1.0 if pl.guard_kind() == "weapon" else 0.0, 1.0)
+	pl.hurt_t = 0.0
+	pl.blocking = true
+	pl.take_damage(20.0, front, false, 0.0, axe)
+	chk.call("盾破後武器格擋減傷 50%", pl.hp, 230.0)
+	pl.take_damage(20.0, front, true, 0.0, [0.6, 0.0, 0])
+	chk.call("盾破後擋不了箭", pl.hp, 210.0)
+	pl.call("_respawn")
+	pl.hp = 250.0
+	pl.facing = Vector3(0, 0, -1)
+	front = pl.global_position + Vector3(0, 0, -2)
+	back = pl.global_position + Vector3(0, 0, 2)
+	chk.call("重生換新盾", pl.shield_hp, 120.0)
+	pl.blocking = true
+	pl.take_damage(30.0, back, false, 0.0, axe)
+	chk.call("背後的攻擊不擋", pl.hp, 220.0)
+	chk.call("背後的攻擊不扣盾", pl.shield_hp, 120.0)
+	pl.hurt_t = 0.0
+	pl.blocking = true
+	pl.take_damage(40.0, front, false, 0.0, [1.0, 0.2, 1], true)
+	chk.call("長槍截停（衝擊型）：盾照舊減傷 85%", pl.hp, 214.0)
+	chk.call("長槍截停：盾扣 40", pl.shield_hp, 80.0)
+	for k in 8:
+		pl.take_damage(15.0, front, true, 0.0, [0.6, 0.0, 0])
+	chk.call("8 支箭：生命不變", pl.hp, 214.0)
+	chk.call("8 支箭：盾每支扣 9", pl.shield_hp, 8.0)
+	pl.take_damage(15.0, front, true, 0.0, [0.6, 0.0, 0])
+	chk.call("箭把盾射破：人不受破盾傷害", pl.hp, 214.0)
+	chk.call("箭把盾射破：沒有硬直", pl.hurt_t, 0.0)
+	pl._hold_t = 0.0
+	chk.call("沒蓄力的破盾係數（單手劍 1.0）", float(pl.strike_shield_info()[0]) if pl.wdef["block"] == "shield" else 1.0, 1.0)
+	pl._hold_t = 2.0
+	chk.call("蓄力滿的破盾係數 ×1.5", float(pl.strike_shield_info()[0]) / float(pl.wdef["shield_dmg"]), 1.5)
+	print("[shield_test] %s" % ("PASS" if ok[0] else "FAIL"))
+
+
 var _st_round := 0
+var _st_breaks := 0
 var _st_t := 0.0
 const ST_ROUNDS := 150
 
@@ -643,6 +712,7 @@ func _strike_test_step(delta: float) -> void:
 			var c: Array = bm.dbg_player_strikes[l]
 			names.append("%s 命中 %d、被盾擋下 %d" % [UnitDefs.get_def(l)["name"], c[0], c[1]])
 		print("[strike_test] %s　%s" % ["盾牆" if OS.get_cmdline_user_args().has("--strike-wall") else "一般", "　".join(names)])
+		print("[strike_test] 盾擋下 %s、被打破 %s（玩家打破 %d 面）" % [str(bm.n_shield_blocks), str(bm.n_shield_broken), _st_breaks])
 		get_tree().quit()
 		return
 	# 輪流挑每個紅軍小隊還活著的那個人
@@ -1055,10 +1125,14 @@ func _run(step: Array) -> void:
 			_fs_active = true
 			_fs_round = 0
 			_fs_phase = 0
+		"shieldtest":
+			_shield_test()
 		"striketest":
 			_st_active = true
 			_st_round = 0
 			_st_t = 0.0
+			var spl: PlayerController = get_tree().current_scene.get("player")
+			spl.shield_break_dealt.connect(func(_p): _st_breaks += 1)
 		"passtest":
 			_pt_active = true
 			_pt_trial = -1

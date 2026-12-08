@@ -31,6 +31,8 @@ var _last_t := -1.0
 var _hitstop_left := 0.0
 var _sparks: Array[CPUParticles3D] = []
 var _spark_i := 0
+var _splinters: Array[CPUParticles3D] = []     # 盾牌破裂的木屑
+var _splinter_i := 0
 var _audio: Array[AudioStreamPlayer] = []
 var _audio_i := 0
 var _numbers: Array = []                # [Label3D, 剩餘秒數, 起點]
@@ -51,12 +53,15 @@ func setup(p_player: PlayerController, p_cam: OrbitFollowCamera, p_battle: Battl
 		battle.arrow_fired.connect(func(pt: Vector3): _play3d(pt, PlaceholderAudio.bow(), randf_range(0.9, 1.15), -12.0))
 		battle.arrow_hit.connect(func(pt: Vector3, on_unit: bool): _play3d(pt, PlaceholderAudio.thunk(), randf_range(0.9, 1.2) * (1.0 if on_unit else 1.3), -8.0 if on_unit else -16.0))
 		battle.cavalry_impact.connect(_on_cavalry_impact)
+		battle.shield_broken.connect(_on_soldier_shield_broken)
 	player.swing_started.connect(_on_swing_started)
 	player.hit_detail.connect(_on_hit)
 	player.damaged.connect(_on_damaged)
 	player.blocked.connect(_on_blocked)
 	player.arrow_hit_confirmed.connect(_on_arrow_confirmed)
 	player.weapon_stuck.connect(_on_weapon_stuck)
+	player.shield_broken.connect(_on_own_shield_broken)
+	player.shield_break_dealt.connect(_on_shield_break_dealt)
 
 
 func _ready() -> void:
@@ -76,6 +81,8 @@ func _ready() -> void:
 	_build_vignette()
 	for i in 8:
 		_sparks.append(_make_sparks())
+	for i in 6:
+		_splinters.append(_make_splinters())
 	for i in 6:
 		var a := AudioStreamPlayer.new()
 		a.bus = "Master"
@@ -247,6 +254,72 @@ func _on_blocked(point: Vector3) -> void:
 	_burst(point, false)
 	_play(PlaceholderAudio.clang(), randf_range(0.75, 0.9), -1.0)
 	_spawn_text(point + Vector3(0, 0.4, 0), "擋", Color(0.7, 0.85, 1.0))
+
+
+## 士兵的盾被打破：木屑、碎裂聲；在玩家身邊才輕震一下
+func _on_soldier_shield_broken(point: Vector3, react: int) -> void:
+	_splinter_burst(point, react >= 2)
+	_play3d(point, PlaceholderAudio.shield_crack(), randf_range(0.9, 1.1), -5.0, true)
+	if cam_rig and player and point.distance_to(player.global_position) < 8.0 and cam_rig.shake < 0.2:
+		cam_rig.add_shake(0.08)
+
+
+## 玩家把士兵的盾打破：「破盾」字樣、短停頓（木屑與聲音由士兵那邊的事件放）
+func _on_shield_break_dealt(point: Vector3) -> void:
+	_hitstop(0.05)
+	_spawn_text(point + Vector3(0, 0.5, 0), "破盾", Color(1.0, 0.75, 0.35))
+
+
+## 自己的盾被打破：大量木屑、碎裂聲、明顯震動與停頓、「盾破了」字樣（重擊、鈍擊更重）
+func _on_own_shield_broken(point: Vector3, react: int) -> void:
+	var k := 1.0 + 0.4 * maxf(float(react) - 1.0, 0.0)
+	if cam_rig:
+		cam_rig.add_shake(0.25 * k)
+	_hitstop(0.06 * k)
+	_splinter_burst(point, true)
+	_play(PlaceholderAudio.shield_crack(), randf_range(0.85, 0.95), 1.0)
+	_spawn_text(point + Vector3(0, 0.5, 0), "盾破了！", Color(1.0, 0.45, 0.3))
+
+
+func _make_splinters() -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.emitting = false
+	p.one_shot = true
+	p.amount = 18
+	p.lifetime = 0.7
+	p.explosiveness = 1.0
+	p.direction = Vector3(0, 1, 0)
+	p.spread = 70.0
+	p.initial_velocity_min = 2.0
+	p.initial_velocity_max = 5.0
+	p.gravity = Vector3(0, -12, 0)
+	p.angular_velocity_min = -540.0
+	p.angular_velocity_max = 540.0
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.4
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.14, 0.05)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.vertex_color_use_as_albedo = true
+	quad.material = mat
+	p.mesh = quad
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.78, 0.58, 0.34))
+	grad.set_color(1, Color(0.45, 0.3, 0.16, 0.6))
+	p.color_ramp = grad
+	add_child(p)
+	return p
+
+
+func _splinter_burst(at: Vector3, big: bool) -> void:
+	var p := _splinters[_splinter_i]
+	_splinter_i = (_splinter_i + 1) % _splinters.size()
+	p.global_position = at
+	p.amount = 26 if big else 16
+	p.restart()
+	p.emitting = true
 
 
 ## 長槍貼身卡住：悶響、短停頓、「卡住」字樣
