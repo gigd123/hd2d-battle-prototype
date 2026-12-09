@@ -727,6 +727,8 @@ func _clear() -> void:
 	dbg_set_hits = PackedInt32Array([0, 0])
 	dbg_set_kills = PackedInt32Array([0, 0])
 	dbg_set_dmg = PackedFloat32Array([0, 0])
+	dbg_charge_hits = PackedInt32Array([0, 0])
+	dbg_charge_dmg = PackedFloat32Array([0, 0])
 	dbg_set_pl_hits = 0
 	dbg_set_pl_dmg = 0.0
 	if morale != null:
@@ -735,6 +737,8 @@ func _clear() -> void:
 	skills = null
 	if formation != null and native != null and native.has_method("set_formation"):
 		native.set_formation(PackedFloat32Array(), PackedFloat64Array())
+		if native.has_method("set_density"):
+			native.set_density(PackedFloat32Array(), PackedFloat64Array())
 	formation = null
 	_mv_ready = 0
 	_dc_ready = 0
@@ -1318,6 +1322,8 @@ func _physics_process(delta: float) -> void:
 		formation.tick()
 		if formation.take_dirty() and native != null and native.has_method("set_formation"):
 			native.set_formation(formation.strength, PackedFloat64Array([BattleFormation.WEDGE_DMG, BattleFormation.WEDGE_KEEP]))
+			if native.has_method("set_density"):
+				native.set_density(formation.dense, BattleFormation.density_consts())
 		tf = Time.get_ticks_usec() - tf
 		_form_acc += tf
 		_form_max = maxi(_form_max, tf)
@@ -2213,6 +2219,13 @@ func _wedge_str(i: int) -> float:
 	if formation == null or i >= formation.strength.size():
 		return 0.0
 	return formation.strength[i]
+
+
+## 緊密／鬆散：被撞的人的密集度（+緊密／−鬆散／0；沒開陣型完整性 = 0）
+func _dense(i: int) -> float:
+	if formation == null or i >= formation.dense.size():
+		return 0.0
+	return formation.dense[i]
 
 
 ## 盾牆加成依強度縮放：1 + (倍率 − 1) × 強度；強度 1 時直接用原倍率（和 C++ BattleSim::wall_mult 相同）
@@ -3176,6 +3189,11 @@ func _apply_move_events() -> void:
 		var knock := Vector3(_mv_events[k + 3], 0, _mv_events[k + 4])
 		var spd := _mv_events[k + 5]
 		k += 6
+		if kind == 0 or kind == 4:
+			dbg_charge_hits[team[j]] += 1
+			dbg_charge_dmg[team[j]] += dmg
+			if _dense_log:
+				print("[dense] t=%.1f d=%.2f dmg=%.1f" % [battle_time, _dense(j), dmg])
 		if kind == 0:
 			_damage_preknocked(j, dmg, knock, Src.CHARGE)
 			cavalry_impact.emit(pos[j] + Vector3(0, 1.0, 0), spd)
@@ -3360,6 +3378,10 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 								c_dmg *= gm
 								c_knock *= gm
 								braced = true
+							# 緊密／鬆散（被撞的那一隊）：傷害、擊退、撞人後馬速（和 C++ 同一套）
+							var dm: PackedFloat64Array = BattleFormation.density_mults(_dense(j))
+							c_dmg *= dm[0]
+							c_knock *= dm[1]
 							if not deferred:
 								apply_damage(j, c_dmg, c_knock, Src.CHARGE)
 								if _deferring:
@@ -3370,7 +3392,7 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 								vel[j] = vel[j] + Vector3(c_knock.x, 0, c_knock.z) * 8.0
 								# 撞在舉起的盾上：事件 4，最後一格改放衝撞的騎兵（段末算盾的耐久要用他的騎槍）；其餘照舊是事件 0（最後一格 = 速度）
 								_mv_events.append_array([4.0 if braced else 0.0, j, c_dmg, c_knock.x, c_knock.z, float(i) if braced else cav_speed])
-							v *= BRACE_CAV_SLOW if braced else (0.6 + (BattleFormation.WEDGE_KEEP - 0.6) * wedge if wedge > 0.0 else 0.6)
+							v *= (BRACE_CAV_SLOW if braced else (0.6 + (BattleFormation.WEDGE_KEEP - 0.6) * wedge if wedge > 0.0 else 0.6)) * dm[2]
 							cav_speed = v.length()
 				j = _cell_next[j]
 	# 地形障礙（岩石）
@@ -3427,6 +3449,10 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 					t_dmg *= gm
 					knock *= gm
 					pl_braced = true
+				# 緊密／鬆散：玩家騎馬撞進去也一樣（玩家的馬不會因撞人減速，所以只乘傷害、擊退）
+				var pdm: PackedFloat64Array = BattleFormation.density_mults(_dense(i))
+				t_dmg *= pdm[0]
+				knock *= pdm[1]
 				if deferred:
 					vel[i] = vel[i] + Vector3(knock.x, 0, knock.z) * 8.0
 					_mv_events.append_array([1.0, i, t_dmg, knock.x, knock.z, pl_speed])
@@ -4812,6 +4838,10 @@ var dbg_set_kills := PackedInt32Array([0, 0])    # 其中刺死幾騎
 var dbg_set_pl_hits := 0                          # 長槍迎擊：玩家騎馬衝撞時被刺中幾次
 var dbg_set_pl_dmg := 0.0                         # 玩家因此受到的傷害（舉盾減傷前）
 var dbg_set_dmg := PackedFloat32Array([0, 0])
+## 測試統計：每方士兵被騎兵衝撞幾次、受到多少衝撞傷害（減傷後、盔甲前；含撞在盾上）
+var dbg_charge_hits := PackedInt32Array([0, 0])
+var dbg_charge_dmg := PackedFloat32Array([0, 0])
+var _dense_log := OS.get_cmdline_user_args().has("--dense-log")   # 命令列加 --dense-log：每次衝撞印出被撞者的密集度與傷害
 
 
 ## 結算用一行文字：長槍迎擊（沒有迎擊發生時是空字串）

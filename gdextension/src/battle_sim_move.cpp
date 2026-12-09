@@ -436,6 +436,11 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 										braced = true;
 									}
 								}
+								// 緊密／鬆散（被撞的那一隊）：傷害、擊退、撞人後馬速（GDScript 同一套）
+								double dm[3];
+								density_mults(dense_of(j), dm);
+								c_dmg *= dm[0];
+								c_knock *= (real_t)dm[1];
 								if (state[j] != st_dead_mv) {
 									vel[j] = vel[j] + Vector3(c_knock.x, 0, c_knock.z) * (real_t)8.0;
 									// 撞在舉起的盾上：事件 4，最後一格改放衝撞的騎兵（GDScript 段末算盾的耐久）
@@ -446,7 +451,7 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 									events.push_back(c_knock.z);
 									events.push_back(braced ? (double)i : cav_speed);
 								}
-								v *= (real_t)(braced ? mv_brace_slow : (wedge > 0.0 ? 0.6 + (k_wedge_keep - 0.6) * wedge : 0.6));
+								v *= (real_t)((braced ? mv_brace_slow : (wedge > 0.0 ? 0.6 + (k_wedge_keep - 0.6) * wedge : 0.6)) * dm[2]);
 								cav_speed = v.length();
 							}
 						}
@@ -529,6 +534,11 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 							pl_braced = true;
 						}
 					}
+					// 緊密／鬆散：玩家騎馬撞進去也一樣（只乘傷害、擊退）
+					double pdm[3];
+					density_mults(dense_of(i), pdm);
+					t_dmg *= pdm[0];
+					knock *= (real_t)pdm[1];
 					vel[i] = vel[i] + Vector3(knock.x, 0, knock.z) * (real_t)8.0;
 					events.push_back(1.0);
 					events.push_back(i);
