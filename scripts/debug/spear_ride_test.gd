@@ -8,6 +8,7 @@ extends Node
 ##   --spear-ride=front|rear|side   從哪一面衝
 ##   --spear-ride-delay=秒          藍軍步兵開戰就衝向紅軍，玩家等這麼久才開始衝（紅軍正跟步兵交戰時從背後／側面衝）
 ## 搭配 --no-spear-set 比較長槍迎擊的差別。
+##   --spear-ride-couch             衝刺時一路按住左鍵（拿長槍＝平舉騎槍衝刺），結束印出平舉騎槍統計（tools/couch_ride*.json）
 
 const RUN_TIME := 6.0
 const START_DIST := 45.0
@@ -15,6 +16,7 @@ const START_DIST := 45.0
 var mode := "front"
 var runs := 6
 var delay := 0.0
+var couch := false
 var bm: BattleManager = null
 var pl: PlayerController = null
 var rig: OrbitFollowCamera = null
@@ -40,6 +42,8 @@ func _ready() -> void:
 			mode = a.get_slice("=", 1)
 		elif a.begins_with("--spear-ride-runs="):
 			runs = int(a.get_slice("=", 1))
+		elif a == "--spear-ride-couch":
+			couch = true
 		elif a.begins_with("--spear-ride-delay="):
 			delay = float(a.get_slice("=", 1))
 
@@ -110,6 +114,8 @@ func _start_run() -> void:
 	pl.hp = pl.max_hp
 	rig.yaw = atan2(-_dir.x, -_dir.z)
 	Input.action_press("move_forward")
+	if couch:
+		Input.action_press("attack")
 	_t = 0.0
 	_hp0 = pl.hp
 	_hits0 = bm.dbg_set_pl_hits
@@ -122,6 +128,8 @@ func _start_run() -> void:
 
 func _finish_run() -> void:
 	Input.action_release("move_forward")
+	if couch:
+		Input.action_release("attack")
 	var hits := bm.dbg_set_pl_hits - _hits0
 	var dmg := _hp0 - pl.hp if not _down else _hp0
 	var kills := pl.total_kills - _kills0
@@ -140,4 +148,6 @@ func _report() -> void:
 	print("[spear_ride] 合計 %d 輪（%s）：撞到 %d 人、被刺 %d 次、平均每輪扣血 %.0f（玩家生命 %.0f）、重傷退場 %d 次、撞死 %d 人" % [
 		runs, mode, _sum["tramples"], _sum["hits"], _sum["dmg"] / maxf(runs, 1), pl.max_hp, _sum["down"], _sum["kills"]])
 	print("[spear_ride] " + bm.spear_set_line())
+	if couch:
+		print("[spear_ride] 平舉騎槍 %s　玩家盾耐久 %.0f" % [bm.couch_metrics(), pl.shield_hp])
 	print("[spear_ride] 玩家的馬被打死 %d 次（馬 %d 血）" % [pl.horse_kills_taken, pl.horse.max_hp])

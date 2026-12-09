@@ -103,6 +103,11 @@ var mounted := false
 var hp := 250.0
 ## 指揮官技能（battle_skills.gd 戰士型）：自己的攻擊傷害倍率
 var skill_dmg_mult := 1.0
+## 平舉騎槍衝刺（2026-12-08，跟士兵同一套 BattleManager.COUCH_*）：騎馬拿能平舉的武器（長槍）、連續奔馳 COUCH_LOWER 秒以上、
+## 按住左鍵停在預備姿勢 → 槍放平；槍尖碰到正前方的敵人就刺中（couch_hit），之後收槍 COUCH_RECOVER 秒
+var couched := false
+var _couch_t := 0.0          # 連續奔馳了幾秒
+var _couch_cd := 0.0         # 收槍剩幾秒
 ## 指揮官技能（戰士型）：血量倍率。騎士和英雄都乘這個，切換英雄也不會掉（用 apply_skill_hp_mult 設定）
 var skill_hp_mult := 1.0
 ## 指揮官技能的動作（只有畫面）：&"warcry" 戰吼／重整號令（高舉武器揮動）、&"slam" 猛擊（從頭頂往下砸；騎馬時往馬側前方劈）
@@ -352,6 +357,8 @@ func reach() -> float:
 func attack_anim_progress() -> float:
 	if wdef["kind"] == "thrust":
 		# 刺擊動畫：0~0.3 收槍、0.5 刺出、之後收回
+		if couched:
+			return 0.55              # 平舉：停在槍往前伸出的那一格
 		match attack_phase:
 			AttackPhase.WINDUP:
 				return (1.0 - attack_timer / _wt()) * 0.4
@@ -795,6 +802,7 @@ func _physics_process(delta: float) -> void:
 		_move_on_foot(dir, input, jump, delta)
 
 	_update_attack(delta)
+	_update_couch(delta)
 	_store_pos()
 
 
@@ -1006,6 +1014,51 @@ func _begin_attack() -> void:
 	_st_scale = 1.0
 	attack_timer = _wt()
 	_attack_buffered = false
+
+
+## 平舉騎槍（見 couched）：奔馳中按住左鍵停在預備姿勢就是平舉，槍尖碰到敵人自動刺中，刺完直接收招
+func _update_couch(delta: float) -> void:
+	couched = false
+	_couch_cd = maxf(_couch_cd - delta, 0.0)
+	if battle == null or not is_seated() or horse == null or float(wdef.get("couch_dmg", 0.0)) <= 0.0 or not battle.get("_couch_on"):
+		_couch_t = 0.0
+		return
+	var fwd := horse.forward()
+	var spd := horse.speed
+	if spd < BattleManager.COUCH_SPEED or hurt_t > 0.0:
+		_couch_t = 0.0
+		return
+	_couch_t += delta
+	if _couch_cd > 0.0 or attack_phase != AttackPhase.WINDUP or attack_timer > 0.0 or not Input.is_action_pressed("attack"):
+		return
+	if _couch_t < BattleManager.COUCH_LOWER:
+		return
+	couched = true
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var raw := (float(wdef["couch_dmg"]) + spd * float(wdef["couch_per_speed"])) * skill_dmg_mult
+	var r: Array = battle.call("player_couch", global_position, fwd, spd, BattleManager.COUCH_REACH, raw,
+		float(wdef["couch_shield"]), float(wdef["couch_break"]), team)
+	if int(r[0]) < 0:
+		return
+	var spos: Vector3 = battle.call("soldier_position", int(r[0]))
+	var point := spos + Vector3(0, 1.3, 0) - fwd * 0.3
+	var dmg: float = r[3]
+	dmg_dealt += dmg
+	if r[1]:
+		total_kills += 1
+	if r[4]:
+		shield_break_dealt.emit(point)
+	hit_detail.emit(point, dmg, r[1], spd)
+	hit_landed.emit(1, dmg)
+	horse.speed *= BattleManager.COUCH_HELD_SLOW if r[2] else BattleManager.COUCH_PASS_SLOW
+	# 刺完收槍：直接進收招（這一下不會再揮出去），COUCH_RECOVER 秒內不能再平舉（一般刺擊照樣可以）
+	couched = false
+	_couch_cd = BattleManager.COUCH_RECOVER
+	_thrust_dir = fwd
+	attack_phase = AttackPhase.RECOVER
+	attack_timer = _rt() + 0.3
+	_swing_t = -1.0
 
 
 ## 給畫面回饋用：目前揮擊進度（0..1），收招中仍回傳 1 讓刀光淡出；沒有揮擊時回傳 -1。

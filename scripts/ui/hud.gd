@@ -613,6 +613,8 @@ func _player_state() -> String:
 	var state := "騎馬" if player.mounted else "步行"
 	if player.blocking:
 		state += "・舉盾" if player.guard_kind() == "shield" else "・格擋"
+	if player.couched:
+		state += "・平舉騎槍"
 	if player.is_aiming():
 		state += "・拉弓 %d%%" % int(player.draw_power() * 100.0)
 	return state

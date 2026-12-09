@@ -243,6 +243,11 @@ static func build_knight() -> Node3D:
 	_box(shield, "ShieldBoard", Vector3(0.04, 0.44, 0.52), Vector3.ZERO, C_WOOD)
 	_box(shield, "ShieldFace_Team", Vector3(0.02, 0.36, 0.44), Vector3(0.025, 0, 0), C_TEAM)
 	_box(shield, "ShieldBoss", Vector3(0.04, 0.10, 0.10), Vector3(0.04, 0, 0), C_STEEL)
+	# 方盾（pavise，2026-12-08）：同一個掛點、很大的長方形厚木盾，中間一條直的脊。只在 pavise 圖層出現（方盾的配置畫這層、不畫圓盾）
+	_box(shield, "PaviseBoard", Vector3(0.06, 0.62, 1.05), Vector3(0, 0, -0.12), C_WOOD)
+	_box(shield, "PaviseFace_Team", Vector3(0.02, 0.52, 0.92), Vector3(0.035, 0, -0.12), C_TEAM)
+	_box(shield, "PaviseRidge", Vector3(0.05, 0.10, 1.0), Vector3(0.05, 0, -0.12), C_WOOD)
+	_box(shield, "PaviseRim", Vector3(0.07, 0.66, 0.05), Vector3(0, 0, 0.40), C_STEEL)
 
 	# 武器：握把在右手，劍身沿武器節點的 +Y
 	var hand_r := root.find_child("HandR", true, false) as Node3D

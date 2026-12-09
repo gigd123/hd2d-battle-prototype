@@ -25,7 +25,8 @@
         "Axe*",
         "Mace*",
         "Bow*",
-        "Shield*"
+        "Shield*",
+        "Pavise*"
       ],
       "team": [
         "*Team*"
@@ -35,6 +36,26 @@
       "name": "shield",
       "include": [
         "Shield*"
+      ],
+      "team": [
+        "*Team*"
+      ],
+      "skip_actions": [
+        "heavy_*",
+        "walk_heavy_*",
+        "ride_heavy_*",
+        "parry",
+        "walk_parry",
+        "ride_parry",
+        "bow_*",
+        "walk_bow",
+        "ride_bow"
+      ]
+    },
+    {
+      "name": "pavise",
+      "include": [
+        "Pavise*"
       ],
       "team": [
         "*Team*"
