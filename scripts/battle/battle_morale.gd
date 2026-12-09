@@ -138,6 +138,7 @@ func start() -> void:
 		lord[t] = _pick_lord(t)
 		if lord[t] >= 0:
 			bm.hp[lord[t]] *= bm.skills.lord_hp_mult(t) if bm.skills != null else LORD_HP
+			bm.hp[lord[t]] *= GameConfig.char_stats["lord"].hp_mult()   # 領主的人物技能「體魄」（0 點 = ×1.0）
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--lord-down-at="):
 			_lord_down_at = float(a.get_slice("=", 1))
