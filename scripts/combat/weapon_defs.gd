@@ -38,6 +38,9 @@ extends RefCounted
 ##                   傷害 = couch_dmg + 馬速 × couch_per_speed（之後要收槍 COUCH_RECOVER 秒才能再平舉）
 ##   couch_shield    刺在舉起的盾上：盾的耐久損耗 = 刺擊傷害 × 這個（比任何武器的破盾都高，一下就刺穿一般的盾）
 ##   couch_break     刺穿盾時持盾者另外受「刺擊傷害 × 這個」；盾沒破的話人照樣受「刺擊傷害 × 舉盾的衝撞倍率」（盾只減傷）
+## 熟練度（2026-12-08）：
+##   prof        這把武器吃哪一類熟練度："one_hand" 單手｜"two_hand" 雙手｜"polearm" 長桿｜"bow" 弓｜"crossbow" 弩
+##               熟練度只加快出手（CharacterStats、TroopDefs），不加傷害、不加格擋
 const DEFAULT := {
 	"name": "?", "layer": "sword", "kind": "swing", "anim": "swing", "hands": 1,
 	"shield": true, "block": "shield", "block_reduce": 0.85, "block_angle_deg": 75.0,
@@ -46,6 +49,7 @@ const DEFAULT := {
 	"knockback": 1.0, "min_dist": 0.0, "close_mult": 1.0, "stuck": false, "attack_move": 0.55, "intercept_slow": 0.0,
 	"shield_dmg": 1.0, "break_dmg": 0.2, "break_react": "light", "charge_shield": 1.0, "charge_break": 0.3,
 	"couch_dmg": 0.0, "couch_per_speed": 0.0, "couch_shield": 1.0, "couch_break": 0.3,
+	"prof": "one_hand",
 }
 
 const ALL := [
@@ -55,7 +59,7 @@ const ALL := [
 	# 長槍（士兵）2026-12-06 調強：劍盾對槍盾以前約 1 換 10，Leo 要劍盾仍勝但傷亡約 2～3:10。
 	# 傷害 9～14 → 10～15、出手間隔 1.2～1.8 → 1.0～1.4、貼身距離 1.0 → 1.5（敵人進到 1.5 m 內就邊退邊刺，保持長槍的距離優勢）、
 	# 貼身傷害 ×0.5 → ×0.75。劍盾輸的主因是劍出手快又一刀 2 人，長槍兵一直被打斷出手，所以只加傷害沒用，要靠保持距離。
-	{"id": "spear", "name": "長槍", "layer": "spear", "kind": "thrust", "anim": "thrust",
+	{"id": "spear", "prof": "polearm", "name": "長槍", "layer": "spear", "kind": "thrust", "anim": "thrust",
 		"reach_foot": 2.7, "reach_mounted": 3.3, "damage": 22.0, "speed_damage": 4.2,
 		"windup": 0.20, "swing": 0.14, "recover": 0.30, "max_targets": 2,
 		"min_dist": 1.1, "close_mult": 0.35, "stuck": true, "intercept_slow": 0.25,
@@ -63,7 +67,7 @@ const ALL := [
 		"couch_dmg": 14.0, "couch_per_speed": 3.0, "couch_shield": 3.0, "couch_break": 0.3,
 		"troop": {"reach": 2.1, "dmg_min": 10.0, "dmg_max": 15.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 30.0, "max_targets": 1,
 			"min_dist": 1.5, "close_mult": 0.75, "backoff": true, "set_spear": 1.0, "set_slow": 0.25}},
-	{"id": "greatsword", "name": "大劍", "shield_dmg": 1.3, "break_dmg": 0.5, "break_react": "heavy", "layer": "greatsword", "anim": "heavy", "hands": 2,
+	{"id": "greatsword", "prof": "two_hand", "name": "大劍", "shield_dmg": 1.3, "break_dmg": 0.5, "break_react": "heavy", "layer": "greatsword", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.7, "block_angle_deg": 60.0,
 		"reach_foot": 2.05, "reach_mounted": 2.4, "damage": 32.0,
 		"windup": 0.28, "swing": 0.20, "recover": 0.32, "arc_deg": 170.0, "max_targets": 5,
@@ -77,14 +81,14 @@ const ALL := [
 	{"id": "axe_hl", "name": "單手長柄斧", "shield_dmg": 1.6, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_hl",
 		"reach_foot": 1.55, "reach_mounted": 2.0, "damage": 27.0,
 		"windup": 0.22, "swing": 0.16, "recover": 0.28, "arc_deg": 100.0, "max_targets": 2, "knockback": 1.1},
-	{"id": "axe_ts", "name": "雙手短柄斧", "shield_dmg": 2.0, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_ts", "anim": "heavy", "hands": 2,
+	{"id": "axe_ts", "prof": "two_hand", "name": "雙手短柄斧", "shield_dmg": 2.0, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_ts", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.55, "block_angle_deg": 55.0,
 		"reach_foot": 1.7, "reach_mounted": 2.1, "damage": 36.0,
 		"windup": 0.30, "swing": 0.20, "recover": 0.36, "arc_deg": 140.0, "max_targets": 3,
 		"knockback": 1.4, "attack_move": 0.4,
 		"troop": {"reach": 1.7, "dmg_min": 17.0, "dmg_max": 24.0, "cd_min": 1.7, "cd_max": 2.3,
 			"arc_deg": 140.0, "max_targets": 2, "knock": 1.4}},
-	{"id": "axe_tl", "name": "雙手長柄斧", "shield_dmg": 2.0, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_tl", "anim": "heavy", "hands": 2,
+	{"id": "axe_tl", "prof": "polearm", "name": "雙手長柄斧", "shield_dmg": 2.0, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_tl", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.55, "block_angle_deg": 55.0,
 		"reach_foot": 2.4, "reach_mounted": 2.8, "damage": 42.0, "speed_damage": 3.6,
 		"windup": 0.38, "swing": 0.22, "recover": 0.42, "arc_deg": 130.0, "max_targets": 3,
@@ -95,19 +99,19 @@ const ALL := [
 	{"id": "mace_hl", "name": "單手長柄錘", "shield_dmg": 1.5, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hl",
 		"reach_foot": 1.5, "reach_mounted": 1.95, "damage": 20.0,
 		"windup": 0.20, "swing": 0.16, "recover": 0.26, "arc_deg": 100.0, "max_targets": 2, "knockback": 2.2},
-	{"id": "mace_ts", "name": "雙手短柄錘", "shield_dmg": 1.9, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_ts", "anim": "heavy", "hands": 2,
+	{"id": "mace_ts", "prof": "two_hand", "name": "雙手短柄錘", "shield_dmg": 1.9, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_ts", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.5, "block_angle_deg": 55.0,
 		"reach_foot": 1.6, "reach_mounted": 2.0, "damage": 30.0,
 		"windup": 0.32, "swing": 0.22, "recover": 0.40, "arc_deg": 130.0, "max_targets": 3,
 		"knockback": 3.2, "attack_move": 0.4,
 		"troop": {"reach": 1.6, "dmg_min": 13.0, "dmg_max": 19.0, "cd_min": 1.6, "cd_max": 2.2,
 			"arc_deg": 130.0, "max_targets": 2, "knock": 3.0}},
-	{"id": "mace_tl", "name": "雙手長柄錘", "shield_dmg": 1.9, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_tl", "anim": "heavy", "hands": 2,
+	{"id": "mace_tl", "prof": "polearm", "name": "雙手長柄錘", "shield_dmg": 1.9, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_tl", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.5, "block_angle_deg": 55.0,
 		"reach_foot": 2.3, "reach_mounted": 2.7, "damage": 34.0, "speed_damage": 3.6,
 		"windup": 0.40, "swing": 0.22, "recover": 0.44, "arc_deg": 120.0, "max_targets": 3,
 		"knockback": 3.4, "min_dist": 1.0, "close_mult": 0.5, "attack_move": 0.35},
-	{"id": "bow", "name": "弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
+	{"id": "bow", "prof": "bow", "name": "弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5,
 		"draw_time": 0.8, "min_draw": 0.25, "arrow_dmg_min": 18.0, "arrow_dmg_max": 45.0,
 		"arrow_speed_min": 32.0, "arrow_speed_max": 62.0, "recover": 0.35,
@@ -115,7 +119,7 @@ const ALL := [
 		# 放箭間隔（2.4～3.2 秒）目前還寫在 GDScript 和 C++ 裡；近身時用副武器
 		"troop": {"range": 42.0, "arrow_dmg_min": 10.0, "arrow_dmg_max": 15.0}},
 	# --- 以下只有士兵用（player = false）---
-	{"id": "pike", "name": "雙手長槍", "layer": "spear", "kind": "thrust", "anim": "thrust", "hands": 2, "player": false,
+	{"id": "pike", "prof": "polearm", "name": "雙手長槍", "layer": "spear", "kind": "thrust", "anim": "thrust", "hands": 2, "player": false,
 		"troop": {"reach": 2.5, "dmg_min": 11.0, "dmg_max": 16.0, "arc_deg": 30.0, "max_targets": 1,
 			"min_dist": 1.1, "close_mult": 0.5, "backoff": true, "set_spear": 1.4, "set_slow": 0.25}},
 	# 短刀：弓兵的副武器（以前寫成「弓身與短刀」）。2026-12-04 調高：5～8 → 8～12、出手間隔 1.2～1.8 → 1.0～1.4（短刀出手快）。
@@ -123,7 +127,7 @@ const ALL := [
 	{"id": "dagger", "name": "短刀", "layer": "sword", "player": false,
 		"troop": {"reach": 1.4, "dmg_min": 8.0, "dmg_max": 12.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 90.0, "max_targets": 1}},
 	# 騎槍：平舉衝刺（2026-12-08）。以前用馬身衝撞的 charge_shield 3.0 代替，現在破盾改由平舉刺擊負責
-	{"id": "lance", "name": "騎槍", "layer": "spear",
+	{"id": "lance", "prof": "polearm", "name": "騎槍", "layer": "spear",
 		"couch_dmg": 14.0, "couch_per_speed": 3.0, "couch_shield": 3.0, "couch_break": 0.3, "kind": "thrust", "anim": "thrust", "player": false,
 		"troop": {"reach": 2.0, "dmg_min": 11.0, "dmg_max": 16.0, "arc_deg": 40.0, "max_targets": 1, "charge_mult": 1.3}},
 	# 騎兵的劍：馬上揮砍，距離比步兵的劍長

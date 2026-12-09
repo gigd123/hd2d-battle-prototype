@@ -19,7 +19,7 @@ const HERO := {
 	"walk_speed": 5.0,
 	"run_speed": 8.8,
 	"weapon": {
-		"id": "halberd", "name": "方天畫戟", "layer": "halberd", "kind": "swing", "anim": "heavy", "hands": 2,
+		"id": "halberd", "name": "方天畫戟", "prof": "polearm", "layer": "halberd", "kind": "swing", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.7, "block_angle_deg": 65.0,
 		# 大範圍橫掃：掃過 220°、一次最多 7 人、擊退強；太貼身是用戟桿打到（傷害打折）
 		"reach_foot": 2.9, "reach_mounted": 3.3, "damage": 34.0, "speed_damage": 3.6,

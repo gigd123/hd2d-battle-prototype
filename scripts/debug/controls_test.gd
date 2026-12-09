@@ -135,6 +135,22 @@ func _run() -> void:
 	bf.menus._show_tests_page()
 	await _wait(0.2)
 	await _shot("menu_tests")
+	# 人物技能點數頁：加 3 點體魄，看生命上限有沒有跟著變，Esc 回測試功能，再歸零
+	bf.menus._show_stats_page()
+	await _wait(0.2)
+	var hp0: float = pl.max_hp
+	for k in 3:
+		GameConfig.char_stats["knight"].set_skill("physique", GameConfig.char_stats["knight"].skill("physique") + 1)
+	pl.refresh_stats()
+	bf.menus._show_stats_page()
+	await _wait(0.2)
+	await _shot("menu_stats")
+	out.append("技能點數頁：%s　體魄 3 → 生命上限 %d → %d" % [bf.menus._kind, int(hp0), int(pl.max_hp)])
+	await _tap("menu")
+	await _wait(0.2)
+	out.append("技能頁按 Esc 回到：%s" % bf.menus._kind)
+	GameConfig.char_stats["knight"] = CharacterStats.from_profile("knight")
+	pl.refresh_stats()
 	for id in ["directions", "debug_draw", "postfx", "billboard", "hero", "soldier_backend", "art"]:
 		bf.run_test(id)
 		await _wait(0.2)

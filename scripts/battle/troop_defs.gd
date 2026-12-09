@@ -16,18 +16,15 @@ extends RefCounted
 ##             拿原本的武器繼續打（UnitDefs 配置的 dismount）。
 ##   rider_hp  有馬時騎士自己的生命（馬另算）；沒馬血量時（--no-horse-hp、攻城戰）照舊用 hp = 人馬一條血
 ##
-## 熟練度（2026-12-03 Leo 決定：只加快出手速度、增加一些傷害，不影響命中與格擋）：
-##   melee_skill   近戰熟練度：近戰出手間隔 × skill_cd_mult、傷害 × skill_dmg_mult（弓兵的副武器也算）
-##   bow_skill     弓箭熟練度：箭的傷害 × skill_dmg_mult（射速要改 C++，之後再接）
-## 目前所有兵種都是 0（= 跟以前完全一樣）；之後兵種升級樹再給數值。
+## 熟練度（2026-12-08 改：Leo 決定熟練度只加快出手，不加傷害、不加格擋；分單手／雙手／長桿／弓／弩五類，跟玩家同一套）：
+##   prof          每類熟練度 0～100。士兵用哪一類看手上武器的 WeaponDefs "prof"（弓兵的短刀算單手）。
+##                 近戰出手間隔 × CharacterStats.prof_time_mult(熟練度)；弓的放箭間隔還寫在 C++ 裡，之後再接
+## 目前所有兵種都是 0（= 跟以前完全一樣）；之後兵種升級樹（依兵種等級）再給數值。一般士兵不用人物技能點數。
 ##
 ## 以下欄位「尚未生效」：
 ##   level         等級
 ##   riding_skill  騎術熟練度
-##
-## 每 1 點熟練度：出手間隔縮短 SKILL_CD_PER、傷害增加 SKILL_DMG_PER（暫定，100 點 = 快 20%、傷害 +30%）
-const SKILL_CD_PER := 0.002
-const SKILL_DMG_PER := 0.003
+const NO_PROF := {"one_hand": 0, "two_hand": 0, "polearm": 0, "bow": 0, "crossbow": 0}
 
 ## 馬（Phase 4）：hp 生命、armor_reduce 馬鎧減傷（0～UnitDefs.ARMOR_CAP；目前都沒有馬鎧）。
 ## 之後 Phase 5（空馬、重新上馬）也從這張表取：騎士死了但馬還活著時，馬的剩餘血量留在 BattleManager.horse_hp（還沒做空馬）
@@ -38,17 +35,17 @@ const HORSES := {
 const ALL := [
 	{"id": "infantry", "name": "步兵", "hp": 100.0, "walk": 3.0, "run": 4.2,
 		"radius": 0.38, "height": 1.8, "spacing": 1.4, "mounted": false,
-		"level": 1, "melee_skill": 0, "bow_skill": 0, "riding_skill": 0},
+		"level": 1, "prof": NO_PROF, "riding_skill": 0},
 	{"id": "archer", "name": "弓兵", "hp": 70.0, "walk": 3.0, "run": 4.0,
 		"radius": 0.38, "height": 1.8, "spacing": 1.4, "mounted": false,
-		"level": 1, "melee_skill": 0, "bow_skill": 0, "riding_skill": 0},
+		"level": 1, "prof": NO_PROF, "riding_skill": 0},
 	{"id": "cavalry", "name": "騎兵", "hp": 150.0, "walk": 5.0, "run": 9.5,
 		"radius": 0.75, "height": 2.5, "spacing": 2.4, "mounted": true, "horse": "warhorse", "rider_hp": 80.0,
-		"level": 1, "melee_skill": 0, "bow_skill": 0, "riding_skill": 0},
+		"level": 1, "prof": NO_PROF, "riding_skill": 0},
 	# 劍盾兵：目前只有攻城戰守方用
 	{"id": "swordsman", "name": "劍盾兵", "hp": 100.0, "walk": 3.0, "run": 4.2,
 		"radius": 0.38, "height": 1.8, "spacing": 1.4, "mounted": false,
-		"level": 1, "melee_skill": 0, "bow_skill": 0, "riding_skill": 0},
+		"level": 1, "prof": NO_PROF, "riding_skill": 0},
 ]
 
 
@@ -73,11 +70,7 @@ static func horse_of(unit: int) -> Dictionary:
 	return HORSES.get(get_def(unit).get("horse", ""), {})
 
 
-## 熟練度換算成出手間隔倍率（熟練度 0 = 1.0）
-static func skill_cd_mult(skill: float) -> float:
-	return 1.0 - SKILL_CD_PER * skill
-
-
-## 熟練度換算成傷害倍率（熟練度 0 = 1.0）
-static func skill_dmg_mult(skill: float) -> float:
-	return 1.0 + SKILL_DMG_PER * skill
+## 兵種拿這把武器（WeaponDefs 的一筆）時的出手間隔倍率（熟練度 0 = 1.0）
+static func prof_cd_mult(unit: int, wdef: Dictionary) -> float:
+	var p: Dictionary = get_def(unit).get("prof", NO_PROF)
+	return CharacterStats.prof_time_mult(float(p.get(CharacterStats.weapon_class(wdef), 0)))

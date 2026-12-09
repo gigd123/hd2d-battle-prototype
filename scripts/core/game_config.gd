@@ -84,6 +84,13 @@ var remount_enabled := true
 var shield_hp_enabled := true
 ## 平舉騎槍衝刺（2026-12-08；--no-couch 關掉，比較用：關掉時士兵之間的騎兵只剩馬身衝撞；攻城戰一律沒有）
 var couch_enabled := true
+## 人物技能點數與武器熟練度（2026-12-08，CharacterStats）：knight 玩家騎士、hero 英雄孤鴻、lord 電腦主將。
+## 測試功能選單「人物技能與熟練度」或 --skills=run:5,power:10、--prof=one_hand:50 設定；重開戰鬥也保留。預設全 0 ＝ 跟改版前一樣
+var char_stats := {
+	"knight": CharacterStats.from_profile("knight"),
+	"hero": CharacterStats.from_profile("guhong"),
+	"lord": CharacterStats.from_profile("lord"),
+}
 ## 從初始選單進入戰場（結算畫面才有「回選單」可用）
 var from_menu := false
 const LAST_SETUP_PATH := "user://last_setup.json"
@@ -111,6 +118,9 @@ func _ready() -> void:
 ##   --no-remount       落馬騎兵不會重新騎上空馬（比較用）
 ##   --no-shield-hp     關掉盾牌耐久與破盾（比較用）
 ##   --hero             玩家以英雄「孤鴻」（方天畫戟）出戰
+##   --skills=run:5,power:10   玩家（騎士和英雄都套）的人物技能點數：run 跑速、riding 騎術、archery 弓術、physique 體魄、shield 盾防、power 強擊
+##   --prof=one_hand:50        玩家的武器熟練度：one_hand、two_hand、polearm、bow、crossbow
+##   --lord-skills=physique:10 電腦主將的人物技能（目前只吃體魄）
 ##   --cmd=藍,紅        兩方指揮官類型（0 一般、1 戰士型、2 指揮型），例：--cmd=1,2
 func _parse_setup_args() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -151,6 +161,14 @@ func _parse_setup_args() -> void:
 			couch_enabled = false       # 關掉平舉騎槍衝刺（比較用）
 		elif a == "--no-remount":
 			remount_enabled = false     # 落馬騎兵不重新上空馬（比較用：戰鬥結果與沒有空馬時逐值相同）
+		elif a.begins_with("--skills="):
+			for k in ["knight", "hero"]:
+				char_stats[k].apply_text(a.get_slice("=", 1), false)
+		elif a.begins_with("--prof="):
+			for k in ["knight", "hero"]:
+				char_stats[k].apply_text(a.get_slice("=", 1), true)
+		elif a.begins_with("--lord-skills="):
+			char_stats["lord"].apply_text(a.get_slice("=", 1), false)
 		elif a.begins_with("--cmd="):
 			var v := a.get_slice("=", 1).split(",")
 			if v.size() == 2:
