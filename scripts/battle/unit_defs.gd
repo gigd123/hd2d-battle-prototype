@@ -35,6 +35,8 @@ extends RefCounted
 ##   shield_hp     盾牌最大耐久（0 = 沒有盾或不會破；攻城戰的盾不算耐久）
 ##   shield_dmg / break_dmg / break_react   這個配置的近戰武器破盾能力（WeaponDefs 的同名欄位；弓兵用副武器短刀的）
 ##   charge_shield / charge_break           騎兵衝撞撞在盾上的破盾能力（WeaponDefs 的同名欄位）
+##   couch_dmg / couch_per_speed / couch_shield / couch_break   平舉騎槍衝刺（WeaponDefs 的同名欄位；couch_dmg 0 = 不會）
+##   shield_layer  畫面用哪個盾的圖層（"shield" 一般圓盾、"pavise" 方盾）
 ##   weapon_id / shield_id / sidearm_id / armor   組成這個配置的裝備（沒有副武器是 ""；armor 是四部位的字典）
 const DEFAULT := {
 	"id": "?", "name": "?", "unit": 0, "layer": "sword", "anim": "swing", "shield": false,
@@ -43,6 +45,7 @@ const DEFAULT := {
 	"min_dist": 0.0, "close_mult": 1.0, "backoff": false, "knock": 1.0, "vs_cavalry": 1.0,
 	"charge_mult": 1.0, "hidden": false, "guard_arrow": 1.0, "guard_block": 0.0, "guard_charge": 1.0,
 	"set_spear": 0.0, "set_slow": 0.25, "shield_hp": 0.0, "shield_mat": "", "break_fx": "",
+	"couch_dmg": 0.0, "couch_per_speed": 0.0, "couch_shield": 1.0, "couch_break": 0.3, "shield_layer": "shield",
 }
 
 ## 盾。同一面盾配什麼武器都擋得一樣（2026-12-03 Leo 決定）；數值沿用原本預設配置（長槍＋盾、騎槍＋盾）的盾
@@ -50,7 +53,8 @@ const DEFAULT := {
 ##   shield_hp        最大耐久。擋下攻擊（近戰、箭、衝撞）會扣「傷害 × 攻擊武器的破盾係數」，歸零就破掉，這場戰鬥剩下的時間當作沒盾
 ##   shield_mat       材質（之後不同材質用不同破壞效果）；break_fx 破掉時的效果類型
 ##   block_angle_deg  玩家舉盾擋得到的角度（正前方左右各幾度）；士兵舉盾固定左右 60°（BattleManager.GUARD_COS）
-## 之後要加很厚重的大盾（塔盾、方盾）：在這裡加一筆、shield_hp 給高（例如 300 以上），騎槍衝撞就撞不破
+## 方盾（pavise，2026-12-08）：很厚重的大方盾，耐久 360，全速平舉騎槍刺一下約扣 140，撐得住兩下；
+## 舉著時衝撞與騎槍只傳過來 0.3（一般步兵盾 0.5）、擋箭更好。代價是重：配方盾的配置出手比較慢（見 ALL 的 over）
 const SHIELDS := {
 	"none": {"name": "無", "shield": false},
 	"inf_shield": {"name": "步兵盾", "shield": true,
@@ -59,6 +63,9 @@ const SHIELDS := {
 	"cav_shield": {"name": "騎兵盾", "shield": true,
 		"block": 0.15, "arrow_mult": 0.75, "guard_arrow": 0.35, "guard_block": 0.4, "guard_charge": 0.7,
 		"shield_hp": 100.0, "shield_mat": "wood", "break_fx": "splinter", "block_angle_deg": 75.0},
+	"pavise": {"name": "方盾", "shield": true, "shield_layer": "pavise",
+		"block": 0.25, "arrow_mult": 0.5, "guard_arrow": 0.15, "guard_block": 0.6, "guard_charge": 0.3,
+		"shield_hp": 360.0, "shield_mat": "wood_heavy", "break_fx": "splinter", "block_angle_deg": 85.0},
 	# 攻城戰專用（沿用攻城平衡版本）
 	"siege_plain": {"name": "盾（攻城，不擋）", "shield": true},
 	"siege_guard": {"name": "劍盾兵的盾（攻城）", "shield": true, "block": 0.4, "arrow_mult": 0.5},
@@ -122,6 +129,13 @@ const ALL := [
 		"hidden": true, "dismount": "br_dis_sword"},
 	{"id": "br_dis_lance", "name": "落馬騎兵（騎槍，盾已破）", "unit": 0, "weapon": "lance", "shield": "none", "armor": NO_ARMOR, "sidearm": "", "hidden": true},
 	{"id": "br_dis_sword", "name": "落馬騎兵（劍，盾已破）", "unit": 0, "weapon": "sword", "shield": "none", "armor": NO_ARMOR, "sidearm": "", "hidden": true},
+	# --- 2026-12-08 新增（接在最後，前面的配置編號不變）---
+	# 長槍＋方盾：擋得住平舉騎槍的重步兵。方盾很重，出手間隔 ×1.2（長槍 1.0～1.4 → 1.2～1.7）；盾破了跟長槍盾兵一樣換成 br_spear
+	{"id": "spear_pavise", "name": "長槍＋方盾", "unit": 0, "weapon": "spear", "shield": "pavise", "armor": NO_ARMOR, "sidearm": "", "broken": "br_spear",
+		"over": {"cd_min": 1.2, "cd_max": 1.7}},
+	# 劍＋方盾：沒有長槍、正面靠方盾硬吃平舉騎槍（劍出手間隔 0.85～1.25 ×1.2）
+	{"id": "sword_pavise", "name": "劍＋方盾", "unit": 0, "weapon": "sword", "shield": "pavise", "armor": NO_ARMOR, "sidearm": "", "broken": "br_sword",
+		"over": {"cd_min": 1.0, "cd_max": 1.5}},
 ]
 
 ## 玩家拿單手武器時用的盾（玩家跟士兵同一套耐久規則）
@@ -153,8 +167,8 @@ static func _flatten(c: Dictionary) -> Dictionary:
 	var mw: Dictionary = WeaponDefs.by_id(side) if (side != "" and w["kind"] == "bow") else w
 	for k in ["shield_dmg", "break_dmg", "break_react"]:
 		r[k] = mw[k]
-	r["charge_shield"] = w["charge_shield"]
-	r["charge_break"] = w["charge_break"]
+	for k in ["charge_shield", "charge_break", "couch_dmg", "couch_per_speed", "couch_shield", "couch_break"]:
+		r[k] = w[k]
 	r.merge(w["troop"], true)
 	for k in SHIELDS[c["shield"]]:
 		if k != "name":

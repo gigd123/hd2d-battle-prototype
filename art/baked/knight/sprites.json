@@ -39,6 +39,12 @@
       "default_visible": true
     },
     {
+      "name": "pavise",
+      "image": "pavise.png",
+      "team_mask": "pavise_team.png",
+      "default_visible": true
+    },
+    {
       "name": "sword",
       "image": "sword.png",
       "default_visible": true

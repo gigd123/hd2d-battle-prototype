@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://nn7ikgjix4qs"
+path="res://.godot/imported/pavise_team.png-955b7aa2944f8bbadff55b07cdb8d87d.image"
+
+[deps]
+
+source_file="res://art/baked/knight/pavise_team.png"
+dest_files=["res://.godot/imported/pavise_team.png-955b7aa2944f8bbadff55b07cdb8d87d.image"]
+
+[params]
+

@@ -194,6 +194,23 @@ enum BreakReact { NONE, LIGHT, HEAVY, BLUNT }
 const BREAK_STUN := [0.0, 0.45, 0.7, 0.9]       # 破盾時士兵的硬直秒數（依 BreakReact）
 const BREAK_KNOCK := [0.0, 0.1, 0.25, 0.55]     # 破盾時被推開的距離（公尺）
 static var ARROW_SHIELD_DMG: float = WeaponDefs.by_id("bow")["shield_dmg"]
+## 平舉騎槍衝刺（2026-12-08，只在野戰；--no-couch 關掉）：騎著活馬、武器能平舉（WeaponDefs 的 couch_dmg > 0）、
+## 馬速超過 COUCH_SPEED 就把槍放平。槍尖（馬的中心往前 COUCH_REACH + 目標半徑）碰到正前方 COUCH_COS 內最近的敵人 → 刺中一下：
+##   傷害 = couch_dmg + 馬速 × couch_per_speed（全速 9.5 m/s 約 53，馬身衝撞約 32），之後收槍 COUCH_RECOVER 秒才能再平舉。
+##   刺在朝著馬舉起的盾上：盾扣「傷害 × couch_shield」（騎槍 2.6，約 140，一般步兵盾 120 一下就刺穿），
+##     人照樣受「傷害 × 舉盾的衝撞倍率」（盾只減傷）；刺穿了再加「傷害 × couch_break」並失衡。
+##     盾撐住了（方盾 360）：馬被擋下（馬速剩 COUCH_HELD_SLOW），沒撐住或沒舉盾：馬照樣往前（剩 COUCH_PASS_SLOW）。
+## 跟長槍的關係：槍尖對著的是正面對著馬的長槍兵（會截停的武器）就不刺，照舊只有長槍截停和馬身衝撞（正面長槍林照舊剋騎兵）；
+## 長槍兵側面、背後被衝才會被騎槍刺中。所以方盾要擋騎槍，看的是「劍＋方盾」這種沒有長槍的配置；長槍＋方盾是最硬的反騎兵。
+## 這段在 GDScript 跑（C++ 移動之後、只看騎兵），--sim=check 兩版看到的是同一份結果。
+const COUCH_SPEED := 7.0
+const COUCH_REACH := 2.6
+const COUCH_COS := 0.94                 # 左右約 20°
+const COUCH_RECOVER := 3.0
+const COUCH_LOWER := 1.2                # 要連續奔馳這麼多秒才放得平、對得準（在混戰裡繞一下就刺不到；要真的衝鋒）
+const COUCH_ANIM := 0.5                 # 刺中時播的刺擊動作秒數
+const COUCH_HELD_SLOW := 0.3
+const COUCH_PASS_SLOW := 0.6
 enum Guard { NONE, ARROW, STEADY, WALL }   # guard[i].y：0 沒舉、1 擋箭（步兵減速）、2 舉盾不減速（騎兵擋箭、步兵擋衝鋒）、3 盾牆
 
 ## 攻城戰的小隊任務
@@ -350,6 +367,21 @@ var _l_break_dmg := PackedFloat32Array()    # 這個配置的近戰把盾打破�
 var _l_break_react := PackedInt32Array()    # 這個配置的近戰把盾打破時，持盾者的反應（BreakReact）
 var _l_charge_shield := PackedFloat32Array()  # 衝撞撞在盾上：耐久損耗 = 衝撞傷害（減傷前）× 這個
 var _l_charge_break := PackedFloat32Array()   # 衝撞撞破盾：額外傷害 = 衝撞傷害（減傷前）× 這個
+var _l_couch_dmg := PackedFloat32Array()      # 平舉騎槍：基礎傷害（0 = 不會平舉）
+var _l_couch_spd := PackedFloat32Array()      # 平舉騎槍：每 m/s 馬速加的傷害
+var _l_couch_shield := PackedFloat32Array()   # 平舉騎槍刺在盾上：耐久損耗 = 刺擊傷害 × 這個
+var _l_couch_break := PackedFloat32Array()    # 平舉騎槍刺穿盾：額外傷害 = 刺擊傷害 × 這個
+var _couch_on := false                        # 這場有沒有平舉騎槍衝刺（野戰、沒加 --no-couch）
+var _couch_any := false                       # 有沒有任何配置能平舉（沒有就整段跳過）
+var couch_ready := PackedFloat32Array()       # 每個士兵下一次能平舉的戰鬥時間（只有 GDScript 用，不進 C++）
+var couch_t := PackedFloat32Array()           # 每個士兵連續奔馳（超過 COUCH_SPEED）了幾秒
+var _couch_rng := RandomNumberGenerator.new() # 刺中騎兵時打在馬或騎士身上（不動 rng，士兵之間的其他結果不變）
+## 平舉騎槍統計：[陣營]（攻擊方）刺中次數、刺死人數；[陣營]（被刺方）被刺穿的盾、撐住的次數
+var n_couch_hits := PackedInt32Array([0, 0])
+var n_couch_kills := PackedInt32Array([0, 0])
+var n_couch_broken := PackedInt32Array([0, 0])
+var n_couch_held := PackedInt32Array([0, 0])
+var n_couch_dmg := PackedFloat32Array([0.0, 0.0])
 var _shields_on := false                    # 這場有沒有盾牌耐久（野戰、沒加 --no-shield-hp）
 var shield_hp := PackedFloat32Array()       # 每個士兵的盾牌耐久：> 0 還在、0 沒有盾或已經破了、-1 不算耐久（攻城戰、--no-shield-hp）
 var n_shield_broken := PackedInt32Array([0, 0])   # 統計：[陣營] 被打破的盾
@@ -488,6 +520,8 @@ func _build_loadout_tables() -> void:
 	_l_dismount.resize(n)
 	_l_broken.resize(n); _l_shield_hp.resize(n); _l_shield_dmg.resize(n); _l_break_dmg.resize(n); _l_break_react.resize(n)
 	_l_charge_shield.resize(n); _l_charge_break.resize(n)
+	_l_couch_dmg.resize(n); _l_couch_spd.resize(n); _l_couch_shield.resize(n); _l_couch_break.resize(n)
+	_couch_any = false
 	for k in n:
 		var d := UnitDefs.get_def(k)
 		# 武器熟練度（兵種表，依武器分單手／雙手／長桿）：只加快出手；熟練度 0 時倍率剛好 1.0
@@ -533,6 +567,12 @@ func _build_loadout_tables() -> void:
 		_l_break_react[k] = break_react_id(d["break_react"])
 		_l_charge_shield[k] = d["charge_shield"]
 		_l_charge_break[k] = d["charge_break"]
+		_l_couch_dmg[k] = d["couch_dmg"]
+		_l_couch_spd[k] = d["couch_per_speed"]
+		_l_couch_shield[k] = d["couch_shield"]
+		_l_couch_break[k] = d["couch_break"]
+		if float(d["couch_dmg"]) > 0.0:
+			_couch_any = true
 		if can_set:
 			_set_max_reach = maxf(_set_max_reach, float(d["reach"]))
 
@@ -766,6 +806,8 @@ func _clear() -> void:
 	attackers = PackedInt32Array()
 	trample_cd = PackedFloat32Array()
 	set_ready = PackedFloat32Array()
+	couch_ready = PackedFloat32Array()
+	couch_t = PackedFloat32Array()
 	utype = PackedByteArray()
 	rad = PackedFloat32Array()
 	engage_t = PackedFloat32Array()
@@ -783,6 +825,13 @@ func _clear() -> void:
 	n_shield_broken = PackedInt32Array([0, 0])
 	n_shield_blocks = PackedInt32Array([0, 0])
 	n_charge_broken = PackedInt32Array([0, 0])
+	_couch_on = GameConfig.couch_enabled and siege == null
+	_couch_rng.seed = GameConfig.battle_seed + 7741
+	n_couch_hits = PackedInt32Array([0, 0])
+	n_couch_kills = PackedInt32Array([0, 0])
+	n_couch_broken = PackedInt32Array([0, 0])
+	n_couch_held = PackedInt32Array([0, 0])
+	n_couch_dmg = PackedFloat32Array([0.0, 0.0])
 	loose = LooseHorses.new() if _horses_on else null
 	_lo_mount = {}
 	_sq_cav_lo = {}
@@ -935,6 +984,8 @@ func _add_soldier(t: int, sq: int, k: int) -> void:
 	attackers.append(0)
 	trample_cd.append(0.0)
 	set_ready.append(0.0)
+	couch_ready.append(0.0)
+	couch_t.append(0.0)
 	squad_alive[sq] += 1
 	alive_count[t] += 1
 	count += 1
@@ -1335,6 +1386,8 @@ func _physics_process(delta: float) -> void:
 		t2 = Time.get_ticks_usec()
 		_field_move_pass(sd)
 		t_mvpass = Time.get_ticks_usec() - t2
+		if _couch_on and _couch_any:
+			_couch_pass(delta)
 	else:
 		# 攻城戰（第 4 步，有 C++ 引擎就用 C++ 版）：攻擊名額、個人決策、行動、出手、放箭，每個士兵決策完立刻移動
 		t2 = Time.get_ticks_usec()
@@ -3242,6 +3295,176 @@ func _charge_shield(j: int, ci: int, dmg: float) -> float:
 	return raw * _l_charge_break[lo[ci]]
 
 
+## 平舉騎槍衝刺（見檔頭 COUCH_*）：每個物理步，所有騎著活馬、能平舉、在奔馳的騎兵找槍尖前方最近的敵人（含玩家）刺一下
+func _couch_pass(delta: float) -> void:
+	var has_pl := player != null and not player.dead and player.is_targetable()
+	var pl_c := Vector3.ZERO
+	var pl_r := 0.5
+	if has_pl:
+		pl_c = player.global_position
+		pl_r = 1.3 if player.mounted else 0.5
+	var rc := int(ceil((COUCH_REACH + 1.0) / cell_size))
+	for i in count:
+		var l := lo[i]
+		if _l_couch_dmg[l] <= 0.0 or utype[i] != UnitType.CAVALRY or state[i] == State.DEAD or horse_hp[i] <= 0.0:
+			continue
+		var v := vel[i]
+		var spd := Vector2(v.x, v.z).length()
+		if spd < COUCH_SPEED or stun[i] > 0.0:
+			couch_t[i] = 0.0
+			continue
+		couch_t[i] += delta
+		if couch_ready[i] > battle_time or atk_anim[i] > 0.0 or couch_t[i] < COUCH_LOWER:
+			continue
+		var vdx := v.x / spd
+		var vdz := v.z / spd
+		var p := pos[i]
+		var best := INF
+		var bj := -1
+		var cx := clampi(int((p.x - _grid_origin) / cell_size), 0, _grid_w - 1)
+		var cz := clampi(int((p.z - _grid_origin) / cell_size), 0, _grid_w - 1)
+		for gz in range(maxi(cz - rc, 0), mini(cz + rc + 1, _grid_w)):
+			for gx in range(maxi(cx - rc, 0), mini(cx + rc + 1, _grid_w)):
+				var j := _cell_head[gz * _grid_w + gx]
+				while j != -1:
+					if team[j] != team[i] and state[j] != State.DEAD:
+						var dx := pos[j].x - p.x
+						var dz := pos[j].z - p.z
+						var d := sqrt(dx * dx + dz * dz)
+						if d > 0.001 and d <= COUCH_REACH + rad[j] and d < best and (dx * vdx + dz * vdz) > COUCH_COS * d:
+							best = d
+							bj = j
+					j = _cell_next[j]
+		var hit_pl := false
+		if has_pl and player.team != team[i]:
+			var dx := pl_c.x - p.x
+			var dz := pl_c.z - p.z
+			var d := sqrt(dx * dx + dz * dz)
+			if d > 0.001 and d <= COUCH_REACH + pl_r and d < best and (dx * vdx + dz * vdz) > COUCH_COS * d:
+				hit_pl = true
+		if bj < 0 and not hit_pl:
+			continue
+		if not hit_pl and _spear_faces(bj, p, vdx, vdz):
+			continue      # 槍尖對著的是面向著馬的長槍兵：騎槍刺不進長槍林（架好的會在移動裡先截停馬；在出手、收槍的照舊只有馬身衝撞）
+		var raw := _l_couch_dmg[l] + spd * _l_couch_spd[l]
+		var dir := Vector3(vdx, 0, vdz)
+		var held := false
+		if hit_pl:
+			held = _couch_player(i, raw, dir, spd)
+		else:
+			var r: Array = couch_hit(bj, raw, dir, spd, _l_couch_shield[l], _l_couch_break[l], team[i], Src.CHARGE)
+			held = r[1]
+		# 刺完：播刺擊動作、收槍；撞在撐住的盾上馬被擋下，否則照樣往前衝
+		atk_anim[i] = COUCH_ANIM
+		atk_cooldown[i] = maxf(atk_cooldown[i], COUCH_ANIM)
+		atk_hit_at[i] = 0.0
+		couch_ready[i] = battle_time + COUCH_RECOVER
+		vel[i] = v * (COUCH_HELD_SLOW if held else COUCH_PASS_SLOW)
+
+
+## 士兵 j 是不是拿長槍類（會截停）、正面對著從 p 往 (vdx, vdz) 衝來的馬（跟長槍截停的角度條件一樣，不看距離、出手、收槍）
+func _spear_faces(j: int, p: Vector3, vdx: float, vdz: float) -> bool:
+	if _l_set[lo[j]] <= 0.0:
+		return false
+	var dx := pos[j].x - p.x
+	var dz := pos[j].z - p.z
+	var d := sqrt(dx * dx + dz * dz)
+	if d < 0.001:
+		return false
+	var ux := dx / d
+	var uz := dz / d
+	return ux * vdx + uz * vdz > SET_APPROACH_COS and -(facing[j].x * ux + facing[j].z * uz) > GUARD_COS
+
+
+## 平舉騎槍刺中士兵 j（士兵的騎兵與玩家共用）：raw = 刺擊傷害、dir = 馬前進方向、cs／cb = couch_shield／couch_break、
+## t = 攻擊方陣營、src = 擊殺算誰的（士兵 Src.CHARGE、玩家 Src.PLAYER）。
+## 回傳 [刺死了沒, 被盾撐住了沒, 實際造成的傷害（減傷前）, 刺穿了盾沒]
+func couch_hit(j: int, raw: float, dir: Vector3, spd: float, cs: float, cb: float, t: int, src: int) -> Array:
+	if j < 0 or j >= count or state[j] == State.DEAD:
+		return [false, false, 0.0, false]
+	var dmg := raw
+	var held := false
+	var broke := false
+	var gj := guard[j]
+	if gj.y > 0.0 and atk_anim[j] <= 0.0 and _l_g_charge[lo[j]] < 1.0 and shield_hp[j] != 0.0 and Vector3(gj.x, 0, gj.z).dot(-dir) > GUARD_COS:
+		var gm: float = _l_g_charge[lo[j]] * (_wall_mult(SW_CHARGE, _wall_str(j)) if gj.y == Guard.WALL else 1.0)
+		dmg = raw * gm
+		if shield_hp[j] > 0.0:
+			n_shield_blocks[team[j]] += 1
+			shield_hp[j] -= raw * cs
+			if shield_hp[j] <= 0.0:
+				shield_hp[j] = 0.0
+				broke = true
+				dmg += raw * cb
+				n_couch_broken[team[j]] += 1
+				_break_shield(j, BreakReact.HEAVY)
+			else:
+				held = true
+				n_couch_held[team[j]] += 1
+	var knock := dir * (0.25 if held else 0.8 + spd * 0.06)
+	var hch := 0.0
+	if horse_hp[j] > 0.0:
+		hch = 1.0 if _couch_rng.randf() < HORSE_HIT_CHARGE else 0.0
+	n_couch_hits[t] += 1
+	n_couch_dmg[t] += dmg
+	trample_cd[j] = maxf(trample_cd[j], trample_cooldown)     # 剛被槍刺中的人，同一匹馬緊接著撞上不再算一次衝撞
+	var killed := apply_damage(j, dmg, knock, src, hch)
+	if killed:
+		n_couch_kills[t] += 1
+	elif broke:
+		stun[j] = maxf(stun[j], BREAK_STUN[BreakReact.HEAVY])
+	cavalry_impact.emit(pos[j] + Vector3(0, 1.1, 0), spd * (0.6 if held else 1.2))
+	return [killed, held, dmg, broke]
+
+
+## 士兵的平舉騎槍刺中玩家：玩家舉盾照常判斷（衝擊型：盾只減傷、照樣扣耐久，跟長槍截停刺中玩家一樣）。回傳玩家的盾有沒有撐住
+func _couch_player(i: int, raw: float, dir: Vector3, spd: float) -> bool:
+	var l := lo[i]
+	var had_shield: bool = player.shield_counts() and player.guard_kind() == "shield" and player.shield_hp > 0.0
+	var guarding: bool = player.call("_blocks", pos[i], false)
+	n_couch_hits[team[i]] += 1
+	n_couch_dmg[team[i]] += raw
+	player.take_damage(raw, pos[i], false, HORSE_HIT_CHARGE, [_l_couch_shield[l], _l_couch_break[l], BreakReact.HEAVY], true)
+	cavalry_impact.emit(player.global_position + Vector3(0, 1.4, 0), spd)
+	var held := guarding and had_shield and player.shield_hp > 0.0
+	if guarding and had_shield:
+		if held:
+			n_couch_held[player.team] += 1
+		else:
+			n_couch_broken[player.team] += 1
+	if player.dead:
+		n_couch_kills[team[i]] += 1
+	return held
+
+
+## 玩家的平舉騎槍（player.gd 每個物理步呼叫）：from = 玩家位置、fwd = 馬前進方向、spd = 馬速、reach = 槍尖距離。
+## 找正前方最近的敵兵刺一下（跟士兵同一套 couch_hit）。回傳 [士兵編號（-1 = 沒刺到）, 刺死了沒, 被盾撐住了沒, 傷害, 刺穿了盾沒]
+func player_couch(from: Vector3, fwd: Vector3, spd: float, reach: float, raw: float, cs: float, cb: float, t: int) -> Array:
+	if not _couch_on or count == 0:
+		return [-1, false, false, 0.0, false]
+	var best := INF
+	var bj := -1
+	var rc := int(ceil((reach + 1.0) / cell_size))
+	var cx := clampi(int((from.x - _grid_origin) / cell_size), 0, _grid_w - 1)
+	var cz := clampi(int((from.z - _grid_origin) / cell_size), 0, _grid_w - 1)
+	for gz in range(maxi(cz - rc, 0), mini(cz + rc + 1, _grid_w)):
+		for gx in range(maxi(cx - rc, 0), mini(cx + rc + 1, _grid_w)):
+			var j := _cell_head[gz * _grid_w + gx]
+			while j != -1:
+				if team[j] != t and state[j] != State.DEAD:
+					var dx := pos[j].x - from.x
+					var dz := pos[j].z - from.z
+					var d := sqrt(dx * dx + dz * dz)
+					if d > 0.001 and d <= reach + rad[j] and d < best and (dx * fwd.x + dz * fwd.z) > COUCH_COS * d:
+						best = d
+						bj = j
+				j = _cell_next[j]
+	if bj < 0:
+		return [-1, false, false, 0.0, false]
+	var r: Array = couch_hit(bj, raw, fwd, spd, cs, cb, t, Src.PLAYER)
+	return [bj, r[0], r[1], r[2], r[3]]
+
+
 ## 刺出截停的那個人：播刺擊動作、進入出手冷卻（這段時間不能再截停下一匹）
 func _set_busy(j: int) -> void:
 	if j < 0 or j >= count or state[j] == State.DEAD:
@@ -4095,6 +4318,20 @@ func shield_metrics() -> Dictionary:
 			left[team[i]] += 1
 	return {"on": _shields_on, "blocks": [n_shield_blocks[0], n_shield_blocks[1]], "broken": [n_shield_broken[0], n_shield_broken[1]],
 		"charge_broken": [n_charge_broken[0], n_charge_broken[1]], "left": left}
+
+
+## 開發統計（METRICS）：平舉騎槍刺中幾次、刺死幾人、平均每下傷害；被刺穿的盾、撐住的次數（以被刺的一方算）
+func couch_metrics() -> Dictionary:
+	return {"on": _couch_on, "hits": [n_couch_hits[0], n_couch_hits[1]], "kills": [n_couch_kills[0], n_couch_kills[1]],
+		"avg_dmg": [snappedf(n_couch_dmg[0] / maxf(n_couch_hits[0], 1), 0.1), snappedf(n_couch_dmg[1] / maxf(n_couch_hits[1], 1), 0.1)],
+		"broken": [n_couch_broken[0], n_couch_broken[1]], "held": [n_couch_held[0], n_couch_held[1]]}
+
+
+func couch_line() -> String:
+	if not _couch_on or n_couch_hits[0] + n_couch_hits[1] == 0:
+		return ""
+	return "平舉騎槍　藍軍刺中 %d 下（刺死 %d、刺穿盾 %d、被方盾撐住 %d）　紅軍刺中 %d 下（刺死 %d、刺穿盾 %d、被撐住 %d）" % [
+		n_couch_hits[0], n_couch_kills[0], n_couch_broken[1], n_couch_held[1], n_couch_hits[1], n_couch_kills[1], n_couch_broken[0], n_couch_held[0]]
 
 
 func shield_line() -> String:

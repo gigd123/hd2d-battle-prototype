@@ -15,6 +15,7 @@ const SKILL_ACTIONS := ["warcry", "walk_warcry", "slam", "walk_slam"]
 
 var baked := false
 var unit := 0
+var _shield_layer := "shield"     # 盾用哪個圖層（UnitDefs 的 shield_layer：一般圓盾 "shield"、方盾 "pavise"）
 var frame := Vector2i(20, 30)
 var rows := 4
 var pixel_size := PlaceholderArt.PIXEL_SIZE
@@ -43,6 +44,7 @@ static func for_loadout(l: int) -> SoldierArt:
 	# 劍盾兵（BattleManager.UnitType.SWORDSMAN = 3）的佔位圖沿用步兵
 	var pu := PlaceholderArt.Unit.INFANTRY if ut >= 3 else ut
 	a.unit = pu
+	a._shield_layer = d.get("shield_layer", "shield")
 	if not a._try_baked(ut, d["layer"], d["shield"], d["anim"]):
 		a.baked = false
 		a.frame = PlaceholderArt.unit_frame(pu)
@@ -173,6 +175,8 @@ func _try_baked(ut: int, layer: String, shield: bool, anim: String) -> bool:
 	var knight := GameConfig.baked_set("knight")
 	if knight == null:
 		return false
+	if not knight.has_layer(_shield_layer):
+		_shield_layer = "shield"      # 舊的烘焙圖沒有方盾圖層：畫一般的盾
 	# 舊的烘焙圖沒有該武器圖層或動作時退回劍與一般揮砍
 	if not knight.has_layer(layer):
 		layer = "sword"
@@ -232,7 +236,7 @@ func _compose_foot(bs: BakedSpriteSet, weapon: String, with_shield: bool, anim: 
 		pick.append(watk)
 		names.append("walk_attack")
 	# 舉盾（只有帶盾的配置）：原地 block、移動 walk_block（跑步也用 walk_block）
-	var guard_ok := with_shield and bs.has_layer("shield") and bs.has_action("block") and bs.has_action("walk_block")
+	var guard_ok := with_shield and bs.has_layer(_shield_layer) and bs.has_action("block") and bs.has_action("walk_block")
 	if guard_ok:
 		pick.append_array(["block", "walk_block"])
 		names.append_array(["guard", "guard_walk"])
@@ -254,8 +258,8 @@ func _compose_foot(bs: BakedSpriteSet, weapon: String, with_shield: bool, anim: 
 	var body := _layer_image(bs, "body")
 	var body_mask := _mask_image(bs, "body")
 	var wpn := _layer_image(bs, weapon)
-	var shield: Image = _layer_image(bs, "shield") if with_shield and bs.has_layer("shield") else null
-	var shield_mask: Image = _mask_image(bs, "shield") if shield else null
+	var shield: Image = _layer_image(bs, _shield_layer) if with_shield and bs.has_layer(_shield_layer) else null
+	var shield_mask: Image = _mask_image(bs, _shield_layer) if shield else null
 	var r := 0
 	for k in pick.size():
 		var a: Dictionary = bs.actions[pick[k]]
@@ -324,7 +328,7 @@ func _compose_cavalry(horse: BakedSpriteSet, knight: BakedSpriteSet, weapon: Str
 	for f in df:
 		plan.append([-1, int(death["row"]) + f, true])
 	# 舉盾（只有帶盾的配置）：騎士用 ride_block，馬依速度站著／小跑／奔馳
-	if with_shield and knight.has_layer("shield") and knight.has_action("ride_block"):
+	if with_shield and knight.has_layer(_shield_layer) and knight.has_action("ride_block"):
 		var r_blk: Dictionary = knight.actions["ride_block"]
 		var bf := int(r_blk["frames"])
 		for pair in [["guard", h_idle], ["guard_walk", trot], ["guard_run", gallop]]:
@@ -353,8 +357,8 @@ func _compose_cavalry(horse: BakedSpriteSet, knight: BakedSpriteSet, weapon: Str
 	var k_body := _layer_image(knight, "body")
 	var k_mask := _mask_image(knight, "body")
 	var k_wpn := _layer_image(knight, weapon)
-	var k_sh: Image = _layer_image(knight, "shield") if with_shield and knight.has_layer("shield") else null
-	var k_sh_mask: Image = _mask_image(knight, "shield") if k_sh else null
+	var k_sh: Image = _layer_image(knight, _shield_layer) if with_shield and knight.has_layer(_shield_layer) else null
+	var k_sh_mask: Image = _mask_image(knight, _shield_layer) if k_sh else null
 	var hfs := horse.frame_size
 	var kfs := knight.frame_size
 	for r in plan.size():

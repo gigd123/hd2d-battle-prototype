@@ -82,6 +82,8 @@ var horse_hp_enabled := true
 var remount_enabled := true
 ## 盾牌耐久與破盾（2026-12-08；--no-shield-hp 關掉，比較用：關掉時士兵之間和改版前逐值相同、玩家舉盾回到減傷 85%；攻城戰一律沒有）
 var shield_hp_enabled := true
+## 平舉騎槍衝刺（2026-12-08；--no-couch 關掉，比較用：關掉時士兵之間的騎兵只剩馬身衝撞；攻城戰一律沒有）
+var couch_enabled := true
 ## 人物技能點數與武器熟練度（2026-12-08，CharacterStats）：knight 玩家騎士、hero 英雄孤鴻、lord 電腦主將。
 ## 測試功能選單「人物技能與熟練度」或 --skills=run:5,power:10、--prof=one_hand:50 設定；重開戰鬥也保留。預設全 0 ＝ 跟改版前一樣
 var char_stats := {
@@ -155,6 +157,8 @@ func _parse_setup_args() -> void:
 			horse_hp_enabled = false    # 關掉馬匹獨立血量與落馬（比較用，與改版前逐值相同）
 		elif a == "--no-shield-hp":
 			shield_hp_enabled = false   # 關掉盾牌耐久與破盾（比較用，與改版前逐值相同）
+		elif a == "--no-couch":
+			couch_enabled = false       # 關掉平舉騎槍衝刺（比較用）
 		elif a == "--no-remount":
 			remount_enabled = false     # 落馬騎兵不重新上空馬（比較用：戰鬥結果與沒有空馬時逐值相同）
 		elif a.begins_with("--skills="):

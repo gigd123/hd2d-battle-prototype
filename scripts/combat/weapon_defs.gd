@@ -32,7 +32,12 @@ extends RefCounted
 ##   break_react     破盾時持盾者的反應："light" 手臂被震開（劍、刀、槍）｜"heavy" 身體後仰短暫失衡（斧、大劍等揮砍）｜
 ##                   "blunt" 鈍擊、失衡較重還會被推開（錘）｜"none" 只破盾、人沒事（箭）
 ##   charge_shield / charge_break   騎兵衝撞撞在舉起的盾上：耐久損耗 = 衝撞傷害 × charge_shield；撞破時額外傷害 = 衝撞傷害 × charge_break
-##                   （騎槍特別高：全速平舉衝撞一下就能撞破一般的盾，只有很厚重的大盾撐得住）
+##                   （2026-12-08 起破盾交給平舉騎槍衝刺，馬身衝撞一律 1.0）
+## 平舉騎槍衝刺（2026-12-08，玩家與士兵共用；BattleManager 的 COUCH_* 是共用的速度、距離、角度、冷卻）：
+##   couch_dmg       0 = 這把武器不能平舉衝刺。> 0：馬速超過 COUCH_SPEED 時槍放平，槍尖碰到正前方的敵人就刺中一下，
+##                   傷害 = couch_dmg + 馬速 × couch_per_speed（之後要收槍 COUCH_RECOVER 秒才能再平舉）
+##   couch_shield    刺在舉起的盾上：盾的耐久損耗 = 刺擊傷害 × 這個（比任何武器的破盾都高，一下就刺穿一般的盾）
+##   couch_break     刺穿盾時持盾者另外受「刺擊傷害 × 這個」；盾沒破的話人照樣受「刺擊傷害 × 舉盾的衝撞倍率」（盾只減傷）
 ## 熟練度（2026-12-08）：
 ##   prof        這把武器吃哪一類熟練度："one_hand" 單手｜"two_hand" 雙手｜"polearm" 長桿｜"bow" 弓｜"crossbow" 弩
 ##               熟練度只加快出手（CharacterStats、TroopDefs），不加傷害、不加格擋
@@ -43,6 +48,7 @@ const DEFAULT := {
 	"windup": 0.16, "swing": 0.14, "recover": 0.20, "arc_deg": 110.0, "max_targets": 3,
 	"knockback": 1.0, "min_dist": 0.0, "close_mult": 1.0, "stuck": false, "attack_move": 0.55, "intercept_slow": 0.0,
 	"shield_dmg": 1.0, "break_dmg": 0.2, "break_react": "light", "charge_shield": 1.0, "charge_break": 0.3,
+	"couch_dmg": 0.0, "couch_per_speed": 0.0, "couch_shield": 1.0, "couch_break": 0.3,
 	"prof": "one_hand",
 }
 
@@ -57,6 +63,8 @@ const ALL := [
 		"reach_foot": 2.7, "reach_mounted": 3.3, "damage": 22.0, "speed_damage": 4.2,
 		"windup": 0.20, "swing": 0.14, "recover": 0.30, "max_targets": 2,
 		"min_dist": 1.1, "close_mult": 0.35, "stuck": true, "intercept_slow": 0.25,
+		# 玩家騎馬時長槍就當騎槍用：奔馳中按住左鍵 = 平舉騎槍衝刺（跟士兵的騎槍同一組數值）
+		"couch_dmg": 14.0, "couch_per_speed": 3.0, "couch_shield": 3.0, "couch_break": 0.3,
 		"troop": {"reach": 2.1, "dmg_min": 10.0, "dmg_max": 15.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 30.0, "max_targets": 1,
 			"min_dist": 1.5, "close_mult": 0.75, "backoff": true, "set_spear": 1.0, "set_slow": 0.25}},
 	{"id": "greatsword", "prof": "two_hand", "name": "大劍", "shield_dmg": 1.3, "break_dmg": 0.5, "break_react": "heavy", "layer": "greatsword", "anim": "heavy", "hands": 2,
@@ -118,7 +126,9 @@ const ALL := [
 	# 每秒傷害約和長槍兵相當，但弓兵只有 70 血、沒有盾、距離短，正面對打還是輸步兵，只是不會一碰就全滅
 	{"id": "dagger", "name": "短刀", "layer": "sword", "player": false,
 		"troop": {"reach": 1.4, "dmg_min": 8.0, "dmg_max": 12.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 90.0, "max_targets": 1}},
-	{"id": "lance", "prof": "polearm", "name": "騎槍", "charge_shield": 3.0, "charge_break": 0.6, "layer": "spear", "kind": "thrust", "anim": "thrust", "player": false,
+	# 騎槍：平舉衝刺（2026-12-08）。以前用馬身衝撞的 charge_shield 3.0 代替，現在破盾改由平舉刺擊負責
+	{"id": "lance", "prof": "polearm", "name": "騎槍", "layer": "spear",
+		"couch_dmg": 14.0, "couch_per_speed": 3.0, "couch_shield": 3.0, "couch_break": 0.3, "kind": "thrust", "anim": "thrust", "player": false,
 		"troop": {"reach": 2.0, "dmg_min": 11.0, "dmg_max": 16.0, "arc_deg": 40.0, "max_targets": 1, "charge_mult": 1.3}},
 	# 騎兵的劍：馬上揮砍，距離比步兵的劍長
 	{"id": "cav_sword", "name": "騎兵劍", "layer": "sword", "player": false,
@@ -184,6 +194,8 @@ static func summary(d: Dictionary) -> String:
 		extra = "，貼太近會卡住"
 	elif float(d["min_dist"]) > 0.0:
 		extra = "，貼太近傷害減半"
+	if float(d["couch_dmg"]) > 0.0:
+		extra += "；騎馬奔馳時按住左鍵＝平舉騎槍衝刺"
 	return "%s（%s手）：距離 %.1f m、傷害 %d、最多 %d 人%s；%s" % [
 		d["name"], "單" if int(d["hands"]) == 1 else "雙", float(d["reach_foot"]), int(d["damage"]),
 		int(d["max_targets"]), extra, guard]
