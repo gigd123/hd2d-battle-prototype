@@ -46,6 +46,7 @@ void BattleSim::_bind_methods() {
 			&BattleSim::move_pass);
 	ClassDB::bind_method(D_METHOD("decide_setup", "consts", "units", "loadout"), &BattleSim::decide_setup);
 	ClassDB::bind_method(D_METHOD("set_formation", "strength", "consts"), &BattleSim::set_formation);
+	ClassDB::bind_method(D_METHOD("set_density", "dense", "consts"), &BattleSim::set_density);
 	ClassDB::bind_method(D_METHOD("decide_pass", "soa", "sqa", "arrows", "desired", "face", "params", "rng_state"),
 			&BattleSim::decide_pass);
 	ClassDB::bind_method(D_METHOD("arrow_pass", "soa", "squad_alive", "arrows", "params", "rng_state"),
@@ -427,5 +428,17 @@ void BattleSim::set_formation(const PackedFloat32Array &p_strength, const Packed
 	if (p_consts.size() >= 2) {
 		k_wedge_dmg = p_consts[0];
 		k_wedge_keep = p_consts[1];
+	}
+}
+
+// 緊密／鬆散：每個士兵一個密集度（見 battle_sim.h 的 form_dense）；consts = [緊密減傷, 緊密減擊退, 緊密多減馬速, 鬆散增傷, 鬆散少減馬速]
+void BattleSim::set_density(const PackedFloat32Array &p_dense, const PackedFloat64Array &p_consts) {
+	form_dense.assign(p_dense.ptr(), p_dense.ptr() + p_dense.size());
+	if (p_consts.size() >= 5) {
+		k_tight_charge = p_consts[0];
+		k_tight_knock = p_consts[1];
+		k_tight_slow = p_consts[2];
+		k_loose_charge = p_consts[3];
+		k_loose_fast = p_consts[4];
 	}
 }
