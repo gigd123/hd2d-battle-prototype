@@ -163,9 +163,24 @@ private:
 	double k_wedge_dmg = 0.0, k_wedge_keep = 0.6;
 	inline double wall_str(int i) const { return i < (int)form_str.size() ? (double)form_str[i] : 1.0; }
 	inline double wedge_str(int i) const { return i < (int)form_str.size() ? (double)form_str[i] : 0.0; }
+	// ---- 緊密／鬆散（set_density）：form_dense[i] = +強度（緊密小隊）／−強度（鬆散小隊）／0；GDScript 的 BattleFormation.density_mults 同一套 ----
+	std::vector<float> form_dense;
+	double k_tight_charge = 0.0, k_tight_knock = 0.0, k_tight_slow = 0.0, k_loose_charge = 0.0, k_loose_fast = 0.0;
+	inline double dense_of(int i) const { return i < (int)form_dense.size() ? (double)form_dense[i] : 0.0; }
+	// 被衝撞的倍率：m[0] 傷害、m[1] 擊退、m[2] 撞人後馬速
+	inline void density_mults(double d, double *m) const {
+		if (d > 0.0) {
+			m[0] = 1.0 - k_tight_charge * d; m[1] = 1.0 - k_tight_knock * d; m[2] = 1.0 - k_tight_slow * d;
+		} else if (d < 0.0) {
+			m[0] = 1.0 - k_loose_charge * d; m[1] = 1.0; m[2] = 1.0 - k_loose_fast * d;
+		} else {
+			m[0] = 1.0; m[1] = 1.0; m[2] = 1.0;
+		}
+	}
 	// 盾牆加成依強度縮放：1 + (倍率 − 1) × 強度；強度 1 時直接用原倍率（和舊版逐值相同）
 	static inline double wall_mult(double k, double s) { return s >= 1.0 ? k : 1.0 + (k - 1.0) * s; }
 	void set_formation(const PackedFloat32Array &p_strength, const PackedFloat64Array &p_consts);
+	void set_density(const PackedFloat32Array &p_dense, const PackedFloat64Array &p_consts);
 	std::vector<uint8_t> l_backoff;
 
 	// ---- 第 4 步：攻城戰（battle_sim_siege.cpp）：開戰時由 siege_setup 傳入（SiegeMap 與 BattleManager 的常數）----

@@ -15,7 +15,12 @@ extends RefCounted
 ## - 盾牆：擋箭、近戰擋下、擋衝撞的盾牆額外加成 × 強度。站好的盾牆和改版前一樣；被衝散、側面被打到轉身、剩沒幾人時加成變小。
 ##   （舉盾本身的效果不變，只有「盾牆多出來的那一份」會縮水。）
 ## - 楔形（騎兵）：衝撞傷害 +WEDGE_DMG × 強度、撞人後馬速保留 0.6 → WEDGE_KEEP（× 強度內插），排整齊衝進去才有。
-## - 其他陣型：只算完整度、顯示在部隊面板，沒有效果（之後可接士氣）。
+## - 緊密（非騎兵小隊）：被騎兵衝撞時傷害 −TIGHT_CHARGE、擊退 −TIGHT_KNOCK、撞進來的馬速度多掉 TIGHT_SLOW（× 強度）。
+##   玩家騎馬撞進去也一樣減傷減擊退（玩家的馬不會因撞人減速，這點沒動）。
+## - 鬆散（非騎兵小隊）：被騎兵衝撞時傷害 +LOOSE_CHARGE、撞進來的馬速度少掉一些（LOOSE_FAST，比較容易衝穿）。
+##   弓箭這一面不用另外加：箭是真的飛過去打到誰算誰，站得密自然被射中多（實測命中率 緊密 62%／橫隊 50%／鬆散 42%）。
+##   士氣不受緊密／鬆散影響（Leo 2026-12-07 決定）。
+## - 其他陣型：只算完整度、顯示在部隊面板，沒有效果。
 
 const TICK := 0.25          # 每個小隊每 0.25 秒算一次（小隊依編號分散到各個物理步，不會集中在同一幀）
 const GAP_OK := 1.4         # 離最近兩個隊友的平均距離 ≤ 應有間距 × 這個：這個人滿分
@@ -31,12 +36,19 @@ const STR_LO := 0.4         # 完整度 ≤ 這個：效果 0
 const STR_HI := 0.8         # 完整度 ≥ 這個：效果全額
 const WEDGE_DMG := 0.25     # 楔形：衝撞傷害最多 +25%
 const WEDGE_KEEP := 0.75    # 楔形：撞人後馬速最多保留 75%（一般 60%）
+const TIGHT_CHARGE := 0.5   # 緊密：被衝撞傷害最多 −50%
+const TIGHT_KNOCK := 0.5    # 緊密：被衝撞擊退最多 −50%（後排頂著）
+const TIGHT_SLOW := 0.4    # 緊密：騎兵撞人後保留的馬速再 ×(1 − 0.4)，一般 60% → 36%（陷進人堆）
+const LOOSE_CHARGE := 0.2   # 鬆散：被衝撞傷害最多 +20%（沒人互相支撐）
+const LOOSE_FAST := 0.25    # 鬆散：騎兵撞人後保留的馬速再 ×(1 + 0.25)，一般 60% → 75%（容易衝穿）
 
 var bm: BattleManager
 ## 每個小隊的完整度（0～1）；部隊面板、測試用
 var cohesion := PackedFloat32Array()
 ## 每個士兵的強度（傳給 C++，GDScript 參考版也讀這個）：盾牆步兵 = 盾牆強度、楔形騎兵 = 楔形強度、其他 0
 var strength := PackedFloat32Array()
+## 每個士兵的密集度（傳給 C++ set_density）：緊密小隊 = +強度、鬆散小隊 = −強度、其他 0（騎兵小隊一律 0）
+var dense := PackedFloat32Array()
 var _dirty := true
 var _frame := 0
 var _first := true
@@ -47,6 +59,8 @@ var stat_wall_n := 0
 var stat_wedge_sum := 0.0
 var stat_wedge_n := 0
 var _log := OS.get_cmdline_user_args().has("--form-log")   # 命令列加 --form-log：每 2 秒印出各小隊的完整度
+## 緊密／鬆散的戰鬥效果開關（命令列 --no-density 關掉，和改版前逐值相同）
+var density_on := not OS.get_cmdline_user_args().has("--no-density")
 var _ideal_r := {}            # 理想散開範圍快取：key = 陣型 × 100 + 人數（以「間距」為單位）
 
 
@@ -61,6 +75,8 @@ func start() -> void:
 	cohesion.fill(1.0)
 	strength.resize(bm.count)
 	strength.fill(0.0)
+	dense.resize(bm.count)
+	dense.fill(0.0)
 	_dirty = true
 	_first = true
 
@@ -102,10 +118,19 @@ func _update(s: int) -> void:
 	if is_wall or is_wedge:
 		str_v = clampf((c - STR_LO) / (STR_HI - STR_LO), 0.0, 1.0)
 		_sample(s, is_wedge, str_v)
+	var den := 0.0
+	if density_on and bm.squad_type[s] != BattleManager.UnitType.CAVALRY \
+			and (form == BattleManager.Form.TIGHT or form == BattleManager.Form.LOOSE):
+		den = clampf((c - STR_LO) / (STR_HI - STR_LO), 0.0, 1.0)
+		if form == BattleManager.Form.LOOSE:
+			den = -den
 	var j := bm._sq_head[s]
 	while j != -1:
 		if strength[j] != str_v:
 			strength[j] = str_v
+			_dirty = true
+		if dense[j] != den:
+			dense[j] = den
 			_dirty = true
 		j = bm._sq_next[j]
 
@@ -258,3 +283,17 @@ func _print_log() -> void:
 		parts.append("%s%d%s%s %.2f" % ["藍" if bm.squad_team[s] == 0 else "紅", s, BattleManager.FORM_NAMES[bm.squad_form[s]],
 			bm.order_name(bm.squad_order[s]), cohesion[s]])
 	print("[form] t=%.1f " % bm.battle_time, "　".join(parts))
+
+
+## 緊密／鬆散對騎兵衝撞的倍率（GDScript 參考版用；C++ 同一套算式）。d = 被撞的人的密集度（+緊密／−鬆散）
+## 回傳 [傷害倍率, 擊退倍率, 撞人後馬速倍率]（用 64 位元，和 C++ 的 double 逐值相同）
+static func density_mults(d: float) -> PackedFloat64Array:
+	if d > 0.0:
+		return PackedFloat64Array([1.0 - TIGHT_CHARGE * d, 1.0 - TIGHT_KNOCK * d, 1.0 - TIGHT_SLOW * d])
+	if d < 0.0:
+		return PackedFloat64Array([1.0 - LOOSE_CHARGE * d, 1.0, 1.0 - LOOSE_FAST * d])
+	return PackedFloat64Array([1.0, 1.0, 1.0])
+
+
+static func density_consts() -> PackedFloat64Array:
+	return PackedFloat64Array([TIGHT_CHARGE, TIGHT_KNOCK, TIGHT_SLOW, LOOSE_CHARGE, LOOSE_FAST])
