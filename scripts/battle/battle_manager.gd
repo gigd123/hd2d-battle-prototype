@@ -125,8 +125,8 @@ const SIDEARM_WINDUP := 0.15
 const SIDEARM_RECOVER := 0.35
 const ARROW_GRAVITY := 12.0
 const ARROW_SPEED := 24.0              # 用來估算飛行時間（距離 / 速度）
-static var ARROW_DAMAGE_MIN: float = WeaponDefs.by_id("bow")["troop"]["arrow_dmg_min"] * TroopDefs.skill_dmg_mult(TroopDefs.get_def(UnitType.ARCHER)["bow_skill"])
-static var ARROW_DAMAGE_MAX: float = WeaponDefs.by_id("bow")["troop"]["arrow_dmg_max"] * TroopDefs.skill_dmg_mult(TroopDefs.get_def(UnitType.ARCHER)["bow_skill"])
+static var ARROW_DAMAGE_MIN: float = WeaponDefs.by_id("bow")["troop"]["arrow_dmg_min"]
+static var ARROW_DAMAGE_MAX: float = WeaponDefs.by_id("bow")["troop"]["arrow_dmg_max"]
 const ARROW_DAMAGE_PLAYER := 8.0
 const MAX_ARROWS := 384
 const ARROW_STUCK_TIME := 4.0
@@ -490,13 +490,17 @@ func _build_loadout_tables() -> void:
 	_l_charge_shield.resize(n); _l_charge_break.resize(n)
 	for k in n:
 		var d := UnitDefs.get_def(k)
-		# 近戰熟練度（兵種表）：加快出手、增加傷害；熟練度 0 時倍率剛好 1.0
-		var ms: float = TroopDefs.get_def(d["unit"])["melee_skill"]
+		# 武器熟練度（兵種表，依武器分單手／雙手／長桿）：只加快出手；熟練度 0 時倍率剛好 1.0
+		# 近戰用哪把武器：弓兵是副武器（短刀算單手）
+		var mw := WeaponDefs.by_id(d["weapon_id"])
+		if mw["kind"] == "bow" and d["sidearm_id"] != "":
+			mw = WeaponDefs.by_id(d["sidearm_id"])
+		var pm := TroopDefs.prof_cd_mult(d["unit"], mw)
 		_l_reach[k] = d["reach"]
-		_l_dmg_min[k] = d["dmg_min"] * TroopDefs.skill_dmg_mult(ms)
-		_l_dmg_max[k] = d["dmg_max"] * TroopDefs.skill_dmg_mult(ms)
-		_l_cd_min[k] = d["cd_min"] * TroopDefs.skill_cd_mult(ms)
-		_l_cd_max[k] = d["cd_max"] * TroopDefs.skill_cd_mult(ms)
+		_l_dmg_min[k] = d["dmg_min"]
+		_l_dmg_max[k] = d["dmg_max"]
+		_l_cd_min[k] = d["cd_min"] * pm
+		_l_cd_max[k] = d["cd_max"] * pm
 		_l_cos_half[k] = cos(deg_to_rad(float(d["arc_deg"]) * 0.5))
 		_l_max_t[k] = d["max_targets"]
 		_l_acc[k] = d["accuracy"]

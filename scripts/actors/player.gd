@@ -105,6 +105,10 @@ var hp := 250.0
 var skill_dmg_mult := 1.0
 ## 指揮官技能（戰士型）：血量倍率。騎士和英雄都乘這個，切換英雄也不會掉（用 apply_skill_hp_mult 設定）
 var skill_hp_mult := 1.0
+## 目前 max_hp 裡已經乘進去的總血量倍率（指揮官 × 體魄）；換算原始血量用
+var _hp_applied := 1.0
+## 盾的原始耐久（盾防技能另外乘）
+var _shield_base: float = UnitDefs.SHIELDS[UnitDefs.PLAYER_SHIELD]["shield_hp"]
 ## 指揮官技能的動作（只有畫面）：&"warcry" 戰吼／重整號令（高舉武器揮動）、&"slam" 猛擊（從頭頂往下砸；騎馬時往馬側前方劈）
 ## 猛擊（玩家按 R）：先把武器高舉停 SLAM_RAISE 秒，再播 0.6 秒的砸地動作；動作的 32% 時武器碰到地面＝結算傷害的時刻
 const SLAM_RAISE := 0.3
@@ -167,6 +171,7 @@ var _knight_stats := {}          # 切成英雄前的騎士數值（切回來時
 
 
 func _ready() -> void:
+	refresh_stats()            # 人物技能（體魄、盾防）；全 0 時什麼都不變
 	hp = max_hp
 	floor_max_angle = deg_to_rad(46.0)
 	floor_snap_length = 0.4
@@ -205,9 +210,61 @@ func art_set_name() -> String:
 
 ## 設定指揮官血量倍率：目前形態（騎士或英雄）的原始血量 × m，之後切換形態也一直乘著。重複呼叫不會疊乘
 func apply_skill_hp_mult(m: float) -> void:
-	var base := max_hp / skill_hp_mult
 	skill_hp_mult = maxf(m, 0.01)
-	max_hp = base * skill_hp_mult
+	_reapply_hp(false)
+
+
+## 人物技能與熟練度（CharacterStats）：騎士用 GameConfig.char_stats["knight"]、英雄用 ["hero"]
+func stats() -> CharacterStats:
+	return GameConfig.char_stats["hero" if hero else "knight"]
+
+
+## 人物技能改了（測試選單、開局、切換英雄）：重算血量上限與盾耐久，目前血量、盾依比例換算
+func refresh_stats() -> void:
+	_reapply_hp(true)
+	_refresh_shield()
+
+
+## 盾防：盾耐久上限 = 原始耐久 × 倍率；目前耐久照比例換算（已經破了的盾還是破的）
+func _refresh_shield() -> void:
+	var new_max := _shield_base * stats().shield_hp_mult()
+	if shield_hp > 0.0:
+		shield_hp = shield_hp / maxf(shield_max, 1.0) * new_max
+	shield_max = new_max
+
+
+## 把 max_hp 換成「原始血量 × 指揮官倍率 × 體魄」。keep_ratio：目前血量照比例換算（否則不動）
+func _reapply_hp(keep_ratio: bool) -> void:
+	var base := max_hp / _hp_applied
+	var ratio := hp / maxf(max_hp, 1.0)
+	_hp_applied = skill_hp_mult * stats().hp_mult()
+	max_hp = base * _hp_applied
+	if keep_ratio and not dead:
+		hp = max_hp * ratio
+
+
+## 步行／奔跑速度（含跑速技能）
+func walk_spd() -> float:
+	return walk_speed * stats().run_mult()
+
+
+func run_spd() -> float:
+	return run_speed * stats().run_mult()
+
+
+## 騎術：騎著的馬的速度倍率（Horse 每一步問這個）
+func ride_speed_mult() -> float:
+	return stats().ride_mult()
+
+
+## 近戰傷害倍率：強擊＋指揮官戰士型，共用上限（CharacterStats.MELEE_BONUS_CAP）
+func melee_dmg_mult() -> float:
+	return stats().melee_mult(skill_dmg_mult)
+
+
+## 熟練度：這把武器的動作時間倍率（1 = 沒加快）
+func _prof_t() -> float:
+	return stats().time_mult(wdef)
 
 
 ## 切換成英雄／切回騎士。出手或拉弓中不能切；血量依比例換算
@@ -220,18 +277,22 @@ func set_hero(on: bool) -> void:
 	hero = on
 	if on:
 		# 存的是沒乘指揮官倍率的騎士原始血量
-		_knight_stats = {"max_hp": max_hp / skill_hp_mult, "walk_speed": walk_speed, "run_speed": run_speed}
-		max_hp = HeroDefs.HERO["max_hp"] * skill_hp_mult
+		_knight_stats = {"max_hp": max_hp / _hp_applied, "walk_speed": walk_speed, "run_speed": run_speed}
+		_hp_applied = skill_hp_mult * stats().hp_mult()      # stats() 已經是英雄的
+		max_hp = HeroDefs.HERO["max_hp"] * _hp_applied
 		walk_speed = HeroDefs.HERO["walk_speed"]
 		run_speed = HeroDefs.HERO["run_speed"]
 		wdef = HeroDefs.weapon()
 	else:
-		max_hp = _knight_stats.get("max_hp", max_hp / skill_hp_mult) * skill_hp_mult
+		var kb: float = _knight_stats.get("max_hp", max_hp / _hp_applied)
+		_hp_applied = skill_hp_mult * stats().hp_mult()
+		max_hp = kb * _hp_applied
 		walk_speed = _knight_stats.get("walk_speed", walk_speed)
 		run_speed = _knight_stats.get("run_speed", run_speed)
 		wdef = WeaponDefs.get_def(weapon)
 	if not dead:
 		hp = max_hp * ratio
+	_refresh_shield()
 	_combo_i = 0
 	blocking = false
 	_build_visual()
@@ -259,7 +320,7 @@ func _pick_hero_move() -> void:
 func _is_running() -> bool:
 	if mounted:
 		return horse != null and horse.speed > horse.trot_speed
-	return Vector2(velocity.x, velocity.z).length() > walk_speed + 0.5
+	return Vector2(velocity.x, velocity.z).length() > walk_spd() + 0.5
 
 
 ## 目前武器要疊哪些圖層：身體＋（盾）＋武器。舊的烘焙圖沒有盾／該武器圖層時自動略過。
@@ -341,7 +402,7 @@ func aim_view_active() -> bool:
 func draw_power() -> float:
 	if draw_t < 0.0:
 		return 0.0
-	return clampf(draw_t / float(wdef["draw_time"]), 0.0, 1.0)
+	return clampf(draw_t / (float(wdef["draw_time"]) * _prof_t()), 0.0, 1.0)
 
 
 func reach() -> float:
@@ -396,15 +457,15 @@ func _moving() -> bool:
 
 
 func _wt() -> float:
-	return wdef["windup"]
+	return float(wdef["windup"]) * _prof_t()
 
 
 func _st() -> float:
-	return float(wdef["swing"]) * (MOUNTED_SWING_MULT * _st_scale if mounted else 1.0)
+	return float(wdef["swing"]) * (MOUNTED_SWING_MULT * _st_scale if mounted else 1.0) * _prof_t()
 
 
 func _rt() -> float:
-	return wdef["recover"]
+	return float(wdef["recover"]) * _prof_t()
 
 
 ## 舉盾或用武器格擋時的動作名（block / walk_block / ride_block，或 parry 系列）
@@ -424,7 +485,7 @@ func _baked_foot_row() -> int:
 	var spd := Vector2(velocity.x, velocity.z).length()
 	if is_bow():
 		if _release_t >= 0.0:
-			return _row_or("bow_release", "idle", 1.0 - _release_t / float(wdef["recover"]))
+			return _row_or("bow_release", "idle", 1.0 - _release_t / _rt())
 		if draw_t >= 0.0:
 			if spd > 0.3 and draw_power() > 0.5:
 				return _row_or("walk_bow", "walk", fmod(_walk_phase / walk_stride, 1.0))
@@ -452,7 +513,7 @@ func _baked_foot_row() -> int:
 			return _row_or(_guard_action("walk_"), "walk", fmod(_walk_phase / walk_stride, 1.0))
 		return _row_or(_guard_action(""), "idle", fmod(Time.get_ticks_msec() / 1000.0, 1.0))
 	if spd > 0.3:
-		if spd > (walk_speed + run_speed) * 0.5:
+		if spd > (walk_spd() + run_spd()) * 0.5:
 			return _baked.row_at_progress("run", fmod(_walk_phase / run_stride, 1.0))
 		return _baked.row_at_progress("walk", fmod(_walk_phase / walk_stride, 1.0))
 	return _baked.row_at_time("idle", Time.get_ticks_msec() / 1000.0)
@@ -578,6 +639,8 @@ func _guard_reduce() -> float:
 func _guard_angle() -> float:
 	if wdef["block"] == "shield" and guard_kind() == "weapon":
 		return BROKEN_PARRY_ANGLE
+	if guard_kind() == "shield":
+		return float(wdef["block_angle_deg"]) + stats().shield_angle_bonus()    # 盾防：舉盾可擋的角度
 	return float(wdef["block_angle_deg"])
 
 
@@ -808,7 +871,7 @@ func _move_on_foot(dir: Vector3, input: Vector2, jump: bool, delta: float) -> vo
 		_run_ramp = minf(_run_ramp + delta / run_ramp_time, 1.0)
 	else:
 		_run_ramp = maxf(_run_ramp - delta / run_ramp_down_time, 0.0)
-	var spd := lerpf(walk_speed, run_speed, _run_ramp) if can_run else walk_speed
+	var spd := lerpf(walk_spd(), run_spd(), _run_ramp) if can_run else walk_spd()
 	if input.length() > 0.01:
 		var n := input.normalized()
 		spd *= lerpf(1.0, back_speed_scale if n.y < 0.0 else strafe_speed_scale, minf(absf(n.y) if n.y < 0.0 else absf(n.x), 1.0))
@@ -1199,7 +1262,7 @@ func _sweep(prev_base: Vector3, prev_tip: Vector3, base: Vector3, tip: Vector3) 
 		# 相對速度在「朝向目標」方向的分量：迎面衝鋒 > 靜止 > 同向追擊
 		var closing := maxf(0.0, (my_vel - svel).dot(to_target))
 		var dmg: float = float(wdef["damage"]) + closing * float(wdef["speed_damage"]) * long_bonus
-		dmg *= skill_dmg_mult
+		dmg *= melee_dmg_mult()
 		if not mounted and flat_d < float(wdef["min_dist"]):
 			# 貼太近：長武器用柄打到（傷害打折）；長槍則是頂住刺不出去，這一刀直接結束
 			dmg *= float(wdef["close_mult"])
@@ -1261,9 +1324,9 @@ func _update_bow(delta: float) -> void:
 		draw_t += delta
 		return
 	# 放開：拉得夠才射，太早放開等於取消
-	if draw_t >= float(wdef["min_draw"]):
+	if draw_t >= float(wdef["min_draw"]) * _prof_t():
 		_fire_arrow(draw_power())
-		_release_t = float(wdef["recover"])
+		_release_t = _rt()
 		_aim_linger = aim_linger_time
 	draw_t = -1.0
 
@@ -1284,8 +1347,10 @@ func _fire_arrow(power: float) -> void:
 					target = p
 					break
 		dir = (target - origin).normalized()
-	var spd := lerpf(float(wdef["arrow_speed_min"]), float(wdef["arrow_speed_max"]), power)
-	var dmg := lerpf(float(wdef["arrow_dmg_min"]), float(wdef["arrow_dmg_max"]), power) * skill_dmg_mult
+	# 弓術：箭速（拋物線比較平）與傷害；弩不吃弓術（之後加弩時看 wdef["prof"]）
+	var arch: bool = wdef.get("prof", "") == "bow"
+	var spd := lerpf(float(wdef["arrow_speed_min"]), float(wdef["arrow_speed_max"]), power) * (stats().arrow_speed_mult() if arch else 1.0)
+	var dmg := lerpf(float(wdef["arrow_dmg_min"]), float(wdef["arrow_dmg_max"]), power) * skill_dmg_mult * (stats().bow_dmg_mult() if arch else 1.0)
 	swing_started.emit(mounted)
 	arrows_fired += 1
 	if battle != null:
