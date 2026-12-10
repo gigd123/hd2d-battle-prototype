@@ -418,14 +418,27 @@ func _army_row(side: int, k: int) -> HBoxContainer:
 		_refresh_army(side))
 	h.add_child(unit)
 	var lo := OptionButton.new()
-	lo.custom_minimum_size = Vector2(150, 0)
-	var opts := UnitDefs.options_for(int(r["unit"]))
+	lo.custom_minimum_size = Vector2(190, 0)
+	# 上半：手寫的武器配置（＝升級樹第 1 階）；分隔線下：兵種升級樹的兵種（通用、各國，滑鼠停著看能力與升級路線）
+	var opts: Array = Array(UnitDefs.options_for(int(r["unit"])))
+	var tree := UnitDefs.tree_options_for(int(r["unit"]))
+	if not tree.is_empty():
+		opts.append(-1)
+		opts.append_array(Array(tree))
 	var cur := UnitDefs.resolve(str(r["loadout"]), int(r["unit"]))
 	for i in opts.size():
-		lo.add_item(UnitDefs.get_def(opts[i])["name"])
+		if opts[i] < 0:
+			lo.add_separator("兵種升級樹")
+			continue
+		var d := UnitDefs.get_def(opts[i])
+		lo.add_item(d["name"])
+		if d["tree"]:
+			lo.set_item_tooltip(i, TroopTree.describe(d["faction"], d["troop"]))
 		if opts[i] == cur:
 			lo.select(i)
-	lo.item_selected.connect(func(i): r["loadout"] = UnitDefs.get_def(opts[i])["id"])
+	lo.item_selected.connect(func(i):
+		if opts[i] >= 0:
+			r["loadout"] = UnitDefs.get_def(opts[i])["id"])
 	h.add_child(lo)
 	var cnt := SpinBox.new()
 	cnt.min_value = 0

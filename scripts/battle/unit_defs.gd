@@ -38,6 +38,10 @@ extends RefCounted
 ##   couch_dmg / couch_per_speed / couch_shield / couch_break   平舉騎槍衝刺（WeaponDefs 的同名欄位；couch_dmg 0 = 不會）
 ##   shield_layer  畫面用哪個盾的圖層（"shield" 一般圓盾、"pavise" 方盾）
 ##   weapon_id / shield_id / sidearm_id / armor   組成這個配置的裝備（沒有副武器是 ""；armor 是四部位的字典）
+##   prof          熟練度（五類，0～100；只加快出手）。手寫配置 = 兵種表 TroopDefs 的 prof（目前全 0）；升級樹的兵種看階級
+##   hp_mult       生命倍率（升級樹的體魄；手寫配置 1.0）
+##   horse         騎的馬（TroopDefs.HORSES 的 id；"" = 步行）。手寫配置 = 兵種原本的馬
+##   tree / faction / troop / tier   升級樹的兵種才有（TroopTree 生成，id = "tt:國家:兵種"）
 const DEFAULT := {
 	"id": "?", "name": "?", "unit": 0, "layer": "sword", "anim": "swing", "shield": false,
 	"block": 0.0, "arrow_mult": 1.0, "reach": 1.5, "dmg_min": 10.0, "dmg_max": 15.0,
@@ -187,26 +191,45 @@ static func _flatten(c: Dictionary) -> Dictionary:
 	r["shield_id"] = c["shield"]
 	r["sidearm_id"] = side
 	r["armor"] = c["armor"]
+	# 兵種升級樹（TroopTree）：熟練度、生命倍率、馬、屬於哪個兵種。手寫的配置沿用兵種表（TroopDefs）
+	var td := TroopDefs.get_def(int(c["unit"]))
+	r["prof"] = c.get("prof", td.get("prof", TroopDefs.NO_PROF))
+	r["hp_mult"] = float(c.get("hp_mult", 1.0))
+	r["horse"] = str(c.get("horse", td.get("horse", "")))
+	r["tree"] = c.get("tree", false)
+	r["faction"] = str(c.get("faction", ""))
+	r["troop"] = str(c.get("troop", ""))
+	r["tier"] = int(c.get("tier", 1))
 	return r
 
 
 static var _resolved: Array = []
+## 全部配置 = ALL（手寫）＋ 兵種升級樹生成的（TroopTree，接在最後，所以 ALL 的編號不變）
+static var _configs: Array = []
+
+
+static func configs() -> Array:
+	if _configs.is_empty():
+		_configs = ALL.duplicate()
+		_configs.append_array(TroopTree.build_configs(ALL))
+	return _configs
 
 
 static func count() -> int:
-	return ALL.size()
+	return configs().size()
 
 
 static func get_def(i: int) -> Dictionary:
 	if _resolved.is_empty():
-		for c in ALL:
+		for c in configs():
 			_resolved.append(_flatten(c))
-	return _resolved[clampi(i, 0, ALL.size() - 1)]
+	return _resolved[clampi(i, 0, configs().size() - 1)]
 
 
 static func index_of(id: String) -> int:
-	for i in ALL.size():
-		if ALL[i]["id"] == id:
+	var all := configs()
+	for i in all.size():
+		if all[i]["id"] == id:
 			return i
 	return -1
 
@@ -214,8 +237,19 @@ static func index_of(id: String) -> int:
 ## 這個兵種可以選的配置（編號）。劍盾兵是攻城戰專用，不出現在選單裡
 static func options_for(unit: int) -> PackedInt32Array:
 	var out := PackedInt32Array()
-	for i in ALL.size():
-		if int(ALL[i]["unit"]) == unit and not ALL[i].get("hidden", false):
+	var all := configs()
+	for i in all.size():
+		if int(all[i]["unit"]) == unit and not all[i].get("hidden", false):
+			out.append(i)
+	return out
+
+
+## 兵種升級樹的兵種（編號，依國家、階級排）：選單第二段
+static func tree_options_for(unit: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var all := configs()
+	for i in all.size():
+		if int(all[i]["unit"]) == unit and all[i].get("tree", false):
 			out.append(i)
 	return out
 
@@ -242,9 +276,12 @@ static func default_for(unit: int) -> int:
 	return index_of("spear_shield")
 
 
-## 配置 id 轉編號；找不到或不屬於該兵種時退回該兵種的預設
+## 配置 id 轉編號；找不到或不屬於該兵種時退回該兵種的預設（升級樹的兵種雖然是隱藏配置，也可以選）
 static func resolve(id: String, unit: int) -> int:
 	var i := index_of(id)
-	if i < 0 or int(ALL[i]["unit"]) != unit or ALL[i].get("hidden", false):
+	if i < 0:
+		return default_for(unit)
+	var c: Dictionary = configs()[i]
+	if int(c["unit"]) != unit or (c.get("hidden", false) and not c.get("tree", false)):
 		return default_for(unit)
 	return i

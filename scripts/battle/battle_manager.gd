@@ -529,7 +529,8 @@ func _build_loadout_tables() -> void:
 		var mw := WeaponDefs.by_id(d["weapon_id"])
 		if mw["kind"] == "bow" and d["sidearm_id"] != "":
 			mw = WeaponDefs.by_id(d["sidearm_id"])
-		var pm := TroopDefs.prof_cd_mult(d["unit"], mw)
+		# 熟練度跟著配置走：手寫配置 = 兵種表（全 0），升級樹的兵種依階級（TroopTree）
+		var pm := CharacterStats.prof_time_mult(float(d["prof"].get(CharacterStats.weapon_class(mw), 0)))
 		_l_reach[k] = d["reach"]
 		_l_dmg_min[k] = d["dmg_min"]
 		_l_dmg_max[k] = d["dmg_max"]
@@ -557,7 +558,7 @@ func _build_loadout_tables() -> void:
 		_l_set_reach[k] = d["reach"] if can_set else 0.0
 		_l_set_base[k] = (float(d["dmg_min"]) + float(d["dmg_max"])) * 0.5
 		_l_set_slow[k] = d["set_slow"]
-		var hd := TroopDefs.horse_of(d["unit"])
+		var hd: Dictionary = TroopDefs.HORSES.get(d["horse"], {})
 		_l_horse_armor[k] = 1.0 - float(hd.get("armor_reduce", 0.0))
 		_l_dismount[k] = d["dismount"]
 		_l_broken[k] = d["broken"]
@@ -964,12 +965,15 @@ func _add_soldier(t: int, sq: int, k: int) -> void:
 	team.append(t)
 	squad.append(sq)
 	slot.append(k)
-	var hd := TroopDefs.horse_of(ut)
+	# 馬與生命倍率跟著配置走（升級樹：披甲戰馬、體魄；手寫配置 = 兵種原本的馬、×1.0）
+	var ld := UnitDefs.get_def(squad_lo[sq])
+	var hd: Dictionary = TroopDefs.HORSES.get(ld["horse"], {})
+	var hm: float = ld["hp_mult"]
 	if _horses_on and not hd.is_empty() and _l_dismount[squad_lo[sq]] >= 0:
-		hp.append(TroopDefs.get_def(ut)["rider_hp"])
+		hp.append(TroopDefs.get_def(ut)["rider_hp"] * hm)
 		horse_hp.append(hd["hp"])
 	else:
-		hp.append(U_HP[ut])
+		hp.append(U_HP[ut] * hm)
 		horse_hp.append(0.0)
 	shield_hp.append(_l_shield_hp[squad_lo[sq]] if _shields_on else -1.0)
 	state.append(State.IDLE)
