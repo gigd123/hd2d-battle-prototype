@@ -297,6 +297,15 @@ func setup(scenario: String) -> void:
 				[0.1, "charge_team", "1"], [0.2, "hitlog", ""], [0.3, "tap", "mount"], [1.6, "aimbot", "ridepass"],
 				[1.6, "hold", "move_forward"], [60.0, "ridereport", ""], [60.1, "quit", ""],
 			]
+		"couch_shots":
+			# 平舉騎槍與方盾舉盾的動作圖（2026-12-10）：配 --setup=res://tools/lance_vs_pavise_mix.json，雙方衝鋒，
+			# 鏡頭跟著正在平舉的騎兵（沒有就跟全部騎兵）的中心，每 0.6 秒截一張
+			steps = [[1.0, "charge", ""], [1.1, "follow_couch", "13"]]
+			for k in 22:
+				var t0 := 2.0 + k * 0.6
+				steps.append([t0, "follow_couch", "13"])
+				steps.append([t0 + 0.1, "shot", "couch_%02d" % k])
+			steps.append([16.0, "quit", ""])
 		"away_test":
 			# 階段 6 驗收「玩家遠離交戰點 60 秒後回來，傷亡持續變化、沒有單位凍住」：
 			# 下令衝鋒後把玩家移到地圖角落（離交戰點 80 公尺以上）待 90 秒，每 5 秒印出傷亡與不動的士兵數，最後走回來
@@ -1117,6 +1126,31 @@ func _run(step: Array) -> void:
 			rig.pitch_deg = 26.0
 			var hud: BattleHUD = bf.get("hud")
 			hud.showcase = true
+		"follow_couch":
+			# 參數：鏡頭距離。中心 = 正在平舉的騎兵的中心（沒有就用所有活著的騎兵）
+			var fbf := get_tree().current_scene
+			var fbm: BattleManager = fbf.get("battle")
+			var fc := Vector3.ZERO
+			var fn := 0
+			for i in fbm.couch_vis.keys():
+				fc += fbm.pos[i]
+				fn += 1
+			if fn == 0:
+				for i in fbm.count:
+					if fbm.utype[i] == BattleManager.UnitType.CAVALRY and fbm.state[i] != BattleManager.State.DEAD:
+						fc += fbm.pos[i]
+						fn += 1
+			if fn > 0:
+				fc /= fn
+				var frig: OrbitFollowCamera = fbf.get("cam_rig")
+				var fter: BattleTerrain = fbf.get("terrain")
+				frig.auto_orbit = true
+				frig.auto_orbit_center = Vector3(fc.x, fter.get_height(fc.x, fc.z), fc.z)
+				frig.auto_orbit_speed = 0.0
+				frig.distance = float(arg)
+				frig.yaw = -2.4
+				frig.pitch_deg = 30.0
+				(fbf.get("hud") as BattleHUD).showcase = true
 		"charge":
 			var bm: BattleManager = get_tree().current_scene.get("battle")
 			bm.issue_order(0, BattleManager.Order.CHARGE, Vector3.ZERO, Vector3.ZERO)
