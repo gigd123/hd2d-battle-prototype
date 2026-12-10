@@ -419,6 +419,8 @@ var morale: BattleMorale = null
 var formation: BattleFormation = null
 ## 指揮官的角色技能與靈氣（scripts/battle/battle_skills.gd）：只在士氣有開的野戰才有，否則是 null
 var skills: BattleSkills = null
+## 英雄戰鬥風格（scripts/battle/battle_hero_ai.gd）：有任一方主將設了風格才建立；null = 跟改版前完全一樣
+var hero_ai: BattleHeroAI = null
 var ai_mode := [BattleSetup.AiMode.HOLD, BattleSetup.AiMode.NORMAL]
 var _ai_charged := [false, false]
 ## 電腦指揮官（一般打法）每隊騎兵的任務（CavTask）、目標敵隊、繞側翼集合點、開始時間；只在 GDScript 小隊層用，C++ 只看到命令
@@ -731,8 +733,12 @@ func spawn_from_setup(st: BattleSetup) -> void:
 	if st.morale and siege == null:
 		morale = BattleMorale.new(self, st.seed_value)
 		skills = BattleSkills.new(self, morale, st.commander, st.seed_value)
+		if BattleHeroAI.any(st.hero_style):
+			hero_ai = BattleHeroAI.new(self, st.hero_style)
 		morale.start()
 		skills.start()
+		if hero_ai != null:
+			hero_ai.start()
 	if st.formation and siege == null:
 		formation = BattleFormation.new(self)
 		formation.start()
@@ -775,6 +781,7 @@ func _clear() -> void:
 		morale.free_visual()
 	morale = null
 	skills = null
+	hero_ai = null
 	if formation != null and native != null and native.has_method("set_formation"):
 		native.set_formation(PackedFloat32Array(), PackedFloat64Array())
 		if native.has_method("set_density"):
@@ -1382,7 +1389,18 @@ func _physics_process(delta: float) -> void:
 	var t2 := 0
 	if siege == null:
 		# 野戰：攻擊名額、個人決策（找敵）、行動、出手、放箭 → 移動推擠 → 箭矢（第 2、3 步，有 C++ 引擎就用 C++ 版）
+		# 英雄風格（hero_ai）：決策前幫主將挑目標，決策後覆寫主將要跑開／回本隊的方向；C++ 不用改
+		var th := Time.get_ticks_usec()
+		if hero_ai != null:
+			hero_ai.pre_decide(delta)
+		th = Time.get_ticks_usec() - th
 		_field_decide(sd)
+		if hero_ai != null:
+			var th2 := Time.get_ticks_usec()
+			hero_ai.post_decide()
+			th += Time.get_ticks_usec() - th2
+			_hero_acc += th
+			_hero_max = maxi(_hero_max, th)
 		t2 = Time.get_ticks_usec()
 		_field_move_pass(sd)
 		t_mvpass = Time.get_ticks_usec() - t2
@@ -1420,6 +1438,10 @@ func _physics_process(delta: float) -> void:
 				print("[perf] 陣型完整性 每物理步平均 %.3f ms　最重的一步 %.2f ms" % [_form_acc / 120000.0, _form_max / 1000.0])
 				_form_acc = 0
 				_form_max = 0
+			if hero_ai != null:
+				print("[perf] 英雄風格 AI 每物理步平均 %.3f ms　最重的一步 %.2f ms" % [_hero_acc / 120000.0, _hero_max / 1000.0])
+				_hero_acc = 0
+				_hero_max = 0
 			if siege == null:
 				print("[perf] 電腦指揮官 每物理步平均 %.3f ms　最重的一步 %.2f ms" % [_ai_acc / 120000.0, _ai_max / 1000.0])
 				_ai_acc = 0
@@ -1441,6 +1463,8 @@ var _ai_acc := 0
 var _ai_max := 0
 var _form_acc := 0
 var _form_max := 0
+var _hero_acc := 0
+var _hero_max := 0
 var _perf_n := 0
 
 
@@ -5087,6 +5111,18 @@ func reaction_line() -> String:
 	if n_guard_warn[0] + n_guard_warn[1] + n_side_draw[0] + n_side_draw[1] == 0:
 		return ""
 	return "士兵反應　看到箭飛來先舉盾：藍軍 %d 次　紅軍 %d 次　｜　弓兵近身拔短刀：藍軍 %d 次　紅軍 %d 次" % [n_guard_warn[0], n_guard_warn[1], n_side_draw[0], n_side_draw[1]]
+
+
+## 英雄戰鬥風格的戰後統計（沒有設風格時是空字串）
+func hero_line() -> String:
+	if hero_ai == null:
+		return ""
+	var parts: Array[String] = []
+	for t in 2:
+		var s := hero_ai.summary_line(t)
+		if s != "":
+			parts.append(s)
+	return "　".join(parts)
 
 
 func spear_set_line() -> String:

@@ -155,6 +155,11 @@ func _show_stats_page() -> void:
 	who.text = "目前角色：%s　已用技能點 %d　（騎士與英雄各自一份；一般士兵不用這套）" % ["英雄孤鴻" if is_hero else "騎士（玩家）", st.total_points()]
 	who.add_theme_font_size_override("font_size", 16)
 	box.add_child(who)
+	if is_hero and HeroStyles.has(String(HeroDefs.HERO.get("style", ""))):
+		var sty := Label.new()
+		sty.text = "戰鬥風格　" + HeroStyles.summary(String(HeroDefs.HERO["style"]))
+		sty.modulate = Color(1, 1, 1, 0.8)
+		box.add_child(sty)
 	var changed := func() -> void:
 		if pl != null:
 			pl.refresh_stats()
@@ -211,6 +216,13 @@ func _show_stats_page() -> void:
 	_add_button(hb, "全部歸零", func():
 		GameConfig.char_stats["hero" if is_hero else "knight"] = CharacterStats.from_profile("guhong" if is_hero else "knight")
 		changed.call(), 200)
+	if is_hero:
+		# 英雄的戰鬥風格（HeroDefs.HERO["style"]）附一份建議配點；玩家操控時風格只是建議，電腦主將才會照風格行動
+		var sid := String(HeroDefs.HERO.get("style", ""))
+		if HeroStyles.has(sid):
+			_add_button(hb, "套用風格「%s」建議配點" % HeroStyles.display_name(sid), func():
+				GameConfig.char_stats["hero"] = HeroStyles.build_stats(sid)
+				changed.call(), 260)
 	_add_button(hb, "返回測試功能（Esc）", _show_tests_page, 260)
 
 
@@ -240,6 +252,8 @@ func show_results() -> void:
 		src.text += "\n" + battle.formation.summary_line()
 	if battle.skills != null and battle.skills.summary_line() != "":
 		src.text += "\n" + battle.skills.summary_line()
+	if battle.hero_line() != "":
+		src.text += "\n" + battle.hero_line()
 	if battle.spear_set_line() != "":
 		src.text += "\n" + battle.spear_set_line()
 	if battle.reaction_line() != "":
@@ -372,6 +386,8 @@ func results_text() -> String:
 		lines.append(battle.formation.summary_line())
 	if battle.skills != null and battle.skills.summary_line() != "":
 		lines.append(battle.skills.summary_line())
+	if battle.hero_line() != "":
+		lines.append(battle.hero_line())
 	if battle.spear_set_line() != "":
 		lines.append(battle.spear_set_line())
 	if battle.reaction_line() != "":
