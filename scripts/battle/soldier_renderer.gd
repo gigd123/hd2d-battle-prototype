@@ -109,6 +109,8 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 	var has_guard := bm.guard.size() == _n
 	var skill_map: Dictionary = bm.skill_anim
 	var has_skill := skill_overrides and not skill_map.is_empty()
+	var couch_map: Dictionary = bm.couch_vis
+	var has_couch := skill_overrides and not couch_map.is_empty()
 	for i in _n:
 		if _gone[i] == 1:
 			continue                   # 屍體已經消失：不用再算（以前每幀都會重算所有陣亡者）
@@ -163,6 +165,12 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 		elif guarding:
 			kind = SoldierArt.Kind.GUARD
 		var row := art.row_for(kind, t, progress, spd)
+		# 平舉騎槍衝刺中的騎兵：槍夾在腋下放平（身體朝著衝的方向）
+		if has_couch and not dead and anim <= 0.0 and couch_map.has(i):
+			var cr := art.couch_row(t)
+			if cr >= 0:
+				row = cr
+				dir = DirectionUtil.resolve_with(bm.facing[i], cam_basis, dir_count, mirror)
 		if has_skill and not dead and skill_map.has(i):
 			var sr := _skill_row(bm, i, art, now)
 			if sr >= 0:

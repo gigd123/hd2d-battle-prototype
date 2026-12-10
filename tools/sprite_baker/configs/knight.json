@@ -49,7 +49,9 @@
         "ride_parry",
         "bow_*",
         "walk_bow",
-        "ride_bow"
+        "ride_bow",
+        "pavise_block",
+        "walk_pavise_block"
       ]
     },
     {
@@ -69,7 +71,8 @@
         "ride_parry",
         "bow_*",
         "walk_bow",
-        "ride_bow"
+        "ride_bow",
+        "ride_couch"
       ]
     },
     {
@@ -94,7 +97,8 @@
         "ride_parry",
         "bow_*",
         "walk_bow",
-        "ride_bow"
+        "ride_bow",
+        "ride_couch"
       ]
     },
     {
@@ -145,7 +149,10 @@
         "ride_block",
         "bow_*",
         "walk_bow",
-        "ride_bow"
+        "ride_bow",
+        "ride_couch",
+        "pavise_block",
+        "walk_pavise_block"
       ],
       "default_visible": false
     },
@@ -171,7 +178,10 @@
         "ride_parry",
         "bow_*",
         "walk_bow",
-        "ride_bow"
+        "ride_bow",
+        "ride_couch",
+        "pavise_block",
+        "walk_pavise_block"
       ],
       "default_visible": false
     },
@@ -197,7 +207,10 @@
         "ride_parry",
         "bow_*",
         "walk_bow",
-        "ride_bow"
+        "ride_bow",
+        "ride_couch",
+        "pavise_block",
+        "walk_pavise_block"
       ],
       "default_visible": false
     },
@@ -223,7 +236,10 @@
         "ride_block",
         "bow_*",
         "walk_bow",
-        "ride_bow"
+        "ride_bow",
+        "ride_couch",
+        "pavise_block",
+        "walk_pavise_block"
       ],
       "default_visible": false
     },
@@ -249,7 +265,10 @@
         "ride_block",
         "bow_*",
         "walk_bow",
-        "ride_bow"
+        "ride_bow",
+        "ride_couch",
+        "pavise_block",
+        "walk_pavise_block"
       ],
       "default_visible": false
     },
@@ -275,7 +294,10 @@
         "ride_parry",
         "bow_*",
         "walk_bow",
-        "ride_bow"
+        "ride_bow",
+        "ride_couch",
+        "pavise_block",
+        "walk_pavise_block"
       ],
       "default_visible": false
     },
@@ -301,7 +323,10 @@
         "ride_parry",
         "bow_*",
         "walk_bow",
-        "ride_bow"
+        "ride_bow",
+        "ride_couch",
+        "pavise_block",
+        "walk_pavise_block"
       ],
       "default_visible": false
     },
@@ -327,7 +352,10 @@
         "ride_block",
         "bow_*",
         "walk_bow",
-        "ride_bow"
+        "ride_bow",
+        "ride_couch",
+        "pavise_block",
+        "walk_pavise_block"
       ],
       "default_visible": false
     },
@@ -353,7 +381,10 @@
         "ride_block",
         "bow_*",
         "walk_bow",
-        "ride_bow"
+        "ride_bow",
+        "ride_couch",
+        "pavise_block",
+        "walk_pavise_block"
       ],
       "default_visible": false
     },
@@ -382,7 +413,10 @@
         "ride_parry",
         "block",
         "walk_block",
-        "ride_block"
+        "ride_block",
+        "ride_couch",
+        "pavise_block",
+        "walk_pavise_block"
       ],
       "default_visible": false
     }
@@ -657,6 +691,24 @@
       "frames": 12,
       "fps": 8,
       "loop": false
+    },
+    {
+      "name": "pavise_block",
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    {
+      "name": "walk_pavise_block",
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    {
+      "name": "ride_couch",
+      "frames": 4,
+      "fps": 8,
+      "loop": true
     }
   ],
   "holdouts": [

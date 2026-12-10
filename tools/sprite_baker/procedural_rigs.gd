@@ -314,6 +314,10 @@ static func build_knight() -> Node3D:
 		"ride_slam": [_knight_ride_slam, 0.6, false],
 		# 第七輪：落馬（馬被打死摔下來）：往後摔倒在地、躺一下、撐起上身、單膝跪起、站回架勢
 		"fall_getup": [_knight_fall_getup, 1.5, false],
+		# 第八輪：方盾舉盾（大盾直立擋在身前，不是圓盾那樣橫在胸前）、騎槍平舉衝刺（槍夾在右腋下往前放平）
+		"pavise_block": [_knight_pavise_block, 1.2, true],
+		"walk_pavise_block": [_knight_walk_pavise_block, 0.8, true],
+		"ride_couch": [_knight_ride_couch, 0.5, true],
 	})
 	return root
 
@@ -807,6 +811,59 @@ static func _knight_ride_block(t: float) -> Dictionary:
 ## 馬上長槍：夾在腋下往前平舉（騎槍衝鋒），刺出時再往前送
 static func _knight_ride_thrust(t: float) -> Dictionary:
 	return _merge(_knight_legs_ride(), _keyed(_thrust_keys(10.0), t))
+
+
+## 方盾舉盾：左前臂往前平舉、略往內收，讓高大的方盾直立、盾面朝前擋在身前，
+## 身體微蹲、側身躲在盾後；右手武器收在盾的右側（長槍從盾邊往前伸）
+static func _pavise_arms() -> Dictionary:
+	return {
+		"ShoulderL": [Vector3(-36, -26, -6)],
+		"ElbowL": [Vector3(-60, 0, 0)],
+		"HandL": [Vector3(0, 0, 0)],
+		"ShoulderR": [Vector3(-34, 0, -12)],
+		"ElbowR": [Vector3(-62, 0, 0)],
+		"HandR": [Vector3(34, 0, 0)],
+		"Spine": [Vector3(10, 16, 0)],
+		"Head": [Vector3(2, -12, 0)],
+	}
+
+
+static func _knight_pavise_block(t: float) -> Dictionary:
+	var p := _merge(_knight_legs_stand(), _pavise_arms())
+	p["LegL"] = [Vector3(-20, 0, 6)]
+	p["LegR"] = [Vector3(10, 0, -5)]
+	p["KneeL"] = [Vector3(24, 0, 0)]
+	p["KneeR"] = [Vector3(18, 0, 0)]
+	p["Hips"] = [Vector3.ZERO, Vector3(0, -0.08 - 0.01 * sin(t * TAU), 0)]
+	return p
+
+
+static func _knight_walk_pavise_block(t: float) -> Dictionary:
+	var p := _merge(_walk_legs(t), _pavise_arms())
+	# 扛著大盾走：步子小、身體壓低
+	var ph := t * TAU
+	p["LegL"] = [Vector3(-22.0 * sin(ph) - 4, 0, 4)]
+	p["LegR"] = [Vector3(22.0 * sin(ph) + 4, 0, -4)]
+	p["Hips"] = [Vector3(0, 3.0 * sin(ph), 0), Vector3(0, 0.02 * cos(2.0 * ph) - 0.06, 0)]
+	return p
+
+
+## 騎槍平舉衝刺：上臂貼著身體、前臂往前，槍夾在右腋下放平往前（槍尖略低），
+## 上身前傾壓在馬頸上方，左手拉韁繩；隨馬奔馳上下起伏
+static func _knight_ride_couch(t: float) -> Dictionary:
+	var ph := t * TAU
+	var b := sin(ph)
+	var p := _knight_legs_ride()
+	p["Hips"] = [Vector3(0, 0, 0), Vector3(0, 0.015 * b, 0)]
+	p["Spine"] = [Vector3(16 + 2.0 * b, -10, 0)]
+	p["Head"] = [Vector3(-12 - 2.0 * b, 8, 0)]
+	p["ShoulderR"] = [Vector3(-30, 10, -22)]
+	p["ElbowR"] = [Vector3(-66, 0, 0)]
+	p["HandR"] = [Vector3(86, 0, 0)]
+	p["ShoulderL"] = [Vector3(-52, 0, 8)]
+	p["ElbowL"] = [Vector3(-52, 0, 0)]
+	p["HandL"] = [Vector3(0, 0, 0)]
+	return p
 
 
 # ---------------------------------------------------------------------------

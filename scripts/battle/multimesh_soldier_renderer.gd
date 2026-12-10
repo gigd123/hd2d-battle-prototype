@@ -168,6 +168,7 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 		_compare_native()
 		return
 	_apply_skill_native(bm, cam)
+	_apply_couch_native(bm, cam)
 	_render_corpses(bm, cam)
 	_render_loose(bm, cam)
 	var fb := GameConfig.use_full_billboard()
@@ -187,6 +188,24 @@ func _apply_skill_native(bm: BattleManager, cam: Camera3D) -> void:
 			bm.skill_anim.erase(i)
 			continue
 		var row := _skill_row(bm, i, _arts[bm.lo[i]], now)
+		if row < 0:
+			continue
+		var dir := DirectionUtil.resolve_with(bm.facing[i], b, GameConfig.direction_count(), GameConfig.mirror_enabled())
+		var flash := 1.0 if bm.hit_flash[i] > 0.0 else 0.0
+		RenderingServer.multimesh_instance_set_custom_data(_mms[_kind[i]].get_rid(), _slot[i],
+			Color(float(row * 8 + dir.x), 1.0 if dir.y == 1 else 0.0, flash, 0.0))
+
+
+## 平舉騎槍衝刺中的騎兵（同時通常幾個到幾十個）：C++ 畫的是一般奔馳，這裡單獨改寫成平舉的幀
+func _apply_couch_native(bm: BattleManager, cam: Camera3D) -> void:
+	if bm.couch_vis.is_empty():
+		return
+	var b := cam.global_basis
+	var now := bm.battle_time
+	for i in bm.couch_vis.keys():
+		if i >= _n or _mms[_kind[i]] == null or bm.state[i] == BattleManager.State.DEAD or bm.atk_anim[i] > 0.0:
+			continue
+		var row: int = _arts[bm.lo[i]].couch_row(now + i * 0.37)
 		if row < 0:
 			continue
 		var dir := DirectionUtil.resolve_with(bm.facing[i], b, GameConfig.direction_count(), GameConfig.mirror_enabled())

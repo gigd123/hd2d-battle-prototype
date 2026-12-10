@@ -375,6 +375,8 @@ var _couch_on := false                        # 這場有沒有平舉騎槍衝�
 var _couch_any := false                       # 有沒有任何配置能平舉（沒有就整段跳過）
 var couch_ready := PackedFloat32Array()       # 每個士兵下一次能平舉的戰鬥時間（只有 GDScript 用，不進 C++）
 var couch_t := PackedFloat32Array()           # 每個士兵連續奔馳（超過 COUCH_SPEED）了幾秒
+## 現在槍放平、隨時能刺的騎兵（士兵編號 → true）。只給畫面用（畫平舉騎槍的姿勢），每次 _couch_pass 重建
+var couch_vis: Dictionary = {}
 var _couch_rng := RandomNumberGenerator.new() # 刺中騎兵時打在馬或騎士身上（不動 rng，士兵之間的其他結果不變）
 ## 平舉騎槍統計：[陣營]（攻擊方）刺中次數、刺死人數；[陣營]（被刺方）被刺穿的盾、撐住的次數
 var n_couch_hits := PackedInt32Array([0, 0])
@@ -3297,6 +3299,7 @@ func _charge_shield(j: int, ci: int, dmg: float) -> float:
 
 ## 平舉騎槍衝刺（見檔頭 COUCH_*）：每個物理步，所有騎著活馬、能平舉、在奔馳的騎兵找槍尖前方最近的敵人（含玩家）刺一下
 func _couch_pass(delta: float) -> void:
+	couch_vis.clear()
 	var has_pl := player != null and not player.dead and player.is_targetable()
 	var pl_c := Vector3.ZERO
 	var pl_r := 0.5
@@ -3316,6 +3319,7 @@ func _couch_pass(delta: float) -> void:
 		couch_t[i] += delta
 		if couch_ready[i] > battle_time or atk_anim[i] > 0.0 or couch_t[i] < COUCH_LOWER:
 			continue
+		couch_vis[i] = true
 		var vdx := v.x / spd
 		var vdz := v.z / spd
 		var p := pos[i]
@@ -3354,6 +3358,7 @@ func _couch_pass(delta: float) -> void:
 		else:
 			var r: Array = couch_hit(bj, raw, dir, spd, _l_couch_shield[l], _l_couch_break[l], team[i], Src.CHARGE)
 			held = r[1]
+		couch_vis.erase(i)
 		# 刺完：播刺擊動作、收槍；撞在撐住的盾上馬被擋下，否則照樣往前衝
 		atk_anim[i] = COUCH_ANIM
 		atk_cooldown[i] = maxf(atk_cooldown[i], COUCH_ANIM)

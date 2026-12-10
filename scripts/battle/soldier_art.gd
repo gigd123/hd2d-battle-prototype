@@ -130,6 +130,13 @@ func skill_row(skill: String, moving: bool, progress: float) -> int:
 	return _row(act, 0.0, progress)
 
 
+## 平舉騎槍衝刺的列（騎兵正在平舉：BattleManager.couch_vis）；t = 奔馳步伐相位。沒有這組圖回傳 -1，照原本的奔馳畫
+func couch_row(t: float) -> int:
+	if not baked or not actions.has("couch"):
+		return -1
+	return _row("couch", t, -1.0)
+
+
 ## 有沒有舉盾的圖（預渲染、帶盾的配置才有）：舉盾時畫士兵原本的盾舉在身前，不另外畫東西
 func has_guard() -> bool:
 	return baked and actions.has("guard")
@@ -236,9 +243,13 @@ func _compose_foot(bs: BakedSpriteSet, weapon: String, with_shield: bool, anim: 
 		pick.append(watk)
 		names.append("walk_attack")
 	# 舉盾（只有帶盾的配置）：原地 block、移動 walk_block（跑步也用 walk_block）
-	var guard_ok := with_shield and bs.has_layer(_shield_layer) and bs.has_action("block") and bs.has_action("walk_block")
+	# 方盾用自己的舉盾動作（大盾直立擋在身前）；舊的烘焙圖沒有就照一般的 block
+	var blk := ["block", "walk_block"]
+	if _shield_layer == "pavise" and bs.has_action("pavise_block") and bs.has_action("walk_pavise_block"):
+		blk = ["pavise_block", "walk_pavise_block"]
+	var guard_ok := with_shield and bs.has_layer(_shield_layer) and bs.has_action(blk[0]) and bs.has_action(blk[1])
 	if guard_ok:
-		pick.append_array(["block", "walk_block"])
+		pick.append_array(blk)
 		names.append_array(["guard", "guard_walk"])
 	# 指揮官技能動作（戰吼、猛擊；原地與邊走）
 	for sk in SKILL_ACTIONS:
@@ -337,6 +348,13 @@ func _compose_cavalry(horse: BakedSpriteSet, knight: BakedSpriteSet, weapon: Str
 			actions[pair[0]] = [plan.size(), n, float(hd["fps"]), true]
 			for f in n:
 				plan.append([int(hd["row"]) + f, int(r_blk["row"]) + (f % bf), false])
+	# 平舉騎槍衝刺（長槍類配置）：騎士用 ride_couch（槍夾在腋下放平），馬奔馳。走 couch_row()
+	if anim == "thrust" and knight.has_action("ride_couch"):
+		var rc: Dictionary = knight.actions["ride_couch"]
+		var cf := int(rc["frames"])
+		actions["couch"] = [plan.size(), gf, float(gallop["fps"]), true]
+		for f in gf:
+			plan.append([int(gallop["row"]) + f, int(rc["row"]) + (f % cf), false])
 	# 指揮官技能動作：騎士用 ride_warcry／ride_slam，馬站著（原地）或奔馳（邊走）
 	for sk in ["warcry", "slam"]:
 		if not knight.has_action("ride_" + sk):

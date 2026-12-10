@@ -770,6 +770,8 @@ func rider_anim_row() -> int:
 	if _baked:
 		if is_bow() and (draw_t >= 0.0 or _release_t >= 0.0):
 			return _row_or("ride_bow", "ride_idle", 0.0)
+		if couched and _baked.has_action("ride_couch"):
+			return _baked.row_at_time("ride_couch", Time.get_ticks_msec() / 1000.0)    # 平舉：槍夾在腋下放平
 		if attack_phase != AttackPhase.NONE:
 			return _row_or(_attack_action(true), "ride_attack_a", attack_anim_progress())
 		if _skill_anim != &"" and not blocking:
