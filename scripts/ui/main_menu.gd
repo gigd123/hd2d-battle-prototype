@@ -26,6 +26,7 @@ var _hero_chk: CheckBox
 var _morale_chk: CheckBox
 var _formation_chk: CheckBox
 var _cmd_opts: Array = [null, null]
+var _style_opts: Array = [null, null]
 var _home: Control                     # 首頁（五個按鈕）
 var _settings_page: Control            # 戰鬥設定頁
 var _sub_page: Control = null          # 按鍵操作說明／測試功能（點了才建立）
@@ -269,6 +270,7 @@ func _build() -> void:
 		col.add_child(_side_totals[side])
 		_ai_opts[side] = _option(col, "電腦指揮時", BattleSetup.AI_MODE_NAMES, func(i): setup.ai_mode[side] = i)
 		_cmd_opts[side] = _option(col, "指揮官類型", BattleSkills.TYPE_NAMES, func(i): setup.commander[side] = i)
+		_style_opts[side] = _option(col, "主將戰鬥風格（電腦帶隊時）", HeroStyles.MENU_NAMES, func(i): setup.hero_style[side] = HeroStyles.ORDER[i])
 
 	# --- 底部 ---
 	_total_label = Label.new()
@@ -391,6 +393,7 @@ func _refresh_all() -> void:
 	for side in 2:
 		_ai_opts[side].select(setup.ai_mode[side])
 		_cmd_opts[side].select(setup.commander[side])
+		_style_opts[side].select(HeroStyles.index_of(setup.hero_style[side]))
 		_refresh_army(side)
 
 

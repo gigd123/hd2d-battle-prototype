@@ -151,6 +151,22 @@ func start() -> void:
 ## 主將：放在後方的弓兵隊（指揮官待在陣線後面）；沒有弓兵就挑最靠後、最靠中間的步兵隊，再沒有就任一隊。取隊伍第一人
 ## 戰士型（battle_skills.gd）改放最前排、最靠中間的步兵隊
 func _pick_lord(t: int) -> int:
+	# 英雄風格指定主將位置（衝陣最前排、護衛靠弓兵的步兵隊、游擊騎兵隊）；沒設風格照原本規則
+	var at := bm.hero_ai.lord_at(t) if bm.hero_ai != null else ""
+	if at == "cavalry":
+		var cv := _pick_type(t, BattleManager.UnitType.CAVALRY)
+		if cv >= 0:
+			return cv
+		at = "front"
+	if at == "rear":
+		var rr := _pick_near_archers(t)
+		if rr >= 0:
+			return rr
+		at = "front"
+	if at == "front":
+		var fh := _pick_front(t)
+		if fh >= 0:
+			return fh
 	if bm.skills != null and bm.skills.lord_in_front(t):
 		var fb := _pick_front(t)
 		if fb >= 0:
@@ -170,6 +186,54 @@ func _pick_lord(t: int) -> int:
 		if score > best_score:
 			best_score = score
 			best = s
+	if best < 0:
+		return -1
+	for i in bm.count:
+		if bm.squad[i] == best:
+			return i
+	return -1
+
+
+## 這種兵種裡最靠中間的一隊，取隊伍第一人（英雄風格「游擊」用騎兵隊）
+func _pick_type(t: int, ut: int) -> int:
+	var best := -1
+	var best_score := -1e9
+	for s in bm.squad_count:
+		if bm.squad_team[s] != t or bm.squad_alive[s] <= 0 or bm.squad_type[s] != ut:
+			continue
+		var score := -absf(bm.squad_anchor[s].z)
+		if score > best_score:
+			best_score = score
+			best = s
+	if best < 0:
+		return -1
+	for i in bm.count:
+		if bm.squad[i] == best:
+			return i
+	return -1
+
+
+## 離自己弓兵隊最近的近戰步兵隊（英雄風格「護衛」），取隊伍第一人
+func _pick_near_archers(t: int) -> int:
+	var arcs: Array[Vector3] = []
+	for s in bm.squad_count:
+		if bm.squad_team[s] == t and bm.squad_alive[s] > 0 and bm.squad_type[s] == BattleManager.UnitType.ARCHER:
+			arcs.append(bm.squad_anchor[s])
+	if arcs.is_empty():
+		return -1
+	var best := -1
+	var best_d := INF
+	for s in bm.squad_count:
+		if bm.squad_team[s] != t or bm.squad_alive[s] <= 0:
+			continue
+		var ut := bm.squad_type[s]
+		if ut != BattleManager.UnitType.INFANTRY and ut != BattleManager.UnitType.SWORDSMAN:
+			continue
+		for a in arcs:
+			var d := bm.squad_anchor[s].distance_squared_to(a)
+			if d < best_d:
+				best_d = d
+				best = s
 	if best < 0:
 		return -1
 	for i in bm.count:

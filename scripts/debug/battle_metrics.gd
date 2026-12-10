@@ -269,5 +269,7 @@ func _report(note: String) -> void:
 		r["skills"] = {"type": [sk.ctype[0], sk.ctype[1]], "hero_kills": [sk.stat_hero_kills[0], sk.stat_hero_kills[1]],
 			"strikes": [sk.stat_strikes[0], sk.stat_strikes[1]], "active": [sk.stat_active[0], sk.stat_active[1]],
 			"called": [sk.stat_called[0], sk.stat_called[1]]}
+	if bm.hero_ai != null:
+		r["hero_ai"] = bm.hero_ai.metrics()
 	print("METRICS " + JSON.stringify(r))
 	get_tree().quit()
