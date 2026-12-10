@@ -1,0 +1,56 @@
+{
+	"version": 1,
+	"terrain": "plains",
+	"map_size": 240,
+	"seed": 1,
+	"random_seed": false,
+	"armies": [
+		[
+			{
+				"unit": 0,
+				"loadout": "tt:generic:inf_recruit",
+				"count": 50
+			},
+			{
+				"unit": 1,
+				"loadout": "tt:generic:arc_recruit",
+				"count": 30
+			},
+			{
+				"unit": 2,
+				"loadout": "tt:generic:cav_recruit",
+				"count": 20
+			}
+		],
+		[
+			{
+				"unit": 0,
+				"loadout": "tt:generic:inf_pavise_spear",
+				"count": 50
+			},
+			{
+				"unit": 1,
+				"loadout": "tt:generic:arc_marksman",
+				"count": 30
+			},
+			{
+				"unit": 2,
+				"loadout": "tt:generic:cav_knight",
+				"count": 20
+			}
+		]
+	],
+	"ai_mode": [
+		0,
+		0
+	],
+	"player_side": -1,
+	"player_mounted": false,
+	"player_weapons": [
+		"sword"
+	],
+	"player_counts": false,
+	"player_respawn": false,
+	"time_limit": 0,
+	"morale": true
+}

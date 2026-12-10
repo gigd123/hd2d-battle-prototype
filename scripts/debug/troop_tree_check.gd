@@ -1,0 +1,77 @@
+extends SceneTree
+## 兵種升級樹檢查（2026-12-10）：
+##   godot --headless --path . -s res://scripts/debug/troop_tree_check.gd
+## 檢查：樹的結構（每條線有第 1 階、升級剛好高一階、不跨線、配置與盔甲存在）、第 1 階跟原本預設配置逐欄位相同、
+## 階級帶出的熟練度與生命倍率、落馬／破盾配置帶著盔甲、國家檔覆寫（改名、刪分支連帶拿掉、加兵種、階級規則）。
+## 最後印出整棵樹，結尾一行 PASS／FAIL。
+
+var ok := true
+
+
+func chk(what: String, good: bool, detail := "") -> void:
+	ok = ok and good
+	print("[troop_tree] %s %s%s" % ["OK " if good else "NG ", what, ("：" + detail) if detail != "" else ""])
+
+
+func _init() -> void:
+	var errs := TroopTree.validate()
+	chk("樹的結構沒有問題", errs.is_empty(), "；".join(errs))
+
+	# 第 1 階 = 原本的預設配置（除了 id、名字、隱藏與兵種資訊外逐欄位相同）
+	var skip := ["id", "name", "hidden", "tree", "faction", "troop", "tier", "dismount", "broken"]
+	for pair in [["inf_recruit", 0], ["arc_recruit", 1], ["cav_recruit", 2]]:
+		var t := UnitDefs.get_def(UnitDefs.index_of(TroopTree.config_id("generic", pair[0])))
+		var d := UnitDefs.get_def(UnitDefs.default_for(pair[1]))
+		var diff: Array = []
+		for k in d:
+			if not skip.has(k) and str(t.get(k)) != str(d[k]):
+				diff.append("%s %s≠%s" % [k, t.get(k), d[k]])
+		chk("%s 跟原本的「%s」數值相同" % [pair[0], d["name"]], diff.is_empty(), "、".join(diff))
+
+	# 手寫配置沒變：熟練度 0、生命 ×1、馬照舊
+	var lance := UnitDefs.get_def(UnitDefs.index_of("lance"))
+	chk("手寫配置 lance：生命 ×1、戰馬、熟練度 0", lance["hp_mult"] == 1.0 and lance["horse"] == "warhorse" and int(lance["prof"]["polearm"]) == 0)
+	chk("手寫配置不在升級樹選單、升級樹兵種不在原本選單",
+		not Array(UnitDefs.tree_options_for(0)).has(UnitDefs.index_of("spear_shield"))
+		and not Array(UnitDefs.options_for(0)).has(UnitDefs.index_of("tt:generic:inf_spearman")))
+	chk("resolve 接受升級樹兵種", UnitDefs.resolve("tt:generic:inf_spearman", 0) == UnitDefs.index_of("tt:generic:inf_spearman"))
+	chk("resolve 拒絕別條線的升級樹兵種", UnitDefs.resolve("tt:generic:inf_spearman", 2) == UnitDefs.default_for(2))
+	chk("resolve 仍拒絕隱藏配置", UnitDefs.resolve("br_spear", 0) == UnitDefs.default_for(0))
+
+	# 階級規則
+	var sp := UnitDefs.get_def(UnitDefs.index_of("tt:generic:inf_spearman"))
+	chk("T2 長槍兵：熟練度 30、生命 ×1.08、盔甲 15%", int(sp["prof"]["polearm"]) == 30 and is_equal_approx(sp["hp_mult"], 1.08)
+		and is_equal_approx(sp["armor_reduce"], 0.15), "%s %.2f %.2f" % [sp["prof"]["polearm"], sp["hp_mult"], sp["armor_reduce"]])
+	var kn := UnitDefs.get_def(UnitDefs.index_of("tt:generic:cav_knight"))
+	chk("T3 重騎兵：熟練度 60、生命 ×1.2、盔甲 54%、披甲戰馬", int(kn["prof"]["polearm"]) == 60 and is_equal_approx(kn["hp_mult"], 1.2)
+		and is_equal_approx(kn["armor_reduce"], 0.54) and kn["horse"] == "barded_horse")
+	# 落馬、破盾配置帶著盔甲與熟練度
+	var dis := UnitDefs.get_def(kn["dismount"])
+	chk("重騎兵落馬後：還是同一套盔甲與熟練度、步兵身體", dis["unit"] == 0 and is_equal_approx(dis["armor_reduce"], 0.54) and int(dis["prof"]["polearm"]) == 60,
+		"%s %s" % [dis["id"], dis["name"]])
+	var br := UnitDefs.get_def(kn["broken"])
+	var brd := UnitDefs.get_def(br["dismount"])
+	chk("重騎兵盾破 → 落馬：盔甲還在、沒有盾", is_equal_approx(brd["armor_reduce"], 0.54) and not brd["shield"] and brd["id"].begins_with("tt:generic:cav_knight@"),
+		brd["id"])
+	chk("手寫配置的編號沒變（升級樹接在最後）", UnitDefs.index_of("sword_pavise") == UnitDefs.ALL.size() - 1 and UnitDefs.index_of("tt:generic:inf_recruit") == UnitDefs.ALL.size())
+
+	# 國家檔
+	var ex := TroopTree.faction("example")
+	chk("範例國讀得到", not ex.is_empty())
+	if not ex.is_empty():
+		chk("範例國：刪掉雙手兵，底下的大劍士也一起拿掉", not ex["troops"].has("inf_twohander") and not ex["troops"].has("inf_greatsword"))
+		chk("範例國：長槍兵改名、改接特色兵", ex["troops"]["inf_spearman"]["name"] == "鐵盔長槍兵"
+			and (ex["troops"]["inf_spearman"]["upgrades"] as Array).has("ex_halberd_guard"))
+		var hg := UnitDefs.get_def(UnitDefs.index_of("tt:example:ex_halberd_guard"))
+		chk("範例國：特色兵 禁衛長戟兵 熟練度 80（國家的階級規則）、板甲 69%", int(hg["prof"]["polearm"]) == 80 and is_equal_approx(hg["armor_reduce"], 0.69),
+			"%s %.2f" % [hg["prof"]["polearm"], hg["armor_reduce"]])
+		var mk := UnitDefs.get_def(UnitDefs.index_of("tt:example:arc_marksman"))
+		chk("範例國：神射手弓熟練度 100（兵種覆寫）、短刀熟練度 80", int(mk["prof"]["bow"]) == 100 and int(mk["prof"]["one_hand"]) == 80)
+		chk("範例國的兵種名稱前面有國名", str(hg["name"]).begins_with("範例國"))
+		chk("通用樹沒被範例國改到", TroopTree.faction("generic")["troops"]["inf_spearman"]["name"] == "長槍兵")
+
+	print(TroopTree.describe("generic", "inf_spearman"))
+	print(TroopTree.dump("generic"))
+	print(TroopTree.dump("example"))
+	print("[troop_tree] %s" % ("PASS" if ok else "FAIL"))
+	quit(0 if ok else 1)
