@@ -48,6 +48,8 @@ var pitch_compensation := 0.85
 ## 啟動參數 --siege=attack|defend 直接進入
 var siege_mode := false
 var siege_side := -1
+## 攻城戰的編成（2026-12-13，從戰鬥設定選單來）：[攻方列, 守方列]，每列 {unit, loadout, count}；空 = 原本固定的 400／200 人
+var siege_armies: Array = []
 ## 野戰的戰鬥設定（初始選單填寫；直接開戰場時用預設值）。見 BattleSetup
 var setup: BattleSetup
 ## 展示影片腳本（--scenario）沿用改版前的固定佈陣，鏡頭腳本才對得上
@@ -192,6 +194,16 @@ func _parse_setup_args() -> void:
 			battle_seed = setup.seed_value
 		elif a.begins_with("--terrain="):
 			setup.terrain_type = terrain_type
+	# 用 --setup= 指定的設定檔寫 "siege": true（選單選了攻城戰）：直接進攻城戰，用設定裡的兩方編成（左欄攻方、右欄守方）
+	var from_file := false
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--setup="):
+			from_file = true
+	if from_file and setup.siege:
+		siege_mode = true
+		siege_side = 1 if setup.player_side == 1 else 0
+		siege_armies = [setup.armies[0].duplicate(true), setup.armies[1].duplicate(true)]
+		battle_seed = setup.seed_value
 
 
 func _parse_dev_args() -> void:

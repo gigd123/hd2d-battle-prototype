@@ -5239,7 +5239,11 @@ func _wall_rally(s: int, at: Vector3) -> Vector3:
 
 
 ## 攻城戰開局：攻方 n_att 人在城外西側，守方 n_def 人在牆上與城內
-func spawn_siege(attacker: int, n_att := 400, n_def := 200) -> void:
+## armies：[攻方列, 守方列]（戰鬥設定選單的攻城戰，每列 {unit, loadout, count}）；空 = 原本固定的 n_att／n_def 人與預設兵種
+func spawn_siege(attacker: int, n_att := 400, n_def := 200, armies: Array = []) -> void:
+	if armies.size() == 2:
+		_spawn_siege_armies(attacker, armies)
+		return
 	_clear()
 	_reset_arrows()
 	siege_attacker = attacker
@@ -5322,6 +5326,103 @@ func spawn_siege(attacker: int, n_att := 400, n_def := 200) -> void:
 		_siege_mopup_setup()
 	if renderer:
 		renderer.setup(self)
+
+
+## 攻城戰用選單的編成（2026-12-13）：位置、任務、命令跟 spawn_siege 的固定佈陣同一套，只是小隊的兵種與人數照編成。
+## 攻方：步兵小隊前 2 隊推攻城槌、其餘依序分到三道雲梯；弓兵在後排；騎兵當預備隊。
+## 守方：弓兵上牆；步兵先守雲梯口（每道 2 隊），再守城門 2 隊，其餘是城內預備隊；騎兵也是城內預備隊。
+## 步兵小隊在守方照舊用劍盾兵類型（SWORDSMAN），攻方用步兵類型；武器配置照編成。
+func _spawn_siege_armies(attacker: int, armies: Array) -> void:
+	_clear()
+	_reset_arrows()
+	siege_attacker = attacker
+	siege.reset()
+	var defender := 1 - attacker
+	var fwd_a := Vector3(1, 0, 0)
+	var fwd_d := Vector3(-1, 0, 0)
+	var ladders: Array = SiegeMap.LADDER_Z
+	var ga := _siege_groups(armies[0])
+	var gd := _siege_groups(armies[1])
+	# ---- 攻方 ----
+	var plan: Array = []          # [type, anchor, role, ladder/offset, order, zone, loadout, 人數]
+	var inf: Array = ga[0]
+	for k in inf.size():
+		if k < 2:
+			plan.append([UnitType.INFANTRY, siege.ram_pos, Role.RAM, k * 10, Order.CHARGE, SiegeMap.Zone.OUT, inf[k][0], inf[k][1]])
+			continue
+		var kk := k - 2
+		var lk := kk % ladders.size()
+		var j := kk / ladders.size()
+		var col := j % 2
+		var row := j / 2
+		var lz: float = ladders[lk]
+		plan.append([UnitType.INFANTRY, Vector3(-24.0 - row * 5.5, 0, lz + (col - 0.5) * 7.5), Role.NORMAL, lk, Order.HOLD, SiegeMap.Zone.OUT, inf[k][0], inf[k][1]])
+	var arc_z := [-47.0, -40.0, -22.0, -6.0, 6.0, 29.0, 37.0, 45.0, -56.0, 53.0]
+	var arc: Array = ga[1]
+	for k in arc.size():
+		var az: float = arc_z[k % arc_z.size()] + (k / arc_z.size()) * 3.0
+		plan.append([UnitType.ARCHER, Vector3(-19.0 - (k / arc_z.size()) * 4.0, 0, az), Role.NORMAL, -1, Order.HOLD, SiegeMap.Zone.OUT, arc[k][0], arc[k][1]])
+	var cav_z := [-12.0, 12.0, -40.0, 40.0, -26.0, 26.0]
+	var cav: Array = ga[2]
+	for k in cav.size():
+		plan.append([UnitType.CAVALRY, Vector3(-52.0 - (k / cav_z.size()) * 6.0, 0, cav_z[k % cav_z.size()]), Role.RESERVE, -1, Order.HOLD, SiegeMap.Zone.OUT, cav[k][0], cav[k][1]])
+	_siege_place(attacker, fwd_a, plan)
+	# ---- 守方 ----
+	plan.clear()
+	var wall_x := SiegeMap.WALK_X0 + 0.7
+	var d_arc_z := [-38.0, -22.0, -7.0, 7.0, 26.0, 34.0, -48.0, 46.0]
+	arc = gd[1]
+	for k in arc.size():
+		plan.append([UnitType.ARCHER, Vector3(wall_x, 0, d_arc_z[k % d_arc_z.size()]), Role.WALLGUARD, -1, Order.HOLD, SiegeMap.Zone.WALL, arc[k][0], arc[k][1]])
+	inf = gd[0]
+	var spots: Array = []         # [anchor, role, zone]
+	for lz in ladders:
+		for sgn in [-1.0, 1.0]:
+			spots.append([Vector3(wall_x + 0.4, 0, lz + sgn * 3.6), Role.WALLGUARD, SiegeMap.Zone.WALL])
+	for sgn in [-1.0, 1.0]:
+		spots.append([Vector3(16.5, 0, sgn * 3.4), Role.GATE, SiegeMap.Zone.IN])
+	var r_i := 0
+	for k in inf.size():
+		var sp: Array
+		if k < spots.size():
+			sp = spots[k]
+		else:
+			sp = [Vector3(27.0 + (r_i / 3) * 6.0, 0, -14.0 + (r_i % 3) * 14.0), Role.RESERVE, SiegeMap.Zone.IN]
+			r_i += 1
+		plan.append([UnitType.SWORDSMAN, sp[0], sp[1], -1, Order.HOLD, sp[2], inf[k][0], inf[k][1]])
+	cav = gd[2]
+	for k in cav.size():
+		plan.append([UnitType.CAVALRY, Vector3(27.0 + (r_i / 3) * 6.0, 0, -14.0 + (r_i % 3) * 14.0), Role.RESERVE, -1, Order.HOLD, SiegeMap.Zone.IN, cav[k][0], cav[k][1]])
+		r_i += 1
+	_siege_place(defender, fwd_d, plan)
+	_siege_start_counts = PackedInt32Array([alive_count[0], alive_count[1]])
+	if renderer:
+		renderer.setup(self)
+
+
+## 編成 → [步兵, 弓兵, 騎兵] 的小隊清單，每項 [配置, 人數]（每隊最多 squad_size 人）
+func _siege_groups(rows: Array) -> Array:
+	var groups := [[], [], []]
+	for r in rows:
+		var n := int(r["count"])
+		var u := clampi(int(r["unit"]), 0, 2)
+		var l := UnitDefs.resolve(str(r["loadout"]), u)
+		while n > 0:
+			var m := mini(n, squad_size)
+			groups[u].append([l, m])
+			n -= m
+	return groups
+
+
+func _siege_place(t: int, fwd: Vector3, plan: Array) -> void:
+	for e in plan:
+		var sq := _add_squad(t, e[1], fwd, e[0], e[6])
+		squad_role[sq] = e[2]
+		squad_ladder[sq] = e[3]
+		squad_order[sq] = e[4]
+		squad_zone[sq] = e[5]
+		for m in int(e[7]):
+			_add_soldier(t, sq, m)
 
 
 ## 開發測試（--siege-mopup）：直接跳到「城門已破、城內守軍已清光、只剩牆上守軍」的收尾階段，

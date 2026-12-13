@@ -45,6 +45,9 @@ var formation := true
 var commander := [0, 0]
 ## 兩方選的國家（TroopTree 的國家 id；"" = 自訂，不限國家）。選了國家時編成列的兵種下拉只列那國的兵種
 var nation := ["", ""]
+## 攻城戰（2026-12-13）：true = 開打時進攻城戰，armies[0] 是攻方（城外）、armies[1] 是守方（城內）；
+## 攻城的 AI、地圖、規則照舊，只把原本固定的 400／200 人與預設兵種換成這裡的編成
+var siege := false
 
 
 static func make_default() -> BattleSetup:
@@ -157,6 +160,7 @@ func to_dict() -> Dictionary:
 		"formation": formation,
 		"commander": commander.duplicate(),
 		"nation": nation.duplicate(),
+		"siege": siege,
 	}
 
 
@@ -181,6 +185,7 @@ static func from_dict(d: Dictionary) -> BattleSetup:
 				var lo := UnitDefs.resolve(str(r.get("loadout", "")), u)
 				rows.append({"unit": u, "loadout": UnitDefs.get_def(lo)["id"], "count": clampi(int(r.get("count", 0)), 0, 2000)})
 			s.armies[side] = rows
+	s.siege = bool(d.get("siege", false))
 	var na = d.get("nation", null)
 	if na is Array and (na as Array).size() == 2:
 		s.nation = [str(na[0]), str(na[1])]
