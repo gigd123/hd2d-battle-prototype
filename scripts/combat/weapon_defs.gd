@@ -63,7 +63,7 @@ const ALL := [
 		"reach_foot": 2.7, "reach_mounted": 3.3, "damage": 22.0, "speed_damage": 4.2,
 		"windup": 0.20, "swing": 0.14, "recover": 0.30, "max_targets": 2,
 		"min_dist": 1.1, "close_mult": 0.35, "stuck": true, "intercept_slow": 0.25,
-		# 玩家騎馬時長槍就當騎槍用：奔馳中按住左鍵 = 平舉騎槍衝刺（跟士兵的騎槍同一組數值）
+		# 玩家騎馬時長槍就當騎槍用：奔馳一陣子自動平舉騎槍衝刺（不用按鍵）（跟士兵的騎槍同一組數值）
 		"couch_dmg": 14.0, "couch_per_speed": 3.0, "couch_shield": 3.0, "couch_break": 0.3,
 		"troop": {"reach": 2.1, "dmg_min": 10.0, "dmg_max": 15.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 30.0, "max_targets": 1,
 			"min_dist": 1.5, "close_mult": 0.75, "backoff": true, "set_spear": 1.0, "set_slow": 0.25}},
@@ -195,7 +195,7 @@ static func summary(d: Dictionary) -> String:
 	elif float(d["min_dist"]) > 0.0:
 		extra = "，貼太近傷害減半"
 	if float(d["couch_dmg"]) > 0.0:
-		extra += "；騎馬奔馳時按住左鍵＝平舉騎槍衝刺"
+		extra += "；騎馬奔馳約 1 秒自動平舉騎槍衝刺"
 	return "%s（%s手）：距離 %.1f m、傷害 %d、最多 %d 人%s；%s" % [
 		d["name"], "單" if int(d["hands"]) == 1 else "雙", float(d["reach_foot"]), int(d["damage"]),
 		int(d["max_targets"]), extra, guard]
