@@ -36,10 +36,12 @@ static func for_unit(ut: int) -> SoldierArt:
 
 ## 一種武器配置（UnitDefs 編號）的圖集：兵種決定身體（步行或騎馬），配置決定武器圖層、盾、攻擊動作
 static func for_loadout(l: int) -> SoldierArt:
-	var key := "lo%d_%d" % [l, GameConfig.art_mode]
+	# 快取依「畫面長相」：盔甲、熟練度不同但武器盾牌一樣的配置共用同一張圖集（兵種樹的配置很多）
+	var d := UnitDefs.get_def(l)
+	var key := "%d_%s_%s_%s_%s_%s_%d" % [int(d["unit"]), d["layer"], str(d["shield"]), d.get("shield_layer", "shield"), d["anim"],
+		str(d["shot_anim"]) if int(d["unit"]) == 1 else "", GameConfig.art_mode]
 	if _cache.has(key):
 		return _cache[key]
-	var d := UnitDefs.get_def(l)
 	var ut: int = d["unit"]
 	var a := SoldierArt.new()
 	# 劍盾兵（BattleManager.UnitType.SWORDSMAN = 3）的佔位圖沿用步兵

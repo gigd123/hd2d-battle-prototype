@@ -14,7 +14,7 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 	super.render(bm, cam, frac)
 
 
-var _sp_lo := PackedByteArray()         # 每個 Sprite3D 目前用的武器配置
+var _sp_lo := PackedInt32Array()        # 每個 Sprite3D 目前用的武器配置
 
 
 func _create(bm: BattleManager) -> void:

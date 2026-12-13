@@ -13,6 +13,14 @@ func chk(what: String, good: bool, detail := "") -> void:
 	print("[troop_tree] %s %s%s" % ["OK " if good else "NG ", what, ("：" + detail) if detail != "" else ""])
 
 
+func _count_lance(mx: PackedInt32Array) -> int:
+	var n := 0
+	for l in mx:
+		if float(UnitDefs.get_def(l)["couch_dmg"]) > 0.0:
+			n += 1
+	return n
+
+
 func _init() -> void:
 	var errs := TroopTree.validate()
 	chk("樹的結構沒有問題", errs.is_empty(), "；".join(errs))
@@ -87,9 +95,9 @@ func _init() -> void:
 			sum7 += int(r["count"])
 		chk("%s 國混合軍團 37 人剛好分完" % nid, sum7 == 37, str(sum7))
 	var ta: Dictionary = TroopTree.faction("a")["troops"]
-	chk("A 國騎士線從貴族侍從起步（不是民兵）", int(ta["a_squire"]["tier"]) == 1 and (ta["a_squire"]["upgrades"] as Array).has("a_knight"))
-	var royal := UnitDefs.get_def(UnitDefs.index_of("tt:a:a_royal_knight"))
-	chk("皇家騎士：第 4 階熟練度 80、盔甲 72%、皇家戰馬", int(royal["prof"]["polearm"]) == 80 and is_equal_approx(royal["armor_reduce"], 0.72) and royal["horse"] == "royal_horse",
+	chk("A 國騎士線從貴族侍從起步（不是民兵）", int(ta["a_squire"]["tier"]) == 1 and (ta["a_squire"]["upgrades"] as Array).has("a_noble_cav"))
+	var royal := UnitDefs.get_def(UnitDefs.index_of("tt:a:a_heavy_knight"))
+	chk("重裝騎士：第 4 階熟練度 80、盔甲 72%、皇家戰馬", int(royal["prof"]["polearm"]) == 80 and is_equal_approx(royal["armor_reduce"], 0.72) and royal["horse"] == "royal_horse",
 		"%s %.2f %s" % [royal["prof"]["polearm"], royal["armor_reduce"], royal["horse"]])
 	var hx := UnitDefs.get_def(UnitDefs.index_of("tt:b:b_heavy_xbow"))
 	chk("B 國重弩兵：用重弩、帶反重甲標籤", hx["weapon_id"] == "heavy_crossbow" and (hx["tags"] as Array).has("anti_armor"), "%s %s" % [hx["weapon_id"], hx["tags"]])
@@ -99,6 +107,26 @@ func _init() -> void:
 		and is_equal_approx(UnitDefs.get_def(jsp)["armor_reduce"], jv["armor_reduce"]), "spent=%d" % jsp)
 	var eb := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_elite_berserker"))
 	chk("D 國精銳狂戰士：雙手斧、輕甲、積極標籤、沒有狂暴", eb["weapon_id"] == "axe_ts_fine" and (eb["tags"] as Array).has("aggressive"), "%s %s" % [eb["weapon_id"], eb["tags"]])
+	# 第二輪：每人隨機武器、騎槍 ⇄ 近戰武器、技能點數
+	var mx: PackedInt32Array = royal["mix"]
+	chk("重裝騎士每人隨機武器：12 人一輪、帶騎槍的 7 人", mx.size() == 12 and _count_lance(mx) == 7, "%d %d" % [mx.size(), _count_lance(mx)])
+	var alt := int(royal["alt"])
+	chk("重裝騎士拿騎槍、另外帶劍（換過去再換回來是同一人）", float(royal["couch_dmg"]) > 0.0 and alt >= 0 and float(UnitDefs.get_def(alt)["couch_dmg"]) == 0.0
+		and int(UnitDefs.get_def(alt)["alt"]) == UnitDefs.index_of("tt:a:a_heavy_knight"), UnitDefs.get_def(maxi(alt, 0))["name"])
+	var rdis := UnitDefs.get_def(int(royal["dismount"]))
+	chk("騎槍騎士落馬後拿劍（不是騎槍）、盔甲還在", rdis["weapon_id"] == "sword" and is_equal_approx(rdis["armor_reduce"], 0.72), rdis["weapon_id"])
+	var rbr := UnitDefs.get_def(int(royal["broken"]))
+	chk("騎槍騎士盾破了：換武器也沒有盾", not UnitDefs.get_def(int(rbr["alt"]))["shield"] and not rbr["shield"])
+	chk("重裝騎士技能：強擊 6（傷害 ×1.18）、騎術 6", is_equal_approx(float(royal["dmg_min"]), 13.0 * 1.18) and int(royal["skills"].get("riding", 0)) == 6,
+		"%.2f %s" % [royal["dmg_min"], royal["skills"]])
+	chk("重裝騎士熟練度：單手、雙手、長桿都是 80", int(royal["prof"]["one_hand"]) == 80 and int(royal["prof"]["two_hand"]) == 80 and int(royal["prof"]["polearm"]) == 80
+		and int(royal["prof"]["bow"]) == 20)
+	var mo := UnitDefs.get_def(UnitDefs.index_of("tt:b:b_modao"))
+	chk("陌刀兵：只有雙手熟練度高", int(mo["prof"]["two_hand"]) == 60 and int(mo["prof"]["one_hand"]) == 20, str(mo["prof"]))
+	var da := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_archer"))
+	chk("D 國弓箭手：近身斧＋小盾", da["sidearm_id"] == "axe_hs" and da["shield"], "%s %s" % [da["sidearm_id"], da["shield"]])
+	var t1 := UnitDefs.get_def(UnitDefs.index_of("tt:generic:inf_recruit"))
+	chk("第 1 階沒有技能點數（跟原本一樣）", (t1["skills"] as Dictionary).is_empty() and float(t1["spd_mult"]) == 1.0)
 	for nid in ["a", "b", "d"]:
 		print(TroopTree.dump(nid))
 

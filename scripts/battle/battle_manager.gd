@@ -217,6 +217,14 @@ const COUCH_LOWER := 1.2                # 要連續奔馳這麼多秒才放得�
 const COUCH_ANIM := 0.5                 # 刺中時播的刺擊動作秒數
 const COUCH_HELD_SLOW := 0.3
 const COUCH_PASS_SLOW := 0.6
+## 騎槍＋近戰武器的騎士（2026-12-13 第二輪，A 國騎士線）：衝鋒時拿騎槍；平舉刺中一下、或跑不快又被敵人纏住 ALT_DRAW_T 秒
+## （ALT_DRAW_R 內有目標）→ 收起騎槍、拔近戰武器；之後再奔馳起來、身邊 ALT_CLEAR_R 內沒有敵人 ALT_LANCE_T 秒 → 換回騎槍。
+## 換武器時 ALT_SWITCH 秒不能出手。換的是配置（UnitDefs 的 alt），C++ 只看 lo，不用改
+const ALT_DRAW_T := 0.8
+const ALT_DRAW_R := 4.0
+const ALT_CLEAR_R := 10.0
+const ALT_LANCE_T := 1.0
+const ALT_SWITCH := 0.6
 enum Guard { NONE, ARROW, STEADY, WALL }   # guard[i].y：0 沒舉、1 擋箭（步兵減速）、2 舉盾不減速（騎兵擋箭、步兵擋衝鋒）、3 盾牆
 
 ## 攻城戰的小隊任務
@@ -282,7 +290,7 @@ var _mv_desired := PackedVector3Array() # 野戰：決策算出的想走速度�
 var _mv_face := PackedVector3Array()    # 野戰：決策算出的想面對方向
 var _mv_events := PackedFloat64Array()  # 移動中發生的衝撞（見 _apply_move_events）
 var lvl := PackedByteArray()            # 攻城戰：所在層（0 地面、1 牆頂／坡道、2 雲梯上）；野戰永遠 0
-var lo := PackedByteArray()             # 武器配置（UnitDefs 的編號），也是士兵圖集的編號
+var lo := PackedInt32Array()            # 武器配置（UnitDefs 的編號），也是士兵圖集的編號
 var guard := PackedVector3Array()       # 舉盾：x、z = 舉盾方向（水平單位向量），y = Guard 種類；(0,0,0) = 沒舉。由 _guard_tick 依小隊狀態寫入
 var guard_list := PackedInt32Array()    # 目前 guard 不是 0 的士兵（畫面只畫這些人的盾）
 var side_out := PackedByteArray()       # 弓兵：1 = 收起弓、拿著副武器（短刀）；見 SIDEARM_*
@@ -317,7 +325,7 @@ var squad_type := PackedByteArray()
 var squad_zone := PackedByteArray()     # 攻城戰：小隊集結點所在區域（SiegeMap.Zone）
 var squad_role := PackedByteArray()     # 攻城戰：小隊任務（Role）
 var squad_ladder := PackedInt32Array()  # 攻城戰：攻方小隊指定的雲梯（-1 = 自己挑）
-var squad_lo := PackedByteArray()       # 小隊的武器配置
+var squad_lo := PackedInt32Array()      # 小隊的武器配置
 var squad_form := PackedByteArray()     # 陣型（Form）
 var squad_keep := PackedByteArray()     # 1 = 保持陣型：只打槽位附近的敵人，打完回位
 var squad_off := PackedVector2Array()   # 群組排列中的位置（x = 往右、y = 往後，公尺），跟隨與移動時沿用
@@ -389,6 +397,7 @@ var _l_spread := PackedFloat64Array()       # 散布（每公尺距離）
 var _l_ammo := PackedInt32Array()           # 彈藥數（0 = 不限）；丟了幾支記在 engage_t（遠程兵不用那個欄位）
 var _l_spent := PackedInt32Array()          # 彈藥用完換成的配置（-1 = 沒有）
 var _l_pshield := PackedFloat64Array()      # 投射物打在盾上的破盾係數
+var _l_alt := PackedInt32Array()            # 騎槍 ⇄ 近戰武器（同一個人；-1 = 沒有）：見 _lance_swap
 var _l_proj := PackedByteArray()            # 畫面：0 箭、1 弩矢、2 投矛
 var _l_spd := PackedFloat64Array()          # 速度倍率（騎的馬；步行 1.0）
 var _l_tags := PackedInt32Array()           # AI 行為標籤（Tag 位元）
@@ -403,6 +412,10 @@ var n_ammo_out := PackedInt32Array([0, 0])  # 統計：[陣營] 投矛丟完換�
 var _couch_on := false                        # 這場有沒有平舉騎槍衝刺（野戰、沒加 --no-couch）
 var _couch_any := false                       # 有沒有任何配置能平舉（沒有就整段跳過）
 var couch_ready := PackedFloat32Array()       # 每個士兵下一次能平舉的戰鬥時間（只有 GDScript 用，不進 C++）
+var alt_t := PackedFloat32Array()             # 騎槍 ⇄ 近戰武器：換武器的條件連續成立了幾秒（見 _lance_swap）
+var n_lance_swap := [0, 0]                      # 統計：每方騎士換了幾次武器（騎槍 → 近戰）
+var n_lance_back := [0, 0]                      # 統計：近戰 → 換回騎槍
+var _alt_any := false                           # 有沒有人帶著騎槍＋近戰武器（沒有就整段跳過）
 var couch_t := PackedFloat32Array()           # 每個士兵連續奔馳（超過 COUCH_SPEED）了幾秒
 ## 現在槍放平、隨時能刺的騎兵（士兵編號 → true）。只給畫面用（畫平舉騎槍的姿勢），每次 _couch_pass 重建
 var couch_vis: Dictionary = {}
@@ -425,6 +438,7 @@ var n_dismount_dead := PackedInt32Array([0, 0])
 ## 空馬（Phase 5 前半）：騎士先陣亡時馬留在戰場上遊蕩，落馬的騎兵可以重新騎上去（見 LooseHorses）
 var loose: LooseHorses = null
 var _lo_mount := {}                         # 落馬的士兵 → 原本騎馬時的配置（重新上馬時換回來）
+var _mix_n := {}                            # 每人隨機配武器：每方每種兵種已經發到第幾個（UnitDefs 的 mix 表）
 var _sq_cav_lo := {}                        # 整隊落馬改成步兵隊的小隊 → 原本的騎兵配置（有人重新上馬時換回騎兵隊）
 const REMOUNT_TIME := LooseHorses.REMOUNT_TIME
 var _dismounted_dirty := false              # 有人落馬換了配置：畫面要重新分配士兵圖集（_process 裡做一次）
@@ -554,7 +568,7 @@ func _build_loadout_tables() -> void:
 	_l_couch_dmg.resize(n); _l_couch_spd.resize(n); _l_couch_shield.resize(n); _l_couch_break.resize(n)
 	_l_range.resize(n); _l_shot_min.resize(n); _l_shot_max.resize(n); _l_shot_anim.resize(n); _l_pdmg.resize(n)
 	_l_pierce.resize(n); _l_spread.resize(n); _l_ammo.resize(n); _l_spent.resize(n); _l_pshield.resize(n); _l_proj.resize(n)
-	_l_spd.resize(n); _l_tags.resize(n)
+	_l_spd.resize(n); _l_tags.resize(n); _l_alt.resize(n)
 	_range_max = ARCHER_RANGE
 	_couch_any = false
 	for k in n:
@@ -624,6 +638,10 @@ func _build_loadout_tables() -> void:
 		_l_pshield[k] = float(d["proj_shield"]) if float(d["proj_shield"]) >= 0.0 else ARROW_SHIELD_DMG
 		_l_proj[k] = {"arrow": 0, "bolt": 1, "javelin": 2}.get(str(d["proj"]), 0)
 		_l_spd[k] = float(TroopDefs.HORSES.get(d["horse"], {}).get("speed", 1.0)) if int(d["unit"]) == UnitType.CAVALRY else 1.0
+		# 跑速（步行）、騎術（騎馬）技能：手寫配置 1.0（值不變）
+		if float(d["spd_mult"]) != 1.0:
+			_l_spd[k] *= float(d["spd_mult"])
+		_l_alt[k] = int(d["alt"])
 		var tg_bits := 0
 		for tname in d["tags"]:
 			tg_bits |= int(TAG_IDS.get(str(tname), 0))
@@ -865,6 +883,10 @@ func _clear() -> void:
 	set_ready = PackedFloat32Array()
 	couch_ready = PackedFloat32Array()
 	couch_t = PackedFloat32Array()
+	alt_t = PackedFloat32Array()
+	n_lance_swap = [0, 0]
+	n_lance_back = [0, 0]
+	_alt_any = false
 	utype = PackedByteArray()
 	rad = PackedFloat32Array()
 	engage_t = PackedFloat32Array()
@@ -892,13 +914,14 @@ func _clear() -> void:
 	loose = LooseHorses.new() if _horses_on else null
 	_lo_mount = {}
 	_sq_cav_lo = {}
+	_mix_n = {}
 	n_horse_dead = PackedInt32Array([0, 0])
 	n_dismount_dead = PackedInt32Array([0, 0])
 	_dismounted_dirty = false
 	skill_anim = {}
 	lvl = PackedByteArray()
-	lo = PackedByteArray()
-	squad_lo = PackedByteArray()
+	lo = PackedInt32Array()
+	squad_lo = PackedInt32Array()
 	squad_form = PackedByteArray()
 	squad_keep = PackedByteArray()
 	squad_guard_t = PackedFloat32Array()
@@ -1012,8 +1035,16 @@ func _add_soldier(t: int, sq: int, k: int) -> void:
 	facing.append(squad_facing[sq])
 	var ut := squad_type[sq]
 	utype.append(ut)
-	lo.append(squad_lo[sq])
-	if _l_proj.size() > squad_lo[sq] and _l_proj[squad_lo[sq]] != 0:
+	# 同一個兵種每人隨機配武器（UnitDefs 的 mix）：依比重交錯的表輪流拿（不用亂數，不影響戰鬥的亂數序列）
+	var l0 := squad_lo[sq]
+	var mx: PackedInt32Array = UnitDefs.get_def(l0)["mix"]
+	if not mx.is_empty():
+		var key := t * 100000 + l0
+		var mn: int = _mix_n.get(key, 0)
+		_mix_n[key] = mn + 1
+		l0 = mx[mn % mx.size()]
+	lo.append(l0)
+	if _l_proj.size() > l0 and _l_proj[l0] != 0:
 		_proj_any = true
 	stat_start[t * 4 + ut] += 1
 	ut0.append(ut)
@@ -1028,16 +1059,16 @@ func _add_soldier(t: int, sq: int, k: int) -> void:
 	squad.append(sq)
 	slot.append(k)
 	# 馬與生命倍率跟著配置走（升級樹：披甲戰馬、體魄；手寫配置 = 兵種原本的馬、×1.0）
-	var ld := UnitDefs.get_def(squad_lo[sq])
+	var ld := UnitDefs.get_def(l0)
 	var hd: Dictionary = TroopDefs.HORSES.get(ld["horse"], {})
 	var hm: float = ld["hp_mult"]
-	if _horses_on and not hd.is_empty() and _l_dismount[squad_lo[sq]] >= 0:
+	if _horses_on and not hd.is_empty() and _l_dismount[l0] >= 0:
 		hp.append(TroopDefs.get_def(ut)["rider_hp"] * hm)
 		horse_hp.append(hd["hp"])
 	else:
 		hp.append(U_HP[ut] * hm)
 		horse_hp.append(0.0)
-	shield_hp.append(_l_shield_hp[squad_lo[sq]] if _shields_on else -1.0)
+	shield_hp.append(_l_shield_hp[l0] if _shields_on else -1.0)
 	state.append(State.IDLE)
 	target.append(NO_TARGET)
 	think_timer.append(rng.randf() * think_far)
@@ -1052,6 +1083,9 @@ func _add_soldier(t: int, sq: int, k: int) -> void:
 	set_ready.append(0.0)
 	couch_ready.append(0.0)
 	couch_t.append(0.0)
+	alt_t.append(0.0)
+	if _l_alt[l0] >= 0:
+		_alt_any = true
 	squad_alive[sq] += 1
 	alive_count[t] += 1
 	count += 1
@@ -1459,6 +1493,8 @@ func _physics_process(delta: float) -> void:
 		t_mvpass = Time.get_ticks_usec() - t2
 		if _couch_on and _couch_any:
 			_couch_pass(delta)
+		if _alt_any:
+			_lance_swap(delta)
 	else:
 		# 攻城戰（第 4 步，有 C++ 引擎就用 C++ 版）：攻擊名額、個人決策、行動、出手、放箭，每個士兵決策完立刻移動
 		t2 = Time.get_ticks_usec()
@@ -3563,6 +3599,74 @@ func _couch_pass(delta: float) -> void:
 		atk_hit_at[i] = 0.0
 		couch_ready[i] = battle_time + COUCH_RECOVER
 		vel[i] = v * (COUCH_HELD_SLOW if held else COUCH_PASS_SLOW)
+		if _l_alt[l] >= 0:
+			_swap_weapon(i)              # 騎槍刺中了（騎槍卡在人身上／折斷）：拔近戰武器接著砍
+
+
+## 騎槍 ⇄ 近戰武器（見檔頭 ALT_*）：只看帶著兩種武器、騎著活馬的騎士
+func _lance_swap(delta: float) -> void:
+	for i in count:
+		var l := lo[i]
+		var al := _l_alt[l]
+		if al < 0 or utype[i] != UnitType.CAVALRY or state[i] == State.DEAD:
+			continue
+		var v := vel[i]
+		var spd := Vector2(v.x, v.z).length()
+		if _l_couch_dmg[l] > 0.0:
+			# 拿著騎槍：跑不快、目標就在身邊 → 換近戰武器
+			var tg := target[i]
+			var near := false
+			if spd < COUCH_SPEED:
+				if tg >= 0:
+					near = pos[tg].distance_to(pos[i]) <= ALT_DRAW_R + rad[tg]
+				elif tg == TARGET_PLAYER and player != null:
+					near = player.global_position.distance_to(pos[i]) <= ALT_DRAW_R + 1.0
+			alt_t[i] = alt_t[i] + delta if near else 0.0
+			if alt_t[i] >= ALT_DRAW_T:
+				_swap_weapon(i)
+		else:
+			# 拿著近戰武器：奔馳起來、身邊沒有敵人 → 換回騎槍準備下一次衝鋒
+			if spd < COUCH_SPEED or atk_anim[i] > 0.0 or _enemy_within(i, ALT_CLEAR_R):
+				alt_t[i] = 0.0
+				continue
+			alt_t[i] += delta
+			if alt_t[i] >= ALT_LANCE_T:
+				_swap_weapon(i)
+
+
+func _swap_weapon(i: int) -> void:
+	var nl := _l_alt[lo[i]]
+	if nl < 0:
+		return
+	if _l_couch_dmg[lo[i]] > 0.0:
+		n_lance_swap[team[i]] += 1
+	else:
+		n_lance_back[team[i]] += 1
+	lo[i] = nl
+	alt_t[i] = 0.0
+	atk_cooldown[i] = maxf(atk_cooldown[i], ALT_SWITCH)
+	_dismounted_dirty = true             # 畫面重新分配士兵圖集
+
+
+## r 公尺內有沒有活著的敵人（含玩家）；用移動用的格子
+func _enemy_within(i: int, r: float) -> bool:
+	var p := pos[i]
+	if player != null and not player.dead and player.team != team[i] and player.global_position.distance_squared_to(p) <= r * r:
+		return true
+	var rc := int(ceil(r / cell_size))
+	var cx := clampi(int((p.x - _grid_origin) / cell_size), 0, _grid_w - 1)
+	var cz := clampi(int((p.z - _grid_origin) / cell_size), 0, _grid_w - 1)
+	for gz in range(maxi(cz - rc, 0), mini(cz + rc + 1, _grid_w)):
+		for gx in range(maxi(cx - rc, 0), mini(cx + rc + 1, _grid_w)):
+			var j := _cell_head[gz * _grid_w + gx]
+			while j != -1:
+				if team[j] != team[i] and state[j] != State.DEAD:
+					var dx := pos[j].x - p.x
+					var dz := pos[j].z - p.z
+					if dx * dx + dz * dz <= r * r:
+						return true
+				j = _cell_next[j]
+	return false
 
 
 ## 士兵 j 是不是拿長槍類（會截停）、正面對著從 p 往 (vdx, vdz) 衝來的馬（跟長槍截停的角度條件一樣，不看距離、出手、收槍）

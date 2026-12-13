@@ -8,14 +8,14 @@
 		[
 			{
 				"unit": 0,
-				"loadout": "tt:d:d_elite_berserker",
+				"loadout": "tt:d:d_berserker",
 				"count": 40
 			}
 		],
 		[
 			{
 				"unit": 0,
-				"loadout": "tt:b:b_heavy_inf",
+				"loadout": "tt:a:a_heavy_inf",
 				"count": 40
 			}
 		]

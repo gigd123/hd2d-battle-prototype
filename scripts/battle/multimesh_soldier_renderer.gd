@@ -13,7 +13,7 @@ var _range := PackedInt32Array()        # 配置 k 在 _all 的 [起點, 終點)
 var _off := PackedInt32Array()          # 士兵 i 在 _all 的起點
 var _mats: Array[ShaderMaterial] = []
 var _mmis: Array[MultiMeshInstance3D] = []
-var _kind := PackedByteArray()          # 士兵 i 屬於哪個 MultiMesh
+var _kind := PackedInt32Array()          # 士兵 i 屬於哪個 MultiMesh
 var _slot := PackedInt32Array()         # 士兵 i 在該 MultiMesh 的實例編號
 
 

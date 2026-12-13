@@ -86,7 +86,7 @@ struct DecideRun {
 	float *trample_cd = nullptr;
 	const uint8_t *utype = nullptr;
 	float *engage_t = nullptr, *disengage_t = nullptr;
-	const uint8_t *lo = nullptr;
+	const int32_t *lo = nullptr;
 	const int32_t *cell_head = nullptr, *cell_next = nullptr, *sq_head = nullptr, *sq_next = nullptr;
 	const float *rad = nullptr;
 	uint8_t *arc_blocked = nullptr;
@@ -1091,7 +1091,7 @@ struct SoaCopies {
 	PackedFloat32Array trample_cd;
 	PackedByteArray utype;
 	PackedFloat32Array engage_t, disengage_t;
-	PackedByteArray lo;
+	PackedInt32Array lo;
 	PackedInt32Array cell_head, cell_next, sq_head, sq_next;
 	PackedFloat32Array rad;
 	PackedByteArray arc_blocked;

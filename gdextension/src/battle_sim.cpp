@@ -107,7 +107,7 @@ PackedFloat32Array BattleSim::bench_roundtrip(const PackedVector3Array &p_pos) {
 // ---------------------------------------------------------------------------
 // 畫面資料
 // ---------------------------------------------------------------------------
-void BattleSim::render_setup(const PackedByteArray &p_loadout, const PackedByteArray &p_team,
+void BattleSim::render_setup(const PackedInt32Array &p_loadout, const PackedByteArray &p_team,
 		const PackedColorArray &p_team_colors, const TypedArray<RID> &p_mm_rids, const PackedFloat64Array &p_anim,
 		const PackedInt32Array &p_consts, const RID &p_shadow_rid, const RID &p_arrow_rid, int p_max_arrows) {
 	n = (int)p_loadout.size();
@@ -133,7 +133,7 @@ void BattleSim::render_setup(const PackedByteArray &p_loadout, const PackedByteA
 	off.assign(n, 0);
 	for (int i = 0; i < n; i++) {
 		int l = p_loadout[i];
-		kind[i] = (uint8_t)l;
+		kind[i] = l;
 		off[i] = counts[l] * STRIDE;
 		counts[l]++;
 	}

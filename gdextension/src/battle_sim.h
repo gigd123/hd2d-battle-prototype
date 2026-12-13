@@ -63,7 +63,7 @@ private:
 	PackedFloat32Array arrow_buf;
 	RID shadow_rid;
 	RID arrow_rid;
-	std::vector<uint8_t> kind;                // 士兵 i 的武器配置
+	std::vector<int> kind;                    // 士兵 i 的武器配置
 	std::vector<int32_t> off;                 // 士兵 i 在該配置緩衝區的起點
 	std::vector<uint8_t> gone;                // 1 = 屍體已消失，之後跳過
 	std::vector<uint8_t> culled;              // 1 = 在鏡頭後方、已隱藏
@@ -229,7 +229,7 @@ public:
 	PackedFloat32Array bench_roundtrip(const PackedVector3Array &p_pos);
 
 	// 畫面：開戰（或士兵數改變）時呼叫一次
-	void render_setup(const PackedByteArray &p_loadout, const PackedByteArray &p_team, const PackedColorArray &p_team_colors,
+	void render_setup(const PackedInt32Array &p_loadout, const PackedByteArray &p_team, const PackedColorArray &p_team_colors,
 			const TypedArray<RID> &p_mm_rids, const PackedFloat64Array &p_anim, const PackedInt32Array &p_consts,
 			const RID &p_shadow_rid, const RID &p_arrow_rid, int p_max_arrows);
 	// 畫面：每幀一次，處理全部士兵。params = [now, 內插0, 內插1, 兩組輪流, 屍體保留秒數,
@@ -257,7 +257,7 @@ public:
 	Array move_pass(int p_phase, int p_div, double p_delta, const PackedVector3Array &p_pos, const PackedVector3Array &p_vel,
 			const PackedVector3Array &p_facing, const PackedVector3Array &p_push, const PackedByteArray &p_state,
 			const PackedFloat32Array &p_trample_cd, const PackedByteArray &p_utype, const PackedByteArray &p_team,
-			const PackedFloat32Array &p_rad, const PackedByteArray &p_lo, const PackedFloat32Array &p_atk_anim,
+			const PackedFloat32Array &p_rad, const PackedInt32Array &p_lo, const PackedFloat32Array &p_atk_anim,
 			const PackedFloat32Array &p_set_ready, const PackedVector3Array &p_guard, const PackedVector3Array &p_desired, const PackedVector3Array &p_face, const PackedInt32Array &p_cell_head,
 			const PackedInt32Array &p_cell_next, const PackedFloat64Array &p_params);
 

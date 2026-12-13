@@ -256,6 +256,21 @@ static func _flatten(c: Dictionary) -> Dictionary:
 	r["dismount"] = index_of(c.get("dismount", "")) if c.get("dismount", "") != "" else -1
 	r["broken"] = index_of(c.get("broken", "")) if c.get("broken", "") != "" else -1
 	r["spent"] = index_of(c.get("spent", "")) if c.get("spent", "") != "" else -1
+	# 騎槍騎士（2026-12-13 第二輪）：騎槍配置 ⇄ 同一人拿近戰武器的配置（衝鋒用騎槍，撞上後換武器，拉開距離再換回騎槍）
+	r["alt"] = index_of(c.get("alt", "")) if c.get("alt", "") != "" else -1
+	# 同一個兵種每人隨機配不同武器（2026-12-13 第二輪）：[[配置 id, 比重], ...]，攤平成依比重交錯排好的配置編號表
+	r["mix"] = _mix_pattern(c.get("mix", []))
+	# 一般兵種的技能點數（2026-12-13 第二輪，TroopTree 依階級算好的倍率；手寫配置全 1 ＝ 不變）
+	var dm := float(c.get("dmg_mult", 1.0))
+	if dm != 1.0:
+		for k in ["dmg_min", "dmg_max", "couch_dmg", "couch_per_speed"]:
+			r[k] = float(r[k]) * dm
+	if float(c.get("pdmg_mult", 1.0)) != 1.0:
+		r["proj_dmg"] = float(r["proj_dmg"]) * float(c["pdmg_mult"])
+	if float(c.get("shield_hp_mult", 1.0)) != 1.0:
+		r["shield_hp"] = float(r["shield_hp"]) * float(c["shield_hp_mult"])
+	r["spd_mult"] = float(c.get("spd_mult", 1.0))
+	r["skills"] = c.get("skills", {})
 	# AI 行為標籤（2026-12-13，兵種樹的兵種寫；手寫配置沒有）：見 TroopTree 的 TAGS
 	r["tags"] = c.get("tags", [])
 	if r["broken"] < 0:
@@ -274,6 +289,35 @@ static func _flatten(c: Dictionary) -> Dictionary:
 	r["troop"] = str(c.get("troop", ""))
 	r["tier"] = int(c.get("tier", 1))
 	return r
+
+
+## 依比重交錯排的配置編號表：比重 [3, 2] → [a, b, a, b, a]（士兵依序輪流拿，任何一段連續的人比例都接近比重）
+static func _mix_pattern(mix: Array) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	if mix.size() < 2:
+		return out
+	var ids: Array = []
+	var ws: Array = []
+	var total := 0
+	for m in mix:
+		var w := int(m[1])
+		if w <= 0:
+			continue
+		ids.append(index_of(str(m[0])))
+		ws.append(w)
+		total += w
+	var cur: Array = []
+	cur.resize(ids.size())
+	cur.fill(0)
+	for _n in total:
+		var best := 0
+		for k in ids.size():
+			cur[k] += ws[k]
+			if cur[k] > cur[best]:
+				best = k
+		cur[best] -= total
+		out.append(ids[best])
+	return out
 
 
 static var _resolved: Array = []

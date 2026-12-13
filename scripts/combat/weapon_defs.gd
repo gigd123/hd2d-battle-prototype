@@ -77,7 +77,9 @@ const ALL := [
 			"arc_deg": 160.0, "max_targets": 3, "knock": 1.3, "set_spear": 1.0, "set_slow": 0.5}},
 	{"id": "axe_hs", "name": "單手短柄斧", "shield_dmg": 1.6, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_hs",
 		"reach_foot": 1.2, "reach_mounted": 1.7, "damage": 25.0,
-		"windup": 0.18, "swing": 0.14, "recover": 0.26, "arc_deg": 90.0, "max_targets": 2, "knockback": 1.1},
+		"windup": 0.18, "swing": 0.14, "recover": 0.26, "arc_deg": 90.0, "max_targets": 2, "knockback": 1.1,
+		# 士兵的短柄斧（2026-12-13）：D 國遠程兵的副武器（配小盾）
+		"troop": {"reach": 1.3, "dmg_min": 11.0, "dmg_max": 16.0, "cd_min": 0.95, "cd_max": 1.3, "arc_deg": 90.0, "max_targets": 2, "knock": 1.1}},
 	{"id": "axe_hl", "name": "單手長柄斧", "shield_dmg": 1.6, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_hl",
 		"reach_foot": 1.55, "reach_mounted": 2.0, "damage": 27.0,
 		"windup": 0.22, "swing": 0.16, "recover": 0.28, "arc_deg": 100.0, "max_targets": 2, "knockback": 1.1,
@@ -100,7 +102,9 @@ const ALL := [
 			"knock": 1.4, "min_dist": 1.0, "close_mult": 0.5, "backoff": true, "vs_cavalry": 1.2, "set_spear": 1.1, "set_slow": 0.3}},
 	{"id": "mace_hs", "name": "單手短柄錘", "shield_dmg": 1.5, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hs",
 		"reach_foot": 1.15, "reach_mounted": 1.6, "damage": 18.0,
-		"windup": 0.16, "swing": 0.14, "recover": 0.22, "arc_deg": 90.0, "max_targets": 2, "knockback": 2.0},
+		"windup": 0.16, "swing": 0.14, "recover": 0.22, "arc_deg": 90.0, "max_targets": 2, "knockback": 2.0,
+		# 士兵的單手錘（2026-12-13）：落馬騎士、D 國狂戰士（單手＋盾）
+		"troop": {"reach": 1.3, "dmg_min": 10.0, "dmg_max": 14.0, "cd_min": 0.85, "cd_max": 1.2, "arc_deg": 90.0, "max_targets": 2, "knock": 2.0}},
 	{"id": "mace_hl", "name": "單手長柄錘", "shield_dmg": 1.5, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hl",
 		"reach_foot": 1.5, "reach_mounted": 1.95, "damage": 20.0,
 		"windup": 0.20, "swing": 0.16, "recover": 0.26, "arc_deg": 100.0, "max_targets": 2, "knockback": 2.2},
@@ -115,7 +119,10 @@ const ALL := [
 		"shield": false, "block": "weapon", "block_reduce": 0.5, "block_angle_deg": 55.0,
 		"reach_foot": 2.3, "reach_mounted": 2.7, "damage": 34.0, "speed_damage": 3.6,
 		"windup": 0.40, "swing": 0.22, "recover": 0.44, "arc_deg": 120.0, "max_targets": 3,
-		"knockback": 3.4, "min_dist": 1.0, "close_mult": 0.5, "attack_move": 0.35},
+		"knockback": 3.4, "min_dist": 1.0, "close_mult": 0.5, "attack_move": 0.35,
+		# 士兵的長柄槌（2026-12-13，D 國狂戰士）：距離長、擊退大，揮得慢
+		"troop": {"reach": 2.2, "dmg_min": 14.0, "dmg_max": 20.0, "cd_min": 1.8, "cd_max": 2.4, "arc_deg": 120.0, "max_targets": 2,
+			"knock": 3.0, "min_dist": 1.0, "close_mult": 0.5}},
 	{"id": "bow", "prof": "bow", "name": "弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5,
 		"draw_time": 0.8, "min_draw": 0.25, "arrow_dmg_min": 18.0, "arrow_dmg_max": 45.0,
@@ -191,8 +198,24 @@ const ALL := [
 	{"id": "lance_fine", "prof": "polearm", "name": "精製騎槍", "layer": "spear", "player": false,
 		"couch_dmg": 20.0, "couch_per_speed": 3.6, "couch_shield": 3.2, "couch_break": 0.35, "kind": "thrust", "anim": "thrust",
 		"troop": {"reach": 2.1, "dmg_min": 13.0, "dmg_max": 18.0, "arc_deg": 40.0, "max_targets": 1, "charge_mult": 1.45}},
+	# ===== 2026-12-13 第二輪（Leo：A 騎士線隨機配武器、B 刀與陌刀、遠程兵近戰武器）=====
+	# 刀（B 國）：比劍慢、傷害高
+	{"id": "dao", "name": "刀", "layer": "sword", "player": false, "shield_dmg": 1.1, "break_dmg": 0.3,
+		"troop": {"reach": 1.55, "dmg_min": 12.0, "dmg_max": 18.0, "cd_min": 1.0, "cd_max": 1.45, "arc_deg": 110.0, "max_targets": 2}},
+	# 陌刀（B 國陌刀兵）：雙手長刀，揮砍範圍比大劍大、比戟小；比大劍慢、傷害高，也能截停騎兵（跟大劍一樣只把馬速打掉一半）
+	{"id": "modao", "prof": "two_hand", "name": "陌刀", "shield_dmg": 1.5, "break_dmg": 0.5, "break_react": "heavy", "layer": "glaive", "anim": "heavy", "hands": 2,
+		"shield": false, "block": "weapon", "block_reduce": 0.65, "block_angle_deg": 60.0, "player": false,
+		"troop": {"reach": 2.15, "dmg_min": 17.0, "dmg_max": 24.0, "cd_min": 1.8, "cd_max": 2.4, "arc_deg": 165.0, "max_targets": 3,
+			"knock": 1.3, "set_spear": 1.0, "set_slow": 0.45}},
+	# 騎兵在馬上用的單手、雙手武器（A 國騎士線；落馬後換成步兵版：劍、大劍、單手長柄斧、單手錘）
+	{"id": "cav_greatsword", "prof": "two_hand", "name": "騎兵大劍", "shield_dmg": 1.3, "break_dmg": 0.5, "break_react": "heavy", "layer": "greatsword", "anim": "heavy", "hands": 2,
+		"shield": false, "block": "weapon", "player": false,
+		"troop": {"reach": 2.3, "dmg_min": 15.0, "dmg_max": 21.0, "cd_min": 1.6, "cd_max": 2.2, "arc_deg": 160.0, "max_targets": 2, "knock": 1.3}},
+	{"id": "cav_axe", "name": "騎兵戰斧", "shield_dmg": 1.6, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_hl", "player": false,
+		"troop": {"reach": 1.95, "dmg_min": 12.0, "dmg_max": 17.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 100.0, "max_targets": 2, "knock": 1.2}},
+	{"id": "cav_mace", "name": "騎兵錘", "shield_dmg": 1.5, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hl", "player": false,
+		"troop": {"reach": 1.9, "dmg_min": 11.0, "dmg_max": 15.0, "cd_min": 0.9, "cd_max": 1.3, "arc_deg": 100.0, "max_targets": 2, "knock": 2.0}},
 ]
-
 static var _resolved: Array = []
 
 

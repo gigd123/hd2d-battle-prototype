@@ -29,6 +29,11 @@ func setup(bm: BattleManager) -> void:
 		var l := bm.lo[i]
 		if _arts[l] == null:
 			_arts[l] = SoldierArt.for_loadout(l)
+	# 騎槍 ⇄ 近戰武器的騎士：另一把武器的圖集也先合成好（之後的落馬、破盾也會跟著合成）
+	for l in UnitDefs.count():
+		var al: int = UnitDefs.get_def(l)["alt"]
+		if _arts[l] != null and al >= 0 and _arts[al] == null:
+			_arts[al] = SoldierArt.for_loadout(al)
 	# 騎兵落馬後的步兵圖集先合成好（第一次落馬時才合成會卡一下）
 	if bm._horses_on:
 		for l in UnitDefs.count():
