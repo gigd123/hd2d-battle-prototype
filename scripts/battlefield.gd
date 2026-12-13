@@ -210,7 +210,7 @@ func run_test(id: String) -> bool:
 			GameConfig.debug_draw = not GameConfig.debug_draw
 		"sim_backend":
 			GameConfig.sim_backend = GameConfig.SimBackend.GD if GameConfig.native_sim_enabled() else GameConfig.SimBackend.CPP
-			get_tree().reload_current_scene()
+			_reload_scene()
 			return true
 		"soldier_backend":
 			GameConfig.soldier_backend = 1 - GameConfig.soldier_backend
@@ -226,11 +226,11 @@ func run_test(id: String) -> bool:
 			restart_battle()
 		"reactions":
 			GameConfig.reactions_enabled = not GameConfig.reactions_enabled
-			get_tree().reload_current_scene()
+			_reload_scene()
 			return true
 		"horse_hp":
 			GameConfig.horse_hp_enabled = not GameConfig.horse_hp_enabled
-			get_tree().reload_current_scene()
+			_reload_scene()
 			return true
 		"hero":
 			if player and not spectator:
@@ -238,27 +238,36 @@ func run_test(id: String) -> bool:
 		"next_terrain":
 			GameConfig.siege_mode = false
 			GameConfig.next_terrain()
-			get_tree().reload_current_scene()
+			_reload_scene()
 			return true
 		"random_terrain":
 			GameConfig.siege_mode = false
 			GameConfig.random_terrain()
-			get_tree().reload_current_scene()
+			_reload_scene()
 			return true
 		"siege":
 			GameConfig.siege_mode = not GameConfig.siege_mode
 			GameConfig.siege_side = -1
-			get_tree().reload_current_scene()
+			_reload_scene()
 			return true
 		"siege_side":
 			if siege_map:
 				GameConfig.siege_side = 1 - GameConfig.siege_side
-				get_tree().reload_current_scene()
+				_reload_scene()
 				return true
 		"restart":
 			menus._restart()
 			return true
 	return false
+
+
+## 重新載入前先解除暫停：重載後這個節點會立刻離開場景樹，之後 get_tree() 會是 null
+func _reload_scene() -> void:
+	var tree := get_tree()
+	if tree == null:
+		return
+	tree.paused = false
+	tree.reload_current_scene()
 
 
 static func make_renderer() -> SoldierRenderer:
