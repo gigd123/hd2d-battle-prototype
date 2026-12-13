@@ -12,6 +12,9 @@ uniform bool full_billboard = false;
 uniform bool alpha_team_mask = false;
 // 俯角補償：相機越往下看，Y 軸 Billboard 越扁，依俯角把高度拉長（腳底不動）。0 = 關
 uniform float pitch_comp = 0.85;
+// 完全面向相機時，紙片幾乎貼平地面（俯角越大越平），腳邊會被地面、城牆走道蓋掉，看起來人飄在陰影上方。
+// 把深度往相機拉近這麼多公尺（沿著相機到腳底的視線等比縮放，畫面上的位置與大小完全不變，只改深度）
+uniform float depth_pull = 0.6;
 
 varying vec4 v_color;
 varying vec2 v_fx;
@@ -28,6 +31,10 @@ void vertex() {
 		world = origin + cam_right * VERTEX.x + vec3(0.0, VERTEX.y * stretch, 0.0);
 	}
 	VERTEX = (VIEW_MATRIX * vec4(world, 1.0)).xyz;
+	if (full_billboard) {
+		float d = length((VIEW_MATRIX * vec4(origin, 1.0)).xyz);
+		VERTEX *= max(d - depth_pull, d * 0.5) / max(d, 0.001);
+	}
 	NORMAL = vec3(0.0, 0.0, 1.0);
 	float frame = INSTANCE_CUSTOM.x;
 	vec2 uv = UV;

@@ -138,7 +138,7 @@ func setup(scenario: String) -> void:
 			steps = [[1.0, "cam", "10"], [1.4, "warp", "14"], [1.6, "tap", "skill_2"], [1.75, "shot", "m00_raise_empty"],
 				[2.2, "shot", "m01_slam_empty"], [2.4, "toast", ""], [2.6, "bowcheck", ""],
 				[6.0, "warp", "1.5"], [6.05, "kbprobe", ""], [6.1, "tap", "skill_2"], [6.3, "shot", "m02_raise"],
-				[6.62, "shot", "m03_impact"], [6.75, "toast", ""], [6.95, "kbreport", ""], [7.2, "shot", "m04_knockback"], [7.3, "kbreport", ""],
+				[6.5, "shot", "m02b_sweep"], [6.62, "shot", "m03_impact"], [6.7, "shot", "m03b_follow"], [6.75, "toast", ""], [6.95, "kbreport", ""], [7.2, "shot", "m04_knockback"], [7.3, "kbreport", ""],
 				# 互動提示：靠近自己的馬 → 靠近敵方空馬（騎走）→ 騎馬往下看出現下馬
 				[8.0, "warp", "16"], [8.1, "horsebeside", ""], [8.5, "shot", "m05_prompt_mount"], [8.6, "prompt", ""],
 				[8.8, "foeloose", ""], [9.2, "shot", "m06_prompt_foe"], [9.3, "prompt", ""], [9.4, "tap", "interact"],
@@ -314,6 +314,12 @@ func setup(scenario: String) -> void:
 			for k in range(1, 20):
 				steps.append([1.0 + k * 5.0, "away_probe", ""])
 			steps.append_array([[91.0, "teleport", "-30,0"], [96.0, "away_probe", ""], [101.0, "away_probe", ""], [101.1, "quit", ""]])
+		"idle_test":
+			# 戰鬥尾聲發呆檢查：玩家那一方全軍衝鋒後玩家躲到角落，每 5 秒記錄我方「沒潰散、整隊沒有目標也沒在走、離最近的作戰中敵人 30 m 以上」的小隊
+			# （守位、等命令的小隊站著不動）。搭配 --print-results --metrics-cap=600 跑到分出勝負
+			steps = [[0.5, "tap", "order_charge"], [1.0, "teleport", "-70,-70"]]
+			for k in range(1, 121):
+				steps.append([1.0 + k * 5.0, "idle_probe", ""])
 		"gallop_order":
 			# 階段 6 驗收「奔馳中下令，小隊 1 秒內開始執行，交戰中的士兵不會瞬間失去目標」：
 			# 先全軍衝鋒，玩家騎馬全速奔馳 4 秒後按 T（跟隨我，預設第 26 秒、已接敵），逐步記錄各小隊命令切換與士兵反應
@@ -1157,6 +1163,8 @@ func _run(step: Array) -> void:
 			bm.issue_order(1, BattleManager.Order.CHARGE, Vector3.ZERO, Vector3.ZERO)
 		"away_probe":
 			_away_probe()
+		"idle_probe":
+			_idle_probe()
 		"order_probe":
 			_order_probe_start(arg)
 		"teleport", "teleport_wall":
@@ -1558,6 +1566,38 @@ func _away_probe() -> void:
 		0 if _aw_dead0 < 0 else dead - _aw_dead0, still, still_eng, still_arc, bm.winner])
 	_aw_dead0 = dead
 	_aw_prev = bm.pos.duplicate()
+
+
+var _idle_sq_s := 0.0
+
+
+## 我方（玩家那一方）有幾隊站在遠處發呆：沒潰散、離最近的「沒潰散」敵人超過 30 m，而敵方還有沒潰散的小隊
+func _idle_probe() -> void:
+	var bm: BattleManager = get_tree().current_scene.get("battle")
+	var t := bm.player_team()
+	var foes := 0
+	for s in bm.squad_count:
+		if bm.squad_team[s] != t and bm.squad_alive[s] > 0 and bm.squad_order[s] != BattleManager.Order.ROUT:
+			foes += 1
+	var idle: Array[String] = []
+	for s in bm.squad_count:
+		if bm.squad_team[s] != t or bm.squad_alive[s] <= 0 or bm.squad_order[s] == BattleManager.Order.ROUT or foes == 0:
+			continue
+		var best := 1e9
+		for e in bm.squad_count:
+			if bm.squad_team[e] == t or bm.squad_alive[e] <= 0 or bm.squad_order[e] == BattleManager.Order.ROUT:
+				continue
+			best = minf(best, Vector2(bm.squad_center[e].x - bm.squad_center[s].x, bm.squad_center[e].z - bm.squad_center[s].z).length() - bm.squad_spread[e])
+		var busy := 0
+		var j := bm._sq_head[s]
+		while j != -1:
+			if bm.target[j] != BattleManager.NO_TARGET or bm.vel[j].length() > 0.5:
+				busy += 1
+			j = bm._sq_next[j]
+		if best > 30.0 and busy == 0:
+			idle.append("隊%d %s %s 士氣%.0f 集結%d次 最近敵 %.0fm" % [s, bm.order_name(bm.squad_order[s]), ["步", "弓", "騎", "劍"][bm.squad_type[s]] if bm.squad_type[s] < 4 else "?", bm.morale.morale[s], bm.morale.rallies[s], best])
+	_idle_sq_s += idle.size() * 5.0
+	print("[idle] t=%.0f 存活 %d/%d　敵方作戰中小隊 %d　我方遠處發呆 %d 隊（累計 %.0f 隊秒）%s" % [_t, bm.alive_count[0], bm.alive_count[1], foes, idle.size(), _idle_sq_s, ("　" + "；".join(idle)) if not idle.is_empty() else ""])
 
 
 var _op_active := false

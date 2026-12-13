@@ -1217,6 +1217,11 @@ func _group_center(sel: Array[int]) -> Vector3:
 
 func _apply_command(cmd: Dictionary) -> void:
 	var t := int(cmd["team"])
+	# 潰散中的小隊命令不到，但記下來：重新集結後照這個命令回去（BattleMorale._rally）
+	if str(cmd.get("kind", "order")) == "order" and morale != null and morale.pre_order.size() == squad_count:
+		for rs in _select(t, int(cmd.get("mask", MASK_ALL)), true):
+			if squad_order[rs] == Order.ROUT:
+				morale.pre_order[rs] = int(cmd["order"])
 	var sel := _select(t, int(cmd.get("mask", MASK_ALL)))
 	if sel.is_empty():
 		return

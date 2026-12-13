@@ -104,7 +104,7 @@ var hp := 250.0
 ## 指揮官技能（battle_skills.gd 戰士型）：自己的攻擊傷害倍率
 var skill_dmg_mult := 1.0
 ## 平舉騎槍衝刺（2026-12-08，跟士兵同一套 BattleManager.COUCH_*）：騎馬拿能平舉的武器（長槍）、連續奔馳 COUCH_LOWER 秒以上、
-## 按住左鍵停在預備姿勢 → 槍放平；槍尖碰到正前方的敵人就刺中（couch_hit），之後收槍 COUCH_RECOVER 秒
+## 沒在出手、舉盾、放技能時自動放平（2026-12-13 Leo：不用按左鍵；按住左鍵停在預備姿勢也算）；槍尖碰到正前方的敵人就刺中（couch_hit），之後收槍 COUCH_RECOVER 秒
 var couched := false
 var _couch_t := 0.0          # 連續奔馳了幾秒
 var _couch_cd := 0.0         # 收槍剩幾秒
@@ -115,7 +115,7 @@ var _hp_applied := 1.0
 ## 盾的原始耐久（盾防技能另外乘）
 var _shield_base: float = UnitDefs.SHIELDS[UnitDefs.PLAYER_SHIELD]["shield_hp"]
 ## 指揮官技能的動作（只有畫面）：&"warcry" 戰吼／重整號令（高舉武器揮動）、&"slam" 猛擊（從頭頂往下砸；騎馬時往馬側前方劈）
-## 猛擊（玩家按 R）：先把武器高舉停 SLAM_RAISE 秒，再播 0.6 秒的砸地動作；動作的 32% 時武器碰到地面＝結算傷害的時刻
+## 猛擊（玩家按 R）：先把武器往右後方拉滿停 SLAM_RAISE 秒，再播 0.6 秒的橫掃動作（2026-12-13 從砸地改）；動作的 32% 時掃過正前方＝結算傷害的時刻
 const SLAM_RAISE := 0.3
 const SLAM_ANIM := 0.6
 const SLAM_IMPACT := SLAM_RAISE + SLAM_ANIM * 0.32
@@ -724,7 +724,7 @@ func play_skill_anim(kind: StringName) -> void:
 
 func _skill_anim_progress() -> float:
 	if _skill_anim == &"slam":
-		# 前 SLAM_RAISE 秒停在第一格（武器高舉過頭），之後才往下砸
+		# 前 SLAM_RAISE 秒停在第一格（武器拉到右後方），之後才橫掃
 		var el := float(SKILL_ANIM_LEN[&"slam"]) - _skill_anim_left
 		return clampf((el - SLAM_RAISE) / SLAM_ANIM, 0.0, 0.999)
 	return clampf(1.0 - _skill_anim_left / float(SKILL_ANIM_LEN[_skill_anim]), 0.0, 0.999)
@@ -1081,7 +1081,7 @@ func _begin_attack() -> void:
 	_attack_buffered = false
 
 
-## 平舉騎槍（見 couched）：奔馳中按住左鍵停在預備姿勢就是平舉，槍尖碰到敵人自動刺中，刺完直接收招
+## 平舉騎槍（見 couched）：奔馳夠久就自動平舉（不用按鍵），槍尖碰到敵人自動刺中，刺完直接收招
 func _update_couch(delta: float) -> void:
 	couched = false
 	_couch_cd = maxf(_couch_cd - delta, 0.0)
@@ -1094,7 +1094,11 @@ func _update_couch(delta: float) -> void:
 		_couch_t = 0.0
 		return
 	_couch_t += delta
-	if _couch_cd > 0.0 or attack_phase != AttackPhase.WINDUP or attack_timer > 0.0 or not Input.is_action_pressed("attack"):
+	if _couch_cd > 0.0 or blocking or _slam_t >= 0.0 or _skill_anim != &"":
+		return
+	# 自己出手中（蓄力、揮出、收招）不平舉；按住左鍵停在預備姿勢（蓄力已滿）照舊算平舉
+	var ready_hold := attack_phase == AttackPhase.WINDUP and attack_timer <= 0.0 and Input.is_action_pressed("attack")
+	if attack_phase != AttackPhase.NONE and not ready_hold:
 		return
 	if _couch_t < BattleManager.COUCH_LOWER:
 		return
