@@ -105,6 +105,9 @@ const HIGH_GROUND_RANGE_PER_M := 1.5
 const HIGH_GROUND_RANGE_MAX := 12.0
 const HIGH_GROUND_DMG_PER_M := 0.04
 const ARCHER_MIN_RANGE := 6.0
+## 近戰兵帶投擲武器（狂戰士的投擲斧，2026-12-13）：接近敵人途中，距離在 THROW_MIN_RANGE～射程之間、出手冷卻好了就邊跑邊丟，
+## 丟完彈藥（engage_t 記數，步兵不用那個欄位）就只衝。只在野戰（攻城戰不丟）
+const THROW_MIN_RANGE := 6.0
 # 弓兵近身（ARCHER_POINT_BLANK～ARCHER_MIN_RANGE 公尺）：被騎兵衝到先往己方步兵退；退不了或已在步兵旁就近距離射
 # 近射比正常射擊弱：拉弓較慢、散布較大、傷害打折（約正常每秒傷害的三到四成）。再近就拔刀。只在野戰（攻城戰照舊）
 const ARCHER_POINT_BLANK := 2.2
@@ -398,11 +401,11 @@ var _l_ammo := PackedInt32Array()           # 彈藥數（0 = 不限）；丟了
 var _l_spent := PackedInt32Array()          # 彈藥用完換成的配置（-1 = 沒有）
 var _l_pshield := PackedFloat64Array()      # 投射物打在盾上的破盾係數
 var _l_alt := PackedInt32Array()            # 騎槍 ⇄ 近戰武器（同一個人；-1 = 沒有）：見 _lance_swap
-var _l_proj := PackedByteArray()            # 畫面：0 箭、1 弩矢、2 投矛
+var _l_proj := PackedByteArray()            # 畫面：0 箭、1 弩矢、2 投矛、3 投擲斧
 var _l_spd := PackedFloat64Array()          # 速度倍率（騎的馬；步行 1.0）
 var _l_tags := PackedInt32Array()           # AI 行為標籤（Tag 位元）
 ## AI 行為標籤（兵種樹的兵種寫在 tags；見 TroopTree.TAGS）
-enum Tag { ANTI_ARMOR = 1, AVOID_SPEARS = 2, SKIRMISH = 4, AGGRESSIVE = 8 }
+enum Tag { ANTI_ARMOR = 1, AVOID_SPEARS = 2, SKIRMISH = 4, AGGRESSIVE = 8, THROW = 16 }   # THROW：配置帶投擲武器（不是寫在 tags，看 throw_id）
 const TAG_IDS := {"anti_armor": Tag.ANTI_ARMOR, "avoid_spears": Tag.AVOID_SPEARS, "skirmish": Tag.SKIRMISH, "aggressive": Tag.AGGRESSIVE}
 ## 弩兵挑目標偏好重甲：距離平方 × (ARMOR_PREF_BASE + (1 − ARMOR_PREF_BASE) × 受傷倍率)，盔甲越重看起來越近
 const ARMOR_PREF_BASE := 0.35
@@ -636,7 +639,7 @@ func _build_loadout_tables() -> void:
 		_l_ammo[k] = int(d["ammo"])
 		_l_spent[k] = int(d["spent"])
 		_l_pshield[k] = float(d["proj_shield"]) if float(d["proj_shield"]) >= 0.0 else ARROW_SHIELD_DMG
-		_l_proj[k] = {"arrow": 0, "bolt": 1, "javelin": 2}.get(str(d["proj"]), 0)
+		_l_proj[k] = {"arrow": 0, "bolt": 1, "javelin": 2, "axe": 3}.get(str(d["proj"]), 0)
 		_l_spd[k] = float(TroopDefs.HORSES.get(d["horse"], {}).get("speed", 1.0)) if int(d["unit"]) == UnitType.CAVALRY else 1.0
 		# 跑速（步行）、騎術（騎馬）技能：手寫配置 1.0（值不變）
 		if float(d["spd_mult"]) != 1.0:
@@ -645,6 +648,8 @@ func _build_loadout_tables() -> void:
 		var tg_bits := 0
 		for tname in d["tags"]:
 			tg_bits |= int(TAG_IDS.get(str(tname), 0))
+		if str(d["throw_id"]) != "":
+			tg_bits |= Tag.THROW
 		_l_tags[k] = tg_bits
 		if int(d["unit"]) == UnitType.ARCHER:
 			_range_max = maxf(_range_max, float(d["range"]))
@@ -2942,6 +2947,12 @@ func _move_and_fight(delta: float) -> void:
 						_fire_arrow(i, p, tg, d, true)
 				elif d > reach * 0.85:
 					desired = face * (run if (d > 6.0 or ut == UnitType.CAVALRY) else walk)
+					var tl := lo[i]
+					if (_l_tags[tl] & Tag.THROW) != 0 and siege == null and not drawn and d >= THROW_MIN_RANGE and d <= _l_range[tl] \
+							and engage_t[i] < float(_l_ammo[tl]) and atk_cooldown[i] <= 0.0 and atk_hit_at[i] <= 0.0:
+						atk_anim[i] = _l_shot_anim[tl]
+						atk_cooldown[i] = rng.randf_range(_l_shot_min[tl], _l_shot_max[tl])
+						_fire_arrow(i, p, tg, d)
 				else:
 					if _l_backoff[lo[i]] and d < _l_min_d[lo[i]]:
 						desired = -face * walk * 0.6
@@ -3250,7 +3261,7 @@ func _native_decide_ready() -> bool:
 			SIDEARM_DRAW, SIDEARM_SHEATHE, SIDEARM_SHEATHE_CAV, SIDEARM_SWITCH,
 			HORSE_HIT_MELEE, HORSE_HIT_ARROW, HORSE_HIT_CHARGE, HORSE_KNOCKDOWN, Src.CHARGE, HORSE_FALL_DMG, HORSE_FALL_PER_SPEED, MOUNTED_RIDER_MULT,
 			ARCHER_STEPBACK_LEASH, SIDEARM_WINDUP, SIDEARM_RECOVER,
-			ARROW_SHIELD_DMG, BreakReact.NONE] + BREAK_STUN + BREAK_KNOCK + [ARMOR_PREF_BASE, Tag.ANTI_ARMOR]),
+			ARROW_SHIELD_DMG, BreakReact.NONE] + BREAK_STUN + BREAK_KNOCK + [ARMOR_PREF_BASE, Tag.ANTI_ARMOR, THROW_MIN_RANGE, Tag.THROW]),
 		[PackedFloat64Array(U_WALK), PackedFloat64Array(U_RUN), PackedFloat64Array(U_SPACING), PackedFloat64Array(U_HEIGHT)],
 		[_l_reach, _l_dmg_min, _l_dmg_max, _l_cd_min, _l_cd_max, _l_cos_half, _l_max_t, _l_acc, _l_block, _l_arrow, _l_min_d,
 			_l_close, _l_backoff, _l_knock, _l_vs_cav, _l_g_arrow, _l_g_block, _l_g_charge, _l_armor, _l_side, _l_horse_armor,
@@ -4436,7 +4447,7 @@ func archer_range_l(l: int, dh: float) -> float:
 
 
 ## 投射物的畫面大小 [長度倍率, 粗細倍率]（依 _l_proj：箭、弩矢、投矛）
-const PROJ_SCALE := [[1.0, 1.0], [0.7, 1.4], [2.4, 1.7]]
+const PROJ_SCALE := [[1.0, 1.0], [0.7, 1.4], [2.4, 1.7], [0.5, 3.0]]   # 投擲斧：短而粗（佔位，沒有斧頭模型）
 
 
 ## 給畫面：每支箭 [長度倍率, 粗細倍率]；這場沒有弩、投矛時回傳空陣列（全部畫成箭，跟以前一樣）

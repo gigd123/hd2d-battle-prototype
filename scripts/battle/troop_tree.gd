@@ -260,7 +260,7 @@ static func _focus_skills(troop: Dictionary) -> Array:
 		if str(k.get("shield", "none")) != "none":
 			shield = true
 		var w := WeaponDefs.by_id(str(k["weapon"]))
-		if is_thrown(w):
+		if is_thrown(w) or str(k.get("throw", "")) != "":
 			thrown = true
 		elif w["kind"] == "bow" and str(w["prof"]) == "bow":
 			bow = true
@@ -277,7 +277,7 @@ static func _focus_skills(troop: Dictionary) -> Array:
 
 ## 投擲武器（投矛）：吃投擲技能，不吃弓術
 static func is_thrown(w: Dictionary) -> bool:
-	return w["kind"] == "bow" and str(w.get("troop", {}).get("proj", "")) == "javelin"
+	return w["kind"] == "bow" and str(w.get("troop", {}).get("proj", "")) in ["javelin", "axe"]
 
 
 static func config_id(fac_id: String, troop_id: String) -> String:
@@ -396,6 +396,9 @@ static func _gen_kit(cid: String, line: String, kit: Dictionary, extra: Dictiona
 			"armor": NO_ARMOR_REF, "sidearm": side, "hidden": true}
 		if kit.has("over"):
 			c["over"] = kit["over"]
+		if str(kit.get("throw", "")) != "":
+			c["throw"] = kit["throw"]
+			c["name"] += "＋" + str(WeaponDefs.by_id(str(kit["throw"]))["name"])
 		c.merge(extra, true)
 		_finish_extra(c)
 		out.append(c)
@@ -503,6 +506,12 @@ static func validate() -> Array:
 					errs.append("%s：%s線的主武器 %s 不對" % [tag, LINE_NAMES[t["line"]], ws[0]])
 				if str(k.get("lance", "")) != "" and t["line"] != "cavalry":
 					errs.append("%s：只有騎兵能帶騎槍" % tag)
+				if str(k.get("throw", "")) != "":
+					var thw := str(k["throw"])
+					if WeaponDefs.index_of(thw) < 0 or not is_thrown(WeaponDefs.by_id(thw)):
+						errs.append("%s：投擲武器 %s 不對" % [tag, thw])
+					elif t["line"] != "infantry":
+						errs.append("%s：只有步兵帶投擲武器" % tag)
 			for part in t.get("armor", {}):
 				var a: Dictionary = UnitDefs.ARMORS.get(t["armor"][part], {})
 				if a.is_empty() or (a["part"] != "" and a["part"] != part):
@@ -603,6 +612,9 @@ static func equip_text(t: Dictionary) -> String:
 			n += "＋" + str(UnitDefs.SHIELDS[str(k["shield"])]["name"])
 		if str(k.get("sidearm", "")) != "":
 			n += "（近身：%s）" % WeaponDefs.by_id(str(k["sidearm"]))["name"]
+		if str(k.get("throw", "")) != "":
+			var tw := WeaponDefs.by_id(str(k["throw"]))
+			n += "＋%s×%d" % [tw["name"], int(tw["troop"]["ammo"])]
 		if k.has("spent"):
 			var sp: Dictionary = k["spent"]
 			n += "（丟完：%s%s）" % [WeaponDefs.by_id(str(sp["weapon"]))["name"],

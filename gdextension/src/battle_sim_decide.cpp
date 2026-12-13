@@ -169,6 +169,10 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 		k_armor_pref_base = c[79];
 		tag_anti_armor = (int)c[80];
 	}
+	if (p_consts.size() > 82) {
+		k_throw_min = c[81];
+		tag_throw = (int)c[82];
+	}
 	if (p_consts.size() > 78) {
 		k_arrow_shield_dmg = c[69];
 		br_none = (int)c[70];

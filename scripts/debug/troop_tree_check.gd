@@ -106,7 +106,7 @@ func _init() -> void:
 	chk("D 國投矛兵：4 支投矛、丟完換短劍小盾（盔甲熟練度跟著走）", int(jv["ammo"]) == 4 and jsp >= 0 and UnitDefs.get_def(jsp)["unit"] == 0
 		and is_equal_approx(UnitDefs.get_def(jsp)["armor_reduce"], jv["armor_reduce"]), "spent=%d" % jsp)
 	var eb := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_elite_berserker"))
-	chk("D 國精銳狂戰士：雙手斧、輕甲、積極標籤、沒有狂暴", eb["weapon_id"] == "axe_ts_fine" and (eb["tags"] as Array).has("aggressive"), "%s %s" % [eb["weapon_id"], eb["tags"]])
+	chk("D 國精銳狂戰士：雙手斧、積極標籤、沒有狂暴", eb["weapon_id"] == "axe_ts_fine" and (eb["tags"] as Array).has("aggressive"), "%s %s" % [eb["weapon_id"], eb["tags"]])
 	# 第二輪：每人隨機武器、騎槍 ⇄ 近戰武器、技能點數
 	var mx: PackedInt32Array = royal["mix"]
 	chk("重裝騎士每人隨機武器：12 人一輪、帶騎槍的 7 人", mx.size() == 12 and _count_lance(mx) == 7, "%d %d" % [mx.size(), _count_lance(mx)])
@@ -127,9 +127,14 @@ func _init() -> void:
 	chk("D 國弓箭手：近身斧＋小盾", da["sidearm_id"] == "axe_hs" and da["shield"], "%s %s" % [da["sidearm_id"], da["shield"]])
 	var bz := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_berserker"))
 	var ebz := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_elite_berserker"))
-	chk("狂戰士／精銳狂戰士：熟練度 80／100、體魄 7／9、強擊 6／8", int(bz["prof"]["two_hand"]) == 80 and int(ebz["prof"]["two_hand"]) == 100
-		and int(bz["skills"]["physique"]) == 7 and int(ebz["skills"]["physique"]) == 9 and int(bz["skills"]["power"]) == 6 and int(ebz["skills"]["power"]) == 8,
+	chk("狂戰士／精銳狂戰士：熟練度 100／120、體魄 8／10、強擊 7／9、投擲 6／7、盔甲 44%／55%", int(bz["prof"]["two_hand"]) == 100 and int(ebz["prof"]["two_hand"]) == 120
+		and int(bz["skills"]["physique"]) == 8 and int(ebz["skills"]["physique"]) == 10 and int(bz["skills"]["power"]) == 7 and int(ebz["skills"]["power"]) == 9
+		and int(bz["skills"]["throwing"]) == 6 and int(ebz["skills"]["throwing"]) == 7
+		and is_equal_approx(bz["armor_reduce"], 0.44) and is_equal_approx(ebz["armor_reduce"], 0.55),
 		"%s %s" % [bz["skills"], ebz["skills"]])
+	chk("狂戰士帶 3 把投擲斧（射程 18、傷害 ×2.0×1.18）、近戰照主武器、丟完不換配置", bz["throw_id"] == "throwing_axe" and int(bz["ammo"]) == 3
+		and is_equal_approx(float(bz["range"]), 18.0) and is_equal_approx(float(bz["proj_dmg"]), 2.0 * 1.18) and int(bz["spent"]) == -1
+		and bz["weapon_id"] == "axe_ts", "%s %s %s" % [bz["throw_id"], bz["proj_dmg"], bz["weapon_id"]])
 	var hj := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_heavy_javelin"))
 	chk("重裝投矛兵吃投擲 4 點、不吃弓術（投射傷害 ×2.2×1.12）", int(hj["skills"].get("throwing", 0)) == 4 and not hj["skills"].has("archery")
 		and is_equal_approx(float(hj["proj_dmg"]), 2.2 * 1.12), "%s %.3f" % [hj["skills"], hj["proj_dmg"]])

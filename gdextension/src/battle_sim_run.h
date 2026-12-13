@@ -881,6 +881,14 @@ struct DecideRun {
 				}
 			} else if (d > reach * 0.85) {
 				desired = face * (real_t)((d > 6.0 || ut == b.ut_cav) ? run : walk);
+				// 近戰兵帶投擲武器（狂戰士投擲斧）：GDScript 同一段
+				const int tl = lo[i];
+				if (b.tag_throw != 0 && (b.lr_tags(tl) & b.tag_throw) != 0 && !siege && !drawn && d >= b.k_throw_min &&
+						d <= b.lr_range(tl) && (double)engage_t[i] < (double)b.lr_ammo(tl) && atk_cooldown[i] <= 0.0f && atk_hit_at[i] <= 0.0f) {
+					atk_anim[i] = (float)b.lr_shot_anim(tl);
+					atk_cooldown[i] = b._g_range(b.lr_shot_min(tl), b.lr_shot_max(tl));
+					fire_arrow(i, p, tg, d, false);
+				}
 			} else {
 				if (b.l_backoff[lo[i]] && d < (double)b.l_min_d[lo[i]]) {
 					desired = -face * (real_t)walk * (real_t)0.6;

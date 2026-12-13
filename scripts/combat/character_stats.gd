@@ -23,7 +23,7 @@ extends RefCounted
 ##   武器屬於哪一類看 WeaponDefs 的 "prof" 欄位
 
 const SKILL_MAX := 10
-const PROF_MAX := 100
+const PROF_MAX := 120          # 2026-12-13：100 → 120（精銳狂戰士 120）
 const PROF_STEP := 10
 
 const RUN_PER := 0.015          # 10 點：步行 5.0 → 5.75、奔跑 8.5 → 9.8 m/s
@@ -38,7 +38,7 @@ const SHIELD_ANGLE_PER := 1.5   # 10 點：75° → 90°
 const POWER_PER := 0.03         # 10 點：近戰 +30%（騎砍式每點 +3%）
 ## 強擊＋指揮官戰士型（×1.2）合計最多 +40%：滿點強擊再加戰士型是 1.4，不是 1.3 × 1.2 = 1.56
 const MELEE_BONUS_CAP := 0.4
-const PROF_SPEED_PER := 0.0015  # 100：動作時間 ×0.85（快 15%）
+const PROF_SPEED_PER := 0.0015  # 100：動作時間 ×0.85（快 15%）；120：×0.82
 
 const SKILLS := [
 	{"id": "run", "name": "跑速"},

@@ -55,6 +55,9 @@ const DEFAULT := {
 	"spread": 0.035, "ammo": 0, "proj_shield": -1.0, "proj": "arrow",
 }
 
+## 配置的 "throw"（近戰兵帶的投擲武器）從那把武器拿的欄位
+const THROW_KEYS := ["range", "shot_cd_min", "shot_cd_max", "shot_anim", "proj_dmg", "pierce", "spread", "ammo", "proj_shield", "proj"]
+
 ## 盾。同一面盾配什麼武器都擋得一樣（2026-12-03 Leo 決定）；數值沿用原本預設配置（長槍＋盾、騎槍＋盾）的盾
 ## 盾牌耐久（2026-12-08，第一版數值待試玩）：
 ##   shield_hp        最大耐久。擋下攻擊（近戰、箭、衝撞）會扣「傷害 × 攻擊武器的破盾係數」，歸零就破掉，這場戰鬥剩下的時間當作沒盾
@@ -244,6 +247,14 @@ static func _flatten(c: Dictionary) -> Dictionary:
 	for k in ["charge_shield", "charge_break", "couch_dmg", "couch_per_speed", "couch_shield", "couch_break"]:
 		r[k] = w[k]
 	r.merge(w["troop"], true)
+	# 近戰兵帶投擲武器（2026-12-13 第三輪，狂戰士的投擲斧）：只取那把的遠程欄位，近戰照主武器
+	var thr := str(c.get("throw", ""))
+	if thr != "":
+		var tt: Dictionary = WeaponDefs.by_id(thr)["troop"]
+		for k in THROW_KEYS:
+			if tt.has(k):
+				r[k] = tt[k]
+	r["throw_id"] = thr
 	for k in SHIELDS[c["shield"]]:
 		if k != "name":
 			r[k] = SHIELDS[c["shield"]][k]

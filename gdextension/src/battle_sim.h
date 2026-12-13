@@ -162,6 +162,8 @@ private:
 	std::vector<int> l_ammo, l_spent, l_tags;
 	double k_armor_pref_base = 0.35;   // 弩兵偏好重甲（常數 [79]）
 	int tag_anti_armor = 1;
+	double k_throw_min = 6.0;          // 近戰兵投擲武器最近距離（常數 [81]，GDScript THROW_MIN_RANGE）
+	int tag_throw = 0;                 // 配置帶投擲武器的標籤位元（常數 [82]）；0 = 舊版沒傳 → 不丟
 	inline double lr_range(int l) const { return l_range.empty() ? k_archer_range : l_range[l]; }
 	inline double lr_shot_min(int l) const { return l_shot_min.empty() ? 2.4 : l_shot_min[l]; }
 	inline double lr_shot_max(int l) const { return l_shot_max.empty() ? 3.2 : l_shot_max[l]; }
