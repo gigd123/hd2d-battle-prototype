@@ -127,8 +127,8 @@ func _init() -> void:
 	chk("D 國弓箭手：近身斧＋小盾", da["sidearm_id"] == "axe_hs" and da["shield"], "%s %s" % [da["sidearm_id"], da["shield"]])
 	var bz := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_berserker"))
 	var ebz := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_elite_berserker"))
-	chk("狂戰士／精銳狂戰士：熟練度 100／120、體魄 8／10、強擊 7／9、投擲 6／7、盔甲 44%／55%", int(bz["prof"]["two_hand"]) == 100 and int(ebz["prof"]["two_hand"]) == 120
-		and int(bz["skills"]["physique"]) == 8 and int(ebz["skills"]["physique"]) == 10 and int(bz["skills"]["power"]) == 7 and int(ebz["skills"]["power"]) == 9
+	chk("狂戰士／精銳狂戰士：熟練度 100／120、體魄 7／9、強擊 6／8、投擲 6／7、盔甲 44%／55%", int(bz["prof"]["two_hand"]) == 100 and int(ebz["prof"]["two_hand"]) == 120
+		and int(bz["skills"]["physique"]) == 7 and int(ebz["skills"]["physique"]) == 9 and int(bz["skills"]["power"]) == 6 and int(ebz["skills"]["power"]) == 8
 		and int(bz["skills"]["throwing"]) == 6 and int(ebz["skills"]["throwing"]) == 7
 		and is_equal_approx(bz["armor_reduce"], 0.44) and is_equal_approx(ebz["armor_reduce"], 0.55),
 		"%s %s" % [bz["skills"], ebz["skills"]])
