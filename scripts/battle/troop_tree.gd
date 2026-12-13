@@ -25,11 +25,13 @@ extends RefCounted
 ##   prof      熟練度覆寫，例如 {"bow": 80}（只蓋寫到的類別）
 ##   physique  體魄點數覆寫
 ##   horse     騎的馬（TroopDefs.HORSES 的 id；沒寫 = 兵種原本的馬）
+##   tags      AI 行為標籤（TAGS 的 id 陣列），例如 ["avoid_spears"]；行為寫在 BattleManager，不寫死在國家裡
+##   origin    起點說明（只給選單看），例如 A 國騎士線的 "貴族"
 ##
 ## 戰鬥時每個兵種會變成一個（隱藏的）UnitDefs 武器配置，id = "tt:<國家>:<兵種>"，所以戰鬥、存檔、
 ## 結算、圖集都照原本的「配置」流程跑，不用另外處理。
 
-const MAX_TIER := 3
+const MAX_TIER := 4
 const LINES := {"infantry": 0, "archer": 1, "cavalry": 2}
 const LINE_NAMES := {"infantry": "步兵", "archer": "弓兵", "cavalry": "騎兵"}
 
@@ -38,6 +40,15 @@ const TIER_RULES := {
 	1: {"name": "新兵", "prof": 0, "physique": 0},
 	2: {"name": "正規", "prof": 30, "physique": 2},     # 出手快 4.5%、生命 +8%
 	3: {"name": "精銳", "prof": 60, "physique": 5},     # 出手快 9%、生命 +20%
+	4: {"name": "頂尖", "prof": 80, "physique": 7},     # 2026-12-13 加（A 國皇家騎士、D 國精銳重裝步兵）：出手快 12%、生命 +28%
+}
+
+## AI 行為標籤（2026-12-13，三國兵種樹；Leo 同意做成兵種標籤、不寫死在國家）。行為在 BattleManager：
+const TAGS := {
+	"anti_armor": "優先射重甲（弩兵）：挑目標時盔甲越重越優先",
+	"avoid_spears": "不反覆撞長槍陣（重騎兵）：電腦指揮時避開正面的長槍隊，衝進長槍隊打不動就撤出來換目標",
+	"skirmish": "避開重騎兵（輕騎兵）：電腦指揮時不去攔重騎兵，重騎兵靠近就先退開，專打弓兵與落單的部隊",
+	"aggressive": "積極接敵（狂戰士）：電腦指揮時不等對射，看到敵人就衝",
 }
 
 ## 盔甲套組（示意數值；總減傷 = 四件加總，上限 UnitDefs.ARMOR_CAP）
@@ -46,6 +57,11 @@ const A_LIGHT := {"head": "leather_cap", "body": "gambeson", "hands": "none", "l
 const A_MEDIUM := {"head": "helmet", "body": "mail", "hands": "gloves", "legs": "boots"}              # 44%
 const A_ARCHER3 := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "boots"}         # 29%
 const A_HEAVY := {"head": "helmet", "body": "mail", "hands": "gauntlets", "legs": "greaves"}          # 54%
+# 2026-12-13 三國兵種樹
+const A_LIGHT_MED := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "none"}       # 25%
+const A_MED_HEAVY := {"head": "helmet", "body": "brigandine", "hands": "gauntlets", "legs": "boots"} # 55%
+const A_PLATE := {"head": "helmet", "body": "plate", "hands": "gauntlets", "legs": "greaves"}         # 69%（極重型）
+const A_ROYAL := {"head": "great_helm", "body": "plate", "hands": "gauntlets", "legs": "greaves"}     # 72%（頂級重型）
 
 ## 通用樹
 const TREE := [
@@ -81,6 +97,9 @@ const TREE := [
 ## 國家檔（每個國家一個 .gd，裡面一個 const FACTION）。目前只有示範用的範例檔，真正的國家還沒定
 const FACTION_FILES := [
 	"res://scripts/battle/factions/example_faction.gd",
+	"res://scripts/battle/factions/nation_a.gd",
+	"res://scripts/battle/factions/nation_b.gd",
+	"res://scripts/battle/factions/nation_d.gd",
 ]
 
 const GENERIC_ID := "generic"
@@ -119,9 +138,11 @@ static func _build(id: String, fname: String, f: Dictionary) -> Dictionary:
 		rules[t].merge(f.get("tier_rules", {}).get(t, {}), true)
 	var troops := {}
 	var order: Array = []
-	for d in TREE:
-		troops[d["id"]] = (d as Dictionary).duplicate(true)
-		order.append(d["id"])
+	# own_tree = true：這國的樹整棵自己寫在 add（不從通用樹改），樹的形狀可以完全不同（2026-12-13 Leo 同意）
+	if not f.get("own_tree", false):
+		for d in TREE:
+			troops[d["id"]] = (d as Dictionary).duplicate(true)
+			order.append(d["id"])
 	for tid in f.get("override", {}):
 		if troops.has(tid):
 			troops[tid].merge(f["override"][tid], true)
@@ -158,7 +179,8 @@ static func _build(id: String, fname: String, f: Dictionary) -> Dictionary:
 			kept.append(tid)
 		else:
 			troops.erase(tid)
-	return {"id": id, "name": fname, "tier_rules": rules, "troops": troops, "order": kept}
+	return {"id": id, "name": fname, "tier_rules": rules, "troops": troops, "order": kept,
+		"desc": str(f.get("desc", "")), "army": f.get("army", [])}
 
 
 ## 兵種的能力（階級規則＋兵種自己的覆寫）
@@ -193,7 +215,7 @@ static func build_configs(base_all: Array) -> Array:
 			var label := "T%d %s" % [int(t["tier"]), t["name"]]
 			if fac["id"] != GENERIC_ID:
 				label = "%s %s" % [fac["name"], label]
-			var extra := {"armor": t.get("armor", A_NONE), "prof": st["prof"], "hp_mult": st["hp_mult"]}
+			var extra := {"armor": t.get("armor", A_NONE), "prof": st["prof"], "hp_mult": st["hp_mult"], "tags": t.get("tags", [])}
 			if t.has("horse"):
 				extra["horse"] = t["horse"]
 			var made := {}
@@ -221,7 +243,7 @@ static func _clone(by_id: Dictionary, base_id: String, cid: String, extra: Dicti
 	c.merge(extra, true)
 	made[base_id] = c
 	out.append(c)
-	for k in ["dismount", "broken"]:
+	for k in ["dismount", "broken", "spent"]:
 		if str(b.get(k, "")) != "":
 			c[k] = _clone(by_id, str(b[k]), cid, extra, made, out)
 	# 落馬配置的名字也標上兵種，結算看得懂
@@ -260,6 +282,9 @@ static func validate() -> Array:
 					errs.append("%s：%s 部位的盔甲 %s 不對" % [tag, part, t["armor"][part]])
 			if t.has("horse") and not TroopDefs.HORSES.has(t["horse"]):
 				errs.append("%s：馬 %s 不存在" % [tag, t["horse"]])
+			for tg in t.get("tags", []):
+				if not TAGS.has(tg):
+					errs.append("%s：AI 標籤 %s 不存在" % [tag, tg])
 			for u in t["upgrades"]:
 				var ut: Dictionary = fac["troops"][u]
 				if int(ut["tier"]) != tier + 1:
@@ -269,7 +294,59 @@ static func validate() -> Array:
 		for line in LINES:
 			if not roots.has(line):
 				errs.append("%s：%s線沒有第 1 階" % [fac["id"], LINE_NAMES[line]])
+		# 預設混合軍團：兵種要存在、比例加起來 > 0
+		var sum := 0.0
+		for row in fac["army"]:
+			if not fac["troops"].has(str(row[0])):
+				errs.append("%s：預設軍團的兵種 %s 不存在" % [fac["id"], row[0]])
+			sum += float(row[1])
+		if not fac["army"].is_empty() and sum <= 0.0:
+			errs.append("%s：預設軍團比例加起來是 0" % fac["id"])
 	return errs
+
+
+## 有預設混合軍團的國家（測試選單用）：[{id, name, desc}]
+static func nations() -> Array:
+	var out: Array = []
+	for f in factions():
+		if not (f["army"] as Array).is_empty():
+			out.append({"id": f["id"], "name": f["name"], "desc": f["desc"]})
+	return out
+
+
+## 國家的預設混合軍團，依比例分配 total 人（最大餘數法，合計剛好 total；比例 0 的不出現）。
+## 回傳戰鬥設定的編成列 [{unit, loadout, count}]（BattleSetup.armies 的格式），之後玩家可以自己改人數＝調比例
+static func army_rows(fac_id: String, total: int) -> Array:
+	var fac := faction(fac_id)
+	var army: Array = fac.get("army", [])
+	var sum := 0.0
+	for row in army:
+		sum += float(row[1])
+	if sum <= 0.0:
+		return []
+	var counts: Array = []
+	var rems: Array = []
+	var used := 0
+	for row in army:
+		var exact := float(total) * float(row[1]) / sum
+		counts.append(int(floor(exact)))
+		rems.append(exact - floor(exact))
+		used += int(floor(exact))
+	while used < total:
+		var best := 0
+		for k in rems.size():
+			if rems[k] > rems[best]:
+				best = k
+		counts[best] += 1
+		rems[best] = -1.0
+		used += 1
+	var out: Array = []
+	for k in army.size():
+		if counts[k] <= 0:
+			continue
+		var t: Dictionary = fac["troops"][str(army[k][0])]
+		out.append({"unit": int(LINES[t["line"]]), "loadout": config_id(fac_id, str(army[k][0])), "count": counts[k]})
+	return out
 
 
 ## 誰可以升級成這個兵種（上一階）
@@ -298,11 +375,19 @@ static func describe(fac_id: String, troop_id: String) -> String:
 	for k in st["prof"]:
 		if int(st["prof"][k]) > 0:
 			prof_txt.append("%s %d" % [CharacterStats.class_name_of(k), int(st["prof"][k])])
-	return "%s　%s線第 %d 階（%s）\n生命 ×%.2f（體魄 %d）　熟練度 %s\n盔甲減傷 %d%%　武器 %s\n升級自：%s\n可升級：%s" % [
+	var extra := ""
+	if t.has("horse"):
+		extra += "\n馬：%s" % TroopDefs.HORSES[t["horse"]]["name"]
+	if t.has("origin"):
+		extra += "\n起點：%s" % t["origin"]
+	for tg in t.get("tags", []):
+		extra += "\nAI：%s" % TAGS.get(tg, tg)
+	var parents := parents_of(fac, troop_id)
+	return "%s　%s線第 %d 階（%s）\n生命 ×%.2f（體魄 %d）　熟練度 %s\n盔甲減傷 %d%%　武器 %s%s\n升級自：%s\n可升級：%s" % [
 		t["name"], LINE_NAMES[t["line"]], int(t["tier"]), fac["tier_rules"][int(t["tier"])]["name"],
 		st["hp_mult"], st["physique"], "、".join(prof_txt) if not prof_txt.is_empty() else "0",
-		roundi(float(d["armor_reduce"]) * 100.0), UnitDefs.get_def(UnitDefs.index_of(str(t["loadout"])))["name"],
-		names.call(parents_of(fac, troop_id)), names.call(t["upgrades"])]
+		roundi(float(d["armor_reduce"]) * 100.0), UnitDefs.get_def(UnitDefs.index_of(str(t["loadout"])))["name"], extra,
+		names.call(parents) if not parents.is_empty() else "—（起點兵種）", names.call(t["upgrades"])]
 
 
 ## 整棵樹的文字（--scenario=troop_tree_test 印出來，方便貼給別人看）

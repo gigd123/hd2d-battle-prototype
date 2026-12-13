@@ -80,7 +80,9 @@ const ALL := [
 		"windup": 0.18, "swing": 0.14, "recover": 0.26, "arc_deg": 90.0, "max_targets": 2, "knockback": 1.1},
 	{"id": "axe_hl", "name": "單手長柄斧", "shield_dmg": 1.6, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_hl",
 		"reach_foot": 1.55, "reach_mounted": 2.0, "damage": 27.0,
-		"windup": 0.22, "swing": 0.16, "recover": 0.28, "arc_deg": 100.0, "max_targets": 2, "knockback": 1.1},
+		"windup": 0.22, "swing": 0.16, "recover": 0.28, "arc_deg": 100.0, "max_targets": 2, "knockback": 1.1,
+		# 士兵的單手戰斧（2026-12-13）：比劍慢一點、傷害高一點、破盾好（D 國重裝步兵）
+		"troop": {"reach": 1.55, "dmg_min": 12.0, "dmg_max": 17.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 100.0, "max_targets": 2, "knock": 1.1}},
 	{"id": "axe_ts", "prof": "two_hand", "name": "雙手短柄斧", "shield_dmg": 2.0, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_ts", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.55, "block_angle_deg": 55.0,
 		"reach_foot": 1.7, "reach_mounted": 2.1, "damage": 36.0,
@@ -92,7 +94,10 @@ const ALL := [
 		"shield": false, "block": "weapon", "block_reduce": 0.55, "block_angle_deg": 55.0,
 		"reach_foot": 2.4, "reach_mounted": 2.8, "damage": 42.0, "speed_damage": 3.6,
 		"windup": 0.38, "swing": 0.22, "recover": 0.42, "arc_deg": 130.0, "max_targets": 3,
-		"knockback": 1.5, "min_dist": 1.0, "close_mult": 0.5, "attack_move": 0.35},
+		"knockback": 1.5, "min_dist": 1.0, "close_mult": 0.5, "attack_move": 0.35,
+		# 士兵的長戟（2026-12-13，三國兵種樹）：比雙手長槍短一點，但能劈能啄，破盾好；長柄能截停騎兵（比長槍弱）
+		"troop": {"reach": 2.3, "dmg_min": 14.0, "dmg_max": 20.0, "cd_min": 1.6, "cd_max": 2.1, "arc_deg": 90.0, "max_targets": 2,
+			"knock": 1.4, "min_dist": 1.0, "close_mult": 0.5, "backoff": true, "vs_cavalry": 1.2, "set_spear": 1.1, "set_slow": 0.3}},
 	{"id": "mace_hs", "name": "單手短柄錘", "shield_dmg": 1.5, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hs",
 		"reach_foot": 1.15, "reach_mounted": 1.6, "damage": 18.0,
 		"windup": 0.16, "swing": 0.14, "recover": 0.22, "arc_deg": 90.0, "max_targets": 2, "knockback": 2.0},
@@ -134,6 +139,58 @@ const ALL := [
 	{"id": "cav_sword", "name": "騎兵劍", "layer": "sword", "player": false,
 		"troop": {"reach": 1.9, "dmg_min": 11.0, "dmg_max": 16.0, "cd_min": 0.9, "cd_max": 1.3,
 			"arc_deg": 110.0, "max_targets": 2}},
+	# ===== 2026-12-13 三國兵種樹（A 騎士王國、B 東方帝國、D 重步兵王國）新增，只有士兵用 =====
+	# 遠程武器的士兵欄位（troop；沒寫的用 UnitDefs.DEFAULT，等於原本的弓）：
+	#   range           射程（公尺）
+	#   shot_cd_min/max 放箭間隔（秒）：弓 2.4～3.2；弩要轉絞盤上弦，間隔長很多
+	#   shot_anim       出手動作秒數：弓 0.6；弩含瞄準、發射、上弦，比較長（士兵這段時間站著）
+	#   proj_dmg        投射物傷害倍率（× 弓箭的 10～15）
+	#   pierce          穿甲：0～1，打到有盔甲的人時，盔甲減傷只剩 (1 − pierce)（弩、重弩靠這個打重甲）
+	#   spread          散布（每公尺距離幾公尺）：弓 0.035，弩比較準
+	#   ammo            彈藥數（0 = 不限）。投矛丟完就換成 spent 配置（拿副武器的步兵）
+	#   proj_shield     打在盾上的破盾係數（-1 = 跟弓箭一樣）
+	#   proj            畫面上的投射物："arrow" 箭｜"bolt" 弩矢｜"javelin" 投矛
+	# 強弓：射程遠一點、箭重一點，射速一樣（B 國強弓手、D 國精銳弓箭手）
+	{"id": "bow_strong", "prof": "bow", "name": "強弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
+		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
+		"troop": {"range": 46.0, "proj_dmg": 1.25, "pierce": 0.1}},
+	# 弩：射得遠、準、一發重而且穿甲，但上弦很慢。吃「弩」熟練度（Leo：弩不吃技能只吃熟練度）
+	{"id": "crossbow", "prof": "crossbow", "name": "弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
+		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
+		"troop": {"range": 46.0, "shot_cd_min": 4.6, "shot_cd_max": 5.6, "shot_anim": 1.5, "proj_dmg": 1.6, "pierce": 0.35,
+			"spread": 0.025, "proj_shield": 1.0, "proj": "bolt"}},
+	# 重弩：更重、更穿甲、上弦更久（B 國重弩兵）
+	{"id": "heavy_crossbow", "prof": "crossbow", "name": "重弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
+		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
+		"troop": {"range": 52.0, "shot_cd_min": 7.0, "shot_cd_max": 8.4, "shot_anim": 2.0, "proj_dmg": 2.4, "pierce": 0.5,
+			"spread": 0.022, "proj_shield": 1.4, "proj": "bolt"}},
+	# 投矛：射程短、很重、很傷盾，每人 4 支，丟完拔短劍變步兵（D 國投矛兵）。吃「弓」熟練度（投擲）
+	{"id": "javelin", "prof": "bow", "name": "投矛", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "javelin", "kind": "bow", "anim": "throw", "hands": 1,
+		"shield": true, "block": "shield", "max_targets": 1, "attack_move": 0.5, "player": false,
+		"troop": {"range": 24.0, "shot_cd_min": 2.2, "shot_cd_max": 2.8, "shot_anim": 0.6, "proj_dmg": 2.2, "pierce": 0.2,
+			"spread": 0.05, "ammo": 4, "proj_shield": 2.5, "proj": "javelin"}},
+	# 短劍：投矛兵的副武器（丟完投矛後用）
+	{"id": "short_sword", "name": "短劍", "layer": "sword", "player": false,
+		"troop": {"reach": 1.4, "dmg_min": 9.0, "dmg_max": 13.0, "cd_min": 0.85, "cd_max": 1.2, "arc_deg": 100.0, "max_targets": 1}},
+	# 長柄刀（B 國長柄兵）：雙手長柄揮砍，距離長、範圍大，能截停騎兵（比長槍弱）
+	{"id": "glaive", "prof": "polearm", "name": "長柄刀", "shield_dmg": 1.6, "break_dmg": 0.5, "break_react": "heavy", "layer": "glaive", "anim": "heavy", "hands": 2,
+		"shield": false, "block": "weapon", "block_reduce": 0.6, "block_angle_deg": 55.0, "player": false,
+		"reach_foot": 2.3, "reach_mounted": 2.7, "damage": 34.0, "windup": 0.32, "swing": 0.2, "recover": 0.38, "arc_deg": 140.0, "max_targets": 3,
+		"knockback": 1.2, "min_dist": 1.0, "close_mult": 0.5, "attack_move": 0.4,
+		"troop": {"reach": 2.3, "dmg_min": 13.0, "dmg_max": 19.0, "cd_min": 1.5, "cd_max": 2.0, "arc_deg": 130.0, "max_targets": 2,
+			"knock": 1.2, "min_dist": 1.0, "close_mult": 0.6, "backoff": true, "vs_cavalry": 1.2, "set_spear": 0.8, "set_slow": 0.4}},
+	# 高品質雙手斧（D 國精銳狂戰士）：同一把雙手斧，鍛造好一點、傷害高一點
+	{"id": "axe_ts_fine", "prof": "two_hand", "name": "精製雙手斧", "shield_dmg": 2.0, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_ts", "anim": "heavy", "hands": 2,
+		"shield": false, "block": "weapon", "block_reduce": 0.55, "block_angle_deg": 55.0, "player": false,
+		"troop": {"reach": 1.7, "dmg_min": 19.0, "dmg_max": 26.0, "cd_min": 1.7, "cd_max": 2.3, "arc_deg": 140.0, "max_targets": 2, "knock": 1.4}},
+	# 重型騎槍（A 國重裝騎士）：平舉刺得更重
+	{"id": "lance_heavy", "prof": "polearm", "name": "重型騎槍", "layer": "spear", "player": false,
+		"couch_dmg": 18.0, "couch_per_speed": 3.4, "couch_shield": 3.0, "couch_break": 0.35, "kind": "thrust", "anim": "thrust",
+		"troop": {"reach": 2.1, "dmg_min": 12.0, "dmg_max": 17.0, "arc_deg": 40.0, "max_targets": 1, "charge_mult": 1.4}},
+	# 高品質騎槍（A 國皇家騎士）
+	{"id": "lance_fine", "prof": "polearm", "name": "精製騎槍", "layer": "spear", "player": false,
+		"couch_dmg": 20.0, "couch_per_speed": 3.6, "couch_shield": 3.2, "couch_break": 0.35, "kind": "thrust", "anim": "thrust",
+		"troop": {"reach": 2.1, "dmg_min": 13.0, "dmg_max": 18.0, "arc_deg": 40.0, "max_targets": 1, "charge_mult": 1.45}},
 ]
 
 static var _resolved: Array = []

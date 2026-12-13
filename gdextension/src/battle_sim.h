@@ -42,7 +42,8 @@ public:
 	// [0] 1 = 預渲染圖集、0 = 佔位圖；[1] 佔位圖是否為騎兵（走路換幀較快）；[2] 1 = 有舉盾圖（帶盾的預渲染配置）
 	// 之後 9 個動作各 4 個數字（起始列、幀數、每秒幀數、是否循環）：idle、walk、run、attack、walk_attack、death、
 	// guard、guard_walk、guard_run（舉盾：畫士兵原本的盾舉在身前）
-	enum { ANIM_HEAD = 3, ANIM_STRIDE = 39, ACT_IDLE = 0, ACT_WALK, ACT_RUN, ACT_ATTACK, ACT_WALK_ATTACK, ACT_DEATH,
+	// [39]（2026-12-13）出手動作秒數（攻擊進度 = 1 − atk_anim ÷ 這個；弓 0.6、近戰 0.45、弩含上弦比較長）
+	enum { ANIM_HEAD = 3, ANIM_STRIDE = 40, ACT_IDLE = 0, ACT_WALK, ACT_RUN, ACT_ATTACK, ACT_WALK_ATTACK, ACT_DEATH,
 		ACT_GUARD, ACT_GUARD_WALK, ACT_GUARD_RUN };
 	// 每個士兵在 MultiMesh 緩衝區佔的浮點數：12（transform）+ 4（color）+ 4（custom）
 	enum { STRIDE = 20, SHADOW_STRIDE = 12, ARROW_STRIDE = 12 };
@@ -155,6 +156,24 @@ private:
 	// 1 = 弓類主武器＋有副武器（近身會換副武器）；loadout 第 19 個陣列，沒傳 = 全 0（舊行為）
 	std::vector<uint8_t> l_side;
 	std::vector<int> l_max_t;
+	// 遠程與速度（2026-12-13，弩、重弩、強弓、投矛、輕重馬；loadout 第 24～35 個陣列，沒傳 = 原本的弓、速度 1）：
+	// 射程、放箭間隔、出手動作秒數、投射物傷害倍率、穿甲、散布、彈藥數、彈藥用完換的配置、投射物破盾係數、速度倍率、AI 標籤位元
+	std::vector<double> l_range, l_shot_min, l_shot_max, l_shot_anim, l_pdmg, l_pierce, l_spread, l_pshield, l_spd;
+	std::vector<int> l_ammo, l_spent, l_tags;
+	double k_armor_pref_base = 0.35;   // 弩兵偏好重甲（常數 [79]）
+	int tag_anti_armor = 1;
+	inline double lr_range(int l) const { return l_range.empty() ? k_archer_range : l_range[l]; }
+	inline double lr_shot_min(int l) const { return l_shot_min.empty() ? 2.4 : l_shot_min[l]; }
+	inline double lr_shot_max(int l) const { return l_shot_max.empty() ? 3.2 : l_shot_max[l]; }
+	inline double lr_shot_anim(int l) const { return l_shot_anim.empty() ? 0.6 : l_shot_anim[l]; }
+	inline double lr_pdmg(int l) const { return l_pdmg.empty() ? 1.0 : l_pdmg[l]; }
+	inline double lr_pierce(int l) const { return l_pierce.empty() ? 0.0 : l_pierce[l]; }
+	inline double lr_spread(int l) const { return l_spread.empty() ? 0.035 : l_spread[l]; }
+	inline double lr_pshield(int l) const { return l_pshield.empty() ? k_arrow_shield_dmg : l_pshield[l]; }
+	inline double lr_spd(int l) const { return l_spd.empty() ? 1.0 : l_spd[l]; }
+	inline int lr_ammo(int l) const { return l_ammo.empty() ? 0 : l_ammo[l]; }
+	inline int lr_spent(int l) const { return l_spent.empty() ? -1 : l_spent[l]; }
+	inline int lr_tags(int l) const { return l_tags.empty() ? 0 : l_tags[l]; }
 
 	// ---- 陣型完整性（set_formation，GDScript 的 BattleFormation 每 0.25 秒算一次後傳進來）----
 	// form_str[i]：盾牆步兵 = 盾牆強度（0～1，乘在盾牆加成上）；楔形騎兵 = 楔形強度（0～1）；其他人不用。
@@ -221,7 +240,7 @@ public:
 			const PackedFloat32Array &p_dead_time, const PackedVector3Array &p_guard, const PackedFloat64Array &p_params,
 			bool p_upload);
 	void render_arrows(const PackedVector3Array &p_pos, const PackedVector3Array &p_vel, const PackedByteArray &p_state,
-			bool p_upload);
+			bool p_upload, const PackedFloat32Array &p_scale = PackedFloat32Array());
 
 	// 移動與推擠（第 2 步）
 	// consts = [CAV_CHARGE_SPEED, CAV_TURN_SLOW, CAV_TURN_FAST, CAV_PUSH_SCALE, MAX_CONTACTS, 騎兵編號,

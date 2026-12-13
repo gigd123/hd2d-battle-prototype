@@ -43,6 +43,8 @@ var morale := true
 var formation := true
 ## 兩方指揮官的類型（BattleSkills.Type：0 一般＝現行、1 戰士型、2 指揮型）；要有士氣才有作用
 var commander := [0, 0]
+## 兩方選的國家（TroopTree 的國家 id；"" = 自訂，不限國家）。選了國家時編成列的兵種下拉只列那國的兵種
+var nation := ["", ""]
 
 
 static func make_default() -> BattleSetup:
@@ -75,6 +77,16 @@ func apply_preset(side: int, n: int) -> void:
 	if cav_n > 0:
 		rows.append({"unit": 2, "loadout": "lance", "count": cav_n})
 	armies[side] = rows
+
+
+## 套用國家的預設混合軍團（2026-12-13）：依比例分 total 人；之後各列人數可以自己改（＝調比例）
+func apply_nation(side: int, id: String, total: int) -> void:
+	nation[side] = id
+	if id == "":
+		return
+	var rows := TroopTree.army_rows(id, total)
+	if not rows.is_empty():
+		armies[side] = rows
 
 
 func side_total(side: int) -> int:
@@ -144,6 +156,7 @@ func to_dict() -> Dictionary:
 		"morale": morale,
 		"formation": formation,
 		"commander": commander.duplicate(),
+		"nation": nation.duplicate(),
 	}
 
 
@@ -168,6 +181,9 @@ static func from_dict(d: Dictionary) -> BattleSetup:
 				var lo := UnitDefs.resolve(str(r.get("loadout", "")), u)
 				rows.append({"unit": u, "loadout": UnitDefs.get_def(lo)["id"], "count": clampi(int(r.get("count", 0)), 0, 2000)})
 			s.armies[side] = rows
+	var na = d.get("nation", null)
+	if na is Array and (na as Array).size() == 2:
+		s.nation = [str(na[0]), str(na[1])]
 	var am = d.get("ai_mode", null)
 	if am is Array and (am as Array).size() == 2:
 		s.ai_mode = [clampi(int(am[0]), 0, 2), clampi(int(am[1]), 0, 2)]

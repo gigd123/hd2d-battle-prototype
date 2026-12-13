@@ -31,7 +31,8 @@ void BattleSim::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("render_frame", "pos", "prev_pos", "facing", "vel", "state", "utype", "atk_anim",
 								 "hit_flash", "dead_time", "guard", "params", "upload"),
 			&BattleSim::render_frame);
-	ClassDB::bind_method(D_METHOD("render_arrows", "pos", "vel", "state", "upload"), &BattleSim::render_arrows);
+	ClassDB::bind_method(D_METHOD("render_arrows", "pos", "vel", "state", "upload", "scale"), &BattleSim::render_arrows,
+			DEFVAL(PackedFloat32Array()));
 	ClassDB::bind_method(D_METHOD("get_render_buffer", "k"), &BattleSim::get_render_buffer);
 	ClassDB::bind_method(D_METHOD("get_shadow_buffer"), &BattleSim::get_shadow_buffer);
 	ClassDB::bind_method(D_METHOD("get_arrow_buffer"), &BattleSim::get_arrow_buffer);
@@ -326,7 +327,7 @@ void BattleSim::render_frame(const PackedVector3Array &p_pos, const PackedVector
 			row = baked ? _row(lo, ACT_DEATH, t, -1.0) : row_dead;
 		} else if (a > 0.0) {
 			const bool walking = (double)vel[i].length() > 0.8;
-			const double progress = 1.0 - a / (ut == ut_archer ? 0.6 : 0.45);
+			const double progress = 1.0 - a / (at[39] > 0.0 ? at[39] : (ut == ut_archer ? 0.6 : 0.45));
 			if (baked) {
 				row = _row(lo, walking ? ACT_WALK_ATTACK : ACT_ATTACK, 0.0, progress);
 			} else {
@@ -382,7 +383,10 @@ void BattleSim::render_frame(const PackedVector3Array &p_pos, const PackedVector
 }
 
 void BattleSim::render_arrows(const PackedVector3Array &p_pos, const PackedVector3Array &p_vel,
-		const PackedByteArray &p_state, bool p_upload) {
+		const PackedByteArray &p_state, bool p_upload, const PackedFloat32Array &p_scale) {
+	// p_scale（2026-12-13）：每支 2 個數字 [長度倍率, 粗細倍率]（弩矢短粗、投矛長）；空 = 全部是箭（舊行為）
+	const bool scaled = p_scale.size() >= (int64_t)max_arrows * 2;
+	const float *sc = scaled ? p_scale.ptr() : nullptr;
 	if (p_state.size() != max_arrows || max_arrows == 0) {
 		return;
 	}
@@ -404,11 +408,17 @@ void BattleSim::render_arrows(const PackedVector3Array &p_pos, const PackedVecto
 		const Vector3 z = (double)v.length_squared() > 0.0001 ? v.normalized() : Vector3(0, 0, -1);
 		Vector3 x = Vector3(0, 1, 0).cross(z);
 		x = (double)x.length_squared() > 0.0001 ? x.normalized() : Vector3(1, 0, 0);
-		const Vector3 y = z.cross(x);
+		Vector3 y = z.cross(x);
 		const Vector3 p = pp[k];
-		o[0] = x.x; o[1] = y.x; o[2] = z.x; o[3] = p.x;
-		o[4] = x.y; o[5] = y.y; o[6] = z.y; o[7] = p.y;
-		o[8] = x.z; o[9] = y.z; o[10] = z.z; o[11] = p.z;
+		Vector3 zs = z;
+		if (sc) {
+			zs = z * sc[k * 2];
+			x = x * sc[k * 2 + 1];
+			y = y * sc[k * 2 + 1];
+		}
+		o[0] = x.x; o[1] = y.x; o[2] = zs.x; o[3] = p.x;
+		o[4] = x.y; o[5] = y.y; o[6] = zs.y; o[7] = p.y;
+		o[8] = x.z; o[9] = y.z; o[10] = zs.z; o[11] = p.z;
 	}
 	if (p_upload && arrow_rid.is_valid()) {
 		RenderingServer::get_singleton()->multimesh_set_buffer(arrow_rid, arrow_buf);

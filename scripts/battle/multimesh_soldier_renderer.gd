@@ -136,7 +136,7 @@ func setup(bm: BattleManager) -> void:
 	var rids: Array[RID] = []
 	var anim := PackedFloat64Array()
 	var empty := PackedFloat64Array()
-	empty.resize(39)
+	empty.resize(40)
 	for k in UnitDefs.count():
 		rids.append(_mms[k].get_rid() if _mms[k] != null else RID())
 		anim.append_array(_arts[k].anim_table() if _arts[k] != null else empty)
@@ -163,7 +163,7 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 	# 一次呼叫處理全部士兵：陣列整塊傳進去（參照計數，不複製資料），C++ 填好緩衝區後直接交給繪圖伺服器
 	_native.call("render_frame", bm.pos, bm.prev_pos, bm.facing, bm.vel, bm.state, bm.utype, bm.atk_anim,
 		bm.hit_flash, bm.dead_time, bm.guard, params, not check)
-	_native.call("render_arrows", bm.arrow_pos, bm.arrow_vel, bm.arrow_state, not check)
+	_native.call("render_arrows", bm.arrow_pos, bm.arrow_vel, bm.arrow_state, not check, bm.arrow_scale())
 	if check:
 		_compare_native()
 		return

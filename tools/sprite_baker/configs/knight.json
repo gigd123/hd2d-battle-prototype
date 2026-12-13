@@ -26,7 +26,10 @@
         "Mace*",
         "Bow*",
         "Shield*",
-        "Pavise*"
+        "Pavise*",
+        "Xbow*",
+        "Jav*",
+        "Glaive*"
       ],
       "team": [
         "*Team*"
@@ -51,7 +54,8 @@
         "walk_bow",
         "ride_bow",
         "pavise_block",
-        "walk_pavise_block"
+        "walk_pavise_block",
+        "xbow_shoot"
       ]
     },
     {
@@ -72,7 +76,9 @@
         "bow_*",
         "walk_bow",
         "ride_bow",
-        "ride_couch"
+        "ride_couch",
+        "xbow_shoot",
+        "throw"
       ]
     },
     {
@@ -98,7 +104,9 @@
         "bow_*",
         "walk_bow",
         "ride_bow",
-        "ride_couch"
+        "ride_couch",
+        "xbow_shoot",
+        "throw"
       ]
     },
     {
@@ -123,7 +131,9 @@
         "ride_parry",
         "bow_*",
         "walk_bow",
-        "ride_bow"
+        "ride_bow",
+        "xbow_shoot",
+        "throw"
       ],
       "default_visible": false
     },
@@ -152,7 +162,9 @@
         "ride_bow",
         "ride_couch",
         "pavise_block",
-        "walk_pavise_block"
+        "walk_pavise_block",
+        "xbow_shoot",
+        "throw"
       ],
       "default_visible": false
     },
@@ -181,7 +193,9 @@
         "ride_bow",
         "ride_couch",
         "pavise_block",
-        "walk_pavise_block"
+        "walk_pavise_block",
+        "xbow_shoot",
+        "throw"
       ],
       "default_visible": false
     },
@@ -210,7 +224,9 @@
         "ride_bow",
         "ride_couch",
         "pavise_block",
-        "walk_pavise_block"
+        "walk_pavise_block",
+        "xbow_shoot",
+        "throw"
       ],
       "default_visible": false
     },
@@ -239,7 +255,9 @@
         "ride_bow",
         "ride_couch",
         "pavise_block",
-        "walk_pavise_block"
+        "walk_pavise_block",
+        "xbow_shoot",
+        "throw"
       ],
       "default_visible": false
     },
@@ -268,7 +286,9 @@
         "ride_bow",
         "ride_couch",
         "pavise_block",
-        "walk_pavise_block"
+        "walk_pavise_block",
+        "xbow_shoot",
+        "throw"
       ],
       "default_visible": false
     },
@@ -297,7 +317,9 @@
         "ride_bow",
         "ride_couch",
         "pavise_block",
-        "walk_pavise_block"
+        "walk_pavise_block",
+        "xbow_shoot",
+        "throw"
       ],
       "default_visible": false
     },
@@ -326,7 +348,9 @@
         "ride_bow",
         "ride_couch",
         "pavise_block",
-        "walk_pavise_block"
+        "walk_pavise_block",
+        "xbow_shoot",
+        "throw"
       ],
       "default_visible": false
     },
@@ -355,7 +379,9 @@
         "ride_bow",
         "ride_couch",
         "pavise_block",
-        "walk_pavise_block"
+        "walk_pavise_block",
+        "xbow_shoot",
+        "throw"
       ],
       "default_visible": false
     },
@@ -384,7 +410,9 @@
         "ride_bow",
         "ride_couch",
         "pavise_block",
-        "walk_pavise_block"
+        "walk_pavise_block",
+        "xbow_shoot",
+        "throw"
       ],
       "default_visible": false
     },
@@ -416,7 +444,122 @@
         "ride_block",
         "ride_couch",
         "pavise_block",
-        "walk_pavise_block"
+        "walk_pavise_block",
+        "xbow_shoot",
+        "throw"
+      ],
+      "default_visible": false
+    },
+    {
+      "name": "crossbow",
+      "include": [
+        "Xbow*"
+      ],
+      "occluded_by": [
+        "body"
+      ],
+      "skip_actions": [
+        "attack_a",
+        "attack_b",
+        "walk_attack_*",
+        "ride_attack_*",
+        "thrust",
+        "walk_thrust",
+        "walk_thrust_*",
+        "ride_thrust",
+        "heavy_*",
+        "walk_heavy_*",
+        "ride_heavy_*",
+        "parry",
+        "walk_parry",
+        "ride_parry",
+        "block",
+        "walk_block",
+        "ride_block",
+        "bow_*",
+        "walk_bow",
+        "ride_bow",
+        "ride_couch",
+        "pavise_block",
+        "walk_pavise_block",
+        "warcry",
+        "walk_warcry",
+        "ride_warcry",
+        "slam",
+        "walk_slam",
+        "ride_slam",
+        "throw"
+      ],
+      "default_visible": false
+    },
+    {
+      "name": "javelin",
+      "include": [
+        "Jav*"
+      ],
+      "occluded_by": [
+        "body",
+        "shield"
+      ],
+      "skip_actions": [
+        "attack_a",
+        "attack_b",
+        "walk_attack_*",
+        "ride_attack_*",
+        "thrust",
+        "walk_thrust",
+        "walk_thrust_*",
+        "ride_thrust",
+        "heavy_*",
+        "walk_heavy_*",
+        "ride_heavy_*",
+        "parry",
+        "walk_parry",
+        "ride_parry",
+        "bow_*",
+        "walk_bow",
+        "ride_bow",
+        "ride_couch",
+        "pavise_block",
+        "walk_pavise_block",
+        "warcry",
+        "walk_warcry",
+        "ride_warcry",
+        "slam",
+        "walk_slam",
+        "ride_slam",
+        "xbow_shoot"
+      ],
+      "default_visible": false
+    },
+    {
+      "name": "glaive",
+      "include": [
+        "Glaive*"
+      ],
+      "occluded_by": [
+        "body"
+      ],
+      "skip_actions": [
+        "attack_a",
+        "attack_b",
+        "walk_attack_*",
+        "ride_attack_*",
+        "thrust",
+        "walk_thrust",
+        "walk_thrust_*",
+        "ride_thrust",
+        "block",
+        "walk_block",
+        "ride_block",
+        "bow_*",
+        "walk_bow",
+        "ride_bow",
+        "ride_couch",
+        "pavise_block",
+        "walk_pavise_block",
+        "xbow_shoot",
+        "throw"
       ],
       "default_visible": false
     }
@@ -709,6 +852,18 @@
       "frames": 4,
       "fps": 8,
       "loop": true
+    },
+    {
+      "name": "xbow_shoot",
+      "frames": 8,
+      "fps": 5,
+      "loop": false
+    },
+    {
+      "name": "throw",
+      "frames": 6,
+      "fps": 9,
+      "loop": false
     }
   ],
   "holdouts": [

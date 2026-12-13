@@ -152,7 +152,7 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 		elif anim > 0.0:
 			# 一邊移動一邊出手：下半身（或馬）繼續走
 			kind = SoldierArt.Kind.WALK_ATTACK if bm.vel[i].length() > 0.8 else SoldierArt.Kind.ATTACK
-			progress = 1.0 - anim / (0.6 if ut == BattleManager.UnitType.ARCHER else 0.45)
+			progress = 1.0 - anim / (art.atk_len if art.atk_len > 0.0 else (0.6 if ut == BattleManager.UnitType.ARCHER else 0.45))
 		elif st == BattleManager.State.MOVE:
 			spd = bm.vel[i].length()
 			var run_at := 7.0 if ut == BattleManager.UnitType.CAVALRY else 3.6
@@ -428,6 +428,7 @@ func _render_arrows(bm: BattleManager) -> void:
 		return
 	var buf := PackedFloat32Array()
 	buf.resize(BattleManager.MAX_ARROWS * 12)
+	var sc := bm.arrow_scale()
 	for k in BattleManager.MAX_ARROWS:
 		var o := k * 12
 		if bm.arrow_state[k] == 0:
@@ -442,6 +443,10 @@ func _render_arrows(bm: BattleManager) -> void:
 		x = x.normalized() if x.length_squared() > 0.0001 else Vector3.RIGHT
 		var y := z.cross(x)
 		var p := bm.arrow_pos[k]
+		if not sc.is_empty():
+			z *= sc[k * 2]          # 弩矢短粗、投矛長（C++ render_arrows 同一套）
+			x *= sc[k * 2 + 1]
+			y *= sc[k * 2 + 1]
 		# MultiMesh 緩衝區是 3x4 列主序：每列 = (basis 各軸的同一分量, origin 分量)
 		buf[o] = x.x; buf[o + 1] = y.x; buf[o + 2] = z.x; buf[o + 3] = p.x
 		buf[o + 4] = x.y; buf[o + 5] = y.y; buf[o + 6] = z.y; buf[o + 7] = p.y

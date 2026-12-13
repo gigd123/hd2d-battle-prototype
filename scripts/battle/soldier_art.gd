@@ -15,6 +15,7 @@ const SKILL_ACTIONS := ["warcry", "walk_warcry", "slam", "walk_slam"]
 
 var baked := false
 var unit := 0
+var atk_len := 0.0                # 出手動作秒數（攻擊進度 = 1 − atk_anim ÷ 這個）；0 = 照兵種（弓兵 0.6、其他 0.45）
 var _shield_layer := "shield"     # 盾用哪個圖層（UnitDefs 的 shield_layer：一般圓盾 "shield"、方盾 "pavise"）
 var frame := Vector2i(20, 30)
 var rows := 4
@@ -45,6 +46,7 @@ static func for_loadout(l: int) -> SoldierArt:
 	var pu := PlaceholderArt.Unit.INFANTRY if ut >= 3 else ut
 	a.unit = pu
 	a._shield_layer = d.get("shield_layer", "shield")
+	a.atk_len = float(d["shot_anim"]) if ut == 1 else 0.45
 	if not a._try_baked(ut, d["layer"], d["shield"], d["anim"]):
 		a.baked = false
 		a.frame = PlaceholderArt.unit_frame(pu)
@@ -159,6 +161,7 @@ func anim_table() -> PackedFloat64Array:
 			key = guard_fallback[key]
 		var a: Array = actions.get(key, idle)
 		out.append_array(PackedFloat64Array([float(a[0]), float(a[1]), float(a[2]), 1.0 if a[3] else 0.0]))
+	out.append(atk_len)
 	return out
 
 
@@ -212,6 +215,10 @@ static func _attack_actions(bs: BakedSpriteSet, anim: String) -> Array:
 			out = ["heavy_a", "walk_heavy_a", "ride_heavy_a"]
 		"bow":
 			out = ["bow_shoot", "", "ride_bow"]
+		"xbow":
+			out = ["xbow_shoot", "", "ride_attack_a"]
+		"throw":
+			out = ["throw", "", "ride_attack_a"]
 	for k in 3:
 		if out[k] != "" and not bs.has_action(out[k]):
 			out[k] = ["attack_a", "walk_attack_a", "ride_attack_a"][k]

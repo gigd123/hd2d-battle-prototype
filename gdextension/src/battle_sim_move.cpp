@@ -322,7 +322,7 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 		Vector3 p = pos[i];
 		Vector3 v = vel[i];
 		int ut = utype[i];
-		double run = u_run[ut];
+		double run = u_run[ut] * lr_spd(lo[i]);
 
 		// 分離力（網格鄰居）
 		Vector3 push;

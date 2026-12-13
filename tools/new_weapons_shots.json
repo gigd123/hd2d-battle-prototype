@@ -1,0 +1,51 @@
+{
+	"version": 1,
+	"terrain": "plains",
+	"map_size": 120,
+	"seed": 1,
+	"random_seed": false,
+	"armies": [
+		[
+			{
+				"unit": 1,
+				"loadout": "crossbow",
+				"count": 8
+			},
+			{
+				"unit": 1,
+				"loadout": "heavy_crossbow",
+				"count": 8
+			},
+			{
+				"unit": 1,
+				"loadout": "javelin",
+				"count": 8
+			},
+			{
+				"unit": 0,
+				"loadout": "glaive",
+				"count": 8
+			}
+		],
+		[
+			{
+				"unit": 0,
+				"loadout": "sword_shield",
+				"count": 24
+			}
+		]
+	],
+	"ai_mode": [
+		2,
+		1
+	],
+	"player_side": -1,
+	"player_mounted": false,
+	"player_weapons": [
+		"sword"
+	],
+	"player_counts": false,
+	"player_respawn": false,
+	"time_limit": 0,
+	"morale": true
+}

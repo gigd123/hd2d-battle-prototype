@@ -53,7 +53,7 @@ func _init() -> void:
 	var brd := UnitDefs.get_def(br["dismount"])
 	chk("重騎兵盾破 → 落馬：盔甲還在、沒有盾", is_equal_approx(brd["armor_reduce"], 0.54) and not brd["shield"] and brd["id"].begins_with("tt:generic:cav_knight@"),
 		brd["id"])
-	chk("手寫配置的編號沒變（升級樹接在最後）", UnitDefs.index_of("sword_pavise") == UnitDefs.ALL.size() - 1 and UnitDefs.index_of("tt:generic:inf_recruit") == UnitDefs.ALL.size())
+	chk("手寫配置的編號沒變（升級樹接在最後）", UnitDefs.index_of("sword_pavise") == 21 and UnitDefs.index_of("tt:generic:inf_recruit") == UnitDefs.ALL.size())
 
 	# 國家檔
 	var ex := TroopTree.faction("example")
@@ -69,6 +69,38 @@ func _init() -> void:
 		chk("範例國：神射手弓熟練度 100（兵種覆寫）、短刀熟練度 80", int(mk["prof"]["bow"]) == 100 and int(mk["prof"]["one_hand"]) == 80)
 		chk("範例國的兵種名稱前面有國名", str(hg["name"]).begins_with("範例國"))
 		chk("通用樹沒被範例國改到", TroopTree.faction("generic")["troops"]["inf_spearman"]["name"] == "長槍兵")
+
+	# A、B、D 三國（世界設定 V0.2 第一階段）
+	var nats := TroopTree.nations()
+	chk("三國都在測試選單的國家清單", nats.size() == 3, str(nats.map(func(f): return f["id"])))
+	for nid in ["a", "b", "d"]:
+		var f := TroopTree.faction(nid)
+		chk("%s 國讀得到、不含通用樹" % nid, not f.is_empty() and not f["troops"].has("inf_recruit"))
+		var rows := TroopTree.army_rows(nid, 100)
+		var sum := 0
+		for r in rows:
+			sum += int(r["count"])
+		chk("%s 國混合軍團 100 人剛好分完" % nid, sum == 100, str(sum))
+		var rows7 := TroopTree.army_rows(nid, 37)
+		var sum7 := 0
+		for r in rows7:
+			sum7 += int(r["count"])
+		chk("%s 國混合軍團 37 人剛好分完" % nid, sum7 == 37, str(sum7))
+	var ta: Dictionary = TroopTree.faction("a")["troops"]
+	chk("A 國騎士線從貴族侍從起步（不是民兵）", int(ta["a_squire"]["tier"]) == 1 and (ta["a_squire"]["upgrades"] as Array).has("a_knight"))
+	var royal := UnitDefs.get_def(UnitDefs.index_of("tt:a:a_royal_knight"))
+	chk("皇家騎士：第 4 階熟練度 80、盔甲 72%、皇家戰馬", int(royal["prof"]["polearm"]) == 80 and is_equal_approx(royal["armor_reduce"], 0.72) and royal["horse"] == "royal_horse",
+		"%s %.2f %s" % [royal["prof"]["polearm"], royal["armor_reduce"], royal["horse"]])
+	var hx := UnitDefs.get_def(UnitDefs.index_of("tt:b:b_heavy_xbow"))
+	chk("B 國重弩兵：用重弩、帶反重甲標籤", hx["weapon_id"] == "heavy_crossbow" and (hx["tags"] as Array).has("anti_armor"), "%s %s" % [hx["weapon_id"], hx["tags"]])
+	var jv := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_javelin"))
+	var jsp: int = jv["spent"]
+	chk("D 國投矛兵：4 支投矛、丟完換短劍小盾（盔甲熟練度跟著走）", int(jv["ammo"]) == 4 and jsp >= 0 and UnitDefs.get_def(jsp)["unit"] == 0
+		and is_equal_approx(UnitDefs.get_def(jsp)["armor_reduce"], jv["armor_reduce"]), "spent=%d" % jsp)
+	var eb := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_elite_berserker"))
+	chk("D 國精銳狂戰士：雙手斧、輕甲、積極標籤、沒有狂暴", eb["weapon_id"] == "axe_ts_fine" and (eb["tags"] as Array).has("aggressive"), "%s %s" % [eb["weapon_id"], eb["tags"]])
+	for nid in ["a", "b", "d"]:
+		print(TroopTree.dump(nid))
 
 	print(TroopTree.describe("generic", "inf_spearman"))
 	print(TroopTree.dump("generic"))

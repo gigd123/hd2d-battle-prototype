@@ -50,6 +50,9 @@ const DEFAULT := {
 	"charge_mult": 1.0, "hidden": false, "guard_arrow": 1.0, "guard_block": 0.0, "guard_charge": 1.0,
 	"set_spear": 0.0, "set_slow": 0.25, "shield_hp": 0.0, "shield_mat": "", "break_fx": "",
 	"couch_dmg": 0.0, "couch_per_speed": 0.0, "couch_shield": 1.0, "couch_break": 0.3, "shield_layer": "shield",
+	# 遠程（2026-12-13，弩、投矛；欄位說明見 WeaponDefs 的「遠程武器的士兵欄位」）。預設 = 原本的弓
+	"range": 42.0, "shot_cd_min": 2.4, "shot_cd_max": 3.2, "shot_anim": 0.6, "proj_dmg": 1.0, "pierce": 0.0,
+	"spread": 0.035, "ammo": 0, "proj_shield": -1.0, "proj": "arrow",
 }
 
 ## 盾。同一面盾配什麼武器都擋得一樣（2026-12-03 Leo 決定）；數值沿用原本預設配置（長槍＋盾、騎槍＋盾）的盾
@@ -70,6 +73,24 @@ const SHIELDS := {
 	"pavise": {"name": "方盾", "shield": true, "shield_layer": "pavise",
 		"block": 0.25, "arrow_mult": 0.5, "guard_arrow": 0.15, "guard_block": 0.6, "guard_charge": 0.3,
 		"shield_hp": 360.0, "shield_mat": "wood_heavy", "break_fx": "splinter", "block_angle_deg": 85.0},
+	# 2026-12-13 三國兵種樹新增（示意數值，待試玩）：
+	#   小盾：輕、擋得少、容易破（民兵、投矛兵、輕騎兵）
+	#   大盾：介於步兵盾和方盾之間的鳶盾／大圓盾（B 國步兵、A／D 國重裝步兵），不拖慢出手
+	"small_shield": {"name": "小盾", "shield": true,
+		"block": 0.1, "arrow_mult": 0.8, "guard_arrow": 0.4, "guard_block": 0.35, "guard_charge": 0.7,
+		"shield_hp": 80.0, "shield_mat": "wood", "break_fx": "splinter", "block_angle_deg": 70.0},
+	"large_shield": {"name": "大盾", "shield": true,
+		"block": 0.2, "arrow_mult": 0.65, "guard_arrow": 0.22, "guard_block": 0.52, "guard_charge": 0.42,
+		"shield_hp": 170.0, "shield_mat": "wood", "break_fx": "splinter", "block_angle_deg": 80.0},
+	"cav_small": {"name": "小型騎兵盾", "shield": true,
+		"block": 0.1, "arrow_mult": 0.8, "guard_arrow": 0.4, "guard_block": 0.35, "guard_charge": 0.75,
+		"shield_hp": 80.0, "shield_mat": "wood", "break_fx": "splinter", "block_angle_deg": 70.0},
+	"cav_large": {"name": "大型騎兵盾", "shield": true,
+		"block": 0.18, "arrow_mult": 0.7, "guard_arrow": 0.3, "guard_block": 0.45, "guard_charge": 0.6,
+		"shield_hp": 140.0, "shield_mat": "wood", "break_fx": "splinter", "block_angle_deg": 75.0},
+	"cav_fine": {"name": "精製騎兵盾", "shield": true,
+		"block": 0.2, "arrow_mult": 0.65, "guard_arrow": 0.28, "guard_block": 0.48, "guard_charge": 0.55,
+		"shield_hp": 170.0, "shield_mat": "wood", "break_fx": "splinter", "block_angle_deg": 75.0},
 	# 攻城戰專用（沿用攻城平衡版本）
 	"siege_plain": {"name": "盾（攻城，不擋）", "shield": true},
 	"siege_guard": {"name": "劍盾兵的盾（攻城）", "shield": true, "block": 0.4, "arrow_mult": 0.5},
@@ -90,6 +111,9 @@ const ARMORS := {
 	"gauntlets": {"name": "鐵手甲", "part": "hands", "reduce": 0.07},
 	"boots": {"name": "皮靴", "part": "legs", "reduce": 0.04},
 	"greaves": {"name": "鐵護脛", "part": "legs", "reduce": 0.1},
+	# 2026-12-13 三國兵種樹：頂級重甲用
+	"great_helm": {"name": "大盔", "part": "head", "reduce": 0.15},
+	"brigandine": {"name": "鱗甲", "part": "body", "reduce": 0.32},
 }
 ## 四個部位都沒穿
 const NO_ARMOR := {"head": "none", "body": "none", "hands": "none", "legs": "none"}
@@ -140,6 +164,52 @@ const ALL := [
 	# 劍＋方盾：沒有長槍、正面靠方盾硬吃平舉騎槍（劍出手間隔 0.85～1.25 ×1.2）
 	{"id": "sword_pavise", "name": "劍＋方盾", "unit": 0, "weapon": "sword", "shield": "pavise", "armor": NO_ARMOR, "sidearm": "", "broken": "br_sword",
 		"over": {"cd_min": 1.0, "cd_max": 1.5}},
+	# --- 2026-12-13 三國兵種樹新增（接在最後，前面的配置編號不變；兵種樹拿這些當底，再套盔甲與熟練度）---
+	# 步兵
+	{"id": "spear_small", "name": "長槍＋小盾", "unit": 0, "weapon": "spear", "shield": "small_shield", "armor": NO_ARMOR, "sidearm": "", "broken": "br_spear"},
+	{"id": "spear_large", "name": "長槍＋大盾", "unit": 0, "weapon": "spear", "shield": "large_shield", "armor": NO_ARMOR, "sidearm": "", "broken": "br_spear"},
+	{"id": "sword_small", "name": "劍＋小盾", "unit": 0, "weapon": "sword", "shield": "small_shield", "armor": NO_ARMOR, "sidearm": "", "broken": "br_sword"},
+	{"id": "sword_large", "name": "劍＋大盾", "unit": 0, "weapon": "sword", "shield": "large_shield", "armor": NO_ARMOR, "sidearm": "", "broken": "br_sword"},
+	{"id": "axe1h_large", "name": "戰斧＋大盾", "unit": 0, "weapon": "axe_hl", "shield": "large_shield", "armor": NO_ARMOR, "sidearm": "", "broken": "br_axe1h"},
+	{"id": "br_axe1h", "name": "戰斧（盾已破）", "unit": 0, "weapon": "axe_hl", "shield": "none", "armor": NO_ARMOR, "sidearm": "", "hidden": true},
+	{"id": "glaive", "name": "長柄刀", "unit": 0, "weapon": "glaive", "shield": "none", "armor": NO_ARMOR, "sidearm": ""},
+	{"id": "halberd", "name": "長戟", "unit": 0, "weapon": "axe_tl", "shield": "none", "armor": NO_ARMOR, "sidearm": ""},
+	{"id": "axe_2h_fine", "name": "精製雙手斧", "unit": 0, "weapon": "axe_ts_fine", "shield": "none", "armor": NO_ARMOR, "sidearm": ""},
+	# 投矛丟完的投矛兵（hidden）：拔短劍、拿原本的小盾，變步兵
+	{"id": "jav_spent", "name": "投矛兵（投矛用完）", "unit": 0, "weapon": "short_sword", "shield": "small_shield", "armor": NO_ARMOR, "sidearm": "",
+		"hidden": true, "broken": "br_short"},
+	{"id": "br_short", "name": "短劍（盾已破）", "unit": 0, "weapon": "short_sword", "shield": "none", "armor": NO_ARMOR, "sidearm": "", "hidden": true},
+	# 遠程（近身時用副武器；投矛兵拿小盾，丟完 4 支換成 jav_spent）
+	{"id": "bow_strong", "name": "強弓", "unit": 1, "weapon": "bow_strong", "shield": "none", "armor": NO_ARMOR, "sidearm": "dagger"},
+	{"id": "crossbow", "name": "弩", "unit": 1, "weapon": "crossbow", "shield": "none", "armor": NO_ARMOR, "sidearm": "dagger"},
+	{"id": "heavy_crossbow", "name": "重弩", "unit": 1, "weapon": "heavy_crossbow", "shield": "none", "armor": NO_ARMOR, "sidearm": "dagger"},
+	{"id": "javelin", "name": "投矛＋小盾", "unit": 1, "weapon": "javelin", "shield": "small_shield", "armor": NO_ARMOR, "sidearm": "short_sword",
+		"broken": "br_javelin", "spent": "jav_spent"},
+	{"id": "br_javelin", "name": "投矛（盾已破）", "unit": 1, "weapon": "javelin", "shield": "none", "armor": NO_ARMOR, "sidearm": "short_sword",
+		"hidden": true, "spent": "br_short"},
+	# 騎兵（各自的落馬、破盾配置）
+	{"id": "cav_sword_small", "name": "騎兵劍＋小盾", "unit": 2, "weapon": "cav_sword", "shield": "cav_small", "armor": NO_ARMOR, "sidearm": "",
+		"dismount": "dis_sword_small", "broken": "br_cav_sword"},
+	{"id": "dis_sword_small", "name": "落馬騎兵（劍＋小盾）", "unit": 0, "weapon": "sword", "shield": "cav_small", "armor": NO_ARMOR, "sidearm": "",
+		"hidden": true, "broken": "br_dis_sword"},
+	{"id": "lance_large", "name": "騎槍＋大型騎兵盾", "unit": 2, "weapon": "lance", "shield": "cav_large", "armor": NO_ARMOR, "sidearm": "",
+		"dismount": "dis_lance_large", "broken": "br_lance"},
+	{"id": "dis_lance_large", "name": "落馬騎兵（騎槍＋大盾）", "unit": 0, "weapon": "lance", "shield": "cav_large", "armor": NO_ARMOR, "sidearm": "",
+		"hidden": true, "broken": "br_dis_lance"},
+	{"id": "lance_heavy", "name": "重型騎槍＋大型騎兵盾", "unit": 2, "weapon": "lance_heavy", "shield": "cav_large", "armor": NO_ARMOR, "sidearm": "",
+		"dismount": "dis_lance_heavy", "broken": "br_lance_heavy"},
+	{"id": "dis_lance_heavy", "name": "落馬騎兵（重型騎槍＋大盾）", "unit": 0, "weapon": "lance_heavy", "shield": "cav_large", "armor": NO_ARMOR, "sidearm": "",
+		"hidden": true, "broken": "br_dis_lance_heavy"},
+	{"id": "br_lance_heavy", "name": "重型騎槍（盾已破）", "unit": 2, "weapon": "lance_heavy", "shield": "none", "armor": NO_ARMOR, "sidearm": "",
+		"hidden": true, "dismount": "br_dis_lance_heavy"},
+	{"id": "br_dis_lance_heavy", "name": "落馬騎兵（重型騎槍，盾已破）", "unit": 0, "weapon": "lance_heavy", "shield": "none", "armor": NO_ARMOR, "sidearm": "", "hidden": true},
+	{"id": "lance_fine", "name": "精製騎槍＋精製騎兵盾", "unit": 2, "weapon": "lance_fine", "shield": "cav_fine", "armor": NO_ARMOR, "sidearm": "",
+		"dismount": "dis_lance_fine", "broken": "br_lance_fine"},
+	{"id": "dis_lance_fine", "name": "落馬騎兵（精製騎槍＋盾）", "unit": 0, "weapon": "lance_fine", "shield": "cav_fine", "armor": NO_ARMOR, "sidearm": "",
+		"hidden": true, "broken": "br_dis_lance_fine"},
+	{"id": "br_lance_fine", "name": "精製騎槍（盾已破）", "unit": 2, "weapon": "lance_fine", "shield": "none", "armor": NO_ARMOR, "sidearm": "",
+		"hidden": true, "dismount": "br_dis_lance_fine"},
+	{"id": "br_dis_lance_fine", "name": "落馬騎兵（精製騎槍，盾已破）", "unit": 0, "weapon": "lance_fine", "shield": "none", "armor": NO_ARMOR, "sidearm": "", "hidden": true},
 ]
 
 ## 玩家拿單手武器時用的盾（玩家跟士兵同一套耐久規則）
@@ -185,6 +255,9 @@ static func _flatten(c: Dictionary) -> Dictionary:
 	r["hidden"] = c.get("hidden", false)
 	r["dismount"] = index_of(c.get("dismount", "")) if c.get("dismount", "") != "" else -1
 	r["broken"] = index_of(c.get("broken", "")) if c.get("broken", "") != "" else -1
+	r["spent"] = index_of(c.get("spent", "")) if c.get("spent", "") != "" else -1
+	# AI 行為標籤（2026-12-13，兵種樹的兵種寫；手寫配置沒有）：見 TroopTree 的 TAGS
+	r["tags"] = c.get("tags", [])
 	if r["broken"] < 0:
 		r["shield_hp"] = 0.0         # 沒有「破盾後」配置的盾不算耐久（攻城戰的盾）
 	r["weapon_id"] = c["weapon"]
