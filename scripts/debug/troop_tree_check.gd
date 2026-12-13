@@ -125,6 +125,14 @@ func _init() -> void:
 	chk("陌刀兵：只有雙手熟練度高", int(mo["prof"]["two_hand"]) == 60 and int(mo["prof"]["one_hand"]) == 20, str(mo["prof"]))
 	var da := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_archer"))
 	chk("D 國弓箭手：近身斧＋小盾", da["sidearm_id"] == "axe_hs" and da["shield"], "%s %s" % [da["sidearm_id"], da["shield"]])
+	var bz := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_berserker"))
+	var ebz := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_elite_berserker"))
+	chk("狂戰士／精銳狂戰士：熟練度 80／100、體魄 7／9、強擊 6／8", int(bz["prof"]["two_hand"]) == 80 and int(ebz["prof"]["two_hand"]) == 100
+		and int(bz["skills"]["physique"]) == 7 and int(ebz["skills"]["physique"]) == 9 and int(bz["skills"]["power"]) == 6 and int(ebz["skills"]["power"]) == 8,
+		"%s %s" % [bz["skills"], ebz["skills"]])
+	var hj := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_heavy_javelin"))
+	chk("重裝投矛兵吃投擲 4 點、不吃弓術（投射傷害 ×2.2×1.12）", int(hj["skills"].get("throwing", 0)) == 4 and not hj["skills"].has("archery")
+		and is_equal_approx(float(hj["proj_dmg"]), 2.2 * 1.12), "%s %.3f" % [hj["skills"], hj["proj_dmg"]])
 	var t1 := UnitDefs.get_def(UnitDefs.index_of("tt:generic:inf_recruit"))
 	chk("第 1 階沒有技能點數（跟原本一樣）", (t1["skills"] as Dictionary).is_empty() and float(t1["spd_mult"]) == 1.0)
 	for nid in ["a", "b", "d"]:

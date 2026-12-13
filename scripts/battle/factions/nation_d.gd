@@ -3,6 +3,8 @@ extends RefCounted
 ## 文化參考日耳曼與凱爾特部族：部族戰士、盾牆、狂戰士。騎兵 C、步兵 S、遠程 B+。國力約大國的 80%。
 ## 第二輪（Leo 2026-12-13）：雙手斧兵、雙手劍兵、原本的狂戰士線拿掉；劍盾戰士分成重裝劍盾兵、狂戰士兩條線。
 ## 狂戰士武器每人隨機：雙手斧、雙手劍、長柄槌，或單手武器加盾（沒有狂暴）。投矛兵多一個重裝投矛兵。
+## 狂戰士例外（Leo 2026-12-13）：熟練度 80／100、體魄 7／9、強擊 6／8（狂戰士／精銳狂戰士），比同階的兵高。
+## 投矛兵吃「投擲」技能（不吃弓術）。
 ## 遠程兵近身用短柄斧＋小盾（三國裡最強：D > B ≥ A）；投矛丟完也是斧＋盾。
 
 const BERSERKER := [
@@ -33,9 +35,9 @@ const FACTION := {
 			"upgrades": ["d_elite_heavy"]},
 		{"id": "d_elite_heavy", "name": "精銳重裝步兵", "line": "infantry", "tier": 4, "kit": {"weapon": "axe_hl", "shield": "large_shield"}, "armor": TroopTree.A_PLATE, "upgrades": []},
 		{"id": "d_berserker", "name": "狂戰士", "line": "infantry", "tier": 3, "mix": BERSERKER, "armor": TroopTree.A_LIGHT,
-			"tags": ["aggressive"], "upgrades": ["d_elite_berserker"]},
+			"prof_level": 80, "physique": 7, "skills": {"power": 6}, "tags": ["aggressive"], "upgrades": ["d_elite_berserker"]},
 		{"id": "d_elite_berserker", "name": "精銳狂戰士", "line": "infantry", "tier": 4, "mix": ELITE_BERSERKER, "armor": TroopTree.A_LIGHT_MED,
-			"tags": ["aggressive"], "upgrades": []},
+			"prof_level": 100, "physique": 9, "skills": {"power": 8}, "tags": ["aggressive"], "upgrades": []},
 		# --- 遠程線（部族投射兵起點）：近身拿斧＋小盾 ---
 		{"id": "d_skirmisher", "name": "部族投射兵", "line": "archer", "tier": 1, "armor": TroopTree.A_NONE,
 			"kit": {"weapon": "javelin", "shield": "small_shield", "sidearm": "axe_hs", "spent": {"weapon": "axe_hs", "shield": "small_shield"}},

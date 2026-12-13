@@ -23,6 +23,8 @@ extends RefCounted
 ##   upgrades  可以升級成哪些兵種（下一階的 id；多個 = 分支）
 ## 選填（沒寫就用 TIER_RULES）：
 ##   prof      熟練度覆寫，例如 {"bow": 80}（只蓋寫到的類別）
+##   prof_level 這個兵種「會用的武器類別」的熟練度（蓋過階級的 prof；例如狂戰士 80／100）
+##   skills    技能點數覆寫，例如 {"power": 8}
 ##   physique  體魄點數覆寫
 ##   horse     騎的馬（TroopDefs.HORSES 的 id；沒寫 = 兵種原本的馬）
 ##   tags      AI 行為標籤（TAGS 的 id 陣列），例如 ["avoid_spears"]；行為寫在 BattleManager，不寫死在國家裡
@@ -195,7 +197,7 @@ static func stats_of(fac: Dictionary, troop: Dictionary) -> Dictionary:
 	var used := weapon_classes(troop)
 	var prof := {}
 	for d in CharacterStats.PROFS:
-		prof[d["id"]] = int(rule["prof"]) if (used.is_empty() or used.has(d["id"])) else int(rule.get("prof_low", rule["prof"]))
+		prof[d["id"]] = int(troop.get("prof_level", rule["prof"])) if (used.is_empty() or used.has(d["id"])) else int(rule.get("prof_low", rule["prof"]))
 	prof.merge(troop.get("prof", {}), true)
 	var cs := CharacterStats.new()
 	cs.set_skill("physique", int(troop.get("physique", rule["physique"])))
@@ -253,11 +255,14 @@ static func _focus_skills(troop: Dictionary) -> Array:
 	out.append("riding" if line == "cavalry" else "run")
 	var shield := false
 	var bow := false
+	var thrown := false
 	for k in equip_of(troop):
 		if str(k.get("shield", "none")) != "none":
 			shield = true
 		var w := WeaponDefs.by_id(str(k["weapon"]))
-		if w["kind"] == "bow" and str(w["prof"]) == "bow":
+		if is_thrown(w):
+			thrown = true
+		elif w["kind"] == "bow" and str(w["prof"]) == "bow":
 			bow = true
 	if line != "archer":
 		out.append("power")
@@ -265,7 +270,14 @@ static func _focus_skills(troop: Dictionary) -> Array:
 		out.append("shield")
 	if bow:
 		out.append("archery")
+	if thrown:
+		out.append("throwing")
 	return out
+
+
+## 投擲武器（投矛）：吃投擲技能，不吃弓術
+static func is_thrown(w: Dictionary) -> bool:
+	return w["kind"] == "bow" and str(w.get("troop", {}).get("proj", "")) == "javelin"
 
 
 static func config_id(fac_id: String, troop_id: String) -> String:
@@ -295,6 +307,8 @@ static func build_configs(base_all: Array) -> Array:
 				extra["dmg_mult"] = 1.0 + cs.power_bonus()
 			if cs.skill("archery") > 0:
 				extra["pdmg_mult"] = cs.bow_dmg_mult()
+			if cs.skill("throwing") > 0:
+				extra["pdmg_mult"] = cs.throw_dmg_mult()      # 投矛兵（只會有其中一種投射武器）
 			if cs.skill("shield") > 0:
 				extra["shield_hp_mult"] = cs.shield_hp_mult()
 			extra["_run"] = cs.run_mult()
@@ -659,10 +673,10 @@ static func _dump_node(fac: Dictionary, tid: String, depth: int, lines: Array[St
 	var st := stats_of(fac, t)
 	var hi: Array[String] = []
 	for k in st["prof"]:
-		if int(st["prof"][k]) > 0 and int(st["prof"][k]) == int(fac["tier_rules"][int(t["tier"])]["prof"]):
+		if int(st["prof"][k]) > 0 and int(st["prof"][k]) == int(t.get("prof_level", fac["tier_rules"][int(t["tier"])]["prof"])):
 			hi.append(CharacterStats.class_name_of(k))
 	lines.append("%sT%d %s　%s　盔甲 %d%%　生命 ×%.2f　熟練度 %d（%s）　技能 %s" % ["　　".repeat(depth), int(t["tier"]), t["name"],
 		equip_text(t), roundi(float(d["armor_reduce"]) * 100.0),
-		st["hp_mult"], int(fac["tier_rules"][int(t["tier"])]["prof"]), "、".join(hi) if not hi.is_empty() else "—", skills_text(st)])
+		st["hp_mult"], int(t.get("prof_level", fac["tier_rules"][int(t["tier"])]["prof"])), "、".join(hi) if not hi.is_empty() else "—", skills_text(st)])
 	for u in t["upgrades"]:
 		_dump_node(fac, u, depth + 1, lines)
