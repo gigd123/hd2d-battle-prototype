@@ -52,7 +52,7 @@ const DEFAULT := {
 	"couch_dmg": 0.0, "couch_per_speed": 0.0, "couch_shield": 1.0, "couch_break": 0.3, "shield_layer": "shield",
 	# 遠程（2026-12-13，弩、投矛；欄位說明見 WeaponDefs 的「遠程武器的士兵欄位」）。預設 = 原本的弓
 	"range": 42.0, "shot_cd_min": 2.4, "shot_cd_max": 3.2, "shot_anim": 0.6, "proj_dmg": 1.0, "pierce": 0.0,
-	"spread": 0.035, "ammo": 0, "proj_shield": -1.0, "proj": "arrow",
+	"spread": 0.035, "ammo": 0, "proj_shield": -1.0, "proj": "arrow", "reload": false,
 }
 
 ## 配置的 "throw"（近戰兵帶的投擲武器）從那把武器拿的欄位
@@ -294,6 +294,9 @@ static func _flatten(c: Dictionary) -> Dictionary:
 	var td := TroopDefs.get_def(int(c["unit"]))
 	r["prof"] = c.get("prof", td.get("prof", TroopDefs.NO_PROF))
 	r["hp_mult"] = float(c.get("hp_mult", 1.0))
+	# 弩的裝填動作（2026-12-13 第五輪）：shot_anim 是射出＋上弦整段，跟放箭間隔一樣吃熟練度（熟練度高裝得快）
+	if bool(r["reload"]):
+		r["shot_anim"] = float(r["shot_anim"]) * CharacterStats.prof_time_mult(float(r["prof"].get(CharacterStats.weapon_class(w), 0)))
 	r["horse"] = str(c.get("horse", td.get("horse", "")))
 	r["tree"] = c.get("tree", false)
 	r["faction"] = str(c.get("faction", ""))

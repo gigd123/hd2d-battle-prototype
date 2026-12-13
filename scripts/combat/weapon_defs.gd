@@ -151,6 +151,7 @@ const ALL := [
 	#   range           射程（公尺）
 	#   shot_cd_min/max 放箭間隔（秒）：弓 2.4～3.2；弩要轉絞盤上弦，間隔長很多
 	#   shot_anim       出手動作秒數：弓 0.6；弩含瞄準、發射、上弦，比較長（士兵這段時間站著）
+	#   reload          弩：shot_anim 是「射出＋整段上弦」的裝填動作（約等於最短間隔），熟練度高動作跟間隔一起變短
 	#   proj_dmg        投射物傷害倍率（× 弓箭的 10～15）
 	#   pierce          穿甲：0～1，打到有盔甲的人時，盔甲減傷只剩 (1 − pierce)（弩、重弩靠這個打重甲）
 	#   spread          散布（每公尺距離幾公尺）：弓 0.035，弩比較準
@@ -164,12 +165,12 @@ const ALL := [
 	# 弩：射得遠、準、一發重而且穿甲，但上弦很慢。吃「弩」熟練度（Leo：弩不吃技能只吃熟練度）
 	{"id": "crossbow", "prof": "crossbow", "name": "弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 46.0, "shot_cd_min": 4.6, "shot_cd_max": 5.6, "shot_anim": 1.5, "proj_dmg": 1.6, "pierce": 0.35,
+		"troop": {"range": 46.0, "shot_cd_min": 4.6, "shot_cd_max": 5.6, "shot_anim": 3.8, "reload": true, "proj_dmg": 1.6, "pierce": 0.35,
 			"spread": 0.025, "proj_shield": 1.0, "proj": "bolt"}},
 	# 重弩：更重、更穿甲、上弦更久（B 國重弩兵）
 	{"id": "heavy_crossbow", "prof": "crossbow", "name": "重弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 52.0, "shot_cd_min": 7.0, "shot_cd_max": 8.4, "shot_anim": 2.0, "proj_dmg": 2.4, "pierce": 0.5,
+		"troop": {"range": 52.0, "shot_cd_min": 7.0, "shot_cd_max": 8.4, "shot_anim": 5.8, "reload": true, "proj_dmg": 2.4, "pierce": 0.5,
 			"spread": 0.022, "proj_shield": 1.4, "proj": "bolt"}},
 	# 投矛：射程短、很重、很傷盾，每人 4 支，丟完拔短劍變步兵（D 國投矛兵）。吃「弓」熟練度（投擲）
 	{"id": "javelin", "prof": "bow", "name": "投矛", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "javelin", "kind": "bow", "anim": "throw", "hands": 1,

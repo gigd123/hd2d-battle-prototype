@@ -1333,20 +1333,22 @@ static func _xbow_low(crank: float) -> Dictionary:
 	}
 
 
+## 2026-12-13 第五輪（Leo：弩要有裝填動作）：射出那一刻就是第 0 幀（後座），之後整段都在裝填——
+## 弩頭朝下踩住、絞盤轉三圈，最後舉回瞄準。士兵播放時間 = 配置的 shot_anim（約等於上弦間隔，熟練度高就短）
 static func _xbow_keys() -> Array:
 	var aim := _xbow_aim()
 	var recoil := aim.duplicate()
 	recoil["ShoulderR"] = [Vector3(-70, 18, -8)]
 	recoil["Spine"] = [Vector3(-4, -12, 0)]
 	return [
-		[0.0, aim], [0.18, aim], [0.26, recoil], [0.40, _xbow_low(0.0)],
-		[0.52, _xbow_low(1.0)], [0.64, _xbow_low(0.0)], [0.76, _xbow_low(1.0)], [0.86, _xbow_low(0.0)], [1.0, aim],
+		[0.0, recoil], [0.13, _xbow_low(0.0)], [0.27, _xbow_low(1.0)], [0.41, _xbow_low(0.0)],
+		[0.56, _xbow_low(1.0)], [0.70, _xbow_low(0.0)], [0.84, _xbow_low(1.0)], [1.0, aim],
 	]
 
 
 static func _knight_xbow_shoot(t: float) -> Dictionary:
 	var legs := _knight_legs_stand()
-	if t > 0.32 and t < 0.92:
+	if t > 0.08 and t < 0.92:
 		# 上弦時一腳往前踩住弩頭的腳鐙
 		legs["LegL"] = [Vector3(-30, 0, 4)]
 		legs["KneeL"] = [Vector3(40, 0, 0)]
