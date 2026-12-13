@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://wmvgc72q55u8"
+path="res://.godot/imported/glaive.png-40bcafcb8f65a783c8ae0eafc869af51.image"
+
+[deps]
+
+source_file="res://art/baked/knight/glaive.png"
+dest_files=["res://.godot/imported/glaive.png-40bcafcb8f65a783c8ae0eafc869af51.image"]
+
+[params]
+

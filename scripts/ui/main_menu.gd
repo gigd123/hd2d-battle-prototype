@@ -26,6 +26,9 @@ var _hero_chk: CheckBox
 var _morale_chk: CheckBox
 var _formation_chk: CheckBox
 var _cmd_opts: Array = [null, null]
+var _nation_opts: Array = [null, null]   # 每方 [OptionButton, 國家 id 陣列]
+var _mode_opt: OptionButton
+var _col_titles: Array[Label] = [null, null]   # 兩方編成欄的標題（攻城戰改成攻方／守方）
 var _home: Control                     # 首頁（五個按鈕）
 var _settings_page: Control            # 戰鬥設定頁
 var _sub_page: Control = null          # 按鍵操作說明／測試功能（點了才建立）
@@ -183,6 +186,9 @@ func _build() -> void:
 
 	# --- 左：地圖與玩家 ---
 	var left := _section(cols, "地圖", 400, true)
+	_mode_opt = _option(left, "戰場", ["野戰", "攻城戰（左欄攻方、右欄守方）"], func(i):
+		setup.siege = i == 1
+		_refresh_mode())
 	_terrain_opt = _option(left, "場地", BattleTerrain.TYPE_NAMES, func(i): setup.terrain_type = i)
 	_size_opt = _option(left, "地圖尺寸", BattleSetup.MAP_SIZE_NAMES, func(i):
 		setup.map_size = BattleSetup.MAP_SIZES[i]
@@ -230,6 +236,7 @@ func _build() -> void:
 	# --- 中、右：兩方編成 ---
 	for side in 2:
 		var col := _section(cols, BattleSetup.SIDE_NAMES[side] + ("（西側）" if side == 0 else "（東側）"), 0)
+		_col_titles[side] = col.get_child(0) as Label
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var presets := HBoxContainer.new()
 		var pl := Label.new()
@@ -243,6 +250,38 @@ func _build() -> void:
 				_refresh_army(side))
 			presets.add_child(b)
 		col.add_child(presets)
+		# 國家：套用該國的預設混合軍團（之後可以自己改各列人數＝調比例）；選了國家，下面的兵種下拉只列該國兵種
+		var nrow := HBoxContainer.new()
+		var nl := Label.new()
+		nl.text = "國家："
+		nrow.add_child(nl)
+		var nopt := OptionButton.new()
+		nopt.add_item("自訂（不限國家）")
+		var nids: Array = [""]
+		for f in TroopTree.nations():
+			nopt.add_item(f["name"])
+			nopt.set_item_tooltip(nopt.item_count - 1, f["desc"])
+			nids.append(f["id"])
+		nopt.item_selected.connect(func(i):
+			setup.nation[side] = nids[i]
+			_refresh_army(side))
+		nrow.add_child(nopt)
+		var nspin := SpinBox.new()
+		nspin.min_value = 1
+		nspin.max_value = 1000
+		nspin.value = 100
+		nspin.suffix = "人"
+		nrow.add_child(nspin)
+		var napply := Button.new()
+		napply.text = "套用混合軍團"
+		napply.tooltip_text = "依該國預設比例分配人數，覆蓋目前編成"
+		napply.pressed.connect(func():
+			if setup.nation[side] != "":
+				setup.apply_nation(side, setup.nation[side], int(nspin.value))
+				_refresh_army(side))
+		nrow.add_child(napply)
+		col.add_child(nrow)
+		_nation_opts[side] = [nopt, nids]
 		var head := HBoxContainer.new()
 		for h in [["兵種", 90], ["武器配置", 150], ["人數", 110]]:
 			var l := Label.new()
@@ -379,6 +418,8 @@ func _refresh_all() -> void:
 	_seed_spin.set_value_no_signal(setup.seed_value)
 	_seed_random.set_pressed_no_signal(setup.random_seed)
 	_time_opt.select(maxi(TIME_LIMITS.find(setup.time_limit), 0))
+	_mode_opt.select(1 if setup.siege else 0)
+	_refresh_mode()
 	_side_opt.select(2 if setup.player_side < 0 else setup.player_side)
 	_mounted_chk.set_pressed_no_signal(setup.player_mounted)
 	_counts_chk.set_pressed_no_signal(setup.player_counts)
@@ -391,6 +432,7 @@ func _refresh_all() -> void:
 	for side in 2:
 		_ai_opts[side].select(setup.ai_mode[side])
 		_cmd_opts[side].select(setup.commander[side])
+		_nation_opts[side][0].select(maxi(_nation_opts[side][1].find(setup.nation[side]), 0))
 		_refresh_army(side)
 
 
@@ -422,13 +464,22 @@ func _army_row(side: int, k: int) -> HBoxContainer:
 	# 上半：手寫的武器配置（＝升級樹第 1 階）；分隔線下：兵種升級樹的兵種（通用、各國，滑鼠停著看能力與升級路線）
 	var opts: Array = Array(UnitDefs.options_for(int(r["unit"])))
 	var tree := UnitDefs.tree_options_for(int(r["unit"]))
+	var nat: String = setup.nation[side]
+	if nat != "":
+		var only := PackedInt32Array()
+		for t in tree:
+			if UnitDefs.get_def(t)["faction"] == nat:
+				only.append(t)
+		tree = only
+	var cur := UnitDefs.resolve(str(r["loadout"]), int(r["unit"]))
+	if nat != "" and UnitDefs.get_def(cur).get("tree", false) and not tree.has(cur):
+		tree.append(cur)   # 別國的兵種（手動選過的）照樣顯示，不會被悄悄換掉
 	if not tree.is_empty():
 		opts.append(-1)
 		opts.append_array(Array(tree))
-	var cur := UnitDefs.resolve(str(r["loadout"]), int(r["unit"]))
 	for i in opts.size():
 		if opts[i] < 0:
-			lo.add_separator("兵種升級樹")
+			lo.add_separator("兵種升級樹" if nat == "" else "本國兵種")
 			continue
 		var d := UnitDefs.get_def(opts[i])
 		lo.add_item(d["name"])
@@ -457,6 +508,17 @@ func _army_row(side: int, k: int) -> HBoxContainer:
 		_refresh_army(side))
 	h.add_child(del)
 	return h
+
+
+## 戰場類型：攻城戰時兩欄標題改成攻方／守方
+func _refresh_mode() -> void:
+	for side in 2:
+		if _col_titles[side] == null:
+			continue
+		if setup.siege:
+			_col_titles[side].text = "藍軍・攻方（城外）" if side == 0 else "紅軍・守方（城內）"
+		else:
+			_col_titles[side].text = BattleSetup.SIDE_NAMES[side] + ("（西側）" if side == 0 else "（東側）")
 
 
 func _refresh_totals() -> void:
@@ -502,6 +564,12 @@ func _go_battle(from_menu: bool) -> void:
 			setup.seed_value = randi() % 100000
 		setup.save_json(GameConfig.LAST_SETUP_PATH)
 		GameConfig.setup = setup
-		GameConfig.siege_mode = false
+		GameConfig.siege_mode = setup.siege
+		GameConfig.siege_armies = []
+		if setup.siege:
+			# 攻城戰：玩家永遠是陣營 0；選藍軍＝攻方、紅軍＝守方（攻城戰不支援觀戰，選「不參戰」當攻方）
+			GameConfig.siege_side = 1 if setup.player_side == 1 else 0
+			GameConfig.siege_armies = [setup.armies[0].duplicate(true), setup.armies[1].duplicate(true)]
+			GameConfig.battle_seed = setup.seed_value
 		GameConfig.from_menu = true
 	get_tree().change_scene_to_file(BATTLE_SCENE)

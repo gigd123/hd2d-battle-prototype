@@ -823,15 +823,15 @@ void DecideRun::siege_one(int i, double delta) {
 				// 弓兵：射程內站定放箭，射程外前進；行進命令中先走到隊形位置再射
 				if (sq_order[sq_i] == b.or_move && (double)p.distance_squared_to(slot_position(sq_i, slot[i])) > 9.0) {
 					use_slot = true;
-				} else if (d > archer_range((double)p.y - (double)tp.y) || arc_walled(i)) {
+				} else if (d > archer_range_l(lo[i], (double)p.y - (double)tp.y) || arc_walled(i)) {
 					if (sq_keep[sq_i] == 1 && sq_order[sq_i] != b.or_charge) {
 						use_slot = true;
 					} else {
 						desired = face * (real_t)run;
 					}
 				} else if (atk_cooldown[i] <= 0.0f) {
-					atk_anim[i] = 0.6f;
-					atk_cooldown[i] = b._g_range(2.4, 3.2);
+					atk_anim[i] = (float)b.lr_shot_anim(lo[i]);
+					atk_cooldown[i] = b._g_range(b.lr_shot_min(lo[i]), b.lr_shot_max(lo[i]));
 					fire_arrow(i, p, tg, d, false);
 				}
 			} else if (d > reach * 0.85) {

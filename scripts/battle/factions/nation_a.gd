@@ -1,0 +1,84 @@
+extends RefCounted
+## A 騎士王國（世界文明與軍事勢力設定 V0.2，2026-12-13；國名與兵種名都是佔位）。
+## 文化參考標準中世紀法蘭西：封建、貴族騎士。騎兵 S、步兵 B、遠程 B。
+## 評級不變成倍率（Leo 2026-12-13）：只靠裝備（盔甲、盾、馬、武器品質）＋階級熟練度與技能點數體現。
+## 樹的形狀：步兵、弓兵、騎兵三條線都從民兵開始；騎士線另外從「貴族侍從」開始（Leo 2026-12-13）。
+## 第二輪（Leo 2026-12-13）：騎士線 貴族侍從 → 貴族騎兵 → 騎士 → 重裝騎士。武器每人隨機，以單手劍、雙手劍、騎槍為主，
+## 錘、斧少見；長桿武器只用騎槍，帶騎槍的一定另外帶單手或雙手武器（衝鋒用騎槍，撞上後換武器砍），也可以不帶騎槍。
+## 遠程兵近身用短劍（三國裡最弱：D > B ≥ A）。
+
+## 騎士線的隨機武器組（每一階換成那一階的騎兵盾與騎槍）。比重：帶騎槍的 7、只拿近戰的 5；錘、斧各 1
+const MIX_T1 := [
+	{"lance": "lance", "weapon": "cav_sword", "shield": "cav_shield", "w": 4},
+	{"lance": "lance", "weapon": "cav_greatsword", "w": 2},
+	{"weapon": "cav_sword", "shield": "cav_shield", "w": 2},
+	{"weapon": "cav_greatsword", "w": 2},
+	{"lance": "lance", "weapon": "cav_mace", "shield": "cav_shield", "w": 1},
+	{"weapon": "cav_axe", "shield": "cav_shield", "w": 1},
+]
+const MIX_T2 := [
+	{"lance": "lance", "weapon": "cav_sword", "shield": "cav_large", "w": 4},
+	{"lance": "lance", "weapon": "cav_greatsword", "w": 2},
+	{"weapon": "cav_sword", "shield": "cav_large", "w": 2},
+	{"weapon": "cav_greatsword", "w": 2},
+	{"lance": "lance", "weapon": "cav_mace", "shield": "cav_large", "w": 1},
+	{"weapon": "cav_axe", "shield": "cav_large", "w": 1},
+]
+const MIX_T3 := [
+	{"lance": "lance_heavy", "weapon": "cav_sword", "shield": "cav_large", "w": 4},
+	{"lance": "lance_heavy", "weapon": "cav_greatsword", "w": 2},
+	{"weapon": "cav_sword", "shield": "cav_large", "w": 2},
+	{"weapon": "cav_greatsword", "w": 2},
+	{"lance": "lance_heavy", "weapon": "cav_mace", "shield": "cav_large", "w": 1},
+	{"weapon": "cav_axe", "shield": "cav_large", "w": 1},
+]
+const MIX_T4 := [
+	{"lance": "lance_fine", "weapon": "cav_sword", "shield": "cav_fine", "w": 4},
+	{"lance": "lance_fine", "weapon": "cav_greatsword", "w": 2},
+	{"weapon": "cav_sword", "shield": "cav_fine", "w": 2},
+	{"weapon": "cav_greatsword", "w": 2},
+	{"lance": "lance_fine", "weapon": "cav_mace", "shield": "cav_fine", "w": 1},
+	{"weapon": "cav_axe", "shield": "cav_fine", "w": 1},
+]
+
+const FACTION := {
+	"id": "a",
+	"name": "A 騎士王國",
+	"desc": "重裝騎士是核心（騎兵 S）。步兵維持戰線、保護弓弩，弓弩一般水準（步兵 B、遠程 B）。平原很強，怕密集長槍、盾陣與地形。",
+	"own_tree": true,
+	"add": [
+		# --- 步兵線（民兵起點）---
+		{"id": "a_militia", "name": "民兵步兵", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_NONE,
+			"upgrades": ["a_spearman", "a_swordsman"]},
+		{"id": "a_spearman", "name": "長槍兵", "line": "infantry", "tier": 2, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_LIGHT_MED, "upgrades": []},
+		{"id": "a_swordsman", "name": "劍盾兵", "line": "infantry", "tier": 2, "kit": {"weapon": "sword", "shield": "large_shield"}, "armor": TroopTree.A_MEDIUM,
+			"upgrades": ["a_heavy_inf"]},
+		{"id": "a_heavy_inf", "name": "重裝步兵", "line": "infantry", "tier": 3, "kit": {"weapon": "sword", "shield": "large_shield"}, "armor": TroopTree.A_HEAVY, "upgrades": []},
+		# --- 遠程線（民兵起點）：近身拿短刀（民兵）／短劍 ---
+		{"id": "a_militia_archer", "name": "民兵弓箭手", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "sidearm": "dagger"}, "armor": TroopTree.A_NONE,
+			"upgrades": ["a_archer", "a_crossbow"]},
+		{"id": "a_archer", "name": "弓箭手", "line": "archer", "tier": 2, "kit": {"weapon": "bow", "sidearm": "short_sword"}, "armor": TroopTree.A_LIGHT, "upgrades": []},
+		{"id": "a_crossbow", "name": "弩兵", "line": "archer", "tier": 2, "kit": {"weapon": "crossbow", "sidearm": "short_sword"}, "armor": TroopTree.A_LIGHT_MED,
+			"tags": ["anti_armor"], "upgrades": []},
+		# --- 騎兵線（民兵起點）：民兵騎手 → 輕騎兵 ---
+		{"id": "a_militia_rider", "name": "民兵騎手", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_NONE,
+			"horse": "light_horse", "upgrades": ["a_light_cav"]},
+		{"id": "a_light_cav", "name": "輕騎兵", "line": "cavalry", "tier": 2, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_LIGHT,
+			"horse": "light_horse", "tags": ["skirmish"], "upgrades": []},
+		# --- 騎士線（貴族起點）：貴族侍從 → 貴族騎兵 → 騎士 → 重裝騎士（武器每人隨機）---
+		{"id": "a_squire", "name": "貴族侍從", "line": "cavalry", "tier": 1, "mix": MIX_T1, "armor": TroopTree.A_LIGHT_MED,
+			"origin": "貴族（騎士線不從民兵開始）", "upgrades": ["a_noble_cav"]},
+		{"id": "a_noble_cav", "name": "貴族騎兵", "line": "cavalry", "tier": 2, "mix": MIX_T2, "armor": TroopTree.A_HEAVY,
+			"tags": ["avoid_spears"], "upgrades": ["a_knight"]},
+		{"id": "a_knight", "name": "騎士", "line": "cavalry", "tier": 3, "mix": MIX_T3, "armor": TroopTree.A_PLATE,
+			"horse": "heavy_horse", "tags": ["avoid_spears"], "upgrades": ["a_heavy_knight"]},
+		{"id": "a_heavy_knight", "name": "重裝騎士", "line": "cavalry", "tier": 4, "mix": MIX_T4, "armor": TroopTree.A_ROYAL,
+			"horse": "royal_horse", "tags": ["avoid_spears"], "upgrades": []},
+	],
+	# 預設混合軍團（測試選單「套用」時依比例分人數；玩家之後可以自己改各列人數）
+	"army": [
+		["a_spearman", 16], ["a_swordsman", 14], ["a_heavy_inf", 8],
+		["a_archer", 12], ["a_crossbow", 10],
+		["a_light_cav", 6], ["a_noble_cav", 16], ["a_knight", 12], ["a_heavy_knight", 6],
+	],
+}

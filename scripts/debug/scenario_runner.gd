@@ -306,6 +306,15 @@ func setup(scenario: String) -> void:
 				steps.append([t0, "follow_couch", "13"])
 				steps.append([t0 + 0.1, "shot", "couch_%02d" % k])
 			steps.append([16.0, "quit", ""])
+		"weapon_shots":
+			# 弩、重弩、投矛、長柄的動作圖（2026-12-13）：配 --setup=res://tools/new_weapons_shots.json，
+			# 鏡頭跟著藍軍中心，每 0.5 秒截一張
+			steps = [[1.0, "charge_team", "1"]]
+			for k in 30:
+				var t1 := 2.0 + k * 0.5
+				steps.append([t1, "follow_side", "12,0"])
+				steps.append([t1 + 0.1, "shot", "wpn_%02d" % k])
+			steps.append([18.0, "quit", ""])
 		"away_test":
 			# 階段 6 驗收「玩家遠離交戰點 60 秒後回來，傷亡持續變化、沒有單位凍住」：
 			# 下令衝鋒後把玩家移到地圖角落（離交戰點 80 公尺以上）待 90 秒，每 5 秒印出傷亡與不動的士兵數，最後走回來
@@ -1157,6 +1166,28 @@ func _run(step: Array) -> void:
 				frig.yaw = -2.4
 				frig.pitch_deg = 30.0
 				(fbf.get("hud") as BattleHUD).showcase = true
+		"follow_side":
+			# 參數：鏡頭距離, 陣營。中心 = 該陣營活著的士兵
+			var sv := arg.split(",")
+			var sbf := get_tree().current_scene
+			var sbm: BattleManager = sbf.get("battle")
+			var sc := Vector3.ZERO
+			var sn := 0
+			for i in sbm.count:
+				if sbm.team[i] == int(sv[1]) and sbm.state[i] != BattleManager.State.DEAD:
+					sc += sbm.pos[i]
+					sn += 1
+			if sn > 0:
+				sc /= sn
+				var srig: OrbitFollowCamera = sbf.get("cam_rig")
+				var ster: BattleTerrain = sbf.get("terrain")
+				srig.auto_orbit = true
+				srig.auto_orbit_center = Vector3(sc.x, ster.get_height(sc.x, sc.z), sc.z)
+				srig.auto_orbit_speed = 0.0
+				srig.distance = float(sv[0])
+				srig.yaw = -2.4
+				srig.pitch_deg = 30.0
+				(sbf.get("hud") as BattleHUD).showcase = true
 		"charge":
 			var bm: BattleManager = get_tree().current_scene.get("battle")
 			bm.issue_order(0, BattleManager.Order.CHARGE, Vector3.ZERO, Vector3.ZERO)

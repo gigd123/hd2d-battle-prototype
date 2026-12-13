@@ -48,6 +48,8 @@ var pitch_compensation := 0.85
 ## 啟動參數 --siege=attack|defend 直接進入
 var siege_mode := false
 var siege_side := -1
+## 攻城戰的編成（2026-12-13，從戰鬥設定選單來）：[攻方列, 守方列]，每列 {unit, loadout, count}；空 = 原本固定的 400／200 人
+var siege_armies: Array = []
 ## 野戰的戰鬥設定（初始選單填寫；直接開戰場時用預設值）。見 BattleSetup
 var setup: BattleSetup
 ## 展示影片腳本（--scenario）沿用改版前的固定佈陣，鏡頭腳本才對得上
@@ -121,6 +123,7 @@ func _ready() -> void:
 ##   --skills=run:5,power:10   玩家（騎士和英雄都套）的人物技能點數：run 跑速、riding 騎術、archery 弓術、physique 體魄、shield 盾防、power 強擊
 ##   --prof=one_hand:50        玩家的武器熟練度：one_hand、two_hand、polearm、bow、crossbow
 ##   --lord-skills=physique:10 電腦主將的人物技能（目前只吃體魄）
+##   --nations=a,d      兩方套用國家的預設混合軍團（--nation-size=N 人，預設 100；國家 id：a、b、d）
 ##   --cmd=藍,紅        兩方指揮官類型（0 一般、1 戰士型、2 指揮型），例：--cmd=1,2
 func _parse_setup_args() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -169,6 +172,16 @@ func _parse_setup_args() -> void:
 				char_stats[k].apply_text(a.get_slice("=", 1), true)
 		elif a.begins_with("--lord-skills="):
 			char_stats["lord"].apply_text(a.get_slice("=", 1), false)
+		elif a.begins_with("--nations="):
+			# 兩方套用國家的預設混合軍團（各 --nation-size= 人，預設 100），例：--nations=a,d
+			var v := a.get_slice("=", 1).split(",")
+			var n := 100
+			for b in OS.get_cmdline_user_args():
+				if b.begins_with("--nation-size="):
+					n = int(b.get_slice("=", 1))
+			if v.size() == 2:
+				for side in 2:
+					setup.apply_nation(side, v[side], n)
 		elif a.begins_with("--cmd="):
 			var v := a.get_slice("=", 1).split(",")
 			if v.size() == 2:
@@ -181,6 +194,16 @@ func _parse_setup_args() -> void:
 			battle_seed = setup.seed_value
 		elif a.begins_with("--terrain="):
 			setup.terrain_type = terrain_type
+	# 用 --setup= 指定的設定檔寫 "siege": true（選單選了攻城戰）：直接進攻城戰，用設定裡的兩方編成（左欄攻方、右欄守方）
+	var from_file := false
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--setup="):
+			from_file = true
+	if from_file and setup.siege:
+		siege_mode = true
+		siege_side = 1 if setup.player_side == 1 else 0
+		siege_armies = [setup.armies[0].duplicate(true), setup.armies[1].duplicate(true)]
+		battle_seed = setup.seed_value
 
 
 func _parse_dev_args() -> void:

@@ -1,0 +1,67 @@
+extends RefCounted
+## D 重步兵王國（世界文明與軍事勢力設定 V0.2，2026-12-13；國名與兵種名都是佔位）。
+## 文化參考日耳曼與凱爾特部族：部族戰士、盾牆、狂戰士。騎兵 C、步兵 S、遠程 B+。國力約大國的 80%。
+## 第二輪（Leo 2026-12-13）：雙手斧兵、雙手劍兵、原本的狂戰士線拿掉；劍盾戰士分成重裝劍盾兵、狂戰士兩條線。
+## 狂戰士武器每人隨機：雙手斧、雙手劍、長柄槌，或單手武器加盾（沒有狂暴）。投矛兵多一個重裝投矛兵。
+## 狂戰士例外（Leo 2026-12-13 第三輪）：熟練度 90／110、體魄 7／9、強擊 6／8、投擲 6／7（狂戰士／精銳狂戰士），比同階的兵高；
+## 盔甲中甲 44%／中重甲 55%（Leo 選的方案二）。每人帶 3 把投擲斧，衝鋒途中在中距離先丟。
+## 投矛兵吃「投擲」技能（不吃弓術）。
+## 遠程兵近身用短柄斧＋小盾（三國裡最強：D > B ≥ A）；投矛丟完也是斧＋盾。
+
+const BERSERKER := [
+	{"weapon": "axe_ts", "w": 3, "throw": "throwing_axe"},
+	{"weapon": "greatsword", "w": 2, "throw": "throwing_axe"},
+	{"weapon": "mace_tl", "w": 2, "throw": "throwing_axe"},
+	{"weapon": "axe_hl", "shield": "small_shield", "w": 2, "throw": "throwing_axe"},
+]
+const ELITE_BERSERKER := [
+	{"weapon": "axe_ts_fine", "w": 3, "throw": "throwing_axe"},
+	{"weapon": "greatsword", "w": 2, "throw": "throwing_axe"},
+	{"weapon": "mace_tl", "w": 2, "throw": "throwing_axe"},
+	{"weapon": "axe_hl", "shield": "small_shield", "w": 2, "throw": "throwing_axe"},
+]
+
+const FACTION := {
+	"id": "d",
+	"name": "D 重步兵王國",
+	"desc": "步兵是全軍核心（步兵 S）：盾牆重步兵正面極硬，狂戰士負責突擊。弓與投矛不錯（遠程 B+），騎兵很弱（騎兵 C）。",
+	"own_tree": true,
+	"add": [
+		# --- 步兵線（部族戰士起點）---
+		{"id": "d_tribal", "name": "部族戰士", "line": "infantry", "tier": 1, "kit": {"weapon": "sword", "shield": "small_shield"}, "armor": TroopTree.A_NONE,
+			"upgrades": ["d_sword_warrior"]},
+		{"id": "d_sword_warrior", "name": "劍盾戰士", "line": "infantry", "tier": 2, "kit": {"weapon": "sword", "shield": "inf_shield"}, "armor": TroopTree.A_MEDIUM,
+			"upgrades": ["d_heavy_sword", "d_berserker"]},
+		{"id": "d_heavy_sword", "name": "重裝劍盾兵", "line": "infantry", "tier": 3, "kit": {"weapon": "axe_hl", "shield": "large_shield"}, "armor": TroopTree.A_HEAVY,
+			"upgrades": ["d_elite_heavy"]},
+		{"id": "d_elite_heavy", "name": "精銳重裝步兵", "line": "infantry", "tier": 4, "kit": {"weapon": "axe_hl", "shield": "large_shield"}, "armor": TroopTree.A_PLATE, "upgrades": []},
+		{"id": "d_berserker", "name": "狂戰士", "line": "infantry", "tier": 3, "mix": BERSERKER, "armor": TroopTree.A_MEDIUM,
+			"prof_level": 90, "physique": 7, "skills": {"power": 6, "throwing": 6}, "tags": ["aggressive"], "upgrades": ["d_elite_berserker"]},
+		{"id": "d_elite_berserker", "name": "精銳狂戰士", "line": "infantry", "tier": 4, "mix": ELITE_BERSERKER, "armor": TroopTree.A_MED_HEAVY,
+			"prof_level": 110, "physique": 9, "skills": {"power": 8, "throwing": 7}, "tags": ["aggressive"], "upgrades": []},
+		# --- 遠程線（部族投射兵起點）：近身拿斧＋小盾 ---
+		{"id": "d_skirmisher", "name": "部族投射兵", "line": "archer", "tier": 1, "armor": TroopTree.A_NONE,
+			"kit": {"weapon": "javelin", "shield": "small_shield", "sidearm": "axe_hs", "spent": {"weapon": "axe_hs", "shield": "small_shield"}},
+			"upgrades": ["d_javelin", "d_archer"]},
+		{"id": "d_javelin", "name": "投矛兵", "line": "archer", "tier": 2, "armor": TroopTree.A_LIGHT,
+			"kit": {"weapon": "javelin", "shield": "small_shield", "sidearm": "axe_hs", "spent": {"weapon": "axe_hl", "shield": "small_shield"}},
+			"upgrades": ["d_heavy_javelin"]},
+		{"id": "d_heavy_javelin", "name": "重裝投矛兵", "line": "archer", "tier": 3, "armor": TroopTree.A_MEDIUM,
+			"kit": {"weapon": "javelin", "shield": "large_shield", "sidearm": "axe_hl", "spent": {"weapon": "axe_hl", "shield": "large_shield"}},
+			"upgrades": []},
+		{"id": "d_archer", "name": "弓箭手", "line": "archer", "tier": 2, "kit": {"weapon": "bow", "shield": "small_shield", "sidearm": "axe_hs"}, "armor": TroopTree.A_LIGHT,
+			"upgrades": ["d_elite_archer"]},
+		{"id": "d_elite_archer", "name": "精銳弓箭手", "line": "archer", "tier": 3, "kit": {"weapon": "bow_strong", "shield": "small_shield", "sidearm": "axe_hs"},
+			"armor": TroopTree.A_LIGHT_MED, "upgrades": []},
+		# --- 騎兵線（很弱）---
+		{"id": "d_tribal_rider", "name": "部族騎手", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_NONE,
+			"horse": "light_horse", "upgrades": ["d_light_cav"]},
+		{"id": "d_light_cav", "name": "部族輕騎兵", "line": "cavalry", "tier": 2, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_LIGHT,
+			"horse": "light_horse", "tags": ["skirmish"], "upgrades": []},
+	],
+	"army": [
+		["d_sword_warrior", 12], ["d_heavy_sword", 16], ["d_elite_heavy", 8], ["d_berserker", 16], ["d_elite_berserker", 6],
+		["d_javelin", 12], ["d_heavy_javelin", 6], ["d_archer", 12], ["d_elite_archer", 4],
+		["d_light_cav", 8],
+	],
+}

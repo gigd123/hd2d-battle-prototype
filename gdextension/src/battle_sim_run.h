@@ -86,7 +86,7 @@ struct DecideRun {
 	float *trample_cd = nullptr;
 	const uint8_t *utype = nullptr;
 	float *engage_t = nullptr, *disengage_t = nullptr;
-	const uint8_t *lo = nullptr;
+	const int32_t *lo = nullptr;
 	const int32_t *cell_head = nullptr, *cell_next = nullptr, *sq_head = nullptr, *sq_next = nullptr;
 	const float *rad = nullptr;
 	uint8_t *arc_blocked = nullptr;
@@ -232,6 +232,9 @@ struct DecideRun {
 		int best = NO_TARGET;
 		double best_d = max_d < INF_D ? max_d * max_d : INF_D;
 		int cur = i >= 0 ? target[i] : NO_TARGET;
+		// 偏好重甲（弩兵，AI 標籤 anti_armor）：GDScript _nearest_by_squads 同一套
+		const bool pref = i >= 0 && !siege && (b.lr_tags(lo[i]) & b.tag_anti_armor) != 0 && !b.l_armor.empty();
+		const double prune = pref ? b.k_armor_pref_base : 1.0;
 		while (true) {
 			int ns = -1;
 			double nd = INF_D;
@@ -241,7 +244,7 @@ struct DecideRun {
 					ns = s;
 				}
 			}
-			if (ns < 0 || nd * nd > best_d) {
+			if (ns < 0 || nd * nd * prune > best_d) {
 				break;
 			}
 			lb[ns] = INFINITY;
@@ -250,6 +253,9 @@ struct DecideRun {
 				double d = (double)p.distance_squared_to(pos[j]);
 				if (attackers[j] >= b.k_max_attackers && cur != j && d > 4.0) {
 					d *= 4.0;
+				}
+				if (pref) {
+					d *= b.k_armor_pref_base + (1.0 - b.k_armor_pref_base) * (double)b.l_armor[lo[j]];
 				}
 				if (d < best_d && (!siege || i < 0 || siege_can_target(i, j))) {
 					best_d = d;
@@ -346,7 +352,7 @@ struct DecideRun {
 			radius = (double)b.l_reach[lo[i]] + b.k_leash + 1.0;
 		}
 		if (utype[i] == b.ut_arc) {
-			radius = maxd(radius, b.k_archer_range + b.k_hg_range_max);
+			radius = maxd(radius, b.lr_range(lo[i]) + b.k_hg_range_max);
 		}
 		int best = NO_TARGET;
 		if (order == b.or_attack && sq_tsq[sq] >= 0 && sq_alive[sq_tsq[sq]] > 0) {
@@ -629,6 +635,34 @@ struct DecideRun {
 	double archer_range(double dh) const {
 		return b.k_archer_range + clampd(dh * b.k_hg_range_per_m, -6.0, b.k_hg_range_max);
 	}
+	// GDScript archer_range_l：配置 l 的有效射程
+	double archer_range_l(int l, double dh) const {
+		return b.lr_range(l) + clampd(dh * b.k_hg_range_per_m, -6.0, b.k_hg_range_max);
+	}
+	// GDScript _pierce_mult：穿甲（盔甲減傷只剩 1 − pierce）
+	double pierce_mult(int k, int hit) const {
+		int src = a_src[k];
+		if (src < 0 || src >= cnt) {
+			return 1.0;
+		}
+		double pr = b.lr_pierce(lo[src]);
+		if (pr <= 0.0 || b.l_armor.empty()) {
+			return 1.0;
+		}
+		double a = (double)b.l_armor[lo[hit]];
+		if (a >= 1.0 || a <= 0.0) {
+			return 1.0;
+		}
+		return (1.0 - (1.0 - a) * (1.0 - pr)) / a;
+	}
+	// GDScript _proj_shield：投射物打在盾上的破盾係數
+	double proj_shield(int k) const {
+		int src = a_src[k];
+		if (a_dmg[k] > 0.0f || src < 0 || src >= cnt) {
+			return b.k_arrow_shield_dmg;
+		}
+		return b.lr_pshield(lo[src]);
+	}
 
 	bool archer_refuge(int i, const Vector3 &p, int tg, Vector3 &r_best) const {
 		bool mounted_threat = (tg >= 0 && utype[tg] == b.ut_cav) || (tg == TARGET_PLAYER && pl_mounted);
@@ -674,7 +708,8 @@ struct DecideRun {
 		if (tg == TARGET_PLAYER && pl_mounted) {
 			aim_h = 1.8;
 		}
-		double spread = d * 0.035 + (close ? b.k_close_spread : 0.0);
+		const int l = lo[i];
+		double spread = d * b.lr_spread(l) + (close ? b.k_close_spread : 0.0);
 		// GDScript 由左到右算參數：先 x 再 z
 		float rx = b._g_randfn(0.0, spread);
 		float rz = b._g_randfn(0.0, spread);
@@ -688,12 +723,19 @@ struct DecideRun {
 		a_src[k] = i;
 		a_state[k] = 1;
 		a_life[k] = 4.0f;
-		a_mult[k] = (float)(1.0 + clampd(((double)p.y - (double)tp.y) * b.k_hg_dmg_per_m, -0.15, 0.35));
+		a_mult[k] = (float)((1.0 + clampd(((double)p.y - (double)tp.y) * b.k_hg_dmg_per_m, -0.15, 0.35)) * b.lr_pdmg(l));
 		if (close) {
 			a_mult[k] = (float)((double)a_mult[k] * b.k_close_dmg);
 		}
 		a_dmg[k] = 0.0f;
 		counters[2 + team[i]] += 1;
+		// 有彈藥數的（投矛）：丟了幾支記在 engage_t；丟完 → GDScript 段末換配置（事件 12）
+		if (b.lr_ammo(l) > 0) {
+			engage_t[i] = (float)((double)engage_t[i] + 1.0);
+			if ((double)engage_t[i] >= (double)b.lr_ammo(l) && b.lr_spent(l) >= 0) {
+				ev(12, i, 0, p);
+			}
+		}
 		ev(1, tg, flight, start);   // 目標與飛行時間：GDScript 段末用來讓目標小隊先舉盾
 	}
 
@@ -781,8 +823,8 @@ struct DecideRun {
 		atk_cooldown[i] = (float)((double)atk_cooldown[i] - delta);
 		atk_anim[i] = (float)maxd((double)atk_anim[i] - delta, 0.0);
 		int ut = utype[i];
-		double walk = b.u_walk_d[ut];
-		double run = b.u_run_d[ut];
+		double walk = b.u_walk_d[ut] * b.lr_spd(lo[i]);
+		double run = b.u_run_d[ut] * b.lr_spd(lo[i]);
 		trample_cd[i] = (float)maxd((double)trample_cd[i] - delta, 0.0);
 		bool use_slot = tg == NO_TARGET;
 		bool drawn = false;
@@ -811,15 +853,15 @@ struct DecideRun {
 			} else if (ut == b.ut_arc && !drawn && d > b.k_archer_min_range) {
 				if (sq_order[sq_i] == b.or_move && (double)p.distance_squared_to(slot_position(sq_i, slot[i])) > 9.0) {
 					use_slot = true;
-				} else if (d > archer_range((double)p.y - (double)tp.y)) {
+				} else if (d > archer_range_l(lo[i], (double)p.y - (double)tp.y)) {
 					if (sq_keep[sq_i] == 1 && sq_order[sq_i] != b.or_charge) {
 						use_slot = true;
 					} else {
 						desired = face * (real_t)run;
 					}
 				} else if (atk_cooldown[i] <= 0.0f) {
-					atk_anim[i] = 0.6f;
-					atk_cooldown[i] = b._g_range(2.4, 3.2);
+					atk_anim[i] = (float)b.lr_shot_anim(lo[i]);
+					atk_cooldown[i] = b._g_range(b.lr_shot_min(lo[i]), b.lr_shot_max(lo[i]));
 					fire_arrow(i, p, tg, d, false);
 				}
 			} else if (ut == b.ut_arc && !drawn && d > b.k_point_blank) {
@@ -833,12 +875,20 @@ struct DecideRun {
 					desired = away.normalized() * (real_t)run;
 					face = desired / (real_t)run;
 				} else if (atk_cooldown[i] <= 0.0f) {
-					atk_anim[i] = 0.6f;
-					atk_cooldown[i] = b._g_range(b.k_close_cd_min, b.k_close_cd_max);
+					atk_anim[i] = (float)b.lr_shot_anim(lo[i]);
+					atk_cooldown[i] = b._g_range(b.k_close_cd_min * (b.lr_shot_min(lo[i]) / 2.4), b.k_close_cd_max * (b.lr_shot_max(lo[i]) / 3.2));
 					fire_arrow(i, p, tg, d, true);
 				}
 			} else if (d > reach * 0.85) {
 				desired = face * (real_t)((d > 6.0 || ut == b.ut_cav) ? run : walk);
+				// 近戰兵帶投擲武器（狂戰士投擲斧）：GDScript 同一段
+				const int tl = lo[i];
+				if (b.tag_throw != 0 && (b.lr_tags(tl) & b.tag_throw) != 0 && !siege && !drawn && d >= b.k_throw_min &&
+						d <= b.lr_range(tl) && (double)engage_t[i] < (double)b.lr_ammo(tl) && atk_cooldown[i] <= 0.0f && atk_hit_at[i] <= 0.0f) {
+					atk_anim[i] = (float)b.lr_shot_anim(tl);
+					atk_cooldown[i] = b._g_range(b.lr_shot_min(tl), b.lr_shot_max(tl));
+					fire_arrow(i, p, tg, d, false);
+				}
 			} else {
 				if (b.l_backoff[lo[i]] && d < (double)b.l_min_d[lo[i]]) {
 					desired = -face * (real_t)walk * (real_t)0.6;
@@ -992,7 +1042,7 @@ struct DecideRun {
 			if (shield_block) {
 				counters[12 + team[hit]] += 1;
 				double bd = a_dmg[k] > 0.0f ? (double)a_dmg[k] : (double)b._g_range(b.k_arrow_dmg_min, b.k_arrow_dmg_max) * (double)a_mult[k];
-				shield_hit(hit, bd * cover, b.k_arrow_shield_dmg, 0.0, b.br_none, flat, a_dmg[k] > 0.0f ? b.src_player : b.src_arrow);
+				shield_hit(hit, bd * cover, proj_shield(k), 0.0, b.br_none, flat, a_dmg[k] > 0.0f ? b.src_player : b.src_arrow);
 				if (a_dmg[k] <= 0.0f) {
 					counters[4 + tm] += 1;
 					if (a_src[k] >= 0 && a_src[k] < cnt) {
@@ -1013,7 +1063,7 @@ struct DecideRun {
 				if (a_src[k] >= 0 && a_src[k] < cnt) {
 					arc_blocked[a_src[k]] = 0;
 				}
-				if (apply_damage(hit, (double)b._g_range(b.k_arrow_dmg_min, b.k_arrow_dmg_max) * (double)a_mult[k] * cover,
+				if (apply_damage(hit, (double)b._g_range(b.k_arrow_dmg_min, b.k_arrow_dmg_max) * (double)a_mult[k] * cover * pierce_mult(k, hit),
 							flat * (real_t)0.25, b.src_arrow)) {
 					counters[6 + tm] += 1;
 				}
@@ -1049,7 +1099,7 @@ struct SoaCopies {
 	PackedFloat32Array trample_cd;
 	PackedByteArray utype;
 	PackedFloat32Array engage_t, disengage_t;
-	PackedByteArray lo;
+	PackedInt32Array lo;
 	PackedInt32Array cell_head, cell_next, sq_head, sq_next;
 	PackedFloat32Array rad;
 	PackedByteArray arc_blocked;

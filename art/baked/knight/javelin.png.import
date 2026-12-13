@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dj0t04r8uar2q"
+path="res://.godot/imported/javelin.png-22b602df743acd15aa3c6ff90df3d665.image"
+
+[deps]
+
+source_file="res://art/baked/knight/javelin.png"
+dest_files=["res://.godot/imported/javelin.png-22b602df743acd15aa3c6ff90df3d665.image"]
+
+[params]
+

@@ -293,7 +293,7 @@ func restart_battle() -> void:
 func _spawn_soldiers() -> void:
 	if siege_map:
 		# 玩家永遠是陣營 0：當攻方時陣營 0 = 攻方（400 人），當守方時陣營 0 = 守方（200 人）
-		battle.spawn_siege(0 if GameConfig.siege_side == 0 else 1, 400, 200)
+		battle.spawn_siege(0 if GameConfig.siege_side == 0 else 1, 400, 200, GameConfig.siege_armies)
 	elif setup:
 		battle.spawn_from_setup(setup)
 	else:

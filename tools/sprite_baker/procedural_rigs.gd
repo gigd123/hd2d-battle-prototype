@@ -262,6 +262,7 @@ static func build_knight() -> Node3D:
 	_cyl(wpn, "Spear_Shaft", 0.022, 0.022, 2.1, Vector3(0, 0.55, 0), C_WOOD)
 	_cyl(wpn, "Spear_Head", 0.0, 0.05, 0.24, Vector3(0, 1.72, 0), C_STEEL, Vector3.ZERO, 4)
 	_build_weapons(wpn)
+	_build_new_weapons(wpn)
 	_build_bow(root.find_child("HandL", true, false) as Node3D)
 
 	_add_player(root, {
@@ -318,6 +319,9 @@ static func build_knight() -> Node3D:
 		"pavise_block": [_knight_pavise_block, 1.2, true],
 		"walk_pavise_block": [_knight_walk_pavise_block, 0.8, true],
 		"ride_couch": [_knight_ride_couch, 0.5, true],
+		# 第九輪（2026-12-13 三國兵種樹）：弩（舉弩瞄準、發射、弩頭朝下轉絞盤上弦、再舉起）、投矛（舉過肩、往前擲出）
+		"xbow_shoot": [_knight_xbow_shoot, 1.6, false],
+		"throw": [_knight_throw, 0.7, false],
 	})
 	return root
 
@@ -486,6 +490,29 @@ static func _mace(wpn: Node3D, n: String, y0: float, y1: float, two_hand: bool) 
 		_box(wpn, n + "_Head", Vector3(0.16, 0.10, 0.10), Vector3(0.06, y1, 0), C_STEEL)
 		_cyl(wpn, n + "_Beak", 0.0, 0.04, 0.16, Vector3(-0.09, y1, 0), C_STEEL_DARK, Vector3(0, 0, -90), 4)
 		_cyl(wpn, n + "_Top", 0.0, 0.03, 0.16, Vector3(0, y1 + 0.12, 0), C_STEEL_DARK, Vector3.ZERO, 4)
+
+
+## 2026-12-13 三國兵種樹的新武器（都掛在右手 WeaponMount，+Y = 武器朝外）。名稱前綴 = 烘焙圖層：
+##   Xbow 弩（crossbow 圖層；弩臂橫在前端、弩矢在上面）、Jav 投矛（javelin）、Glaive 長柄刀（glaive）
+static func _build_new_weapons(wpn: Node3D) -> void:
+	# 弩：握把在手、弩身往前 0.6、往後抵肩 0.2
+	_box(wpn, "Xbow_Stock", Vector3(0.06, 0.82, 0.07), Vector3(0, 0.2, 0), C_WOOD)
+	_box(wpn, "Xbow_Butt", Vector3(0.07, 0.16, 0.10), Vector3(0, -0.16, -0.02), C_WOOD)
+	for sgn in [1.0, -1.0]:
+		_box(wpn, "Xbow_Prod%s" % ("L" if sgn > 0.0 else "R"), Vector3(0.38, 0.04, 0.035), Vector3(0.19 * sgn, 0.56, 0), C_STEEL_DARK,
+			Vector3(0, 0, -12.0 * sgn))
+	_box(wpn, "Xbow_String", Vector3(0.70, 0.012, 0.012), Vector3(0, 0.44, 0.02), Color(0.9, 0.88, 0.8))
+	_box(wpn, "Xbow_Stirrup", Vector3(0.14, 0.03, 0.03), Vector3(0, 0.66, 0), C_STEEL)
+	_cyl(wpn, "Xbow_Bolt", 0.01, 0.01, 0.34, Vector3(0, 0.42, 0.05), C_WOOD)
+	_cyl(wpn, "Xbow_BoltHead", 0.0, 0.025, 0.06, Vector3(0, 0.62, 0.05), C_STEEL, Vector3.ZERO, 4)
+	# 投矛：比長槍短細，握在中段
+	_cyl(wpn, "Jav_Shaft", 0.017, 0.017, 1.5, Vector3(0, 0.3, 0), C_WOOD)
+	_cyl(wpn, "Jav_Head", 0.0, 0.035, 0.2, Vector3(0, 1.15, 0), C_STEEL, Vector3.ZERO, 4)
+	# 長柄刀：長桿＋上端一把微彎的大刀
+	_cyl(wpn, "Glaive_Shaft", 0.022, 0.022, 2.0, Vector3(0, 0.45, 0), C_WOOD)
+	_box(wpn, "Glaive_Collar", Vector3(0.06, 0.08, 0.06), Vector3(0, 1.46, 0), C_STEEL_DARK)
+	_box(wpn, "Glaive_Blade", Vector3(0.10, 0.46, 0.02), Vector3(0.04, 1.72, 0), C_STEEL, Vector3(0, 0, -7))
+	_box(wpn, "Glaive_Back", Vector3(0.06, 0.08, 0.02), Vector3(-0.05, 1.54, 0), C_STEEL_DARK)
 
 
 ## 弓握在左手：弓身沿左手的 Z（手臂往前平伸時 = 垂直），弓梢與弦往射手那側（手的 +Y）彎
@@ -1274,3 +1301,85 @@ static func _knight_ride_bow(t: float) -> Dictionary:
 	var p := _merge(_knight_legs_ride(), _bow_pose(1.0))
 	p["Spine"] = [Vector3(2 + 1.0 * sin(t * TAU), -38, 0)]
 	return p
+
+
+# ---------------------------------------------------------------------------
+# 第九輪（2026-12-13）：弩與投矛
+# ---------------------------------------------------------------------------
+## 弩的姿勢：aim 舉弩抵肩瞄準；low 弩頭朝下、彎腰踩住；crank 轉絞盤（雙手在弩身上端來回）
+static func _xbow_aim() -> Dictionary:
+	return {
+		"Spine": [Vector3(4, -12, 0)],
+		"Head": [Vector3(4, 10, 0)],
+		"ShoulderR": [Vector3(-62, 18, -8)],
+		"ElbowR": [Vector3(-78, 0, 0)],
+		"HandR": [Vector3(140, 0, 0)],
+		"ShoulderL": [Vector3(-82, -26, 8)],
+		"ElbowL": [Vector3(-22, 0, 0)],
+		"HandL": [Vector3(0, 0, 0)],
+	}
+
+
+static func _xbow_low(crank: float) -> Dictionary:
+	return {
+		"Spine": [Vector3(30, 0, 0)],
+		"Head": [Vector3(-14, 0, 0)],
+		"ShoulderR": [Vector3(-34 - 14 * crank, 6, -6)],
+		"ElbowR": [Vector3(-40 - 22 * crank, 0, 0)],
+		"HandR": [Vector3(144, 0, 0)],
+		"ShoulderL": [Vector3(-48 + 10 * crank, -10, 8)],
+		"ElbowL": [Vector3(-70 + 18 * crank, 0, 0)],
+		"HandL": [Vector3(0, 0, 0)],
+	}
+
+
+## 2026-12-13 第五輪（Leo：弩要有裝填動作）：射出那一刻就是第 0 幀（後座），之後整段都在裝填——
+## 弩頭朝下踩住、絞盤轉三圈，最後舉回瞄準。士兵播放時間 = 配置的 shot_anim（約等於上弦間隔，熟練度高就短）
+static func _xbow_keys() -> Array:
+	var aim := _xbow_aim()
+	var recoil := aim.duplicate()
+	recoil["ShoulderR"] = [Vector3(-70, 18, -8)]
+	recoil["Spine"] = [Vector3(-4, -12, 0)]
+	return [
+		[0.0, recoil], [0.13, _xbow_low(0.0)], [0.27, _xbow_low(1.0)], [0.41, _xbow_low(0.0)],
+		[0.56, _xbow_low(1.0)], [0.70, _xbow_low(0.0)], [0.84, _xbow_low(1.0)], [1.0, aim],
+	]
+
+
+static func _knight_xbow_shoot(t: float) -> Dictionary:
+	var legs := _knight_legs_stand()
+	if t > 0.08 and t < 0.92:
+		# 上弦時一腳往前踩住弩頭的腳鐙
+		legs["LegL"] = [Vector3(-30, 0, 4)]
+		legs["KneeL"] = [Vector3(40, 0, 0)]
+		legs["Hips"] = [Vector3(0, 0, 0), Vector3(0, -0.06, 0)]
+	return _merge(legs, _keyed(_xbow_keys(), t))
+
+
+## 投矛：投矛舉過肩、往後拉，往前擲出，收手
+static func _throw_keys() -> Array:
+	var k := func(spine_x: float, spine_y: float, sh_x: float, sh_y: float, el: float, hand: float, l_x: float) -> Dictionary:
+		return {
+			"Spine": [Vector3(spine_x, spine_y, 0)],
+			"ShoulderR": [Vector3(sh_x, sh_y, -10)],
+			"ElbowR": [Vector3(el, 0, 0)],
+			"HandR": [Vector3(hand, 0, 0)],
+			"ShoulderL": [Vector3(l_x, -10, 12)],
+			"ElbowL": [Vector3(-30, 0, 0)],
+			"Head": [Vector3(0, -spine_y * 0.6, 0)],
+		}
+	return [
+		[0.0, k.call(0, 0, -40, 0, -60, 100, -35)],
+		[0.35, k.call(-10, -30, -165, 20, -70, 225, -85)],     # 舉過肩往後拉，左手指向目標
+		[0.6, k.call(14, 12, -110, 0, -15, 125, -50)],       # 擲出
+		[0.8, k.call(22, 18, -55, -10, -10, 75, -30)],
+		[1.0, k.call(6, 0, -40, 0, -60, 100, -35)],
+	]
+
+
+static func _knight_throw(t: float) -> Dictionary:
+	var legs := _knight_legs_stand()
+	legs["LegL"] = [Vector3(-22, 0, 4)]
+	legs["LegR"] = [Vector3(14, 0, -4)]
+	legs["KneeL"] = [Vector3(16, 0, 0)]
+	return _merge(legs, _keyed(_throw_keys(), t))

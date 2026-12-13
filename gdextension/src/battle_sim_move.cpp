@@ -251,7 +251,7 @@ Array BattleSim::grid_rebuild(const PackedVector3Array &p_pos, const PackedByteA
 Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedVector3Array &p_pos,
 		const PackedVector3Array &p_vel, const PackedVector3Array &p_facing, const PackedVector3Array &p_push,
 		const PackedByteArray &p_state, const PackedFloat32Array &p_trample_cd, const PackedByteArray &p_utype,
-		const PackedByteArray &p_team, const PackedFloat32Array &p_rad, const PackedByteArray &p_lo,
+		const PackedByteArray &p_team, const PackedFloat32Array &p_rad, const PackedInt32Array &p_lo,
 		const PackedFloat32Array &p_atk_anim, const PackedFloat32Array &p_set_ready, const PackedVector3Array &p_guard, const PackedVector3Array &p_desired, const PackedVector3Array &p_face,
 		const PackedInt32Array &p_cell_head, const PackedInt32Array &p_cell_next, const PackedFloat64Array &p_params) {
 	// 會改的陣列先複製一份（GDScript 那邊還持有原陣列），算完整塊傳回去
@@ -284,7 +284,7 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 	const uint8_t *utype = p_utype.ptr();
 	const uint8_t *team = p_team.ptr();
 	const float *rad = p_rad.ptr();
-	const uint8_t *lo = p_lo.ptr();
+	const int32_t *lo = p_lo.ptr();
 	const float *atk_anim = p_atk_anim.ptr();
 	// 長槍截停：每個人下一次能截停的時間（戰鬥時間，秒）；params[17] = 現在的戰鬥時間
 	const bool has_set_ready = p_set_ready.size() == p_pos.size();
@@ -322,7 +322,7 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 		Vector3 p = pos[i];
 		Vector3 v = vel[i];
 		int ut = utype[i];
-		double run = u_run[ut];
+		double run = u_run[ut] * lr_spd(lo[i]);
 
 		// 分離力（網格鄰居）
 		Vector3 push;

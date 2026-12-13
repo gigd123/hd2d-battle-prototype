@@ -2,7 +2,7 @@ class_name CharacterStats
 extends RefCounted
 ## 人物技能點數與武器熟練度（2026-12-08 第一版，數值等試玩調）。
 ##
-## 適用：玩家（騎士）、英雄、領主 NPC。一般士兵不用這套，熟練度跟著兵種表（TroopDefs 的 prof）。
+## 適用：玩家（騎士）、英雄、領主 NPC；一般士兵（兵種升級樹）也用同一套公式，點數依階級固定給（TroopTree.TIER_RULES）。
 ## 全部是 0 時，所有倍率剛好 1.0（＝跟改版前完全一樣）。
 ##
 ## 分工（避免加成疊來疊去）：
@@ -13,6 +13,7 @@ extends RefCounted
 ##   run      跑速   步行與奔跑速度 +RUN_PER／點
 ##   riding   騎術   騎馬時馬的速度 +RIDE_PER／點（快步、全速都算；衝撞傷害本來就看速度，所以也會變痛一點）
 ##   archery  弓術   弓箭傷害 +BOW_DMG_PER／點、箭速 +BOW_SPEED_PER／點（箭飛得快＝拋物線比較平、比較準）。弩不吃弓術
+##   throwing 投擲   投擲武器（投矛）傷害 +THROW_DMG_PER／點、飛行速度 +THROW_SPEED_PER／點（2026-12-13 Leo 加；投矛不吃弓術）
 ##   physique 體魄   最大生命 +HP_PER／點
 ##   shield   盾防   盾牌耐久 +SHIELD_HP_PER／點、舉盾可擋的角度每點 +SHIELD_ANGLE_PER 度（武器格擋不算）
 ##   power    強擊   所有近戰武器傷害 +POWER_PER／點（猛擊技能不算）。跟指揮官戰士型的傷害倍率共用上限 MELEE_BONUS_CAP
@@ -22,25 +23,28 @@ extends RefCounted
 ##   武器屬於哪一類看 WeaponDefs 的 "prof" 欄位
 
 const SKILL_MAX := 10
-const PROF_MAX := 100
+const PROF_MAX := 120          # 2026-12-13：100 → 120（精銳狂戰士 120）
 const PROF_STEP := 10
 
 const RUN_PER := 0.015          # 10 點：步行 5.0 → 5.75、奔跑 8.5 → 9.8 m/s
 const RIDE_PER := 0.015         # 10 點：全速 16.8 → 19.3 m/s
 const BOW_DMG_PER := 0.03       # 10 點：+30%
 const BOW_SPEED_PER := 0.025    # 10 點：箭速 +25%
+const THROW_DMG_PER := 0.03     # 10 點：+30%（比照弓術）
+const THROW_SPEED_PER := 0.025  # 10 點：+25%
 const HP_PER := 0.04            # 10 點：騎士 250 → 350、孤鴻 400 → 560
 const SHIELD_HP_PER := 0.06     # 10 點：盾 120 → 192
 const SHIELD_ANGLE_PER := 1.5   # 10 點：75° → 90°
 const POWER_PER := 0.03         # 10 點：近戰 +30%（騎砍式每點 +3%）
 ## 強擊＋指揮官戰士型（×1.2）合計最多 +40%：滿點強擊再加戰士型是 1.4，不是 1.3 × 1.2 = 1.56
 const MELEE_BONUS_CAP := 0.4
-const PROF_SPEED_PER := 0.0015  # 100：動作時間 ×0.85（快 15%）
+const PROF_SPEED_PER := 0.0015  # 100：動作時間 ×0.85（快 15%）；120：×0.82
 
 const SKILLS := [
 	{"id": "run", "name": "跑速"},
 	{"id": "riding", "name": "騎術"},
 	{"id": "archery", "name": "弓術"},
+	{"id": "throwing", "name": "投擲"},
 	{"id": "physique", "name": "體魄"},
 	{"id": "shield", "name": "盾防"},
 	{"id": "power", "name": "強擊"},
@@ -107,6 +111,14 @@ func bow_dmg_mult() -> float:
 
 func arrow_speed_mult() -> float:
 	return 1.0 + BOW_SPEED_PER * skill("archery")
+
+
+func throw_dmg_mult() -> float:
+	return 1.0 + THROW_DMG_PER * skill("throwing")
+
+
+func throw_speed_mult() -> float:
+	return 1.0 + THROW_SPEED_PER * skill("throwing")
 
 
 func hp_mult() -> float:

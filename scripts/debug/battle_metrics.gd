@@ -243,6 +243,9 @@ func _report(note: String) -> void:
 		r["shield"] = bm.shield_metrics()
 	if bm.has_method("couch_metrics"):
 		r["couch"] = bm.couch_metrics()
+		if bm._alt_any:
+			r["lance_swap"] = bm.n_lance_swap.duplicate()   # 騎槍騎士換成近戰武器的次數（每方）
+			r["lance_back"] = bm.n_lance_back.duplicate()   # 再換回騎槍的次數
 	if bm.morale != null:
 		var mo := bm.morale
 		r["morale"] = {"fled": [mo.fled_total(0), mo.fled_total(1)], "routs": [mo.stat_routs[0], mo.stat_routs[1]],

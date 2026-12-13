@@ -29,10 +29,16 @@ const NO_PROF := {"one_hand": 0, "two_hand": 0, "polearm": 0, "bow": 0, "crossbo
 
 ## 馬（Phase 4）：hp 生命、armor_reduce 馬鎧減傷（0～UnitDefs.ARMOR_CAP；目前都沒有馬鎧）。
 ## 之後 Phase 5（空馬、重新上馬）也從這張表取：騎士死了但馬還活著時，馬的剩餘血量留在 BattleManager.horse_hp（還沒做空馬）
+## speed = 速度倍率（走路、跑步、衝鋒的最高速度都乘這個；沒寫 = 1.0）。2026-12-13 起分輕／中／重馬：
+##   輕馬快但血少、沒有馬鎧（偵察、追擊、騎射）；戰馬是中型；重馬慢一點但血多、有馬鎧（重騎兵）
 const HORSES := {
 	"warhorse": {"name": "戰馬", "hp": 90.0, "armor_reduce": 0.0},
 	# 披甲戰馬（2026-12-10，兵種升級樹第 3 階重騎兵用；示意數值、待試玩）。手寫的騎兵配置都還是騎戰馬
 	"barded_horse": {"name": "披甲戰馬", "hp": 110.0, "armor_reduce": 0.25},
+	# 2026-12-13 三國兵種樹（示意數值、待試玩）
+	"light_horse": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12},
+	"heavy_horse": {"name": "重型戰馬", "hp": 110.0, "armor_reduce": 0.25, "speed": 0.95},
+	"royal_horse": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0},
 }
 
 const ALL := [
