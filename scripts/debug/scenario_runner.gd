@@ -138,7 +138,7 @@ func setup(scenario: String) -> void:
 			steps = [[1.0, "cam", "10"], [1.4, "warp", "14"], [1.6, "tap", "skill_2"], [1.75, "shot", "m00_raise_empty"],
 				[2.2, "shot", "m01_slam_empty"], [2.4, "toast", ""], [2.6, "bowcheck", ""],
 				[6.0, "warp", "1.5"], [6.05, "kbprobe", ""], [6.1, "tap", "skill_2"], [6.3, "shot", "m02_raise"],
-				[6.62, "shot", "m03_impact"], [6.75, "toast", ""], [6.95, "kbreport", ""], [7.2, "shot", "m04_knockback"], [7.3, "kbreport", ""],
+				[6.5, "shot", "m02b_sweep"], [6.62, "shot", "m03_impact"], [6.7, "shot", "m03b_follow"], [6.75, "toast", ""], [6.95, "kbreport", ""], [7.2, "shot", "m04_knockback"], [7.3, "kbreport", ""],
 				# 互動提示：靠近自己的馬 → 靠近敵方空馬（騎走）→ 騎馬往下看出現下馬
 				[8.0, "warp", "16"], [8.1, "horsebeside", ""], [8.5, "shot", "m05_prompt_mount"], [8.6, "prompt", ""],
 				[8.8, "foeloose", ""], [9.2, "shot", "m06_prompt_foe"], [9.3, "prompt", ""], [9.4, "tap", "interact"],

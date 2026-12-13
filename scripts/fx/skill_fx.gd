@@ -158,9 +158,7 @@ func _strike(pos: Vector3, dir: Vector3, reach: float, landed: bool) -> void:
 	var w := _waves[_wi]
 	_wi = (_wi + 1) % _waves.size()
 	_start(w, pos, b, [&"wave", reach + 1.4])
-	var c := _cracks[_ci]
-	_ci = (_ci + 1) % _cracks.size()
-	_start(c, pos + f * 0.7, b.rotated(Vector3.UP, _rng.randf_range(-0.15, 0.15)), [&"crack", reach * (1.35 if landed else 1.0)])
+	# 2026-12-13 猛擊改成橫掃：不再砸地，地上不留裂痕（_cracks 物件池留著，之後砸地類技能可用）
 	var p := _dust[_di]
 	_di = (_di + 1) % _dust.size()
 	p.global_position = pos + f * (reach * 0.55) + Vector3(0, 0.15, 0)
