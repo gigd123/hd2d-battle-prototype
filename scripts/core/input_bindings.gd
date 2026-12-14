@@ -54,6 +54,7 @@ const DEFAULTS := [
 	{"id": "order_advance", "label": "前進 15 公尺", "group": "部隊命令", "keys": [KEY_X]},
 	{"id": "order_retreat", "label": "後退 15 公尺", "group": "部隊命令", "keys": [KEY_Z]},
 	{"id": "order_attack", "label": "攻擊準心附近的敵方小隊", "group": "部隊命令", "keys": [KEY_N]},
+	{"id": "order_mount", "label": "騎兵下馬／上馬（選取的部隊有人騎馬就下馬，都下馬了就上馬；城牆、雲梯上不能上馬）", "group": "部隊命令", "keys": [KEY_M]},
 ]
 
 const MOUSE_NAMES := {
