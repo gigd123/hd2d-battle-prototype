@@ -137,7 +137,7 @@ struct DecideRun {
 	double trample_speed = 0.0, trample_cooldown = 0.0;
 	// 輸出
 	PackedFloat64Array events;
-	int counters[14] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };   // 近戰擊殺 ×2、放箭 ×2、箭命中 ×2、箭擊殺 ×2、箭插在城牆上 ×2、弓兵拔短刀 ×2、盾擋下 ×2（擋的那一方）
+	int counters[18] = { 0 };   // 近戰擊殺 ×2、放箭 ×2、箭命中 ×2、箭擊殺 ×2、箭插在城牆上 ×2、弓兵拔短刀 ×2、盾擋下 ×2（擋的那一方）、陌刀斬中衝鋒騎兵 ×2、其中斬死 ×2
 
 	explicit DecideRun(BattleSim &p_b) :
 			b(p_b) {}
@@ -609,8 +609,14 @@ struct DecideRun {
 			if (d < (double)b.l_min_d[l]) {
 				dmg *= (double)b.l_close[l];
 			}
+			bool charging = false;
 			if (utype[j] == b.ut_cav) {
 				dmg *= (double)b.l_vs_cav[l];
+				// 陌刀：砍中正朝自己衝鋒的騎兵（GDScript _cav_charging_at）
+				charging = !siege && b.lr_vs_charge(l) != 1.0 && cav_charging_at(j, p);
+				if (charging) {
+					dmg *= b.lr_vs_charge(l);
+				}
 			}
 			if (siege && lvl[i] == 2) {
 				dmg *= b.k_ladder_deal_mult;
@@ -624,12 +630,52 @@ struct DecideRun {
 				landed = true;
 				continue;
 			}
-			if (apply_damage(j, dmg, dir * (real_t)0.15 * (real_t)b.l_knock[l], b.src_melee)) {
+			double pr = b.lr_mpierce(l);
+			if (utype[j] == b.ut_cav) {
+				pr = std::max(pr, b.lr_cav_pierce(l));
+			}
+			if (pr > 0.0) {
+				dmg *= armor_pierce_mult(pr, j);
+			}
+			bool killed = apply_damage(j, dmg, dir * (real_t)0.15 * (real_t)b.l_knock[l], b.src_melee);
+			if (killed) {
 				counters[0 + my_team] += 1;
+			}
+			if (charging) {
+				counters[14 + my_team] += 1;
+				if (killed) {
+					counters[16 + my_team] += 1;
+				} else if (utype[j] == b.ut_cav) {
+					vel[j] = vel[j] * (real_t)b.lr_charge_stop(l);
+				}
 			}
 			landed = true;
 		}
 		ev(0, landed ? 1 : 0, 0, fx_point);
+	}
+
+	// GDScript _cav_charging_at：騎兵 j 正朝 p 衝鋒（馬速超過衝撞門檻、馬頭對著 p 左右約 60° 內）
+	bool cav_charging_at(int j, const Vector3 &p) const {
+		Vector3 v = vel[j];
+		double sp = std::sqrt((double)v.x * (double)v.x + (double)v.z * (double)v.z);
+		if (sp <= b.cav_charge_speed) {
+			return false;
+		}
+		double dx = (double)p.x - (double)pos[j].x;
+		double dz = (double)p.z - (double)pos[j].z;
+		double d = std::sqrt(dx * dx + dz * dz);
+		return d > 0.001 && ((double)v.x * dx + (double)v.z * dz) > 0.5 * sp * d;
+	}
+	// GDScript _armor_pierce_mult：近戰破甲
+	double armor_pierce_mult(double pierce, int hit) const {
+		if (b.l_armor.empty()) {
+			return 1.0;
+		}
+		double a = (double)b.l_armor[lo[hit]];
+		if (pierce <= 0.0 || a >= 1.0 || a <= 0.0) {
+			return 1.0;
+		}
+		return (1.0 - (1.0 - a) * (1.0 - pierce)) / a;
 	}
 
 	double archer_range(double dh) const {
@@ -1279,7 +1325,7 @@ struct ArrowCopies {
 // 計數：[近戰擊殺 ×2, 放箭 ×2, 箭命中 ×2, 箭擊殺 ×2, c8, c9, 箭插在城牆上 ×2]
 inline PackedInt32Array bsrun_counters(const DecideRun &r, int c8, int c9) {
 	PackedInt32Array counters;
-	counters.resize(16);
+	counters.resize(20);
 	for (int k = 0; k < 8; k++) {
 		counters[k] = r.counters[k];
 	}
@@ -1291,6 +1337,9 @@ inline PackedInt32Array bsrun_counters(const DecideRun &r, int c8, int c9) {
 	counters[13] = r.counters[11];
 	counters[14] = r.counters[12];
 	counters[15] = r.counters[13];
+	for (int k = 16; k < 20; k++) {
+		counters[k] = r.counters[k - 2];
+	}
 	return counters;
 }
 

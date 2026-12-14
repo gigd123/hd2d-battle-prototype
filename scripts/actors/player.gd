@@ -562,7 +562,9 @@ func take_damage(amount: float, from_pos = null, ranged := false, horse_ch := 0.
 			if horse.take_damage(amount):
 				_horse_killed()
 			return
-	amount *= 1.0 - UnitDefs.armor_reduce(armor)      # 盔甲減傷（跟士兵同一套：先盾、再盔甲）
+	# 盔甲減傷（跟士兵同一套：先盾、再盔甲）；sh 第 4 個 = 攻擊的近戰破甲（雙手斧的重擊），盔甲減傷只剩 (1 − 破甲)
+	var pierce: float = float(sh[3]) if sh.size() > 3 else 0.0
+	amount *= 1.0 - UnitDefs.armor_reduce(armor) * (1.0 - pierce)
 	var away := -facing
 	if from_pos != null:
 		away = global_position - (from_pos as Vector3)
@@ -1357,7 +1359,7 @@ func _sweep(prev_base: Vector3, prev_tip: Vector3, base: Vector3, tip: Vector3) 
 ## 這一刀的破盾能力 [破盾係數 × 蓄力加成, 破盾額外傷害係數, BreakReact]
 func strike_shield_info() -> Array:
 	var hold := 1.0 + HOLD_SHIELD_BONUS * clampf(_hold_t / HOLD_SHIELD_FULL, 0.0, 1.0)
-	return [float(wdef["shield_dmg"]) * hold, float(wdef["break_dmg"]), BattleManager.break_react_id(wdef["break_react"])]
+	return [float(wdef["shield_dmg"]) * hold, float(wdef["break_dmg"]), BattleManager.break_react_id(wdef["break_react"]), float(wdef["armor_pierce"])]
 
 
 # ---------------------------------------------------------------------------

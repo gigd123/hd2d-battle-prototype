@@ -176,6 +176,12 @@ private:
 	inline int lr_ammo(int l) const { return l_ammo.empty() ? 0 : l_ammo[l]; }
 	inline int lr_spent(int l) const { return l_spent.empty() ? -1 : l_spent[l]; }
 	inline int lr_tags(int l) const { return l_tags.empty() ? 0 : l_tags[l]; }
+	// 雙手武器重新定位（2026-12-14，loadout 第 36～38 個陣列，沒傳 = 沒有效果）：近戰破甲、砍中正朝自己衝鋒的騎兵的傷害倍率與馬速剩多少
+	std::vector<double> l_mpierce, l_vs_charge, l_charge_stop, l_cav_pierce;   // l_cav_pierce：loadout 第 39 個陣列
+	inline double lr_mpierce(int l) const { return l_mpierce.empty() ? 0.0 : l_mpierce[l]; }
+	inline double lr_vs_charge(int l) const { return l_vs_charge.empty() ? 1.0 : l_vs_charge[l]; }
+	inline double lr_charge_stop(int l) const { return l_charge_stop.empty() ? 1.0 : l_charge_stop[l]; }
+	inline double lr_cav_pierce(int l) const { return l_cav_pierce.empty() ? 0.0 : l_cav_pierce[l]; }
 
 	// ---- 陣型完整性（set_formation，GDScript 的 BattleFormation 每 0.25 秒算一次後傳進來）----
 	// form_str[i]：盾牆步兵 = 盾牆強度（0～1，乘在盾牆加成上）；楔形騎兵 = 楔形強度（0～1）；其他人不用。
