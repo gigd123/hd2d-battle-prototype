@@ -2504,16 +2504,21 @@ func _guard_tick(delta: float) -> void:
 
 ## 攻城舉盾推進（2026-12-14 Leo：D 國重步兵）：帶 shield_advance 標籤、盾還在的攻方士兵，在城外地面上
 ## （往雲梯走、梯腳排隊）一律朝城牆舉盾（Guard.STEADY 不減速）擋牆上射下來的箭；上了梯子、牆頂，或出手時照常不舉
-## （舉盾的方向剛好也是牆上守軍打下來的方向，梯子上舉盾會變成近戰也擋，太強）
+## （舉盾的方向剛好也是牆上守軍打下來的方向，梯子上舉盾會變成近戰也擋，太強）。
+## 守牆舉盾（同一個標籤，Leo 同意）：當守方站在牆頂時朝城外舉盾擋攻方的箭，目標近到 SIEGE_GUARD_NEAR 內就放下盾近戰；出城追擊後不舉
 func _siege_guard() -> void:
 	var att := siege_attacker
 	var changed := false
 	var want := Vector3(1, Guard.STEADY, 0)
+	var want_d := Vector3(-1, Guard.STEADY, 0)
 	for i in count:
 		var g := Vector3.ZERO
-		if team[i] == att and state[i] != State.DEAD and (_l_tags[lo[i]] & Tag.SHIELD_ADVANCE) != 0 and _l_shield[lo[i]] == 1 \
-				and shield_hp[i] != 0.0 and lvl[i] == 0 and pos[i].x < SiegeMap.WALL_X0 - 0.5:
-			g = want
+		if state[i] != State.DEAD and (_l_tags[lo[i]] & Tag.SHIELD_ADVANCE) != 0 and _l_shield[lo[i]] == 1 and shield_hp[i] != 0.0:
+			if team[i] == att:
+				if lvl[i] == 0 and pos[i].x < SiegeMap.WALL_X0 - 0.5:
+					g = want
+			elif lvl[i] == 1 and pos[i].x < SiegeMap.WALL_X1 and not sortie and not _siege_foe_near(i):
+				g = want_d
 		if guard[i] != g:
 			guard[i] = g
 			changed = true
@@ -2523,6 +2528,26 @@ func _siege_guard() -> void:
 			if guard[i] != Vector3.ZERO:
 				guard_list.append(i)
 
+
+
+## 守牆舉盾用：目標（攻方士兵或玩家）已經爬上牆頂、在 SIEGE_GUARD_NEAR 公尺內 → 放下盾近戰。
+## 目標還在梯子上（梯頂往下打）時照樣舉盾：盾也擋得到梯子上打上來的攻擊（量測：只在沒人靠近時舉，守城結果幾乎沒變，
+## 因為牆上的守軍大部分時間都在梯頂跟爬梯的人打）
+const SIEGE_GUARD_NEAR := 4.0
+func _siege_foe_near(i: int) -> bool:
+	var tg := target[i]
+	var tp: Vector3
+	if tg >= 0 and tg < count:
+		if state[tg] == State.DEAD or lvl[tg] != 1:
+			return false
+		tp = pos[tg]
+	elif tg == TARGET_PLAYER and player != null:
+		if siege.zone_of_point(player.global_position) != SiegeMap.Zone.WALL:
+			return false
+		tp = player.global_position
+	else:
+		return false
+	return pos[i].distance_squared_to(tp) < SIEGE_GUARD_NEAR * SIEGE_GUARD_NEAR
 
 var n_guard_warn := PackedInt32Array([0, 0])  # 統計：看到箭飛來、還沒舉盾就先舉起來的次數（每方）
 var n_side_draw := PackedInt32Array([0, 0])   # 統計：弓兵拔短刀的次數（每方）
