@@ -123,6 +123,7 @@ const SIDEARM_DRAW := 3.0
 const SIDEARM_SHEATHE := 7.0
 const SIDEARM_SHEATHE_CAV := 3.5
 const SIDEARM_SWITCH := 0.6
+const SIDEARM_SIEGE_DY := 1.7       # 攻城戰：高度差超過這個不拔副武器（砍不到，C++ 寫死同值）
 ## 弓兵近身自保（2026-12-06）：
 ## - 拉開距離：步行的敵人逼近到 ARCHER_MIN_RANGE 內、但沒有人正衝著自己來（沒人把自己當目標）→ 先往後退開，回到射程再放箭；
 ##   小隊命令優先：保持陣型、盾牆、行進、潰散不退；守位／跟隨時離自己的隊形位置不超過 ARCHER_STEPBACK_LEASH。
@@ -2568,6 +2569,8 @@ func _sidearm_switch(i: int, p: Vector3, tg: int) -> bool:
 		return false
 	var tp := _target_pos(tg)
 	var d := Vector2(tp.x - p.x, tp.z - p.z).length()
+	if siege != null and absf(tp.y - p.y) > SIDEARM_SIEGE_DY:
+		d = INF                          # 攻城戰：目標在別層（梯子下段、城下）砍不到，照舊用弓
 	var mounted := (tg >= 0 and utype[tg] == UnitType.CAVALRY) or (tg == TARGET_PLAYER and player.mounted)
 	if side_out[i] == 0:
 		if d < (ARCHER_POINT_BLANK if mounted else SIDEARM_DRAW):
@@ -2872,8 +2875,8 @@ func _move_and_fight(delta: float) -> void:
 		var climb := 0                  # 攻城戰：這一步想往上爬（+1）或往下（-1）
 		var use_slot := tg == NO_TARGET
 		var drawn := false              # 弓兵拿著副武器（短刀）：照近戰兵行動
-		if _l_side[lo[i]] == 1 and siege == null and stun[i] <= 0.0:
-			drawn = _sidearm_switch(i, p, tg)
+		if _l_side[lo[i]] == 1 and stun[i] <= 0.0:
+			drawn = _sidearm_switch(i, p, tg)    # 攻城戰也換（2026-12-14 Leo：守城弓兵被近身換副武器，拉開再換回弓）
 		if stun[i] > 0.0:
 			stun[i] -= delta
 			use_slot = false
@@ -3139,13 +3142,14 @@ func _siege_soldiers(sd: float) -> void:
 	var chk := GameConfig.sim_backend == GameConfig.SimBackend.CHECK
 	var out: Array = native.siege_pass(_decide_soa(), _siege_sqa(), _arrow_arrays(), _siege_params(sd), rng.state)
 	if chk:
-		var dbg0 := [dbg_melee_kills.duplicate(), dbg_fired.duplicate()]
+		var dbg0 := [dbg_melee_kills.duplicate(), dbg_fired.duplicate(), n_side_draw.duplicate()]
 		_gd_decide(sd)
 		var c: PackedInt32Array = out[4]
 		var bad := _dc_compare(out[0], out[1], out[2], out[3], out[5], "攻城")
 		if int(out[6]) != _arrow_next: bad += 1; _dc_note("攻城 arrow_next")
 		var d4 := PackedInt32Array([dbg_melee_kills[0] - dbg0[0][0], dbg_melee_kills[1] - dbg0[0][1], dbg_fired[0] - dbg0[1][0],
-			dbg_fired[1] - dbg0[1][1], 0, 0, 0, 0, think_calls, _player_att_n, 0, 0, 0, 0, 0, 0])
+			dbg_fired[1] - dbg0[1][1], 0, 0, 0, 0, think_calls, _player_att_n, 0, 0,
+			n_side_draw[0] - dbg0[2][0], n_side_draw[1] - dbg0[2][1], 0, 0])
 		if c != d4: bad += 1; _dc_note("攻城 計數 %s vs %s" % [str(c), str(d4)])
 		_dc_check_done(bad)
 	else:
@@ -3156,6 +3160,7 @@ func _siege_soldiers(sd: float) -> void:
 		var c: PackedInt32Array = out[4]
 		dbg_melee_kills[0] += c[0]; dbg_melee_kills[1] += c[1]
 		dbg_fired[0] += c[2]; dbg_fired[1] += c[3]
+		n_side_draw[0] += c[12]; n_side_draw[1] += c[13]
 		think_calls = c[8]
 		_player_att_n = c[9]
 		rng.state = out[5]
@@ -5534,6 +5539,12 @@ func _siege_army_tick(delta: float) -> void:
 				squad_anchor[s] = Vector3(SiegeMap.WALK_X0 + 1.0, 0, SiegeMap.LADDER_Z[lk] + rng.randf_range(-5.0, 5.0))
 				siege_event.emit("守軍增援第 %d 道雲梯" % (lk + 1))
 				break
+	# 攻方弓兵箭射完變成的步兵隊（2026-12-14 彈藥上限）：跟其他步兵一樣衝鋒爬梯（以前留在原地守位發呆）
+	if siege_started:
+		for s in squad_count:
+			if squad_team[s] == att and squad_type[s] == UnitType.INFANTRY and squad_role[s] == Role.NORMAL \
+					and squad_order[s] == Order.HOLD and squad_alive[s] > 0:
+				squad_order[s] = Order.CHARGE
 	# 攻方近戰兵死光了：弓兵也拔刀爬梯
 	if siege_started and att_melee == 0:
 		for s in squad_count:

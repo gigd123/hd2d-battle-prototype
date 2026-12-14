@@ -750,6 +750,9 @@ struct DecideRun {
 		}
 		Vector3 tp = target_pos(tg);
 		double d = (double)Vector2(tp.x - p.x, tp.z - p.z).length();
+		if (siege && std::fabs((double)tp.y - (double)p.y) > 1.7) {
+			d = INF_D;                   // 攻城戰：目標在別層砍不到，照舊用弓（GDScript SIDEARM_SIEGE_DY）
+		}
 		bool mounted = (tg >= 0 && utype[tg] == b.ut_cav) || (tg == TARGET_PLAYER && pl_mounted);
 		if (side_out[i] == 0) {
 			if (d < (mounted ? b.k_point_blank : b.k_side_draw)) {
