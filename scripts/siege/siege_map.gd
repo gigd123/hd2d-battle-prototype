@@ -177,8 +177,8 @@ func waypoint(level: int, p: Vector3, goal: Vector3, goal_zone: int, ladder_pref
 			goal = Vector3(WALL_X1 + RAMP_RUN + 3.0, 0, goal.z)
 		elif z == Zone.OUT and (goal_zone == Zone.WALL or goal_zone == Zone.LADDER):
 			return _through_gate(p, 1.0) if gate_broken else p
-	if level == 0 and (goal_zone == Zone.OUT or goal_zone == Zone.IN) and crosses_wall(p, goal):
-		# 地面上要穿過城牆（目標在門洞裡或另一邊）：先走到門洞口
+	if level == 0 and (goal_zone == Zone.OUT or goal_zone == Zone.IN) and crosses_wall(p, goal) and gate_broken:
+		# 地面上要穿過城牆（目標在門洞裡或另一邊）：城門破了先走到門洞口；沒破就照下面爬梯／走坡道上牆
 		var side := -1.0 if p.x < (WALL_X0 + WALL_X1) * 0.5 else 1.0
 		return Vector3(BASTION_X.x - 1.0 if side < 0.0 else WALL_X1 + 2.0, 0, 0)
 	if z == goal_zone and z != Zone.LADDER:

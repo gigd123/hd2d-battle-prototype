@@ -5310,7 +5310,9 @@ func _siege_mode(i: int, tg: int, tp: Vector3) -> int:
 			return 0 if mz == tz else 1
 		return 2
 	if dy < 1.7:
-		if lvl[i] == 0 and siege.gate_broken and siege.crosses_wall(p, tp):
+		# 地面上隔著城牆（城門破了走城門；沒破就爬梯上牆再走坡道下去）。2026-12-14：以前城門沒破時直接走過去，
+		# 撞在牆面上站到時間到（攻方騎兵下馬後目標是城內的守方騎兵時看得到）
+		if lvl[i] == 0 and siege.crosses_wall(p, tp):
 			return 1
 		# 高度差不大但在不同層（例如敵人站在坡道下半段、梯子下半段）：不在攻擊距離內就要走導航點
 		# （以前直接走過去，會撞上坡道側面卡住，看起來像在樓梯下發呆）

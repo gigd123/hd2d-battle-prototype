@@ -256,8 +256,8 @@ Vector3 DecideRun::waypoint(int level, const Vector3 &p, Vector3 goal, int goal_
 			return sg_gate_broken ? through_gate(p, 1.0) : p;
 		}
 	}
-	if (level == 0 && (goal_zone == b.zn_out || goal_zone == b.zn_in) && crosses_wall(p, goal)) {
-		// 地面上要穿過城牆（目標在門洞裡或另一邊）：先走到門洞口
+	if (level == 0 && (goal_zone == b.zn_out || goal_zone == b.zn_in) && crosses_wall(p, goal) && sg_gate_broken) {
+		// 地面上要穿過城牆（目標在門洞裡或另一邊）：城門破了先走到門洞口；沒破就照下面爬梯／走坡道上牆
 		double side = (double)p.x < (b.sg_wall_x0 + b.sg_wall_x1) * 0.5 ? -1.0 : 1.0;
 		return v3(side < 0.0 ? b.sg_bastion_x0 - 1.0 : b.sg_wall_x1 + 2.0, 0, 0);
 	}
@@ -633,7 +633,7 @@ int DecideRun::siege_mode(int i, int tg, const Vector3 &tp) const {
 		return 2;
 	}
 	if (dy < 1.7) {
-		if (lvl[i] == 0 && sg_gate_broken && crosses_wall(p, tp)) {
+		if (lvl[i] == 0 && crosses_wall(p, tp)) {   // 隔著城牆：城門破了走城門，沒破就爬梯（GDScript 同）
 			return 1;
 		}
 		// 高度差不大但在不同層：不在攻擊距離內就要走導航點
