@@ -411,7 +411,7 @@ const TAG_IDS := {"anti_armor": Tag.ANTI_ARMOR, "avoid_spears": Tag.AVOID_SPEARS
 const ARMOR_PREF_BASE := 0.35
 var _range_max := 42.0                      # 所有遠程配置裡最遠的射程（找目標半徑）
 var _proj_any := false                      # 這場有沒有弩矢、投矛（畫面要不要算投射物大小）
-var n_ammo_out := PackedInt32Array([0, 0])  # 統計：[陣營] 投矛丟完換近戰的人數
+var n_ammo_out := PackedInt32Array([0, 0])  # 統計：[陣營] 彈藥用完換近戰的人數
 var _couch_on := false                        # 這場有沒有平舉騎槍衝刺（野戰、沒加 --no-couch）
 var _couch_any := false                       # 有沒有任何配置能平舉（沒有就整段跳過）
 var couch_ready := PackedFloat32Array()       # 每個士兵下一次能平舉的戰鬥時間（只有 GDScript 用，不進 C++）
@@ -3360,7 +3360,7 @@ func _dc_check_done(bad: int) -> void:
 	_dc_check_bad += bad
 	if _dc_check_n % 120 == 0:
 		var e := _dc_check_ev
-		print("[decide-check] 已比對 %d 段　不一致 %d 處　（含出手 %d、放箭 %d、箭落地或命中 %d、砍中玩家 %d、箭射中玩家 %d、玩家箭命中 %d、陣亡 %d、騎兵衝撞 %d、玩家騎馬衝撞 %d、中箭舉盾 %d、馬被打死 %d、盾被打破 %d、投矛丟完 %d）" % [_dc_check_n, _dc_check_bad, e[0], e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9], e[10], e[11], e[12]])
+		print("[decide-check] 已比對 %d 段　不一致 %d 處　（含出手 %d、放箭 %d、箭落地或命中 %d、砍中玩家 %d、箭射中玩家 %d、玩家箭命中 %d、陣亡 %d、騎兵衝撞 %d、玩家騎馬衝撞 %d、中箭舉盾 %d、馬被打死 %d、盾被打破 %d、彈藥用完 %d）" % [_dc_check_n, _dc_check_bad, e[0], e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9], e[10], e[11], e[12]])
 
 
 var _mv_ready := 0          # 0 = 還沒設定，1 = C++ 移動可用，-1 = 不可用
@@ -4234,7 +4234,7 @@ func _fire_arrow(i: int, p: Vector3, tg: int, d: float, close := false) -> void:
 		arrow_mult[k] *= CLOSE_SHOT_DMG
 	arrow_dmg[k] = 0.0
 	dbg_fired[team[i]] += 1
-	# 有彈藥數的（投矛）：丟了幾支記在 engage_t（遠程兵不用那個欄位）；丟完 → 段末換成拿副武器的步兵配置（C++ 同一套）
+	# 有彈藥數的（箭、弩矢、投矛）：射了幾支記在 engage_t（遠程兵不用那個欄位）；丟完 → 段末換成拿副武器的步兵配置（C++ 同一套）
 	if _l_ammo[l] > 0:
 		engage_t[i] += 1.0
 		if engage_t[i] >= float(_l_ammo[l]) and _l_spent[l] >= 0:
@@ -4626,7 +4626,7 @@ func _break_shield(i: int, react: int) -> void:
 		shield_broken.emit(pos[i] + Vector3(0, 1.1 if utype[i] != UnitType.CAVALRY else 1.9, 0), react)
 
 
-## 投矛丟完（2026-12-13）：換成拿副武器（短劍＋原本的小盾）的步兵配置，之後照步兵打。
+## 彈藥用完（投矛 2026-12-13；箭、弩矢 2026-12-14）：換成拿副武器（＋原本的盾）的步兵配置，之後照步兵打。
 ## 整隊都丟完了：小隊改當步兵隊（指令、陣型、電腦指揮官都照步兵處理），跟整隊落馬一樣
 func _spend_ammo(i: int) -> void:
 	var nl := _l_spent[lo[i]]
@@ -4735,6 +4735,13 @@ func shield_line() -> String:
 	return "破盾　藍軍被打破 %d 面（騎兵撞破 %d）　紅軍 %d 面（騎兵撞破 %d）" % [n_shield_broken[0], n_charge_broken[0], n_shield_broken[1], n_charge_broken[1]]
 
 
+## 彈藥用完（2026-12-14 彈藥上限：箭、弩矢、投矛用完拿副武器變步兵）
+func ammo_line() -> String:
+	if n_ammo_out[0] + n_ammo_out[1] == 0:
+		return ""
+	return "彈藥用完　藍軍 %d 人、紅軍 %d 人射完或丟完，拔副武器變步兵" % [n_ammo_out[0], n_ammo_out[1]]
+
+
 func horse_line() -> String:
 	if not _horses_on or (n_horse_dead[0] + n_horse_dead[1] == 0 and (loose == null or loose.n_spawned[0] + loose.n_spawned[1] == 0)):
 		return ""
@@ -4790,7 +4797,7 @@ func _kill_stats(i: int, src: int) -> void:
 #   0 士兵出手（a = 命中）　1 放箭　2 箭落地／命中（a = 射中人）　3 士兵砍中玩家（a = 傷害，xyz = 出手位置）
 #   4 箭射中玩家（a = 傷害，xyz = 來向）　5 玩家的箭射中士兵（a = 傷害，b = 擊殺）　6 士兵陣亡（a = 編號，b = 死因）
 #   攻城戰另有：7 騎兵衝撞特效（a = 速度）　8 玩家騎馬撞到士兵（a = 速度，b = 擊殺）
-#   9 小隊被箭射中（舉盾）　10 落馬（a = 編號）　11 盾被打破（a = 編號，b = BreakReact）　12 投矛丟完（a = 編號）
+#   9 小隊被箭射中（舉盾）　10 落馬（a = 編號）　11 盾被打破（a = 編號，b = BreakReact）　12 彈藥用完（投矛、箭、弩矢；a = 編號）
 #   3 的 b = 出手士兵的配置（玩家的盾用它算破盾）
 # ---------------------------------------------------------------------------
 var _deferring := false

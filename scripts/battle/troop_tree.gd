@@ -48,6 +48,10 @@ const TIER_RULES := {
 	4: {"name": "頂尖", "prof": 80, "prof_low": 20, "physique": 7, "skill": 6},     # 2026-12-13 加：出手快 12%、生命 +28%、強擊 +18%
 }
 
+## 彈藥（Leo 2026-12-14）：第幾階起的遠程兵算「高階」，帶兩袋箭或弩矢（投擲武器不管幾階都最多一袋）
+const AMMO_BAGS_TIER := 3
+const AMMO_BAGS_HIGH := 2
+
 ## AI 行為標籤（2026-12-13，三國兵種樹；Leo 同意做成兵種標籤、不寫死在國家）。行為在 BattleManager：
 const TAGS := {
 	"anti_armor": "優先射重甲（弩兵）：挑目標時盔甲越重越優先",
@@ -315,6 +319,8 @@ static func build_configs(base_all: Array) -> Array:
 			extra["_ride"] = cs.ride_mult()
 			if t.has("horse"):
 				extra["horse"] = t["horse"]
+			if str(t["line"]) == "archer" and int(t["tier"]) >= AMMO_BAGS_TIER:
+				extra["ammo_bags"] = AMMO_BAGS_HIGH     # 只乘在箭、弩矢上（UnitDefs._flatten），投擲武器照樣一袋
 			var main: Dictionary
 			var kits := kits_of(t)
 			if kits.is_empty():
@@ -384,7 +390,7 @@ const FOOT_OF := {"cav_sword": "sword", "cav_greatsword": "greatsword", "cav_axe
 ##   shield   盾（UnitDefs.SHIELDS；沒寫 = "none"）
 ##   sidearm  遠程兵近身用的副武器
 ##   lance    騎兵另外帶的騎槍：衝鋒時用騎槍（主配置），撞上敵人後換成 weapon（alt），拉開距離再換回騎槍
-##   spent    投矛丟完換成的近戰 {weapon, shield}
+##   spent    彈藥用完換成的近戰 {weapon, shield}；沒寫時弓、弩、投矛自動用「副武器＋原本的盾」（沒有副武器用短刀）
 ##   over     數值覆寫（例如方盾出手慢）
 ##   w        mix 裡的比重
 ## 自動生成：盾破了（沒有盾）、落馬（步兵版武器）、盾破了又落馬
@@ -438,9 +444,12 @@ static func _gen_kit(cid: String, line: String, kit: Dictionary, extra: Dictiona
 	if sh != "none":
 		cb = mk.call(cid + "@br", unit, w, "none", side)
 		c["broken"] = cb["id"]
-	if kit.has("spent"):
-		var sw := str(kit["spent"]["weapon"])
-		var ssh := str(kit["spent"].get("shield", "none"))
+	var spent: Dictionary = kit.get("spent", {})
+	if spent.is_empty() and WeaponDefs.by_id(w).get("kind", "") == "bow" and int(WeaponDefs.by_id(w).get("troop", {}).get("ammo", 0)) > 0:
+		spent = {"weapon": side if side != "" else "dagger", "shield": sh}   # 2026-12-14 彈藥上限：箭、弩矢用完拿副武器變步兵
+	if not spent.is_empty():
+		var sw := str(spent["weapon"])
+		var ssh := str(spent.get("shield", "none"))
 		var s1: Dictionary = mk.call(cid + "@spent", 0, sw, ssh, "")
 		c["spent"] = s1["id"]
 		var s2 := s1
@@ -615,6 +624,10 @@ static func equip_text(t: Dictionary) -> String:
 		if str(k.get("throw", "")) != "":
 			var tw := WeaponDefs.by_id(str(k["throw"]))
 			n += "＋%s×%d" % [tw["name"], int(tw["troop"]["ammo"])]
+		var mw := WeaponDefs.by_id(str(k["weapon"]))
+		if mw.get("kind", "") == "bow" and int(mw.get("troop", {}).get("ammo", 0)) > 0:
+			var bags := AMMO_BAGS_HIGH if (str(t["line"]) == "archer" and int(t["tier"]) >= AMMO_BAGS_TIER and not is_thrown(mw)) else 1
+			n += "×%d" % (int(mw["troop"]["ammo"]) * bags)
 		if k.has("spent"):
 			var sp: Dictionary = k["spent"]
 			n += "（丟完：%s%s）" % [WeaponDefs.by_id(str(sp["weapon"]))["name"],

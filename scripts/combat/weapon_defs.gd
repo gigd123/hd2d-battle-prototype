@@ -129,7 +129,7 @@ const ALL := [
 		"arrow_speed_min": 32.0, "arrow_speed_max": 62.0, "recover": 0.35,
 		# 士兵的弓：range 射程（公尺）、arrow_dmg_min/max 每支箭的傷害（BattleManager 的 ARCHER_RANGE、ARROW_DAMAGE_* 從這裡取）；
 		# 放箭間隔（2.4～3.2 秒）目前還寫在 GDScript 和 C++ 裡；近身時用副武器
-		"troop": {"range": 42.0, "arrow_dmg_min": 10.0, "arrow_dmg_max": 15.0}},
+		"troop": {"range": 42.0, "arrow_dmg_min": 10.0, "arrow_dmg_max": 15.0, "ammo": 25}},
 	# --- 以下只有士兵用（player = false）---
 	{"id": "pike", "prof": "polearm", "name": "雙手長槍", "layer": "spear", "kind": "thrust", "anim": "thrust", "hands": 2, "player": false,
 		"troop": {"reach": 2.5, "dmg_min": 11.0, "dmg_max": 16.0, "arc_deg": 30.0, "max_targets": 1,
@@ -155,34 +155,36 @@ const ALL := [
 	#   proj_dmg        投射物傷害倍率（× 弓箭的 10～15）
 	#   pierce          穿甲：0～1，打到有盔甲的人時，盔甲減傷只剩 (1 − pierce)（弩、重弩靠這個打重甲）
 	#   spread          散布（每公尺距離幾公尺）：弓 0.035，弩比較準
-	#   ammo            彈藥數（0 = 不限）。投矛丟完就換成 spent 配置（拿副武器的步兵）
+	#   ammo            彈藥數（一袋；0 = 不限）。用完就換成 spent 配置（拿副武器的步兵）。
+	#                   彈藥上限（Leo 2026-12-14）：一袋箭 25 支、弩矢 30 支、投擲武器 5 件；
+	#                   高階（第 3 階以上）遠程兵帶兩袋箭或弩矢（UnitDefs 配置欄位 ammo_bags），投擲武器最多一袋
 	#   proj_shield     打在盾上的破盾係數（-1 = 跟弓箭一樣）
 	#   proj            畫面上的投射物："arrow" 箭｜"bolt" 弩矢｜"javelin" 投矛｜"axe" 投擲斧
 	# 強弓：射程遠一點、箭重一點，射速一樣（B 國強弓手、D 國精銳弓箭手）
 	{"id": "bow_strong", "prof": "bow", "name": "強弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 46.0, "proj_dmg": 1.25, "pierce": 0.1}},
+		"troop": {"range": 46.0, "proj_dmg": 1.25, "pierce": 0.1, "ammo": 25}},
 	# 弩：射得遠、準、一發重而且穿甲，但上弦很慢。吃「弩」熟練度（Leo：弩不吃技能只吃熟練度）
 	{"id": "crossbow", "prof": "crossbow", "name": "弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
 		"troop": {"range": 46.0, "shot_cd_min": 4.6, "shot_cd_max": 5.6, "shot_anim": 3.8, "reload": true, "proj_dmg": 1.6, "pierce": 0.35,
-			"spread": 0.025, "proj_shield": 1.0, "proj": "bolt"}},
+			"spread": 0.025, "ammo": 30, "proj_shield": 1.0, "proj": "bolt"}},
 	# 重弩：更重、更穿甲、上弦更久（B 國重弩兵）
 	{"id": "heavy_crossbow", "prof": "crossbow", "name": "重弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
 		"troop": {"range": 52.0, "shot_cd_min": 7.0, "shot_cd_max": 8.4, "shot_anim": 5.8, "reload": true, "proj_dmg": 2.4, "pierce": 0.5,
-			"spread": 0.022, "proj_shield": 1.4, "proj": "bolt"}},
-	# 投矛：射程短、很重、很傷盾，每人 4 支，丟完拔短劍變步兵（D 國投矛兵）。吃「弓」熟練度（投擲）
+			"spread": 0.022, "ammo": 30, "proj_shield": 1.4, "proj": "bolt"}},
+	# 投矛：射程短、很重、很傷盾，每人 5 支（一袋），丟完拔短劍變步兵（D 國投矛兵）。吃「弓」熟練度（投擲）
 	{"id": "javelin", "prof": "bow", "name": "投矛", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "javelin", "kind": "bow", "anim": "throw", "hands": 1,
 		"shield": true, "block": "shield", "max_targets": 1, "attack_move": 0.5, "player": false,
 		"troop": {"range": 24.0, "shot_cd_min": 2.2, "shot_cd_max": 2.8, "shot_anim": 0.6, "proj_dmg": 2.2, "pierce": 0.2,
-			"spread": 0.05, "ammo": 4, "proj_shield": 2.5, "proj": "javelin"}},
-	# 投擲斧（2026-12-13 第三輪，D 國狂戰士）：近戰兵身上多帶 3 把，衝鋒途中在中距離（6～18 m）邊跑邊丟，丟完照樣拿原本的武器砍。
+			"spread": 0.05, "ammo": 5, "proj_shield": 2.5, "proj": "javelin"}},
+	# 投擲斧（2026-12-13 第三輪，D 國狂戰士）：近戰兵身上多帶 5 把（一袋，2026-12-14 原 3 把），衝鋒途中在中距離（6～18 m）邊跑邊丟，丟完照樣拿原本的武器砍。
 	# 不是主武器：配置寫 "throw": "throwing_axe"，只取下面的遠程欄位（射程、間隔、傷害、彈藥、投射物）。吃「投擲」技能
 	{"id": "throwing_axe", "prof": "one_hand", "name": "投擲斧", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "axe_hs", "kind": "bow", "anim": "throw", "hands": 1,
 		"shield": true, "block": "shield", "max_targets": 1, "attack_move": 0.5, "player": false,
 		"troop": {"range": 18.0, "shot_cd_min": 1.4, "shot_cd_max": 1.8, "shot_anim": 0.5, "proj_dmg": 2.0, "pierce": 0.25,
-			"spread": 0.045, "ammo": 3, "proj_shield": 2.2, "proj": "axe"}},
+			"spread": 0.045, "ammo": 5, "proj_shield": 2.2, "proj": "axe"}},
 	# 短劍：投矛兵的副武器（丟完投矛後用）
 	{"id": "short_sword", "name": "短劍", "layer": "sword", "player": false,
 		"troop": {"reach": 1.4, "dmg_min": 9.0, "dmg_max": 13.0, "cd_min": 0.85, "cd_max": 1.2, "arc_deg": 100.0, "max_targets": 1}},
