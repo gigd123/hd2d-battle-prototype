@@ -38,6 +38,15 @@ extends RefCounted
 ##                   傷害 = couch_dmg + 馬速 × couch_per_speed（之後要收槍 COUCH_RECOVER 秒才能再平舉）
 ##   couch_shield    刺在舉起的盾上：盾的耐久損耗 = 刺擊傷害 × 這個（比任何武器的破盾都高，一下就刺穿一般的盾）
 ##   couch_break     刺穿盾時持盾者另外受「刺擊傷害 × 這個」；盾沒破的話人照樣受「刺擊傷害 × 舉盾的衝撞倍率」（盾只減傷）
+## 雙手武器重新定位（2026-12-14，Leo 與 ChatGPT 討論：不同武器有明確專長，雙手武器共通是單次傷害高、有一定範圍；
+## 出手慢、會被打斷、怕被包圍，單體每秒傷害不比單手快）：
+##   大劍    戰線破壞者：揮砍角度最大、一次命中最多人，對密集步兵最有效
+##   雙手斧  重裝防線破壞者：破盾最強、重擊破甲（armor_pierce），有一定範圍
+##   陌刀    陣線防禦與反衝鋒：距離長的大橫掃；砍中「正朝自己衝鋒」的騎兵額外傷害並砍斷衝鋒（vs_charge、charge_stop），
+##           對一般移動、追著跑走的騎兵沒有加成；被側面、背後打照樣吃虧（截停與加成都要正面）
+##   長戟    專業反騎兵：距離最長、刺擊（扇形窄、一次一人），打所有騎兵都有加成、截停最強；對步兵的橫掃弱
+##   armor_pierce  近戰破甲（上層欄位，玩家與士兵共用）：打到有盔甲的人時，盔甲減傷只剩 (1 − 這個)。0 = 沒有
+##   troop 的 vs_charge / charge_stop：見 UnitDefs（士兵與玩家騎馬被砍時同一套）
 ## 熟練度（2026-12-08）：
 ##   prof        這把武器吃哪一類熟練度："one_hand" 單手｜"two_hand" 雙手｜"polearm" 長桿｜"bow" 弓｜"crossbow" 弩
 ##               熟練度只加快出手（CharacterStats、TroopDefs），不加傷害、不加格擋
@@ -50,6 +59,7 @@ const DEFAULT := {
 	"shield_dmg": 1.0, "break_dmg": 0.2, "break_react": "light", "charge_shield": 1.0, "charge_break": 0.3,
 	"couch_dmg": 0.0, "couch_per_speed": 0.0, "couch_shield": 1.0, "couch_break": 0.3,
 	"prof": "one_hand",
+	"armor_pierce": 0.0,
 }
 
 const ALL := [
@@ -73,8 +83,9 @@ const ALL := [
 		"windup": 0.28, "swing": 0.20, "recover": 0.32, "arc_deg": 170.0, "max_targets": 5,
 		"knockback": 1.3, "attack_move": 0.4, "intercept_slow": 0.5,
 		# 士兵的大劍：大範圍重擊；也能截停騎兵，但揮得慢，只把馬速打掉一半（長槍剩四分之一）
+		# 2026-12-14 重新定位（戰線破壞者）：一刀最多 3 → 4 人，傷害與出手不變（單體每秒約 9.5，比劍 11.9 低）
 		"troop": {"reach": 2.0, "dmg_min": 15.0, "dmg_max": 21.0, "cd_min": 1.6, "cd_max": 2.2,
-			"arc_deg": 160.0, "max_targets": 3, "knock": 1.3, "set_spear": 1.0, "set_slow": 0.5}},
+			"arc_deg": 160.0, "max_targets": 4, "knock": 1.3, "set_spear": 1.0, "set_slow": 0.5}},
 	{"id": "axe_hs", "name": "單手短柄斧", "shield_dmg": 1.6, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_hs",
 		"reach_foot": 1.2, "reach_mounted": 1.7, "damage": 25.0,
 		"windup": 0.18, "swing": 0.14, "recover": 0.26, "arc_deg": 90.0, "max_targets": 2, "knockback": 1.1,
@@ -85,21 +96,26 @@ const ALL := [
 		"windup": 0.22, "swing": 0.16, "recover": 0.28, "arc_deg": 100.0, "max_targets": 2, "knockback": 1.1,
 		# 士兵的單手戰斧（2026-12-13）：比劍慢一點、傷害高一點、破盾好（D 國重裝步兵）
 		"troop": {"reach": 1.55, "dmg_min": 12.0, "dmg_max": 17.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 100.0, "max_targets": 2, "knock": 1.1}},
-	{"id": "axe_ts", "prof": "two_hand", "name": "雙手短柄斧", "shield_dmg": 2.0, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_ts", "anim": "heavy", "hands": 2,
+	# 雙手斧 2026-12-14 重新定位（重裝防線破壞者）：破盾 2.0 → 2.4、破盾額外傷害 0.5 → 0.6、重擊破甲 0.25（盔甲減傷只剩 75%）；
+	# 士兵傷害 17～24 → 18～25（單體每秒約 10.8，仍低於劍 11.9）、一刀最多 2 → 3 人但扇形 140° → 120°
+	{"id": "axe_ts", "prof": "two_hand", "name": "雙手短柄斧", "shield_dmg": 2.4, "break_dmg": 0.6, "break_react": "heavy", "armor_pierce": 0.25, "layer": "axe_ts", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.55, "block_angle_deg": 55.0,
 		"reach_foot": 1.7, "reach_mounted": 2.1, "damage": 36.0,
 		"windup": 0.30, "swing": 0.20, "recover": 0.36, "arc_deg": 140.0, "max_targets": 3,
 		"knockback": 1.4, "attack_move": 0.4,
-		"troop": {"reach": 1.7, "dmg_min": 17.0, "dmg_max": 24.0, "cd_min": 1.7, "cd_max": 2.3,
-			"arc_deg": 140.0, "max_targets": 2, "knock": 1.4}},
-	{"id": "axe_tl", "prof": "polearm", "name": "雙手長柄斧", "shield_dmg": 2.0, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_tl", "anim": "heavy", "hands": 2,
+		"troop": {"reach": 1.7, "dmg_min": 18.0, "dmg_max": 25.0, "cd_min": 1.7, "cd_max": 2.3,
+			"arc_deg": 120.0, "max_targets": 3, "knock": 1.4}},
+	# 長戟（雙手長柄斧）2026-12-14 重新定位（專業反騎兵、騎兵攔截者）：距離最長（士兵 2.3 → 2.6，比雙手長槍 2.5 長）、
+	# 以刺為主（扇形 90° → 70°，對步兵的橫掃弱）；打騎兵 ×1.2 → ×1.6（不管騎兵在不在衝鋒）、截停刺中 ×1.1 → ×1.6、
+	# 槍尖對騎兵破甲 0.35（cav_pierce，只對騎兵：重騎士的盔甲減傷只剩 65%；試過只加倍率到 ×2.0，打重騎士幾乎沒差）；
+	# 傷害不變；破盾 2.0 → 1.5（中等）。玩家版同方向：距離 2.4 → 2.6、扇形 130° → 80°、最多 2 人、步行能截停騎兵（馬速剩 0.3）
+	{"id": "axe_tl", "prof": "polearm", "name": "雙手長柄斧", "shield_dmg": 1.5, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_tl", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.55, "block_angle_deg": 55.0,
-		"reach_foot": 2.4, "reach_mounted": 2.8, "damage": 42.0, "speed_damage": 3.6,
-		"windup": 0.38, "swing": 0.22, "recover": 0.42, "arc_deg": 130.0, "max_targets": 3,
-		"knockback": 1.5, "min_dist": 1.0, "close_mult": 0.5, "attack_move": 0.35,
-		# 士兵的長戟（2026-12-13，三國兵種樹）：比雙手長槍短一點，但能劈能啄，破盾好；長柄能截停騎兵（比長槍弱）
-		"troop": {"reach": 2.3, "dmg_min": 14.0, "dmg_max": 20.0, "cd_min": 1.6, "cd_max": 2.1, "arc_deg": 90.0, "max_targets": 2,
-			"knock": 1.4, "min_dist": 1.0, "close_mult": 0.5, "backoff": true, "vs_cavalry": 1.2, "set_spear": 1.1, "set_slow": 0.3}},
+		"reach_foot": 2.6, "reach_mounted": 3.0, "damage": 42.0, "speed_damage": 4.2,
+		"windup": 0.38, "swing": 0.22, "recover": 0.42, "arc_deg": 80.0, "max_targets": 2,
+		"knockback": 1.5, "min_dist": 1.0, "close_mult": 0.5, "attack_move": 0.35, "intercept_slow": 0.3,
+		"troop": {"reach": 2.6, "dmg_min": 14.0, "dmg_max": 20.0, "cd_min": 1.6, "cd_max": 2.1, "arc_deg": 70.0, "max_targets": 2,
+			"knock": 1.4, "min_dist": 1.0, "close_mult": 0.5, "backoff": true, "vs_cavalry": 1.6, "set_spear": 1.6, "set_slow": 0.3, "cav_pierce": 0.35}},
 	{"id": "mace_hs", "name": "單手短柄錘", "shield_dmg": 1.5, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hs",
 		"reach_foot": 1.15, "reach_mounted": 1.6, "damage": 18.0,
 		"windup": 0.16, "swing": 0.14, "recover": 0.22, "arc_deg": 90.0, "max_targets": 2, "knockback": 2.0,
@@ -196,9 +212,10 @@ const ALL := [
 		"troop": {"reach": 2.3, "dmg_min": 13.0, "dmg_max": 19.0, "cd_min": 1.5, "cd_max": 2.0, "arc_deg": 130.0, "max_targets": 2,
 			"knock": 1.2, "min_dist": 1.0, "close_mult": 0.6, "backoff": true, "vs_cavalry": 1.2, "set_spear": 0.8, "set_slow": 0.4}},
 	# 高品質雙手斧（D 國精銳狂戰士）：同一把雙手斧，鍛造好一點、傷害高一點
-	{"id": "axe_ts_fine", "prof": "two_hand", "name": "精製雙手斧", "shield_dmg": 2.0, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_ts", "anim": "heavy", "hands": 2,
+	# 2026-12-14 跟雙手斧一起改：破盾 2.4、破甲 0.25、傷害 19～26 → 19～27、最多 3 人、扇形 120°
+	{"id": "axe_ts_fine", "prof": "two_hand", "name": "精製雙手斧", "shield_dmg": 2.4, "break_dmg": 0.6, "break_react": "heavy", "armor_pierce": 0.25, "layer": "axe_ts", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.55, "block_angle_deg": 55.0, "player": false,
-		"troop": {"reach": 1.7, "dmg_min": 19.0, "dmg_max": 26.0, "cd_min": 1.7, "cd_max": 2.3, "arc_deg": 140.0, "max_targets": 2, "knock": 1.4}},
+		"troop": {"reach": 1.7, "dmg_min": 19.0, "dmg_max": 27.0, "cd_min": 1.7, "cd_max": 2.3, "arc_deg": 120.0, "max_targets": 3, "knock": 1.4}},
 	# 重型騎槍（A 國重裝騎士）：平舉刺得更重
 	{"id": "lance_heavy", "prof": "polearm", "name": "重型騎槍", "layer": "spear", "player": false,
 		"couch_dmg": 18.0, "couch_per_speed": 3.4, "couch_shield": 3.0, "couch_break": 0.35, "kind": "thrust", "anim": "thrust",
@@ -211,11 +228,13 @@ const ALL := [
 	# 刀（B 國）：比劍慢、傷害高
 	{"id": "dao", "name": "刀", "layer": "sword", "player": false, "shield_dmg": 1.1, "break_dmg": 0.3,
 		"troop": {"reach": 1.55, "dmg_min": 12.0, "dmg_max": 18.0, "cd_min": 1.0, "cd_max": 1.45, "arc_deg": 110.0, "max_targets": 2}},
-	# 陌刀（B 國陌刀兵）：雙手長刀，揮砍範圍比大劍大、比戟小；比大劍慢、傷害高，也能截停騎兵（跟大劍一樣只把馬速打掉一半）
+	# 陌刀（B 國陌刀兵）：雙手長刀。2026-12-14 重新定位（陣線防禦與反衝鋒）：距離長的大橫掃（2.15 → 2.35、扇形 165° → 140°、最多 3 人，
+	# 傷害不變，單體每秒約 9.8）；截停刺中 ×1.0 → ×1.4；砍中「正朝自己衝鋒」的騎兵傷害 ×1.8、馬速剩 0.6（衝鋒被砍斷）。
+	# 打一般移動、被追著跑的騎兵沒有加成（vs_cavalry 1.0），被側面背後打照樣吃虧（截停與加成都要正面）
 	{"id": "modao", "prof": "two_hand", "name": "陌刀", "shield_dmg": 1.5, "break_dmg": 0.5, "break_react": "heavy", "layer": "glaive", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.65, "block_angle_deg": 60.0, "player": false,
-		"troop": {"reach": 2.15, "dmg_min": 17.0, "dmg_max": 24.0, "cd_min": 1.8, "cd_max": 2.4, "arc_deg": 165.0, "max_targets": 3,
-			"knock": 1.3, "set_spear": 1.0, "set_slow": 0.45}},
+		"troop": {"reach": 2.35, "dmg_min": 17.0, "dmg_max": 24.0, "cd_min": 1.8, "cd_max": 2.4, "arc_deg": 140.0, "max_targets": 3,
+			"knock": 1.3, "set_spear": 1.4, "set_slow": 0.45, "vs_charge": 1.8, "charge_stop": 0.6}},
 	# 騎兵在馬上用的單手、雙手武器（A 國騎士線；落馬後換成步兵版：劍、大劍、單手長柄斧、單手錘）
 	{"id": "cav_greatsword", "prof": "two_hand", "name": "騎兵大劍", "shield_dmg": 1.3, "break_dmg": 0.5, "break_react": "heavy", "layer": "greatsword", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "player": false,

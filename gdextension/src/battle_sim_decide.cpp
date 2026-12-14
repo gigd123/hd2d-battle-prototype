@@ -226,6 +226,18 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 		l_range.clear(); l_shot_min.clear(); l_shot_max.clear(); l_shot_anim.clear(); l_pdmg.clear(); l_pierce.clear();
 		l_spread.clear(); l_ammo.clear(); l_spent.clear(); l_pshield.clear(); l_spd.clear(); l_tags.clear();
 	}
+	if (p_loadout.size() > 38) {
+		l_mpierce = to_vec<double>(p_loadout[36]);
+		l_vs_charge = to_vec<double>(p_loadout[37]);
+		l_charge_stop = to_vec<double>(p_loadout[38]);
+	} else {
+		l_mpierce.clear(); l_vs_charge.clear(); l_charge_stop.clear();
+	}
+	if (p_loadout.size() > 39) {
+		l_cav_pierce = to_vec<double>(p_loadout[39]);
+	} else {
+		l_cav_pierce.clear();
+	}
 	dc_ready = mv_ready && u_walk_d.size() >= 4 && !l_reach.empty();
 }
 

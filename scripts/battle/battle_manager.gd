@@ -174,6 +174,7 @@ const SET_SPEAR_PER_SPEED := 3.0       # 刺中傷害 = (武器平均傷害 + �
 const SET_SPEAR_WALL := 0.3            # 排成盾牆且盾朝著馬：刺中傷害再 ×(1 + 這個 × 盾牆強度)
 const SET_APPROACH_COS := 0.77         # 馬頭要大致對著這個人（左右約 40° 內）才會衝進槍尖
 const SET_ANIM := 0.6                  # 刺出去的動作秒數
+const CHARGE_FACING_COS := 0.5        # 「正朝自己衝鋒」：馬前進方向和「馬→出手的人」夾角在 60° 內（陌刀的 vs_charge、charge_stop）
 const SET_RECOVER := 3.0               # 刺完要收槍、重新架好：這麼多秒內不能再截停下一匹（但可以照常近戰）
 ## 馬匹獨立血量與落馬（Phase 4，只在野戰；--no-horse-hp 關掉 = 和改版前逐值相同）：
 ## 騎兵的騎士和馬各有一條血（TroopDefs 的 rider_hp 與 HORSES）。打到騎馬的人時先擲一次「打在馬身上」的機率（依攻擊種類），
@@ -397,6 +398,11 @@ var _l_shot_max := PackedFloat64Array()
 var _l_shot_anim := PackedFloat64Array()    # 出手動作秒數（弓 0.6；弩含上弦）
 var _l_pdmg := PackedFloat64Array()         # 投射物傷害倍率（乘進 arrow_mult）
 var _l_pierce := PackedFloat64Array()       # 穿甲：打到有盔甲的人時盔甲減傷 × (1 − pierce)
+## 雙手武器重新定位（2026-12-14）：近戰破甲、對「正在衝鋒」騎兵的加成（見 WeaponDefs 的 armor_pierce、vs_charge、charge_stop）
+var _l_mpierce := PackedFloat64Array()      # 近戰破甲：這把近戰武器打到有盔甲的人時，盔甲減傷 × (1 − 這個)（雙手斧的重擊）
+var _l_vs_charge := PackedFloat64Array()    # 近戰砍中正朝自己衝鋒的騎兵：傷害 × 這個（陌刀；1 = 沒有）
+var _l_charge_stop := PackedFloat64Array()  # 近戰砍中正朝自己衝鋒的騎兵：馬速剩這麼多（陌刀；1 = 不影響）
+var _l_cav_pierce := PackedFloat64Array()   # 近戰打騎兵的破甲（長戟的槍尖；和 armor_pierce 取大的）
 var _l_spread := PackedFloat64Array()       # 散布（每公尺距離）
 var _l_ammo := PackedInt32Array()           # 彈藥數（0 = 不限）；丟了幾支記在 engage_t（遠程兵不用那個欄位）
 var _l_spent := PackedInt32Array()          # 彈藥用完換成的配置（-1 = 沒有）
@@ -574,6 +580,7 @@ func _build_loadout_tables() -> void:
 	_l_charge_shield.resize(n); _l_charge_break.resize(n)
 	_l_couch_dmg.resize(n); _l_couch_spd.resize(n); _l_couch_shield.resize(n); _l_couch_break.resize(n)
 	_l_range.resize(n); _l_shot_min.resize(n); _l_shot_max.resize(n); _l_shot_anim.resize(n); _l_pdmg.resize(n)
+	_l_mpierce.resize(n); _l_vs_charge.resize(n); _l_charge_stop.resize(n); _l_cav_pierce.resize(n)
 	_l_pierce.resize(n); _l_spread.resize(n); _l_ammo.resize(n); _l_spent.resize(n); _l_pshield.resize(n); _l_proj.resize(n)
 	_l_spd.resize(n); _l_tags.resize(n); _l_alt.resize(n)
 	_range_max = ARCHER_RANGE
@@ -639,6 +646,10 @@ func _build_loadout_tables() -> void:
 		_l_shot_anim[k] = float(d["shot_anim"])
 		_l_pdmg[k] = float(d["proj_dmg"])
 		_l_pierce[k] = float(d["pierce"])
+		_l_mpierce[k] = float(d["armor_pierce"])
+		_l_vs_charge[k] = float(d["vs_charge"])
+		_l_charge_stop[k] = float(d["charge_stop"])
+		_l_cav_pierce[k] = float(d["cav_pierce"])
 		_l_spread[k] = float(d["spread"])
 		_l_ammo[k] = int(d["ammo"])
 		_l_spent[k] = int(d["spent"])
@@ -849,6 +860,8 @@ func _clear() -> void:
 	# 一場戰鬥一個 C++ 引擎實例（沒有 C++ 檔案或 --sim=gd 時是 null，全部走 GDScript）
 	native = GameConfig.new_native_sim()
 	dbg_set_hits = PackedInt32Array([0, 0])
+	n_charge_cuts = PackedInt32Array([0, 0])
+	n_charge_cut_kills = PackedInt32Array([0, 0])
 	dbg_set_kills = PackedInt32Array([0, 0])
 	dbg_set_dmg = PackedFloat32Array([0, 0])
 	dbg_charge_hits = PackedInt32Array([0, 0])
@@ -3143,7 +3156,8 @@ func _field_decide(sd: float) -> void:
 	var out: Array = native.decide_pass(_decide_soa(), _decide_sqa(), _arrow_arrays(), _mv_desired, _mv_face,
 			_decide_params(sd), rng.state)
 	if chk:
-		var dbg0 := [dbg_melee_kills.duplicate(), dbg_fired.duplicate(), n_side_draw.duplicate(), n_shield_blocks.duplicate()]
+		var dbg0 := [dbg_melee_kills.duplicate(), dbg_fired.duplicate(), n_side_draw.duplicate(), n_shield_blocks.duplicate(),
+			n_charge_cuts.duplicate(), n_charge_cut_kills.duplicate()]
 		_gd_decide(sd)
 		var c: PackedInt32Array = out[6]
 		var bad := _dc_compare(out[0], out[1], out[2], out[5], out[7], "決策")
@@ -3152,7 +3166,8 @@ func _field_decide(sd: float) -> void:
 		if int(out[8]) != _arrow_next: bad += 1; _dc_note("決策 arrow_next")
 		var d4 := PackedInt32Array([dbg_melee_kills[0] - dbg0[0][0], dbg_melee_kills[1] - dbg0[0][1], dbg_fired[0] - dbg0[1][0],
 			dbg_fired[1] - dbg0[1][1], 0, 0, 0, 0, think_calls, _player_att_n, 0, 0,
-			n_side_draw[0] - dbg0[2][0], n_side_draw[1] - dbg0[2][1], n_shield_blocks[0] - dbg0[3][0], n_shield_blocks[1] - dbg0[3][1]])
+			n_side_draw[0] - dbg0[2][0], n_side_draw[1] - dbg0[2][1], n_shield_blocks[0] - dbg0[3][0], n_shield_blocks[1] - dbg0[3][1],
+			n_charge_cuts[0] - dbg0[4][0], n_charge_cuts[1] - dbg0[4][1], n_charge_cut_kills[0] - dbg0[5][0], n_charge_cut_kills[1] - dbg0[5][1]])
 		if c != d4: bad += 1; _dc_note("決策 計數 %s vs %s" % [str(c), str(d4)])
 		_dc_check_done(bad)
 	else:
@@ -3171,6 +3186,9 @@ func _field_decide(sd: float) -> void:
 			n_side_draw[0] += c[12]; n_side_draw[1] += c[13]
 		if c.size() > 15:
 			n_shield_blocks[0] += c[14]; n_shield_blocks[1] += c[15]
+		if c.size() > 19:
+			n_charge_cuts[0] += c[16]; n_charge_cuts[1] += c[17]
+			n_charge_cut_kills[0] += c[18]; n_charge_cut_kills[1] += c[19]
 		rng.state = out[7]
 		_arrow_next = out[8]
 	_flush_events()
@@ -3208,7 +3226,7 @@ func _siege_soldiers(sd: float) -> void:
 		if int(out[6]) != _arrow_next: bad += 1; _dc_note("攻城 arrow_next")
 		var d4 := PackedInt32Array([dbg_melee_kills[0] - dbg0[0][0], dbg_melee_kills[1] - dbg0[0][1], dbg_fired[0] - dbg0[1][0],
 			dbg_fired[1] - dbg0[1][1], 0, 0, 0, 0, think_calls, _player_att_n, 0, 0,
-			n_side_draw[0] - dbg0[2][0], n_side_draw[1] - dbg0[2][1], 0, 0])
+			n_side_draw[0] - dbg0[2][0], n_side_draw[1] - dbg0[2][1], 0, 0, 0, 0, 0, 0])
 		if c != d4: bad += 1; _dc_note("攻城 計數 %s vs %s" % [str(c), str(d4)])
 		_dc_check_done(bad)
 	else:
@@ -3287,7 +3305,8 @@ func _field_arrows(delta: float) -> void:
 		var bad := _dc_compare(out[0], out[1], out[2], out[3], out[5], "箭矢")
 		var d4 := PackedInt32Array([0, 0, 0, 0, dbg_arrow_hits[0] - dbg0[0][0], dbg_arrow_hits[1] - dbg0[0][1],
 			dbg_arrow_kills[0] - dbg0[1][0], dbg_arrow_kills[1] - dbg0[1][1], arrows_in_flight, 0,
-			dbg_wall_block[0] - dbg0[2][0], dbg_wall_block[1] - dbg0[2][1], 0, 0, n_shield_blocks[0] - dbg0[3][0], n_shield_blocks[1] - dbg0[3][1]])
+			dbg_wall_block[0] - dbg0[2][0], dbg_wall_block[1] - dbg0[2][1], 0, 0, n_shield_blocks[0] - dbg0[3][0], n_shield_blocks[1] - dbg0[3][1],
+			0, 0, 0, 0])
 		if c != d4: bad += 1; _dc_note("箭矢 計數 %s vs %s" % [str(c), str(d4)])
 		_dc_check_done(bad)
 	else:
@@ -3330,7 +3349,8 @@ func _native_decide_ready() -> bool:
 		[_l_reach, _l_dmg_min, _l_dmg_max, _l_cd_min, _l_cd_max, _l_cos_half, _l_max_t, _l_acc, _l_block, _l_arrow, _l_min_d,
 			_l_close, _l_backoff, _l_knock, _l_vs_cav, _l_g_arrow, _l_g_block, _l_g_charge, _l_armor, _l_side, _l_horse_armor,
 			_l_shield_dmg, _l_break_dmg, _l_break_react,
-			_l_range, _l_shot_min, _l_shot_max, _l_shot_anim, _l_pdmg, _l_pierce, _l_spread, _l_ammo, _l_spent, _l_pshield, _l_spd, _l_tags])
+			_l_range, _l_shot_min, _l_shot_max, _l_shot_anim, _l_pdmg, _l_pierce, _l_spread, _l_ammo, _l_spent, _l_pshield, _l_spd, _l_tags,
+			_l_mpierce, _l_vs_charge, _l_charge_stop, _l_cav_pierce])
 	_dc_ready = 1
 	return true
 
@@ -4218,8 +4238,13 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 		var dmg := rng.randf_range(_l_dmg_min[l], _l_dmg_max[l])
 		if d < _l_min_d[l]:
 			dmg *= _l_close[l]
+		var charging := false
 		if utype[j] == UnitType.CAVALRY:
 			dmg *= _l_vs_cav[l]
+			# 陌刀：砍中正朝自己衝鋒的騎兵（馬速超過衝撞門檻、馬頭對著出手的人）→ 額外傷害、衝鋒被砍斷（C++ 同一套）
+			charging = siege == null and _l_vs_charge[l] != 1.0 and _cav_charging_at(j, p)
+			if charging:
+				dmg *= _l_vs_charge[l]
 		if siege != null and lvl[i] == 2:
 			dmg *= LADDER_DEAL_MULT
 		if blocked:
@@ -4229,10 +4254,43 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 				dbg_melee_kills[my_team] += 1
 			landed = true
 			continue
-		if apply_damage(j, dmg, dir * 0.15 * _l_knock[l], Src.MELEE):
+		var pr := _l_mpierce[l]
+		if utype[j] == UnitType.CAVALRY:
+			pr = maxf(pr, _l_cav_pierce[l])
+		if pr > 0.0:
+			dmg *= _armor_pierce_mult(pr, j)
+		var killed := apply_damage(j, dmg, dir * 0.15 * _l_knock[l], Src.MELEE)
+		if killed:
 			dbg_melee_kills[my_team] += 1
+		if charging:
+			n_charge_cuts[my_team] += 1
+			if killed:
+				n_charge_cut_kills[my_team] += 1
+			elif utype[j] == UnitType.CAVALRY:
+				vel[j] = vel[j] * _l_charge_stop[l]
 		landed = true
 	_fx_struck(fx_point, landed)
+
+
+## 騎兵 j 是不是正朝 p 衝鋒：馬速超過衝撞門檻 CAV_CHARGE_SPEED，而且馬頭對著 p（左右約 60° 內）。
+## 追著跑走的騎兵砍、從側面掠過的都不算（陌刀的 vs_charge、charge_stop 只對這種有效；C++ 同一套）
+func _cav_charging_at(j: int, p: Vector3) -> bool:
+	var v := vel[j]
+	var sp := sqrt(v.x * v.x + v.z * v.z)
+	if sp <= CAV_CHARGE_SPEED:
+		return false
+	var dx := p.x - pos[j].x
+	var dz := p.z - pos[j].z
+	var d := sqrt(dx * dx + dz * dz)
+	return d > 0.001 and (v.x * dx + v.z * dz) > CHARGE_FACING_COS * sp * d
+
+
+## 近戰破甲：盔甲減傷只剩 (1 − pierce)。apply_damage 會再乘盔甲倍率 a，所以先乘 (1 − (1 − a)(1 − pierce)) / a（跟投射物的穿甲同一條算式）
+func _armor_pierce_mult(pierce: float, hit: int) -> float:
+	var a := float(_l_armor[lo[hit]])
+	if pierce <= 0.0 or a >= 1.0 or a <= 0.0:
+		return 1.0
+	return (1.0 - (1.0 - a) * (1.0 - pierce)) / a
 
 
 # ---------------------------------------------------------------------------
@@ -4497,6 +4555,8 @@ func _player_strike(j: int, dmg: float, knock: Vector3, from: Vector3, sh: Array
 	var hch := 0.0
 	if horse_hp[j] > 0.0:
 		hch = 1.0 if _player_rng.randf() < HORSE_HIT_PLAYER else 0.0
+	if sh.size() > 3 and float(sh[3]) > 0.0:
+		dmg *= _armor_pierce_mult(float(sh[3]), j)     # 玩家的雙手斧重擊也破甲（跟士兵同一套）
 	return 1 if apply_damage(j, dmg, knock, Src.PLAYER, hch) else 0
 
 # ---------------------------------------------------------------------------
@@ -4991,16 +5051,38 @@ func _hurt_player(kind: int, dmg: float, from: Vector3, l: int) -> void:
 	if _deferring:
 		_ev(kind, dmg, l if kind == 3 else 0, from)
 	elif kind == 3:
+		# 陌刀砍中正朝自己衝鋒的玩家騎兵：跟士兵同一套（額外傷害、馬被砍停）
+		var cut := siege == null and l >= 0 and l < _l_vs_charge.size() and _l_vs_charge[l] != 1.0 and player.mounted and player.horse \
+				and _player_charging_at(from)
+		if cut:
+			dmg *= _l_vs_charge[l]
 		player.take_damage(dmg, from, false, HORSE_HIT_MELEE, shield_info(l))
+		if cut and player.mounted and player.horse:
+			player.horse.speed *= _l_charge_stop[l]
+			player.horse.side *= _l_charge_stop[l]
 	else:
 		player.take_damage(dmg, from, true, HORSE_HIT_ARROW, shield_info(-1))
 
 
 ## 給玩家的盾用：配置 l 的近戰破盾能力 [破盾係數, 破盾額外傷害係數, BreakReact]；l < 0 = 士兵的箭
+## 第 4 個是近戰破甲（armor_pierce，玩家的盔甲也照這個打折）
 func shield_info(l: int) -> Array:
 	if l < 0 or l >= _l_shield_dmg.size():
-		return [ARROW_SHIELD_DMG, 0.0, BreakReact.NONE]
-	return [_l_shield_dmg[l], _l_break_dmg[l], _l_break_react[l]]
+		return [ARROW_SHIELD_DMG, 0.0, BreakReact.NONE, 0.0]
+	return [_l_shield_dmg[l], _l_break_dmg[l], _l_break_react[l], _l_mpierce[l]]
+
+
+## 玩家騎馬正朝 p 衝鋒（跟士兵的 _cav_charging_at 同一個條件）
+func _player_charging_at(p: Vector3) -> bool:
+	var v: Vector3 = player.move_velocity()
+	var sp := sqrt(v.x * v.x + v.z * v.z)
+	if sp <= CAV_CHARGE_SPEED:
+		return false
+	var pp: Vector3 = player.global_position
+	var dx := p.x - pp.x
+	var dz := p.z - pp.z
+	var d := sqrt(dx * dx + dz * dz)
+	return d > 0.001 and (v.x * dx + v.z * dz) > CHARGE_FACING_COS * sp * d
 
 
 func _flush_events() -> void:
@@ -5775,6 +5857,8 @@ var dbg_arrow_kills := PackedInt32Array([0, 0])
 var dbg_melee_kills := PackedInt32Array([0, 0])
 var dbg_arrow_hits := PackedInt32Array([0, 0])
 var dbg_wall_block := PackedInt32Array([0, 0])
+var n_charge_cuts := PackedInt32Array([0, 0])       # 陌刀：每方砍中正朝自己衝鋒的騎兵幾次
+var n_charge_cut_kills := PackedInt32Array([0, 0])  # 其中砍死幾騎
 var dbg_set_hits := PackedInt32Array([0, 0])     # 長槍迎擊：每方步兵刺中衝來的騎兵幾次
 var dbg_set_kills := PackedInt32Array([0, 0])    # 其中刺死幾騎
 var dbg_set_pl_hits := 0                          # 長槍迎擊：玩家騎馬衝撞時被刺中幾次
@@ -5795,11 +5879,14 @@ func reaction_line() -> String:
 
 
 func spear_set_line() -> String:
-	if dbg_set_hits[0] + dbg_set_hits[1] + dbg_set_pl_hits == 0:
+	var cuts := n_charge_cuts[0] + n_charge_cuts[1]
+	if dbg_set_hits[0] + dbg_set_hits[1] + dbg_set_pl_hits + cuts == 0:
 		return ""
 	var line := "長槍迎擊　藍軍刺中衝來的騎兵 %d 次（刺死 %d 騎）　紅軍 %d 次（刺死 %d 騎）" % [dbg_set_hits[0], dbg_set_kills[0], dbg_set_hits[1], dbg_set_kills[1]]
 	if dbg_set_pl_hits > 0:
 		line += "　玩家騎馬被刺 %d 次（%d 傷害）" % [dbg_set_pl_hits, roundi(dbg_set_pl_dmg)]
+	if cuts > 0:
+		line += "　陌刀斬中衝鋒騎兵 藍 %d 次（斬死 %d）紅 %d 次（斬死 %d）" % [n_charge_cuts[0], n_charge_cut_kills[0], n_charge_cuts[1], n_charge_cut_kills[1]]
 	return line
 var dbg_fired := PackedInt32Array([0, 0])
 

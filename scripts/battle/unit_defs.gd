@@ -22,7 +22,10 @@ extends RefCounted
 ##   accuracy      每個目標的命中率（代表閃避、擦過，沒有實際格擋動作前先用機率）
 ##   min_dist      目標比這更近：傷害 × close_mult；backoff = 會往後退拉開距離（長槍）
 ##   knock         擊退倍率
-##   vs_cavalry    打騎兵的傷害倍率（長槍類較高）
+##   vs_cavalry    打騎兵的傷害倍率（長槍類較高；不管騎兵在幹嘛都算）
+##   vs_charge / charge_stop   砍中「正朝自己衝鋒」的騎兵：傷害 × vs_charge、馬速剩 charge_stop（陌刀；追著跑走的騎兵不算）
+##   cav_pierce    只對騎兵的近戰破甲（長戟的槍尖對騎士的盔甲；和 armor_pierce 取大的）
+##   armor_pierce  近戰破甲：打到有盔甲的人時，盔甲減傷只剩 (1 − armor_pierce)（雙手斧的重擊；WeaponDefs 上層欄位，玩家也用）
 ##   charge_mult   騎兵衝撞的傷害倍率（騎槍較高）
 ##   guard_arrow   舉盾時，從舉盾方向（左右各 60° 內）射來的箭的傷害倍率（有盾的配置才有）
 ##   guard_block   舉盾時，從舉盾方向來的近戰被擋下的機率
@@ -53,6 +56,8 @@ const DEFAULT := {
 	# 遠程（2026-12-13，弩、投矛；欄位說明見 WeaponDefs 的「遠程武器的士兵欄位」）。預設 = 原本的弓
 	"range": 42.0, "shot_cd_min": 2.4, "shot_cd_max": 3.2, "shot_anim": 0.6, "proj_dmg": 1.0, "pierce": 0.0,
 	"spread": 0.035, "ammo": 0, "proj_shield": -1.0, "proj": "arrow", "reload": false,
+	# 雙手武器重新定位（2026-12-14；欄位說明見 WeaponDefs）。預設 = 沒有效果
+	"armor_pierce": 0.0, "vs_charge": 1.0, "charge_stop": 1.0, "cav_pierce": 0.0,
 }
 
 ## 配置的 "throw"（近戰兵帶的投擲武器）從那把武器拿的欄位
@@ -215,6 +220,8 @@ const ALL := [
 	{"id": "br_lance_fine", "name": "精製騎槍（盾已破）", "unit": 2, "weapon": "lance_fine", "shield": "none", "armor": NO_ARMOR, "sidearm": "",
 		"hidden": true, "dismount": "br_dis_lance_fine"},
 	{"id": "br_dis_lance_fine", "name": "落馬騎兵（精製騎槍，盾已破）", "unit": 0, "weapon": "lance_fine", "shield": "none", "armor": NO_ARMOR, "sidearm": "", "hidden": true},
+	# --- 2026-12-14 雙手武器重新定位（接在最後）：陌刀單獨的配置（以前只在 B 國兵種樹裡），方便跟其他雙手武器並排比較 ---
+	{"id": "modao", "name": "陌刀", "unit": 0, "weapon": "modao", "shield": "none", "armor": NO_ARMOR, "sidearm": ""},
 ]
 
 ## 玩家拿單手武器時用的盾（玩家跟士兵同一套耐久規則）
@@ -244,7 +251,7 @@ static func _flatten(c: Dictionary) -> Dictionary:
 	r["anim"] = w["anim"]
 	# 破盾能力：近戰用的那把武器（弓兵用副武器）
 	var mw: Dictionary = WeaponDefs.by_id(side) if (side != "" and w["kind"] == "bow") else w
-	for k in ["shield_dmg", "break_dmg", "break_react"]:
+	for k in ["shield_dmg", "break_dmg", "break_react", "armor_pierce"]:
 		r[k] = mw[k]
 	for k in ["charge_shield", "charge_break", "couch_dmg", "couch_per_speed", "couch_shield", "couch_break"]:
 		r[k] = w[k]
