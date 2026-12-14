@@ -5609,9 +5609,6 @@ func _on_gate_broken() -> void:
 			g += 1
 
 
-const SIEGE_DISMOUNT_RATIO := 0.75     # 攻方步行近戰兵少於守軍活著人數的這個比例：騎兵下馬幫忙爬梯
-
-
 ## 這一隊下不下馬由電腦決定：攻城 AI 本來就指揮雙方所有小隊；玩家對這隊按過下馬／上馬鍵，之後就照玩家的，電腦不再動它
 func _ai_mount(s: int) -> bool:
 	return not _mount_by_player.has(s)
@@ -5665,15 +5662,15 @@ func _siege_army_tick(delta: float) -> void:
 			squad_zone[pick] = SiegeMap.Zone.WALL
 			squad_anchor[pick] = Vector3(SiegeMap.WALK_X0 + 1.0, 0, SiegeMap.LADDER_Z[lk] + rng.randf_range(-5.0, 5.0))
 			siege_event.emit("守軍增援第 %d 道雲梯" % (lk + 1))
-	# 攻方騎兵（電腦指揮）：城門破之前騎兵進不了城，爬梯的步兵不夠（少於守軍 SIEGE_DISMOUNT_RATIO）或攻城槌沒人推了，
-	# 就叫一隊騎兵下馬去爬梯（每次決策一隊，人數夠了就停）；步兵夠、攻城槌在推，騎兵就騎著馬在城外等城門破
+	# 攻方騎兵（電腦指揮）：城門破之前騎兵進不了城。攻城槌還有人推就騎著馬在城外等城門破（騎兵下馬爬梯很虧，
+	# 量測 A 國 1.5:1 攻城會從全勝變全敗）；攻城槌沒人推了（城門破不了）或步行近戰兵死光，才每次決策叫一隊騎兵下馬去爬梯
 	if siege_started and not siege.gate_broken:
 		var foot := 0
 		for i in count:
 			if state[i] != State.DEAD and team[i] == att and utype[i] != UnitType.CAVALRY and utype[i] != UnitType.ARCHER:
 				foot += 1
 		var ram_idle := siege.ram_crew == 0 and battle_time > siege_start_delay + 20.0
-		if foot < alive_count[dfd] * SIEGE_DISMOUNT_RATIO or ram_idle:
+		if foot == 0 or ram_idle:
 			for s in squad_count:
 				if squad_team[s] == att and squad_type[s] == UnitType.CAVALRY and squad_role[s] == Role.RESERVE and squad_alive[s] > 0 \
 						and _ai_mount(s):
