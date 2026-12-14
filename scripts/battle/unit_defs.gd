@@ -131,7 +131,7 @@ const ALL := [
 	{"id": "axe_2h", "name": "雙手斧", "unit": 0, "weapon": "axe_ts", "shield": "none", "armor": NO_ARMOR, "sidearm": ""},
 	{"id": "mace_2h", "name": "雙手錘", "unit": 0, "weapon": "mace_ts", "shield": "none", "armor": NO_ARMOR, "sidearm": ""},
 	# --- 弓兵（6 公尺外放箭；2.2 公尺內用副武器短刀） ---
-	{"id": "bow", "name": "弓", "unit": 1, "weapon": "bow", "shield": "none", "armor": NO_ARMOR, "sidearm": "dagger"},
+	{"id": "bow", "name": "弓", "unit": 1, "weapon": "bow", "shield": "none", "armor": NO_ARMOR, "sidearm": "dagger", "spent": "arc_spent"},
 	# --- 騎兵 ---
 	# dismount：馬被打死、騎士摔下來後換成的步兵配置（同一把武器、同一面盾，只是用走的）
 	{"id": "lance", "name": "騎槍＋盾", "unit": 2, "weapon": "lance", "shield": "cav_shield", "armor": NO_ARMOR, "sidearm": "", "dismount": "dis_lance", "broken": "br_lance"},
@@ -183,9 +183,11 @@ const ALL := [
 		"hidden": true, "broken": "br_short"},
 	{"id": "br_short", "name": "短劍（盾已破）", "unit": 0, "weapon": "short_sword", "shield": "none", "armor": NO_ARMOR, "sidearm": "", "hidden": true},
 	# 遠程（近身時用副武器；投矛兵拿小盾，丟完 4 支換成 jav_spent）
-	{"id": "bow_strong", "name": "強弓", "unit": 1, "weapon": "bow_strong", "shield": "none", "armor": NO_ARMOR, "sidearm": "dagger"},
-	{"id": "crossbow", "name": "弩", "unit": 1, "weapon": "crossbow", "shield": "none", "armor": NO_ARMOR, "sidearm": "dagger"},
-	{"id": "heavy_crossbow", "name": "重弩", "unit": 1, "weapon": "heavy_crossbow", "shield": "none", "armor": NO_ARMOR, "sidearm": "dagger"},
+	{"id": "bow_strong", "name": "強弓", "unit": 1, "weapon": "bow_strong", "shield": "none", "armor": NO_ARMOR, "sidearm": "dagger", "spent": "arc_spent"},
+	{"id": "crossbow", "name": "弩", "unit": 1, "weapon": "crossbow", "shield": "none", "armor": NO_ARMOR, "sidearm": "dagger", "spent": "arc_spent"},
+	{"id": "heavy_crossbow", "name": "重弩", "unit": 1, "weapon": "heavy_crossbow", "shield": "none", "armor": NO_ARMOR, "sidearm": "dagger", "spent": "arc_spent"},
+	# 箭、弩矢用完的弓弩兵（hidden，2026-12-14 彈藥上限）：拔短刀變步兵
+	{"id": "arc_spent", "name": "弓兵（箭用完）", "unit": 0, "weapon": "dagger", "shield": "none", "armor": NO_ARMOR, "sidearm": "", "hidden": true},
 	{"id": "javelin", "name": "投矛＋小盾", "unit": 1, "weapon": "javelin", "shield": "small_shield", "armor": NO_ARMOR, "sidearm": "short_sword",
 		"broken": "br_javelin", "spent": "jav_spent"},
 	{"id": "br_javelin", "name": "投矛（盾已破）", "unit": 1, "weapon": "javelin", "shield": "none", "armor": NO_ARMOR, "sidearm": "short_sword",
@@ -255,6 +257,9 @@ static func _flatten(c: Dictionary) -> Dictionary:
 			if tt.has(k):
 				r[k] = tt[k]
 	r["throw_id"] = thr
+	# 高階遠程兵帶兩袋（2026-12-14）：只乘箭、弩矢，投擲武器最多一袋
+	if int(c.get("ammo_bags", 1)) > 1 and str(r["proj"]) in ["arrow", "bolt"]:
+		r["ammo"] = int(r["ammo"]) * int(c["ammo_bags"])
 	for k in SHIELDS[c["shield"]]:
 		if k != "name":
 			r[k] = SHIELDS[c["shield"]][k]

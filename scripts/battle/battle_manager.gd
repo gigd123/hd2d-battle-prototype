@@ -123,6 +123,7 @@ const SIDEARM_DRAW := 3.0
 const SIDEARM_SHEATHE := 7.0
 const SIDEARM_SHEATHE_CAV := 3.5
 const SIDEARM_SWITCH := 0.6
+const SIDEARM_SIEGE_DY := 1.7       # 攻城戰：高度差超過這個不拔副武器（砍不到，C++ 寫死同值）
 ## 弓兵近身自保（2026-12-06）：
 ## - 拉開距離：步行的敵人逼近到 ARCHER_MIN_RANGE 內、但沒有人正衝著自己來（沒人把自己當目標）→ 先往後退開，回到射程再放箭；
 ##   小隊命令優先：保持陣型、盾牆、行進、潰散不退；守位／跟隨時離自己的隊形位置不超過 ARCHER_STEPBACK_LEASH。
@@ -405,13 +406,13 @@ var _l_proj := PackedByteArray()            # 畫面：0 箭、1 弩矢、2 投�
 var _l_spd := PackedFloat64Array()          # 速度倍率（騎的馬；步行 1.0）
 var _l_tags := PackedInt32Array()           # AI 行為標籤（Tag 位元）
 ## AI 行為標籤（兵種樹的兵種寫在 tags；見 TroopTree.TAGS）
-enum Tag { ANTI_ARMOR = 1, AVOID_SPEARS = 2, SKIRMISH = 4, AGGRESSIVE = 8, THROW = 16 }   # THROW：配置帶投擲武器（不是寫在 tags，看 throw_id）
-const TAG_IDS := {"anti_armor": Tag.ANTI_ARMOR, "avoid_spears": Tag.AVOID_SPEARS, "skirmish": Tag.SKIRMISH, "aggressive": Tag.AGGRESSIVE}
+enum Tag { ANTI_ARMOR = 1, AVOID_SPEARS = 2, SKIRMISH = 4, AGGRESSIVE = 8, THROW = 16, SHIELD_ADVANCE = 32 }   # THROW：配置帶投擲武器（不是寫在 tags，看 throw_id）
+const TAG_IDS := {"anti_armor": Tag.ANTI_ARMOR, "avoid_spears": Tag.AVOID_SPEARS, "skirmish": Tag.SKIRMISH, "aggressive": Tag.AGGRESSIVE, "shield_advance": Tag.SHIELD_ADVANCE}
 ## 弩兵挑目標偏好重甲：距離平方 × (ARMOR_PREF_BASE + (1 − ARMOR_PREF_BASE) × 受傷倍率)，盔甲越重看起來越近
 const ARMOR_PREF_BASE := 0.35
 var _range_max := 42.0                      # 所有遠程配置裡最遠的射程（找目標半徑）
 var _proj_any := false                      # 這場有沒有弩矢、投矛（畫面要不要算投射物大小）
-var n_ammo_out := PackedInt32Array([0, 0])  # 統計：[陣營] 投矛丟完換近戰的人數
+var n_ammo_out := PackedInt32Array([0, 0])  # 統計：[陣營] 彈藥用完換近戰的人數
 var _couch_on := false                        # 這場有沒有平舉騎槍衝刺（野戰、沒加 --no-couch）
 var _couch_any := false                       # 有沒有任何配置能平舉（沒有就整段跳過）
 var couch_ready := PackedFloat32Array()       # 每個士兵下一次能平舉的戰鬥時間（只有 GDScript 用，不進 C++）
@@ -442,6 +443,9 @@ var n_dismount_dead := PackedInt32Array([0, 0])
 var loose: LooseHorses = null
 var _lo_mount := {}                         # 落馬的士兵 → 原本騎馬時的配置（重新上馬時換回來）
 var _mix_n := {}                            # 每人隨機配武器：每方每種兵種已經發到第幾個（UnitDefs 的 mix 表）
+var _led_horse := {}                        # 自己下馬（玩家下令或電腦 AI）的騎兵 → [馬的血量, 生命換算係數]；馬由後方牽著，下令上馬時換回
+var n_vol_dismount := PackedInt32Array([0, 0])   # 自己下馬的人次（統計）
+var _mount_by_player := {}                  # 玩家下過下馬／上馬命令的小隊（攻城 AI 不再替它決定下馬）
 var _sq_cav_lo := {}                        # 整隊落馬改成步兵隊的小隊 → 原本的騎兵配置（有人重新上馬時換回騎兵隊）
 const REMOUNT_TIME := LooseHorses.REMOUNT_TIME
 var _dismounted_dirty := false              # 有人落馬換了配置：畫面要重新分配士兵圖集（_process 裡做一次）
@@ -918,6 +922,9 @@ func _clear() -> void:
 	n_couch_dmg = PackedFloat32Array([0.0, 0.0])
 	loose = LooseHorses.new() if _horses_on else null
 	_lo_mount = {}
+	_led_horse = {}
+	_mount_by_player = {}
+	n_vol_dismount = PackedInt32Array([0, 0])
 	_sq_cav_lo = {}
 	_mix_n = {}
 	n_horse_dead = PackedInt32Array([0, 0])
@@ -1321,6 +1328,11 @@ func _apply_command(cmd: Dictionary) -> void:
 		for rs in _select(t, int(cmd.get("mask", MASK_ALL)), true):
 			if squad_order[rs] == Order.ROUT:
 				morale.pre_order[rs] = int(cmd["order"])
+	if str(cmd.get("kind", "order")) == "mount":
+		for s in _select_mount(t, int(cmd.get("mask", MASK_ALL))):
+			squad_dismount(s, bool(cmd["mount"]))
+			_mount_by_player[s] = true
+		return
 	var sel := _select(t, int(cmd.get("mask", MASK_ALL)))
 	if sel.is_empty():
 		return
@@ -2402,6 +2414,7 @@ func _squad_tick(delta: float) -> void:
 ## 盾牆：一直朝小隊面向舉盾。敵騎（或騎馬的玩家）正朝步兵衝來：朝騎兵舉盾。被箭射中（_on_arrow_guard）：朝射手舉盾。
 func _guard_tick(delta: float) -> void:
 	if siege != null:
+		_siege_guard()
 		return
 	for s in squad_count:
 		squad_guard_t[s] = maxf(squad_guard_t[s] - delta, 0.0)
@@ -2489,6 +2502,53 @@ func _guard_tick(delta: float) -> void:
 				j = _sq_next[j]
 
 
+## 攻城舉盾推進（2026-12-14 Leo：D 國重步兵）：帶 shield_advance 標籤、盾還在的攻方士兵，在城外地面上
+## （往雲梯走、梯腳排隊）一律朝城牆舉盾（Guard.STEADY 不減速）擋牆上射下來的箭；上了梯子、牆頂，或出手時照常不舉
+## （舉盾的方向剛好也是牆上守軍打下來的方向，梯子上舉盾會變成近戰也擋，太強）。
+## 守牆舉盾（同一個標籤，Leo 同意）：當守方站在牆頂時朝城外舉盾擋攻方的箭，目標近到 SIEGE_GUARD_NEAR 內就放下盾近戰；出城追擊後不舉
+func _siege_guard() -> void:
+	var att := siege_attacker
+	var changed := false
+	var want := Vector3(1, Guard.STEADY, 0)
+	var want_d := Vector3(-1, Guard.STEADY, 0)
+	for i in count:
+		var g := Vector3.ZERO
+		if state[i] != State.DEAD and (_l_tags[lo[i]] & Tag.SHIELD_ADVANCE) != 0 and _l_shield[lo[i]] == 1 and shield_hp[i] != 0.0:
+			if team[i] == att:
+				if lvl[i] == 0 and pos[i].x < SiegeMap.WALL_X0 - 0.5:
+					g = want
+			elif lvl[i] == 1 and pos[i].x < SiegeMap.WALL_X1 and not sortie and not _siege_foe_near(i):
+				g = want_d
+		if guard[i] != g:
+			guard[i] = g
+			changed = true
+	if changed:
+		guard_list = PackedInt32Array()
+		for i in count:
+			if guard[i] != Vector3.ZERO:
+				guard_list.append(i)
+
+
+
+## 守牆舉盾用：目標（攻方士兵或玩家）已經爬上牆頂、在 SIEGE_GUARD_NEAR 公尺內 → 放下盾近戰。
+## 目標還在梯子上（梯頂往下打）時照樣舉盾：盾也擋得到梯子上打上來的攻擊（量測：只在沒人靠近時舉，守城結果幾乎沒變，
+## 因為牆上的守軍大部分時間都在梯頂跟爬梯的人打）
+const SIEGE_GUARD_NEAR := 4.0
+func _siege_foe_near(i: int) -> bool:
+	var tg := target[i]
+	var tp: Vector3
+	if tg >= 0 and tg < count:
+		if state[tg] == State.DEAD or lvl[tg] != 1:
+			return false
+		tp = pos[tg]
+	elif tg == TARGET_PLAYER and player != null:
+		if siege.zone_of_point(player.global_position) != SiegeMap.Zone.WALL:
+			return false
+		tp = player.global_position
+	else:
+		return false
+	return pos[i].distance_squared_to(tp) < SIEGE_GUARD_NEAR * SIEGE_GUARD_NEAR
+
 var n_guard_warn := PackedInt32Array([0, 0])  # 統計：看到箭飛來、還沒舉盾就先舉起來的次數（每方）
 var n_side_draw := PackedInt32Array([0, 0])   # 統計：弓兵拔短刀的次數（每方）
 var _guard_dbg := OS.get_cmdline_user_args().has("--guard-dbg")   # 命令列加 --guard-dbg：每 2 秒印出雙方舉盾人數
@@ -2568,6 +2628,8 @@ func _sidearm_switch(i: int, p: Vector3, tg: int) -> bool:
 		return false
 	var tp := _target_pos(tg)
 	var d := Vector2(tp.x - p.x, tp.z - p.z).length()
+	if siege != null and absf(tp.y - p.y) > SIDEARM_SIEGE_DY:
+		d = INF                          # 攻城戰：目標在別層（梯子下段、城下）砍不到，照舊用弓
 	var mounted := (tg >= 0 and utype[tg] == UnitType.CAVALRY) or (tg == TARGET_PLAYER and player.mounted)
 	if side_out[i] == 0:
 		if d < (ARCHER_POINT_BLANK if mounted else SIDEARM_DRAW):
@@ -2872,8 +2934,8 @@ func _move_and_fight(delta: float) -> void:
 		var climb := 0                  # 攻城戰：這一步想往上爬（+1）或往下（-1）
 		var use_slot := tg == NO_TARGET
 		var drawn := false              # 弓兵拿著副武器（短刀）：照近戰兵行動
-		if _l_side[lo[i]] == 1 and siege == null and stun[i] <= 0.0:
-			drawn = _sidearm_switch(i, p, tg)
+		if _l_side[lo[i]] == 1 and stun[i] <= 0.0:
+			drawn = _sidearm_switch(i, p, tg)    # 攻城戰也換（2026-12-14 Leo：守城弓兵被近身換副武器，拉開再換回弓）
 		if stun[i] > 0.0:
 			stun[i] -= delta
 			use_slot = false
@@ -3139,13 +3201,14 @@ func _siege_soldiers(sd: float) -> void:
 	var chk := GameConfig.sim_backend == GameConfig.SimBackend.CHECK
 	var out: Array = native.siege_pass(_decide_soa(), _siege_sqa(), _arrow_arrays(), _siege_params(sd), rng.state)
 	if chk:
-		var dbg0 := [dbg_melee_kills.duplicate(), dbg_fired.duplicate()]
+		var dbg0 := [dbg_melee_kills.duplicate(), dbg_fired.duplicate(), n_side_draw.duplicate()]
 		_gd_decide(sd)
 		var c: PackedInt32Array = out[4]
 		var bad := _dc_compare(out[0], out[1], out[2], out[3], out[5], "攻城")
 		if int(out[6]) != _arrow_next: bad += 1; _dc_note("攻城 arrow_next")
 		var d4 := PackedInt32Array([dbg_melee_kills[0] - dbg0[0][0], dbg_melee_kills[1] - dbg0[0][1], dbg_fired[0] - dbg0[1][0],
-			dbg_fired[1] - dbg0[1][1], 0, 0, 0, 0, think_calls, _player_att_n, 0, 0, 0, 0, 0, 0])
+			dbg_fired[1] - dbg0[1][1], 0, 0, 0, 0, think_calls, _player_att_n, 0, 0,
+			n_side_draw[0] - dbg0[2][0], n_side_draw[1] - dbg0[2][1], 0, 0])
 		if c != d4: bad += 1; _dc_note("攻城 計數 %s vs %s" % [str(c), str(d4)])
 		_dc_check_done(bad)
 	else:
@@ -3156,6 +3219,7 @@ func _siege_soldiers(sd: float) -> void:
 		var c: PackedInt32Array = out[4]
 		dbg_melee_kills[0] += c[0]; dbg_melee_kills[1] += c[1]
 		dbg_fired[0] += c[2]; dbg_fired[1] += c[3]
+		n_side_draw[0] += c[12]; n_side_draw[1] += c[13]
 		think_calls = c[8]
 		_player_att_n = c[9]
 		rng.state = out[5]
@@ -3360,7 +3424,7 @@ func _dc_check_done(bad: int) -> void:
 	_dc_check_bad += bad
 	if _dc_check_n % 120 == 0:
 		var e := _dc_check_ev
-		print("[decide-check] 已比對 %d 段　不一致 %d 處　（含出手 %d、放箭 %d、箭落地或命中 %d、砍中玩家 %d、箭射中玩家 %d、玩家箭命中 %d、陣亡 %d、騎兵衝撞 %d、玩家騎馬衝撞 %d、中箭舉盾 %d、馬被打死 %d、盾被打破 %d、投矛丟完 %d）" % [_dc_check_n, _dc_check_bad, e[0], e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9], e[10], e[11], e[12]])
+		print("[decide-check] 已比對 %d 段　不一致 %d 處　（含出手 %d、放箭 %d、箭落地或命中 %d、砍中玩家 %d、箭射中玩家 %d、玩家箭命中 %d、陣亡 %d、騎兵衝撞 %d、玩家騎馬衝撞 %d、中箭舉盾 %d、馬被打死 %d、盾被打破 %d、彈藥用完 %d）" % [_dc_check_n, _dc_check_bad, e[0], e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9], e[10], e[11], e[12]])
 
 
 var _mv_ready := 0          # 0 = 還沒設定，1 = C++ 移動可用，-1 = 不可用
@@ -4234,7 +4298,7 @@ func _fire_arrow(i: int, p: Vector3, tg: int, d: float, close := false) -> void:
 		arrow_mult[k] *= CLOSE_SHOT_DMG
 	arrow_dmg[k] = 0.0
 	dbg_fired[team[i]] += 1
-	# 有彈藥數的（投矛）：丟了幾支記在 engage_t（遠程兵不用那個欄位）；丟完 → 段末換成拿副武器的步兵配置（C++ 同一套）
+	# 有彈藥數的（箭、弩矢、投矛）：射了幾支記在 engage_t（遠程兵不用那個欄位）；丟完 → 段末換成拿副武器的步兵配置（C++ 同一套）
 	if _l_ammo[l] > 0:
 		engage_t[i] += 1.0
 		if engage_t[i] >= float(_l_ammo[l]) and _l_spent[l] >= 0:
@@ -4575,20 +4639,21 @@ func _dismount(i: int) -> void:
 	_dismounted_dirty = true
 	if state[i] != State.DEAD:
 		cavalry_impact.emit(pos[i] + Vector3(0, 0.6, 0), 4.0)
-	# 整隊都沒有騎著馬的人了：小隊改當步兵隊（指令、陣型、電腦指揮官都照步兵處理）
-	var s := squad[i]
-	if squad_type[s] == UnitType.CAVALRY:
-		var mounted_left := false
-		for k in count:
-			if squad[k] == s and state[k] != State.DEAD and utype[k] == UnitType.CAVALRY:
-				mounted_left = true
-				break
-		if not mounted_left:
-			_sq_cav_lo[s] = squad_lo[s]
-			squad_type[s] = UnitType.INFANTRY
-			# 小隊的配置用小隊原本的落馬配置（這個人可能盾已經破了，不能讓整隊被當成沒盾）
-			squad_lo[s] = _l_dismount[squad_lo[s]] if _l_dismount[squad_lo[s]] >= 0 else nl
-			_cav_task[s] = CavTask.NONE
+	_squad_check_dismounted(squad[i], nl)
+
+
+## 整隊都沒有騎著馬的人了：小隊改當步兵隊（指令、陣型、電腦指揮官都照步兵處理）
+func _squad_check_dismounted(s: int, nl: int) -> void:
+	if squad_type[s] != UnitType.CAVALRY:
+		return
+	for k in count:
+		if squad[k] == s and state[k] != State.DEAD and utype[k] == UnitType.CAVALRY:
+			return
+	_sq_cav_lo[s] = squad_lo[s]
+	squad_type[s] = UnitType.INFANTRY
+	# 小隊的配置用小隊原本的落馬配置（這個人可能盾已經破了，不能讓整隊被當成沒盾）
+	squad_lo[s] = _l_dismount[squad_lo[s]] if _l_dismount[squad_lo[s]] >= 0 else nl
+	_cav_task[s] = CavTask.NONE
 
 
 ## 盾擋下一擊：扣盾的耐久（傷害 × 破盾係數）。打破了 → 換成沒盾的配置（段末事件 11，C++ 也一樣）、
@@ -4626,7 +4691,7 @@ func _break_shield(i: int, react: int) -> void:
 		shield_broken.emit(pos[i] + Vector3(0, 1.1 if utype[i] != UnitType.CAVALRY else 1.9, 0), react)
 
 
-## 投矛丟完（2026-12-13）：換成拿副武器（短劍＋原本的小盾）的步兵配置，之後照步兵打。
+## 彈藥用完（投矛 2026-12-13；箭、弩矢 2026-12-14）：換成拿副武器（＋原本的盾）的步兵配置，之後照步兵打。
 ## 整隊都丟完了：小隊改當步兵隊（指令、陣型、電腦指揮官都照步兵處理），跟整隊落馬一樣
 func _spend_ammo(i: int) -> void:
 	var nl := _l_spent[lo[i]]
@@ -4653,7 +4718,8 @@ func _spend_ammo(i: int) -> void:
 
 ## 這個士兵是不是落馬的騎兵、可以重新上馬（空馬用來挑要走向誰）
 func can_remount(i: int) -> bool:
-	return state[i] != State.DEAD and utype[i] == UnitType.INFANTRY and _lo_mount.has(i) and GameConfig.remount_enabled
+	return state[i] != State.DEAD and utype[i] == UnitType.INFANTRY and _lo_mount.has(i) and not _led_horse.has(i) \
+			and GameConfig.remount_enabled
 
 
 ## 空馬走到落馬騎兵身邊：騎兵沒在倒地或出手就上馬（換回騎兵配置、馬血用這匹空馬剩下的），花 REMOUNT_TIME 秒。
@@ -4661,6 +4727,12 @@ func can_remount(i: int) -> bool:
 func try_remount(i: int, h: float) -> bool:
 	if not can_remount(i) or stun[i] > 0.0 or atk_anim[i] > 0.0:
 		return false
+	_do_remount(i, h)
+	return true
+
+
+## 換回騎兵配置（空馬上馬、自己牽馬上馬共用）
+func _do_remount(i: int, h: float) -> void:
 	utype[i] = UnitType.CAVALRY
 	lo[i] = _lo_mount[i]
 	if shield_hp[i] == 0.0 and _l_broken[lo[i]] >= 0:
@@ -4682,7 +4754,88 @@ func try_remount(i: int, h: float) -> bool:
 		squad_lo[s] = _sq_cav_lo[s]
 		_sq_cav_lo.erase(s)
 		_cav_task[s] = CavTask.NONE
+
+
+## 自己下馬（2026-12-14 Leo：攻守城預設帶騎兵，下不下馬由玩家與電腦 AI 自己決定；野戰玩家也能下令）：
+## 換成落馬配置（同武器同盾，騎槍換副武器），馬由後方牽著（不留在戰場、不算馬死），之後可以下令上馬換回。
+## 沒有馬匹獨立血量時（攻城戰、--no-horse-hp）騎兵是人馬一條血：生命照騎士自己那份的比例換算，上馬時換回
+const VOL_DISMOUNT_TIME := 1.0     # 下馬花的時間（期間不能動也不能出手）
+func voluntary_dismount(i: int) -> bool:
+	if state[i] == State.DEAD or utype[i] != UnitType.CAVALRY or _l_dismount[lo[i]] < 0:
+		return false
+	var nl := _l_dismount[lo[i]]
+	var f := 1.0
+	if horse_hp[i] <= 0.0:
+		f = float(TroopDefs.get_def(UnitType.CAVALRY)["rider_hp"]) / U_HP[UnitType.CAVALRY]
+		hp[i] *= f
+	_led_horse[i] = [horse_hp[i], f]
+	_lo_mount[i] = lo[i]
+	n_vol_dismount[team[i]] += 1
+	horse_hp[i] = 0.0
+	utype[i] = UnitType.INFANTRY
+	lo[i] = nl
+	rad[i] = U_RADIUS[UnitType.INFANTRY]
+	stun[i] = maxf(stun[i], VOL_DISMOUNT_TIME)
+	atk_anim[i] = 0.0
+	atk_hit_at[i] = 0.0
+	engage_t[i] = 0.0
+	disengage_t[i] = 0.0
+	vel[i] = Vector3.ZERO
+	skill_anim.erase(i)
+	_dismounted_dirty = true
+	_squad_check_dismounted(squad[i], nl)
 	return true
+
+
+## 自己下馬的人牽馬回來上馬（城牆、雲梯上不能上馬）
+func voluntary_remount(i: int) -> bool:
+	if state[i] == State.DEAD or not _led_horse.has(i) or utype[i] != UnitType.INFANTRY or lvl[i] != 0:
+		return false
+	var led: Array = _led_horse[i]
+	_led_horse.erase(i)
+	hp[i] /= float(led[1])
+	var st := stun[i]
+	_do_remount(i, float(led[0]))
+	stun[i] = maxf(st, REMOUNT_TIME)
+	return true
+
+
+## 小隊整隊下馬／上馬，回傳換了幾人
+func squad_dismount(s: int, mount: bool) -> int:
+	var n := 0
+	for k in count:
+		if squad[k] == s and state[k] != State.DEAD:
+			if (voluntary_remount(k) if mount else voluntary_dismount(k)):
+				n += 1
+	return n
+
+
+## 下馬／上馬命令選得到的小隊：一般選取，加上選騎兵時也選到整隊下馬改成步兵隊的小隊
+func _select_mount(t: int, mask: int) -> Array[int]:
+	var out: Array[int] = []
+	for s in squad_count:
+		if squad_team[s] == t and squad_alive[s] > 0 and squad_order[s] != Order.ROUT \
+				and ((mask & _type_bit(squad_type[s])) != 0 or ((mask & MASK_CAV) != 0 and _sq_cav_lo.has(s))):
+			out.append(s)
+	return out
+
+
+## 選取的小隊裡：還騎著馬的人數、牽著馬（可以上馬）的人數
+func mount_counts(t: int, mask: int) -> Vector2i:
+	var r := Vector2i.ZERO
+	var sel := _select_mount(t, mask)
+	for k in count:
+		if state[k] == State.DEAD or not sel.has(squad[k]):
+			continue
+		if utype[k] == UnitType.CAVALRY and _l_dismount[lo[k]] >= 0:
+			r.x += 1
+		elif _led_horse.has(k):
+			r.y += 1
+	return r
+
+
+func issue_mount(t: int, mount: bool, mask := MASK_ALL) -> void:
+	command_queue.append({"team": t, "kind": "mount", "mount": mount, "mask": mask})
 
 
 ## 技能動作（只有畫面；BattleSkills 在電腦主將放戰吼／猛擊時呼叫）
@@ -4735,6 +4888,19 @@ func shield_line() -> String:
 	return "破盾　藍軍被打破 %d 面（騎兵撞破 %d）　紅軍 %d 面（騎兵撞破 %d）" % [n_shield_broken[0], n_charge_broken[0], n_shield_broken[1], n_charge_broken[1]]
 
 
+## 彈藥用完（2026-12-14 彈藥上限：箭、弩矢、投矛用完拿副武器變步兵）
+func ammo_line() -> String:
+	if n_ammo_out[0] + n_ammo_out[1] == 0:
+		return ""
+	return "彈藥用完　藍軍 %d 人、紅軍 %d 人射完或丟完，拔副武器變步兵" % [n_ammo_out[0], n_ammo_out[1]]
+
+
+func mount_line() -> String:
+	if n_vol_dismount[0] + n_vol_dismount[1] == 0:
+		return ""
+	return "騎兵下馬　藍軍 %d 人、紅軍 %d 人自己下馬步戰（馬牽到後方）" % [n_vol_dismount[0], n_vol_dismount[1]]
+
+
 func horse_line() -> String:
 	if not _horses_on or (n_horse_dead[0] + n_horse_dead[1] == 0 and (loose == null or loose.n_spawned[0] + loose.n_spawned[1] == 0)):
 		return ""
@@ -4772,7 +4938,7 @@ func _kill_stats(i: int, src: int) -> void:
 		# 改了會讓屍體滑行速度跟以前不同）；每人只會陣亡一次，不會重複留下空馬
 		loose.spawn(pos[i], vel[i], facing[i], team[i], horse_hp[i])
 	stat_dead[team[i] * 4 + ut0[i]] += 1
-	if ut0[i] != utype[i] and ut0[i] == UnitType.CAVALRY:
+	if ut0[i] != utype[i] and ut0[i] == UnitType.CAVALRY and not _led_horse.has(i):
 		n_dismount_dead[team[i]] += 1
 	stat_kill_src[(1 - team[i]) * 4 + src] += 1
 	alive_count[team[i]] -= 1
@@ -4790,7 +4956,7 @@ func _kill_stats(i: int, src: int) -> void:
 #   0 士兵出手（a = 命中）　1 放箭　2 箭落地／命中（a = 射中人）　3 士兵砍中玩家（a = 傷害，xyz = 出手位置）
 #   4 箭射中玩家（a = 傷害，xyz = 來向）　5 玩家的箭射中士兵（a = 傷害，b = 擊殺）　6 士兵陣亡（a = 編號，b = 死因）
 #   攻城戰另有：7 騎兵衝撞特效（a = 速度）　8 玩家騎馬撞到士兵（a = 速度，b = 擊殺）
-#   9 小隊被箭射中（舉盾）　10 落馬（a = 編號）　11 盾被打破（a = 編號，b = BreakReact）　12 投矛丟完（a = 編號）
+#   9 小隊被箭射中（舉盾）　10 落馬（a = 編號）　11 盾被打破（a = 編號，b = BreakReact）　12 彈藥用完（投矛、箭、弩矢；a = 編號）
 #   3 的 b = 出手士兵的配置（玩家的盾用它算破盾）
 # ---------------------------------------------------------------------------
 var _deferring := false
@@ -5192,7 +5358,9 @@ func _siege_mode(i: int, tg: int, tp: Vector3) -> int:
 			return 0 if mz == tz else 1
 		return 2
 	if dy < 1.7:
-		if lvl[i] == 0 and siege.gate_broken and siege.crosses_wall(p, tp):
+		# 地面上隔著城牆（城門破了走城門；沒破就爬梯上牆再走坡道下去）。2026-12-14：以前城門沒破時直接走過去，
+		# 撞在牆面上站到時間到（攻方騎兵下馬後目標是城內的守方騎兵時看得到）
+		if lvl[i] == 0 and siege.crosses_wall(p, tp):
 			return 1
 		# 高度差不大但在不同層（例如敵人站在坡道下半段、梯子下半段）：不在攻擊距離內就要走導航點
 		# （以前直接走過去，會撞上坡道側面卡住，看起來像在樓梯下發呆）
@@ -5489,6 +5657,11 @@ func _on_gate_broken() -> void:
 			g += 1
 
 
+## 這一隊下不下馬由電腦決定：攻城 AI 本來就指揮雙方所有小隊；玩家對這隊按過下馬／上馬鍵，之後就照玩家的，電腦不再動它
+func _ai_mount(s: int) -> bool:
+	return not _mount_by_player.has(s)
+
+
 ## 雙方指揮官（攻城戰版）
 func _siege_army_tick(delta: float) -> void:
 	_army_timer -= delta
@@ -5520,13 +5693,47 @@ func _siege_army_tick(delta: float) -> void:
 	for lk in on_wall.size():
 		if on_wall[lk] < 3:
 			continue
+		# 先派步行的預備隊；只剩騎兵預備隊時（電腦指揮）就叫一隊騎兵下馬上牆，城門前的騎兵留著堵門、出城追擊
+		var pick := -1
 		for s in squad_count:
 			if squad_team[s] == dfd and squad_role[s] == Role.RESERVE and squad_alive[s] > 0 and squad_order[s] == Order.HOLD:
-				squad_role[s] = Role.WALLGUARD
-				squad_zone[s] = SiegeMap.Zone.WALL
-				squad_anchor[s] = Vector3(SiegeMap.WALK_X0 + 1.0, 0, SiegeMap.LADDER_Z[lk] + rng.randf_range(-5.0, 5.0))
-				siege_event.emit("守軍增援第 %d 道雲梯" % (lk + 1))
-				break
+				if squad_type[s] != UnitType.CAVALRY:
+					pick = s
+					break
+				elif pick < 0 and _ai_mount(s):
+					pick = s
+		if pick >= 0:
+			if squad_type[pick] == UnitType.CAVALRY:
+				squad_dismount(pick, false)
+				siege_event.emit("守軍騎兵下馬上牆")
+			squad_role[pick] = Role.WALLGUARD
+			squad_zone[pick] = SiegeMap.Zone.WALL
+			squad_anchor[pick] = Vector3(SiegeMap.WALK_X0 + 1.0, 0, SiegeMap.LADDER_Z[lk] + rng.randf_range(-5.0, 5.0))
+			siege_event.emit("守軍增援第 %d 道雲梯" % (lk + 1))
+	# 攻方騎兵（電腦指揮）：城門破之前騎兵進不了城。攻城槌還有人推就騎著馬在城外等城門破（騎兵下馬爬梯很虧，
+	# 量測 A 國 1.5:1 攻城會從全勝變全敗）；攻城槌沒人推了（城門破不了）或步行近戰兵死光，才每次決策叫一隊騎兵下馬去爬梯
+	if siege_started and not siege.gate_broken:
+		var foot := 0
+		for i in count:
+			if state[i] != State.DEAD and team[i] == att and utype[i] != UnitType.CAVALRY and utype[i] != UnitType.ARCHER:
+				foot += 1
+		var ram_idle := siege.ram_crew == 0 and battle_time > siege_start_delay + 20.0
+		if foot == 0 or ram_idle:
+			for s in squad_count:
+				if squad_team[s] == att and squad_type[s] == UnitType.CAVALRY and squad_role[s] == Role.RESERVE and squad_alive[s] > 0 \
+						and _ai_mount(s):
+					if squad_dismount(s, false) > 0:
+						squad_role[s] = Role.NORMAL
+						squad_order[s] = Order.CHARGE
+						squad_ladder[s] = -1
+						siege_event.emit("攻方騎兵下馬爬梯")
+						break
+	# 攻方弓兵箭射完變成的步兵隊（2026-12-14 彈藥上限）：跟其他步兵一樣衝鋒爬梯（以前留在原地守位發呆）
+	if siege_started:
+		for s in squad_count:
+			if squad_team[s] == att and squad_type[s] == UnitType.INFANTRY and squad_role[s] == Role.NORMAL \
+					and squad_order[s] == Order.HOLD and squad_alive[s] > 0:
+				squad_order[s] = Order.CHARGE
 	# 攻方近戰兵死光了：弓兵也拔刀爬梯
 	if siege_started and att_melee == 0:
 		for s in squad_count:

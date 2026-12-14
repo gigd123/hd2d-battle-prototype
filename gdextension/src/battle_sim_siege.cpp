@@ -256,8 +256,8 @@ Vector3 DecideRun::waypoint(int level, const Vector3 &p, Vector3 goal, int goal_
 			return sg_gate_broken ? through_gate(p, 1.0) : p;
 		}
 	}
-	if (level == 0 && (goal_zone == b.zn_out || goal_zone == b.zn_in) && crosses_wall(p, goal)) {
-		// 地面上要穿過城牆（目標在門洞裡或另一邊）：先走到門洞口
+	if (level == 0 && (goal_zone == b.zn_out || goal_zone == b.zn_in) && crosses_wall(p, goal) && sg_gate_broken) {
+		// 地面上要穿過城牆（目標在門洞裡或另一邊）：城門破了先走到門洞口；沒破就照下面爬梯／走坡道上牆
 		double side = (double)p.x < (b.sg_wall_x0 + b.sg_wall_x1) * 0.5 ? -1.0 : 1.0;
 		return v3(side < 0.0 ? b.sg_bastion_x0 - 1.0 : b.sg_wall_x1 + 2.0, 0, 0);
 	}
@@ -277,7 +277,8 @@ Vector3 DecideRun::waypoint(int level, const Vector3 &p, Vector3 goal, int goal_
 		if (sg_gate_broken) {
 			// 城門破了：除非人就在梯腳旁，否則從城門進城（再走坡道上牆），不去梯子排隊
 			int lk0 = p_ladder_pref >= 0 ? p_ladder_pref : best_ladder(p.z, goal.z);
-			bool near_ladder = std::fabs((double)p.z - b.sg_ladder_z[lk0]) < 3.0 && (double)p.x > b.sg_wall_x0 - b.sg_ladder_run - 3.0;
+			// 2026-12-14：只有站在梯腳正前方的繼續爬梯，其他人走城門（GDScript SiegeMap.LADDER_NEAR_*）
+			bool near_ladder = std::fabs((double)p.z - b.sg_ladder_z[lk0]) < b.sg_ladder_half + 0.3 && (double)p.x > b.sg_wall_x0 - b.sg_ladder_run - 1.6;
 			if (goal_zone == b.zn_in || !near_ladder) {
 				return through_gate(p, 1.0);
 			}
@@ -632,7 +633,7 @@ int DecideRun::siege_mode(int i, int tg, const Vector3 &tp) const {
 		return 2;
 	}
 	if (dy < 1.7) {
-		if (lvl[i] == 0 && sg_gate_broken && crosses_wall(p, tp)) {
+		if (lvl[i] == 0 && crosses_wall(p, tp)) {   // 隔著城牆：城門破了走城門，沒破就爬梯（GDScript 同）
 			return 1;
 		}
 		// 高度差不大但在不同層：不在攻擊距離內就要走導航點
@@ -772,12 +773,17 @@ void DecideRun::siege_one(int i, double delta) {
 	atk_cooldown[i] = (float)((double)atk_cooldown[i] - delta);
 	atk_anim[i] = (float)maxd((double)atk_anim[i] - delta, 0.0);
 	int ut = utype[i];
-	double walk = b.u_walk_d[ut];
-	double run = b.u_run_d[ut];
+	// 跑速／騎術技能的速度倍率（GDScript 一直有乘；2026-12-14 補上，國家兵種攻城時兩版才一致）
+	double walk = b.u_walk_d[ut] * b.lr_spd(lo[i]);
+	double run = b.u_run_d[ut] * b.lr_spd(lo[i]);
 	trample_cd[i] = (float)maxd((double)trample_cd[i] - delta, 0.0);
 	int climb = 0;
 	bool use_slot = tg == NO_TARGET;
 	bool cav = ut == b.ut_cav;
+	bool drawn = false;                // 弓兵拿著副武器（2026-12-14 攻城戰也換，同野戰 / GDScript）
+	if (side_out && !b.l_side.empty() && b.l_side[lo[i]] == 1 && stun[i] <= 0.0f) {
+		drawn = sidearm_switch(i, p, tg);
+	}
 	if (stun[i] > 0.0f) {
 		stun[i] = (float)((double)stun[i] - delta);
 		use_slot = false;
@@ -819,7 +825,9 @@ void DecideRun::siege_one(int i, double delta) {
 			int sq_i = squad[i];
 			if (nav) {
 				desired = face * (real_t)run;
-			} else if (ut == b.ut_arc && (d > b.k_archer_min_range || std::fabs((double)tp.y - (double)p.y) > 1.7)) {
+			} else if (drawn && d > reach * 0.85 && drawn_leashed(i, tp)) {
+				use_slot = true;
+			} else if (ut == b.ut_arc && !drawn && (d > b.k_archer_min_range || std::fabs((double)tp.y - (double)p.y) > 1.7)) {
 				// 弓兵：射程內站定放箭，射程外前進；行進命令中先走到隊形位置再射
 				if (sq_order[sq_i] == b.or_move && (double)p.distance_squared_to(slot_position(sq_i, slot[i])) > 9.0) {
 					use_slot = true;
@@ -839,6 +847,8 @@ void DecideRun::siege_one(int i, double delta) {
 			} else {
 				if (b.l_backoff[lo[i]] && d < (double)b.l_min_d[lo[i]]) {
 					desired = -face * (real_t)walk * (real_t)0.6;
+				} else if (drawn && tg >= 0 && b.l_backoff[lo[tg]] && d > (double)b.l_min_d[lo[tg]] * 0.8) {
+					desired = face * (real_t)walk * (real_t)0.7;
 				}
 				if (cav) {
 					engage_t[i] = (float)((double)engage_t[i] + delta);
@@ -850,7 +860,7 @@ void DecideRun::siege_one(int i, double delta) {
 				}
 				if (atk_cooldown[i] <= 0.0f && atk_hit_at[i] <= 0.0f) {
 					atk_anim[i] = 0.45f;
-					atk_hit_at[i] = 0.25f;
+					atk_hit_at[i] = (float)(drawn ? b.k_side_windup : 0.25);
 					atk_cooldown[i] = b._g_range(b.l_cd_min[lo[i]], b.l_cd_max[lo[i]]);
 				}
 			}
@@ -919,7 +929,7 @@ void DecideRun::siege_move_one(int i, Vector3 desired, Vector3 face, int climb, 
 	Vector3 p = pos[i];
 	Vector3 v = vel[i];
 	int ut = utype[i];
-	double run = b.u_run[ut];
+	double run = b.u_run[ut] * b.lr_spd(lo[i]);   // 2026-12-14：同 GDScript _move_one 乘跑速／騎術倍率
 	Vector3 push;
 	double my_r = rad[i];
 	int my_team = team[i];

@@ -26,7 +26,7 @@ func _init() -> void:
 	chk("樹的結構沒有問題", errs.is_empty(), "；".join(errs))
 
 	# 第 1 階 = 原本的預設配置（除了 id、名字、隱藏與兵種資訊外逐欄位相同）
-	var skip := ["id", "name", "hidden", "tree", "faction", "troop", "tier", "dismount", "broken"]
+	var skip := ["id", "name", "hidden", "tree", "faction", "troop", "tier", "dismount", "broken", "spent"]
 	for pair in [["inf_recruit", 0], ["arc_recruit", 1], ["cav_recruit", 2]]:
 		var t := UnitDefs.get_def(UnitDefs.index_of(TroopTree.config_id("generic", pair[0])))
 		var d := UnitDefs.get_def(UnitDefs.default_for(pair[1]))
@@ -103,7 +103,7 @@ func _init() -> void:
 	chk("B 國重弩兵：用重弩、帶反重甲標籤", hx["weapon_id"] == "heavy_crossbow" and (hx["tags"] as Array).has("anti_armor"), "%s %s" % [hx["weapon_id"], hx["tags"]])
 	var jv := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_javelin"))
 	var jsp: int = jv["spent"]
-	chk("D 國投矛兵：4 支投矛、丟完換短劍小盾（盔甲熟練度跟著走）", int(jv["ammo"]) == 4 and jsp >= 0 and UnitDefs.get_def(jsp)["unit"] == 0
+	chk("D 國投矛兵：5 支投矛（一袋）、丟完換短劍小盾（盔甲熟練度跟著走）", int(jv["ammo"]) == 5 and jsp >= 0 and UnitDefs.get_def(jsp)["unit"] == 0
 		and is_equal_approx(UnitDefs.get_def(jsp)["armor_reduce"], jv["armor_reduce"]), "spent=%d" % jsp)
 	var eb := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_elite_berserker"))
 	chk("D 國精銳狂戰士：雙手斧、積極標籤、沒有狂暴", eb["weapon_id"] == "axe_ts_fine" and (eb["tags"] as Array).has("aggressive"), "%s %s" % [eb["weapon_id"], eb["tags"]])
@@ -132,9 +132,23 @@ func _init() -> void:
 		and int(bz["skills"]["throwing"]) == 6 and int(ebz["skills"]["throwing"]) == 7
 		and is_equal_approx(bz["armor_reduce"], 0.44) and is_equal_approx(ebz["armor_reduce"], 0.55),
 		"%s %s" % [bz["skills"], ebz["skills"]])
-	chk("狂戰士帶 3 把投擲斧（射程 18、傷害 ×2.0×1.18）、近戰照主武器、丟完不換配置", bz["throw_id"] == "throwing_axe" and int(bz["ammo"]) == 3
+	chk("狂戰士帶 5 把投擲斧（一袋；射程 18、傷害 ×2.0×1.18）、近戰照主武器、丟完不換配置", bz["throw_id"] == "throwing_axe" and int(bz["ammo"]) == 5
 		and is_equal_approx(float(bz["range"]), 18.0) and is_equal_approx(float(bz["proj_dmg"]), 2.0 * 1.18) and int(bz["spent"]) == -1
 		and bz["weapon_id"] == "axe_ts", "%s %s %s" % [bz["throw_id"], bz["proj_dmg"], bz["weapon_id"]])
+	# 彈藥上限（2026-12-14）：一袋箭 25、弩矢 30、投擲 5；第 3 階以上遠程兵兩袋箭或弩矢，投擲最多一袋；用完拿副武器變步兵
+	var am := {}
+	for id in ["bow", "tt:a:a_archer", "tt:a:a_crossbow", "tt:b:b_heavy_xbow", "tt:d:d_archer", "tt:d:d_elite_archer", "tt:d:d_heavy_javelin", "tt:generic:arc_marksman"]:
+		var dd := UnitDefs.get_def(UnitDefs.index_of(id))
+		am[id] = int(dd["ammo"])
+		var asp: int = dd["spent"]
+		chk("%s 彈藥用完有換成步兵配置" % id, asp >= 0 and int(UnitDefs.get_def(asp)["unit"]) == 0
+			and is_equal_approx(UnitDefs.get_def(asp)["armor_reduce"], dd["armor_reduce"]), "spent=%d" % asp)
+	chk("彈藥數：弓 25、弩 30、高階重弩 60、高階強弓 50、重裝投矛 5、通用神射手 50", am["bow"] == 25 and am["tt:a:a_archer"] == 25
+		and am["tt:a:a_crossbow"] == 30 and am["tt:b:b_heavy_xbow"] == 60 and am["tt:d:d_archer"] == 25 and am["tt:d:d_elite_archer"] == 50
+		and am["tt:d:d_heavy_javelin"] == 5 and am["tt:generic:arc_marksman"] == 50, str(am))
+	var dab := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_elite_archer"))
+	var dsp := UnitDefs.get_def(int(dab["spent"]))
+	chk("D 精銳弓箭手箭用完：斧＋小盾", dsp["weapon_id"] == "axe_hs" and dsp["shield_id"] == "small_shield", "%s %s" % [dsp["weapon_id"], dsp["shield_id"]])
 	var hj := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_heavy_javelin"))
 	chk("重裝投矛兵吃投擲 4 點、不吃弓術（投射傷害 ×2.2×1.12）", int(hj["skills"].get("throwing", 0)) == 4 and not hj["skills"].has("archery")
 		and is_equal_approx(float(hj["proj_dmg"]), 2.2 * 1.12), "%s %.3f" % [hj["skills"], hj["proj_dmg"]])

@@ -99,6 +99,18 @@ func _run() -> void:
 	await _tap("form_wedge")
 	await _wait(0.1)
 	out.append("F4：%s" % bf.hud._toast.text)
+	# 騎兵下馬／上馬（M）：選騎兵按一次全隊下馬、再按一次上馬（要有騎兵的編成，例如 --setup 帶騎兵）
+	await _tap("select_cav")
+	await _tap("order_mount")
+	await _wait(1.2)
+	var bm: BattleManager = bf.battle
+	var mc := bm.mount_counts(bf.player.team, BattleManager.MASK_CAV)
+	out.append("M：%s　騎著馬 %d、牽著馬 %d" % [bf.hud._toast.text, mc.x, mc.y])
+	await _tap("order_mount")
+	await _wait(1.0)
+	mc = bm.mount_counts(bf.player.team, BattleManager.MASK_CAV)
+	out.append("再按 M：%s　騎著馬 %d、牽著馬 %d" % [bf.hud._toast.text, mc.x, mc.y])
+	await _tap("select_all")
 	await _tap("group_1")
 	await _wait(0.1)
 	out.append("5：%s" % bf.hud._toast.text)

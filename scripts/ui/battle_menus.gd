@@ -250,6 +250,10 @@ func show_results() -> void:
 		src.text += "\n" + battle.horse_line()
 	if battle.shield_line() != "":
 		src.text += "\n" + battle.shield_line()
+	if battle.ammo_line() != "":
+		src.text += "\n" + battle.ammo_line()
+	if battle.mount_line() != "":
+		src.text += "\n" + battle.mount_line()
 	if battle.couch_line() != "":
 		src.text += "\n" + battle.couch_line()
 	src.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -382,6 +386,10 @@ func results_text() -> String:
 		lines.append(battle.horse_line())
 	if battle.shield_line() != "":
 		lines.append(battle.shield_line())
+	if battle.ammo_line() != "":
+		lines.append(battle.ammo_line())
+	if battle.mount_line() != "":
+		lines.append(battle.mount_line())
 	if battle.couch_line() != "":
 		lines.append(battle.couch_line())
 	if player:
