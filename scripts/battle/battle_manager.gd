@@ -406,8 +406,8 @@ var _l_proj := PackedByteArray()            # 畫面：0 箭、1 弩矢、2 投�
 var _l_spd := PackedFloat64Array()          # 速度倍率（騎的馬；步行 1.0）
 var _l_tags := PackedInt32Array()           # AI 行為標籤（Tag 位元）
 ## AI 行為標籤（兵種樹的兵種寫在 tags；見 TroopTree.TAGS）
-enum Tag { ANTI_ARMOR = 1, AVOID_SPEARS = 2, SKIRMISH = 4, AGGRESSIVE = 8, THROW = 16 }   # THROW：配置帶投擲武器（不是寫在 tags，看 throw_id）
-const TAG_IDS := {"anti_armor": Tag.ANTI_ARMOR, "avoid_spears": Tag.AVOID_SPEARS, "skirmish": Tag.SKIRMISH, "aggressive": Tag.AGGRESSIVE}
+enum Tag { ANTI_ARMOR = 1, AVOID_SPEARS = 2, SKIRMISH = 4, AGGRESSIVE = 8, THROW = 16, SHIELD_ADVANCE = 32 }   # THROW：配置帶投擲武器（不是寫在 tags，看 throw_id）
+const TAG_IDS := {"anti_armor": Tag.ANTI_ARMOR, "avoid_spears": Tag.AVOID_SPEARS, "skirmish": Tag.SKIRMISH, "aggressive": Tag.AGGRESSIVE, "shield_advance": Tag.SHIELD_ADVANCE}
 ## 弩兵挑目標偏好重甲：距離平方 × (ARMOR_PREF_BASE + (1 − ARMOR_PREF_BASE) × 受傷倍率)，盔甲越重看起來越近
 const ARMOR_PREF_BASE := 0.35
 var _range_max := 42.0                      # 所有遠程配置裡最遠的射程（找目標半徑）
@@ -2414,6 +2414,7 @@ func _squad_tick(delta: float) -> void:
 ## 盾牆：一直朝小隊面向舉盾。敵騎（或騎馬的玩家）正朝步兵衝來：朝騎兵舉盾。被箭射中（_on_arrow_guard）：朝射手舉盾。
 func _guard_tick(delta: float) -> void:
 	if siege != null:
+		_siege_guard()
 		return
 	for s in squad_count:
 		squad_guard_t[s] = maxf(squad_guard_t[s] - delta, 0.0)
@@ -2499,6 +2500,28 @@ func _guard_tick(delta: float) -> void:
 			while j != -1:
 				guard_list.append(j)
 				j = _sq_next[j]
+
+
+## 攻城舉盾推進（2026-12-14 Leo：D 國重步兵）：帶 shield_advance 標籤、盾還在的攻方士兵，在城外地面上
+## （往雲梯走、梯腳排隊）一律朝城牆舉盾（Guard.STEADY 不減速）擋牆上射下來的箭；上了梯子、牆頂，或出手時照常不舉
+## （舉盾的方向剛好也是牆上守軍打下來的方向，梯子上舉盾會變成近戰也擋，太強）
+func _siege_guard() -> void:
+	var att := siege_attacker
+	var changed := false
+	var want := Vector3(1, Guard.STEADY, 0)
+	for i in count:
+		var g := Vector3.ZERO
+		if team[i] == att and state[i] != State.DEAD and (_l_tags[lo[i]] & Tag.SHIELD_ADVANCE) != 0 and _l_shield[lo[i]] == 1 \
+				and shield_hp[i] != 0.0 and lvl[i] == 0 and pos[i].x < SiegeMap.WALL_X0 - 0.5:
+			g = want
+		if guard[i] != g:
+			guard[i] = g
+			changed = true
+	if changed:
+		guard_list = PackedInt32Array()
+		for i in count:
+			if guard[i] != Vector3.ZERO:
+				guard_list.append(i)
 
 
 var n_guard_warn := PackedInt32Array([0, 0])  # 統計：看到箭飛來、還沒舉盾就先舉起來的次數（每方）
