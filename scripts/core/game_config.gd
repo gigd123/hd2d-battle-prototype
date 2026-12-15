@@ -125,6 +125,8 @@ func _ready() -> void:
 ##   --lord-skills=physique:10 電腦主將的人物技能（目前只吃體魄）
 ##   --nations=a,d      兩方套用國家的預設混合軍團（--nation-size=N 人，預設 100；國家 id：a、b、d）
 ##   --cmd=藍,紅        兩方指揮官類型（0 一般、1 戰士型、2 指揮型），例：--cmd=1,2
+##   --hero-style=藍,紅  兩方主將的英雄戰鬥風格（none、charger 衝陣、guardian 護衛、skirmisher 游擊），例：--hero-style=none,charger
+##   --hero-log         印出英雄 AI 每次換模式、跑開、倒下
 func _parse_setup_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--setup="):
@@ -186,6 +188,10 @@ func _parse_setup_args() -> void:
 			var v := a.get_slice("=", 1).split(",")
 			if v.size() == 2:
 				setup.commander = [clampi(int(v[0]), 0, 2), clampi(int(v[1]), 0, 2)]
+		elif a.begins_with("--hero-style="):
+			var v := a.get_slice("=", 1).split(",")
+			if v.size() == 2:
+				setup.hero_style = [v[0] if HeroStyles.has(v[0]) else "", v[1] if HeroStyles.has(v[1]) else ""]
 		elif a.begins_with("--map-size="):
 			setup.map_size = int(a.get_slice("=", 1))
 		elif a.begins_with("--seed="):
