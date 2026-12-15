@@ -43,7 +43,7 @@ void BattleSim::_bind_methods() {
 			&BattleSim::grid_rebuild);
 	ClassDB::bind_method(D_METHOD("move_pass", "phase", "div", "delta", "pos", "vel", "facing", "push", "state",
 								 "trample_cd", "utype", "team", "rad", "lo", "atk_anim", "set_ready", "guard", "desired", "face", "cell_head",
-								 "cell_next", "params"),
+								 "cell_next", "params", "mom"),
 			&BattleSim::move_pass);
 	ClassDB::bind_method(D_METHOD("decide_setup", "consts", "units", "loadout"), &BattleSim::decide_setup);
 	ClassDB::bind_method(D_METHOD("set_formation", "strength", "consts"), &BattleSim::set_formation);

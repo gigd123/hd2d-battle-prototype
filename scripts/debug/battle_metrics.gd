@@ -21,6 +21,132 @@ extends Node
 var bm: BattleManager = null
 var cap := 600.0
 var _t_sample := 0.0
+var _tree_k := 0
+var _tree := [0, 0, 0, 0, 0, 0]   # 步兵移動中樣本、步兵在樹幹裡、騎兵移動中、騎兵在樹幹裡、騎兵快速(>6)、快速騎兵在樹幹裡
+
+
+## 衝鋒動能量測：每下衝撞的動能／速度／傷害、每次衝鋒撞幾人、蓄滿時間、離開上坡到撞上的時間與距離
+var _hits := [[], []]               # 各隊每一下：[動能, 速度, 傷害]
+var _first := [[], []]              # 每次衝鋒的第一下：[動能, 速度, 傷害]
+var _opening := [[], []]            # 每個騎兵整場的第一下（開場衝鋒）：[動能, 速度, 傷害]
+var _opened := {}
+var _charges := [[], []]            # 各隊每次衝鋒撞幾下（同一騎兵 1.5 秒內的連續衝撞算同一次）
+var _cur_charge := {}               # 騎兵 → [最後一下的時間, 已撞幾下]
+var _low_t := {}                    # 騎兵 → 動能掉到 0.5 以下的時間
+var _refill := [[], []]             # 動能從 < 0.5 回到 ≥ 0.95 花幾秒
+var _up_t := {}                     # 騎兵 → [最後一次在上坡（坡度 > 0.15）奔馳的時間, 位置]
+var _up_to_hit := [[], []]          # 離開上坡到撞上：[秒, 公尺]（20 秒內）
+var _up_hit_mom := [[], []]         # 離開上坡 20 秒內撞上時的動能
+
+
+func _mom_sample() -> void:
+	var now: float = bm.battle_time
+	for i in bm.count:
+		if bm.utype[i] != BattleManager.UnitType.CAVALRY or bm.state[i] == BattleManager.State.DEAD:
+			continue
+		var m: float = bm.cmom[i]
+		if m < 0.5:
+			if not _low_t.has(i):
+				_low_t[i] = now
+		elif m >= 0.95 and _low_t.has(i):
+			_refill[bm.team[i]].append(now - _low_t[i])
+			_low_t.erase(i)
+		var v: Vector3 = bm.vel[i]
+		var hs := Vector2(v.x, v.z).length()
+		if hs > 6.0:
+			var p: Vector3 = bm.pos[i]
+			var g: float = (bm.terrain.get_height(p.x + v.x / hs * 1.5, p.z + v.z / hs * 1.5) - bm.terrain.get_height(p.x, p.z)) / 1.5
+			if g > 0.15:
+				_up_t[i] = [now, p]
+	for h in bm.dbg_hit_log:
+		var a: int = h[1]
+		if a < 0 or a >= bm.count:
+			continue
+		var t: int = bm.team[a]
+		_hits[t].append([h[2], h[3], h[4]])
+		if not _opened.has(a):
+			_opened[a] = true
+			_opening[t].append([h[2], h[3], h[4]])
+		var c = _cur_charge.get(a)
+		if c != null and h[0] - c[0] <= 1.5:
+			c[0] = h[0]
+			c[1] += 1
+		else:
+			if c != null:
+				_charges[t].append(c[1])
+			_cur_charge[a] = [h[0], 1]
+			_first[t].append([h[2], h[3], h[4]])
+		if _up_t.has(a) and h[0] - _up_t[a][0] <= 20.0:
+			_up_to_hit[t].append([h[0] - _up_t[a][0], Vector2(bm.pos[a].x - _up_t[a][1].x, bm.pos[a].z - _up_t[a][1].z).length()])
+			_up_hit_mom[t].append(h[2])
+	bm.dbg_hit_log.clear()
+
+
+func _mom_report() -> Dictionary:
+	for a in _cur_charge:
+		if a < bm.count:
+			_charges[bm.team[a]].append(_cur_charge[a][1])
+	_cur_charge.clear()
+	var r := {}
+	for t in 2:
+		var n: int = _hits[t].size()
+		var sm := [0.0, 0.0, 0.0]
+		for h in _hits[t]:
+			for k in 3:
+				sm[k] += h[k]
+		var ch := 0.0
+		for c in _charges[t]:
+			ch += c
+		var rf := 0.0
+		for x in _refill[t]:
+			rf += x
+		var ut := [0.0, 0.0]
+		for x in _up_to_hit[t]:
+			ut[0] += x[0]; ut[1] += x[1]
+		var um := 0.0
+		for x in _up_hit_mom[t]:
+			um += x
+		var nu: int = _up_to_hit[t].size()
+		var fs := [0.0, 0.0, 0.0]
+		for h in _first[t]:
+			for k in 3:
+				fs[k] += h[k]
+		var nf: int = maxi(_first[t].size(), 1)
+		var os := [0.0, 0.0, 0.0]
+		for h in _opening[t]:
+			for k in 3:
+				os[k] += h[k]
+		var no: int = maxi(_opening[t].size(), 1)
+		r[str(t)] = {"hits": n, "mom": snappedf(sm[0] / maxf(n, 1), 0.01), "spd": snappedf(sm[1] / maxf(n, 1), 0.01),
+			"dmg": snappedf(sm[2] / maxf(n, 1), 0.1), "dmg_sum": snappedf(sm[2], 1.0),
+			"open_n": _opening[t].size(), "open_mom": snappedf(os[0] / no, 0.01), "open_spd": snappedf(os[1] / no, 0.01), "open_dmg": snappedf(os[2] / no, 0.1),
+			"first_mom": snappedf(fs[0] / nf, 0.01), "first_spd": snappedf(fs[1] / nf, 0.01), "first_dmg": snappedf(fs[2] / nf, 0.1), "charges": _charges[t].size(), "per_charge": snappedf(ch / maxf(_charges[t].size(), 1), 0.01),
+			"refill_n": _refill[t].size(), "refill_s": snappedf(rf / maxf(_refill[t].size(), 1), 0.01),
+			"up_hits": nu, "up_s": snappedf(ut[0] / maxf(nu, 1), 0.01), "up_m": snappedf(ut[1] / maxf(nu, 1), 0.1), "up_mom": snappedf(um / maxf(nu, 1), 0.01)}
+	return r
+
+
+func _tree_sample() -> void:
+	for i in bm.count:
+		if bm.state[i] == BattleManager.State.DEAD:
+			continue
+		var sp: float = Vector2(bm.vel[i].x, bm.vel[i].z).length()
+		if sp < 1.0:
+			continue
+		var cav: bool = bm.utype[i] == BattleManager.UnitType.CAVALRY
+		var inside := false
+		for ob in bm.terrain.obstacles_near(bm.pos[i].x, bm.pos[i].z):
+			if Vector2(bm.pos[i].x - ob.x, bm.pos[i].z - ob.y).length() < ob.z:
+				inside = true
+				break
+		var b := 2 if cav else 0
+		_tree[b] += 1
+		if inside:
+			_tree[b + 1] += 1
+		if cav and sp > 6.0:
+			_tree[4] += 1
+			if inside:
+				_tree[5] += 1
 var _first_contact := -1.0
 var _main_contact := -1.0
 var _start_pos := PackedVector3Array()   # 開戰時每個士兵的位置（算 drift 用）
@@ -65,6 +191,7 @@ func _physics_process(delta: float) -> void:
 		if not (b is BattleManager) or b.count == 0:
 			return
 		bm = b
+		bm.dbg_hit_log_on = true
 		bm.soldier_struck.connect(_on_contact)
 		bm.cavalry_impact.connect(func(_p, _s): _on_contact(Vector3.ZERO, true))
 		bm.battle_finished.connect(_on_finished)
@@ -82,6 +209,10 @@ func _physics_process(delta: float) -> void:
 	if _t_sample <= 0.0:
 		_t_sample = 0.5
 		_sample()
+	_tree_k += 1
+	if _tree_k % 6 == 0:
+		_tree_sample()
+	_mom_sample()
 	if bm.battle_time >= cap:
 		_report("未結束（超過 %.0f 秒）" % cap)
 
@@ -236,6 +367,8 @@ func _report(note: String) -> void:
 	for k in bm.stat_kill_src.size():
 		ks.append(bm.stat_kill_src[k])
 	var r := {
+		"trees": _tree,
+		"mom": _mom_report(),
 		"map": bm.terrain.size_m, "terrain": bm.terrain.terrain_type, "seed": GameConfig.battle_seed,
 		"per_side": _per_side(),
 		"time": snappedf(bm.battle_time, 0.1), "winner": bm.winner, "alive": [bm.alive_count[0], bm.alive_count[1]],

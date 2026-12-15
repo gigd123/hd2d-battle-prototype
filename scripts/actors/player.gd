@@ -1104,6 +1104,8 @@ func _update_couch(delta: float) -> void:
 		return
 	if _couch_t < BattleManager.COUCH_LOWER:
 		return
+	if battle.get("siege") == null and horse.mom < BattleManager.MOM_COUCH:
+		return              # 衝鋒動能不夠（剛撞過人、剛爬上坡、一直在繞）
 	couched = true
 	fwd.y = 0.0
 	fwd = fwd.normalized()

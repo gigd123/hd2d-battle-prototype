@@ -192,9 +192,71 @@ const HORSE_FALL_PER_SPEED := 2.0
 ## 騎在馬上的騎士比較難砍（坐得高、盾在身側、馬在動）：沒打在馬身上的傷害 × 這個。摔下馬後就沒有了
 ## （2026-12-05 Leo：平原騎兵打劍盾要大勝；直接加騎士血量會讓落馬後的騎兵也變硬，撞盾牆長槍反而會贏）
 const MOUNTED_RIDER_MULT := 0.6
-## 騎兵上坡的減速只有步兵的這麼多（2026-12-05 Leo：低地往高地衝也要有一定強度）。
-## 以前丘陵山脊（平均坡度約 0.35）上馬速會掉到約 5.8 m/s，低於衝撞門檻 6 m/s，往上衝等於沒有衝撞
-const CAV_UPHILL := 0.5
+## 騎兵地形：上坡非線性、雪地、涉水另一組倍率（BattleTerrain.move_factor 的 cav）。攻城戰騎兵照步兵算
+## （2026-12-05 Leo：低地往高地衝也要有一定強度 → 緩坡幾乎不慢；以前是線性 × 0.5）
+## 衝鋒動能（2026-12-15 Leo）：每個騎兵一個 0～1 的「衝鋒蓄勢」，跟移動速度分開。只在野戰。
+## 以衝撞門檻以上的速度在平地／下坡奔馳 → 每秒 +MOM_GAIN（約 2 秒蓄滿）；上坡（坡度 > MOM_UP_FREE）不蓄、每秒流失 坡度² × MOM_UPHILL；
+## 速度低於衝撞門檻 → 每秒流失 MOM_LOW_DECAY；轉向角速度超過 MOM_TURN_FREE（弧度／秒）→ 每秒流失 (超過的部分)² × MOM_TURN（小轉向不扣）；
+## 撞樹掉多少速度就掉多少比例的動能；撞到人（衝撞）後剩 × MOM_HIT。
+## 衝撞傷害 × (MOM_DMG_BASE + (MOM_DMG_MAX − MOM_DMG_BASE) × 動能)；平舉騎槍要動能 ≥ MOM_COUCH。玩家的馬同一套。
+## 開發用：--mom=gain:0.5,uphill:6,... 可以不改程式試別的數值（key 是下面名稱去掉 MOM_ 的小寫）
+static var MOM_GAIN := 0.5
+static var MOM_UP_FREE := 0.12
+static var MOM_UPHILL := 6.0
+static var MOM_LOW_DECAY := 1.5
+static var MOM_TURN_FREE := 0.5
+static var MOM_TURN := 0.6
+static var MOM_HIT := 0.4
+static var MOM_DMG_BASE := 0.8
+static var MOM_DMG_MAX := 1.25
+static var MOM_COUCH := 0.8
+
+
+static func _mom_args() -> void:
+	for a in OS.get_cmdline_user_args():
+		if not a.begins_with("--mom="):
+			continue
+		for kv in a.get_slice("=", 1).split(","):
+			var k := kv.get_slice(":", 0).strip_edges()
+			var val := float(kv.get_slice(":", 1))
+			match k:
+				"gain": MOM_GAIN = val
+				"up_free": MOM_UP_FREE = val
+				"uphill": MOM_UPHILL = val
+				"low_decay": MOM_LOW_DECAY = val
+				"turn_free": MOM_TURN_FREE = val
+				"turn": MOM_TURN = val
+				"hit": MOM_HIT = val
+				"dmg_base": MOM_DMG_BASE = val
+				"dmg_max": MOM_DMG_MAX = val
+				"couch": MOM_COUCH = val
+
+
+## 移動事件每筆幾個數字（見 _apply_move_events）
+const MV_EV := 9
+## 量測用：記錄每一下騎兵衝撞（--metrics 打開）
+var dbg_hit_log_on := false
+var dbg_hit_log: Array = []
+
+
+## 衝鋒動能換成衝撞傷害倍率
+static func mom_dmg_mult(m: float) -> float:
+	return MOM_DMG_BASE + (MOM_DMG_MAX - MOM_DMG_BASE) * m
+
+
+## 一步的衝鋒動能變化（士兵和玩家的馬共用；C++ 的 BattleSim::_mom_step 同一套算式）
+## spd 水平速度、grade 沿前進方向的坡度、turn_w 轉向角速度（弧度／秒）
+static func mom_step(m: float, spd: float, grade: float, turn_w: float, delta: float) -> float:
+	if spd <= CAV_CHARGE_SPEED:
+		m -= MOM_LOW_DECAY * delta
+	elif grade > MOM_UP_FREE:
+		m -= grade * grade * MOM_UPHILL * delta
+	else:
+		m += MOM_GAIN * delta
+	if turn_w > MOM_TURN_FREE:
+		var e := turn_w - MOM_TURN_FREE
+		m -= e * e * MOM_TURN * delta
+	return clampf(m, 0.0, 1.0)
 ## 盾牌耐久與破盾（2026-12-08，只在野戰；--no-shield-hp 關掉 = 士兵之間和改版前逐值相同）：
 ## 盾擋下攻擊（近戰擋下機率照舊；箭改成「擋下機率 = 1 − 原本的箭傷倍率」，平均傷害不變）→ 這一下人完全不受傷，
 ## 盾扣「這一擊的傷害 × 攻擊武器的破盾係數」（UnitDefs／WeaponDefs 的 shield_hp、shield_dmg）。
@@ -430,6 +492,7 @@ var n_lance_swap := [0, 0]                      # 統計：每方騎士換了幾
 var n_lance_back := [0, 0]                      # 統計：近戰 → 換回騎槍
 var _alt_any := false                           # 有沒有人帶著騎槍＋近戰武器（沒有就整段跳過）
 var couch_t := PackedFloat32Array()           # 每個士兵連續奔馳（超過 COUCH_SPEED）了幾秒
+var cmom := PackedFloat32Array()              # 衝鋒動能 0～1（見 MOM_*；只有野戰騎兵會變）
 ## 現在槍放平、隨時能刺的騎兵（士兵編號 → true）。只給畫面用（畫平舉騎槍的姿勢），每次 _couch_pass 重建
 var couch_vis: Dictionary = {}
 var _couch_rng := RandomNumberGenerator.new() # 刺中騎兵時打在馬或騎士身上（不動 rng，士兵之間的其他結果不變）
@@ -554,6 +617,7 @@ var think_calls := 0
 
 
 func setup(p_terrain: BattleTerrain, p_player: PlayerController) -> void:
+	_mom_args()
 	terrain = p_terrain
 	player = p_player
 	rng.seed = GameConfig.battle_seed
@@ -909,6 +973,7 @@ func _clear() -> void:
 	set_ready = PackedFloat32Array()
 	couch_ready = PackedFloat32Array()
 	couch_t = PackedFloat32Array()
+	cmom = PackedFloat32Array()
 	alt_t = PackedFloat32Array()
 	n_lance_swap = [0, 0]
 	n_lance_back = [0, 0]
@@ -1113,6 +1178,7 @@ func _add_soldier(t: int, sq: int, k: int) -> void:
 	set_ready.append(0.0)
 	couch_ready.append(0.0)
 	couch_t.append(0.0)
+	cmom.append(0.0)
 	alt_t.append(0.0)
 	if _l_alt[l0] >= 0:
 		_alt_any = true
@@ -3208,17 +3274,18 @@ func _field_move_pass(delta: float) -> void:
 		var chk := GameConfig.sim_backend == GameConfig.SimBackend.CHECK
 		var snap := []
 		if chk:
-			snap = [pos.duplicate(), vel.duplicate(), facing.duplicate(), push_s.duplicate(), state.duplicate(), trample_cd.duplicate()]
+			snap = [pos.duplicate(), vel.duplicate(), facing.duplicate(), push_s.duplicate(), state.duplicate(), trample_cd.duplicate(), cmom.duplicate()]
 		var out: Array = native.move_pass(_sim_phase, sim_div, delta, pos, vel, facing, push_s, state, trample_cd,
-				utype, team, rad, lo, atk_anim, set_ready, guard, _mv_desired, _mv_face, _cell_head, _cell_next, _move_params(delta, ctx))
+				utype, team, rad, lo, atk_anim, set_ready, guard, _mv_desired, _mv_face, _cell_head, _cell_next, _move_params(delta, ctx), cmom)
 		if chk:
 			var c_out := out
-			pos = snap[0]; vel = snap[1]; facing = snap[2]; push_s = snap[3]; state = snap[4]; trample_cd = snap[5]
+			pos = snap[0]; vel = snap[1]; facing = snap[2]; push_s = snap[3]; state = snap[4]; trample_cd = snap[5]; cmom = snap[6]
 			_gd_move_pass(delta, ctx)
 			_move_check(c_out)
 		else:
 			pos = out[0]; vel = out[1]; facing = out[2]; push_s = out[3]; state = out[4]; trample_cd = out[5]
 			_mv_events = out[6]
+			cmom = out[7]
 	else:
 		_gd_move_pass(delta, ctx)
 	_apply_move_events()
@@ -3580,7 +3647,8 @@ func _native_move_ready() -> bool:
 		u_run, l_charge, terrain.heights,
 		PackedFloat64Array([terrain.samples, terrain.cell, terrain.half_extent(), terrain.uphill_penalty, terrain.downhill_bonus,
 			terrain.ground_speed, 1.0 if has_water else 0.0, terrain.water_level if has_water else 0.0, BattleTerrain.OB_CELL,
-			CAV_UPHILL if siege == null else 1.0]),
+			1.0 if siege == null else 0.0, terrain.cav_uphill_quad, terrain.cav_ground_speed, MOM_GAIN, MOM_UP_FREE, MOM_UPHILL, MOM_LOW_DECAY,
+			MOM_TURN_FREE, MOM_TURN, MOM_HIT, MOM_DMG_BASE, MOM_DMG_MAX]),
 		obs)
 	_mv_ready = 1
 	return true
@@ -3590,7 +3658,7 @@ func _move_params(delta: float, ctx: Array) -> PackedFloat64Array:
 	var pp: Vector3 = ctx[1]
 	var pf: Vector3 = ctx[2]
 	return PackedFloat64Array([delta, 1.0 if ctx[0] else 0.0, pp.x, pp.y, pp.z, pf.x, pf.y, pf.z, ctx[3], ctx[4],
-		1.0 if ctx[5] else 0.0, ctx[6], trample_speed, trample_cooldown, _grid_origin, cell_size, _grid_w, battle_time])
+		1.0 if ctx[5] else 0.0, ctx[6], trample_speed, trample_cooldown, _grid_origin, cell_size, _grid_w, battle_time, ctx[7]])
 
 
 ## --sim=check：C++ 版和 GDScript 版從同一份輸入各算一次，逐值比對（遊戲照 GDScript 版的結果繼續）
@@ -3610,11 +3678,15 @@ func _move_check(c_out: Array) -> void:
 	var cs: PackedByteArray = c_out[4]
 	var ct: PackedFloat32Array = c_out[5]
 	var ce: PackedFloat64Array = c_out[6]
+	var cm: PackedFloat32Array = c_out[7]
 	for i in count:
 		if cs[i] != state[i]:
 			bad += 1
 		if ct[i] != trample_cd[i]:
 			bad += 1
+		if cm[i] != cmom[i]:
+			bad += 1
+			mx = maxf(mx, absf(cm[i] - cmom[i]))
 	if ce.size() != _mv_events.size():
 		bad += 1
 	else:
@@ -3622,7 +3694,7 @@ func _move_check(c_out: Array) -> void:
 			if ce[k] != _mv_events[k]:
 				bad += 1
 				mx = maxf(mx, absf(ce[k] - _mv_events[k]))
-	for k in range(0, _mv_events.size(), 6):
+	for k in range(0, _mv_events.size(), MV_EV):
 		_mv_check_ev[int(_mv_events[k])] += 1
 	_mv_check_n += 1
 	_mv_check_bad += bad
@@ -3651,24 +3723,35 @@ func _player_ctx() -> Array:
 		pl_speed = mv.length()
 		pl_fwd = mv / pl_speed if pl_speed > 0.1 else player.facing
 		pl_radius = 1.3 if player.mounted else 0.5
-	return [has_player, pl_pos, pl_fwd, pl_speed, pl_radius, has_player and player.mounted, player.team if has_player else -1]
+	# 玩家的衝鋒動能（騎馬才有；步行、攻城戰 = 1，不影響）
+	var pl_mom := 1.0
+	if has_player and player.mounted and siege == null and player.horse != null:
+		pl_mom = player.horse.mom
+	return [has_player, pl_pos, pl_fwd, pl_speed, pl_radius, has_player and player.mounted, player.team if has_player else -1, pl_mom]
 
 
 ## 衝撞事件（移動那一步只記下來，結束後依序結算傷害；擊退速度已在移動裡加上）
-## 每筆 6 個數字：種類（0 騎兵撞敵、1 玩家騎馬撞士兵、2 騎兵被長槍截停、3 玩家被長槍截停）、被撞的士兵、傷害、擊退 x、擊退 z、速度
+## 每筆 MV_EV（9）個數字：種類（0 騎兵撞敵、1 玩家騎馬撞士兵、2 騎兵被長槍截停、3 玩家被長槍截停、4 撞在盾上）、被撞的士兵、傷害、擊退 x、擊退 z、速度，
+## 再加 出手的騎兵（玩家 = -1）、撞之前的衝鋒動能、撞之前的速度
 ## 種類 2 的「擊退 x」放的是刺中它的步兵編號
 func _apply_move_events() -> void:
 	var k := 0
-	while k + 5 < _mv_events.size():
+	while k + MV_EV - 1 < _mv_events.size():
+		var base := k
 		var kind := int(_mv_events[k])
 		var j := int(_mv_events[k + 1])
 		var dmg := _mv_events[k + 2]
 		var knock := Vector3(_mv_events[k + 3], 0, _mv_events[k + 4])
 		var spd := _mv_events[k + 5]
-		k += 6
+		k += MV_EV
 		if kind == 0 or kind == 4:
 			dbg_charge_hits[team[j]] += 1
 			dbg_charge_dmg[team[j]] += dmg
+			if dbg_hit_log_on:
+				# 量測用：[時間, 衝撞的騎兵, 撞之前的動能, 撞之前的速度, 傷害]
+				dbg_hit_log.append([battle_time, int(_mv_events[base + 6]), _mv_events[base + 7], _mv_events[base + 8], dmg])
+		elif kind == 1 and player != null and player.horse != null and siege == null:
+			player.horse.mom *= MOM_HIT        # 玩家騎馬撞到人：動能跟士兵一樣剩 × MOM_HIT
 			if _dense_log:
 				print("[dense] t=%.1f d=%.2f dmg=%.1f" % [battle_time, _dense(j), dmg])
 		if kind == 0:
@@ -3690,7 +3773,7 @@ func _apply_move_events() -> void:
 			var st := 1 - team[j]
 			dbg_set_hits[st] += 1
 			dbg_set_dmg[st] += minf(dmg, hp[j])
-			_set_busy(int(_mv_events[k - 3]))
+			_set_busy(int(_mv_events[base + 3]))
 			if _damage_preknocked(j, dmg, Vector3.ZERO, Src.MELEE, HORSE_HIT_SET):
 				dbg_set_kills[st] += 1
 		else:
@@ -3739,7 +3822,8 @@ func _couch_pass(delta: float) -> void:
 			couch_t[i] = 0.0
 			continue
 		couch_t[i] += delta
-		if couch_ready[i] > battle_time or atk_anim[i] > 0.0 or couch_t[i] < COUCH_LOWER:
+		# 要真的在衝鋒：連續奔馳 COUCH_LOWER 秒，而且衝鋒動能夠（攻城戰沒有動能，只看秒數）
+		if couch_ready[i] > battle_time or atk_anim[i] > 0.0 or couch_t[i] < COUCH_LOWER or (siege == null and cmom[i] < MOM_COUCH):
 			continue
 		couch_vis[i] = true
 		var vdx := v.x / spd
@@ -4015,6 +4099,10 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 	var my_r := rad[i]
 	var my_team := team[i]
 	var cav_speed := v.length() if ut == UnitType.CAVALRY else 0.0
+	# 衝鋒動能（只有野戰的騎兵；其他人固定 0，攻城戰衝撞不乘）
+	var use_mom := ut == UnitType.CAVALRY and siege == null
+	var mom := cmom[i] if use_mom else 0.0
+	var pl_mom: float = ctx[7] if ctx.size() > 7 else 1.0
 	# 排隊：前進方向正前方有同隊友軍時放慢，而不是硬擠過去（擠在一起卡卡的主因）
 	var block := 0.0
 	var ddl := Vector2(desired.x, desired.z).length()
@@ -4050,7 +4138,7 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 			var gs := guard[sj]
 			if gs.y == Guard.WALL and -(gs.x * vdx + gs.z * vdz) > GUARD_COS:
 				sd *= 1.0 + SET_SPEAR_WALL * _wall_str(sj)
-			_mv_events.append_array([2.0, i, sd, sj, 0.0, cav_speed])
+			_mv_events.append_array([2.0, i, sd, sj, 0.0, cav_speed, i, mom, cav_speed])
 			v *= _l_set_slow[lo[sj]]
 			cav_speed = v.length()
 	var contacts := 0
@@ -4083,6 +4171,10 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 							trample_cd[j] = trample_cooldown
 							var vdir := v / cav_speed
 							var c_dmg := (10.0 + cav_speed * 1.5) * _l_charge[lo[i]]
+							var mom0 := mom
+							if use_mom:
+								c_dmg *= mom_dmg_mult(mom)
+								mom *= MOM_HIT
 							# 楔形（排得整齊時）：衝撞更痛、撞人後馬速保留較多（和 C++ 同一套算式）
 							var wedge := _wedge_str(i)
 							if wedge > 0.0:
@@ -4109,11 +4201,13 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 							elif state[j] != State.DEAD:
 								vel[j] = vel[j] + Vector3(c_knock.x, 0, c_knock.z) * 8.0
 								# 撞在舉起的盾上：事件 4，最後一格改放衝撞的騎兵（段末算盾的耐久要用他的騎槍）；其餘照舊是事件 0（最後一格 = 速度）
-								_mv_events.append_array([4.0 if braced else 0.0, j, c_dmg, c_knock.x, c_knock.z, float(i) if braced else cav_speed])
+								_mv_events.append_array([4.0 if braced else 0.0, j, c_dmg, c_knock.x, c_knock.z, float(i) if braced else cav_speed, i, mom0, cav_speed])
 							v *= (BRACE_CAV_SLOW if braced else (0.6 + (BattleFormation.WEDGE_KEEP - 0.6) * wedge if wedge > 0.0 else 0.6)) * dm[2]
 							cav_speed = v.length()
 				j = _cell_next[j]
 	# 地形障礙（岩石）
+	var ob_push := Vector3.ZERO
+	var tree_n := Vector3.ZERO
 	for ob in terrain.obstacles_near(p.x, p.z):
 		var ox := p.x - ob.x
 		var oz := p.z - ob.y
@@ -4121,8 +4215,25 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 		var od2 := ox * ox + oz * oz
 		if od2 < rr * rr and od2 > 0.000001:
 			var od := sqrt(od2)
-			push.x += ox / od * (rr - od) * 2.0
-			push.z += oz / od * (rr - od) * 2.0
+			if siege == null:
+				ob_push.x += ox / od * (rr - od) * 2.0
+				ob_push.z += oz / od * (rr - od) * 2.0
+				tree_n = Vector3(ox / od, 0, oz / od)
+			else:
+				push.x += ox / od * (rr - od) * 2.0
+				push.z += oz / od * (rr - od) * 2.0
+	if tree_n != Vector3.ZERO:
+		# 實心樹（步騎都一樣）：想往樹裡走的分量改成沿著樹幹繞（往側邊），不會穿過樹幹，但可以貼著樹移動
+		var din := desired.x * tree_n.x + desired.z * tree_n.z
+		if din < 0.0:
+			var dmag := Vector2(desired.x, desired.z).length()
+			desired -= tree_n * din
+			var tl := Vector2(desired.x, desired.z).length()
+			if tl < dmag * 0.3:
+				var side := Vector3(-tree_n.z, 0, tree_n.x)
+				if side.x * desired.x + side.z * desired.z < 0.0:
+					side = -side
+				desired = side * dmag * 0.5
 	# 玩家與馬：重疊就推開；高速奔馳時前方的士兵會往側邊閃避
 	if has_player and (siege == null or absf(pl_pos.y - p.y) < 1.5):
 		var rx := p.x - pl_pos.x
@@ -4142,7 +4253,7 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 					var gs := guard[i]
 					if gs.y == Guard.WALL and -(gs.x * pl_fwd.x + gs.z * pl_fwd.z) > GUARD_COS:
 						pl_set *= 1.0 + SET_SPEAR_WALL * _wall_str(i)
-					_mv_events.append_array([3.0, i, pl_set, 0.0, 0.0, pl_speed])
+					_mv_events.append_array([3.0, i, pl_set, 0.0, 0.0, pl_speed, -1, pl_mom, pl_speed])
 					_pl_set_done = true
 					stabbed_pl = true
 		if rd2 < min_d * min_d and rd2 > 0.000001:
@@ -4158,7 +4269,7 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 				var lat_d := rx * -pl_fwd.z + rz * pl_fwd.x
 				var side_dir := Vector3(-pl_fwd.z, 0, pl_fwd.x) * (1.0 if lat_d >= 0.0 else -1.0)
 				var knock := (pl_fwd * 0.3 + side_dir).normalized() * (0.6 + pl_speed * 0.1)
-				var t_dmg := 6.0 + pl_speed * 1.2
+				var t_dmg := (6.0 + pl_speed * 1.2) * mom_dmg_mult(pl_mom)
 				var gi := guard[i]
 				var pl_braced := false
 				if gi.y > 0.0 and atk_anim[i] <= 0.0 and _l_g_charge[lo[i]] < 1.0 and Vector3(gi.x, 0, gi.z).dot(-pl_fwd) > GUARD_COS:
@@ -4173,7 +4284,7 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 				knock *= pdm[1]
 				if deferred:
 					vel[i] = vel[i] + Vector3(knock.x, 0, knock.z) * 8.0
-					_mv_events.append_array([1.0, i, t_dmg, knock.x, knock.z, pl_speed])
+					_mv_events.append_array([1.0, i, t_dmg, knock.x, knock.z, pl_speed, -1, pl_mom, pl_speed])
 					v = vel[i]
 				else:
 					var killed := apply_damage(i, t_dmg, knock, Src.PLAYER)
@@ -4194,9 +4305,10 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 				desired += Vector3(-pl_fwd.z, 0, pl_fwd.x) * side * 3.5
 
 	# 地形：上坡變慢、下坡稍快，涉水與積雪減速
+	var turn_w := 0.0
 	var dl := Vector2(desired.x, desired.z).length()
 	if dl > 0.1 and lvl[i] == 0:
-		desired *= terrain.move_factor(p.x, p.z, desired.x / dl, desired.z / dl, CAV_UPHILL if (ut == UnitType.CAVALRY and siege == null) else 1.0)
+		desired *= terrain.move_factor(p.x, p.z, desired.x / dl, desired.z / dl, ut == UnitType.CAVALRY and siege == null)
 	if ut == UnitType.CAVALRY:
 		# 馬不能橫著走：身體朝向以有限速度轉向目標方向，速度只沿身體朝向
 		var want := face
@@ -4206,12 +4318,15 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 		var cur := atan2(facing[i].x, facing[i].z)
 		var diff := wrapf(atan2(want.x, want.z) - cur, -PI, PI)
 		var tr := lerpf(CAV_TURN_SLOW, CAV_TURN_FAST, clampf(Vector2(v.x, v.z).length() / run, 0.0, 1.0))
-		cur += clampf(diff, -tr * delta, tr * delta)
+		var turn_d := clampf(diff, -tr * delta, tr * delta)
+		cur += turn_d
+		turn_w = absf(turn_d) / maxf(delta, 0.0001)
 		face = Vector3(sin(cur), 0.0, cos(cur))
 		if dlen > 0.1:
 			# 急轉彎時減速（轉彎半徑），不會原地甩頭
 			desired = face * dlen * clampf(cos(diff), 0.25, 1.0)
 		push *= CAV_PUSH_SCALE
+		push += ob_push
 	elif ddl > 0.1:
 		desired *= 1.0 - block * 0.75
 		# 步兵／弓兵的朝向也限制轉速，人群裡不會每幀換方向圖
@@ -4224,7 +4339,25 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 		var dif_b := wrapf(atan2(face.x, face.z) - cur_b, -PI, PI)
 		cur_b += clampf(dif_b, -9.0 * delta, 9.0 * delta)
 		face = Vector3(sin(cur_b), 0.0, cos(cur_b))
+	if ut != UnitType.CAVALRY:
+		push += ob_push
 	v = v.lerp(desired, minf(1.0, 8.0 * delta))
+	if tree_n != Vector3.ZERO:
+		# 實心樹：撞上去的那部分速度沒了（正面撞樹幾乎停下，擦過去只掉一點）；騎兵掉多少速度就掉多少比例的動能
+		var vin := v.x * tree_n.x + v.z * tree_n.z
+		if vin < 0.0:
+			var sp0 := Vector2(v.x, v.z).length()
+			v -= tree_n * vin
+			if use_mom and sp0 > 0.001:
+				mom *= Vector2(v.x, v.z).length() / sp0
+	if use_mom:
+		var hs := Vector2(v.x, v.z).length()
+		var g := 0.0
+		if hs > 0.1:
+			g = (terrain.get_height(p.x + v.x / hs * 1.5, p.z + v.z / hs * 1.5) - terrain.get_height(p.x, p.z)) / 1.5
+		mom = mom_step(mom, hs, g, turn_w, delta)
+	if siege == null:
+		cmom[i] = mom
 	# 推擠速度平滑＋上限：重疊時逐漸分開，不會一步彈開、下一步又擠回來
 	var pv := push * 4.0
 	var pl := pv.length()

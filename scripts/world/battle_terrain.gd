@@ -30,6 +30,13 @@ const TYPE_HINTS := [
 @export var uphill_penalty := 1.1
 ## 下坡加速：坡度每 1.0 增加的速度比例（上限見 move_factor）
 @export var downhill_bonus := 0.35
+## 騎兵上坡（非線性）：速度 × (1 − 坡度² × 這個)，最低 CAV_UPHILL_MIN。緩坡幾乎不慢、陡坡掉很快
+## （坡度 0.1 → ×0.98、0.2 → ×0.92、0.3 → ×0.82、0.4 → ×0.68、0.5 → ×0.50）
+@export var cav_uphill_quad := 2.0
+const CAV_UPHILL_MIN := 0.35
+## 騎兵涉水：水深 CAV_WADE_FREE 公尺內 ×0.95，之後往 CAV_WADE_DEEP 公尺 ×0.35 線性變慢（步兵照舊 0.9 → 0.42）
+const CAV_WADE_FREE := 0.1
+const CAV_WADE_DEEP := 0.8
 
 var samples := 0                   # 每邊取樣點數
 var heights := PackedFloat32Array()
@@ -39,6 +46,8 @@ var obstacles: Array[Vector3] = []
 var water_level := -INF
 ## 地面本身的移動倍率（雪地 < 1）
 var ground_speed := 1.0
+## 騎兵的地面倍率（雪地馬陷得比人深）
+var cav_ground_speed := 1.0
 ## 攻城戰：城牆附近壓平（城牆在 x = 8～12，見 SiegeMap），岩石與樹避開城內
 var siege_layout := false
 
@@ -103,6 +112,7 @@ func build() -> void:
 			water_level = -0.3
 		Type.SNOW:
 			ground_speed = 0.88
+			cav_ground_speed = 0.80
 			_noise.frequency = 0.016
 	_generate_heights()
 	_build_mesh()
@@ -165,21 +175,31 @@ func ground_factor(x: float, z: float) -> float:
 
 
 ## 往 (dx, dz)（單位向量）方向移動時的速度倍率 = 坡度 × 地面。
-## 士兵、馬、步行玩家共用同一條規則。
-## up_scale：上坡減速再乘這個（騎兵用 BattleManager.CAV_UPHILL：馬衝上坡比人走上坡有力）
-func move_factor(x: float, z: float, dx: float, dz: float, up_scale := 1.0) -> float:
+## 士兵、馬、步行玩家共用同一條規則；cav = 騎馬（上坡非線性、雪地與涉水另一組倍率）
+func move_factor(x: float, z: float, dx: float, dz: float, cav := false) -> float:
 	var h0 := get_height(x, z)
 	var grade := (get_height(x + dx * 1.5, z + dz * 1.5) - h0) / 1.5
 	var f := 1.0
 	if grade > 0.0:
-		f = maxf(0.35, 1.0 - grade * uphill_penalty * up_scale)
+		if cav:
+			f = maxf(CAV_UPHILL_MIN, 1.0 - grade * grade * cav_uphill_quad)
+		else:
+			f = maxf(0.35, 1.0 - grade * uphill_penalty)
 	else:
 		f = 1.0 + minf(-grade, 0.4) * downhill_bonus
-	if ground_speed != 1.0:
-		f *= ground_speed
+	var gs := cav_ground_speed if cav else ground_speed
+	if gs != 1.0:
+		f *= gs
 	if water_level != -INF and h0 < water_level:
-		f *= lerpf(0.9, 0.42, clampf((water_level - h0) / 0.7, 0.0, 1.0))
+		f *= wade_factor(water_level - h0, cav)
 	return f
+
+
+## 涉水倍率（depth > 0）
+static func wade_factor(depth: float, cav: bool) -> float:
+	if cav:
+		return lerpf(0.95, 0.35, clampf((depth - CAV_WADE_FREE) / (CAV_WADE_DEEP - CAV_WADE_FREE), 0.0, 1.0))
+	return lerpf(0.9, 0.42, clampf(depth / 0.7, 0.0, 1.0))
 
 
 ## 附近的圓形障礙（以 8 公尺格子索引，避免每個士兵掃描全部障礙）
