@@ -832,7 +832,7 @@ void DecideRun::siege_one(int i, double delta) {
 				if (sq_order[sq_i] == b.or_move && (double)p.distance_squared_to(slot_position(sq_i, slot[i])) > 9.0) {
 					use_slot = true;
 				} else if (d > archer_range_l(lo[i], (double)p.y - (double)tp.y) || arc_walled(i)) {
-					if (sq_keep[sq_i] == 1 && sq_order[sq_i] != b.or_charge) {
+					if (sq_keep[sq_i] != 0 && sq_order[sq_i] != b.or_charge) {
 						use_slot = true;
 					} else {
 						desired = face * (real_t)run;

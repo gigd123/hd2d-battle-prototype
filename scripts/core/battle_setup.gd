@@ -14,8 +14,8 @@ const MAP_SIZE_NAMES := ["自動（依人數）", "小 160 m", "中 240 m", "大
 const TESTED_TOTAL := 400
 
 ## 非玩家控制的一方怎麼打
-enum AiMode { NORMAL, CHARGE, HOLD }
-const AI_MODE_NAMES := ["一般（列隊推進，接近後衝鋒）", "開戰立即衝鋒", "守位（敵人逼近才迎戰）"]
+enum AiMode { NORMAL, CHARGE, HOLD, STAND }
+const AI_MODE_NAMES := ["一般（列隊推進，接近後衝鋒）", "開戰立即衝鋒", "守位（敵人逼近才迎戰）", "堅守（守住陣地，不衝出去）"]
 
 ## 玩家陣營：0 藍、1 紅、-1 觀戰（沒有玩家）
 var terrain_type := 1
@@ -191,7 +191,7 @@ static func from_dict(d: Dictionary) -> BattleSetup:
 		s.nation = [str(na[0]), str(na[1])]
 	var am = d.get("ai_mode", null)
 	if am is Array and (am as Array).size() == 2:
-		s.ai_mode = [clampi(int(am[0]), 0, 2), clampi(int(am[1]), 0, 2)]
+		s.ai_mode = [clampi(int(am[0]), 0, 3), clampi(int(am[1]), 0, 3)]
 	s.player_side = clampi(int(d.get("player_side", 0)), -1, 1)
 	s.player_mounted = bool(d.get("player_mounted", false))
 	var pw = d.get("player_weapons", null)
