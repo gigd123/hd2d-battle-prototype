@@ -332,7 +332,10 @@ var squad_role := PackedByteArray()     # 攻城戰：小隊任務（Role）
 var squad_ladder := PackedInt32Array()  # 攻城戰：攻方小隊指定的雲梯（-1 = 自己挑）
 var squad_lo := PackedInt32Array()      # 小隊的武器配置
 var squad_form := PackedByteArray()     # 陣型（Form）
-var squad_keep := PackedByteArray()     # 1 = 保持陣型：只打槽位附近的敵人，打完回位
+## squad_keep 的位元（C++ 只看「不是 0」＝保持陣型的牽繩，兩個位元行為一樣；分開是為了命令與 HUD）
+const KEEP_FORM := 1     # 玩家 F6 保持陣型、電腦騎兵繞側翼途中
+const KEEP_STAND := 2    # 堅守：守位＋只理會身邊的敵人，不衝出去、不追擊；換別的命令才解除（2026-12-15）
+var squad_keep := PackedByteArray()     # 位元：KEEP_FORM 保持陣型（F6）、KEEP_STAND 堅守；任一個就只打槽位附近的敵人，打完回位
 var squad_off := PackedVector2Array()   # 群組排列中的位置（x = 往右、y = 往後，公尺），跟隨與移動時沿用
 var squad_goal := PackedVector3Array()  # MOVE：集結點最後要到的位置
 var squad_tsq := PackedInt32Array()     # ATTACK：目標敵方小隊
@@ -479,6 +482,7 @@ var formation: BattleFormation = null
 var skills: BattleSkills = null
 var ai_mode := [BattleSetup.AiMode.HOLD, BattleSetup.AiMode.NORMAL]
 var _ai_charged := [false, false]
+var _ai_stood := [false, false]       # 堅守模式：已經下過堅守命令
 ## 電腦指揮官（一般打法）每隊騎兵的任務（CavTask）、目標敵隊、繞側翼集合點、開始時間；只在 GDScript 小隊層用，C++ 只看到命令
 var _cav_task := PackedByteArray()
 var _cav_tgt := PackedInt32Array()
@@ -966,6 +970,7 @@ func _clear() -> void:
 	stat_dead = PackedInt32Array(); stat_dead.resize(8)
 	stat_kill_src = PackedInt32Array(); stat_kill_src.resize(8)
 	_ai_charged = [false, false]
+	_ai_stood = [false, false]
 	_cav_task = PackedByteArray()
 	_ai_wall = PackedByteArray()
 	_ai_wall_t = PackedFloat32Array()
@@ -1179,6 +1184,36 @@ func issue_formation(t: int, form: int, mask := MASK_ALL) -> void:
 	command_queue.append({"team": t, "kind": "form", "form": form, "mask": mask})
 
 
+## 堅守（stand = true）：選取的小隊就地守住（守位中的留在原集結點，行進中的就地停下，衝鋒／跟隨／攻擊中的
+## 在目前位置重新排好、面向 fwd），只打進到身邊（武器距離＋LEASH）的敵人，不追擊、不離開陣地。
+## stand = false：解除堅守，變回一般守位（敵人進到 engage_radius 內就脫隊迎戰）。
+func issue_stand(t: int, stand: bool, fwd: Vector3, mask := MASK_ALL) -> void:
+	command_queue.append({"team": t, "kind": "stand", "stand": stand, "fwd": fwd, "mask": mask})
+
+
+## 選取的小隊是不是全部都在堅守（玩家按鍵用來切換開關）
+func stand_on(t: int, mask: int) -> bool:
+	var sel := _select(t, mask)
+	if sel.is_empty():
+		return false
+	for s in sel:
+		if not is_standing(s):
+			return false
+	return true
+
+
+func is_standing(s: int) -> bool:
+	return (squad_keep[s] & KEEP_STAND) != 0
+
+
+func _set_keep(s: int, on: bool) -> void:
+	squad_keep[s] = (squad_keep[s] | KEEP_FORM) if on else (squad_keep[s] & ~KEEP_FORM)
+
+
+func _set_stand(s: int, on: bool) -> void:
+	squad_keep[s] = (squad_keep[s] | KEEP_STAND) if on else (squad_keep[s] & ~KEEP_STAND)
+
+
 func issue_keep(t: int, keep: bool, mask := MASK_ALL) -> void:
 	command_queue.append({"team": t, "kind": "keep", "keep": keep, "mask": mask})
 
@@ -1230,7 +1265,7 @@ func no_shield_count(t: int, mask: int) -> int:
 ## 選取的小隊裡有沒有正在「保持陣型」的
 func keep_on(t: int, mask: int) -> bool:
 	for s in _select(t, mask):
-		if squad_keep[s] == 1:
+		if (squad_keep[s] & KEEP_FORM) != 0:
 			return true
 	return false
 
@@ -1250,9 +1285,9 @@ func command_status(t: int, mask: int) -> String:
 		var keep := false
 		for s in sel:
 			men += squad_alive[s]
-			orders[order_name(squad_order[s])] = true
+			orders["堅守" if is_standing(s) and squad_order[s] == Order.HOLD else order_name(squad_order[s])] = true
 			forms[FORM_NAMES[squad_form[s]]] = true
-			keep = keep or squad_keep[s] == 1
+			keep = keep or (squad_keep[s] & KEEP_FORM) != 0
 		var mor := ""
 		if morale != null:
 			var ms := morale.team_summary(t, bits[k])
@@ -1341,6 +1376,7 @@ func _apply_command(cmd: Dictionary) -> void:
 		for rs in _select(t, int(cmd.get("mask", MASK_ALL)), true):
 			if squad_order[rs] == Order.ROUT:
 				morale.pre_order[rs] = int(cmd["order"])
+				_set_stand(rs, false)
 	if str(cmd.get("kind", "order")) == "mount":
 		for s in _select_mount(t, int(cmd.get("mask", MASK_ALL))):
 			squad_dismount(s, bool(cmd["mount"]))
@@ -1364,12 +1400,15 @@ func _apply_command(cmd: Dictionary) -> void:
 			for s in sel:
 				if squad_order[s] == Order.MOVE:
 					squad_order[s] = Order.HOLD
+		"stand":
+			_apply_stand(sel, bool(cmd["stand"]), cmd["fwd"])
 		"keep":
 			for s in sel:
-				squad_keep[s] = 1 if cmd["keep"] else 0
+				_set_keep(s, bool(cmd["keep"]))
 		"advance":
 			var fwd: Vector3 = cmd["fwd"]
 			for s in sel:
+				_set_stand(s, false)     # 換別的命令就解除堅守
 				var f := fwd if fwd.length() > 0.1 else squad_facing[s]
 				var base := squad_anchor[s] if squad_order[s] == Order.HOLD or squad_order[s] == Order.MOVE else squad_center[s]
 				if squad_order[s] == Order.MOVE:
@@ -1383,6 +1422,7 @@ func _apply_command(cmd: Dictionary) -> void:
 			if order == Order.HOLD or order == Order.MOVE or order == Order.FOLLOW:
 				_arrange(sel)
 			for s in sel:
+				_set_stand(s, false)     # 換別的命令就解除堅守
 				if siege != null and squad_role[s] == Role.RAM and order != Order.CHARGE:
 					squad_role[s] = Role.NORMAL
 					squad_ladder[s] = -1    # RAM 用這欄存推槌槽位偏移（0／10），轉成一般隊要清掉，不然會被當成梯子編號
@@ -1408,6 +1448,43 @@ func _apply_command(cmd: Dictionary) -> void:
 			if order == Order.FOLLOW:
 				for s in sel:
 					squad_timer[s] = 0.0      # 下一步就更新跟隨位置
+
+
+func _apply_stand(sel: Array[int], on: bool, fwd: Vector3) -> void:
+	if not on:
+		for s in sel:
+			_set_stand(s, false)
+		return
+	# 不在守位的（衝鋒、跟隨、攻擊）：在它們目前的位置重新排好；行進中的就地停下；守位的留在原集結點
+	var loose: Array[int] = []
+	for s in sel:
+		_set_stand(s, true)
+		if siege != null and squad_role[s] == Role.RAM:
+			squad_role[s] = Role.NORMAL
+			squad_ladder[s] = -1
+		if squad_order[s] == Order.MOVE:
+			squad_order[s] = Order.HOLD
+		elif squad_order[s] != Order.HOLD:
+			loose.append(s)
+	if loose.is_empty():
+		return
+	var c := Vector3.ZERO
+	var n := 0
+	for s in loose:
+		c += squad_center[s] * squad_alive[s]
+		n += squad_alive[s]
+	c /= maxf(n, 1)
+	c.y = 0.0
+	var f := fwd if fwd.length() > 0.1 else squad_facing[loose[0]]
+	_arrange(loose)
+	for s in loose:
+		squad_order[s] = Order.HOLD
+		squad_facing[s] = f
+		squad_anchor[s] = _place(c, f, squad_off[s])
+		if siege != null:
+			squad_zone[s] = _point_zone(c)
+			if squad_zone[s] == SiegeMap.Zone.WALL:
+				squad_anchor[s] = _wall_rally(s, c)
 
 
 func _start_move(s: int, from: Vector3, goal: Vector3) -> void:
@@ -1682,6 +1759,9 @@ func _army_tick(delta: float) -> void:
 				_ai_hold_walls(t)
 				_ai_charge(t, MASK_ALL)
 			continue
+		if mode == BattleSetup.AiMode.STAND:
+			_ai_stand(t)
+			continue
 		if _ai_phase[t] == 0:
 			if battle_time < 2.0:
 				continue
@@ -1938,7 +2018,7 @@ func _ai_cavalry(t: int) -> void:
 				and battle_time - _cav_t0[s] > AI_SPEAR_BOUNCE and squad_alive[tg] * 10 > _sq_start_n(s) * 6:
 			_cav_avoid[s] = [tg, battle_time + AI_SPEAR_AVOID_T]
 			_cav_task[s] = CavTask.NONE
-			squad_keep[s] = 0
+			_set_keep(s, false)
 			_cav_reserve_retreat(s, t, my_foot)
 			_ai_note(t, "騎兵隊%d 撞長槍隊%d 打不動，撤出來換目標" % [s, tg])
 			continue
@@ -1985,7 +2065,7 @@ func _ai_cavalry(t: int) -> void:
 		if task == CavTask.STRIKE:
 			continue
 		if _cav_task[s] == CavTask.FLANK:
-			squad_keep[s] = 0
+			_set_keep(s, false)
 		_cav_task[s] = CavTask.NONE
 		# 沒有任務：挑目標
 		var side := signf((squad_center[s] - ce).dot(re))
@@ -2119,7 +2199,7 @@ func _skirmish_evade(s: int, t: int, e_cav: Array[int], my_foot: Array[int]) -> 
 		return false
 	if _cav_task[s] != CavTask.NONE:
 		_cav_task[s] = CavTask.NONE
-		squad_keep[s] = 0
+		_set_keep(s, false)
 	var away := squad_center[s] - squad_center[threat]
 	away.y = 0.0
 	away = away.normalized() if away.length_squared() > 0.01 else Vector3(signf(rear_x[t]), 0, 0)
@@ -2144,7 +2224,7 @@ func _ai_aggressive(t: int) -> void:
 		var one: Array[int] = [s]
 		if _any_gap_below(one, foes, AI_AGGRO_RANGE):
 			squad_order[s] = Order.CHARGE
-			squad_keep[s] = 0
+			_set_keep(s, false)
 			_ai_note(t, "狂戰士隊%d 看到敵人就衝" % s)
 
 
@@ -2188,7 +2268,7 @@ func _cav_set(s: int, task: int, tg: int) -> void:
 		squad_form[s] = Form.WEDGE
 		_rearrange([s] as Array[int])
 	# 繞側翼途中保持陣型（只理會貼身的敵人），不然經過敵陣線邊緣就被拉進正面混戰；衝進去時放開
-	squad_keep[s] = 1 if task == CavTask.FLANK else 0
+	_set_keep(s, task == CavTask.FLANK)
 	_cav_task[s] = task
 	_cav_tgt[s] = tg
 	_cav_t0[s] = battle_time
@@ -2210,6 +2290,19 @@ func _ai_set_wall(s: int, w: int) -> void:
 	if squad_form[s] != f:
 		squad_form[s] = f
 		_rearrange([s] as Array[int])
+
+
+## 堅守的電腦軍隊（2026-12-15）：開戰就全軍堅守原地，敵人逼近時持盾長槍兵排盾牆（同守位），但不衝鋒、不追擊，
+## 只打進到身邊的敵人。例外：敵方已經沒有步兵和騎兵（只剩弓兵）時改成衝鋒，不然會站著被射到死。
+func _ai_stand(t: int) -> void:
+	if not _ai_stood[t]:
+		_ai_stood[t] = true
+		issue_stand(t, true, Vector3.ZERO, MASK_ALL)
+	if _enemy_near_squads(t, 24.0):
+		_ai_hold_walls(t)
+	if battle_time > 2.0 and _select(1 - t, MASK_INF | MASK_CAV).is_empty():
+		_ai_note(t, "敵方只剩弓兵，解除堅守衝鋒")
+		_ai_charge(t, MASK_ALL)
 
 
 ## 守位的電腦軍隊等到敵人逼近要迎戰時：持盾的長槍兵（會邊退邊刺的武器）排盾牆迎上去，不再散開衝出去。
@@ -2664,7 +2757,7 @@ func _archer_stepback(i: int, p: Vector3, tg: int) -> bool:
 		return false
 	var sq := squad[i]
 	var order := squad_order[sq]
-	if squad_keep[sq] == 1 or squad_form[sq] == Form.SHIELDWALL or order == Order.MOVE or order == Order.ROUT:
+	if squad_keep[sq] != 0 or squad_form[sq] == Form.SHIELDWALL or order == Order.MOVE or order == Order.ROUT:
 		return false
 	if order == Order.CHARGE or order == Order.ATTACK:
 		return true
@@ -2677,7 +2770,7 @@ func _drawn_leashed(i: int, tp: Vector3) -> bool:
 	var order := squad_order[sq]
 	if order == Order.CHARGE or order == Order.ATTACK:
 		return false
-	if squad_keep[sq] != 1 and squad_form[sq] != Form.SHIELDWALL and order != Order.MOVE:
+	if squad_keep[sq] == 0 and squad_form[sq] != Form.SHIELDWALL and order != Order.MOVE:
 		return false
 	return tp.distance_to(slot_position(sq, slot[i])) > _l_reach[lo[i]] + LEASH + 1.5
 
@@ -2720,7 +2813,7 @@ func _think(i: int) -> void:
 
 	var radius := search_radius if (order == Order.CHARGE or order == Order.ATTACK) else engage_radius
 	# 盾牆一定保持陣型（只打隊形附近的敵人、打完回位）
-	var leash := (squad_keep[sq] == 1 or squad_form[sq] == Form.SHIELDWALL) and order != Order.CHARGE and order != Order.ATTACK
+	var leash := (squad_keep[sq] != 0 or squad_form[sq] == Form.SHIELDWALL) and order != Order.CHARGE and order != Order.ATTACK
 	if leash:
 		radius = _l_reach[lo[i]] + LEASH + 1.0       # 保持陣型：只理會身邊的敵人
 	if utype[i] == UnitType.ARCHER:
@@ -2996,7 +3089,7 @@ func _move_and_fight(delta: float) -> void:
 					if squad_order[squad[i]] == Order.MOVE and p.distance_squared_to(slot_position(squad[i], slot[i])) > 9.0:
 						use_slot = true
 					elif d > archer_range_l(lo[i], p.y - tp.y) or _arc_walled(i):
-						if squad_keep[squad[i]] == 1 and squad_order[squad[i]] != Order.CHARGE:
+						if squad_keep[squad[i]] != 0 and squad_order[squad[i]] != Order.CHARGE:
 							use_slot = true       # 保持陣型：射程外不追，留在隊形裡
 						else:
 							desired = face * run

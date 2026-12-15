@@ -347,7 +347,7 @@ struct DecideRun {
 			tg = NO_TARGET;
 		}
 		double radius = (order == b.or_charge || order == b.or_attack) ? b.k_search_radius : b.k_engage_radius;
-		bool leash = (sq_keep[sq] == 1 || sq_form[sq] == b.fm_shieldwall) && order != b.or_charge && order != b.or_attack;
+		bool leash = (sq_keep[sq] != 0 || sq_form[sq] == b.fm_shieldwall) && order != b.or_charge && order != b.or_attack;
 		if (leash) {
 			radius = (double)b.l_reach[lo[i]] + b.k_leash + 1.0;
 		}
@@ -824,7 +824,7 @@ struct DecideRun {
 		}
 		int sq = squad[i];
 		int order = sq_order[sq];
-		if (sq_keep[sq] == 1 || sq_form[sq] == b.fm_shieldwall || order == b.or_move || order == b.or_rout) {
+		if (sq_keep[sq] != 0 || sq_form[sq] == b.fm_shieldwall || order == b.or_move || order == b.or_rout) {
 			return false;
 		}
 		if (order == b.or_charge || order == b.or_attack) {
@@ -840,7 +840,7 @@ struct DecideRun {
 		if (order == b.or_charge || order == b.or_attack) {
 			return false;
 		}
-		if (sq_keep[sq] != 1 && sq_form[sq] != b.fm_shieldwall && order != b.or_move) {
+		if (sq_keep[sq] == 0 && sq_form[sq] != b.fm_shieldwall && order != b.or_move) {
 			return false;
 		}
 		return (double)tp.distance_to(slot_position(sq, slot[i])) > (double)b.l_reach[lo[i]] + b.k_leash + 1.5;
@@ -903,7 +903,7 @@ struct DecideRun {
 				if (sq_order[sq_i] == b.or_move && (double)p.distance_squared_to(slot_position(sq_i, slot[i])) > 9.0) {
 					use_slot = true;
 				} else if (d > archer_range_l(lo[i], (double)p.y - (double)tp.y)) {
-					if (sq_keep[sq_i] == 1 && sq_order[sq_i] != b.or_charge) {
+					if (sq_keep[sq_i] != 0 && sq_order[sq_i] != b.or_charge) {
 						use_slot = true;
 					} else {
 						desired = face * (real_t)run;
