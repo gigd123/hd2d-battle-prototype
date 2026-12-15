@@ -6,6 +6,7 @@ extends Node
 ## 量的東西：
 ##   first_contact     第一次士兵近戰出手或騎兵衝撞的秒數
 ##   main_contact      主力接敵：活著的士兵有 15% 以上身邊 2.5 m 內有敵人的第一個時間
+##   drift             主力接敵那一刻，每方活著的士兵離開戰位置平均幾公尺、高度平均變化幾公尺（[距離, 高度]）
 ##   volleys_before    主力接敵前，每名弓兵平均射了幾箭（＝射擊輪數），雙方各一個
 ##   crowd_avg / peak  擠成一團的比例：身邊 1.0 m 內（中心距）有 3 個以上士兵（不分敵我）的人佔活著士兵的比例；
 ##                     橫隊間距 1.4 m 時是 0，人擠人才會算進去。avg 是主力接敵到結束的平均，peak 是最高
@@ -22,6 +23,8 @@ var cap := 600.0
 var _t_sample := 0.0
 var _first_contact := -1.0
 var _main_contact := -1.0
+var _start_pos := PackedVector3Array()   # 開戰時每個士兵的位置（算 drift 用）
+var _drift := [[-1.0, 0.0], [-1.0, 0.0]] # 主力接敵時，每方活著的士兵離開戰位置平均幾公尺、高度平均變化幾公尺（守山脊有沒有衝下山）
 var _fired_at_main := [0, 0]
 var _fired_at_first := [0, 0]
 var _archers := [0, 0]
@@ -91,6 +94,8 @@ func _on_contact(_p: Vector3, _landed: bool) -> void:
 
 func _sample() -> void:
 	var half := bm.terrain.half_extent()
+	if _start_pos.is_empty():
+		_start_pos = bm.pos.duplicate()
 	var cell := {}
 	var ids := PackedInt32Array()
 	for i in bm.count:
@@ -155,6 +160,7 @@ func _sample() -> void:
 	_engaged_ratio = float(engaged) / n
 	if _main_contact < 0.0 and _engaged_ratio >= 0.15:
 		_main_contact = bm.battle_time
+		_calc_drift()
 		_fired_at_main = [bm.dbg_fired[0], bm.dbg_fired[1]]
 	if _main_contact >= 0.0:
 		_sample_flank(ids)
@@ -164,6 +170,24 @@ func _sample() -> void:
 		_crowd_peak = maxf(_crowd_peak, _crowd_ratio)
 	if int(bm.battle_time * 2.0) % 20 == 0:
 		_timeline.append([snappedf(bm.battle_time, 0.1), bm.alive_count[0], bm.alive_count[1], snappedf(_engaged_ratio, 0.01), snappedf(_crowd_ratio, 0.01)])
+
+
+func _calc_drift() -> void:
+	var sd := [0.0, 0.0]
+	var sy := [0.0, 0.0]
+	var nn := [0, 0]
+	for i in mini(bm.count, _start_pos.size()):
+		if bm.state[i] == BattleManager.State.DEAD:
+			continue
+		var t := bm.team[i]
+		var a := _start_pos[i]
+		var b := bm.pos[i]
+		sd[t] += Vector2(b.x - a.x, b.z - a.z).length()
+		sy[t] += b.y - a.y
+		nn[t] += 1
+	for t in 2:
+		if nn[t] > 0:
+			_drift[t] = [snappedf(sd[t] / nn[t], 0.1), snappedf(sy[t] / nn[t], 0.01)]
 
 
 ## 近身攻擊的方向：攻擊者在目標小隊中心的哪一邊（以小隊面向為正面），跟 BattleMorale 的側擊算法相同
@@ -215,7 +239,7 @@ func _report(note: String) -> void:
 		"map": bm.terrain.size_m, "terrain": bm.terrain.terrain_type, "seed": GameConfig.battle_seed,
 		"per_side": _per_side(),
 		"time": snappedf(bm.battle_time, 0.1), "winner": bm.winner, "alive": [bm.alive_count[0], bm.alive_count[1]],
-		"first_contact": snappedf(_first_contact, 0.1), "main_contact": snappedf(_main_contact, 0.1),
+		"first_contact": snappedf(_first_contact, 0.1), "main_contact": snappedf(_main_contact, 0.1), "drift": _drift,
 		"volleys_before_main": vb, "volleys_before_first": vf, "archers": _archers,
 		"crowd_avg": snappedf(_crowd_sum / maxf(1, _n_after), 0.001), "crowd_peak": snappedf(_crowd_peak, 0.001),
 		"engaged_avg": snappedf(_eng_sum / maxf(1, _n_after), 0.001),

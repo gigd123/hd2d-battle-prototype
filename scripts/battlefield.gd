@@ -452,6 +452,12 @@ func _command_input(event: InputEvent) -> bool:
 			battle.issue_keep(player.team, on, sel_mask)
 			hud.toast("%s：%s" % [sel_name(), "保持陣型（只打身邊的敵人）" if on else "自由接戰"])
 		return true
+	if event.is_action_pressed("order_stand"):
+		if can_command():
+			var on := not battle.stand_on(player.team, sel_mask)
+			battle.issue_stand(player.team, on, player.facing, sel_mask)
+			hud.toast("%s：%s" % [sel_name(), "堅守陣地！（不衝出去追擊，只打衝到身邊的敵人）" if on else "解除堅守（改回一般守位）"])
+		return true
 	if event.is_action_pressed("order_mount"):
 		if can_command():
 			var mc := battle.mount_counts(player.team, sel_mask)
