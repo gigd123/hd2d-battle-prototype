@@ -34,6 +34,8 @@ var armor_mult := 1.0                  # 1 − 馬鎧減傷
 var _flash_t := 0.0                    # 受擊閃紅
 var heading := 0.0                     # 朝向（yaw），forward = (sin, 0, cos)
 var speed := 0.0
+## 衝鋒動能 0～1（見 BattleManager.MOM_*）：玩家騎馬衝撞、平舉騎槍用
+var mom := 0.0
 var rider: Node3D = null
 var _owner_player: Node3D = null      # 這匹馬的主人（決定馬上騎士畫哪些圖層）
 var terrain: BattleTerrain
@@ -182,6 +184,7 @@ func _physics_process(delta: float) -> void:
 	# 攻城戰：坡道頂接牆頂的轉折處，橫躺的膠囊前端碰到牆頂邊緣時接觸面約 48 度，
 	# 超過 42 度會被當成牆擋住（騎馬卡在坡道頂上不去）。攻城戰放寬到 50 度；野戰地形維持 42 度
 	floor_max_angle = deg_to_rad(50.0 if (battle != null and battle.get("siege") != null) else 42.0)
+	var heading0 := heading
 	var target_speed := 0.0
 	var target_side := 0.0
 	if rider != null and _look_mode:
@@ -246,6 +249,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * delta
 	rotation.y = heading
 	move_and_slide()
+	var spd_wall := speed
 	if is_on_wall():
 		var real := get_real_velocity()
 		var real_fwd := real.x * f.x + real.z * f.z
@@ -253,12 +257,26 @@ func _physics_process(delta: float) -> void:
 			speed = minf(speed, maxf(0.0, real_fwd) + accel * delta)
 		elif speed < 0.0:
 			speed = maxf(speed, minf(0.0, real_fwd) - accel * delta)
+	_update_mom(delta, heading0, spd_wall)
 	if terrain:
 		global_position = terrain.clamp_to_map(global_position, 3.0)
 	_stride += (absf(speed) + absf(side)) * delta
 	_update_floor_hit()
 	_prev_pos = _cur_pos
 	_cur_pos = global_position
+
+
+## 衝鋒動能（跟士兵同一套 BattleManager.mom_step）：撞到樹、牆掉多少速度就掉多少比例；只在野戰、有人騎
+func _update_mom(delta: float, heading0: float, spd_wall: float) -> void:
+	if rider == null or terrain == null or (battle != null and battle.get("siege") != null):
+		mom = 0.0
+		return
+	if spd_wall > 0.001 and speed < spd_wall:
+		mom *= maxf(speed, 0.0) / spd_wall
+	var f := forward()
+	var g := (terrain.get_height(global_position.x + f.x * 1.5, global_position.z + f.z * 1.5) - terrain.get_height(global_position.x, global_position.z)) / 1.5
+	var turn_w := absf(wrapf(heading - heading0, -PI, PI)) / maxf(delta, 0.0001)
+	mom = BattleManager.mom_step(mom, maxf(speed, 0.0), g, turn_w, delta)
 
 
 ## 物理步之間的內插位置（畫面用，避免高刷新率下抖動）

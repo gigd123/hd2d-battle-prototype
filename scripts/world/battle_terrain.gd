@@ -202,16 +202,6 @@ static func wade_factor(depth: float, cav: bool) -> float:
 	return lerpf(0.9, 0.42, clampf(depth / 0.7, 0.0, 1.0))
 
 
-## 上坡衝撞效率：沿 (dx, dz) 往上衝時衝撞傷害的倍率（下坡、平地 1）
-func charge_slope_mult(x: float, z: float, dx: float, dz: float, quad: float) -> float:
-	if quad <= 0.0:
-		return 1.0
-	var grade := (get_height(x + dx * 1.5, z + dz * 1.5) - get_height(x, z)) / 1.5
-	if grade <= 0.0:
-		return 1.0
-	return maxf(0.5, 1.0 - grade * grade * quad)
-
-
 ## 附近的圓形障礙（以 8 公尺格子索引，避免每個士兵掃描全部障礙）
 func obstacles_near(x: float, z: float) -> Array[Vector3]:
 	if _ob_w == 0:

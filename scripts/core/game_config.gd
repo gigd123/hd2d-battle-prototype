@@ -245,6 +245,8 @@ func _parse_dev_args() -> void:
 			add_child(load("res://scripts/debug/flank_test.gd").new())
 		if a.begins_with("--form-test="):
 			add_child(load("res://scripts/debug/form_test.gd").new())
+		if a.begins_with("--charge-test="):
+			add_child(load("res://scripts/debug/charge_test.gd").new())
 		if a.begins_with("--cav-test="):
 			add_child(load("res://scripts/debug/cav_test.gd").new())
 		if a == "--controls-test":

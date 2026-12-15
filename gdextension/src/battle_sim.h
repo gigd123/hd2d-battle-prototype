@@ -102,11 +102,15 @@ private:
 	std::vector<std::vector<Vector3>> ob_grid;
 	// 網格重建的結果（GDScript 取回去給找敵、箭矢等用）
 	double _height(double x, double z) const;
-	// 騎兵地形（terrain 第 10～13 個數字）：騎兵規則開關（攻城戰 0）、上坡 坡度² 係數、雪地倍率、上坡衝撞效率係數
+	// 騎兵地形（terrain 第 10～12 個數字）：騎兵規則開關（野戰 1、攻城戰 0；也管實心樹、衝鋒動能）、上坡 坡度² 係數、雪地倍率
 	bool cav_rules = false;
-	double cav_uphill_quad = 2.0, cav_ground_speed = 1.0, cav_charge_uphill = 0.0;
+	double cav_uphill_quad = 2.0, cav_ground_speed = 1.0;
 	double _move_factor(double x, double z, double dx, double dz, bool cav = false) const;
-	double _charge_slope_mult(double x, double z, double dx, double dz) const;
+	// 衝鋒動能（terrain 第 13～21 個數字，GDScript 的 MOM_*）
+	double mom_gain = 0.5, mom_up_free = 0.12, mom_uphill = 6.0, mom_low_decay = 1.5, mom_turn_free = 0.5, mom_turn = 0.6,
+			mom_hit = 0.4, mom_dmg_base = 0.8, mom_dmg_max = 1.25;
+	double _mom_step(double m, double spd, double grade, double turn_w, double delta) const;
+	double _mom_dmg_mult(double m) const { return mom_dmg_base + (mom_dmg_max - mom_dmg_base) * m; }
 
 	// ---- 第 3 步：決策、出手、箭矢（battle_sim_decide.cpp）：開戰時由 decide_setup 傳入 ----
 	// 戰鬥亂數：和 Godot RandomNumberGenerator 同一套 PCG32，state 每次呼叫由 GDScript 傳進來、算完傳回去
@@ -264,13 +268,13 @@ public:
 	// 一組士兵（編號 % div == phase）的推擠、衝撞、轉向、速度與位置。
 	// params = [delta, 有玩家, 玩家位置 xyz, 玩家前進方向 xyz, 玩家速度, 玩家半徑, 玩家騎馬, 玩家陣營,
 	//   玩家衝撞速度門檻, 衝撞冷卻, 網格原點, 網格大小, 網格邊長]
-	// 回傳 [pos, vel, facing, push_s, state, trample_cd, events]；events 每筆 6 個數字（見 GDScript _apply_move_events）
+	// 回傳 [pos, vel, facing, push_s, state, trample_cd, events, mom]；events 每筆 9 個數字（見 GDScript _apply_move_events）
 	Array move_pass(int p_phase, int p_div, double p_delta, const PackedVector3Array &p_pos, const PackedVector3Array &p_vel,
 			const PackedVector3Array &p_facing, const PackedVector3Array &p_push, const PackedByteArray &p_state,
 			const PackedFloat32Array &p_trample_cd, const PackedByteArray &p_utype, const PackedByteArray &p_team,
 			const PackedFloat32Array &p_rad, const PackedInt32Array &p_lo, const PackedFloat32Array &p_atk_anim,
 			const PackedFloat32Array &p_set_ready, const PackedVector3Array &p_guard, const PackedVector3Array &p_desired, const PackedVector3Array &p_face, const PackedInt32Array &p_cell_head,
-			const PackedInt32Array &p_cell_next, const PackedFloat64Array &p_params);
+			const PackedInt32Array &p_cell_next, const PackedFloat64Array &p_params, const PackedFloat32Array &p_mom);
 
 	// 決策、出手、箭矢（第 3 步，野戰）
 	// consts 見 GDScript _native_decide_ready；units = [U_WALK, U_RUN, U_SPACING, U_HEIGHT]；
