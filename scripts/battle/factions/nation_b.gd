@@ -1,0 +1,46 @@
+extends RefCounted
+## B 東方帝國（世界文明與軍事勢力設定 V0.2，2026-12-13；國名與兵種名都是佔位）。
+## 文化參考多種亞洲文明融合的虛構帝國：官僚體系、邊境軍鎮、長城防線。騎兵 B+、步兵 A、遠程 A。
+## 成熟均衡的軍事體系：步兵種類完整，弓與弩都發達，騎兵負責支援。所有線都從徵召兵（民兵）開始。
+## 第二輪（Leo 2026-12-13）：長槍兵 → 重裝長槍兵（有盾）／長戟兵；長柄刀線拿掉；劍盾兵改刀盾兵 → 大盾刀兵／陌刀兵
+## （陌刀：雙手，範圍比大劍大、比戟小；刀比劍慢、傷害高；陌刀兵盔甲普通、以輸出為主）。遠程兵近身用刀（D > B ≥ A）。
+
+const FACTION := {
+	"id": "b",
+	"name": "B 東方帝國",
+	"desc": "均衡的混合軍團：步兵種類完整、弓弩都強（步兵 A、遠程 A），騎兵負責偵察、側翼與支援（騎兵 B+）。",
+	"own_tree": true,
+	"add": [
+		# --- 步兵線（徵召兵起點）---
+		{"id": "b_levy", "name": "徵召步兵", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_NONE,
+			"upgrades": ["b_spearman", "b_dao_shield"]},
+		{"id": "b_spearman", "name": "長槍兵", "line": "infantry", "tier": 2, "kit": {"weapon": "spear", "shield": "large_shield"}, "armor": TroopTree.A_MEDIUM,
+			"upgrades": ["b_heavy_spear", "b_halberd"]},
+		{"id": "b_heavy_spear", "name": "重裝長槍兵", "line": "infantry", "tier": 3, "kit": {"weapon": "spear", "shield": "large_shield"}, "armor": TroopTree.A_HEAVY, "upgrades": []},
+		{"id": "b_halberd", "name": "長戟兵", "line": "infantry", "tier": 3, "kit": {"weapon": "axe_tl"}, "armor": TroopTree.A_MED_HEAVY, "upgrades": []},
+		{"id": "b_dao_shield", "name": "刀盾兵", "line": "infantry", "tier": 2, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": TroopTree.A_MEDIUM,
+			"upgrades": ["b_heavy_dao", "b_modao"]},
+		{"id": "b_heavy_dao", "name": "大盾刀兵", "line": "infantry", "tier": 3, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": TroopTree.A_HEAVY, "upgrades": []},
+		{"id": "b_modao", "name": "陌刀兵", "line": "infantry", "tier": 3, "kit": {"weapon": "modao"}, "armor": TroopTree.A_MEDIUM, "upgrades": []},
+		# --- 遠程線（徵召兵起點）：近身拿短刀（徵召）／刀 ---
+		{"id": "b_levy_archer", "name": "徵召弓手", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "sidearm": "dagger"}, "armor": TroopTree.A_NONE,
+			"upgrades": ["b_strongbow", "b_crossbow"]},
+		{"id": "b_strongbow", "name": "強弓手", "line": "archer", "tier": 2, "kit": {"weapon": "bow_strong", "sidearm": "dao"}, "armor": TroopTree.A_LIGHT, "upgrades": []},
+		{"id": "b_crossbow", "name": "弩兵", "line": "archer", "tier": 2, "kit": {"weapon": "crossbow", "sidearm": "dao"}, "armor": TroopTree.A_LIGHT_MED,
+			"tags": ["anti_armor"], "upgrades": ["b_heavy_xbow"]},
+		{"id": "b_heavy_xbow", "name": "重弩兵", "line": "archer", "tier": 3, "kit": {"weapon": "heavy_crossbow", "sidearm": "dao"}, "armor": TroopTree.A_MEDIUM,
+			"tags": ["anti_armor"], "upgrades": []},
+		# --- 騎兵線（徵召兵起點）---
+		{"id": "b_levy_rider", "name": "徵召騎手", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_NONE,
+			"horse": "light_horse", "upgrades": ["b_light_cav", "b_armored_cav"]},
+		{"id": "b_light_cav", "name": "輕裝騎兵", "line": "cavalry", "tier": 2, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_LIGHT,
+			"horse": "light_horse", "tags": ["skirmish"], "upgrades": []},
+		{"id": "b_armored_cav", "name": "裝甲騎兵", "line": "cavalry", "tier": 2, "loadout": "lance", "armor": TroopTree.A_HEAVY,
+			"tags": ["avoid_spears"], "upgrades": []},
+	],
+	"army": [
+		["b_spearman", 12], ["b_heavy_spear", 8], ["b_halberd", 6], ["b_dao_shield", 10], ["b_heavy_dao", 6], ["b_modao", 6],
+		["b_strongbow", 14], ["b_crossbow", 10], ["b_heavy_xbow", 8],
+		["b_light_cav", 8], ["b_armored_cav", 12],
+	],
+}

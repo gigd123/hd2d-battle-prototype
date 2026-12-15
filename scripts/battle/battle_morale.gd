@@ -80,6 +80,7 @@ var size0 := PackedInt32Array()
 var rout_t := PackedFloat32Array()
 var fate := PackedByteArray()          # 潰散中：0 還沒決定、1 決定逃離戰場
 var rallies := PackedInt32Array()
+var pre_order := PackedByteArray()     # 潰散前的命令（潰散中玩家又對這個兵種下令就改記新的），重新集結後照這個回去執行
 var knows_down := PackedByteArray()    # 1 = 已經知道指揮官倒下
 var surround := PackedFloat32Array()   # 最近一次的被包圍程度（0～1）
 var _loss := PackedInt32Array()        # 這一輪自己小隊陣亡人數
@@ -124,6 +125,7 @@ func start() -> void:
 	rout_t.resize(n); rout_t.fill(0.0)
 	fate.resize(n); fate.fill(0)
 	rallies.resize(n); rallies.fill(0)
+	pre_order.resize(n); pre_order.fill(BattleManager.Order.HOLD)
 	knows_down.resize(n); knows_down.fill(0)
 	surround.resize(n); surround.fill(0.0)
 	_loss.resize(n); _loss.fill(0)
@@ -468,6 +470,7 @@ func _nearest_enemy(s: int, out_dir: Array) -> float:
 # ---------------------------------------------------------------------------
 func _start_rout(s: int) -> void:
 	var t := bm.squad_team[s]
+	pre_order[s] = bm.squad_order[s]
 	bm.squad_order[s] = BattleManager.Order.ROUT
 	rout_t[s] = 0.0
 	fate[s] = 0
@@ -542,11 +545,22 @@ func _rally(s: int) -> void:
 	dir = dir.normalized() if dir.length_squared() > 0.01 else bm.squad_facing[s]
 	bm.squad_facing[s] = dir
 	bm.squad_anchor[s] = Vector3(c.x, 0, c.z)
-	# 電腦指揮的一方已經衝鋒：步兵騎兵重新加入衝鋒；其他情況（玩家那一方、弓兵）原地守位，等命令
-	if bm.ai_team[t] and bm._ai_phase[t] >= 2 and bm.squad_type[s] != BattleManager.UnitType.ARCHER:
-		bm.squad_order[s] = BattleManager.Order.CHARGE
+	# 電腦指揮的一方已經衝鋒：步兵騎兵重新加入衝鋒；電腦那一方的弓兵原地守位（交給電腦指揮官）
+	# 玩家那一方：回去執行潰散前（或潰散中玩家對這個兵種下）的命令。衝鋒／攻擊目標 → 衝鋒，跟隨 → 跟隨，守位／行進 → 在集結處守位。
+	# （以前玩家那一方一律原地守位等命令：玩家倒地或沒注意時，集結回來的小隊就一直站在遠處發呆）
+	if bm.ai_team[t]:
+		if bm._ai_phase[t] >= 2 and bm.squad_type[s] != BattleManager.UnitType.ARCHER:
+			bm.squad_order[s] = BattleManager.Order.CHARGE
+		else:
+			bm.squad_order[s] = BattleManager.Order.HOLD
 	else:
-		bm.squad_order[s] = BattleManager.Order.HOLD
+		match int(pre_order[s]):
+			BattleManager.Order.CHARGE, BattleManager.Order.ATTACK:
+				bm.squad_order[s] = BattleManager.Order.CHARGE
+			BattleManager.Order.FOLLOW:
+				bm.squad_order[s] = BattleManager.Order.FOLLOW
+			_:
+				bm.squad_order[s] = BattleManager.Order.HOLD
 	bm.squad_morale_event.emit(&"rally", s)
 
 

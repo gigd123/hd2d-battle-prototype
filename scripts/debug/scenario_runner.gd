@@ -138,7 +138,7 @@ func setup(scenario: String) -> void:
 			steps = [[1.0, "cam", "10"], [1.4, "warp", "14"], [1.6, "tap", "skill_2"], [1.75, "shot", "m00_raise_empty"],
 				[2.2, "shot", "m01_slam_empty"], [2.4, "toast", ""], [2.6, "bowcheck", ""],
 				[6.0, "warp", "1.5"], [6.05, "kbprobe", ""], [6.1, "tap", "skill_2"], [6.3, "shot", "m02_raise"],
-				[6.62, "shot", "m03_impact"], [6.75, "toast", ""], [6.95, "kbreport", ""], [7.2, "shot", "m04_knockback"], [7.3, "kbreport", ""],
+				[6.5, "shot", "m02b_sweep"], [6.62, "shot", "m03_impact"], [6.7, "shot", "m03b_follow"], [6.75, "toast", ""], [6.95, "kbreport", ""], [7.2, "shot", "m04_knockback"], [7.3, "kbreport", ""],
 				# 互動提示：靠近自己的馬 → 靠近敵方空馬（騎走）→ 騎馬往下看出現下馬
 				[8.0, "warp", "16"], [8.1, "horsebeside", ""], [8.5, "shot", "m05_prompt_mount"], [8.6, "prompt", ""],
 				[8.8, "foeloose", ""], [9.2, "shot", "m06_prompt_foe"], [9.3, "prompt", ""], [9.4, "tap", "interact"],
@@ -297,6 +297,24 @@ func setup(scenario: String) -> void:
 				[0.1, "charge_team", "1"], [0.2, "hitlog", ""], [0.3, "tap", "mount"], [1.6, "aimbot", "ridepass"],
 				[1.6, "hold", "move_forward"], [60.0, "ridereport", ""], [60.1, "quit", ""],
 			]
+		"couch_shots":
+			# 平舉騎槍與方盾舉盾的動作圖（2026-12-10）：配 --setup=res://tools/lance_vs_pavise_mix.json，雙方衝鋒，
+			# 鏡頭跟著正在平舉的騎兵（沒有就跟全部騎兵）的中心，每 0.6 秒截一張
+			steps = [[1.0, "charge", ""], [1.1, "follow_couch", "13"]]
+			for k in 22:
+				var t0 := 2.0 + k * 0.6
+				steps.append([t0, "follow_couch", "13"])
+				steps.append([t0 + 0.1, "shot", "couch_%02d" % k])
+			steps.append([16.0, "quit", ""])
+		"weapon_shots":
+			# 弩、重弩、投矛、長柄的動作圖（2026-12-13）：配 --setup=res://tools/new_weapons_shots.json，
+			# 鏡頭跟著藍軍中心，每 0.5 秒截一張
+			steps = [[1.0, "charge_team", "1"]]
+			for k in 30:
+				var t1 := 2.0 + k * 0.5
+				steps.append([t1, "follow_side", "12,0"])
+				steps.append([t1 + 0.1, "shot", "wpn_%02d" % k])
+			steps.append([18.0, "quit", ""])
 		"away_test":
 			# 階段 6 驗收「玩家遠離交戰點 60 秒後回來，傷亡持續變化、沒有單位凍住」：
 			# 下令衝鋒後把玩家移到地圖角落（離交戰點 80 公尺以上）待 90 秒，每 5 秒印出傷亡與不動的士兵數，最後走回來
@@ -305,6 +323,12 @@ func setup(scenario: String) -> void:
 			for k in range(1, 20):
 				steps.append([1.0 + k * 5.0, "away_probe", ""])
 			steps.append_array([[91.0, "teleport", "-30,0"], [96.0, "away_probe", ""], [101.0, "away_probe", ""], [101.1, "quit", ""]])
+		"idle_test":
+			# 戰鬥尾聲發呆檢查：玩家那一方全軍衝鋒後玩家躲到角落，每 5 秒記錄我方「沒潰散、整隊沒有目標也沒在走、離最近的作戰中敵人 30 m 以上」的小隊
+			# （守位、等命令的小隊站著不動）。搭配 --print-results --metrics-cap=600 跑到分出勝負
+			steps = [[0.5, "tap", "order_charge"], [1.0, "teleport", "-70,-70"]]
+			for k in range(1, 121):
+				steps.append([1.0 + k * 5.0, "idle_probe", ""])
 		"gallop_order":
 			# 階段 6 驗收「奔馳中下令，小隊 1 秒內開始執行，交戰中的士兵不會瞬間失去目標」：
 			# 先全軍衝鋒，玩家騎馬全速奔馳 4 秒後按 T（跟隨我，預設第 26 秒、已接敵），逐步記錄各小隊命令切換與士兵反應
@@ -1117,12 +1141,61 @@ func _run(step: Array) -> void:
 			rig.pitch_deg = 26.0
 			var hud: BattleHUD = bf.get("hud")
 			hud.showcase = true
+		"follow_couch":
+			# 參數：鏡頭距離。中心 = 正在平舉的騎兵的中心（沒有就用所有活著的騎兵）
+			var fbf := get_tree().current_scene
+			var fbm: BattleManager = fbf.get("battle")
+			var fc := Vector3.ZERO
+			var fn := 0
+			for i in fbm.couch_vis.keys():
+				fc += fbm.pos[i]
+				fn += 1
+			if fn == 0:
+				for i in fbm.count:
+					if fbm.utype[i] == BattleManager.UnitType.CAVALRY and fbm.state[i] != BattleManager.State.DEAD:
+						fc += fbm.pos[i]
+						fn += 1
+			if fn > 0:
+				fc /= fn
+				var frig: OrbitFollowCamera = fbf.get("cam_rig")
+				var fter: BattleTerrain = fbf.get("terrain")
+				frig.auto_orbit = true
+				frig.auto_orbit_center = Vector3(fc.x, fter.get_height(fc.x, fc.z), fc.z)
+				frig.auto_orbit_speed = 0.0
+				frig.distance = float(arg)
+				frig.yaw = -2.4
+				frig.pitch_deg = 30.0
+				(fbf.get("hud") as BattleHUD).showcase = true
+		"follow_side":
+			# 參數：鏡頭距離, 陣營。中心 = 該陣營活著的士兵
+			var sv := arg.split(",")
+			var sbf := get_tree().current_scene
+			var sbm: BattleManager = sbf.get("battle")
+			var sc := Vector3.ZERO
+			var sn := 0
+			for i in sbm.count:
+				if sbm.team[i] == int(sv[1]) and sbm.state[i] != BattleManager.State.DEAD:
+					sc += sbm.pos[i]
+					sn += 1
+			if sn > 0:
+				sc /= sn
+				var srig: OrbitFollowCamera = sbf.get("cam_rig")
+				var ster: BattleTerrain = sbf.get("terrain")
+				srig.auto_orbit = true
+				srig.auto_orbit_center = Vector3(sc.x, ster.get_height(sc.x, sc.z), sc.z)
+				srig.auto_orbit_speed = 0.0
+				srig.distance = float(sv[0])
+				srig.yaw = -2.4
+				srig.pitch_deg = 30.0
+				(sbf.get("hud") as BattleHUD).showcase = true
 		"charge":
 			var bm: BattleManager = get_tree().current_scene.get("battle")
 			bm.issue_order(0, BattleManager.Order.CHARGE, Vector3.ZERO, Vector3.ZERO)
 			bm.issue_order(1, BattleManager.Order.CHARGE, Vector3.ZERO, Vector3.ZERO)
 		"away_probe":
 			_away_probe()
+		"idle_probe":
+			_idle_probe()
 		"order_probe":
 			_order_probe_start(arg)
 		"teleport", "teleport_wall":
@@ -1524,6 +1597,38 @@ func _away_probe() -> void:
 		0 if _aw_dead0 < 0 else dead - _aw_dead0, still, still_eng, still_arc, bm.winner])
 	_aw_dead0 = dead
 	_aw_prev = bm.pos.duplicate()
+
+
+var _idle_sq_s := 0.0
+
+
+## 我方（玩家那一方）有幾隊站在遠處發呆：沒潰散、離最近的「沒潰散」敵人超過 30 m，而敵方還有沒潰散的小隊
+func _idle_probe() -> void:
+	var bm: BattleManager = get_tree().current_scene.get("battle")
+	var t := bm.player_team()
+	var foes := 0
+	for s in bm.squad_count:
+		if bm.squad_team[s] != t and bm.squad_alive[s] > 0 and bm.squad_order[s] != BattleManager.Order.ROUT:
+			foes += 1
+	var idle: Array[String] = []
+	for s in bm.squad_count:
+		if bm.squad_team[s] != t or bm.squad_alive[s] <= 0 or bm.squad_order[s] == BattleManager.Order.ROUT or foes == 0:
+			continue
+		var best := 1e9
+		for e in bm.squad_count:
+			if bm.squad_team[e] == t or bm.squad_alive[e] <= 0 or bm.squad_order[e] == BattleManager.Order.ROUT:
+				continue
+			best = minf(best, Vector2(bm.squad_center[e].x - bm.squad_center[s].x, bm.squad_center[e].z - bm.squad_center[s].z).length() - bm.squad_spread[e])
+		var busy := 0
+		var j := bm._sq_head[s]
+		while j != -1:
+			if bm.target[j] != BattleManager.NO_TARGET or bm.vel[j].length() > 0.5:
+				busy += 1
+			j = bm._sq_next[j]
+		if best > 30.0 and busy == 0:
+			idle.append("隊%d %s %s 士氣%.0f 集結%d次 最近敵 %.0fm" % [s, bm.order_name(bm.squad_order[s]), ["步", "弓", "騎", "劍"][bm.squad_type[s]] if bm.squad_type[s] < 4 else "?", bm.morale.morale[s], bm.morale.rallies[s], best])
+	_idle_sq_s += idle.size() * 5.0
+	print("[idle] t=%.0f 存活 %d/%d　敵方作戰中小隊 %d　我方遠處發呆 %d 隊（累計 %.0f 隊秒）%s" % [_t, bm.alive_count[0], bm.alive_count[1], foes, idle.size(), _idle_sq_s, ("　" + "；".join(idle)) if not idle.is_empty() else ""])
 
 
 var _op_active := false

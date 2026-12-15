@@ -1,0 +1,708 @@
+class_name TroopTree
+extends RefCounted
+## 兵種升級樹（提案 Phase 6 骨架，2026-12-10）。國家、文化還沒定，所以這裡是「通用樹」：
+## 步兵、弓兵、騎兵三條線，每條 3 階，可以分支。之後每個國家只要一個資料檔（scripts/battle/factions/）
+## 覆寫這棵樹：改名字、換裝備、刪分支、加自己的特色兵，不用改程式。
+##
+## 一般士兵的能力跟著「階級」走（TIER_RULES），不各自配點（2026-12-13 第二輪起也有技能點數）：
+##   prof     熟練度（兵種會用的武器類別給這個值，其他給 prof_low；0～100）：只加快出手（跟玩家同一條公式 CharacterStats.prof_time_mult）
+##   physique 體魄點數：生命 × CharacterStats 的體魄倍率（每點 +4%，跟玩家同一條公式）
+## 裝備（武器、盾、四部位盔甲、馬）由每個兵種自己寫；武器與盾直接拿 UnitDefs 現有的武器配置當底。
+##
+## 第 1 階 = 現在的士兵，數值完全不變：熟練度 0、沒穿盔甲、體魄 0、用各兵種原本的預設配置
+## （步兵長槍＋盾、弓兵弓、騎兵騎槍＋盾）。原本選單裡的配置（劍＋盾、大劍、雙手斧…）也都等於第 1 階。
+## 第 2、3 階的盔甲、熟練度、體魄是「示意的第一版數值」，還沒試玩過。
+##
+## 每個兵種（TREE 的一筆）的欄位：
+##   id        唯一代號（國家檔用它覆寫）
+##   name      顯示名稱
+##   line      哪一條線："infantry" 步兵｜"archer" 弓兵｜"cavalry" 騎兵（決定身體與 AI：BattleManager 的 UnitType）
+##   tier      第幾階（1～MAX_TIER）
+##   loadout   拿哪個 UnitDefs 武器配置當底（武器＋盾＋副武器；落馬、破盾後的配置也跟著自動生成）
+##   armor     四部位盔甲（UnitDefs.ARMORS 的 id）；沒寫 = 沒穿
+##   upgrades  可以升級成哪些兵種（下一階的 id；多個 = 分支）
+## 選填（沒寫就用 TIER_RULES）：
+##   prof      熟練度覆寫，例如 {"bow": 80}（只蓋寫到的類別）
+##   prof_level 這個兵種「會用的武器類別」的熟練度（蓋過階級的 prof；例如狂戰士 80／100）
+##   skills    技能點數覆寫，例如 {"power": 8}
+##   physique  體魄點數覆寫
+##   horse     騎的馬（TroopDefs.HORSES 的 id；沒寫 = 兵種原本的馬）
+##   tags      AI 行為標籤（TAGS 的 id 陣列），例如 ["avoid_spears"]；行為寫在 BattleManager，不寫死在國家裡
+##   origin    起點說明（只給選單看），例如 A 國騎士線的 "貴族"
+##
+## 戰鬥時每個兵種會變成一個（隱藏的）UnitDefs 武器配置，id = "tt:<國家>:<兵種>"，所以戰鬥、存檔、
+## 結算、圖集都照原本的「配置」流程跑，不用另外處理。
+
+const MAX_TIER := 4
+const LINES := {"infantry": 0, "archer": 1, "cavalry": 2}
+const LINE_NAMES := {"infantry": "步兵", "archer": "弓兵", "cavalry": "騎兵"}
+
+## 階級決定的能力（一般士兵跟著階級走，不各自配點）
+##   skill    其他技能（強擊、盾防、跑速、騎術、弓術）每項給幾點；給哪幾項看兵種用的裝備（_focus_skills），
+##            兵種可以用 "skills" 覆寫。2026-12-13 第二輪 Leo：一般兵種也有技能點數與武器熟練度，照階級固定配點
+##   prof_low 兵種「不會用」的武器類別的熟練度（會用的類別 = prof）。Leo：單手、雙手、長柄都用的三種都高，只用一種的只有那種高
+const TIER_RULES := {
+	1: {"name": "新兵", "prof": 0, "prof_low": 0, "physique": 0, "skill": 0},
+	2: {"name": "正規", "prof": 30, "prof_low": 10, "physique": 2, "skill": 2},     # 出手快 4.5%、生命 +8%、強擊 +6%
+	3: {"name": "精銳", "prof": 60, "prof_low": 20, "physique": 5, "skill": 4},     # 出手快 9%、生命 +20%、強擊 +12%
+	4: {"name": "頂尖", "prof": 80, "prof_low": 20, "physique": 7, "skill": 6},     # 2026-12-13 加：出手快 12%、生命 +28%、強擊 +18%
+}
+
+## 彈藥（Leo 2026-12-14）：第幾階起的遠程兵算「高階」，帶兩袋箭或弩矢（投擲武器不管幾階都最多一袋）
+const AMMO_BAGS_TIER := 3
+const AMMO_BAGS_HIGH := 2
+
+## AI 行為標籤（2026-12-13，三國兵種樹；Leo 同意做成兵種標籤、不寫死在國家）。行為在 BattleManager：
+const TAGS := {
+	"anti_armor": "優先射重甲（弩兵）：挑目標時盔甲越重越優先",
+	"avoid_spears": "不反覆撞長槍陣（重騎兵）：電腦指揮時避開正面的長槍隊，衝進長槍隊打不動就撤出來換目標",
+	"skirmish": "避開重騎兵（輕騎兵）：電腦指揮時不去攔重騎兵，重騎兵靠近就先退開，專打弓兵與落單的部隊",
+	"aggressive": "積極接敵（狂戰士）：電腦指揮時不等對射，看到敵人就衝",
+	"shield_advance": "攻城舉盾推進（D 國重步兵）：攻城時在城外往雲梯走、梯腳排隊都朝城牆舉盾擋箭",
+}
+
+## 盔甲套組（示意數值；總減傷 = 四件加總，上限 UnitDefs.ARMOR_CAP）
+const A_NONE := {"head": "none", "body": "none", "hands": "none", "legs": "none"}
+const NO_ARMOR_REF := A_NONE
+const A_LIGHT := {"head": "leather_cap", "body": "gambeson", "hands": "none", "legs": "none"}          # 15%
+const A_MEDIUM := {"head": "helmet", "body": "mail", "hands": "gloves", "legs": "boots"}              # 44%
+const A_ARCHER3 := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "boots"}         # 29%
+const A_HEAVY := {"head": "helmet", "body": "mail", "hands": "gauntlets", "legs": "greaves"}          # 54%
+# 2026-12-13 三國兵種樹
+const A_LIGHT_MED := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "none"}       # 25%
+const A_MED_HEAVY := {"head": "helmet", "body": "brigandine", "hands": "gauntlets", "legs": "boots"} # 55%
+const A_PLATE := {"head": "helmet", "body": "plate", "hands": "gauntlets", "legs": "greaves"}         # 69%（極重型）
+const A_ROYAL := {"head": "great_helm", "body": "plate", "hands": "gauntlets", "legs": "greaves"}     # 72%（頂級重型）
+
+## 通用樹
+const TREE := [
+	# --- 步兵：新兵 → 長槍／劍盾／雙手 三支 → 各自的精銳 ---
+	{"id": "inf_recruit", "name": "新兵步兵", "line": "infantry", "tier": 1, "loadout": "spear_shield", "armor": A_NONE,
+		"upgrades": ["inf_spearman", "inf_swordsman", "inf_twohander"]},
+	{"id": "inf_spearman", "name": "長槍兵", "line": "infantry", "tier": 2, "loadout": "spear_shield", "armor": A_LIGHT,
+		"upgrades": ["inf_pavise_spear", "inf_pikeman"]},
+	{"id": "inf_swordsman", "name": "劍盾兵", "line": "infantry", "tier": 2, "loadout": "sword_shield", "armor": A_LIGHT,
+		"upgrades": ["inf_heavy_sword", "inf_pavise_sword"]},
+	{"id": "inf_twohander", "name": "雙手兵", "line": "infantry", "tier": 2, "loadout": "greatsword", "armor": A_LIGHT,
+		"upgrades": ["inf_greatsword", "inf_axeman", "inf_maceman"]},
+	{"id": "inf_pavise_spear", "name": "方盾長槍兵", "line": "infantry", "tier": 3, "loadout": "spear_pavise", "armor": A_MEDIUM, "upgrades": []},
+	{"id": "inf_pikeman", "name": "長戟兵", "line": "infantry", "tier": 3, "loadout": "pike", "armor": A_MEDIUM, "upgrades": []},
+	{"id": "inf_heavy_sword", "name": "重裝劍盾兵", "line": "infantry", "tier": 3, "loadout": "sword_shield", "armor": A_HEAVY, "upgrades": []},
+	{"id": "inf_pavise_sword", "name": "方盾劍士", "line": "infantry", "tier": 3, "loadout": "sword_pavise", "armor": A_MEDIUM, "upgrades": []},
+	{"id": "inf_greatsword", "name": "大劍士", "line": "infantry", "tier": 3, "loadout": "greatsword", "armor": A_MEDIUM, "upgrades": []},
+	{"id": "inf_axeman", "name": "雙手斧兵", "line": "infantry", "tier": 3, "loadout": "axe_2h", "armor": A_MEDIUM, "upgrades": []},
+	{"id": "inf_maceman", "name": "重錘兵", "line": "infantry", "tier": 3, "loadout": "mace_2h", "armor": A_MEDIUM, "upgrades": []},
+	# --- 弓兵：一條直線（之後有弩再在第 3 階分支）---
+	{"id": "arc_recruit", "name": "新兵弓手", "line": "archer", "tier": 1, "loadout": "bow", "armor": A_NONE, "upgrades": ["arc_archer"]},
+	{"id": "arc_archer", "name": "弓箭手", "line": "archer", "tier": 2, "loadout": "bow", "armor": A_LIGHT, "upgrades": ["arc_marksman"]},
+	{"id": "arc_marksman", "name": "神射手", "line": "archer", "tier": 3, "loadout": "bow", "armor": A_ARCHER3, "upgrades": []},
+	# --- 騎兵：新兵 → 槍騎／劍騎 → 重騎兵（披甲戰馬）／精銳劍騎 ---
+	{"id": "cav_recruit", "name": "新兵騎兵", "line": "cavalry", "tier": 1, "loadout": "lance", "armor": A_NONE,
+		"upgrades": ["cav_lancer", "cav_rider"]},
+	{"id": "cav_lancer", "name": "槍騎兵", "line": "cavalry", "tier": 2, "loadout": "lance", "armor": A_LIGHT, "upgrades": ["cav_knight"]},
+	{"id": "cav_rider", "name": "劍騎兵", "line": "cavalry", "tier": 2, "loadout": "cav_sword", "armor": A_LIGHT, "upgrades": ["cav_elite_rider"]},
+	{"id": "cav_knight", "name": "重騎兵", "line": "cavalry", "tier": 3, "loadout": "lance", "armor": A_HEAVY, "horse": "barded_horse", "upgrades": []},
+	{"id": "cav_elite_rider", "name": "精銳劍騎兵", "line": "cavalry", "tier": 3, "loadout": "cav_sword", "armor": A_MEDIUM, "upgrades": []},
+]
+
+## 國家檔（每個國家一個 .gd，裡面一個 const FACTION）。目前只有示範用的範例檔，真正的國家還沒定
+const FACTION_FILES := [
+	"res://scripts/battle/factions/example_faction.gd",
+	"res://scripts/battle/factions/nation_a.gd",
+	"res://scripts/battle/factions/nation_b.gd",
+	"res://scripts/battle/factions/nation_d.gd",
+]
+
+const GENERIC_ID := "generic"
+const GENERIC_NAME := "通用"
+
+
+## 所有國家（含通用）：[{id, name, tier_rules, troops: {id: 兵種}}]，依 FACTION_FILES 順序，通用在最前面
+static var _factions: Array = []
+
+
+static func factions() -> Array:
+	if _factions.is_empty():
+		_factions.append(_build(GENERIC_ID, GENERIC_NAME, {}))
+		for path in FACTION_FILES:
+			var scr = load(path)
+			if scr == null or not ("FACTION" in scr):
+				push_warning("國家檔讀不到：%s" % path)
+				continue
+			var f: Dictionary = scr.FACTION
+			_factions.append(_build(str(f["id"]), str(f["name"]), f))
+	return _factions
+
+
+static func faction(id: String) -> Dictionary:
+	for f in factions():
+		if f["id"] == id:
+			return f
+	return {}
+
+
+## 通用樹 ← 國家檔：tier_rules（部分覆寫）、override（逐兵種改欄位）、remove（刪掉，連帶斷掉的分支一起拿掉）、add（新兵種）
+static func _build(id: String, fname: String, f: Dictionary) -> Dictionary:
+	var rules := {}
+	for t in TIER_RULES:
+		rules[t] = (TIER_RULES[t] as Dictionary).duplicate()
+		rules[t].merge(f.get("tier_rules", {}).get(t, {}), true)
+	var troops := {}
+	var order: Array = []
+	# own_tree = true：這國的樹整棵自己寫在 add（不從通用樹改），樹的形狀可以完全不同（2026-12-13 Leo 同意）
+	if not f.get("own_tree", false):
+		for d in TREE:
+			troops[d["id"]] = (d as Dictionary).duplicate(true)
+			order.append(d["id"])
+	for tid in f.get("override", {}):
+		if troops.has(tid):
+			troops[tid].merge(f["override"][tid], true)
+		else:
+			push_warning("%s：覆寫的兵種 %s 不在通用樹裡" % [fname, tid])
+	for tid in f.get("remove", []):
+		troops.erase(tid)
+		order.erase(tid)
+	for d in f.get("add", []):
+		troops[d["id"]] = (d as Dictionary).duplicate(true)
+		if not order.has(d["id"]):
+			order.append(d["id"])
+	for tid in troops:
+		var ups: Array = []
+		for u in troops[tid].get("upgrades", []):
+			if troops.has(u):
+				ups.append(u)
+		troops[tid]["upgrades"] = ups
+	# 拿掉從第 1 階走不到的兵種（例如刪掉第 2 階後，它底下的第 3 階）
+	var reach := {}
+	var stack: Array = []
+	for tid in troops:
+		if int(troops[tid]["tier"]) == 1:
+			stack.append(tid)
+	while not stack.is_empty():
+		var tid: String = stack.pop_back()
+		if reach.has(tid):
+			continue
+		reach[tid] = true
+		stack.append_array(troops[tid]["upgrades"])
+	var kept: Array = []
+	for tid in order:
+		if reach.has(tid):
+			kept.append(tid)
+		else:
+			troops.erase(tid)
+	return {"id": id, "name": fname, "tier_rules": rules, "troops": troops, "order": kept,
+		"desc": str(f.get("desc", "")), "army": f.get("army", [])}
+
+
+## 兵種的能力（階級規則＋兵種自己的覆寫）：
+##   prof   每類熟練度：兵種會用的武器類別 = 階級的 prof，其他 = prof_low（第 1 階都是 0）
+##   skills 技能點數：體魄照階級；其他依兵種的裝備挑幾項（_focus_skills），每項給階級的 skill 點
+static func stats_of(fac: Dictionary, troop: Dictionary) -> Dictionary:
+	var rule: Dictionary = fac["tier_rules"][int(troop["tier"])]
+	var used := weapon_classes(troop)
+	var prof := {}
+	for d in CharacterStats.PROFS:
+		prof[d["id"]] = int(troop.get("prof_level", rule["prof"])) if (used.is_empty() or used.has(d["id"])) else int(rule.get("prof_low", rule["prof"]))
+	prof.merge(troop.get("prof", {}), true)
+	var cs := CharacterStats.new()
+	cs.set_skill("physique", int(troop.get("physique", rule["physique"])))
+	var pts := int(rule.get("skill", 0))
+	for sk in _focus_skills(troop):
+		cs.set_skill(sk, pts)
+	for sk in troop.get("skills", {}):
+		cs.set_skill(sk, int(troop["skills"][sk]))
+	var skills := {}
+	for d in CharacterStats.SKILLS:
+		if cs.skill(d["id"]) > 0:
+			skills[d["id"]] = cs.skill(d["id"])
+	return {"prof": prof, "hp_mult": cs.hp_mult(), "physique": cs.skill("physique"), "skills": skills, "cs": cs}
+
+
+## 兵種的所有裝備組（mix 的每一組；只寫 kit 就一組；舊寫法 loadout 回傳空）
+static func kits_of(troop: Dictionary) -> Array:
+	if troop.has("mix"):
+		return troop["mix"]
+	if troop.has("kit"):
+		return [troop["kit"]]
+	return []
+
+
+## 裝備組；舊寫法（loadout）從手寫配置換成一組 {weapon, shield, sidearm}
+static func equip_of(troop: Dictionary) -> Array:
+	var ks := kits_of(troop)
+	if not ks.is_empty() or not troop.has("loadout"):
+		return ks
+	for b in UnitDefs.ALL:
+		if b["id"] == troop["loadout"]:
+			return [{"weapon": b["weapon"], "shield": b["shield"], "sidearm": b.get("sidearm", "")}]
+	return []
+
+
+## 兵種會用到的武器類別（單手、雙手、長桿、弓、弩）：每一組裝備的主武器、騎槍、副武器、投矛丟完換的武器
+static func weapon_classes(troop: Dictionary) -> Dictionary:
+	var out := {}
+	var ids: Array = []
+	for k in equip_of(troop):
+		for key in ["weapon", "lance", "sidearm"]:
+			if str(k.get(key, "")) != "":
+				ids.append(str(k[key]))
+		if k.has("spent"):
+			ids.append(str(k["spent"]["weapon"]))
+	for w in ids:
+		out[CharacterStats.weapon_class(WeaponDefs.by_id(w))] = true
+	return out
+
+
+## 依裝備挑要點的技能：近戰（強擊）、有盾（盾防）、步行（跑速）、騎馬（騎術）、弓或投矛（弓術；弩不吃技能）
+static func _focus_skills(troop: Dictionary) -> Array:
+	var out: Array = []
+	var line := str(troop["line"])
+	out.append("riding" if line == "cavalry" else "run")
+	var shield := false
+	var bow := false
+	var thrown := false
+	for k in equip_of(troop):
+		if str(k.get("shield", "none")) != "none":
+			shield = true
+		var w := WeaponDefs.by_id(str(k["weapon"]))
+		if is_thrown(w) or str(k.get("throw", "")) != "":
+			thrown = true
+		elif w["kind"] == "bow" and str(w["prof"]) == "bow":
+			bow = true
+	if line != "archer":
+		out.append("power")
+	if shield:
+		out.append("shield")
+	if bow:
+		out.append("archery")
+	if thrown:
+		out.append("throwing")
+	return out
+
+
+## 投擲武器（投矛）：吃投擲技能，不吃弓術
+static func is_thrown(w: Dictionary) -> bool:
+	return w["kind"] == "bow" and str(w.get("troop", {}).get("proj", "")) in ["javelin", "axe"]
+
+
+static func config_id(fac_id: String, troop_id: String) -> String:
+	return "tt:%s:%s" % [fac_id, troop_id]
+
+
+## 生成 UnitDefs 的武器配置（UnitDefs 第一次用到時呼叫一次）。base_all = UnitDefs.ALL（避免反過來呼叫 UnitDefs）
+## 每個兵種：底配置複製一份，換上盔甲、熟練度、生命倍率、馬；它的落馬、破盾配置也各複製一份（id 加 "@原配置"），
+## 盔甲和熟練度跟著帶過去（摔下馬、盾破了還是同一個人）
+static func build_configs(base_all: Array) -> Array:
+	var by_id := {}
+	for c in base_all:
+		by_id[c["id"]] = c
+	var out: Array = []
+	for fac in factions():
+		for tid in fac["order"]:
+			var t: Dictionary = fac["troops"][tid]
+			var st := stats_of(fac, t)
+			var cid := config_id(fac["id"], tid)
+			var label := "T%d %s" % [int(t["tier"]), t["name"]]
+			if fac["id"] != GENERIC_ID:
+				label = "%s %s" % [fac["name"], label]
+			var cs: CharacterStats = st["cs"]
+			var extra := {"armor": t.get("armor", A_NONE), "prof": st["prof"], "hp_mult": st["hp_mult"], "tags": t.get("tags", []),
+				"skills": st["skills"]}
+			if cs.power_bonus() > 0.0:
+				extra["dmg_mult"] = 1.0 + cs.power_bonus()
+			if cs.skill("archery") > 0:
+				extra["pdmg_mult"] = cs.bow_dmg_mult()
+			if cs.skill("throwing") > 0:
+				extra["pdmg_mult"] = cs.throw_dmg_mult()      # 投矛兵（只會有其中一種投射武器）
+			if cs.skill("shield") > 0:
+				extra["shield_hp_mult"] = cs.shield_hp_mult()
+			extra["_run"] = cs.run_mult()
+			extra["_ride"] = cs.ride_mult()
+			if t.has("horse"):
+				extra["horse"] = t["horse"]
+			if str(t["line"]) == "archer" and int(t["tier"]) >= AMMO_BAGS_TIER:
+				extra["ammo_bags"] = AMMO_BAGS_HIGH     # 只乘在箭、弩矢上（UnitDefs._flatten），投擲武器照樣一袋
+			var main: Dictionary
+			var kits := kits_of(t)
+			if kits.is_empty():
+				var made := {}
+				_clone(by_id, str(t["loadout"]), cid, extra, made, out)
+				main = made[str(t["loadout"])]
+			else:
+				var mix: Array = []
+				for kk in kits.size():
+					var kid := cid if kk == 0 else "%s#%d" % [cid, kk]
+					var m := _gen_kit(kid, str(t["line"]), kits[kk], extra, out)
+					mix.append([m["id"], int(kits[kk].get("w", 1))])
+					if kk == 0:
+						main = m
+				if kits.size() > 1:
+					main["mix"] = mix
+			# 主配置：可以在選單選、帶兵種資訊
+			main["name"] = label
+			main["tree"] = true
+			main["faction"] = fac["id"]
+			main["troop"] = tid
+			main["tier"] = int(t["tier"])
+	return out
+
+
+static func _clone(by_id: Dictionary, base_id: String, cid: String, extra: Dictionary, made: Dictionary, out: Array) -> String:
+	if made.has(base_id):
+		return made[base_id]["id"]
+	var b: Dictionary = by_id.get(base_id, {})
+	if b.is_empty():
+		push_warning("兵種樹：找不到配置 %s" % base_id)
+		return ""
+	var c: Dictionary = b.duplicate(true)
+	c["id"] = cid if made.is_empty() else "%s@%s" % [cid, base_id]
+	c["hidden"] = true
+	c.merge(extra, true)
+	_finish_extra(c)
+	made[base_id] = c
+	out.append(c)
+	for k in ["dismount", "broken", "spent", "alt"]:
+		if str(b.get(k, "")) != "":
+			c[k] = _clone(by_id, str(b[k]), cid, extra, made, out)
+	# 落馬配置的名字也標上兵種，結算看得懂
+	if c["id"] != cid:
+		c["name"] = "%s（%s）" % [b["name"], cid.get_slice(":", 2)]
+	return c["id"]
+
+
+
+## 跑速（步行）、騎術（騎馬）換成配置的速度倍率；暫存欄位拿掉
+static func _finish_extra(c: Dictionary) -> void:
+	var sp := float(c.get("_ride", 1.0)) if int(c["unit"]) == 2 else float(c.get("_run", 1.0))
+	c.erase("_run")
+	c.erase("_ride")
+	if sp != 1.0:
+		c["spd_mult"] = sp
+	else:
+		c.erase("spd_mult")
+
+
+## 騎兵武器落馬後換成的步兵武器
+const FOOT_OF := {"cav_sword": "sword", "cav_greatsword": "greatsword", "cav_axe": "axe_hl", "cav_mace": "mace_hs"}
+
+
+## 一組裝備（kit）生成這組要用的所有配置，回傳主配置。kit 欄位：
+##   weapon   主武器（騎兵是近戰武器；遠程兵是弓、弩、投矛）
+##   shield   盾（UnitDefs.SHIELDS；沒寫 = "none"）
+##   sidearm  遠程兵近身用的副武器
+##   lance    騎兵另外帶的騎槍：衝鋒時用騎槍（主配置），撞上敵人後換成 weapon（alt），拉開距離再換回騎槍
+##   spent    彈藥用完換成的近戰 {weapon, shield}；沒寫時弓、弩、投矛自動用「副武器＋原本的盾」（沒有副武器用短刀）
+##   over     數值覆寫（例如方盾出手慢）
+##   w        mix 裡的比重
+## 自動生成：盾破了（沒有盾）、落馬（步兵版武器）、盾破了又落馬
+static func _gen_kit(cid: String, line: String, kit: Dictionary, extra: Dictionary, out: Array) -> Dictionary:
+	var sh := str(kit.get("shield", "none"))
+	var w := str(kit["weapon"])
+	var mk := func(id: String, unit: int, weapon: String, shield: String, side: String) -> Dictionary:
+		var c := {"id": id, "name": _kit_name(weapon, shield, side), "unit": unit, "weapon": weapon, "shield": shield,
+			"armor": NO_ARMOR_REF, "sidearm": side, "hidden": true}
+		if kit.has("over"):
+			c["over"] = kit["over"]
+		if str(kit.get("throw", "")) != "":
+			c["throw"] = kit["throw"]
+			c["name"] += "＋" + str(WeaponDefs.by_id(str(kit["throw"]))["name"])
+		c.merge(extra, true)
+		_finish_extra(c)
+		out.append(c)
+		return c
+	if line == "cavalry":
+		var fw: String = FOOT_OF.get(w, w)
+		var lance := str(kit.get("lance", ""))
+		var pre := cid + "@melee" if lance != "" else cid
+		var m: Dictionary = mk.call(pre, 2, w, sh, "")
+		var md: Dictionary = mk.call(cid + "@dis", 0, fw, sh, "")
+		m["dismount"] = md["id"]
+		var mb := {}
+		var mbd := {}
+		if sh != "none":
+			mb = mk.call(cid + "@br", 2, w, "none", "")
+			mbd = mk.call(cid + "@br_dis", 0, fw, "none", "")
+			m["broken"] = mb["id"]
+			md["broken"] = mbd["id"]
+			mb["dismount"] = mbd["id"]
+		if lance == "":
+			return m
+		var l: Dictionary = mk.call(cid, 2, lance, sh, "")
+		l["dismount"] = md["id"]
+		l["alt"] = m["id"]
+		m["alt"] = l["id"]
+		if sh != "none":
+			var lb: Dictionary = mk.call(cid + "@lance_br", 2, lance, "none", "")
+			lb["dismount"] = mbd["id"]
+			lb["alt"] = mb["id"]
+			mb["alt"] = lb["id"]
+			l["broken"] = lb["id"]
+		return l
+	var side := str(kit.get("sidearm", ""))
+	var unit := int(LINES[line])
+	var c: Dictionary = mk.call(cid, unit, w, sh, side)
+	var cb := {}
+	if sh != "none":
+		cb = mk.call(cid + "@br", unit, w, "none", side)
+		c["broken"] = cb["id"]
+	var spent: Dictionary = kit.get("spent", {})
+	if spent.is_empty() and WeaponDefs.by_id(w).get("kind", "") == "bow" and int(WeaponDefs.by_id(w).get("troop", {}).get("ammo", 0)) > 0:
+		spent = {"weapon": side if side != "" else "dagger", "shield": sh}   # 2026-12-14 彈藥上限：箭、弩矢用完拿副武器變步兵
+	if not spent.is_empty():
+		var sw := str(spent["weapon"])
+		var ssh := str(spent.get("shield", "none"))
+		var s1: Dictionary = mk.call(cid + "@spent", 0, sw, ssh, "")
+		c["spent"] = s1["id"]
+		var s2 := s1
+		if ssh != "none":
+			s2 = mk.call(cid + "@spent_br", 0, sw, "none", "")
+			s1["broken"] = s2["id"]
+		if not cb.is_empty():
+			cb["spent"] = s2["id"]
+	return c
+
+
+## 生成配置的名字（結算、提示用）：武器＋盾（＋副武器）
+static func _kit_name(weapon: String, shield: String, side: String) -> String:
+	var n := str(WeaponDefs.by_id(weapon)["name"])
+	if shield != "none":
+		n += "＋" + str(UnitDefs.SHIELDS[shield]["name"])
+	if side != "":
+		n += "（副武器 %s）" % WeaponDefs.by_id(side)["name"]
+	return n
+
+
+## 檢查樹（測試與啟動時用）：回傳問題清單，空 = 沒問題
+static func validate() -> Array:
+	var errs: Array = []
+	var base := {}
+	for c in UnitDefs.ALL:
+		base[c["id"]] = c
+	for fac in factions():
+		var roots := {}
+		for tid in fac["order"]:
+			var t: Dictionary = fac["troops"][tid]
+			var tag := "%s/%s" % [fac["id"], tid]
+			if not LINES.has(t.get("line", "")):
+				errs.append("%s：line 不對" % tag)
+				continue
+			var tier := int(t.get("tier", 0))
+			if tier < 1 or tier > MAX_TIER:
+				errs.append("%s：tier %d 超出 1～%d" % [tag, tier, MAX_TIER])
+			if tier == 1:
+				roots[t["line"]] = true
+			var kits := kits_of(t)
+			if kits.is_empty():
+				var b: Dictionary = base.get(t.get("loadout", ""), {})
+				if b.is_empty():
+					errs.append("%s：配置 %s 不存在" % [tag, t.get("loadout", "")])
+				elif int(b["unit"]) != int(LINES[t["line"]]):
+					errs.append("%s：配置 %s 不屬於%s" % [tag, b["id"], LINE_NAMES[t["line"]]])
+			for k in kits:
+				var ws: Array = [str(k.get("weapon", ""))]
+				for key in ["lance", "sidearm"]:
+					if str(k.get(key, "")) != "":
+						ws.append(str(k[key]))
+				if k.has("spent"):
+					ws.append(str(k["spent"]["weapon"]))
+				for wid in ws:
+					if WeaponDefs.index_of(wid) < 0:
+						errs.append("%s：武器 %s 不存在" % [tag, wid])
+				for shk in [str(k.get("shield", "none")), str(k.get("spent", {}).get("shield", "none"))]:
+					if not UnitDefs.SHIELDS.has(shk):
+						errs.append("%s：盾 %s 不存在" % [tag, shk])
+				var is_bow: bool = WeaponDefs.index_of(ws[0]) >= 0 and WeaponDefs.by_id(ws[0])["kind"] == "bow"
+				if is_bow != (t["line"] == "archer"):
+					errs.append("%s：%s線的主武器 %s 不對" % [tag, LINE_NAMES[t["line"]], ws[0]])
+				if str(k.get("lance", "")) != "" and t["line"] != "cavalry":
+					errs.append("%s：只有騎兵能帶騎槍" % tag)
+				if str(k.get("throw", "")) != "":
+					var thw := str(k["throw"])
+					if WeaponDefs.index_of(thw) < 0 or not is_thrown(WeaponDefs.by_id(thw)):
+						errs.append("%s：投擲武器 %s 不對" % [tag, thw])
+					elif t["line"] != "infantry":
+						errs.append("%s：只有步兵帶投擲武器" % tag)
+			for part in t.get("armor", {}):
+				var a: Dictionary = UnitDefs.ARMORS.get(t["armor"][part], {})
+				if a.is_empty() or (a["part"] != "" and a["part"] != part):
+					errs.append("%s：%s 部位的盔甲 %s 不對" % [tag, part, t["armor"][part]])
+			if t.has("horse") and not TroopDefs.HORSES.has(t["horse"]):
+				errs.append("%s：馬 %s 不存在" % [tag, t["horse"]])
+			for tg in t.get("tags", []):
+				if not TAGS.has(tg):
+					errs.append("%s：AI 標籤 %s 不存在" % [tag, tg])
+			for u in t["upgrades"]:
+				var ut: Dictionary = fac["troops"][u]
+				if int(ut["tier"]) != tier + 1:
+					errs.append("%s → %s：升級要剛好高一階" % [tag, u])
+				if ut["line"] != t["line"]:
+					errs.append("%s → %s：不能跨兵種線升級" % [tag, u])
+		for line in LINES:
+			if not roots.has(line):
+				errs.append("%s：%s線沒有第 1 階" % [fac["id"], LINE_NAMES[line]])
+		# 預設混合軍團：兵種要存在、比例加起來 > 0
+		var sum := 0.0
+		for row in fac["army"]:
+			if not fac["troops"].has(str(row[0])):
+				errs.append("%s：預設軍團的兵種 %s 不存在" % [fac["id"], row[0]])
+			sum += float(row[1])
+		if not fac["army"].is_empty() and sum <= 0.0:
+			errs.append("%s：預設軍團比例加起來是 0" % fac["id"])
+	return errs
+
+
+## 有預設混合軍團的國家（測試選單用）：[{id, name, desc}]
+static func nations() -> Array:
+	var out: Array = []
+	for f in factions():
+		if not (f["army"] as Array).is_empty():
+			out.append({"id": f["id"], "name": f["name"], "desc": f["desc"]})
+	return out
+
+
+## 國家的預設混合軍團，依比例分配 total 人（最大餘數法，合計剛好 total；比例 0 的不出現）。
+## 回傳戰鬥設定的編成列 [{unit, loadout, count}]（BattleSetup.armies 的格式），之後玩家可以自己改人數＝調比例
+static func army_rows(fac_id: String, total: int) -> Array:
+	var fac := faction(fac_id)
+	var army: Array = fac.get("army", [])
+	var sum := 0.0
+	for row in army:
+		sum += float(row[1])
+	if sum <= 0.0:
+		return []
+	var counts: Array = []
+	var rems: Array = []
+	var used := 0
+	for row in army:
+		var exact := float(total) * float(row[1]) / sum
+		counts.append(int(floor(exact)))
+		rems.append(exact - floor(exact))
+		used += int(floor(exact))
+	while used < total:
+		var best := 0
+		for k in rems.size():
+			if rems[k] > rems[best]:
+				best = k
+		counts[best] += 1
+		rems[best] = -1.0
+		used += 1
+	var out: Array = []
+	for k in army.size():
+		if counts[k] <= 0:
+			continue
+		var t: Dictionary = fac["troops"][str(army[k][0])]
+		out.append({"unit": int(LINES[t["line"]]), "loadout": config_id(fac_id, str(army[k][0])), "count": counts[k]})
+	return out
+
+
+## 誰可以升級成這個兵種（上一階）
+static func parents_of(fac: Dictionary, troop_id: String) -> Array:
+	var out: Array = []
+	for tid in fac["order"]:
+		if (fac["troops"][tid]["upgrades"] as Array).has(troop_id):
+			out.append(tid)
+	return out
+
+
+## 兵種裝備的文字：「騎槍＋劍＋盾」，每人隨機的列出每一組與比例
+static func equip_text(t: Dictionary) -> String:
+	var kits := kits_of(t)
+	if kits.is_empty():
+		return str(UnitDefs.get_def(UnitDefs.index_of(str(t["loadout"])))["name"])
+	var tot := 0
+	for k in kits:
+		tot += int(k.get("w", 1))
+	var parts: Array[String] = []
+	for k in kits:
+		var n := ""
+		if str(k.get("lance", "")) != "":
+			n = str(WeaponDefs.by_id(str(k["lance"]))["name"]) + "＋"
+		n += str(WeaponDefs.by_id(str(k["weapon"]))["name"])
+		if str(k.get("shield", "none")) != "none":
+			n += "＋" + str(UnitDefs.SHIELDS[str(k["shield"])]["name"])
+		if str(k.get("sidearm", "")) != "":
+			n += "（近身：%s）" % WeaponDefs.by_id(str(k["sidearm"]))["name"]
+		if str(k.get("throw", "")) != "":
+			var tw := WeaponDefs.by_id(str(k["throw"]))
+			n += "＋%s×%d" % [tw["name"], int(tw["troop"]["ammo"])]
+		var mw := WeaponDefs.by_id(str(k["weapon"]))
+		if mw.get("kind", "") == "bow" and int(mw.get("troop", {}).get("ammo", 0)) > 0:
+			var bags := AMMO_BAGS_HIGH if (str(t["line"]) == "archer" and int(t["tier"]) >= AMMO_BAGS_TIER and not is_thrown(mw)) else 1
+			n += "×%d" % (int(mw["troop"]["ammo"]) * bags)
+		if k.has("spent"):
+			var sp: Dictionary = k["spent"]
+			n += "（丟完：%s%s）" % [WeaponDefs.by_id(str(sp["weapon"]))["name"],
+				("＋" + str(UnitDefs.SHIELDS[str(sp.get("shield", "none"))]["name"])) if str(sp.get("shield", "none")) != "none" else ""]
+		if kits.size() > 1:
+			n += " %d%%" % roundi(100.0 * int(k.get("w", 1)) / tot)
+		parts.append(n)
+	return "｜".join(parts)
+
+
+## 技能點數的文字：「強擊 4、跑速 4」
+static func skills_text(st: Dictionary) -> String:
+	var a: Array[String] = []
+	for d in CharacterStats.SKILLS:
+		if d["id"] != "physique" and st["skills"].has(d["id"]):
+			a.append("%s %d" % [d["name"], int(st["skills"][d["id"]])])
+	return "、".join(a) if not a.is_empty() else "—"
+
+
+## 選單提示用的一段說明：階級、能力、裝備、升級路線
+static func describe(fac_id: String, troop_id: String) -> String:
+	var fac := faction(fac_id)
+	if fac.is_empty() or not fac["troops"].has(troop_id):
+		return ""
+	var t: Dictionary = fac["troops"][troop_id]
+	var st := stats_of(fac, t)
+	var d := UnitDefs.get_def(UnitDefs.index_of(config_id(fac_id, troop_id)))
+	var names := func(ids: Array) -> String:
+		var a: Array[String] = []
+		for i in ids:
+			a.append(str(fac["troops"][i]["name"]))
+		return "、".join(a) if not a.is_empty() else "—"
+	var prof_txt := []
+	for k in st["prof"]:
+		if int(st["prof"][k]) > 0:
+			prof_txt.append("%s %d" % [CharacterStats.class_name_of(k), int(st["prof"][k])])
+	var extra := ""
+	if t.has("horse"):
+		extra += "\n馬：%s" % TroopDefs.HORSES[t["horse"]]["name"]
+	if t.has("origin"):
+		extra += "\n起點：%s" % t["origin"]
+	for tg in t.get("tags", []):
+		extra += "\nAI：%s" % TAGS.get(tg, tg)
+	var parents := parents_of(fac, troop_id)
+	return "%s　%s線第 %d 階（%s）\n生命 ×%.2f（體魄 %d）　技能 %s\n熟練度 %s\n盔甲減傷 %d%%　武器 %s%s\n升級自：%s\n可升級：%s" % [
+		t["name"], LINE_NAMES[t["line"]], int(t["tier"]), fac["tier_rules"][int(t["tier"])]["name"],
+		st["hp_mult"], st["physique"], skills_text(st), "、".join(prof_txt) if not prof_txt.is_empty() else "0",
+		roundi(float(d["armor_reduce"]) * 100.0), equip_text(t), extra,
+		names.call(parents) if not parents.is_empty() else "—（起點兵種）", names.call(t["upgrades"])]
+
+
+## 整棵樹的文字（--scenario=troop_tree_test 印出來，方便貼給別人看）
+static func dump(fac_id: String) -> String:
+	var fac := faction(fac_id)
+	var lines: Array[String] = ["【%s】" % fac["name"]]
+	for line in LINES:
+		lines.append("%s線" % LINE_NAMES[line])
+		for tid in fac["order"]:
+			var t: Dictionary = fac["troops"][tid]
+			if t["line"] == line and int(t["tier"]) == 1:
+				_dump_node(fac, tid, 1, lines)
+	return "\n".join(lines)
+
+
+static func _dump_node(fac: Dictionary, tid: String, depth: int, lines: Array[String]) -> void:
+	var t: Dictionary = fac["troops"][tid]
+	var d := UnitDefs.get_def(UnitDefs.index_of(config_id(fac["id"], tid)))
+	var st := stats_of(fac, t)
+	var hi: Array[String] = []
+	for k in st["prof"]:
+		if int(st["prof"][k]) > 0 and int(st["prof"][k]) == int(t.get("prof_level", fac["tier_rules"][int(t["tier"])]["prof"])):
+			hi.append(CharacterStats.class_name_of(k))
+	lines.append("%sT%d %s　%s　盔甲 %d%%　生命 ×%.2f　熟練度 %d（%s）　技能 %s" % ["　　".repeat(depth), int(t["tier"]), t["name"],
+		equip_text(t), roundi(float(d["armor_reduce"]) * 100.0),
+		st["hp_mult"], int(t.get("prof_level", fac["tier_rules"][int(t["tier"])]["prof"])), "、".join(hi) if not hi.is_empty() else "—", skills_text(st)])
+	for u in t["upgrades"]:
+		_dump_node(fac, u, depth + 1, lines)

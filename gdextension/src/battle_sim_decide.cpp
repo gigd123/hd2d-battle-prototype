@@ -165,6 +165,14 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 		k_side_windup = c[67];
 		k_side_recover = c[68];
 	}
+	if (p_consts.size() > 80) {
+		k_armor_pref_base = c[79];
+		tag_anti_armor = (int)c[80];
+	}
+	if (p_consts.size() > 82) {
+		k_throw_min = c[81];
+		tag_throw = (int)c[82];
+	}
 	if (p_consts.size() > 78) {
 		k_arrow_shield_dmg = c[69];
 		br_none = (int)c[70];
@@ -201,6 +209,35 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 	l_shield_dmg = p_loadout.size() > 23 ? to_vec<float>(p_loadout[21]) : std::vector<float>();
 	l_break_dmg = p_loadout.size() > 23 ? to_vec<float>(p_loadout[22]) : std::vector<float>();
 	l_break_react = p_loadout.size() > 23 ? to_vec<int>(p_loadout[23]) : std::vector<int>();
+	if (p_loadout.size() > 35) {
+		l_range = to_vec<double>(p_loadout[24]);
+		l_shot_min = to_vec<double>(p_loadout[25]);
+		l_shot_max = to_vec<double>(p_loadout[26]);
+		l_shot_anim = to_vec<double>(p_loadout[27]);
+		l_pdmg = to_vec<double>(p_loadout[28]);
+		l_pierce = to_vec<double>(p_loadout[29]);
+		l_spread = to_vec<double>(p_loadout[30]);
+		l_ammo = to_vec<int>(p_loadout[31]);
+		l_spent = to_vec<int>(p_loadout[32]);
+		l_pshield = to_vec<double>(p_loadout[33]);
+		l_spd = to_vec<double>(p_loadout[34]);
+		l_tags = to_vec<int>(p_loadout[35]);
+	} else {
+		l_range.clear(); l_shot_min.clear(); l_shot_max.clear(); l_shot_anim.clear(); l_pdmg.clear(); l_pierce.clear();
+		l_spread.clear(); l_ammo.clear(); l_spent.clear(); l_pshield.clear(); l_spd.clear(); l_tags.clear();
+	}
+	if (p_loadout.size() > 38) {
+		l_mpierce = to_vec<double>(p_loadout[36]);
+		l_vs_charge = to_vec<double>(p_loadout[37]);
+		l_charge_stop = to_vec<double>(p_loadout[38]);
+	} else {
+		l_mpierce.clear(); l_vs_charge.clear(); l_charge_stop.clear();
+	}
+	if (p_loadout.size() > 39) {
+		l_cav_pierce = to_vec<double>(p_loadout[39]);
+	} else {
+		l_cav_pierce.clear();
+	}
 	dc_ready = mv_ready && u_walk_d.size() >= 4 && !l_reach.empty();
 }
 

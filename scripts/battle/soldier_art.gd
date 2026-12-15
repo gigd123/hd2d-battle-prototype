@@ -15,6 +15,7 @@ const SKILL_ACTIONS := ["warcry", "walk_warcry", "slam", "walk_slam"]
 
 var baked := false
 var unit := 0
+var atk_len := 0.0                # 出手動作秒數（攻擊進度 = 1 − atk_anim ÷ 這個）；0 = 照兵種（弓兵 0.6、其他 0.45）
 var _shield_layer := "shield"     # 盾用哪個圖層（UnitDefs 的 shield_layer：一般圓盾 "shield"、方盾 "pavise"）
 var frame := Vector2i(20, 30)
 var rows := 4
@@ -35,16 +36,19 @@ static func for_unit(ut: int) -> SoldierArt:
 
 ## 一種武器配置（UnitDefs 編號）的圖集：兵種決定身體（步行或騎馬），配置決定武器圖層、盾、攻擊動作
 static func for_loadout(l: int) -> SoldierArt:
-	var key := "lo%d_%d" % [l, GameConfig.art_mode]
+	# 快取依「畫面長相」：盔甲、熟練度不同但武器盾牌一樣的配置共用同一張圖集（兵種樹的配置很多）
+	var d := UnitDefs.get_def(l)
+	var key := "%d_%s_%s_%s_%s_%s_%d" % [int(d["unit"]), d["layer"], str(d["shield"]), d.get("shield_layer", "shield"), d["anim"],
+		str(d["shot_anim"]) if int(d["unit"]) == 1 else "", GameConfig.art_mode]
 	if _cache.has(key):
 		return _cache[key]
-	var d := UnitDefs.get_def(l)
 	var ut: int = d["unit"]
 	var a := SoldierArt.new()
 	# 劍盾兵（BattleManager.UnitType.SWORDSMAN = 3）的佔位圖沿用步兵
 	var pu := PlaceholderArt.Unit.INFANTRY if ut >= 3 else ut
 	a.unit = pu
 	a._shield_layer = d.get("shield_layer", "shield")
+	a.atk_len = float(d["shot_anim"]) if ut == 1 else 0.45
 	if not a._try_baked(ut, d["layer"], d["shield"], d["anim"]):
 		a.baked = false
 		a.frame = PlaceholderArt.unit_frame(pu)
@@ -130,6 +134,13 @@ func skill_row(skill: String, moving: bool, progress: float) -> int:
 	return _row(act, 0.0, progress)
 
 
+## 平舉騎槍衝刺的列（騎兵正在平舉：BattleManager.couch_vis）；t = 奔馳步伐相位。沒有這組圖回傳 -1，照原本的奔馳畫
+func couch_row(t: float) -> int:
+	if not baked or not actions.has("couch"):
+		return -1
+	return _row("couch", t, -1.0)
+
+
 ## 有沒有舉盾的圖（預渲染、帶盾的配置才有）：舉盾時畫士兵原本的盾舉在身前，不另外畫東西
 func has_guard() -> bool:
 	return baked and actions.has("guard")
@@ -152,6 +163,7 @@ func anim_table() -> PackedFloat64Array:
 			key = guard_fallback[key]
 		var a: Array = actions.get(key, idle)
 		out.append_array(PackedFloat64Array([float(a[0]), float(a[1]), float(a[2]), 1.0 if a[3] else 0.0]))
+	out.append(atk_len)
 	return out
 
 
@@ -205,6 +217,10 @@ static func _attack_actions(bs: BakedSpriteSet, anim: String) -> Array:
 			out = ["heavy_a", "walk_heavy_a", "ride_heavy_a"]
 		"bow":
 			out = ["bow_shoot", "", "ride_bow"]
+		"xbow":
+			out = ["xbow_shoot", "", "ride_attack_a"]
+		"throw":
+			out = ["throw", "", "ride_attack_a"]
 	for k in 3:
 		if out[k] != "" and not bs.has_action(out[k]):
 			out[k] = ["attack_a", "walk_attack_a", "ride_attack_a"][k]
@@ -236,9 +252,13 @@ func _compose_foot(bs: BakedSpriteSet, weapon: String, with_shield: bool, anim: 
 		pick.append(watk)
 		names.append("walk_attack")
 	# 舉盾（只有帶盾的配置）：原地 block、移動 walk_block（跑步也用 walk_block）
-	var guard_ok := with_shield and bs.has_layer(_shield_layer) and bs.has_action("block") and bs.has_action("walk_block")
+	# 方盾用自己的舉盾動作（大盾直立擋在身前）；舊的烘焙圖沒有就照一般的 block
+	var blk := ["block", "walk_block"]
+	if _shield_layer == "pavise" and bs.has_action("pavise_block") and bs.has_action("walk_pavise_block"):
+		blk = ["pavise_block", "walk_pavise_block"]
+	var guard_ok := with_shield and bs.has_layer(_shield_layer) and bs.has_action(blk[0]) and bs.has_action(blk[1])
 	if guard_ok:
-		pick.append_array(["block", "walk_block"])
+		pick.append_array(blk)
 		names.append_array(["guard", "guard_walk"])
 	# 指揮官技能動作（戰吼、猛擊；原地與邊走）
 	for sk in SKILL_ACTIONS:
@@ -337,6 +357,13 @@ func _compose_cavalry(horse: BakedSpriteSet, knight: BakedSpriteSet, weapon: Str
 			actions[pair[0]] = [plan.size(), n, float(hd["fps"]), true]
 			for f in n:
 				plan.append([int(hd["row"]) + f, int(r_blk["row"]) + (f % bf), false])
+	# 平舉騎槍衝刺（長槍類配置）：騎士用 ride_couch（槍夾在腋下放平），馬奔馳。走 couch_row()
+	if anim == "thrust" and knight.has_action("ride_couch"):
+		var rc: Dictionary = knight.actions["ride_couch"]
+		var cf := int(rc["frames"])
+		actions["couch"] = [plan.size(), gf, float(gallop["fps"]), true]
+		for f in gf:
+			plan.append([int(gallop["row"]) + f, int(rc["row"]) + (f % cf), false])
 	# 指揮官技能動作：騎士用 ride_warcry／ride_slam，馬站著（原地）或奔馳（邊走）
 	for sk in ["warcry", "slam"]:
 		if not knight.has_action("ride_" + sk):

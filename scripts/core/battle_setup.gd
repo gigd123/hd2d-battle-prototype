@@ -14,8 +14,8 @@ const MAP_SIZE_NAMES := ["自動（依人數）", "小 160 m", "中 240 m", "大
 const TESTED_TOTAL := 400
 
 ## 非玩家控制的一方怎麼打
-enum AiMode { NORMAL, CHARGE, HOLD }
-const AI_MODE_NAMES := ["一般（列隊推進，接近後衝鋒）", "開戰立即衝鋒", "守位（敵人逼近才迎戰）"]
+enum AiMode { NORMAL, CHARGE, HOLD, STAND }
+const AI_MODE_NAMES := ["一般（列隊推進，接近後衝鋒）", "開戰立即衝鋒", "守位（敵人逼近才迎戰）", "堅守（守住陣地，不衝出去）"]
 
 ## 玩家陣營：0 藍、1 紅、-1 觀戰（沒有玩家）
 var terrain_type := 1
@@ -46,6 +46,11 @@ var commander := [0, 0]
 ## 兩方主將的英雄戰鬥風格（HeroStyles 的 id："" 不用＝現行、charger 衝陣、guardian 護衛、skirmisher 游擊）；
 ## 只有電腦帶隊的那一方有主將，要有士氣才有作用
 var hero_style := ["", ""]
+## 兩方選的國家（TroopTree 的國家 id；"" = 自訂，不限國家）。選了國家時編成列的兵種下拉只列那國的兵種
+var nation := ["", ""]
+## 攻城戰（2026-12-13）：true = 開打時進攻城戰，armies[0] 是攻方（城外）、armies[1] 是守方（城內）；
+## 攻城的 AI、地圖、規則照舊，只把原本固定的 400／200 人與預設兵種換成這裡的編成
+var siege := false
 
 
 static func make_default() -> BattleSetup:
@@ -78,6 +83,16 @@ func apply_preset(side: int, n: int) -> void:
 	if cav_n > 0:
 		rows.append({"unit": 2, "loadout": "lance", "count": cav_n})
 	armies[side] = rows
+
+
+## 套用國家的預設混合軍團（2026-12-13）：依比例分 total 人；之後各列人數可以自己改（＝調比例）
+func apply_nation(side: int, id: String, total: int) -> void:
+	nation[side] = id
+	if id == "":
+		return
+	var rows := TroopTree.army_rows(id, total)
+	if not rows.is_empty():
+		armies[side] = rows
 
 
 func side_total(side: int) -> int:
@@ -148,6 +163,8 @@ func to_dict() -> Dictionary:
 		"formation": formation,
 		"commander": commander.duplicate(),
 		"hero_style": hero_style.duplicate(),
+		"nation": nation.duplicate(),
+		"siege": siege,
 	}
 
 
@@ -172,9 +189,13 @@ static func from_dict(d: Dictionary) -> BattleSetup:
 				var lo := UnitDefs.resolve(str(r.get("loadout", "")), u)
 				rows.append({"unit": u, "loadout": UnitDefs.get_def(lo)["id"], "count": clampi(int(r.get("count", 0)), 0, 2000)})
 			s.armies[side] = rows
+	s.siege = bool(d.get("siege", false))
+	var na = d.get("nation", null)
+	if na is Array and (na as Array).size() == 2:
+		s.nation = [str(na[0]), str(na[1])]
 	var am = d.get("ai_mode", null)
 	if am is Array and (am as Array).size() == 2:
-		s.ai_mode = [clampi(int(am[0]), 0, 2), clampi(int(am[1]), 0, 2)]
+		s.ai_mode = [clampi(int(am[0]), 0, 3), clampi(int(am[1]), 0, 3)]
 	s.player_side = clampi(int(d.get("player_side", 0)), -1, 1)
 	s.player_mounted = bool(d.get("player_mounted", false))
 	var pw = d.get("player_weapons", null)

@@ -125,7 +125,20 @@ void BattleSim::move_setup(const PackedFloat64Array &p_consts, const PackedFloat
 	has_water = p_terrain[6] != 0.0;
 	water_level = p_terrain[7];
 	ob_cell = p_terrain[8];
-	cav_uphill = p_terrain.size() > 9 ? p_terrain[9] : 1.0;
+	cav_rules = p_terrain.size() > 9 && p_terrain[9] != 0.0;
+	cav_uphill_quad = p_terrain.size() > 10 ? p_terrain[10] : 2.0;
+	cav_ground_speed = p_terrain.size() > 11 ? p_terrain[11] : ground_speed;
+	if (p_terrain.size() > 19) {
+		mom_gain = p_terrain[12];
+		mom_up_free = p_terrain[13];
+		mom_uphill = p_terrain[14];
+		mom_low_decay = p_terrain[15];
+		mom_turn_free = p_terrain[16];
+		mom_turn = p_terrain[17];
+		mom_hit = p_terrain[18];
+		mom_dmg_base = p_terrain[19];
+		mom_dmg_max = p_terrain.size() > 20 ? p_terrain[20] : 1.25;
+	}
 	// 岩石格子：和 BattleTerrain._build_obstacle_grid 一樣（同樣的登記順序）
 	double size_m = half * 2.0;
 	ob_w = (int)std::ceil(size_m / ob_cell);
@@ -161,22 +174,48 @@ double BattleSim::_height(double x, double z) const {
 	return lerpd(lerpd(h00, h10, tx), lerpd(h01, h11, tx), tz);
 }
 
-double BattleSim::_move_factor(double x, double z, double dx, double dz, double up_scale) const {
+double BattleSim::_move_factor(double x, double z, double dx, double dz, bool cav) const {
 	double h0 = _height(x, z);
 	double grade = (_height(x + dx * 1.5, z + dz * 1.5) - h0) / 1.5;
 	double f = 1.0;
 	if (grade > 0.0) {
-		f = std::max(0.35, 1.0 - grade * uphill * up_scale);
+		if (cav) {
+			f = std::max(0.35, 1.0 - grade * grade * cav_uphill_quad);
+		} else {
+			f = std::max(0.35, 1.0 - grade * uphill);
+		}
 	} else {
 		f = 1.0 + std::min(-grade, 0.4) * downhill;
 	}
-	if (ground_speed != 1.0) {
-		f *= ground_speed;
+	double gs = cav ? cav_ground_speed : ground_speed;
+	if (gs != 1.0) {
+		f *= gs;
 	}
 	if (has_water && h0 < water_level) {
-		f *= lerpd(0.9, 0.42, clampd((water_level - h0) / 0.7, 0.0, 1.0));
+		double depth = water_level - h0;
+		if (cav) {
+			f *= lerpd(0.95, 0.35, clampd((depth - 0.1) / (0.8 - 0.1), 0.0, 1.0));
+		} else {
+			f *= lerpd(0.9, 0.42, clampd(depth / 0.7, 0.0, 1.0));
+		}
 	}
 	return f;
+}
+
+// 一步的衝鋒動能變化（GDScript BattleManager.mom_step 同一套算式）
+double BattleSim::_mom_step(double m, double spd, double grade, double turn_w, double delta) const {
+	if (spd <= cav_charge_speed) {
+		m -= mom_low_decay * delta;
+	} else if (grade > mom_up_free) {
+		m -= grade * grade * mom_uphill * delta;
+	} else {
+		m += mom_gain * delta;
+	}
+	if (turn_w > mom_turn_free) {
+		double e = turn_w - mom_turn_free;
+		m -= e * e * mom_turn * delta;
+	}
+	return clampd(m, 0.0, 1.0);
 }
 
 Array BattleSim::grid_rebuild(const PackedVector3Array &p_pos, const PackedByteArray &p_state,
@@ -251,9 +290,10 @@ Array BattleSim::grid_rebuild(const PackedVector3Array &p_pos, const PackedByteA
 Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedVector3Array &p_pos,
 		const PackedVector3Array &p_vel, const PackedVector3Array &p_facing, const PackedVector3Array &p_push,
 		const PackedByteArray &p_state, const PackedFloat32Array &p_trample_cd, const PackedByteArray &p_utype,
-		const PackedByteArray &p_team, const PackedFloat32Array &p_rad, const PackedByteArray &p_lo,
+		const PackedByteArray &p_team, const PackedFloat32Array &p_rad, const PackedInt32Array &p_lo,
 		const PackedFloat32Array &p_atk_anim, const PackedFloat32Array &p_set_ready, const PackedVector3Array &p_guard, const PackedVector3Array &p_desired, const PackedVector3Array &p_face,
-		const PackedInt32Array &p_cell_head, const PackedInt32Array &p_cell_next, const PackedFloat64Array &p_params) {
+		const PackedInt32Array &p_cell_head, const PackedInt32Array &p_cell_next, const PackedFloat64Array &p_params,
+		const PackedFloat32Array &p_mom) {
 	// 會改的陣列先複製一份（GDScript 那邊還持有原陣列），算完整塊傳回去
 	PackedVector3Array o_pos = p_pos;
 	PackedVector3Array o_vel = p_vel;
@@ -261,6 +301,7 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 	PackedVector3Array o_push = p_push;
 	PackedByteArray o_state = p_state;
 	PackedFloat32Array o_tcd = p_trample_cd;
+	PackedFloat32Array o_mom = p_mom;
 	PackedFloat64Array events;
 	Array out;
 	if (!mv_ready || p_params.size() < 18 || p_div < 1) {
@@ -272,6 +313,7 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 		out.push_back(o_state);
 		out.push_back(o_tcd);
 		out.push_back(events);
+		out.push_back(o_mom);
 		return out;
 	}
 	int cnt = (int)p_pos.size();
@@ -281,10 +323,12 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 	Vector3 *push_s = o_push.ptrw();
 	uint8_t *state = o_state.ptrw();
 	float *trample_cd = o_tcd.ptrw();
+	const bool has_mom = o_mom.size() == p_pos.size();
+	float *cmom = o_mom.ptrw();
 	const uint8_t *utype = p_utype.ptr();
 	const uint8_t *team = p_team.ptr();
 	const float *rad = p_rad.ptr();
-	const uint8_t *lo = p_lo.ptr();
+	const int32_t *lo = p_lo.ptr();
 	const float *atk_anim = p_atk_anim.ptr();
 	// 長槍截停：每個人下一次能截停的時間（戰鬥時間，秒）；params[17] = 現在的戰鬥時間
 	const bool has_set_ready = p_set_ready.size() == p_pos.size();
@@ -310,6 +354,7 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 	const double grid_origin = p_params[14];
 	const double cell_size = p_params[15];
 	const int grid_w = (int)p_params[16];
+	const double pl_mom = p_params.size() > 18 ? p_params[18] : 1.0;
 	const double lim = half - map_margin;
 	bool pl_set_done = false;   // 這一輪已經有人刺中玩家的馬（一輪最多一次）
 
@@ -322,13 +367,16 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 		Vector3 p = pos[i];
 		Vector3 v = vel[i];
 		int ut = utype[i];
-		double run = u_run[ut];
+		double run = u_run[ut] * lr_spd(lo[i]);
 
 		// 分離力（網格鄰居）
 		Vector3 push;
 		double my_r = rad[i];
 		int my_team = team[i];
 		double cav_speed = ut == ut_cav_mv ? (double)v.length() : 0.0;
+		// 衝鋒動能（只有野戰的騎兵；其他人固定 0）
+		const bool use_mom = ut == ut_cav_mv && cav_rules && has_mom;
+		double mom = use_mom ? (double)cmom[i] : 0.0;
 		double block = 0.0;
 		double ddl = len2f(desired.x, desired.z);
 		double ddx = ddl > 0.1 ? (double)desired.x / ddl : 0.0;
@@ -380,6 +428,9 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 				events.push_back(sj);
 				events.push_back(0.0);
 				events.push_back(cav_speed);
+				events.push_back(i);
+				events.push_back(mom);
+				events.push_back(cav_speed);
 				v *= (real_t)mv_l_set_slow[lo[sj]];
 				cav_speed = v.length();
 			}
@@ -418,6 +469,11 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 								trample_cd[j] = (float)trample_cooldown;
 								Vector3 vdir = v / (real_t)cav_speed;
 								double c_dmg = (10.0 + cav_speed * 1.5) * l_charge[lo[i]];
+								double mom0 = mom;
+								if (use_mom) {
+									c_dmg *= _mom_dmg_mult(mom);
+									mom *= mom_hit;
+								}
 								// 楔形（排得整齊時）：衝撞更痛、撞人後馬速保留較多（衝得進去）
 								double wedge = wedge_str(i);
 								if (wedge > 0.0) {
@@ -450,6 +506,9 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 									events.push_back(c_knock.x);
 									events.push_back(c_knock.z);
 									events.push_back(braced ? (double)i : cav_speed);
+									events.push_back(i);
+									events.push_back(mom0);
+									events.push_back(cav_speed);
 								}
 								v *= (real_t)((braced ? mv_brace_slow : (wedge > 0.0 ? 0.6 + (k_wedge_keep - 0.6) * wedge : 0.6)) * dm[2]);
 								cav_speed = v.length();
@@ -460,7 +519,10 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 				}
 			}
 		}
-		// 地形障礙（岩石）
+		// 地形障礙（岩石、樹）。野戰是實心的（步騎都一樣）：推力另外算（騎兵不打折）、往樹裡走的分量改成沿著樹幹繞
+		Vector3 ob_push;
+		Vector3 tree_n;
+		bool tree_hit = false;
 		if (ob_w > 0) {
 			int ocx = clampi_((int)(((double)p.x + half) / ob_cell), 0, ob_w - 1);
 			int ocz = clampi_((int)(((double)p.z + half) / ob_cell), 0, ob_w - 1);
@@ -471,8 +533,30 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 				double od2 = ox * ox + oz * oz;
 				if (od2 < rr * rr && od2 > 0.000001) {
 					double od = std::sqrt(od2);
-					push.x = (real_t)((double)push.x + ox / od * (rr - od) * 2.0);
-					push.z = (real_t)((double)push.z + oz / od * (rr - od) * 2.0);
+					if (cav_rules) {
+						ob_push.x = (real_t)((double)ob_push.x + ox / od * (rr - od) * 2.0);
+						ob_push.z = (real_t)((double)ob_push.z + oz / od * (rr - od) * 2.0);
+						tree_n = Vector3((real_t)(ox / od), 0, (real_t)(oz / od));
+						tree_hit = true;
+					} else {
+						push.x = (real_t)((double)push.x + ox / od * (rr - od) * 2.0);
+						push.z = (real_t)((double)push.z + oz / od * (rr - od) * 2.0);
+					}
+				}
+			}
+		}
+		if (tree_hit) {
+			double din = (double)desired.x * (double)tree_n.x + (double)desired.z * (double)tree_n.z;
+			if (din < 0.0) {
+				double dmag = len2f(desired.x, desired.z);
+				desired -= tree_n * (real_t)din;
+				double tl = len2f(desired.x, desired.z);
+				if (tl < dmag * 0.3) {
+					Vector3 side(-tree_n.z, 0, tree_n.x);
+					if ((double)side.x * (double)desired.x + (double)side.z * (double)desired.z < 0.0) {
+						side = -side;
+					}
+					desired = side * (real_t)dmag * (real_t)0.5;
 				}
 			}
 		}
@@ -505,6 +589,9 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 						events.push_back(0.0);
 						events.push_back(0.0);
 						events.push_back(pl_speed);
+						events.push_back(-1.0);
+						events.push_back(pl_mom);
+						events.push_back(pl_speed);
 						pl_set_done = true;
 						stabbed_pl = true;
 					}
@@ -521,7 +608,7 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 					double lat_d = rx * -(double)pl_fwd.z + rz * (double)pl_fwd.x;
 					Vector3 side_dir = Vector3(-pl_fwd.z, 0, pl_fwd.x) * (real_t)(lat_d >= 0.0 ? 1.0 : -1.0);
 					Vector3 knock = (pl_fwd * (real_t)0.3 + side_dir).normalized() * (real_t)(0.6 + pl_speed * 0.1);
-					double t_dmg = 6.0 + pl_speed * 1.2;
+					double t_dmg = (6.0 + pl_speed * 1.2) * _mom_dmg_mult(pl_mom);
 					bool pl_braced = false;
 					if (has_guard) {
 						// 舉盾擋住玩家的馬：傷害、擊退都減輕
@@ -546,6 +633,9 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 					events.push_back(knock.x);
 					events.push_back(knock.z);
 					events.push_back(pl_speed);
+					events.push_back(-1.0);
+					events.push_back(pl_mom);
+					events.push_back(pl_speed);
 					v = vel[i];
 				}
 			}
@@ -561,9 +651,10 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 		}
 
 		// 地形：上坡變慢、下坡稍快，涉水與積雪減速
+		double turn_w = 0.0;
 		double dl = len2f(desired.x, desired.z);
 		if (dl > 0.1) {
-			desired *= (real_t)_move_factor(p.x, p.z, (double)desired.x / dl, (double)desired.z / dl, ut == ut_cav_mv ? cav_uphill : 1.0);
+			desired *= (real_t)_move_factor(p.x, p.z, (double)desired.x / dl, (double)desired.z / dl, ut == ut_cav_mv && cav_rules);
 		}
 		if (ut == ut_cav_mv) {
 			// 馬不能橫著走：身體朝向以有限速度轉向目標方向，速度只沿身體朝向
@@ -575,12 +666,15 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 			double cur = std::atan2((double)facing[i].x, (double)facing[i].z);
 			double diff = wrapf_d(std::atan2((double)want.x, (double)want.z) - cur, -Math_PI, Math_PI);
 			double tr = lerpd(cav_turn_slow, cav_turn_fast, clampd(len2f(v.x, v.z) / run, 0.0, 1.0));
-			cur += clampd(diff, -tr * delta, tr * delta);
+			double turn_d = clampd(diff, -tr * delta, tr * delta);
+			cur += turn_d;
+			turn_w = std::fabs(turn_d) / std::max(delta, 0.0001);
 			face = Vector3((real_t)std::sin(cur), 0.0, (real_t)std::cos(cur));
 			if (dlen > 0.1) {
 				desired = face * (real_t)dlen * (real_t)clampd(std::cos(diff), 0.25, 1.0);
 			}
 			push *= (real_t)cav_push_scale;
+			push += ob_push;
 		} else if (ddl > 0.1) {
 			desired *= (real_t)(1.0 - block * 0.75);
 			double cur_a = std::atan2((double)facing[i].x, (double)facing[i].z);
@@ -593,7 +687,32 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 			cur_b += clampd(dif_b, -9.0 * delta, 9.0 * delta);
 			face = Vector3((real_t)std::sin(cur_b), 0.0, (real_t)std::cos(cur_b));
 		}
+		if (ut != ut_cav_mv) {
+			push += ob_push;
+		}
 		v = v.lerp(desired, (real_t)std::min(1.0, 8.0 * delta));
+		if (tree_hit) {
+			// 實心樹：撞上去的那部分速度沒了；騎兵掉多少速度就掉多少比例的動能
+			double vin = (double)v.x * (double)tree_n.x + (double)v.z * (double)tree_n.z;
+			if (vin < 0.0) {
+				double sp0 = len2f(v.x, v.z);
+				v -= tree_n * (real_t)vin;
+				if (use_mom && sp0 > 0.001) {
+					mom *= len2f(v.x, v.z) / sp0;
+				}
+			}
+		}
+		if (use_mom) {
+			double hs = len2f(v.x, v.z);
+			double g = 0.0;
+			if (hs > 0.1) {
+				g = (_height((double)p.x + (double)v.x / hs * 1.5, (double)p.z + (double)v.z / hs * 1.5) - _height(p.x, p.z)) / 1.5;
+			}
+			mom = _mom_step(mom, hs, g, turn_w, delta);
+		}
+		if (has_mom && cav_rules) {
+			cmom[i] = (float)mom;
+		}
 		// 推擠速度平滑＋上限
 		Vector3 pv = push * (real_t)4.0;
 		double pl = pv.length();
@@ -625,5 +744,6 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 	out.push_back(o_state);
 	out.push_back(o_tcd);
 	out.push_back(events);
+	out.push_back(o_mom);
 	return out;
 }

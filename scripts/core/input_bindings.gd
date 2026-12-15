@@ -49,11 +49,13 @@ const DEFAULTS := [
 	# --- 部隊命令 ---
 	{"id": "order_charge", "label": "衝鋒", "group": "部隊命令", "keys": [KEY_G]},
 	{"id": "order_hold", "label": "在此集結", "group": "部隊命令", "keys": [KEY_H]},
+	{"id": "order_stand", "label": "堅守：就地守住陣地，只打衝到身邊的敵人、不衝出去追擊（再按一次解除，換別的命令也會解除）", "group": "部隊命令", "keys": [KEY_C]},
 	{"id": "order_follow", "label": "跟隨我", "group": "部隊命令", "keys": [KEY_Y]},
 	{"id": "order_move", "label": "移動到準心位置", "group": "部隊命令", "keys": [KEY_B]},
 	{"id": "order_advance", "label": "前進 15 公尺", "group": "部隊命令", "keys": [KEY_X]},
 	{"id": "order_retreat", "label": "後退 15 公尺", "group": "部隊命令", "keys": [KEY_Z]},
 	{"id": "order_attack", "label": "攻擊準心附近的敵方小隊", "group": "部隊命令", "keys": [KEY_N]},
+	{"id": "order_mount", "label": "騎兵下馬／上馬（選取的部隊有人騎馬就下馬，都下馬了就上馬；城牆、雲梯上不能上馬）", "group": "部隊命令", "keys": [KEY_M]},
 ]
 
 const MOUSE_NAMES := {

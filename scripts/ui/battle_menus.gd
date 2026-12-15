@@ -28,7 +28,7 @@ func close() -> void:
 	if _panel:
 		_panel.queue_free()
 		_panel = null
-	if _kind in PAUSE_KINDS:
+	if _kind in PAUSE_KINDS and is_inside_tree():
 		get_tree().paused = false
 		if _was_captured:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -133,7 +133,9 @@ func _show_tests_page() -> void:
 	var bf := get_parent() as Battlefield
 	MenuPages.build_tests(box, bf, func(reloaded: bool):
 		if reloaded:
-			get_tree().paused = false
+			# 場景已重新載入時這個節點已離開場景樹，get_tree() 會是 null
+			if is_inside_tree():
+				get_tree().paused = false
 			_panel = null
 			_kind = ""
 		elif is_instance_valid(self) and _kind == "tests":
@@ -262,6 +264,10 @@ func show_results() -> void:
 		src.text += "\n" + battle.horse_line()
 	if battle.shield_line() != "":
 		src.text += "\n" + battle.shield_line()
+	if battle.ammo_line() != "":
+		src.text += "\n" + battle.ammo_line()
+	if battle.mount_line() != "":
+		src.text += "\n" + battle.mount_line()
 	if battle.couch_line() != "":
 		src.text += "\n" + battle.couch_line()
 	src.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -396,6 +402,10 @@ func results_text() -> String:
 		lines.append(battle.horse_line())
 	if battle.shield_line() != "":
 		lines.append(battle.shield_line())
+	if battle.ammo_line() != "":
+		lines.append(battle.ammo_line())
+	if battle.mount_line() != "":
+		lines.append(battle.mount_line())
 	if battle.couch_line() != "":
 		lines.append(battle.couch_line())
 	if player:

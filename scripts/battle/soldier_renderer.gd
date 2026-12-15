@@ -29,6 +29,11 @@ func setup(bm: BattleManager) -> void:
 		var l := bm.lo[i]
 		if _arts[l] == null:
 			_arts[l] = SoldierArt.for_loadout(l)
+	# 騎槍 ⇄ 近戰武器的騎士：另一把武器的圖集也先合成好（之後的落馬、破盾也會跟著合成）
+	for l in UnitDefs.count():
+		var al: int = UnitDefs.get_def(l)["alt"]
+		if _arts[l] != null and al >= 0 and _arts[al] == null:
+			_arts[al] = SoldierArt.for_loadout(al)
 	# 騎兵落馬後的步兵圖集先合成好（第一次落馬時才合成會卡一下）
 	if bm._horses_on:
 		for l in UnitDefs.count():
@@ -109,6 +114,8 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 	var has_guard := bm.guard.size() == _n
 	var skill_map: Dictionary = bm.skill_anim
 	var has_skill := skill_overrides and not skill_map.is_empty()
+	var couch_map: Dictionary = bm.couch_vis
+	var has_couch := skill_overrides and not couch_map.is_empty()
 	for i in _n:
 		if _gone[i] == 1:
 			continue                   # 屍體已經消失：不用再算（以前每幀都會重算所有陣亡者）
@@ -150,7 +157,7 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 		elif anim > 0.0:
 			# 一邊移動一邊出手：下半身（或馬）繼續走
 			kind = SoldierArt.Kind.WALK_ATTACK if bm.vel[i].length() > 0.8 else SoldierArt.Kind.ATTACK
-			progress = 1.0 - anim / (0.6 if ut == BattleManager.UnitType.ARCHER else 0.45)
+			progress = 1.0 - anim / (art.atk_len if art.atk_len > 0.0 else (0.6 if ut == BattleManager.UnitType.ARCHER else 0.45))
 		elif st == BattleManager.State.MOVE:
 			spd = bm.vel[i].length()
 			var run_at := 7.0 if ut == BattleManager.UnitType.CAVALRY else 3.6
@@ -163,6 +170,12 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 		elif guarding:
 			kind = SoldierArt.Kind.GUARD
 		var row := art.row_for(kind, t, progress, spd)
+		# 平舉騎槍衝刺中的騎兵：槍夾在腋下放平（身體朝著衝的方向）
+		if has_couch and not dead and anim <= 0.0 and couch_map.has(i):
+			var cr := art.couch_row(t)
+			if cr >= 0:
+				row = cr
+				dir = DirectionUtil.resolve_with(bm.facing[i], cam_basis, dir_count, mirror)
 		if has_skill and not dead and skill_map.has(i):
 			var sr := _skill_row(bm, i, art, now)
 			if sr >= 0:
@@ -420,6 +433,7 @@ func _render_arrows(bm: BattleManager) -> void:
 		return
 	var buf := PackedFloat32Array()
 	buf.resize(BattleManager.MAX_ARROWS * 12)
+	var sc := bm.arrow_scale()
 	for k in BattleManager.MAX_ARROWS:
 		var o := k * 12
 		if bm.arrow_state[k] == 0:
@@ -434,6 +448,10 @@ func _render_arrows(bm: BattleManager) -> void:
 		x = x.normalized() if x.length_squared() > 0.0001 else Vector3.RIGHT
 		var y := z.cross(x)
 		var p := bm.arrow_pos[k]
+		if not sc.is_empty():
+			z *= sc[k * 2]          # 弩矢短粗、投矛長（C++ render_arrows 同一套）
+			x *= sc[k * 2 + 1]
+			y *= sc[k * 2 + 1]
 		# MultiMesh 緩衝區是 3x4 列主序：每列 = (basis 各軸的同一分量, origin 分量)
 		buf[o] = x.x; buf[o + 1] = y.x; buf[o + 2] = z.x; buf[o + 3] = p.x
 		buf[o + 4] = x.y; buf[o + 5] = y.y; buf[o + 6] = z.y; buf[o + 7] = p.y

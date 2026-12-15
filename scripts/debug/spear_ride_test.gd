@@ -8,7 +8,7 @@ extends Node
 ##   --spear-ride=front|rear|side   從哪一面衝
 ##   --spear-ride-delay=秒          藍軍步兵開戰就衝向紅軍，玩家等這麼久才開始衝（紅軍正跟步兵交戰時從背後／側面衝）
 ## 搭配 --no-spear-set 比較長槍迎擊的差別。
-##   --spear-ride-couch             衝刺時一路按住左鍵（拿長槍＝平舉騎槍衝刺），結束印出平舉騎槍統計（tools/couch_ride*.json）
+##   --spear-ride-couch             衝刺時一路按住左鍵（舊的平舉方式；2026-12-13 起拿長槍奔馳就自動平舉，不加也會平舉），結束印出平舉騎槍統計（tools/couch_ride*.json）
 
 const RUN_TIME := 6.0
 const START_DIST := 45.0
@@ -148,6 +148,6 @@ func _report() -> void:
 	print("[spear_ride] 合計 %d 輪（%s）：撞到 %d 人、被刺 %d 次、平均每輪扣血 %.0f（玩家生命 %.0f）、重傷退場 %d 次、撞死 %d 人" % [
 		runs, mode, _sum["tramples"], _sum["hits"], _sum["dmg"] / maxf(runs, 1), pl.max_hp, _sum["down"], _sum["kills"]])
 	print("[spear_ride] " + bm.spear_set_line())
-	if couch:
+	if couch or pl.wdef.get("couch_dmg", 0.0) > 0.0:     # 2026-12-13 起玩家平舉不用按鍵，不按左鍵也印
 		print("[spear_ride] 平舉騎槍 %s　玩家盾耐久 %.0f" % [bm.couch_metrics(), pl.shield_hp])
 	print("[spear_ride] 玩家的馬被打死 %d 次（馬 %d 血）" % [pl.horse_kills_taken, pl.horse.max_hp])

@@ -1,7 +1,7 @@
 extends Node
 ## 開發用：檢查新版操作按鍵與選單（--controls-test，搭配 --per-side=N）。
-## 依序：步行按住 W 的加速、跳躍、上馬後按住 W 的加速、S 勒馬、命令鍵（Y 跟隨、Z 後退）、
-## Esc 選單三個頁面、測試功能（不重載場景的項目）。結果印到主控台後結束。
+## 依序：步行按住 W 的加速、跳躍、上馬後按住 W 的加速、S 勒馬、命令鍵（Y 跟隨、Z 後退、C 堅守）、
+## Esc 選單三個頁面、測試功能（不重載場景的項目，最後再點一個會重載場景的項目）。結果印到主控台後結束。
 ## --controls-shots=資料夾：同時截圖選單（需要有畫面，headless 不能截圖）
 
 var _shots := ""
@@ -99,6 +99,27 @@ func _run() -> void:
 	await _tap("form_wedge")
 	await _wait(0.1)
 	out.append("F4：%s" % bf.hud._toast.text)
+	# 騎兵下馬／上馬（M）：選騎兵按一次全隊下馬、再按一次上馬（要有騎兵的編成，例如 --setup 帶騎兵）
+	await _tap("select_cav")
+	await _tap("order_mount")
+	await _wait(1.2)
+	var bm: BattleManager = bf.battle
+	var mc := bm.mount_counts(bf.player.team, BattleManager.MASK_CAV)
+	out.append("M：%s　騎著馬 %d、牽著馬 %d" % [bf.hud._toast.text, mc.x, mc.y])
+	await _tap("order_mount")
+	await _wait(1.0)
+	mc = bm.mount_counts(bf.player.team, BattleManager.MASK_CAV)
+	out.append("再按 M：%s　騎著馬 %d、牽著馬 %d" % [bf.hud._toast.text, mc.x, mc.y])
+	# 堅守（C）：按一次全軍堅守，再按一次解除
+	await _tap("select_all")
+	await _tap("order_stand")
+	await _wait(0.2)
+	var st_on := bm.stand_on(bf.player.team, BattleManager.MASK_ALL)
+	out.append("C：%s　全部堅守=%s" % [bf.hud._toast.text, st_on])
+	await _tap("order_stand")
+	await _wait(0.2)
+	out.append("再按 C：%s　全部堅守=%s" % [bf.hud._toast.text, bm.stand_on(bf.player.team, BattleManager.MASK_ALL)])
+	await _tap("select_all")
 	await _tap("group_1")
 	await _wait(0.1)
 	out.append("5：%s" % bf.hud._toast.text)
@@ -158,5 +179,21 @@ func _run() -> void:
 	bf.menus.close()
 	await _wait(0.2)
 	out.append("關閉選單：暫停=%s" % get_tree().paused)
+	# 會重新載入場景的測試項目：從測試功能頁點按鈕，重載後不能卡在暫停（也不能報 get_tree() 為 null）
+	await _tap("menu")
+	await _wait(0.2)
+	bf.menus._show_tests_page()
+	await _wait(0.2)
+	var react_was := GameConfig.reactions_enabled
+	for b in bf.menus._panel.find_children("*", "Button", true, false):
+		if (b as Button).text.begins_with("士兵自主反應"):
+			(b as Button).pressed.emit()
+			break
+	await _wait(0.5)
+	var nbf := get_tree().current_scene as Battlefield
+	out.append("測試功能重載場景（士兵自主反應）：重載=%s 暫停=%s 選單=%s" % [
+		"是" if GameConfig.reactions_enabled != react_was else "否", get_tree().paused,
+		"開" if nbf and nbf.menus.is_open() else "沒開"])
+	GameConfig.reactions_enabled = react_was
 	print("[controls]\n  " + "\n  ".join(out))
 	get_tree().quit()

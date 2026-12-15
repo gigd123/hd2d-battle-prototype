@@ -210,7 +210,7 @@ func run_test(id: String) -> bool:
 			GameConfig.debug_draw = not GameConfig.debug_draw
 		"sim_backend":
 			GameConfig.sim_backend = GameConfig.SimBackend.GD if GameConfig.native_sim_enabled() else GameConfig.SimBackend.CPP
-			get_tree().reload_current_scene()
+			_reload_scene()
 			return true
 		"soldier_backend":
 			GameConfig.soldier_backend = 1 - GameConfig.soldier_backend
@@ -226,11 +226,11 @@ func run_test(id: String) -> bool:
 			restart_battle()
 		"reactions":
 			GameConfig.reactions_enabled = not GameConfig.reactions_enabled
-			get_tree().reload_current_scene()
+			_reload_scene()
 			return true
 		"horse_hp":
 			GameConfig.horse_hp_enabled = not GameConfig.horse_hp_enabled
-			get_tree().reload_current_scene()
+			_reload_scene()
 			return true
 		"hero":
 			if player and not spectator:
@@ -238,27 +238,36 @@ func run_test(id: String) -> bool:
 		"next_terrain":
 			GameConfig.siege_mode = false
 			GameConfig.next_terrain()
-			get_tree().reload_current_scene()
+			_reload_scene()
 			return true
 		"random_terrain":
 			GameConfig.siege_mode = false
 			GameConfig.random_terrain()
-			get_tree().reload_current_scene()
+			_reload_scene()
 			return true
 		"siege":
 			GameConfig.siege_mode = not GameConfig.siege_mode
 			GameConfig.siege_side = -1
-			get_tree().reload_current_scene()
+			_reload_scene()
 			return true
 		"siege_side":
 			if siege_map:
 				GameConfig.siege_side = 1 - GameConfig.siege_side
-				get_tree().reload_current_scene()
+				_reload_scene()
 				return true
 		"restart":
 			menus._restart()
 			return true
 	return false
+
+
+## 重新載入前先解除暫停：重載後這個節點會立刻離開場景樹，之後 get_tree() 會是 null
+func _reload_scene() -> void:
+	var tree := get_tree()
+	if tree == null:
+		return
+	tree.paused = false
+	tree.reload_current_scene()
 
 
 static func make_renderer() -> SoldierRenderer:
@@ -284,7 +293,7 @@ func restart_battle() -> void:
 func _spawn_soldiers() -> void:
 	if siege_map:
 		# 玩家永遠是陣營 0：當攻方時陣營 0 = 攻方（400 人），當守方時陣營 0 = 守方（200 人）
-		battle.spawn_siege(0 if GameConfig.siege_side == 0 else 1, 400, 200)
+		battle.spawn_siege(0 if GameConfig.siege_side == 0 else 1, 400, 200, GameConfig.siege_armies)
 	elif setup:
 		battle.spawn_from_setup(setup)
 	else:
@@ -442,6 +451,24 @@ func _command_input(event: InputEvent) -> bool:
 			var on := not battle.keep_on(player.team, sel_mask)
 			battle.issue_keep(player.team, on, sel_mask)
 			hud.toast("%s：%s" % [sel_name(), "保持陣型（只打身邊的敵人）" if on else "自由接戰"])
+		return true
+	if event.is_action_pressed("order_stand"):
+		if can_command():
+			var on := not battle.stand_on(player.team, sel_mask)
+			battle.issue_stand(player.team, on, player.facing, sel_mask)
+			hud.toast("%s：%s" % [sel_name(), "堅守陣地！（不衝出去追擊，只打衝到身邊的敵人）" if on else "解除堅守（改回一般守位）"])
+		return true
+	if event.is_action_pressed("order_mount"):
+		if can_command():
+			var mc := battle.mount_counts(player.team, sel_mask)
+			if mc.x > 0:
+				battle.issue_mount(player.team, false, sel_mask)
+				hud.toast("%s：下馬！（%d 人，馬牽到後方）" % [sel_name(), mc.x])
+			elif mc.y > 0:
+				battle.issue_mount(player.team, true, sel_mask)
+				hud.toast("%s：上馬！（%d 人）" % [sel_name(), mc.y])
+			else:
+				hud.toast("%s：沒有可以下馬或上馬的騎兵" % sel_name())
 		return true
 	var t := player.team if player else 0
 	if event.is_action_pressed("order_charge"):

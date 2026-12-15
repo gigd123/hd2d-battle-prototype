@@ -23,7 +23,10 @@ const GATE_HP := 3200.0
 const LADDER_Z := [-30.0, -14.0, 18.0]
 const LADDER_RUN := 3.4        # 雲梯水平長度（梯腳 x = WALL_X0 - LADDER_RUN）
 const LADDER_HALF := 0.7       # 雲梯半寬
-const LADDER_SPEED := 1.0      # 爬梯的水平速度（m/s）；約 3.4 秒爬上 6.5 公尺
+const LADDER_SPEED := 1.0
+## 城門破了以後，離梯腳多近的攻方還繼續爬梯（z：梯子半寬外再多幾公尺；x：梯腳前幾公尺），其他人改走城門
+const LADDER_NEAR_Z := 0.3
+const LADDER_NEAR_X := 1.6      # 爬梯的水平速度（m/s）；約 3.4 秒爬上 6.5 公尺
 const RAMP_Z := [-24.0, 9.0]   # 城內登城坡道（從牆頂往東下到地面）
 const RAMP_RUN := 9.0
 const RAMP_HALF := 1.5
@@ -174,8 +177,8 @@ func waypoint(level: int, p: Vector3, goal: Vector3, goal_zone: int, ladder_pref
 			goal = Vector3(WALL_X1 + RAMP_RUN + 3.0, 0, goal.z)
 		elif z == Zone.OUT and (goal_zone == Zone.WALL or goal_zone == Zone.LADDER):
 			return _through_gate(p, 1.0) if gate_broken else p
-	if level == 0 and (goal_zone == Zone.OUT or goal_zone == Zone.IN) and crosses_wall(p, goal):
-		# 地面上要穿過城牆（目標在門洞裡或另一邊）：先走到門洞口
+	if level == 0 and (goal_zone == Zone.OUT or goal_zone == Zone.IN) and crosses_wall(p, goal) and gate_broken:
+		# 地面上要穿過城牆（目標在門洞裡或另一邊）：城門破了先走到門洞口；沒破就照下面爬梯／走坡道上牆
 		var side := -1.0 if p.x < (WALL_X0 + WALL_X1) * 0.5 else 1.0
 		return Vector3(BASTION_X.x - 1.0 if side < 0.0 else WALL_X1 + 2.0, 0, 0)
 	if z == goal_zone and z != Zone.LADDER:
@@ -190,9 +193,10 @@ func waypoint(level: int, p: Vector3, goal: Vector3, goal_zone: int, ladder_pref
 			return Vector3(WALK_X0 + 0.9, 0, lz)
 		Zone.OUT:
 			if gate_broken:
-				# 城門破了：除非人就在梯腳旁，否則從城門進城（再走坡道上牆），不去梯子排隊
+				# 城門破了：除非人就站在梯腳正前方（下一個就要爬），否則從城門進城（再走坡道上牆），不去梯子排隊。
+				# 2026-12-14：以前「梯腳旁 3 m 內」都算，上百人擠在梯腳等被堵住的梯頂，城門開了也沒人進城
 				var lk0 := ladder_pref if ladder_pref >= 0 else _best_ladder(p.z, goal.z)
-				var near_ladder := absf(p.z - LADDER_Z[lk0]) < 3.0 and p.x > WALL_X0 - LADDER_RUN - 3.0
+				var near_ladder := absf(p.z - LADDER_Z[lk0]) < LADDER_HALF + LADDER_NEAR_Z and p.x > WALL_X0 - LADDER_RUN - LADDER_NEAR_X
 				if goal_zone == Zone.IN or not near_ladder:
 					return _through_gate(p, 1.0)
 			return _to_ladder_up(p, goal, ladder_pref)
