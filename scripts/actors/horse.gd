@@ -203,7 +203,7 @@ func _physics_process(delta: float) -> void:
 			target_side = side_speed * signf(_input.x)
 		if terrain and target_speed > 0.0:
 			var hf0 := forward()
-			target_speed *= terrain.move_factor(global_position.x, global_position.z, hf0.x, hf0.z)
+			target_speed *= terrain.move_factor(global_position.x, global_position.z, hf0.x, hf0.z, true)
 	elif rider != null and _desired.length() > 0.1:
 		var desired_heading := atan2(_desired.x, _desired.z)
 		var diff := wrapf(desired_heading - heading, -PI, PI)
@@ -216,7 +216,7 @@ func _physics_process(delta: float) -> void:
 		# 地形：上坡變慢、下坡稍快，涉水與積雪減速（與士兵同一條規則）
 		if terrain:
 			var hf := forward()
-			target_speed *= terrain.move_factor(global_position.x, global_position.z, hf.x, hf.z)
+			target_speed *= terrain.move_factor(global_position.x, global_position.z, hf.x, hf.z, true)
 	# 騎術（騎手的人物技能）：往前的目標速度變快；0 點 = ×1.0
 	if rider != null and target_speed > 0.0 and rider.has_method("ride_speed_mult"):
 		target_speed *= float(rider.call("ride_speed_mult"))

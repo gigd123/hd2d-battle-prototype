@@ -102,8 +102,11 @@ private:
 	std::vector<std::vector<Vector3>> ob_grid;
 	// 網格重建的結果（GDScript 取回去給找敵、箭矢等用）
 	double _height(double x, double z) const;
-	double cav_uphill = 1.0;   // 騎兵上坡減速倍率（terrain 第 10 個數字，沒傳 = 1）
-	double _move_factor(double x, double z, double dx, double dz, double up_scale = 1.0) const;
+	// 騎兵地形（terrain 第 10～13 個數字）：騎兵規則開關（攻城戰 0）、上坡 坡度² 係數、雪地倍率、上坡衝撞效率係數
+	bool cav_rules = false;
+	double cav_uphill_quad = 2.0, cav_ground_speed = 1.0, cav_charge_uphill = 0.0;
+	double _move_factor(double x, double z, double dx, double dz, bool cav = false) const;
+	double _charge_slope_mult(double x, double z, double dx, double dz) const;
 
 	// ---- 第 3 步：決策、出手、箭矢（battle_sim_decide.cpp）：開戰時由 decide_setup 傳入 ----
 	// 戰鬥亂數：和 Godot RandomNumberGenerator 同一套 PCG32，state 每次呼叫由 GDScript 傳進來、算完傳回去

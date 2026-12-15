@@ -192,9 +192,12 @@ const HORSE_FALL_PER_SPEED := 2.0
 ## 騎在馬上的騎士比較難砍（坐得高、盾在身側、馬在動）：沒打在馬身上的傷害 × 這個。摔下馬後就沒有了
 ## （2026-12-05 Leo：平原騎兵打劍盾要大勝；直接加騎士血量會讓落馬後的騎兵也變硬，撞盾牆長槍反而會贏）
 const MOUNTED_RIDER_MULT := 0.6
-## 騎兵上坡的減速只有步兵的這麼多（2026-12-05 Leo：低地往高地衝也要有一定強度）。
-## 以前丘陵山脊（平均坡度約 0.35）上馬速會掉到約 5.8 m/s，低於衝撞門檻 6 m/s，往上衝等於沒有衝撞
-const CAV_UPHILL := 0.5
+## 騎兵地形：上坡非線性、雪地、涉水另一組倍率（BattleTerrain.move_factor 的 cav）。攻城戰騎兵照步兵算
+## （2026-12-05 Leo：低地往高地衝也要有一定強度 → 緩坡幾乎不慢；以前是線性 × 0.5）
+## 上坡衝撞效率：往上坡衝撞時衝撞傷害 × (1 − 坡度² × 這個)，最低 0.5；0 = 關掉（只靠速度變慢）
+const CAV_CHARGE_UPHILL := 2.0
+## 實驗：樹（地形障礙）是實心的（只在 --sim=gd 有效）
+static var TREE_SOLID := "--tree-solid" in OS.get_cmdline_user_args()
 ## 盾牌耐久與破盾（2026-12-08，只在野戰；--no-shield-hp 關掉 = 士兵之間和改版前逐值相同）：
 ## 盾擋下攻擊（近戰擋下機率照舊；箭改成「擋下機率 = 1 − 原本的箭傷倍率」，平均傷害不變）→ 這一下人完全不受傷，
 ## 盾扣「這一擊的傷害 × 攻擊武器的破盾係數」（UnitDefs／WeaponDefs 的 shield_hp、shield_dmg）。
@@ -3487,7 +3490,7 @@ func _native_move_ready() -> bool:
 		u_run, l_charge, terrain.heights,
 		PackedFloat64Array([terrain.samples, terrain.cell, terrain.half_extent(), terrain.uphill_penalty, terrain.downhill_bonus,
 			terrain.ground_speed, 1.0 if has_water else 0.0, terrain.water_level if has_water else 0.0, BattleTerrain.OB_CELL,
-			CAV_UPHILL if siege == null else 1.0]),
+			1.0 if siege == null else 0.0, terrain.cav_uphill_quad, terrain.cav_ground_speed, CAV_CHARGE_UPHILL]),
 		obs)
 	_mv_ready = 1
 	return true
@@ -3990,6 +3993,8 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 							trample_cd[j] = trample_cooldown
 							var vdir := v / cav_speed
 							var c_dmg := (10.0 + cav_speed * 1.5) * _l_charge[lo[i]]
+							if siege == null:
+								c_dmg *= terrain.charge_slope_mult(p.x, p.z, vdir.x, vdir.z, CAV_CHARGE_UPHILL)
 							# 楔形（排得整齊時）：衝撞更痛、撞人後馬速保留較多（和 C++ 同一套算式）
 							var wedge := _wedge_str(i)
 							if wedge > 0.0:
@@ -4021,6 +4026,8 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 							cav_speed = v.length()
 				j = _cell_next[j]
 	# 地形障礙（岩石）
+	var ob_push := Vector3.ZERO
+	var tree_n := Vector3.ZERO
 	for ob in terrain.obstacles_near(p.x, p.z):
 		var ox := p.x - ob.x
 		var oz := p.z - ob.y
@@ -4028,8 +4035,25 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 		var od2 := ox * ox + oz * oz
 		if od2 < rr * rr and od2 > 0.000001:
 			var od := sqrt(od2)
-			push.x += ox / od * (rr - od) * 2.0
-			push.z += oz / od * (rr - od) * 2.0
+			if TREE_SOLID and siege == null:
+				ob_push.x += ox / od * (rr - od) * 2.0
+				ob_push.z += oz / od * (rr - od) * 2.0
+				tree_n = Vector3(ox / od, 0, oz / od)
+			else:
+				push.x += ox / od * (rr - od) * 2.0
+				push.z += oz / od * (rr - od) * 2.0
+	if tree_n != Vector3.ZERO:
+		# 實心樹：想往樹裡走的分量改成沿著樹繞（往側邊）
+		var din := desired.x * tree_n.x + desired.z * tree_n.z
+		if din < 0.0:
+			var dmag := Vector2(desired.x, desired.z).length()
+			desired -= tree_n * din
+			var tl := Vector2(desired.x, desired.z).length()
+			if tl < dmag * 0.3:
+				var side := Vector3(-tree_n.z, 0, tree_n.x)
+				if side.x * desired.x + side.z * desired.z < 0.0:
+					side = -side
+				desired = side * dmag * 0.5
 	# 玩家與馬：重疊就推開；高速奔馳時前方的士兵會往側邊閃避
 	if has_player and (siege == null or absf(pl_pos.y - p.y) < 1.5):
 		var rx := p.x - pl_pos.x
@@ -4103,7 +4127,7 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 	# 地形：上坡變慢、下坡稍快，涉水與積雪減速
 	var dl := Vector2(desired.x, desired.z).length()
 	if dl > 0.1 and lvl[i] == 0:
-		desired *= terrain.move_factor(p.x, p.z, desired.x / dl, desired.z / dl, CAV_UPHILL if (ut == UnitType.CAVALRY and siege == null) else 1.0)
+		desired *= terrain.move_factor(p.x, p.z, desired.x / dl, desired.z / dl, ut == UnitType.CAVALRY and siege == null)
 	if ut == UnitType.CAVALRY:
 		# 馬不能橫著走：身體朝向以有限速度轉向目標方向，速度只沿身體朝向
 		var want := face
@@ -4119,6 +4143,7 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 			# 急轉彎時減速（轉彎半徑），不會原地甩頭
 			desired = face * dlen * clampf(cos(diff), 0.25, 1.0)
 		push *= CAV_PUSH_SCALE
+		push += ob_push
 	elif ddl > 0.1:
 		desired *= 1.0 - block * 0.75
 		# 步兵／弓兵的朝向也限制轉速，人群裡不會每幀換方向圖
@@ -4131,7 +4156,14 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 		var dif_b := wrapf(atan2(face.x, face.z) - cur_b, -PI, PI)
 		cur_b += clampf(dif_b, -9.0 * delta, 9.0 * delta)
 		face = Vector3(sin(cur_b), 0.0, cos(cur_b))
+	if ut != UnitType.CAVALRY:
+		push += ob_push
 	v = v.lerp(desired, minf(1.0, 8.0 * delta))
+	if tree_n != Vector3.ZERO:
+		# 實心樹：撞上去的那部分速度沒了（正面撞樹幾乎停下，擦過去只掉一點）
+		var vin := v.x * tree_n.x + v.z * tree_n.z
+		if vin < 0.0:
+			v -= tree_n * vin
 	# 推擠速度平滑＋上限：重疊時逐漸分開，不會一步彈開、下一步又擠回來
 	var pv := push * 4.0
 	var pl := pv.length()

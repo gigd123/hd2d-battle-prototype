@@ -125,7 +125,10 @@ void BattleSim::move_setup(const PackedFloat64Array &p_consts, const PackedFloat
 	has_water = p_terrain[6] != 0.0;
 	water_level = p_terrain[7];
 	ob_cell = p_terrain[8];
-	cav_uphill = p_terrain.size() > 9 ? p_terrain[9] : 1.0;
+	cav_rules = p_terrain.size() > 9 && p_terrain[9] != 0.0;
+	cav_uphill_quad = p_terrain.size() > 10 ? p_terrain[10] : 2.0;
+	cav_ground_speed = p_terrain.size() > 11 ? p_terrain[11] : ground_speed;
+	cav_charge_uphill = p_terrain.size() > 12 ? p_terrain[12] : 0.0;
 	// 岩石格子：和 BattleTerrain._build_obstacle_grid 一樣（同樣的登記順序）
 	double size_m = half * 2.0;
 	ob_w = (int)std::ceil(size_m / ob_cell);
@@ -161,22 +164,43 @@ double BattleSim::_height(double x, double z) const {
 	return lerpd(lerpd(h00, h10, tx), lerpd(h01, h11, tx), tz);
 }
 
-double BattleSim::_move_factor(double x, double z, double dx, double dz, double up_scale) const {
+double BattleSim::_move_factor(double x, double z, double dx, double dz, bool cav) const {
 	double h0 = _height(x, z);
 	double grade = (_height(x + dx * 1.5, z + dz * 1.5) - h0) / 1.5;
 	double f = 1.0;
 	if (grade > 0.0) {
-		f = std::max(0.35, 1.0 - grade * uphill * up_scale);
+		if (cav) {
+			f = std::max(0.35, 1.0 - grade * grade * cav_uphill_quad);
+		} else {
+			f = std::max(0.35, 1.0 - grade * uphill);
+		}
 	} else {
 		f = 1.0 + std::min(-grade, 0.4) * downhill;
 	}
-	if (ground_speed != 1.0) {
-		f *= ground_speed;
+	double gs = cav ? cav_ground_speed : ground_speed;
+	if (gs != 1.0) {
+		f *= gs;
 	}
 	if (has_water && h0 < water_level) {
-		f *= lerpd(0.9, 0.42, clampd((water_level - h0) / 0.7, 0.0, 1.0));
+		double depth = water_level - h0;
+		if (cav) {
+			f *= lerpd(0.95, 0.35, clampd((depth - 0.1) / (0.8 - 0.1), 0.0, 1.0));
+		} else {
+			f *= lerpd(0.9, 0.42, clampd(depth / 0.7, 0.0, 1.0));
+		}
 	}
 	return f;
+}
+
+double BattleSim::_charge_slope_mult(double x, double z, double dx, double dz) const {
+	if (!cav_rules || cav_charge_uphill <= 0.0) {
+		return 1.0;
+	}
+	double grade = (_height(x + dx * 1.5, z + dz * 1.5) - _height(x, z)) / 1.5;
+	if (grade <= 0.0) {
+		return 1.0;
+	}
+	return std::max(0.5, 1.0 - grade * grade * cav_charge_uphill);
 }
 
 Array BattleSim::grid_rebuild(const PackedVector3Array &p_pos, const PackedByteArray &p_state,
@@ -418,6 +442,7 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 								trample_cd[j] = (float)trample_cooldown;
 								Vector3 vdir = v / (real_t)cav_speed;
 								double c_dmg = (10.0 + cav_speed * 1.5) * l_charge[lo[i]];
+								c_dmg *= _charge_slope_mult(p.x, p.z, vdir.x, vdir.z);
 								// 楔形（排得整齊時）：衝撞更痛、撞人後馬速保留較多（衝得進去）
 								double wedge = wedge_str(i);
 								if (wedge > 0.0) {
@@ -563,7 +588,7 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 		// 地形：上坡變慢、下坡稍快，涉水與積雪減速
 		double dl = len2f(desired.x, desired.z);
 		if (dl > 0.1) {
-			desired *= (real_t)_move_factor(p.x, p.z, (double)desired.x / dl, (double)desired.z / dl, ut == ut_cav_mv ? cav_uphill : 1.0);
+			desired *= (real_t)_move_factor(p.x, p.z, (double)desired.x / dl, (double)desired.z / dl, ut == ut_cav_mv && cav_rules);
 		}
 		if (ut == ut_cav_mv) {
 			// 馬不能橫著走：身體朝向以有限速度轉向目標方向，速度只沿身體朝向

@@ -20,6 +20,31 @@ extends Node
 var bm: BattleManager = null
 var cap := 600.0
 var _t_sample := 0.0
+var _tree_k := 0
+var _tree := [0, 0, 0, 0, 0, 0]   # 步兵移動中樣本、步兵在樹幹裡、騎兵移動中、騎兵在樹幹裡、騎兵快速(>6)、快速騎兵在樹幹裡
+
+
+func _tree_sample() -> void:
+	for i in bm.count:
+		if bm.state[i] == BattleManager.State.DEAD:
+			continue
+		var sp: float = Vector2(bm.vel[i].x, bm.vel[i].z).length()
+		if sp < 1.0:
+			continue
+		var cav: bool = bm.utype[i] == BattleManager.UnitType.CAVALRY
+		var inside := false
+		for ob in bm.terrain.obstacles_near(bm.pos[i].x, bm.pos[i].z):
+			if Vector2(bm.pos[i].x - ob.x, bm.pos[i].z - ob.y).length() < ob.z:
+				inside = true
+				break
+		var b := 2 if cav else 0
+		_tree[b] += 1
+		if inside:
+			_tree[b + 1] += 1
+		if cav and sp > 6.0:
+			_tree[4] += 1
+			if inside:
+				_tree[5] += 1
 var _first_contact := -1.0
 var _main_contact := -1.0
 var _fired_at_main := [0, 0]
@@ -79,6 +104,9 @@ func _physics_process(delta: float) -> void:
 	if _t_sample <= 0.0:
 		_t_sample = 0.5
 		_sample()
+	_tree_k += 1
+	if _tree_k % 6 == 0:
+		_tree_sample()
 	if bm.battle_time >= cap:
 		_report("未結束（超過 %.0f 秒）" % cap)
 
@@ -212,6 +240,7 @@ func _report(note: String) -> void:
 	for k in bm.stat_kill_src.size():
 		ks.append(bm.stat_kill_src[k])
 	var r := {
+		"trees": _tree,
 		"map": bm.terrain.size_m, "terrain": bm.terrain.terrain_type, "seed": GameConfig.battle_seed,
 		"per_side": _per_side(),
 		"time": snappedf(bm.battle_time, 0.1), "winner": bm.winner, "alive": [bm.alive_count[0], bm.alive_count[1]],
