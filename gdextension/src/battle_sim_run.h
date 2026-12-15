@@ -683,6 +683,9 @@ struct DecideRun {
 	}
 	// GDScript archer_range_l：配置 l 的有效射程
 	double archer_range_l(int l, double dh) const {
+		if (b.tag_javelin != 0 && (b.lr_tags(l) & b.tag_javelin) != 0) {
+			return std::min(b.lr_range(l), b.k_jav_range);   // 投矛兵：到合理距離才丟、不吃高地射程（GDScript 同）
+		}
 		return b.lr_range(l) + clampd(dh * b.k_hg_range_per_m, -6.0, b.k_hg_range_max);
 	}
 	// GDScript _pierce_mult：穿甲（盔甲減傷只剩 1 − pierce）

@@ -108,6 +108,10 @@ const ARCHER_MIN_RANGE := 6.0
 ## 近戰兵帶投擲武器（狂戰士的投擲斧，2026-12-13）：接近敵人途中，距離在 THROW_MIN_RANGE～射程之間、出手冷卻好了就邊跑邊丟，
 ## 丟完彈藥（engage_t 記數，步兵不用那個欄位）就只衝。只在野戰（攻城戰不丟）
 const THROW_MIN_RANGE := 6.0
+## 投矛兵等敵人進到這個距離內才投（2026-12-15 Leo：要到合理射程再丟）。投矛射程 24 m 是極限距離，
+## 以前在牆上還加高地射程（最多 +12 m），量測守城時 85% 的投矛在 20 m 外丟出、重裝投矛兵命中只有 19%。
+## 不吃高地射程加成，往下丟也一樣最遠 18 m
+const JAVELIN_THROW_RANGE := 18.0
 # 弓兵近身（ARCHER_POINT_BLANK～ARCHER_MIN_RANGE 公尺）：被騎兵衝到先往己方步兵退；退不了或已在步兵旁就近距離射
 # 近射比正常射擊弱：拉弓較慢、散布較大、傷害打折（約正常每秒傷害的三到四成）。再近就拔刀。只在野戰（攻城戰照舊）
 const ARCHER_POINT_BLANK := 2.2
@@ -477,7 +481,7 @@ var _l_proj := PackedByteArray()            # 畫面：0 箭、1 弩矢、2 投�
 var _l_spd := PackedFloat64Array()          # 速度倍率（騎的馬；步行 1.0）
 var _l_tags := PackedInt32Array()           # AI 行為標籤（Tag 位元）
 ## AI 行為標籤（兵種樹的兵種寫在 tags；見 TroopTree.TAGS）
-enum Tag { ANTI_ARMOR = 1, AVOID_SPEARS = 2, SKIRMISH = 4, AGGRESSIVE = 8, THROW = 16, SHIELD_ADVANCE = 32 }   # THROW：配置帶投擲武器（不是寫在 tags，看 throw_id）
+enum Tag { ANTI_ARMOR = 1, AVOID_SPEARS = 2, SKIRMISH = 4, AGGRESSIVE = 8, THROW = 16, SHIELD_ADVANCE = 32, JAVELIN = 64 }   # JAVELIN：投矛兵（不是寫在 tags，看投射物）   # THROW：配置帶投擲武器（不是寫在 tags，看 throw_id）
 const TAG_IDS := {"anti_armor": Tag.ANTI_ARMOR, "avoid_spears": Tag.AVOID_SPEARS, "skirmish": Tag.SKIRMISH, "aggressive": Tag.AGGRESSIVE, "shield_advance": Tag.SHIELD_ADVANCE}
 ## 弩兵挑目標偏好重甲：距離平方 × (ARMOR_PREF_BASE + (1 − ARMOR_PREF_BASE) × 受傷倍率)，盔甲越重看起來越近
 const ARMOR_PREF_BASE := 0.35
@@ -743,6 +747,8 @@ func _build_loadout_tables() -> void:
 			tg_bits |= int(TAG_IDS.get(str(tname), 0))
 		if str(d["throw_id"]) != "":
 			tg_bits |= Tag.THROW
+		if int(d["unit"]) == UnitType.ARCHER and str(d["proj"]) == "javelin":
+			tg_bits |= Tag.JAVELIN
 		_l_tags[k] = tg_bits
 		if int(d["unit"]) == UnitType.ARCHER:
 			_range_max = maxf(_range_max, float(d["range"]))
@@ -3546,7 +3552,7 @@ func _native_decide_ready() -> bool:
 			SIDEARM_DRAW, SIDEARM_SHEATHE, SIDEARM_SHEATHE_CAV, SIDEARM_SWITCH,
 			HORSE_HIT_MELEE, HORSE_HIT_ARROW, HORSE_HIT_CHARGE, HORSE_KNOCKDOWN, Src.CHARGE, HORSE_FALL_DMG, HORSE_FALL_PER_SPEED, MOUNTED_RIDER_MULT,
 			ARCHER_STEPBACK_LEASH, SIDEARM_WINDUP, SIDEARM_RECOVER,
-			ARROW_SHIELD_DMG, BreakReact.NONE] + BREAK_STUN + BREAK_KNOCK + [ARMOR_PREF_BASE, Tag.ANTI_ARMOR, THROW_MIN_RANGE, Tag.THROW]),
+			ARROW_SHIELD_DMG, BreakReact.NONE] + BREAK_STUN + BREAK_KNOCK + [ARMOR_PREF_BASE, Tag.ANTI_ARMOR, THROW_MIN_RANGE, Tag.THROW, Tag.JAVELIN, JAVELIN_THROW_RANGE]),
 		[PackedFloat64Array(U_WALK), PackedFloat64Array(U_RUN), PackedFloat64Array(U_SPACING), PackedFloat64Array(U_HEIGHT)],
 		[_l_reach, _l_dmg_min, _l_dmg_max, _l_cd_min, _l_cd_max, _l_cos_half, _l_max_t, _l_acc, _l_block, _l_arrow, _l_min_d,
 			_l_close, _l_backoff, _l_knock, _l_vs_cav, _l_g_arrow, _l_g_block, _l_g_charge, _l_armor, _l_side, _l_horse_armor,
@@ -4846,6 +4852,8 @@ static func archer_range(dh: float) -> float:
 
 ## 配置 l 的有效射程（弩、投矛射程不同；弓 = archer_range）
 func archer_range_l(l: int, dh: float) -> float:
+	if (_l_tags[l] & Tag.JAVELIN) != 0:
+		return minf(_l_range[l], JAVELIN_THROW_RANGE)
 	return _l_range[l] + clampf(dh * HIGH_GROUND_RANGE_PER_M, -6.0, HIGH_GROUND_RANGE_MAX)
 
 

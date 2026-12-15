@@ -38,7 +38,7 @@ const FACTION := {
 			"tags": ["shield_advance"], "upgrades": []},
 		{"id": "d_berserker", "name": "狂戰士", "line": "infantry", "tier": 3, "mix": BERSERKER, "armor": TroopTree.A_LIGHT_MED,
 			"prof_level": 90, "physique": 7, "skills": {"power": 6, "throwing": 6}, "tags": ["aggressive"], "upgrades": ["d_elite_berserker"]},
-		{"id": "d_elite_berserker", "name": "精銳狂戰士", "line": "infantry", "tier": 4, "mix": ELITE_BERSERKER, "armor": TroopTree.A_LIGHT_MED,
+		{"id": "d_elite_berserker", "name": "精銳狂戰士", "line": "infantry", "tier": 4, "mix": ELITE_BERSERKER, "armor": TroopTree.A_MAIL_LIGHT,
 			"prof_level": 110, "physique": 9, "skills": {"power": 8, "throwing": 7}, "tags": ["aggressive"], "upgrades": []},
 		# --- 遠程線（部族投射兵起點）：近身拿斧＋小盾 ---
 		{"id": "d_skirmisher", "name": "部族投射兵", "line": "archer", "tier": 1, "armor": TroopTree.A_NONE,

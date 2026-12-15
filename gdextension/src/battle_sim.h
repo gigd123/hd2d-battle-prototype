@@ -170,6 +170,8 @@ private:
 	double k_armor_pref_base = 0.35;   // 弩兵偏好重甲（常數 [79]）
 	int tag_anti_armor = 1;
 	double k_throw_min = 6.0;          // 近戰兵投擲武器最近距離（常數 [81]，GDScript THROW_MIN_RANGE）
+	int tag_javelin = 0;               // 投矛兵標籤位元（常數 [83]）；0 = 舊版沒傳 → 照射程丟
+	double k_jav_range = 18.0;         // 投矛兵投擲距離上限（常數 [84]，不吃高地射程）
 	int tag_throw = 0;                 // 配置帶投擲武器的標籤位元（常數 [82]）；0 = 舊版沒傳 → 不丟
 	inline double lr_range(int l) const { return l_range.empty() ? k_archer_range : l_range[l]; }
 	inline double lr_shot_min(int l) const { return l_shot_min.empty() ? 2.4 : l_shot_min[l]; }
