@@ -156,7 +156,8 @@ func _init() -> void:
 	for id in ["tt:a:a_militia_archer", "tt:a:a_archer", "tt:a:a_crossbow"]:
 		chk("%s 近身單手劍" % id, UnitDefs.get_def(UnitDefs.index_of(id))["sidearm_id"] == "sword")
 	for id in ["tt:b:b_levy_archer", "tt:b:b_strongbow", "tt:b:b_crossbow", "tt:b:b_heavy_xbow"]:
-		chk("%s 近身刀" % id, UnitDefs.get_def(UnitDefs.index_of(id))["sidearm_id"] == "dao")
+		var bd := UnitDefs.get_def(UnitDefs.index_of(id))
+		chk("%s 近身刀＋小盾" % id, bd["sidearm_id"] == "dao" and bd["shield_id"] == "small_shield")
 	for row in [["tt:d:d_archer", 25, 25], ["tt:d:d_elite_archer", 50, 25], ["tt:d:d_javelin", 5, 5], ["tt:d:d_heavy_javelin", 5, 5]]:
 		var m0 := UnitDefs.get_def(UnitDefs.index_of(row[0]))
 		var mm: PackedInt32Array = m0["mix"]

@@ -3,7 +3,7 @@ extends RefCounted
 ## 文化參考多種亞洲文明融合的虛構帝國：官僚體系、邊境軍鎮、長城防線。騎兵 B+、步兵 A、遠程 A。
 ## 成熟均衡的軍事體系：步兵種類完整，弓與弩都發達，騎兵負責支援。所有線都從徵召兵（民兵）開始。
 ## 第二輪（Leo 2026-12-13）：長槍兵 → 重裝長槍兵（有盾）／長戟兵；長柄刀線拿掉；劍盾兵改刀盾兵 → 大盾刀兵／陌刀兵
-## （陌刀：雙手，範圍比大劍大、比戟小；刀比劍慢、傷害高；陌刀兵盔甲普通、以輸出為主）。遠程兵近身一律用刀（2026-12-16 徵召弓手短刀也改刀）。
+## （陌刀：雙手，範圍比大劍大、比戟小；刀比劍慢、傷害高；陌刀兵盔甲普通、以輸出為主）。遠程兵近身一律用刀，弓弩兵都帶小盾（Leo 2026-12-16）。
 
 const FACTION := {
 	"id": "b",
@@ -22,13 +22,13 @@ const FACTION := {
 			"upgrades": ["b_heavy_dao", "b_modao"]},
 		{"id": "b_heavy_dao", "name": "大盾刀兵", "line": "infantry", "tier": 3, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": TroopTree.A_HEAVY, "upgrades": []},
 		{"id": "b_modao", "name": "陌刀兵", "line": "infantry", "tier": 3, "kit": {"weapon": "modao"}, "armor": TroopTree.A_MEDIUM, "upgrades": []},
-		# --- 遠程線（徵召兵起點）：近身一律拿刀（Leo 2026-12-16）---
-		{"id": "b_levy_archer", "name": "徵召弓手", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "sidearm": "dao"}, "armor": TroopTree.A_NONE,
+		# --- 遠程線（徵召兵起點）：近身一律拿刀＋小盾（Leo 2026-12-16）---
+		{"id": "b_levy_archer", "name": "徵召弓手", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_NONE,
 			"upgrades": ["b_strongbow", "b_crossbow"]},
-		{"id": "b_strongbow", "name": "強弓手", "line": "archer", "tier": 2, "kit": {"weapon": "bow_strong", "sidearm": "dao"}, "armor": TroopTree.A_LIGHT, "upgrades": []},
-		{"id": "b_crossbow", "name": "弩兵", "line": "archer", "tier": 2, "kit": {"weapon": "crossbow", "sidearm": "dao"}, "armor": TroopTree.A_LIGHT_MED,
+		{"id": "b_strongbow", "name": "強弓手", "line": "archer", "tier": 2, "kit": {"weapon": "bow_strong", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_LIGHT, "upgrades": []},
+		{"id": "b_crossbow", "name": "弩兵", "line": "archer", "tier": 2, "kit": {"weapon": "crossbow", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_LIGHT_MED,
 			"tags": ["anti_armor"], "upgrades": ["b_heavy_xbow"]},
-		{"id": "b_heavy_xbow", "name": "重弩兵", "line": "archer", "tier": 3, "kit": {"weapon": "heavy_crossbow", "sidearm": "dao"}, "armor": TroopTree.A_MEDIUM,
+		{"id": "b_heavy_xbow", "name": "重弩兵", "line": "archer", "tier": 3, "kit": {"weapon": "heavy_crossbow", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_MEDIUM,
 			"tags": ["anti_armor"], "upgrades": []},
 		# --- 騎兵線（徵召兵起點）---
 		{"id": "b_levy_rider", "name": "徵召騎手", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_NONE,
