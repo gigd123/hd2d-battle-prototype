@@ -394,6 +394,7 @@ const FOOT_OF := {"cav_sword": "sword", "cav_greatsword": "greatsword", "cav_axe
 ##   lance    騎兵另外帶的騎槍：衝鋒時用騎槍（主配置），撞上敵人後換成 weapon（alt），拉開距離再換回騎槍
 ##   spent    彈藥用完換成的近戰 {weapon, shield}；沒寫時弓、弩、投矛自動用「副武器＋原本的盾」（沒有副武器用短刀）
 ##   over     數值覆寫（例如方盾出手慢）
+##   bags_add 多帶幾袋彈藥（2026-12-16 D 國遠程兵拿雙手副武器的多一袋箭／一份投矛；投擲武器也算）
 ##   w        mix 裡的比重
 ## 自動生成：盾破了（沒有盾）、落馬（步兵版武器）、盾破了又落馬
 static func _gen_kit(cid: String, line: String, kit: Dictionary, extra: Dictionary, out: Array) -> Dictionary:
@@ -404,6 +405,8 @@ static func _gen_kit(cid: String, line: String, kit: Dictionary, extra: Dictiona
 			"armor": NO_ARMOR_REF, "sidearm": side, "hidden": true}
 		if kit.has("over"):
 			c["over"] = kit["over"]
+		if int(kit.get("bags_add", 0)) > 0:
+			c["ammo_add_bags"] = int(kit["bags_add"])
 		if str(kit.get("throw", "")) != "":
 			c["throw"] = kit["throw"]
 			c["name"] += "＋" + str(WeaponDefs.by_id(str(kit["throw"]))["name"])
@@ -629,6 +632,7 @@ static func equip_text(t: Dictionary) -> String:
 		var mw := WeaponDefs.by_id(str(k["weapon"]))
 		if mw.get("kind", "") == "bow" and int(mw.get("troop", {}).get("ammo", 0)) > 0:
 			var bags := AMMO_BAGS_HIGH if (str(t["line"]) == "archer" and int(t["tier"]) >= AMMO_BAGS_TIER and not is_thrown(mw)) else 1
+			bags += int(k.get("bags_add", 0))
 			n += "×%d" % (int(mw["troop"]["ammo"]) * bags)
 		if k.has("spent"):
 			var sp: Dictionary = k["spent"]
