@@ -29,11 +29,14 @@ extends RefCounted
 ##   horse     騎的馬（TroopDefs.HORSES 的 id；沒寫 = 兵種原本的馬）
 ##   tags      AI 行為標籤（TAGS 的 id 陣列），例如 ["avoid_spears"]；行為寫在 BattleManager，不寫死在國家裡
 ##   origin    起點說明（只給選單看），例如 A 國騎士線的 "貴族"
+##   snow      雪地適應（2026-12-16 C 國）：{"move": 移動倍率, "atk": 近戰出手間隔倍率, "shot": 放箭間隔倍率}。
+##             戰場是雪地時才生效：先抵消雪地的全軍減速（步 0.88／騎 0.80），再乘上這些倍率；其他地形完全不影響。
+##             寫在兵種資料，不寫在 AI（BattleManager._build_loadout_tables 開戰時乘進速度與間隔）
 ##
 ## 戰鬥時每個兵種會變成一個（隱藏的）UnitDefs 武器配置，id = "tt:<國家>:<兵種>"，所以戰鬥、存檔、
 ## 結算、圖集都照原本的「配置」流程跑，不用另外處理。
 
-const MAX_TIER := 4
+const MAX_TIER := 5          # 2026-12-16：E 國騎兵有第 5 階（其他國家最多 4 階）
 const LINES := {"infantry": 0, "archer": 1, "cavalry": 2}
 const LINE_NAMES := {"infantry": "步兵", "archer": "弓兵", "cavalry": "騎兵"}
 
@@ -46,6 +49,7 @@ const TIER_RULES := {
 	2: {"name": "正規", "prof": 30, "prof_low": 10, "physique": 2, "skill": 2},     # 出手快 4.5%、生命 +8%、強擊 +6%
 	3: {"name": "精銳", "prof": 60, "prof_low": 20, "physique": 5, "skill": 4},     # 出手快 9%、生命 +20%、強擊 +12%
 	4: {"name": "頂尖", "prof": 80, "prof_low": 20, "physique": 7, "skill": 6},     # 2026-12-13 加：出手快 12%、生命 +28%、強擊 +18%
+	5: {"name": "傳奇", "prof": 100, "prof_low": 30, "physique": 8, "skill": 7},    # 2026-12-16 加（只有 E 國鋼鐵大騎士）：出手快 15%、生命 +32%、強擊 +21%
 }
 
 ## 彈藥（Leo 2026-12-14）：第幾階起的遠程兵算「高階」，帶兩袋箭或弩矢（投擲武器不管幾階都最多一袋）
@@ -74,6 +78,13 @@ const A_MAIL_LIGHT := {"head": "helmet", "body": "mail", "hands": "gloves", "leg
 const A_MED_HEAVY := {"head": "helmet", "body": "brigandine", "hands": "gauntlets", "legs": "boots"} # 55%
 const A_PLATE := {"head": "helmet", "body": "plate", "hands": "gauntlets", "legs": "greaves"}         # 69%（極重型）
 const A_ROYAL := {"head": "great_helm", "body": "plate", "hands": "gauntlets", "legs": "greaves"}     # 72%（頂級重型）
+# 2026-12-16 C 雪國、E 鋼鐵王國（Leo：E 的盔甲比其他國家多一些；C 精銳步兵不超過 D 精銳重裝 69%）
+const A_C_ELITE := {"head": "great_helm", "body": "brigandine", "hands": "gauntlets", "legs": "greaves"}  # 64%（C 雪國精銳衛士、貴族騎士）
+const A_E1 := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "boots"}             # 29%（E 金屬輕甲）
+const A_E2 := {"head": "helmet", "body": "steel_mail", "hands": "gloves", "legs": "boots"}           # 49%（E 中重甲）
+const A_E3 := {"head": "helmet", "body": "steel_mail", "hands": "gauntlets", "legs": "greaves"}      # 59%（E 重甲）
+const A_E4 := {"head": "great_helm", "body": "plate", "hands": "steel_gauntlets", "legs": "steel_greaves"}  # 74%（E 極重甲）
+const A_E5 := {"head": "steel_great_helm", "body": "steel_plate", "hands": "steel_gauntlets", "legs": "steel_greaves"}  # 79%（E 超重甲，上限 80%）
 
 ## 通用樹
 const TREE := [
@@ -112,7 +123,12 @@ const FACTION_FILES := [
 	"res://scripts/battle/factions/nation_a.gd",
 	"res://scripts/battle/factions/nation_b.gd",
 	"res://scripts/battle/factions/nation_d.gd",
+	"res://scripts/battle/factions/nation_c.gd",
+	"res://scripts/battle/factions/nation_e.gd",
 ]
+
+## 雪地適應欄位（見檔頭 snow）
+const SNOW_KEYS := ["move", "atk", "shot"]
 
 const GENERIC_ID := "generic"
 const GENERIC_NAME := "通用"
@@ -321,6 +337,8 @@ static func build_configs(base_all: Array) -> Array:
 			extra["_ride"] = cs.ride_mult()
 			if t.has("horse"):
 				extra["horse"] = t["horse"]
+			if t.has("snow"):
+				extra["snow"] = t["snow"]
 			if str(t["line"]) == "archer" and int(t["tier"]) >= AMMO_BAGS_TIER:
 				extra["ammo_bags"] = AMMO_BAGS_HIGH     # 只乘在箭、弩矢上（UnitDefs._flatten），投擲武器照樣一袋
 			var main: Dictionary
@@ -529,6 +547,9 @@ static func validate() -> Array:
 					errs.append("%s：%s 部位的盔甲 %s 不對" % [tag, part, t["armor"][part]])
 			if t.has("horse") and not TroopDefs.HORSES.has(t["horse"]):
 				errs.append("%s：馬 %s 不存在" % [tag, t["horse"]])
+			for sk in t.get("snow", {}):
+				if not sk in SNOW_KEYS or float(t["snow"][sk]) <= 0.0:
+					errs.append("%s：雪地適應 %s 不對" % [tag, sk])
 			for tg in t.get("tags", []):
 				if not TAGS.has(tg):
 					errs.append("%s：AI 標籤 %s 不存在" % [tag, tg])
@@ -671,6 +692,8 @@ static func describe(fac_id: String, troop_id: String) -> String:
 		extra += "\n馬：%s" % TroopDefs.HORSES[t["horse"]]["name"]
 	if t.has("origin"):
 		extra += "\n起點：%s" % t["origin"]
+	if t.has("snow"):
+		extra += "\n雪地適應：%s" % snow_text(t["snow"])
 	for tg in t.get("tags", []):
 		extra += "\nAI：%s" % TAGS.get(tg, tg)
 	var parents := parents_of(fac, troop_id)
@@ -679,6 +702,18 @@ static func describe(fac_id: String, troop_id: String) -> String:
 		st["hp_mult"], st["physique"], skills_text(st), "、".join(prof_txt) if not prof_txt.is_empty() else "0",
 		roundi(float(d["armor_reduce"]) * 100.0), equip_text(t), extra,
 		names.call(parents) if not parents.is_empty() else "—（起點兵種）", names.call(t["upgrades"])]
+
+
+## 雪地適應的文字：「不受雪地減速、移動 +15%、放箭快 20%」
+static func snow_text(sn: Dictionary) -> String:
+	var a: Array[String] = ["不受雪地減速"]
+	if float(sn.get("move", 1.0)) != 1.0:
+		a.append("移動 %+d%%" % roundi((float(sn["move"]) - 1.0) * 100.0))
+	if float(sn.get("atk", 1.0)) != 1.0:
+		a.append("出手快 %d%%" % roundi((1.0 - float(sn["atk"])) * 100.0))
+	if float(sn.get("shot", 1.0)) != 1.0:
+		a.append("放箭快 %d%%" % roundi((1.0 - float(sn["shot"])) * 100.0))
+	return "、".join(a)
 
 
 ## 整棵樹的文字（--scenario=troop_tree_test 印出來，方便貼給別人看）
@@ -698,12 +733,17 @@ static func _dump_node(fac: Dictionary, tid: String, depth: int, lines: Array[St
 	var t: Dictionary = fac["troops"][tid]
 	var d := UnitDefs.get_def(UnitDefs.index_of(config_id(fac["id"], tid)))
 	var st := stats_of(fac, t)
+	# 顯示最高的熟練度與它的類別（C 國弓兵只覆寫弓的熟練度，跟階級的值不同）
+	var pv := 0
+	for k in st["prof"]:
+		pv = maxi(pv, int(st["prof"][k]))
 	var hi: Array[String] = []
 	for k in st["prof"]:
-		if int(st["prof"][k]) > 0 and int(st["prof"][k]) == int(t.get("prof_level", fac["tier_rules"][int(t["tier"])]["prof"])):
+		if pv > 0 and int(st["prof"][k]) == pv:
 			hi.append(CharacterStats.class_name_of(k))
-	lines.append("%sT%d %s　%s　盔甲 %d%%　生命 ×%.2f　熟練度 %d（%s）　技能 %s" % ["　　".repeat(depth), int(t["tier"]), t["name"],
+	lines.append("%sT%d %s　%s　盔甲 %d%%　生命 ×%.2f　熟練度 %d（%s）　技能 %s%s" % ["　　".repeat(depth), int(t["tier"]), t["name"],
 		equip_text(t), roundi(float(d["armor_reduce"]) * 100.0),
-		st["hp_mult"], int(t.get("prof_level", fac["tier_rules"][int(t["tier"])]["prof"])), "、".join(hi) if not hi.is_empty() else "—", skills_text(st)])
+		st["hp_mult"], pv, "、".join(hi) if not hi.is_empty() else "—", skills_text(st),
+		("　雪地：" + snow_text(t["snow"])) if t.has("snow") else ""])
 	for u in t["upgrades"]:
 		_dump_node(fac, u, depth + 1, lines)

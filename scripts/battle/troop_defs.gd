@@ -39,6 +39,8 @@ const HORSES := {
 	"light_horse": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12},
 	"heavy_horse": {"name": "重型戰馬", "hp": 110.0, "armor_reduce": 0.25, "speed": 0.95},
 	"royal_horse": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0},
+	# 2026-12-16 E 鋼鐵大騎士：超重型披甲戰馬。Leo：速度、機動跟 A 國重裝騎士（優質重型戰馬）一樣，靠鍛造品質而不是用速度換防禦
+	"steel_horse": {"name": "鋼鐵披甲戰馬", "hp": 140.0, "armor_reduce": 0.38, "speed": 1.0},
 }
 
 const ALL := [
