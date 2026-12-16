@@ -4,7 +4,7 @@ extends RefCounted
 ## 評級不變成倍率（Leo 2026-12-13）：優勢全部來自裝備條目（鋼鐵級武器、盾、盔甲、戰馬）＋階級。
 ## Leo 2026-12-16：盔甲減傷比其他國家多一些，武器跟盾也比較好；第 4 階騎兵跟 A 國第 4 階騎兵差不多。
 ##
-##   步兵   鋼鐵徵召兵 29% → 鋼鐵步兵 49% → 鋼鐵重步兵 59% → 皇家鋼鐵衛士 74%（同階別國：0／44／54／69）
+##   步兵   鋼鐵徵召兵 29% → 鋼鐵步兵 49% → 鋼鐵重步兵 59% → 皇家鋼鐵衛士 70%（同階別國：0／44／54／69）
 ##   弩兵   鋼鐵弩兵 → 精銳弩兵 → 重裝弩兵 → 皇家重弩兵：單發重、穿甲；弩的熟練度壓在 30（裝填不必頂尖）、沒有盾（近戰仍怕步兵）
 ##   騎兵   五階：鋼鐵輕騎兵 29% → 鋼鐵騎兵 49% → 鋼鐵騎士 59% → 皇家鋼鐵騎士 72%（＝A 第 4 階）→ 鋼鐵大騎士 79%
 ##          鋼鐵大騎士：超重甲 79%、鋼鐵披甲戰馬（140 血、馬鎧 38%）、頂級鋼鐵重騎槍與長劍、頂級鋼鐵騎兵盾。
@@ -25,7 +25,9 @@ const FACTION := {
 		{"id": "e_heavy_inf", "name": "鋼鐵重步兵", "line": "infantry", "tier": 3, "armor": TroopTree.A_E3,
 			"mix": [{"weapon": "steel_sword", "shield": "steel_large", "w": 1}, {"weapon": "steel_axe", "shield": "steel_large", "w": 1}],
 			"upgrades": ["e_royal_guard"]},
-		{"id": "e_royal_guard", "name": "皇家鋼鐵衛士", "line": "infantry", "tier": 4, "kit": {"weapon": "steel_sword", "shield": "steel_royal"}, "armor": TroopTree.A_E4,
+		# 皇家鋼鐵衛士：Leo 2026-12-16「跟 D 精銳重裝持平或略強」。量測（40v40 平原 8 場）：鋼鐵劍＋頂級大盾＋74% 是 8/8 勝、死 3 對 35，
+		# 鋼鐵劍的破甲是主因；改成優質單手劍＋鋼鐵大盾＋70%（比 D 的 69% 多一點）後 6/8 勝、死 16 對 25
+		{"id": "e_royal_guard", "name": "皇家鋼鐵衛士", "line": "infantry", "tier": 4, "kit": {"weapon": "sword_fine", "shield": "steel_large"}, "armor": TroopTree.A_E4,
 			"upgrades": []},
 		# --- 弩兵線：鋼鐵弩兵軍團（沒有盾；近身拿劍）---
 		{"id": "e_xbow", "name": "鋼鐵弩兵", "line": "archer", "tier": 1, "kit": {"weapon": "crossbow", "sidearm": "sword"}, "armor": TroopTree.A_E1,
