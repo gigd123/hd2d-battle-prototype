@@ -127,10 +127,10 @@ func _init() -> void:
 	chk("D 國弓箭手：近身斧＋小盾", da["sidearm_id"] == "axe_hs" and da["shield"], "%s %s" % [da["sidearm_id"], da["shield"]])
 	var bz := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_berserker"))
 	var ebz := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_elite_berserker"))
-	chk("狂戰士／精銳狂戰士：熟練度 90／110、體魄 7／9、強擊 6／8、投擲 6／7、盔甲 25%／40%", int(bz["prof"]["two_hand"]) == 90 and int(ebz["prof"]["two_hand"]) == 110
+	chk("狂戰士／精銳狂戰士：熟練度 90／110、體魄 7／9、強擊 6／8、投擲 6／7、盔甲 25%／42%（每種武器都是）", int(bz["prof"]["two_hand"]) == 90 and int(ebz["prof"]["two_hand"]) == 110
 		and int(bz["skills"]["physique"]) == 7 and int(ebz["skills"]["physique"]) == 9 and int(bz["skills"]["power"]) == 6 and int(ebz["skills"]["power"]) == 8
 		and int(bz["skills"]["throwing"]) == 6 and int(ebz["skills"]["throwing"]) == 7
-		and is_equal_approx(bz["armor_reduce"], 0.25) and is_equal_approx(ebz["armor_reduce"], 0.40),
+		and is_equal_approx(bz["armor_reduce"], 0.25) and is_equal_approx(ebz["armor_reduce"], 0.42) and _all_armor(ebz["mix"], 0.42),
 		"%s %s" % [bz["skills"], ebz["skills"]])
 	chk("狂戰士帶 5 把投擲斧（一袋；射程 18、傷害 ×2.0×1.18）、近戰照主武器、丟完不換配置", bz["throw_id"] == "throwing_axe" and int(bz["ammo"]) == 5
 		and is_equal_approx(float(bz["range"]), 18.0) and is_equal_approx(float(bz["proj_dmg"]), 2.0 * 1.18) and int(bz["spent"]) == -1
@@ -162,3 +162,15 @@ func _init() -> void:
 	print(TroopTree.dump("example"))
 	print("[troop_tree] %s" % ("PASS" if ok else "FAIL"))
 	quit(0 if ok else 1)
+
+
+## mix 裡每個配置（含落馬、盾破、丟完的衍生配置）盔甲都是 a
+func _all_armor(mix: PackedInt32Array, a: float) -> bool:
+	for k in mix:
+		var d := UnitDefs.get_def(k)
+		if not is_equal_approx(d["armor_reduce"], a):
+			return false
+		for f in ["broken", "dismount", "spent"]:
+			if int(d[f]) >= 0 and not is_equal_approx(UnitDefs.get_def(int(d[f]))["armor_reduce"], a):
+				return false
+	return true

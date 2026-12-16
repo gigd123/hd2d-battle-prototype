@@ -14,11 +14,13 @@ const BERSERKER := [
 	{"weapon": "mace_tl", "w": 2, "throw": "throwing_axe"},
 	{"weapon": "axe_hl", "shield": "small_shield", "w": 2, "throw": "throwing_axe"},
 ]
+## 精銳狂戰士盔甲減傷 42%（2026-12-16 Leo；盔甲部件湊不出 42%，畫面上仍是鐵盔＋鎖子甲＋皮手套，數值直接覆寫）
+const ELITE_BERSERKER_ARMOR := {"armor_reduce": 0.42}
 const ELITE_BERSERKER := [
-	{"weapon": "axe_ts_fine", "w": 3, "throw": "throwing_axe"},
-	{"weapon": "greatsword", "w": 2, "throw": "throwing_axe"},
-	{"weapon": "mace_tl", "w": 2, "throw": "throwing_axe"},
-	{"weapon": "axe_hl", "shield": "small_shield", "w": 2, "throw": "throwing_axe"},
+	{"weapon": "axe_ts_fine", "w": 3, "throw": "throwing_axe", "over": ELITE_BERSERKER_ARMOR},
+	{"weapon": "greatsword", "w": 2, "throw": "throwing_axe", "over": ELITE_BERSERKER_ARMOR},
+	{"weapon": "mace_tl", "w": 2, "throw": "throwing_axe", "over": ELITE_BERSERKER_ARMOR},
+	{"weapon": "axe_hl", "shield": "small_shield", "w": 2, "throw": "throwing_axe", "over": ELITE_BERSERKER_ARMOR},
 ]
 
 const FACTION := {
