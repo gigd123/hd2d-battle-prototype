@@ -227,6 +227,8 @@ private:
 		   sg_ram_len = 4.4, sg_ram_half_w = 0.8;
 	std::vector<double> sg_ladder_z, sg_ramp_z;
 	double k_fall_vx = 1.5, k_fall_vy = 0.9, k_fall_g = 14.0;
+	// 城門塔樓頂與樓梯（2026-12-16）：consts[31..35]，舊版沒傳就用預設值
+	double sg_tower_h = 2.6, sg_tower_x0 = 5.9, sg_tower_x1 = 10.2, sg_stair_run = 4.2, sg_stair_z1 = 10.8;
 	double k_ladder_deal_mult = 0.8, k_wall_arrow_mult = 0.5, k_ladder_gap = 0.9, k_trample_speed = 0.0;
 	int role_normal = 0, role_ram = 1, src_charge = 2;
 	int zn_out = 0, zn_in = 1, zn_wall = 2, zn_ladder = 3;
