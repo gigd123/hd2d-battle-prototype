@@ -130,6 +130,9 @@ var facing := Vector3(0, 0, -1)
 var attack_phase := AttackPhase.NONE
 var attack_timer := 0.0
 var total_kills := 0
+## 成長：射出去的箭算哪一類熟練度（箭飛行中換武器也算原本那把）
+var _shot_class := "bow"
+signal grew(text: String)                   # 熟練度或等級升了（給畫面提示）
 ## 最近幾次揮擊的掃掠線段（除錯繪製用）：每筆 [prev_tip, tip, base, 剩餘秒數]
 var debug_sweeps: Array = []
 
@@ -265,6 +268,32 @@ func ride_speed_mult() -> float:
 ## 近戰傷害倍率：強擊＋指揮官戰士型，共用上限（CharacterStats.MELEE_BONUS_CAP）
 func melee_dmg_mult() -> float:
 	return stats().melee_mult(skill_dmg_mult)
+
+
+## 造成傷害／擊殺的統一入口：記戰績＋成長（cls = 用哪類武器打的；"" = 不是武器，例如馬踏、猛擊，只給經驗）
+func credit(dmg: float, killed: bool, cls: String) -> void:
+	dmg_dealt += dmg
+	if killed:
+		total_kills += 1
+	if not GameConfig.growth_enabled:
+		return
+	var r := stats().on_hit(cls, dmg, killed)
+	_announce_growth(cls, int(r[0]), int(r[1]))
+
+
+## 出手一次：當下那把武器的熟練度練習量
+func _grow_swing(cls: String) -> void:
+	if not GameConfig.growth_enabled:
+		return
+	_announce_growth(cls, int(stats().on_swing(cls)[0]), 0)
+
+
+func _announce_growth(cls: String, prof_up: int, lv_up: int) -> void:
+	var st := stats()
+	if lv_up > 0:
+		grew.emit("升級！等級 %d　技能點 +%d（未分配 %d，Esc → 測試功能 → 配點）" % [st.level, lv_up * CharacterStats.POINTS_PER_LEVEL, st.points])
+	elif prof_up > 0 and int(st.prof.get(cls, 0)) % 5 == 0:
+		grew.emit("%s熟練 %d" % [CharacterStats.class_name_of(cls), int(st.prof[cls])])
 
 
 ## 熟練度：這把武器的動作時間倍率（1 = 沒加快）
@@ -1117,9 +1146,8 @@ func _update_couch(delta: float) -> void:
 	var spos: Vector3 = battle.call("soldier_position", int(r[0]))
 	var point := spos + Vector3(0, 1.3, 0) - fwd * 0.3
 	var dmg: float = r[3]
-	dmg_dealt += dmg
-	if r[1]:
-		total_kills += 1
+	_grow_swing(CharacterStats.weapon_class(wdef))     # 平舉刺一下也算出手
+	credit(dmg, r[1], CharacterStats.weapon_class(wdef))
 	if r[4]:
 		shield_break_dealt.emit(point)
 	hit_detail.emit(point, dmg, r[1], spd)
@@ -1167,6 +1195,7 @@ func _update_attack(delta: float) -> void:
 					_thrust_dir = Vector3.ZERO
 				attack_timer = _st()
 				swing_started.emit(mounted)
+				_grow_swing(CharacterStats.weapon_class(wdef))
 				var g := _swing_geometry(0.0)
 				_swing_prev_base = g[0]
 				_swing_prev_tip = g[1]
@@ -1341,9 +1370,7 @@ func _sweep(prev_base: Vector3, prev_tip: Vector3, base: Vector3, tip: Vector3) 
 			bounced = true
 			break
 		var killed := res > 0
-		dmg_dealt += dmg
-		if killed:
-			total_kills += 1
+		credit(dmg, killed, CharacterStats.weapon_class(wdef))
 		total += dmg
 		landed += 1
 		var point := spos + Vector3(0, 1.2, 0) - to_target * 0.3
@@ -1416,6 +1443,8 @@ func _fire_arrow(power: float) -> void:
 	var dmg := lerpf(float(wdef["arrow_dmg_min"]), float(wdef["arrow_dmg_max"]), power) * skill_dmg_mult * (stats().bow_dmg_mult() if arch else 1.0)
 	swing_started.emit(mounted)
 	arrows_fired += 1
+	_shot_class = CharacterStats.weapon_class(wdef)
+	_grow_swing(_shot_class)
 	if battle != null:
 		battle.call("fire_player_arrow", origin, dir * spd, dmg, team)
 
@@ -1428,9 +1457,7 @@ func first_person() -> bool:
 ## BattleManager 回報玩家的箭射中士兵
 func on_arrow_hit(point: Vector3, dmg: float, killed: bool) -> void:
 	arrows_hit += 1
-	dmg_dealt += dmg
-	if killed:
-		total_kills += 1
+	credit(dmg, killed, _shot_class)
 	hit_detail.emit(point, dmg, killed, 0.0)
 	hit_landed.emit(1, dmg)
 	arrow_hit_confirmed.emit(point, dmg, killed)

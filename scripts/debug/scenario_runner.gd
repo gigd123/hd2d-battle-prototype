@@ -1562,6 +1562,11 @@ func _run(step: Array) -> void:
 			if int(bm.get("winner")) != -1:
 				get_tree().quit()
 		"quit":
+			# 人物成長：這一場騎士／英雄的出手、命中、擊殺、熟練度與經驗（有出手才印）
+			for k in ["knight", "hero"]:
+				var gs: CharacterStats = GameConfig.char_stats[k]
+				if not gs.battle.is_empty() and not gs.battle["counts"].is_empty():
+					print("[growth] %s %s" % [k, gs.battle_summary()])
 			get_tree().quit()
 
 

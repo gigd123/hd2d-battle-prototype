@@ -153,10 +153,19 @@ func _show_stats_page() -> void:
 	var pl: PlayerController = bf.player if bf != null else null
 	var is_hero := pl != null and pl.hero
 	var st: CharacterStats = GameConfig.char_stats["hero" if is_hero else "knight"]
+	var free := GameConfig.free_points
 	var who := Label.new()
-	who.text = "目前角色：%s　已用技能點 %d　（騎士與英雄各自一份；一般士兵不用這套）" % ["英雄孤鴻" if is_hero else "騎士（玩家）", st.total_points()]
+	who.text = "目前角色：%s　等級 %d（經驗 %d/%d）　未分配技能點 %d　已用 %d　（騎士與英雄各自一份；一般士兵不用這套）" % [
+		"英雄孤鴻" if is_hero else "騎士（玩家）", st.level, floori(st.xp), roundi(CharacterStats.xp_need(st.level)), st.points, st.total_points()]
 	who.add_theme_font_size_override("font_size", 16)
+	who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(who)
+	var mode_lbl := Label.new()
+	mode_lbl.text = ("自由加點（測試用）：＋－不用點數、不限總數" if free else "成長模式：＋ 用掉一點未分配點數、－ 退回；升一級得 %d 點") % CharacterStats.POINTS_PER_LEVEL \
+		+ "。熟練度戰鬥中自己漲（出手、命中、擊殺；越高越慢），這裡的熟練度＋－是測試用"
+	mode_lbl.modulate = Color(1, 1, 1, 0.75)
+	mode_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(mode_lbl)
 	if is_hero and HeroStyles.has(String(HeroDefs.HERO.get("style", ""))):
 		var sty := Label.new()
 		sty.text = "戰鬥風格　" + HeroStyles.summary(String(HeroDefs.HERO["style"]))
@@ -165,6 +174,7 @@ func _show_stats_page() -> void:
 	var changed := func() -> void:
 		if pl != null:
 			pl.refresh_stats()
+		GameConfig.save_progress()
 		_show_stats_page()
 	var grid := GridContainer.new()
 	grid.columns = 5
@@ -195,15 +205,25 @@ func _show_stats_page() -> void:
 	for d in CharacterStats.SKILLS:
 		var id: String = d["id"]
 		row.call(d["name"], "%d / %d" % [st.skill(id), CharacterStats.SKILL_MAX],
-			func(): st.set_skill(id, st.skill(id) - 1); changed.call(),
-			func(): st.set_skill(id, st.skill(id) + 1); changed.call(),
+			func():
+				if GameConfig.free_points:
+					st.set_skill(id, st.skill(id) - 1)
+				else:
+					st.refund_point(id)
+				changed.call(),
+			func():
+				if GameConfig.free_points:
+					st.set_skill(id, st.skill(id) + 1)
+				else:
+					st.spend_point(id)
+				changed.call(),
 			st.skill_effect(id))
 	for d in CharacterStats.PROFS:
 		var id: String = d["id"]
 		row.call(d["name"] + "熟練", "%d / %d" % [int(st.prof[id]), CharacterStats.PROF_MAX],
 			func(): st.set_prof(id, int(st.prof[id]) - CharacterStats.PROF_STEP); changed.call(),
 			func(): st.set_prof(id, int(st.prof[id]) + CharacterStats.PROF_STEP); changed.call(),
-			st.prof_effect(id))
+			st.prof_effect(id) + "　（下一點 %d%%）" % floori(float(st.prof_prog.get(id, 0.0)) * 100))
 	if pl != null:
 		var cur := Label.new()
 		cur.text = "手上：%s（%s熟練）　生命 %d/%d　盾 %d/%d　步行 %.1f／奔跑 %.1f m/s　近戰傷害 ×%.2f" % [
@@ -215,15 +235,29 @@ func _show_stats_page() -> void:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 10)
 	box.add_child(hb)
-	_add_button(hb, "全部歸零", func():
-		GameConfig.char_stats["hero" if is_hero else "knight"] = CharacterStats.from_profile("guhong" if is_hero else "knight")
+	_add_button(hb, "技能點全部退回" if not free else "技能全部歸零", func():
+		for d in CharacterStats.SKILLS:
+			while st.skill(d["id"]) > 0:
+				if GameConfig.free_points:
+					st.set_skill(d["id"], 0)
+				else:
+					st.refund_point(d["id"])
+		changed.call(), 200)
+	_add_button(hb, "切成成長模式" if free else "切成自由加點", func():
+		GameConfig.free_points = not GameConfig.free_points
+		changed.call(), 180)
+	_add_button(hb, "成長歸零（回 1 級）", func():
+		st.reset_growth()
+		GameConfig.save_progress()
 		changed.call(), 200)
 	if is_hero:
 		# 英雄的戰鬥風格（HeroDefs.HERO["style"]）附一份建議配點；玩家操控時風格只是建議，電腦主將才會照風格行動
 		var sid := String(HeroDefs.HERO.get("style", ""))
-		if HeroStyles.has(sid):
+		if HeroStyles.has(sid) and free:     # 建議配點不看未分配點數：只在自由加點模式給
 			_add_button(hb, "套用風格「%s」建議配點" % HeroStyles.display_name(sid), func():
-				GameConfig.char_stats["hero"] = HeroStyles.build_stats(sid)
+				var sug := HeroStyles.build_stats(sid)
+				st.skills = sug.skills.duplicate()
+				st.prof = sug.prof.duplicate()
 				changed.call(), 260)
 	_add_button(hb, "返回測試功能（Esc）", _show_tests_page, 260)
 
@@ -275,6 +309,8 @@ func show_results() -> void:
 	if player:
 		var pl := Label.new()
 		pl.text = _player_line()
+		for g in _growth_lines():
+			pl.text += "\n" + g
 		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(pl)
 	var row := HBoxContainer.new()
@@ -368,6 +404,19 @@ func _player_line() -> String:
 		BattleSetup.SIDE_NAMES[player.team], player.total_kills, roundi(player.dmg_dealt), roundi(player.dmg_taken), player.deaths, acc]
 
 
+## 人物成長（這一場有出手的角色才列）
+func _growth_lines() -> Array[String]:
+	var out: Array[String] = []
+	if not GameConfig.growth_enabled:
+		return out
+	for k in ["knight", "hero"]:
+		var st: CharacterStats = GameConfig.char_stats[k]
+		if st.battle.is_empty() or st.battle["counts"].is_empty():
+			continue
+		out.append("%s成長：%s" % ["英雄孤鴻" if k == "hero" else "騎士", st.battle_summary()])
+	return out
+
+
 static func _fmt_time(sec: float) -> String:
 	return "%d:%02d" % [int(sec) / 60, int(sec) % 60]
 
@@ -410,6 +459,7 @@ func results_text() -> String:
 		lines.append(battle.couch_line())
 	if player:
 		lines.append(_player_line())
+		lines.append_array(_growth_lines())
 	lines.append("遊戲版本：%s" % ProjectSettings.get_setting("application/config/version", "dev"))
 	return "\n".join(lines)
 
@@ -454,6 +504,7 @@ func _append_csv() -> void:
 # ---------------------------------------------------------------------------
 func _restart() -> void:
 	get_tree().paused = false
+	GameConfig.save_progress()
 	if setup and setup.random_seed:
 		setup.seed_value = randi() % 100000
 		GameConfig.battle_seed = setup.seed_value
@@ -462,6 +513,7 @@ func _restart() -> void:
 
 func _to_menu() -> void:
 	get_tree().paused = false
+	GameConfig.save_progress()
 	GameConfig.siege_mode = false
 	GameConfig.siege_side = -1
 	get_tree().change_scene_to_file(MENU_SCENE)

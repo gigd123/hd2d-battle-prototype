@@ -96,6 +96,10 @@ func _ready() -> void:
 		player.weapon_changed.connect(func(_n: String): hud.toast(HeroDefs.summary() if player.hero else WeaponDefs.summary(player.wdef), 3.0))
 		player.died.connect(_on_player_died)
 		player.slam_result.connect(func(t: String): hud.toast(t, 1.0))
+		player.grew.connect(func(t: String): hud.toast(t, 2.5))
+		# 人物成長：這一場的起點（騎士、英雄各一份；戰鬥中切換也各記各的）
+		for k in ["knight", "hero"]:
+			GameConfig.char_stats[k].begin_battle()
 
 	if not stress_mode:
 		var fx := CombatFX.new()
@@ -580,8 +584,9 @@ func _on_hit_landed(hits: int, dmg: float) -> void:
 
 
 func _on_battle_finished(winner: int) -> void:
+	var grow_msg := _end_growth(winner)
 	if hud:
-		hud.toast(battle.winner_text(winner) + "！", 3.0)
+		hud.toast(battle.winner_text(winner) + "！" + grow_msg, 3.0)
 	# 批次測試用：--print-results 在分出勝負時把結算文字印到主控台後結束
 	if "--print-results" in OS.get_cmdline_user_args():
 		print(menus.results_text())
@@ -595,6 +600,20 @@ func _on_battle_finished(winner: int) -> void:
 			if is_instance_valid(menus):
 				menus.show_results()
 				_maybe_results_shot())
+
+
+## 人物成長：勝負經驗（有出手才算）、升級提示、寫存檔
+func _end_growth(winner: int) -> String:
+	if player == null or spectator or stress_mode or not GameConfig.growth_enabled:
+		return ""
+	var msg := ""
+	for k in ["knight", "hero"]:
+		var st: CharacterStats = GameConfig.char_stats[k]
+		var up := st.end_battle(winner == player.team)
+		if up > 0 and k == ("hero" if player.hero else "knight"):
+			msg = "　升級！等級 %d　技能點 +%d" % [st.level, up * CharacterStats.POINTS_PER_LEVEL]
+	GameConfig.save_progress()
+	return msg
 
 
 ## 開發用：--results-shot=路徑.png 在結算畫面出現後截圖並結束

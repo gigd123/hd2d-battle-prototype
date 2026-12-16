@@ -4040,9 +4040,7 @@ func _apply_move_events() -> void:
 				dbg_set_kills[st] += 1
 		else:
 			var killed := _damage_preknocked(j, dmg, knock, Src.PLAYER)
-			player.dmg_dealt += dmg
-			if killed:
-				player.total_kills += 1
+			player.credit(dmg, killed, "")     # 馬踏：只給經驗
 			trampled.emit(pos[j] + Vector3(0, 1.0, 0), spd, killed)
 
 
@@ -4555,9 +4553,7 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 					if _deferring:
 						_ev(8, pl_speed, 1.0 if killed else 0.0, p + Vector3(0, 1.0, 0))
 					else:
-						player.dmg_dealt += t_dmg
-						if killed:
-							player.total_kills += 1
+						player.credit(t_dmg, killed, "")
 						trampled.emit(p + Vector3(0, 1.0, 0), pl_speed, killed)
 		# 只有友軍會讓路；敵軍不閃避（否則衝鋒永遠撞不到人）
 		if team[i] == pl_team and pl_speed > 3.0 and rd2 < 25.0:
@@ -5621,9 +5617,7 @@ func _flush_events() -> void:
 				cavalry_impact.emit(p, a)
 			8:
 				if player:
-					player.dmg_dealt += 6.0 + a * 1.2
-					if b != 0.0:
-						player.total_kills += 1
+					player.credit(6.0 + a * 1.2, b != 0.0, "")
 				trampled.emit(p, a, b != 0.0)
 			9:
 				_on_arrow_guard(int(a), p)

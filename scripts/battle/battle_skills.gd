@@ -424,11 +424,10 @@ func player_strike_impact(pl) -> String:
 		var killed := bm.apply_damage(j, dmg, dir * PLAYER_STRIKE_KNOCK, BattleManager.Src.PLAYER)
 		if not killed:
 			bm.stun[j] = maxf(bm.stun[j], PLAYER_STRIKE_STUN)
-		pl.dmg_dealt += dmg
+		pl.credit(dmg, killed, "")     # 猛擊不是武器：只給經驗
 		if killed:
 			kills += 1
 			stat_strike_kills[t] += 1
-			pl.total_kills += 1
 		pl.hit_detail.emit(point, dmg, killed, 0.0)
 	bm.soldier_struck.emit(p + f * 0.6 + Vector3(0, 1.2, 0), hits > 0)
 	skill_fx.emit(&"strike", t, p, f, PLAYER_STRIKE_REACH, PackedInt32Array(), PackedInt32Array(), hits > 0)

@@ -21,6 +21,15 @@ extends RefCounted
 ## 武器熟練度（每類 0～PROF_MAX）：動作時間 × (1 − PROF_SPEED_PER × 熟練度)
 ##   one_hand 單手｜two_hand 雙手｜polearm 長桿｜bow 弓｜crossbow 弩（目前還沒有弩，先留欄位）
 ##   武器屬於哪一類看 WeaponDefs 的 "prof" 欄位
+##
+## 成長（2026-12-16 Leo 決定，數值是初始建議、都可以調）：玩家騎士、英雄孤鴻在戰鬥中累積；一般士兵照階級固定（不走這裡）
+##   熟練度   依「當下用的那把武器」的類別成長：每次出手 PROF_RAW_SWING、每打中一人再 PROF_RAW_HIT、打死再 PROF_RAW_KILL（練習量）
+##            每升 1 點熟練度要的練習量 = PROF_COST × (1 + 目前熟練度 / PROF_SOFT)：越高漲越慢（0→1 要 4、50→51 要 14、100→101 要 24）
+##            自然成長上限 PROF_GROW_MAX；測試選單手動加減不受限
+##   經驗     造成傷害 × XP_PER_DMG＋每殺一人 XP_KILL；戰鬥結束時有出過手的再加 XP_WIN（勝）／XP_LOSE（敗、平手）
+##   等級     從 1 級開始；L 級升到 L+1 級要 XP_BASE + XP_STEP × (L − 1) 經驗；每升一級得 POINTS_PER_LEVEL 點技能點數
+##   技能點數 升級拿到的點數先放在「未分配」，在 Esc → 測試功能 → 配點頁自己加（成長模式）；也可以切成自由加點（測試用）
+##   存檔     user://character_progress.json（騎士、英雄各一份），戰後結算時存、開遊戲時讀；headless 批次測試不讀不寫
 
 const SKILL_MAX := 10
 const PROF_MAX := 120          # 2026-12-13：100 → 120（精銳狂戰士 120）
@@ -39,6 +48,21 @@ const POWER_PER := 0.03         # 10 點：近戰 +30%（騎砍式每點 +3%）
 ## 強擊＋指揮官戰士型（×1.2）合計最多 +40%：滿點強擊再加戰士型是 1.4，不是 1.3 × 1.2 = 1.56
 const MELEE_BONUS_CAP := 0.4
 const PROF_SPEED_PER := 0.0015  # 100：動作時間 ×0.85（快 15%）；120：×0.82
+
+# --- 成長（初始建議值）---
+const PROF_RAW_SWING := 1.0     # 每次出手（揮、刺、放箭，打空也算）
+const PROF_RAW_HIT := 2.0       # 每打中一人（一刀掃到兩人算兩次）
+const PROF_RAW_KILL := 3.0      # 每打死一人（再加，跟命中疊）
+const PROF_COST := 4.0          # 熟練度 0 時，升 1 點要的練習量
+const PROF_SOFT := 20.0         # 每多 20 熟練度，升 1 點要的量再多一倍的 PROF_COST
+const PROF_GROW_MAX := PROF_MAX # 戰鬥中自然成長的上限
+const XP_PER_DMG := 0.25        # 造成 100 傷害 = 25 經驗
+const XP_KILL := 15.0
+const XP_WIN := 100.0
+const XP_LOSE := 40.0
+const XP_BASE := 150.0          # 1 → 2 級
+const XP_STEP := 100.0          # 之後每級多要 100（2→3 要 250、9→10 要 950）
+const POINTS_PER_LEVEL := 1
 
 const SKILLS := [
 	{"id": "run", "name": "跑速"},
@@ -66,6 +90,13 @@ const PROFILES := {
 
 var skills := {}
 var prof := {}
+## 成長：等級、目前等級內的經驗、未分配技能點數、各熟練度累積到一半的練習量（0～1 點之間的進度）
+var level := 1
+var xp := 0.0
+var points := 0
+var prof_prog := {}
+## 這一場戰鬥的紀錄（不存檔）：begin_battle() 清空，結算畫面用
+var battle := {}
 
 
 static func from_profile(id: String) -> CharacterStats:
@@ -163,6 +194,179 @@ static func class_name_of(cls: String) -> String:
 		if d["id"] == cls:
 			return d["name"]
 	return cls
+
+
+# ---------------------------------------------------------------------------
+# 成長
+# ---------------------------------------------------------------------------
+## 升到下一級要的經驗
+static func xp_need(lv: int) -> float:
+	return XP_BASE + XP_STEP * float(maxi(lv, 1) - 1)
+
+
+## 熟練度 p 升 1 點要的練習量
+static func prof_cost(p: float) -> float:
+	return PROF_COST * (1.0 + p / PROF_SOFT)
+
+
+## 從 0 練到熟練度 p 總共要的練習量（量測、說明用）
+static func prof_total_cost(p: int) -> float:
+	var n := 0.0
+	for i in p:
+		n += prof_cost(float(i))
+	return n
+
+
+## 戰鬥開始：記下起點，這一場的出手／命中／擊殺歸零
+func begin_battle() -> void:
+	battle = {"level": level, "points": points, "prof": prof.duplicate(), "xp": 0.0, "counts": {}, "ended": false}
+
+
+func _count(cls: String, k: int, n := 1) -> void:
+	if battle.is_empty():
+		begin_battle()
+	var c: Array = battle["counts"].get(cls, [0, 0, 0])
+	c[k] += n
+	battle["counts"][cls] = c
+
+
+## 出手一次（揮、刺、放箭）：cls = 當下那把武器的熟練度類別
+func on_swing(cls: String) -> Array:
+	_count(cls, 0)
+	return train(cls, PROF_RAW_SWING)
+
+
+## 打中一人（killed：這一下打死）：熟練度練習量＋經驗。回傳 [熟練度升了幾點, 升了幾級]
+func on_hit(cls: String, dmg: float, killed: bool) -> Array:
+	_count(cls, 1)
+	if killed:
+		_count(cls, 2)
+	var r := train(cls, PROF_RAW_HIT + (PROF_RAW_KILL if killed else 0.0)) if cls != "" else [0]
+	var lv := gain_xp(dmg * XP_PER_DMG + (XP_KILL if killed else 0.0))
+	return [r[0], lv]
+
+
+## 熟練度練習量（遞減）。回傳 [升了幾點]
+func train(cls: String, raw: float) -> Array:
+	if cls == "" or not prof.has(cls):
+		return [0]
+	var up := 0
+	var p := int(prof[cls])
+	var prog := float(prof_prog.get(cls, 0.0)) + raw / prof_cost(p)
+	while prog >= 1.0 and p < PROF_GROW_MAX:
+		prog -= 1.0
+		p += 1
+		up += 1
+		prog *= prof_cost(p - 1) / prof_cost(p)     # 剩下的練習量換算成下一點的進度
+	if p >= PROF_GROW_MAX:
+		prog = 0.0
+	prof[cls] = maxi(p, int(prof[cls]))             # 測試選單手動調到上限以上時不往下拉
+	prof_prog[cls] = prog
+	return [up]
+
+
+## 加經驗；回傳升了幾級（每級 POINTS_PER_LEVEL 點）
+func gain_xp(v: float) -> int:
+	if v <= 0.0:
+		return 0
+	if not battle.is_empty():
+		battle["xp"] = float(battle["xp"]) + v
+	xp += v
+	var up := 0
+	while xp >= xp_need(level):
+		xp -= xp_need(level)
+		level += 1
+		points += POINTS_PER_LEVEL
+		up += 1
+	return up
+
+
+## 戰鬥結束：有出過手才算參戰，勝 XP_WIN、其他 XP_LOSE。重複呼叫只算一次。回傳升了幾級
+func end_battle(won: bool) -> int:
+	if battle.is_empty() or battle.get("ended", false):
+		return 0
+	battle["ended"] = true
+	var acted := false
+	for c in battle["counts"].values():
+		if int(c[0]) > 0 or int(c[1]) > 0:
+			acted = true
+	if not acted:
+		return 0
+	battle["bonus"] = XP_WIN if won else XP_LOSE
+	return gain_xp(XP_WIN if won else XP_LOSE)
+
+
+## 成長模式加點：用掉一點未分配點數
+func spend_point(id: String) -> bool:
+	if points <= 0 or skill(id) >= SKILL_MAX:
+		return false
+	set_skill(id, skill(id) + 1)
+	points -= 1
+	return true
+
+
+func refund_point(id: String) -> bool:
+	if skill(id) <= 0:
+		return false
+	set_skill(id, skill(id) - 1)
+	points += 1
+	return true
+
+
+## 等級帶來的總點數（1 級 = 0）
+func earned_points() -> int:
+	return (level - 1) * POINTS_PER_LEVEL
+
+
+## 成長歸零：回到 1 級、0 經驗、熟練度與技能全 0
+func reset_growth() -> void:
+	level = 1
+	xp = 0.0
+	points = 0
+	prof_prog = {}
+	for d in SKILLS:
+		skills[d["id"]] = 0
+	for d in PROFS:
+		prof[d["id"]] = 0
+	begin_battle()
+
+
+## 結算畫面的一行：「等級 3（+1 級、技能點 +1，未分配 2）　經驗 +540　單手 12→21（出手 48、命中 31、擊殺 9）」
+func battle_summary() -> String:
+	if battle.is_empty():
+		return ""
+	var bits: Array[String] = []
+	var dl := level - int(battle["level"])
+	var lv := "等級 %d" % level
+	if dl > 0:
+		lv += "（升 %d 級，技能點 +%d）" % [dl, dl * POINTS_PER_LEVEL]
+	bits.append(lv)
+	bits.append("經驗 +%d（離下一級 %d/%d）" % [roundi(float(battle["xp"])), floori(xp), roundi(xp_need(level))])
+	if points > 0:
+		bits.append("未分配技能點 %d" % points)
+	for d in PROFS:
+		var id: String = d["id"]
+		var c: Array = battle["counts"].get(id, [])
+		if c.is_empty():
+			continue
+		var p0 := int(battle["prof"].get(id, 0))
+		bits.append("%s熟練 %d→%d（出手 %d、命中 %d、擊殺 %d）" % [d["name"], p0, int(prof[id]), c[0], c[1], c[2]])
+	return "　".join(bits)
+
+
+func to_dict() -> Dictionary:
+	return {"level": level, "xp": xp, "points": points, "skills": skills.duplicate(), "prof": prof.duplicate(), "prof_prog": prof_prog.duplicate()}
+
+
+func load_dict(d: Dictionary) -> void:
+	level = maxi(int(d.get("level", 1)), 1)
+	xp = maxf(float(d.get("xp", 0.0)), 0.0)
+	points = maxi(int(d.get("points", 0)), 0)
+	for k in SKILLS:
+		set_skill(k["id"], int(d.get("skills", {}).get(k["id"], 0)))
+	for k in PROFS:
+		set_prof(k["id"], int(d.get("prof", {}).get(k["id"], 0)))
+		prof_prog[k["id"]] = clampf(float(d.get("prof_prog", {}).get(k["id"], 0.0)), 0.0, 0.999)
 
 
 ## 一行效果說明（測試選單用）
