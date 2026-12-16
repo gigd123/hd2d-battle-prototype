@@ -419,6 +419,7 @@ struct DecideRun {
 	bool blocks_arrow(const Vector3 &p, double vx) const;
 	int target_zone(int tg) const;
 	int ladder_pref(int i) const;
+	bool bastion_shadow(double from_z, const Vector3 &to) const;
 	bool siege_can_target(int i, int j) const;
 	bool siege_can_target_player(int i) const;
 	int siege_mode(int i, int tg, const Vector3 &tp) const;

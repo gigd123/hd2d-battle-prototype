@@ -1020,7 +1020,7 @@ func _clear() -> void:
 	shield_hp = PackedFloat32Array()
 	ut0 = PackedByteArray()
 	_horses_on = GameConfig.horse_hp_enabled and siege == null
-	_shields_on = GameConfig.shield_hp_enabled and siege == null
+	_shields_on = GameConfig.shield_hp_enabled     # 2026-12-16 Leo：攻守城戰的盾也算耐久（以前攻城戰 -1 不算）
 	n_shield_broken = PackedInt32Array([0, 0])
 	n_shield_blocks = PackedInt32Array([0, 0])
 	n_charge_broken = PackedInt32Array([0, 0])
@@ -2634,6 +2634,9 @@ func _squad_tick(delta: float) -> void:
 ## 盾牆：一直朝小隊面向舉盾。敵騎（或騎馬的玩家）正朝步兵衝來：朝騎兵舉盾。被箭射中（_on_arrow_guard）：朝射手舉盾。
 func _guard_tick(delta: float) -> void:
 	if siege != null:
+		for s in squad_count:
+			squad_guard_t[s] = maxf(squad_guard_t[s] - delta, 0.0)
+			squad_hit_t[s] = maxf(squad_hit_t[s] - delta, 0.0)
 		_siege_guard()
 		return
 	for s in squad_count:
@@ -2739,6 +2742,14 @@ func _siege_guard() -> void:
 					g = want
 			elif lvl[i] == 1 and pos[i].x < SiegeMap.WALL_X1 and not sortie and not _siege_foe_near(i):
 				g = want_d
+		elif state[i] != State.DEAD and team[i] == att and lvl[i] == 0 and pos[i].x < SiegeMap.WALL_X0 - 0.5 \
+				and _l_shield[lo[i]] == 1 and shield_hp[i] != 0.0:
+			# 攻方有盾的士兵在城外地面（往雲梯走、梯腳排隊、推攻城槌）：跟野戰一樣，看到箭飛來／中箭就朝射手舉盾
+			# （2026-12-16：以前攻城戰關掉這個反應，有盾步兵攻城只靠盾的被動擋箭，被擋下的不到一成）。上了梯子、牆頂照舊不舉
+			var s := squad[i]
+			if squad_guard_t[s] > 0.0 and squad_order[s] != Order.ROUT:
+				var gd := squad_guard_dir[s]
+				g = Vector3(gd.x, Guard.ARROW if squad_hit_t[s] > 0.0 else Guard.STEADY, gd.z)
 		if guard[i] != g:
 			guard[i] = g
 			changed = true
@@ -2819,8 +2830,10 @@ func _on_arrow_guard(j: int, flat: Vector3) -> void:
 ## 士兵自主反應（段末事件）：敵方弓兵朝第 j 個士兵放箭 → 他的小隊如果拿著擋得住箭的盾，朝射手先舉盾，
 ## 舉到箭落地後再 GUARD_WARN_LINGER 秒（箭一直來就一直舉，停了就放下）。盾牆、潰散、衝鋒時怎麼舉照 _guard_tick 的規則。
 func _on_arrow_incoming(j: int, flight: float, from: Vector3) -> void:
-	if not GameConfig.reactions_enabled or siege != null or j < 0 or j >= count:
+	if not GameConfig.reactions_enabled or j < 0 or j >= count:
 		return
+	if siege != null and team[j] != siege_attacker:
+		return            # 攻城戰：只有攻方在城外會舉（_siege_guard）
 	var s := squad[j]
 	var l := squad_lo[s]
 	if _l_shield[l] == 0 or _l_g_arrow[l] >= 1.0:
@@ -3427,14 +3440,16 @@ func _siege_soldiers(sd: float) -> void:
 	var chk := GameConfig.sim_backend == GameConfig.SimBackend.CHECK
 	var out: Array = native.siege_pass(_decide_soa(), _siege_sqa(), _arrow_arrays(), _siege_params(sd), rng.state)
 	if chk:
-		var dbg0 := [dbg_melee_kills.duplicate(), dbg_fired.duplicate(), n_side_draw.duplicate()]
+		var dbg0 := [dbg_melee_kills.duplicate(), dbg_fired.duplicate(), n_side_draw.duplicate(), n_shield_blocks.duplicate(),
+			n_charge_cuts.duplicate(), n_charge_cut_kills.duplicate()]
 		_gd_decide(sd)
 		var c: PackedInt32Array = out[4]
 		var bad := _dc_compare(out[0], out[1], out[2], out[3], out[5], "攻城")
 		if int(out[6]) != _arrow_next: bad += 1; _dc_note("攻城 arrow_next")
 		var d4 := PackedInt32Array([dbg_melee_kills[0] - dbg0[0][0], dbg_melee_kills[1] - dbg0[0][1], dbg_fired[0] - dbg0[1][0],
 			dbg_fired[1] - dbg0[1][1], 0, 0, 0, 0, think_calls, _player_att_n, 0, 0,
-			n_side_draw[0] - dbg0[2][0], n_side_draw[1] - dbg0[2][1], 0, 0, 0, 0, 0, 0])
+			n_side_draw[0] - dbg0[2][0], n_side_draw[1] - dbg0[2][1], n_shield_blocks[0] - dbg0[3][0], n_shield_blocks[1] - dbg0[3][1],
+			n_charge_cuts[0] - dbg0[4][0], n_charge_cuts[1] - dbg0[4][1], n_charge_cut_kills[0] - dbg0[5][0], n_charge_cut_kills[1] - dbg0[5][1]])
 		if c != d4: bad += 1; _dc_note("攻城 計數 %s vs %s" % [str(c), str(d4)])
 		_dc_check_done(bad)
 	else:
@@ -3446,6 +3461,9 @@ func _siege_soldiers(sd: float) -> void:
 		dbg_melee_kills[0] += c[0]; dbg_melee_kills[1] += c[1]
 		dbg_fired[0] += c[2]; dbg_fired[1] += c[3]
 		n_side_draw[0] += c[12]; n_side_draw[1] += c[13]
+		n_shield_blocks[0] += c[14]; n_shield_blocks[1] += c[15]      # 2026-12-16 攻城戰的盾也算耐久
+		n_charge_cuts[0] += c[16]; n_charge_cuts[1] += c[17]
+		n_charge_cut_kills[0] += c[18]; n_charge_cut_kills[1] += c[19]
 		think_calls = c[8]
 		_player_att_n = c[9]
 		rng.state = out[5]
@@ -5679,6 +5697,9 @@ func _siege_can_target(i: int, j: int) -> bool:
 	var zj := siege.zone_of(lvl[j], pos[j].x)
 	if utype[i] == UnitType.CAVALRY and (zj == SiegeMap.Zone.LADDER or (zj == SiegeMap.Zone.WALL and not siege.gate_broken)):
 		return false            # 騎兵不爬梯子；城門破了之後可以進城、從坡道騎上牆
+	if utype[i] == UnitType.ARCHER and team[i] != siege_attacker and lvl[i] == 1 and lvl[j] == 0 and zj == SiegeMap.Zone.OUT \
+			and pos[i].x < SiegeMap.WALL_X1 and siege.bastion_shadow(pos[i].z, pos[j]):
+		return false            # 牆頂弓兵被城門塔樓擋住，射不到（不要一直把箭插在塔樓上）
 	if team[i] == siege_attacker or utype[i] == UnitType.ARCHER or sortie:
 		return true
 	if zj == SiegeMap.Zone.OUT:
@@ -5832,7 +5853,7 @@ func spawn_siege(attacker: int, n_att := 400, n_def := 200, armies: Array = []) 
 	remaining = n_def
 	plan.clear()
 	var wall_x := SiegeMap.WALK_X0 + 0.7
-	var d_arc_z := [-38.0, -22.0, -7.0, 7.0, 26.0, 34.0, -48.0, 46.0]
+	var d_arc_z: Array = SIEGE_DEF_ARC_Z
 	for k in n_arc:
 		plan.append([UnitType.ARCHER, Vector3(wall_x, 0, d_arc_z[k % d_arc_z.size()]), Role.WALLGUARD, -1, SiegeMap.Zone.WALL])
 	var placed := 0
@@ -5910,8 +5931,8 @@ func _spawn_siege_armies(attacker: int, armies: Array) -> void:
 	# ---- 守方 ----
 	plan.clear()
 	var wall_x := SiegeMap.WALK_X0 + 0.7
-	var d_arc_z := [-38.0, -22.0, -7.0, 7.0, 26.0, 34.0, -48.0, 46.0]
-	arc = gd[1]
+	var d_arc_z: Array = SIEGE_DEF_ARC_Z
+	arc = _siege_gate_first(gd[1])
 	for k in arc.size():
 		plan.append([UnitType.ARCHER, Vector3(wall_x, 0, d_arc_z[k % d_arc_z.size()]), Role.WALLGUARD, -1, Order.HOLD, SiegeMap.Zone.WALL, arc[k][0], arc[k][1]])
 	inf = gd[0]
@@ -5939,6 +5960,25 @@ func _spawn_siege_armies(attacker: int, armies: Array) -> void:
 	_siege_def_ammo()
 	if renderer:
 		renderer.setup(self)
+
+
+## 守方遠程上牆的位置（z）。第一隊站城門正上方（2026-12-16）：城門兩側的塔樓會擋住旁邊牆段的弓兵，
+## 只有站在城門正上方的才射得到推攻城槌的人（以前第一隊在 −38，城門上方沒人，攻城槌從來沒被射死過）
+const SIEGE_DEF_ARC_Z := [0.0, -38.0, -22.0, -7.0, 7.0, 26.0, 34.0, -48.0, 46.0]
+
+
+## 守方遠程小隊排序：弓弩兵先（第一隊站城門正上方），投矛兵排後面（守梯子）。
+## 攻城槌要撞 2 分鐘左右，城門上方要能一直射：投矛一人只有 5 支、幾輪就丟完，弓弩 25～60 支。
+## 量測（2026-12-16）：投矛兵站城門上方，D 國守城城門 8/8 被破、推槌兵每場只死約 7 人；改成弓兵站城門上方見 PR 說明
+func _siege_gate_first(arc: Array) -> Array:
+	var jav: Array = []
+	var rest: Array = []
+	for g in arc:
+		if str(UnitDefs.get_def(int(g[0])).get("proj", "")) == "javelin":
+			jav.append(g)
+		else:
+			rest.append(g)
+	return rest + jav
 
 
 ## 編成 → [步兵, 弓兵, 騎兵] 的小隊清單，每項 [配置, 人數]（每隊最多 squad_size 人）
@@ -6280,6 +6320,8 @@ func _ds_loc(i: int) -> String:
 	if siege == null:
 		return "野戰"
 	var p := pos[i]
+	if lvl[i] == 0 and squad_role[squad[i]] == Role.RAM and not siege.gate_broken:
+		return "攻城槌"
 	if lvl[i] == 2:
 		return "雲梯上"
 	if lvl[i] == 1:

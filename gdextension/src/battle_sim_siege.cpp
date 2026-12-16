@@ -563,9 +563,52 @@ int DecideRun::ladder_pref(int i) const {
 	return (lk >= 0 && lk < (int)b.sg_ladder_z.size()) ? lk : -1;
 }
 
+// SiegeMap.bastion_shadow：牆頂弓兵探出城垛往城外射，水平路線穿過城門塔樓（塔樓比牆頂高）就射不到
+bool DecideRun::bastion_shadow(double from_z, const Vector3 &to) const {
+	double x0 = b.sg_wall_x0 - 0.2;
+	double dx = (double)to.x - x0;
+	double dz = (double)to.z - from_z;
+	for (int si = 0; si < 2; si++) {
+		double sgn = si == 0 ? -1.0 : 1.0;
+		double zlo = sgn > 0.0 ? b.sg_bastion_z0 : -b.sg_bastion_z1;
+		double zhi = sgn > 0.0 ? b.sg_bastion_z1 : -b.sg_bastion_z0;
+		double t0 = 0.0, t1 = 1.0;
+		bool ok = true;
+		const double ps[4] = { -dx, dx, -dz, dz };
+		const double qs[4] = { x0 - b.sg_bastion_x0, b.sg_bastion_x1 - x0, from_z - zlo, zhi - from_z };
+		for (int e = 0; e < 4; e++) {
+			if (std::fabs(ps[e]) < 1e-9) {
+				if (qs[e] < 0.0) {
+					ok = false;
+					break;
+				}
+			} else {
+				double r = qs[e] / ps[e];
+				if (ps[e] < 0.0) {
+					t0 = std::max(t0, r);
+				} else {
+					t1 = std::min(t1, r);
+				}
+				if (t0 > t1) {
+					ok = false;
+					break;
+				}
+			}
+		}
+		if (ok) {
+			return true;
+		}
+	}
+	return false;
+}
+
 bool DecideRun::siege_can_target(int i, int j) const {
 	int zj = zone_of(lvl[j], pos[j].x);
 	if (utype[i] == b.ut_cav && (zj == b.zn_ladder || (zj == b.zn_wall && !sg_gate_broken))) {
+		return false;
+	}
+	if (utype[i] == b.ut_arc && team[i] != sg_attacker && lvl[i] == 1 && lvl[j] == 0 && zj == b.zn_out &&
+			(double)pos[i].x < b.sg_wall_x1 && bastion_shadow((double)pos[i].z, pos[j])) {
 		return false;
 	}
 	if (team[i] == sg_attacker || utype[i] == b.ut_arc || sg_sortie) {
