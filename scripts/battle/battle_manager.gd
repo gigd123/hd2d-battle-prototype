@@ -560,6 +560,18 @@ var hero_ai: BattleHeroAI = null
 var ai_mode := [BattleSetup.AiMode.HOLD, BattleSetup.AiMode.NORMAL]
 var _ai_charged := [false, false]
 var _ai_stood := [false, false]       # 堅守模式：已經下過堅守命令
+var _st_adv := [false, false]         # 堅守模式：正在保持隊形推進
+var _st_retreats := [0, 0]            # 堅守模式：已經撤退幾次
+var _st_retreat_t := [-99.0, -99.0]   # 堅守模式：上次撤退的時間
+const STAND_ADV_RATIO := 1.3          # 我方步兵戰力 ≥ 敵方步兵＋騎兵 × 這個 → 主動推進
+const STAND_RETREAT_RATIO := 0.5      # 全軍戰力 < 敵方 × 這個 → 保持隊形後退
+const STAND_RETREAT_STEP := 20.0
+const STAND_RETREAT_MAX := 2
+const STAND_CAV_NEAR := 35.0          # 敵騎兵隊進到步兵隊這麼近 → 推進中的停下守住
+const STAND_CONTACT := 4.0            # 小隊離最近敵隊（扣掉散開半徑）這麼近 → 整隊攻擊那一隊（見 _st_engage）
+const STAND_CONTACT_NEXT := 10.0      # 推進中打完一隊：下一隊在這麼近就直接接著打（不先停下列隊）
+const STAND_ARC_STOP := 30.0          # 推進時弓兵停在離最近的敵隊這麼遠放箭
+const STAND_REENGAGE := 8.0           # 接戰後敵人退到這麼遠 → 繼續推進
 ## 電腦指揮官（一般打法）每隊騎兵的任務（CavTask）、目標敵隊、繞側翼集合點、開始時間；只在 GDScript 小隊層用，C++ 只看到命令
 var _cav_task := PackedByteArray()
 var _cav_tgt := PackedInt32Array()
@@ -1065,6 +1077,9 @@ func _clear() -> void:
 	stat_kill_src = PackedInt32Array(); stat_kill_src.resize(8)
 	_ai_charged = [false, false]
 	_ai_stood = [false, false]
+	_st_adv = [false, false]
+	_st_retreats = [0, 0]
+	_st_retreat_t = [-99.0, -99.0]
 	_cav_task = PackedByteArray()
 	_ai_wall = PackedByteArray()
 	_ai_wall_t = PackedFloat32Array()
@@ -2406,17 +2421,186 @@ func _ai_set_wall(s: int, w: int) -> void:
 		_rearrange([s] as Array[int])
 
 
-## 堅守的電腦軍隊（2026-12-15）：開戰就全軍堅守原地，敵人逼近時持盾長槍兵排盾牆（同守位），但不衝鋒、不追擊，
-## 只打進到身邊的敵人。例外：敵方已經沒有步兵和騎兵（只剩弓兵）時改成衝鋒，不然會站著被射到死。
+## 堅守的電腦軍隊（2026-12-15）：堅守＝保持陣型與紀律，不是永遠站著。全部在小隊層、每 army_think 秒判斷一次：
+## - 開戰全軍堅守（只打身邊的敵人、打完回位，不追擊）。
+## - 騎兵威脅（敵方以騎兵為主，或敵騎兵隊進到步兵 STAND_CAV_NEAR 內）：守住，持盾長槍兵排盾牆；推進中的就地停下。
+## - 遠程威脅（敵方弓兵戰力比步兵＋騎兵大，或只剩弓兵）：步兵排緊密陣型、保持陣型往最近的敵弓兵推進。
+## - 敵方以步兵為主：我方步兵戰力 ≥ 敵方步兵＋騎兵 × STAND_ADV_RATIO 才推進，否則守住。
+## - 推進＝整隊列隊移動（士兵仍只打身邊的敵人），碰到敵隊就整隊攻擊那一隊（_st_engage），打完或對方潰散就列隊繼續推進，不追潰兵。
+## - 守住時被敵步兵／弓兵貼上來也整隊反擊那一隊，打完回原陣地；敵騎兵不反擊出去。
+## - 推進時弓兵也跟著往前，停在離最近的敵隊 STAND_ARC_STOP 處放箭。
+## - 撤退：敵方不是以騎兵為主、全軍戰力 < 敵方 × STAND_RETREAT_RATIO、敵人還沒貼近時，全軍保持隊形面向敵人後退 STAND_RETREAT_STEP，最多 STAND_RETREAT_MAX 次。
+##   潰散仍由士氣系統負責，跟這個無關。
+## 戰力是粗估（小隊層，不看個別士兵）：活著人數 × 兵種生命 × 生命倍率 ÷ 盔甲受傷倍率 × 近戰每秒傷害，弓兵 ×0.7、騎兵 ×1.5。
 func _ai_stand(t: int) -> void:
 	if not _ai_stood[t]:
 		_ai_stood[t] = true
 		issue_stand(t, true, Vector3.ZERO, MASK_ALL)
-	if _enemy_near_squads(t, 24.0):
-		_ai_hold_walls(t)
-	if battle_time > 2.0 and _select(1 - t, MASK_INF | MASK_CAV).is_empty():
-		_ai_note(t, "敵方只剩弓兵，解除堅守衝鋒")
-		_ai_charge(t, MASK_ALL)
+	if battle_time < 2.0:
+		return
+	var foe := 1 - t
+	var e_inf := _team_power(foe, MASK_INF)
+	var e_arc := _team_power(foe, MASK_ARC)
+	var e_cav := _team_power(foe, MASK_CAV)
+	var m_inf := _team_power(t, MASK_INF)
+	var m_all := m_inf + _team_power(t, MASK_ARC) + _team_power(t, MASK_CAV)
+	var e_all := e_inf + e_arc + e_cav
+	if e_all <= 0.0:
+		return
+	var ranged := e_arc > e_inf + e_cav
+	var cav_main := e_cav >= e_inf and e_cav >= e_arc
+	# 撤退：明顯打不過、敵人還沒貼上來；敵方以騎兵為主時不退（跑不贏騎兵，退了只會丟掉陣地）
+	if not cav_main and _st_retreats[t] < STAND_RETREAT_MAX and battle_time - _st_retreat_t[t] > 12.0 \
+			and m_all < e_all * STAND_RETREAT_RATIO and not _enemy_near_squads(t, 20.0):
+		_st_retreats[t] += 1
+		_st_retreat_t[t] = battle_time
+		var back := _army_center(t) - _army_center(foe)
+		back.y = 0.0
+		back = back.normalized() if back.length_squared() > 0.01 else Vector3(signf(rear_x[t]), 0, 0)
+		for s in _select(t, MASK_ALL):
+			_set_stand(s, true)
+			var from := squad_anchor[s] if squad_order[s] != Order.MOVE else squad_goal[s]
+			_start_move(s, from, terrain.clamp_to_map(from + back * STAND_RETREAT_STEP, 6.0))
+		_ai_note(t, "戰力 %.0f 對 %.0f，保持隊形後退 %d m（第 %d 次）" % [m_all, e_all, int(STAND_RETREAT_STEP), _st_retreats[t]])
+		return
+	var adv := not cav_main and (ranged or m_inf >= (e_inf + e_cav) * STAND_ADV_RATIO)
+	var cav_near := _st_cav_near(t)
+	if not adv or cav_near:
+		# 守住：推進中的就地停下；敵人逼近時持盾長槍兵排盾牆
+		for s in _select(t, MASK_ALL):
+			if squad_order[s] == Order.MOVE and battle_time - _st_retreat_t[t] > 12.0:
+				squad_order[s] = Order.HOLD
+			_st_engage(s, foe, false, cav_near)
+		if _enemy_near_squads(t, 24.0) or cav_near:
+			_ai_hold_walls(t)
+		if adv != _st_adv[t] or cav_near:
+			_st_adv[t] = false
+		return
+	if not _st_adv[t]:
+		_st_adv[t] = true
+		_ai_note(t, "%s：保持隊形推進" % ("敵方以弓兵為主" if ranged else "我方步兵佔優"))
+	# 弓兵跟著往前，停在離最近的敵隊 STAND_ARC_STOP 處放箭（不然留在原地射不到）
+	for s in _select(t, MASK_ARC):
+		var at := [-1, -1]
+		var ag := _st_gap(s, foe, false, at)
+		if at[0] < 0:
+			continue
+		if ag < STAND_ARC_STOP:
+			if squad_order[s] == Order.MOVE:
+				squad_order[s] = Order.HOLD
+			continue
+		if squad_order[s] == Order.HOLD and ag < STAND_ARC_STOP + 8.0:
+			continue
+		var ad := squad_center[at[0]] - squad_center[s]
+		ad.y = 0.0
+		if ad.length_squared() < 0.01:
+			continue
+		ad = ad.normalized()
+		squad_facing[s] = ad
+		var ag_goal := terrain.clamp_to_map(squad_center[s] + ad * (ag - STAND_ARC_STOP + 4.0), 6.0)
+		ag_goal.y = 0.0
+		if squad_order[s] == Order.MOVE:
+			squad_goal[s] = ag_goal
+		else:
+			_start_move(s, squad_anchor[s], ag_goal)
+	var mask := MASK_INF | (MASK_CAV if ranged else 0)
+	for s in _select(t, mask):
+		if _st_engage(s, foe, true, false):
+			continue
+		var tgt := [-1, -1]
+		var gap := _st_gap(s, foe, ranged, tgt)
+		if tgt[1] < 0:
+			continue
+		if squad_order[s] == Order.HOLD and gap < STAND_REENGAGE:
+			continue
+		var g := squad_center[tgt[1]]
+		var dir := g - squad_center[s]
+		dir.y = 0.0
+		if dir.length_squared() < 0.01:
+			continue
+		dir = dir.normalized()
+		squad_facing[s] = dir
+		if _ai_wall[s] != AiWall.NONE:
+			_ai_set_wall(s, AiWall.NONE)
+		if squad_type[s] != UnitType.CAVALRY and not _ai_noform[t] and squad_form[s] != Form.TIGHT:
+			squad_form[s] = Form.TIGHT        # 緊密陣型推進（隊形位置跟著集結點走，不用重排）
+		var goal := terrain.clamp_to_map(Vector3(g.x, 0, g.z), 6.0)
+		if squad_order[s] == Order.MOVE:
+			squad_goal[s] = goal
+		else:
+			_start_move(s, squad_anchor[s], goal)
+
+
+## 堅守的小隊接戰：碰到敵隊（STAND_CONTACT 內）就整隊攻擊那一隊（攻擊指定敵隊：士兵打那一隊，不各自滿場追），
+## 那一隊被打光或潰散就停手重新列隊（不追潰兵）：推進中的在原地列隊，守位的回原本的陣地。
+## 敵騎兵不反擊出去（騎兵撞完會跑開，追出去陣型就散了），照堅守只打身邊的；騎兵逼近時攻擊中的也停手回陣地。
+## 回傳 true = 這個小隊正在接戰（推進邏輯這次不要動它）。
+func _st_engage(s: int, foe: int, advancing: bool, cav_near: bool) -> bool:
+	if squad_order[s] == Order.ATTACK:
+		var ts := squad_tsq[s]
+		if not cav_near and ts >= 0 and squad_alive[ts] > 0 and squad_order[ts] != Order.ROUT:
+			return true
+		squad_order[s] = Order.HOLD
+		if advancing:
+			squad_anchor[s] = Vector3(squad_center[s].x, 0, squad_center[s].z)
+			squad_off[s] = Vector2.ZERO
+	if cav_near:
+		return false
+	var tgt := [-1, -1]
+	var gap := _st_gap(s, foe, false, tgt)
+	if tgt[0] < 0 or gap >= (STAND_CONTACT_NEXT if advancing else STAND_CONTACT) or squad_type[tgt[0]] == UnitType.CAVALRY:
+		return false
+	if squad_order[s] == Order.MOVE:
+		squad_order[s] = Order.HOLD
+		squad_anchor[s] = Vector3(squad_center[s].x, 0, squad_center[s].z)
+	if squad_order[s] != Order.HOLD:
+		return false
+	squad_order[s] = Order.ATTACK
+	squad_tsq[s] = tgt[0]
+	return true
+
+
+## 陣營 t 的戰力粗估（見 _ai_stand 上面的說明）
+func _team_power(t: int, mask: int) -> float:
+	var sum := 0.0
+	for s in _select(t, mask):
+		var ut := squad_type[s]
+		var w := 0.7 if ut == UnitType.ARCHER else (1.5 if ut == UnitType.CAVALRY else 1.0)
+		var l := squad_lo[s]
+		var dps := (_l_dmg_min[l] + _l_dmg_max[l]) / maxf(0.2, _l_cd_min[l] + _l_cd_max[l])
+		sum += squad_alive[s] * U_HP[ut] * _l_hpm(l) / maxf(0.05, _l_armor[l]) * dps * w
+	return sum
+
+
+func _l_hpm(l: int) -> float:
+	return float(UnitDefs.get_def(l).get("hp_mult", 1.0))
+
+
+## 小隊 s 離最近的敵隊多遠（中心距離扣掉雙方散開半徑）；out[1] = 推進目標（ranged 時優先敵弓兵隊）
+func _st_gap(s: int, foe: int, ranged: bool, out: Array) -> float:
+	var best := 1e9
+	var best_arc := 1e9
+	for e in _select(foe, MASK_ALL):
+		var d := Vector2(squad_center[e].x - squad_center[s].x, squad_center[e].z - squad_center[s].z).length() \
+			- squad_spread[e] - squad_spread[s]
+		if d < best:
+			best = d
+			out[0] = e
+		if squad_type[e] == UnitType.ARCHER and d < best_arc:
+			best_arc = d
+			out[1] = e
+	if not ranged or out[1] < 0:
+		out[1] = out[0]
+	return best
+
+
+## 有沒有敵騎兵隊進到我方步兵隊 STAND_CAV_NEAR 內
+func _st_cav_near(t: int) -> bool:
+	for e in _select(1 - t, MASK_CAV):
+		for s in _select(t, MASK_INF):
+			if squad_center[e].distance_to(squad_center[s]) - squad_spread[e] < STAND_CAV_NEAR:
+				return true
+	return false
 
 
 ## 守位的電腦軍隊等到敵人逼近要迎戰時：持盾的長槍兵（會邊退邊刺的武器）排盾牆迎上去，不再散開衝出去。
