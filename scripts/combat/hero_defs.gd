@@ -15,6 +15,7 @@ const HERO := {
 	"name": "孤鴻",
 	"title": "孤鴻・方天畫戟",
 	"art": "hero",              # 預渲染圖集 art/baked/hero
+	"style": "charger",         # 戰鬥風格（HeroStyles）：衝陣。之後孤鴻當電腦英雄時照這個行動；玩家操控時配點頁可套用建議配點
 	"max_hp": 400.0,
 	"walk_speed": 5.0,
 	"run_speed": 8.8,

@@ -26,6 +26,7 @@ var _hero_chk: CheckBox
 var _morale_chk: CheckBox
 var _formation_chk: CheckBox
 var _cmd_opts: Array = [null, null]
+var _style_opts: Array = [null, null]
 var _nation_opts: Array = [null, null]   # 每方 [OptionButton, 國家 id 陣列]
 var _mode_opt: OptionButton
 var _col_titles: Array[Label] = [null, null]   # 兩方編成欄的標題（攻城戰改成攻方／守方）
@@ -308,6 +309,7 @@ func _build() -> void:
 		col.add_child(_side_totals[side])
 		_ai_opts[side] = _option(col, "電腦指揮時", BattleSetup.AI_MODE_NAMES, func(i): setup.ai_mode[side] = i)
 		_cmd_opts[side] = _option(col, "指揮官類型", BattleSkills.TYPE_NAMES, func(i): setup.commander[side] = i)
+		_style_opts[side] = _option(col, "主將戰鬥風格（電腦帶隊時）", HeroStyles.MENU_NAMES, func(i): setup.hero_style[side] = HeroStyles.ORDER[i])
 
 	# --- 底部 ---
 	_total_label = Label.new()
@@ -432,6 +434,7 @@ func _refresh_all() -> void:
 	for side in 2:
 		_ai_opts[side].select(setup.ai_mode[side])
 		_cmd_opts[side].select(setup.commander[side])
+		_style_opts[side].select(HeroStyles.index_of(setup.hero_style[side]))
 		_nation_opts[side][0].select(maxi(_nation_opts[side][1].find(setup.nation[side]), 0))
 		_refresh_army(side)
 
