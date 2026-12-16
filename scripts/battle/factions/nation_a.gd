@@ -5,7 +5,7 @@ extends RefCounted
 ## 樹的形狀：步兵、弓兵、騎兵三條線都從民兵開始；騎士線另外從「貴族侍從」開始（Leo 2026-12-13）。
 ## 第二輪（Leo 2026-12-13）：騎士線 貴族侍從 → 貴族騎兵 → 騎士 → 重裝騎士。武器每人隨機，以單手劍、雙手劍、騎槍為主，
 ## 錘、斧少見；長桿武器只用騎槍，帶騎槍的一定另外帶單手或雙手武器（衝鋒用騎槍，撞上後換武器砍），也可以不帶騎槍。
-## 遠程兵近身用短劍（三國裡最弱：D > B ≥ A）。
+## 遠程兵近身一律用單手劍（Leo 2026-12-16，原本民兵短刀、其他短劍）。
 
 ## 騎士線的隨機武器組（每一階換成那一階的騎兵盾與騎槍）。比重：帶騎槍的 7、只拿近戰的 5；錘、斧各 1
 const MIX_T1 := [
@@ -54,11 +54,11 @@ const FACTION := {
 		{"id": "a_swordsman", "name": "劍盾兵", "line": "infantry", "tier": 2, "kit": {"weapon": "sword", "shield": "large_shield"}, "armor": TroopTree.A_MEDIUM,
 			"upgrades": ["a_heavy_inf"]},
 		{"id": "a_heavy_inf", "name": "重裝步兵", "line": "infantry", "tier": 3, "kit": {"weapon": "sword", "shield": "large_shield"}, "armor": TroopTree.A_HEAVY, "upgrades": []},
-		# --- 遠程線（民兵起點）：近身拿短刀（民兵）／短劍 ---
-		{"id": "a_militia_archer", "name": "民兵弓箭手", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "sidearm": "dagger"}, "armor": TroopTree.A_NONE,
+		# --- 遠程線（民兵起點）：近身一律拿單手劍（Leo 2026-12-16）---
+		{"id": "a_militia_archer", "name": "民兵弓箭手", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "sidearm": "sword"}, "armor": TroopTree.A_NONE,
 			"upgrades": ["a_archer", "a_crossbow"]},
-		{"id": "a_archer", "name": "弓箭手", "line": "archer", "tier": 2, "kit": {"weapon": "bow", "sidearm": "short_sword"}, "armor": TroopTree.A_LIGHT, "upgrades": []},
-		{"id": "a_crossbow", "name": "弩兵", "line": "archer", "tier": 2, "kit": {"weapon": "crossbow", "sidearm": "short_sword"}, "armor": TroopTree.A_LIGHT_MED,
+		{"id": "a_archer", "name": "弓箭手", "line": "archer", "tier": 2, "kit": {"weapon": "bow", "sidearm": "sword"}, "armor": TroopTree.A_LIGHT, "upgrades": []},
+		{"id": "a_crossbow", "name": "弩兵", "line": "archer", "tier": 2, "kit": {"weapon": "crossbow", "sidearm": "sword"}, "armor": TroopTree.A_LIGHT_MED,
 			"tags": ["anti_armor"], "upgrades": []},
 		# --- 騎兵線（民兵起點）：民兵騎手 → 輕騎兵 ---
 		{"id": "a_militia_rider", "name": "民兵騎手", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_NONE,

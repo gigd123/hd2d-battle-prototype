@@ -152,6 +152,24 @@ func _init() -> void:
 	var hj := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_heavy_javelin"))
 	chk("重裝投矛兵吃投擲 4 點、不吃弓術（投射傷害 ×2.2×1.12）", int(hj["skills"].get("throwing", 0)) == 4 and not hj["skills"].has("archery")
 		and is_equal_approx(float(hj["proj_dmg"]), 2.2 * 1.12), "%s %.3f" % [hj["skills"], hj["proj_dmg"]])
+	# 遠程兵近身副武器（Leo 2026-12-16）：A 單手劍、B 刀；D 四種平均分、雙手的多一袋箭／一份投矛、不帶盾
+	for id in ["tt:a:a_militia_archer", "tt:a:a_archer", "tt:a:a_crossbow"]:
+		chk("%s 近身單手劍" % id, UnitDefs.get_def(UnitDefs.index_of(id))["sidearm_id"] == "sword")
+	for id in ["tt:b:b_levy_archer", "tt:b:b_strongbow", "tt:b:b_crossbow", "tt:b:b_heavy_xbow"]:
+		chk("%s 近身刀" % id, UnitDefs.get_def(UnitDefs.index_of(id))["sidearm_id"] == "dao")
+	for row in [["tt:d:d_archer", 25, 25], ["tt:d:d_elite_archer", 50, 25], ["tt:d:d_javelin", 5, 5], ["tt:d:d_heavy_javelin", 5, 5]]:
+		var m0 := UnitDefs.get_def(UnitDefs.index_of(row[0]))
+		var mm: PackedInt32Array = m0["mix"]
+		var seen := {}
+		var ok := mm.size() == 4
+		for ci in mm:
+			var dd := UnitDefs.get_def(ci)
+			var two := int(WeaponDefs.by_id(dd["sidearm_id"]).get("hands", 1)) == 2
+			seen[dd["sidearm_id"]] = true
+			ok = ok and int(dd["ammo"]) == int(row[1]) + (int(row[2]) if two else 0) and dd["shield"] != two
+			var spd := UnitDefs.get_def(int(dd["spent"]))
+			ok = ok and (spd["weapon_id"] == dd["sidearm_id"] or (not two and str(spd["weapon_id"]).begins_with("axe_h")))
+		chk("%s 近身四種平均分、雙手的不帶盾多一袋" % row[0], ok and seen.has("axe_ts") and seen.has("greatsword") and seen.has("sword"), str(seen.keys()))
 	var t1 := UnitDefs.get_def(UnitDefs.index_of("tt:generic:inf_recruit"))
 	chk("第 1 階沒有技能點數（跟原本一樣）", (t1["skills"] as Dictionary).is_empty() and float(t1["spd_mult"]) == 1.0)
 	for nid in ["a", "b", "d"]:
