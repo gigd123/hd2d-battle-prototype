@@ -60,11 +60,16 @@ var no_sim_split := false
 ## C++ 檔案載入不到（例如沒有編譯該平台）時自動退回 GDScript 版。
 enum SimBackend { GD, CPP, CHECK }
 var sim_backend := SimBackend.CPP
+## 開發統計 --death-stats：每個陣亡者的位置、階段、死因、兇手兵種，投擲武器命中與接敵時間，戰鬥結束印一行 JSON。
+## 只在 GDScript 參考版記錄（C++ 事件不帶兇手），所以會自動改用 GDScript 版（結果與 C++ 相同，只是比較慢）
+var death_stats := false
+## 開發測試 --siege-def-ammo=N：攻城戰守方遠程兵的彈藥 ×N（只用來做對照，預設 1）
+var siege_def_ammo := 1
 
 
 ## 目前實際使用 C++ 引擎嗎（設定要求、且類別真的載入了）
 func native_sim_enabled() -> bool:
-	return sim_backend != SimBackend.GD and ClassDB.class_exists("BattleSim")
+	return sim_backend != SimBackend.GD and not death_stats and ClassDB.class_exists("BattleSim")
 
 
 ## 建立一個 C++ 戰場運算引擎實例（一場戰鬥一個）；用不了時回傳 null。
@@ -236,6 +241,10 @@ func _parse_dev_args() -> void:
 			debug_draw = true
 		elif a == "--no-sim-split":
 			no_sim_split = true
+		elif a == "--death-stats":
+			death_stats = true
+		elif a.begins_with("--siege-def-ammo="):
+			siege_def_ammo = maxi(int(a.get_slice("=", 1)), 1)
 		elif a.begins_with("--sim="):
 			var v := a.get_slice("=", 1)
 			sim_backend = SimBackend.GD if v == "gd" else (SimBackend.CHECK if v == "check" else SimBackend.CPP)

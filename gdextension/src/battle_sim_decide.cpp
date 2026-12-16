@@ -173,6 +173,10 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 		k_throw_min = c[81];
 		tag_throw = (int)c[82];
 	}
+	if (p_consts.size() > 84) {
+		tag_javelin = (int)c[83];
+		k_jav_range = c[84];
+	}
 	if (p_consts.size() > 78) {
 		k_arrow_shield_dmg = c[69];
 		br_none = (int)c[70];

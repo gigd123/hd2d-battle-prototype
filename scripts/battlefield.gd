@@ -585,6 +585,8 @@ func _on_battle_finished(winner: int) -> void:
 	# 批次測試用：--print-results 在分出勝負時把結算文字印到主控台後結束
 	if "--print-results" in OS.get_cmdline_user_args():
 		print(menus.results_text())
+		if GameConfig.death_stats:
+			print("[death-stats] " + battle.death_stats_json())
 		get_tree().quit()
 		return
 	# 野戰：稍等一下讓最後一擊演完，再跳結算畫面（攻城戰、壓力測試照舊只顯示提示）

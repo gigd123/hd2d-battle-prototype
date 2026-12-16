@@ -108,6 +108,10 @@ const ARCHER_MIN_RANGE := 6.0
 ## 近戰兵帶投擲武器（狂戰士的投擲斧，2026-12-13）：接近敵人途中，距離在 THROW_MIN_RANGE～射程之間、出手冷卻好了就邊跑邊丟，
 ## 丟完彈藥（engage_t 記數，步兵不用那個欄位）就只衝。只在野戰（攻城戰不丟）
 const THROW_MIN_RANGE := 6.0
+## 投矛兵等敵人進到這個距離內才投（2026-12-15 Leo：要到合理射程再丟）。投矛射程 24 m 是極限距離，
+## 以前在牆上還加高地射程（最多 +12 m），量測守城時 85% 的投矛在 20 m 外丟出、重裝投矛兵命中只有 19%。
+## 不吃高地射程加成，往下丟也一樣最遠 18 m
+const JAVELIN_THROW_RANGE := 18.0
 # 弓兵近身（ARCHER_POINT_BLANK～ARCHER_MIN_RANGE 公尺）：被騎兵衝到先往己方步兵退；退不了或已在步兵旁就近距離射
 # 近射比正常射擊弱：拉弓較慢、散布較大、傷害打折（約正常每秒傷害的三到四成）。再近就拔刀。只在野戰（攻城戰照舊）
 const ARCHER_POINT_BLANK := 2.2
@@ -477,7 +481,7 @@ var _l_proj := PackedByteArray()            # 畫面：0 箭、1 弩矢、2 投�
 var _l_spd := PackedFloat64Array()          # 速度倍率（騎的馬；步行 1.0）
 var _l_tags := PackedInt32Array()           # AI 行為標籤（Tag 位元）
 ## AI 行為標籤（兵種樹的兵種寫在 tags；見 TroopTree.TAGS）
-enum Tag { ANTI_ARMOR = 1, AVOID_SPEARS = 2, SKIRMISH = 4, AGGRESSIVE = 8, THROW = 16, SHIELD_ADVANCE = 32 }   # THROW：配置帶投擲武器（不是寫在 tags，看 throw_id）
+enum Tag { ANTI_ARMOR = 1, AVOID_SPEARS = 2, SKIRMISH = 4, AGGRESSIVE = 8, THROW = 16, SHIELD_ADVANCE = 32, JAVELIN = 64 }   # JAVELIN：投矛兵（不是寫在 tags，看投射物）   # THROW：配置帶投擲武器（不是寫在 tags，看 throw_id）
 const TAG_IDS := {"anti_armor": Tag.ANTI_ARMOR, "avoid_spears": Tag.AVOID_SPEARS, "skirmish": Tag.SKIRMISH, "aggressive": Tag.AGGRESSIVE, "shield_advance": Tag.SHIELD_ADVANCE}
 ## 弩兵挑目標偏好重甲：距離平方 × (ARMOR_PREF_BASE + (1 − ARMOR_PREF_BASE) × 受傷倍率)，盔甲越重看起來越近
 const ARMOR_PREF_BASE := 0.35
@@ -515,6 +519,14 @@ var n_dismount_dead := PackedInt32Array([0, 0])
 var loose: LooseHorses = null
 var _lo_mount := {}                         # 落馬的士兵 → 原本騎馬時的配置（重新上馬時換回來）
 var _mix_n := {}                            # 每人隨機配武器：每方每種兵種已經發到第幾個（UnitDefs 的 mix 表）
+var lo_spawn := PackedInt32Array()      # 開戰時的配置（換成落馬、破盾、丟完的配置後還是記原本的兵種；統計用）
+var _hit_from := -1                     # 最近一次傷害是誰打的（士兵編號，-1 = 玩家或其他）；只有 GDScript 版記，--death-stats 用
+var ds_rec := []                        # --death-stats：每個陣亡者 [陣營, 兵種, 位置, 階段, 死因, 兇手兵種, 時間]
+var ds_proj := {}                       # --death-stats：投射物 [陣營:類別] → [發射, 命中, 被盾擋, 傷害]
+var _ds_last_shot := {}                 # --death-stats：士兵 → 最後一次射出／投出的時間
+var _ds_first_strike := {}              # --death-stats：士兵 → 第一次近戰出手的時間
+var _ds_wall_t := -1.0                  # --death-stats：攻方第一個人登上牆頂的時間
+var ds_t_arrows := 0                    # 整場箭矢運算累計微秒（效能對照用）
 var _led_horse := {}                        # 自己下馬（玩家下令或電腦 AI）的騎兵 → [馬的血量, 生命換算係數]；馬由後方牽著，下令上馬時換回
 var n_vol_dismount := PackedInt32Array([0, 0])   # 自己下馬的人次（統計）
 var _mount_by_player := {}                  # 玩家下過下馬／上馬命令的小隊（攻城 AI 不再替它決定下馬）
@@ -735,6 +747,8 @@ func _build_loadout_tables() -> void:
 			tg_bits |= int(TAG_IDS.get(str(tname), 0))
 		if str(d["throw_id"]) != "":
 			tg_bits |= Tag.THROW
+		if int(d["unit"]) == UnitType.ARCHER and str(d["proj"]) == "javelin":
+			tg_bits |= Tag.JAVELIN
 		_l_tags[k] = tg_bits
 		if int(d["unit"]) == UnitType.ARCHER:
 			_range_max = maxf(_range_max, float(d["range"]))
@@ -931,6 +945,14 @@ func _reset_arrows() -> void:
 
 
 func _clear() -> void:
+	lo_spawn = PackedInt32Array()
+	_hit_from = -1
+	ds_rec = []
+	ds_proj = {}
+	_ds_last_shot = {}
+	_ds_first_strike = {}
+	_ds_wall_t = -1.0
+	ds_t_arrows = 0
 	# 一場戰鬥一個 C++ 引擎實例（沒有 C++ 檔案或 --sim=gd 時是 null，全部走 GDScript）
 	native = GameConfig.new_native_sim()
 	dbg_set_hits = PackedInt32Array([0, 0])
@@ -998,7 +1020,7 @@ func _clear() -> void:
 	shield_hp = PackedFloat32Array()
 	ut0 = PackedByteArray()
 	_horses_on = GameConfig.horse_hp_enabled and siege == null
-	_shields_on = GameConfig.shield_hp_enabled and siege == null
+	_shields_on = GameConfig.shield_hp_enabled     # 2026-12-16 Leo：攻守城戰的盾也算耐久（以前攻城戰 -1 不算）
 	n_shield_broken = PackedInt32Array([0, 0])
 	n_shield_blocks = PackedInt32Array([0, 0])
 	n_charge_broken = PackedInt32Array([0, 0])
@@ -1146,6 +1168,7 @@ func _add_soldier(t: int, sq: int, k: int) -> void:
 		_mix_n[key] = mn + 1
 		l0 = mx[mn % mx.size()]
 	lo.append(l0)
+	lo_spawn.append(l0)
 	if _l_proj.size() > l0 and _l_proj[l0] != 0:
 		_proj_any = true
 	stat_start[t * 4 + ut] += 1
@@ -1696,6 +1719,7 @@ func _physics_process(delta: float) -> void:
 		loose.tick(self, delta)          # 空馬（只有野戰）：遊蕩、走向落馬騎兵、重新上馬
 	var t4 := Time.get_ticks_usec()
 	t_arrows = t4 - t3
+	ds_t_arrows += t_arrows
 
 	t_grid = t1 - t0
 	t_think = t2 - t1
@@ -2610,6 +2634,9 @@ func _squad_tick(delta: float) -> void:
 ## 盾牆：一直朝小隊面向舉盾。敵騎（或騎馬的玩家）正朝步兵衝來：朝騎兵舉盾。被箭射中（_on_arrow_guard）：朝射手舉盾。
 func _guard_tick(delta: float) -> void:
 	if siege != null:
+		for s in squad_count:
+			squad_guard_t[s] = maxf(squad_guard_t[s] - delta, 0.0)
+			squad_hit_t[s] = maxf(squad_hit_t[s] - delta, 0.0)
 		_siege_guard()
 		return
 	for s in squad_count:
@@ -2715,6 +2742,14 @@ func _siege_guard() -> void:
 					g = want
 			elif lvl[i] == 1 and pos[i].x < SiegeMap.WALL_X1 and not sortie and not _siege_foe_near(i):
 				g = want_d
+		elif state[i] != State.DEAD and team[i] == att and lvl[i] == 0 and pos[i].x < SiegeMap.WALL_X0 - 0.5 \
+				and _l_shield[lo[i]] == 1 and shield_hp[i] != 0.0:
+			# 攻方有盾的士兵在城外地面（往雲梯走、梯腳排隊、推攻城槌）：跟野戰一樣，看到箭飛來／中箭就朝射手舉盾
+			# （2026-12-16：以前攻城戰關掉這個反應，有盾步兵攻城只靠盾的被動擋箭，被擋下的不到一成）。上了梯子、牆頂照舊不舉
+			var s := squad[i]
+			if squad_guard_t[s] > 0.0 and squad_order[s] != Order.ROUT:
+				var gd := squad_guard_dir[s]
+				g = Vector3(gd.x, Guard.ARROW if squad_hit_t[s] > 0.0 else Guard.STEADY, gd.z)
 		if guard[i] != g:
 			guard[i] = g
 			changed = true
@@ -2795,8 +2830,10 @@ func _on_arrow_guard(j: int, flat: Vector3) -> void:
 ## 士兵自主反應（段末事件）：敵方弓兵朝第 j 個士兵放箭 → 他的小隊如果拿著擋得住箭的盾，朝射手先舉盾，
 ## 舉到箭落地後再 GUARD_WARN_LINGER 秒（箭一直來就一直舉，停了就放下）。盾牆、潰散、衝鋒時怎麼舉照 _guard_tick 的規則。
 func _on_arrow_incoming(j: int, flight: float, from: Vector3) -> void:
-	if not GameConfig.reactions_enabled or siege != null or j < 0 or j >= count:
+	if not GameConfig.reactions_enabled or j < 0 or j >= count:
 		return
+	if siege != null and team[j] != siege_attacker:
+		return            # 攻城戰：只有攻方在城外會舉（_siege_guard）
 	var s := squad[j]
 	var l := squad_lo[s]
 	if _l_shield[l] == 0 or _l_g_arrow[l] >= 1.0:
@@ -3403,14 +3440,16 @@ func _siege_soldiers(sd: float) -> void:
 	var chk := GameConfig.sim_backend == GameConfig.SimBackend.CHECK
 	var out: Array = native.siege_pass(_decide_soa(), _siege_sqa(), _arrow_arrays(), _siege_params(sd), rng.state)
 	if chk:
-		var dbg0 := [dbg_melee_kills.duplicate(), dbg_fired.duplicate(), n_side_draw.duplicate()]
+		var dbg0 := [dbg_melee_kills.duplicate(), dbg_fired.duplicate(), n_side_draw.duplicate(), n_shield_blocks.duplicate(),
+			n_charge_cuts.duplicate(), n_charge_cut_kills.duplicate()]
 		_gd_decide(sd)
 		var c: PackedInt32Array = out[4]
 		var bad := _dc_compare(out[0], out[1], out[2], out[3], out[5], "攻城")
 		if int(out[6]) != _arrow_next: bad += 1; _dc_note("攻城 arrow_next")
 		var d4 := PackedInt32Array([dbg_melee_kills[0] - dbg0[0][0], dbg_melee_kills[1] - dbg0[0][1], dbg_fired[0] - dbg0[1][0],
 			dbg_fired[1] - dbg0[1][1], 0, 0, 0, 0, think_calls, _player_att_n, 0, 0,
-			n_side_draw[0] - dbg0[2][0], n_side_draw[1] - dbg0[2][1], 0, 0, 0, 0, 0, 0])
+			n_side_draw[0] - dbg0[2][0], n_side_draw[1] - dbg0[2][1], n_shield_blocks[0] - dbg0[3][0], n_shield_blocks[1] - dbg0[3][1],
+			n_charge_cuts[0] - dbg0[4][0], n_charge_cuts[1] - dbg0[4][1], n_charge_cut_kills[0] - dbg0[5][0], n_charge_cut_kills[1] - dbg0[5][1]])
 		if c != d4: bad += 1; _dc_note("攻城 計數 %s vs %s" % [str(c), str(d4)])
 		_dc_check_done(bad)
 	else:
@@ -3422,6 +3461,9 @@ func _siege_soldiers(sd: float) -> void:
 		dbg_melee_kills[0] += c[0]; dbg_melee_kills[1] += c[1]
 		dbg_fired[0] += c[2]; dbg_fired[1] += c[3]
 		n_side_draw[0] += c[12]; n_side_draw[1] += c[13]
+		n_shield_blocks[0] += c[14]; n_shield_blocks[1] += c[15]      # 2026-12-16 攻城戰的盾也算耐久
+		n_charge_cuts[0] += c[16]; n_charge_cuts[1] += c[17]
+		n_charge_cut_kills[0] += c[18]; n_charge_cut_kills[1] += c[19]
 		think_calls = c[8]
 		_player_att_n = c[9]
 		rng.state = out[5]
@@ -3528,7 +3570,7 @@ func _native_decide_ready() -> bool:
 			SIDEARM_DRAW, SIDEARM_SHEATHE, SIDEARM_SHEATHE_CAV, SIDEARM_SWITCH,
 			HORSE_HIT_MELEE, HORSE_HIT_ARROW, HORSE_HIT_CHARGE, HORSE_KNOCKDOWN, Src.CHARGE, HORSE_FALL_DMG, HORSE_FALL_PER_SPEED, MOUNTED_RIDER_MULT,
 			ARCHER_STEPBACK_LEASH, SIDEARM_WINDUP, SIDEARM_RECOVER,
-			ARROW_SHIELD_DMG, BreakReact.NONE] + BREAK_STUN + BREAK_KNOCK + [ARMOR_PREF_BASE, Tag.ANTI_ARMOR, THROW_MIN_RANGE, Tag.THROW]),
+			ARROW_SHIELD_DMG, BreakReact.NONE] + BREAK_STUN + BREAK_KNOCK + [ARMOR_PREF_BASE, Tag.ANTI_ARMOR, THROW_MIN_RANGE, Tag.THROW, Tag.JAVELIN, JAVELIN_THROW_RANGE]),
 		[PackedFloat64Array(U_WALK), PackedFloat64Array(U_RUN), PackedFloat64Array(U_SPACING), PackedFloat64Array(U_HEIGHT)],
 		[_l_reach, _l_dmg_min, _l_dmg_max, _l_cd_min, _l_cd_max, _l_cos_half, _l_max_t, _l_acc, _l_block, _l_arrow, _l_min_d,
 			_l_close, _l_backoff, _l_knock, _l_vs_cav, _l_g_arrow, _l_g_block, _l_g_charge, _l_armor, _l_side, _l_horse_armor,
@@ -4217,6 +4259,7 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 							c_dmg *= dm[0]
 							c_knock *= dm[1]
 							if not deferred:
+								_hit_from = i
 								apply_damage(j, c_dmg, c_knock, Src.CHARGE)
 								if _deferring:
 									_ev(7, cav_speed, 0.0, pos[j] + Vector3(0, 1.0, 0))
@@ -4428,6 +4471,9 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 ## 由近到遠最多 max_targets 人（主要目標優先）。每個目標各自擲命中率，正面有盾的有機率擋下。
 ## 這等於在命中那一刻對整段揮砍弧做一次扇形檢查，不會因為士兵移動快而漏判。
 func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
+	_hit_from = i
+	if GameConfig.death_stats and not _ds_first_strike.has(i):
+		_ds_first_strike[i] = battle_time
 	var l := lo[i]
 	var fx_point := p + face * 0.6 + Vector3(0, 1.2, 0)
 	var acc := _l_acc[l]
@@ -4606,6 +4652,9 @@ func _fire_arrow(i: int, p: Vector3, tg: int, d: float, close := false) -> void:
 		arrow_mult[k] *= CLOSE_SHOT_DMG
 	arrow_dmg[k] = 0.0
 	dbg_fired[team[i]] += 1
+	if GameConfig.death_stats:
+		_ds_last_shot[i] = battle_time
+		_ds_proj_add(k, 0, 0, 0.0, true, d)
 	# 有彈藥數的（箭、弩矢、投矛）：射了幾支記在 engage_t（遠程兵不用那個欄位）；丟完 → 段末換成拿副武器的步兵配置（C++ 同一套）
 	if _l_ammo[l] > 0:
 		engage_t[i] += 1.0
@@ -4702,6 +4751,8 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 			if hit != -1:
 				break
 	if hit != -1:
+		_hit_from = arrow_src[k] if arrow_dmg[k] <= 0.0 else -1
+		var ds_h0 := hp[hit]
 		var flat := Vector3(v.x, 0, v.z).normalized()
 		# 盾擋箭（士兵和玩家射的箭同一套）：攻城牆頭掩護、舉盾方向射來的箭大多擋掉、正面中箭盾擋掉一部分
 		var cover := 1.0
@@ -4745,6 +4796,8 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 				dbg_arrow_kills[tm] += 1
 			if siege == null:
 				_ev(9, hit, 0.0, flat)           # 小隊被箭射中 → 段末讓持盾的人舉盾（_flush_events）
+		if GameConfig.death_stats and arrow_dmg[k] <= 0.0:
+			_ds_proj_add(k, 1, 1 if shield_block else 0, ds_h0 - maxf(hp[hit], 0.0))
 		arrow_state[k] = 0
 		_fx_arrow_hit(p, true)
 		return
@@ -4817,6 +4870,8 @@ static func archer_range(dh: float) -> float:
 
 ## 配置 l 的有效射程（弩、投矛射程不同；弓 = archer_range）
 func archer_range_l(l: int, dh: float) -> float:
+	if (_l_tags[l] & Tag.JAVELIN) != 0:
+		return minf(_l_range[l], JAVELIN_THROW_RANGE)
 	return _l_range[l] + clampf(dh * HIGH_GROUND_RANGE_PER_M, -6.0, HIGH_GROUND_RANGE_MAX)
 
 
@@ -5222,6 +5277,8 @@ func horse_line() -> String:
 
 
 func _kill(i: int) -> void:
+	if GameConfig.death_stats:
+		_ds_record(i)
 	state[i] = State.DEAD
 	hp[i] = 0.0
 	dead_time[i] = battle_time
@@ -5640,6 +5697,9 @@ func _siege_can_target(i: int, j: int) -> bool:
 	var zj := siege.zone_of(lvl[j], pos[j].x)
 	if utype[i] == UnitType.CAVALRY and (zj == SiegeMap.Zone.LADDER or (zj == SiegeMap.Zone.WALL and not siege.gate_broken)):
 		return false            # 騎兵不爬梯子；城門破了之後可以進城、從坡道騎上牆
+	if utype[i] == UnitType.ARCHER and team[i] != siege_attacker and lvl[i] == 1 and lvl[j] == 0 and zj == SiegeMap.Zone.OUT \
+			and pos[i].x < SiegeMap.WALL_X1 and siege.bastion_shadow(pos[i].z, pos[j]):
+		return false            # 牆頂弓兵被城門塔樓擋住，射不到（不要一直把箭插在塔樓上）
 	if team[i] == siege_attacker or utype[i] == UnitType.ARCHER or sortie:
 		return true
 	if zj == SiegeMap.Zone.OUT:
@@ -5793,7 +5853,7 @@ func spawn_siege(attacker: int, n_att := 400, n_def := 200, armies: Array = []) 
 	remaining = n_def
 	plan.clear()
 	var wall_x := SiegeMap.WALK_X0 + 0.7
-	var d_arc_z := [-38.0, -22.0, -7.0, 7.0, 26.0, 34.0, -48.0, 46.0]
+	var d_arc_z: Array = SIEGE_DEF_ARC_Z
 	for k in n_arc:
 		plan.append([UnitType.ARCHER, Vector3(wall_x, 0, d_arc_z[k % d_arc_z.size()]), Role.WALLGUARD, -1, SiegeMap.Zone.WALL])
 	var placed := 0
@@ -5822,6 +5882,7 @@ func spawn_siege(attacker: int, n_att := 400, n_def := 200, armies: Array = []) 
 		for m in members:
 			_add_soldier(defender, sq, m)
 	_siege_start_counts = PackedInt32Array([alive_count[0], alive_count[1]])
+	_siege_def_ammo()
 	if OS.get_cmdline_user_args().has("--siege-mopup"):
 		_siege_mopup_setup()
 	if renderer:
@@ -5870,8 +5931,8 @@ func _spawn_siege_armies(attacker: int, armies: Array) -> void:
 	# ---- 守方 ----
 	plan.clear()
 	var wall_x := SiegeMap.WALK_X0 + 0.7
-	var d_arc_z := [-38.0, -22.0, -7.0, 7.0, 26.0, 34.0, -48.0, 46.0]
-	arc = gd[1]
+	var d_arc_z: Array = SIEGE_DEF_ARC_Z
+	arc = _siege_gate_first(gd[1])
 	for k in arc.size():
 		plan.append([UnitType.ARCHER, Vector3(wall_x, 0, d_arc_z[k % d_arc_z.size()]), Role.WALLGUARD, -1, Order.HOLD, SiegeMap.Zone.WALL, arc[k][0], arc[k][1]])
 	inf = gd[0]
@@ -5896,8 +5957,28 @@ func _spawn_siege_armies(attacker: int, armies: Array) -> void:
 		r_i += 1
 	_siege_place(defender, fwd_d, plan)
 	_siege_start_counts = PackedInt32Array([alive_count[0], alive_count[1]])
+	_siege_def_ammo()
 	if renderer:
 		renderer.setup(self)
+
+
+## 守方遠程上牆的位置（z）。第一隊站城門正上方（2026-12-16）：城門兩側的塔樓會擋住旁邊牆段的弓兵，
+## 只有站在城門正上方的才射得到推攻城槌的人（以前第一隊在 −38，城門上方沒人，攻城槌從來沒被射死過）
+const SIEGE_DEF_ARC_Z := [0.0, -38.0, -22.0, -7.0, 7.0, 26.0, 34.0, -48.0, 46.0]
+
+
+## 守方遠程小隊排序：弓弩兵先（第一隊站城門正上方），投矛兵排後面（守梯子）。
+## 攻城槌要撞 2 分鐘左右，城門上方要能一直射：投矛一人只有 5 支、幾輪就丟完，弓弩 25～60 支。
+## 量測（2026-12-16）：投矛兵站城門上方，D 國守城城門 8/8 被破、推槌兵每場只死約 7 人；改成弓兵站城門上方見 PR 說明
+func _siege_gate_first(arc: Array) -> Array:
+	var jav: Array = []
+	var rest: Array = []
+	for g in arc:
+		if str(UnitDefs.get_def(int(g[0])).get("proj", "")) == "javelin":
+			jav.append(g)
+		else:
+			rest.append(g)
+	return rest + jav
 
 
 ## 編成 → [步兵, 弓兵, 騎兵] 的小隊清單，每項 [配置, 人數]（每隊最多 squad_size 人）
@@ -6060,6 +6141,11 @@ func _siege_army_tick(delta: float) -> void:
 						squad_ladder[s] = -1
 						siege_event.emit("攻方騎兵下馬爬梯")
 						break
+	if _ds_wall_t < 0.0:
+		for i in count:
+			if team[i] == att and state[i] != State.DEAD and lvl[i] == 1:
+				_ds_wall_t = battle_time
+				break
 	# 攻方弓兵箭射完變成的步兵隊（2026-12-14 彈藥上限）：跟其他步兵一樣衝鋒爬梯（以前留在原地守位發呆）
 	if siege_started:
 		for s in squad_count:
@@ -6221,3 +6307,102 @@ func _ladder_top_blocked(i: int, p: Vector3) -> bool:
 				j = _cell_next[j]
 	return false
 
+
+
+
+# ---- 開發統計 --death-stats（只讀狀態，不影響戰鬥；GDScript 版才記錄）----
+const DS_PROJ := ["箭", "弩矢", "投矛", "投擲斧"]
+const DS_SRC := ["近戰", "遠程", "衝撞", "玩家"]
+
+
+## 陣亡位置：攻城戰分 雲梯上／梯頂（牆頂、離梯子 6 m 內）／城牆通道（牆頂其他地方）／坡道／城門（門洞與門後 12 m）／城內／城外；野戰都是「野戰」
+func _ds_loc(i: int) -> String:
+	if siege == null:
+		return "野戰"
+	var p := pos[i]
+	if lvl[i] == 0 and squad_role[squad[i]] == Role.RAM and not siege.gate_broken:
+		return "攻城槌"
+	if lvl[i] == 2:
+		return "雲梯上"
+	if lvl[i] == 1:
+		if p.x >= SiegeMap.WALL_X1:
+			return "坡道"
+		var lz: float = SiegeMap.LADDER_Z[siege.nearest_ladder(p.z)]
+		return "梯頂" if absf(p.z - lz) < 6.0 else "城牆通道"
+	if p.x < SiegeMap.WALL_X0:
+		return "城外"
+	if absf(p.z) < 8.0 and p.x < SiegeMap.WALL_X1 + 12.0:
+		return "城門"
+	return "城內"
+
+
+func _ds_phase() -> String:
+	if siege == null:
+		return "野戰"
+	if siege.gate_broken:
+		return "城門破後"
+	return "城牆戰" if _ds_wall_t >= 0.0 else "登牆前"
+
+
+func _ds_name(i: int) -> String:
+	return str(UnitDefs.get_def(lo_spawn[i])["name"]) if i >= 0 and i < lo_spawn.size() else ""
+
+
+func _ds_record(i: int) -> void:
+	var from := _hit_from if _last_src != Src.PLAYER else -1
+	var cause: String = DS_SRC[clampi(_last_src, 0, 3)]
+	if _last_src == Src.ARROW and from >= 0:
+		cause = DS_PROJ[clampi(_l_proj[lo[from]], 0, 3)]
+	var side := team[i]
+	if siege != null:
+		side = 0 if team[i] == siege_attacker else 1
+	ds_rec.append([side, _ds_name(i), _ds_loc(i), _ds_phase(), cause, _ds_name(from) if from >= 0 else "", snappedf(battle_time, 0.1)])
+
+
+## 投射物統計：kind 0 = 發射、1 = 命中（blocked 被盾擋、dmg 實際扣血）
+func _ds_proj_add(k: int, kind: int, blocked: int, dmg: float, fired := false, dist := 0.0) -> void:
+	var src := arrow_src[k]
+	if src < 0 or src >= count:
+		return
+	var pl := _proj_lo(k)
+	var key := "%d:%s:%s" % [team[src] if siege == null else (0 if team[src] == siege_attacker else 1), _ds_name(src), DS_PROJ[clampi(_l_proj[pl] if pl >= 0 else 0, 0, 3)]]
+	# [發射, 命中, 被盾擋, 傷害, 射距 0-10 m, 10-20, 20-30, 30 m 以上]
+	var a: Array = ds_proj.get(key, [0, 0, 0, 0.0, 0, 0, 0, 0])
+	if fired:
+		a[0] += 1
+		a[4 + clampi(int(dist / 10.0), 0, 3)] += 1
+	else:
+		a[1] += 1
+		a[2] += blocked
+		a[3] += dmg
+	ds_proj[key] = a
+
+
+## 戰鬥結束時的統計 JSON（battlefield.gd 在 --death-stats 時印出）
+func death_stats_json() -> String:
+	var gaps := []
+	for i in _ds_last_shot.keys():
+		if _ds_first_strike.has(i) and float(_ds_first_strike[i]) >= float(_ds_last_shot[i]):
+			gaps.append([_ds_name(i), snappedf(float(_ds_first_strike[i]) - float(_ds_last_shot[i]), 0.1)])
+	var units := {}
+	for i in count:
+		var side := team[i] if siege == null else (0 if team[i] == siege_attacker else 1)
+		var key := "%d:%s" % [side, _ds_name(i)]
+		var a: Array = units.get(key, [0, 0])
+		a[0] += 1
+		if state[i] != State.DEAD:
+			a[1] += 1
+		units[key] = a
+	return JSON.stringify({"dead": ds_rec, "proj": ds_proj, "gap": gaps, "units": units, "wall_t": _ds_wall_t,
+		"t_arrows_ms": ds_t_arrows / 1000.0, "time": battle_time})
+
+
+
+## 開發測試 --siege-def-ammo=N：守方遠程兵彈藥 ×N。已射支數記在 engage_t，從 −(N−1)×彈藥 開始數就等於多帶 N−1 袋（C++ 同樣讀 engage_t）
+func _siege_def_ammo() -> void:
+	var m := GameConfig.siege_def_ammo
+	if m <= 1:
+		return
+	for i in count:
+		if team[i] != siege_attacker and utype[i] == UnitType.ARCHER and _l_ammo[lo[i]] > 0:
+			engage_t[i] = -float((m - 1) * _l_ammo[lo[i]])

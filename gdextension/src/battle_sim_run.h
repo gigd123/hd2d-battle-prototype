@@ -419,6 +419,7 @@ struct DecideRun {
 	bool blocks_arrow(const Vector3 &p, double vx) const;
 	int target_zone(int tg) const;
 	int ladder_pref(int i) const;
+	bool bastion_shadow(double from_z, const Vector3 &to) const;
 	bool siege_can_target(int i, int j) const;
 	bool siege_can_target_player(int i) const;
 	int siege_mode(int i, int tg, const Vector3 &tp) const;
@@ -683,6 +684,9 @@ struct DecideRun {
 	}
 	// GDScript archer_range_l：配置 l 的有效射程
 	double archer_range_l(int l, double dh) const {
+		if (b.tag_javelin != 0 && (b.lr_tags(l) & b.tag_javelin) != 0) {
+			return std::min(b.lr_range(l), b.k_jav_range);   // 投矛兵：到合理距離才丟、不吃高地射程（GDScript 同）
+		}
 		return b.lr_range(l) + clampd(dh * b.k_hg_range_per_m, -6.0, b.k_hg_range_max);
 	}
 	// GDScript _pierce_mult：穿甲（盔甲減傷只剩 1 − pierce）

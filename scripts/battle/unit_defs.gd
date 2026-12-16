@@ -35,7 +35,7 @@ extends RefCounted
 ##   armor_reduce  盔甲總減傷（0～ARMOR_CAP）：這個人受到的所有傷害（近戰、箭、衝撞、玩家）× (1 − armor_reduce)
 ##   dismount      落馬後換成哪個配置的編號（-1 = 沒有；騎兵配置才有，見 ALL 的 "dismount"）
 ##   broken        盾被打破後換成哪個配置的編號（-1 = 沒有盾或不會破；同一把武器、沒有盾，見 ALL 的 "broken"）
-##   shield_hp     盾牌最大耐久（0 = 沒有盾或不會破；攻城戰的盾不算耐久）
+##   shield_hp     盾牌最大耐久（0 = 沒有盾或不會破；攻城戰也算耐久，2026-12-16 起）
 ##   shield_dmg / break_dmg / break_react   這個配置的近戰武器破盾能力（WeaponDefs 的同名欄位；弓兵用副武器短刀的）
 ##   charge_shield / charge_break           騎兵衝撞撞在盾上的破盾能力（WeaponDefs 的同名欄位）
 ##   couch_dmg / couch_per_speed / couch_shield / couch_break   平舉騎槍衝刺（WeaponDefs 的同名欄位；couch_dmg 0 = 不會）

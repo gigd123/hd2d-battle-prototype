@@ -444,6 +444,41 @@ func _resolve_ladder(p: Vector3, climb: int) -> Vector3:
 	return p
 
 
+## 牆頂弓兵探出城垛（箭從 WALL_X0 − 0.2 出發）往城外地面射，水平路線會不會穿過城門兩側的塔樓（BASTION）。
+## 塔樓比牆頂高（WALL_H + 2.6），站在塔樓後面的弓兵射不到城門口（例如推攻城槌的人），箭全插在塔樓上。
+## 2026-12-16：以前守方弓兵還是把城門口的人當目標，箭幾乎全部插在塔樓上（量測 B 攻 D 66 支 0 中）。
+func bastion_shadow(from_z: float, to: Vector3) -> bool:
+	var x0 := WALL_X0 - 0.2
+	var dx := to.x - x0
+	var dz := to.z - from_z
+	for sgn in [-1.0, 1.0]:
+		var zlo: float = BASTION_Z.x if sgn > 0.0 else -BASTION_Z.y
+		var zhi: float = BASTION_Z.y if sgn > 0.0 else -BASTION_Z.x
+		# 線段 (x0, from_z) → (to.x, to.z) 與矩形 [BASTION_X.x, BASTION_X.y] × [zlo, zhi] 求交（Liang–Barsky）
+		var t0 := 0.0
+		var t1 := 1.0
+		var ok := true
+		for e in [[-dx, x0 - BASTION_X.x], [dx, BASTION_X.y - x0], [-dz, from_z - zlo], [dz, zhi - from_z]]:
+			var pp: float = e[0]
+			var qq: float = e[1]
+			if absf(pp) < 1e-9:
+				if qq < 0.0:
+					ok = false
+					break
+			else:
+				var r := qq / pp
+				if pp < 0.0:
+					t0 = maxf(t0, r)
+				else:
+					t1 = minf(t1, r)
+				if t0 > t1:
+					ok = false
+					break
+		if ok:
+			return true
+	return false
+
+
 ## 箭是否撞到城牆、女兒牆、塔樓、城門
 ## vx：箭的水平速度 x 分量。從牆頂往外射（vx < 0）的箭不會被自己的女兒牆擋住（守軍是探出城垛射的）
 func blocks_arrow(p: Vector3, vx := 1.0) -> bool:
