@@ -80,8 +80,8 @@ func _init() -> void:
 
 	# A、B、D 三國（世界設定 V0.2 第一階段）
 	var nats := TroopTree.nations()
-	chk("三國都在測試選單的國家清單", nats.size() == 3, str(nats.map(func(f): return f["id"])))
-	for nid in ["a", "b", "d"]:
+	chk("五國（A、B、D、C、E）都在測試選單的國家清單", nats.size() == 5, str(nats.map(func(f): return f["id"])))
+	for nid in ["a", "b", "d", "c", "e"]:
 		var f := TroopTree.faction(nid)
 		chk("%s 國讀得到、不含通用樹" % nid, not f.is_empty() and not f["troops"].has("inf_recruit"))
 		var rows := TroopTree.army_rows(nid, 100)
@@ -173,10 +173,36 @@ func _init() -> void:
 		chk("%s 近身四種平均分、雙手的不帶盾多一袋" % row[0], ok and seen.has("axe_ts") and seen.has("greatsword") and seen.has("sword"), str(seen.keys()))
 	var t1 := UnitDefs.get_def(UnitDefs.index_of("tt:generic:inf_recruit"))
 	chk("第 1 階沒有技能點數（跟原本一樣）", (t1["skills"] as Dictionary).is_empty() and float(t1["spd_mult"]) == 1.0)
-	for nid in ["a", "b", "d"]:
+	# C 雪國、E 鋼鐵王國（2026-12-16）
+	var tc: Dictionary = TroopTree.faction("c")["troops"]
+	chk("C 雪地遊俠、雪熊戰士：民兵升一次（第 2 階）、沒有更高階",
+		int(tc["c_ranger"]["tier"]) == 2 and (tc["c_militia_archer"]["upgrades"] as Array).has("c_ranger") and (tc["c_ranger"]["upgrades"] as Array).is_empty()
+		and int(tc["c_bear"]["tier"]) == 2 and (tc["c_militia"]["upgrades"] as Array).has("c_bear") and (tc["c_bear"]["upgrades"] as Array).is_empty())
+	var rg := UnitDefs.get_def(UnitDefs.index_of("tt:c:c_ranger"))
+	var ca := UnitDefs.get_def(UnitDefs.index_of("tt:c:c_archer"))
+	chk("雪地遊俠：強弓、弓熟練度比二階弓高、帶雪地適應（移動、放箭）", rg["weapon_id"] == "bow_strong" and int(rg["prof"]["bow"]) > int(ca["prof"]["bow"])
+		and float(rg["snow"].get("shot", 1.0)) < 1.0 and float(rg["snow"].get("move", 1.0)) > 1.0, "%s %s" % [rg["prof"]["bow"], rg["snow"]])
+	var bear := UnitDefs.get_def(UnitDefs.index_of("tt:c:c_bear"))
+	chk("雪熊戰士：體魄照第 2 階（不額外加血）、雪地適應（移動、出手）、落馬／破盾配置也帶雪地適應",
+		int(bear["skills"]["physique"]) == 2 and float(bear["snow"].get("atk", 1.0)) < 1.0
+		and (bear["mix"] as PackedInt32Array).size() > 1 and not UnitDefs.get_def((bear["mix"] as PackedInt32Array)[1])["snow"].is_empty(), str(bear["skills"]))
+	var cg := UnitDefs.get_def(UnitDefs.index_of("tt:c:c_elite_guard"))
+	var de := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_elite_heavy"))
+	chk("C 精銳衛士盔甲低於 D 精銳重裝（不超過 D 成為最強重步兵）", float(cg["armor_reduce"]) < float(de["armor_reduce"]), "%.2f < %.2f" % [cg["armor_reduce"], de["armor_reduce"]])
+	var gk := UnitDefs.get_def(UnitDefs.index_of("tt:e:e_grand_knight"))
+	chk("E 鋼鐵大騎士：第 5 階、盔甲 79%、鋼鐵披甲戰馬", int(gk["tier"]) == 5 and is_equal_approx(gk["armor_reduce"], 0.79) and gk["horse"] == "steel_horse",
+		"%d %.2f %s" % [gk["tier"], gk["armor_reduce"], gk["horse"]])
+	chk("E 鋼鐵大騎士速度跟 A 重裝騎士一樣（馬速 × 騎術）",
+		is_equal_approx(float(TroopDefs.HORSES[gk["horse"]].get("speed", 1.0)) * float(gk["spd_mult"]), float(TroopDefs.HORSES[royal["horse"]].get("speed", 1.0)) * float(royal["spd_mult"]))
+		and int(gk["skills"]["riding"]) == int(royal["skills"]["riding"]), "%.3f %.3f" % [gk["spd_mult"], royal["spd_mult"]])
+	var ex4 := UnitDefs.get_def(UnitDefs.index_of("tt:e:e_royal_xbow"))
+	chk("E 皇家重弩兵：弩熟練度壓在 30（裝填不必頂尖）、沒有盾", int(ex4["prof"]["crossbow"]) == 30 and not ex4["shield"], str(ex4["prof"]))
+	for nid in ["a", "b", "d", "c", "e"]:
 		print(TroopTree.dump(nid))
 
 	print(TroopTree.describe("generic", "inf_spearman"))
+	print(TroopTree.describe("c", "c_ranger"))
+	print(TroopTree.describe("e", "e_grand_knight"))
 	print(TroopTree.dump("generic"))
 	print(TroopTree.dump("example"))
 	print("[troop_tree] %s" % ("PASS" if ok else "FAIL"))

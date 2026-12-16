@@ -99,6 +99,16 @@ const SHIELDS := {
 	"cav_fine": {"name": "精製騎兵盾", "shield": true,
 		"block": 0.2, "arrow_mult": 0.65, "guard_arrow": 0.28, "guard_block": 0.48, "guard_charge": 0.55,
 		"shield_hp": 170.0, "shield_mat": "wood", "break_fx": "splinter", "block_angle_deg": 75.0},
+	# 2026-12-16 E 鋼鐵王國專屬（鋼鐵包邊、鍛造好：耐久高、擋得多；示意數值，待量測）
+	"steel_shield": {"name": "鋼鐵盾", "shield": true,
+		"block": 0.18, "arrow_mult": 0.7, "guard_arrow": 0.27, "guard_block": 0.5, "guard_charge": 0.46,
+		"shield_hp": 170.0, "shield_mat": "wood", "break_fx": "splinter", "block_angle_deg": 75.0},
+	"steel_large": {"name": "鋼鐵大盾", "shield": true,
+		"block": 0.22, "arrow_mult": 0.6, "guard_arrow": 0.2, "guard_block": 0.55, "guard_charge": 0.4,
+		"shield_hp": 220.0, "shield_mat": "wood", "break_fx": "splinter", "block_angle_deg": 80.0},
+	"cav_steel": {"name": "頂級鋼鐵騎兵盾", "shield": true,
+		"block": 0.22, "arrow_mult": 0.6, "guard_arrow": 0.24, "guard_block": 0.52, "guard_charge": 0.5,
+		"shield_hp": 200.0, "shield_mat": "wood", "break_fx": "splinter", "block_angle_deg": 75.0},
 	# 攻城戰專用（沿用攻城平衡版本）
 	"siege_plain": {"name": "盾（攻城，不擋）", "shield": true},
 	"siege_guard": {"name": "劍盾兵的盾（攻城）", "shield": true, "block": 0.4, "arrow_mult": 0.5},
@@ -122,6 +132,12 @@ const ARMORS := {
 	# 2026-12-13 三國兵種樹：頂級重甲用
 	"great_helm": {"name": "大盔", "part": "head", "reduce": 0.15},
 	"brigandine": {"name": "鱗甲", "part": "body", "reduce": 0.32},
+	# 2026-12-16 E 鋼鐵王國專屬（鍛造品質較好，同部位比別國多一些；Leo：E 的盔甲減傷比其他國家多一些）
+	"steel_mail": {"name": "鋼鐵鎖子甲", "part": "body", "reduce": 0.30},
+	"steel_plate": {"name": "鋼鐵板甲", "part": "body", "reduce": 0.43},
+	"steel_great_helm": {"name": "鋼鐵大盔", "part": "head", "reduce": 0.17},
+	"steel_gauntlets": {"name": "鋼鐵手甲", "part": "hands", "reduce": 0.08},
+	"steel_greaves": {"name": "鋼鐵護脛", "part": "legs", "reduce": 0.11},
 }
 ## 四個部位都沒穿
 const NO_ARMOR := {"head": "none", "body": "none", "hands": "none", "legs": "none"}
@@ -300,6 +316,8 @@ static func _flatten(c: Dictionary) -> Dictionary:
 	r["skills"] = c.get("skills", {})
 	# AI 行為標籤（2026-12-13，兵種樹的兵種寫；手寫配置沒有）：見 TroopTree 的 TAGS
 	r["tags"] = c.get("tags", [])
+	# 雪地適應（2026-12-16 C 國，TroopTree 的 snow 欄位；手寫配置沒有）：只有雪地戰場生效，見 BattleManager._build_loadout_tables
+	r["snow"] = c.get("snow", {})
 	if r["broken"] < 0:
 		r["shield_hp"] = 0.0         # 沒有「破盾後」配置的盾不算耐久（攻城戰的盾）
 	r["weapon_id"] = c["weapon"]

@@ -753,6 +753,18 @@ func _build_loadout_tables() -> void:
 		# 跑速（步行）、騎術（騎馬）技能：手寫配置 1.0（值不變）
 		if float(d["spd_mult"]) != 1.0:
 			_l_spd[k] *= float(d["spd_mult"])
+		# 雪地適應（2026-12-16 C 國，兵種資料的 snow 欄位）：雪地戰場才生效。先抵消雪地的全軍減速（步 0.88／騎 0.80），
+		# 再乘上移動、近戰出手間隔、放箭間隔倍率。寫在配置（資料），AI 不知道誰是 C 國
+		var sn: Dictionary = d["snow"]
+		if not sn.is_empty() and terrain != null and terrain.terrain_type == BattleTerrain.Type.SNOW:
+			var gs: float = terrain.cav_ground_speed if int(d["unit"]) == UnitType.CAVALRY else terrain.ground_speed
+			if gs > 0.0:
+				_l_spd[k] /= gs
+			_l_spd[k] *= float(sn.get("move", 1.0))
+			_l_cd_min[k] *= float(sn.get("atk", 1.0))
+			_l_cd_max[k] *= float(sn.get("atk", 1.0))
+			_l_shot_min[k] *= float(sn.get("shot", 1.0))
+			_l_shot_max[k] *= float(sn.get("shot", 1.0))
 		_l_alt[k] = int(d["alt"])
 		var tg_bits := 0
 		for tname in d["tags"]:
