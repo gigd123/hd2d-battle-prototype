@@ -243,6 +243,42 @@ const ALL := [
 		"troop": {"reach": 1.95, "dmg_min": 12.0, "dmg_max": 17.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 100.0, "max_targets": 2, "knock": 1.2}},
 	{"id": "cav_mace", "name": "騎兵錘", "shield_dmg": 1.5, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hl", "player": false,
 		"troop": {"reach": 1.9, "dmg_min": 11.0, "dmg_max": 15.0, "cd_min": 0.9, "cd_max": 1.3, "arc_deg": 100.0, "max_targets": 2, "knock": 2.0}},
+	# ===== 2026-12-16 C 雪國、E 鋼鐵王國（品質用新的裝備條目表現，不用倍率；畫面沿用同類武器的圖層；示意數值，待量測）=====
+	# 優質弓（C 雪國弓箭手）：比普通弓遠一點、重一點
+	{"id": "bow_fine", "prof": "bow", "name": "優質弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
+		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
+		"troop": {"range": 44.0, "proj_dmg": 1.1, "pierce": 0.05, "ammo": 25}},
+	# 頂級強弓（C 皇家雪弓手）：射程最遠、箭最重的弓（射速跟一般弓一樣，射得快靠熟練度）
+	{"id": "bow_strong_fine", "prof": "bow", "name": "頂級強弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
+		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
+		"troop": {"range": 50.0, "proj_dmg": 1.4, "pierce": 0.15, "ammo": 25}},
+	# 優質單手劍（E 鋼鐵步兵；C 雪國精銳衛士的優質單手武器）
+	{"id": "sword_fine", "name": "優質單手劍", "layer": "sword", "player": false,
+		"troop": {"reach": 1.5, "dmg_min": 11.0, "dmg_max": 16.0, "cd_min": 0.85, "cd_max": 1.25, "arc_deg": 110.0, "max_targets": 2}},
+	# 鋼鐵劍（E 高品質／頂級單手劍）：傷害高一點、略能破甲
+	{"id": "steel_sword", "name": "鋼鐵劍", "layer": "sword", "player": false, "shield_dmg": 1.1, "armor_pierce": 0.1,
+		"troop": {"reach": 1.55, "dmg_min": 12.0, "dmg_max": 18.0, "cd_min": 0.85, "cd_max": 1.25, "arc_deg": 110.0, "max_targets": 2}},
+	# 鋼鐵戰斧（E 鋼鐵重步兵）：單手戰斧的鋼鐵版，破盾、破甲好一點
+	{"id": "steel_axe", "name": "鋼鐵戰斧", "shield_dmg": 1.7, "break_dmg": 0.5, "break_react": "heavy", "armor_pierce": 0.15, "layer": "axe_hl", "player": false,
+		"troop": {"reach": 1.55, "dmg_min": 13.0, "dmg_max": 18.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 100.0, "max_targets": 2, "knock": 1.1}},
+	# 鋼鐵騎兵長劍（E 皇家鋼鐵騎士）／頂級鋼鐵長劍（E 鋼鐵大騎士）
+	{"id": "cav_steel_sword", "name": "鋼鐵騎兵長劍", "layer": "sword", "player": false, "shield_dmg": 1.1, "armor_pierce": 0.1,
+		"troop": {"reach": 2.0, "dmg_min": 13.0, "dmg_max": 18.0, "cd_min": 0.9, "cd_max": 1.3, "arc_deg": 110.0, "max_targets": 2}},
+	{"id": "cav_steel_master", "name": "頂級鋼鐵長劍", "layer": "sword", "player": false, "shield_dmg": 1.2, "armor_pierce": 0.15,
+		"troop": {"reach": 2.0, "dmg_min": 14.0, "dmg_max": 20.0, "cd_min": 0.9, "cd_max": 1.3, "arc_deg": 110.0, "max_targets": 2}},
+	# 頂級鋼鐵重騎槍（E 鋼鐵大騎士）：平舉刺得最重
+	{"id": "steel_lance", "prof": "polearm", "name": "頂級鋼鐵重騎槍", "layer": "spear", "player": false,
+		"couch_dmg": 22.0, "couch_per_speed": 3.8, "couch_shield": 3.4, "couch_break": 0.4, "kind": "thrust", "anim": "thrust",
+		"troop": {"reach": 2.15, "dmg_min": 14.0, "dmg_max": 19.0, "arc_deg": 40.0, "max_targets": 1, "charge_mult": 1.5}},
+	# 優質弩（E 精銳弩兵）、頂級鋼鐵重弩（E 皇家重弩兵）：單發更重、更穿甲；上弦時間跟同類一樣（Leo：裝填不必頂尖）
+	{"id": "crossbow_fine", "prof": "crossbow", "name": "優質弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
+		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
+		"troop": {"range": 48.0, "shot_cd_min": 4.6, "shot_cd_max": 5.6, "shot_anim": 3.8, "reload": true, "proj_dmg": 1.75, "pierce": 0.4,
+			"spread": 0.022, "ammo": 30, "proj_shield": 1.1, "proj": "bolt"}},
+	{"id": "steel_heavy_crossbow", "prof": "crossbow", "name": "頂級鋼鐵重弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
+		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
+		"troop": {"range": 54.0, "shot_cd_min": 7.0, "shot_cd_max": 8.4, "shot_anim": 5.8, "reload": true, "proj_dmg": 2.6, "pierce": 0.6,
+			"spread": 0.02, "ammo": 30, "proj_shield": 1.5, "proj": "bolt"}},
 ]
 static var _resolved: Array = []
 
