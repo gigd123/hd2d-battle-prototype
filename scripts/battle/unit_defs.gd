@@ -284,8 +284,12 @@ static func _flatten(c: Dictionary) -> Dictionary:
 				r[k] = tt[k]
 	r["throw_id"] = thr
 	# 高階遠程兵帶兩袋（2026-12-14）：只乘箭、弩矢，投擲武器最多一袋
+	var bag := int(r["ammo"])
 	if int(c.get("ammo_bags", 1)) > 1 and str(r["proj"]) in ["arrow", "bolt"]:
 		r["ammo"] = int(r["ammo"]) * int(c["ammo_bags"])
+	# 兵種裝備多帶的袋數（2026-12-16 D 國遠程兵拿雙手副武器的多一袋；投擲武器也加）
+	if int(c.get("ammo_add_bags", 0)) > 0 and bag > 0:
+		r["ammo"] = int(r["ammo"]) + bag * int(c["ammo_add_bags"])
 	for k in SHIELDS[c["shield"]]:
 		if k != "name":
 			r[k] = SHIELDS[c["shield"]][k]

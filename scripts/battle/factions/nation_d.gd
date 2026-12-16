@@ -6,7 +6,8 @@ extends RefCounted
 ## 狂戰士例外（Leo 2026-12-13 第三輪）：熟練度 90／110、體魄 7／9、強擊 6／8、投擲 6／7（狂戰士／精銳狂戰士），比同階的兵高；
 ## 盔甲中甲 44%／中重甲 55%（Leo 選的方案二）。每人帶 3 把投擲斧，衝鋒途中在中距離先丟。
 ## 投矛兵吃「投擲」技能（不吃弓術）。
-## 遠程兵近身用短柄斧＋小盾（三國裡最強：D > B ≥ A）；投矛丟完也是斧＋盾。
+## 遠程兵近身副武器（Leo 2026-12-16）：每人在 雙手斧、單手斧＋盾、單手劍＋盾、雙手劍 之中分配（比重相同，依序交錯不用亂數）；
+## 拿雙手武器的多帶一袋箭（投矛手多帶一份投矛，kit 欄位 bags_add）。投矛丟完也拿同一把副武器（雙手的不帶盾）。
 
 const BERSERKER := [
 	{"weapon": "axe_ts", "w": 3, "throw": "throwing_axe"},
@@ -19,6 +20,39 @@ const ELITE_BERSERKER := [
 	{"weapon": "greatsword", "w": 2, "throw": "throwing_axe"},
 	{"weapon": "mace_tl", "w": 2, "throw": "throwing_axe"},
 	{"weapon": "axe_hl", "shield": "small_shield", "w": 2, "throw": "throwing_axe"},
+]
+
+## 遠程兵近身副武器四種（第一組 = 原本的單手斧＋盾，主配置 id 不變）
+const ARCHER_MIX := [
+	{"weapon": "bow", "shield": "small_shield", "sidearm": "axe_hs"},
+	{"weapon": "bow", "sidearm": "axe_ts", "bags_add": 1},
+	{"weapon": "bow", "shield": "small_shield", "sidearm": "sword"},
+	{"weapon": "bow", "sidearm": "greatsword", "bags_add": 1},
+]
+const ELITE_ARCHER_MIX := [
+	{"weapon": "bow_strong", "shield": "small_shield", "sidearm": "axe_hs"},
+	{"weapon": "bow_strong", "sidearm": "axe_ts", "bags_add": 1},
+	{"weapon": "bow_strong", "shield": "small_shield", "sidearm": "sword"},
+	{"weapon": "bow_strong", "sidearm": "greatsword", "bags_add": 1},
+]
+## 投矛手：丟完拿副武器（雙手的不帶盾）
+const SKIRMISHER_MIX := [
+	{"weapon": "javelin", "shield": "small_shield", "sidearm": "axe_hs", "spent": {"weapon": "axe_hs", "shield": "small_shield"}},
+	{"weapon": "javelin", "sidearm": "axe_ts", "bags_add": 1, "spent": {"weapon": "axe_ts", "shield": "none"}},
+	{"weapon": "javelin", "shield": "small_shield", "sidearm": "sword", "spent": {"weapon": "sword", "shield": "small_shield"}},
+	{"weapon": "javelin", "sidearm": "greatsword", "bags_add": 1, "spent": {"weapon": "greatsword", "shield": "none"}},
+]
+const JAVELIN_MIX := [
+	{"weapon": "javelin", "shield": "small_shield", "sidearm": "axe_hs", "spent": {"weapon": "axe_hl", "shield": "small_shield"}},
+	{"weapon": "javelin", "sidearm": "axe_ts", "bags_add": 1, "spent": {"weapon": "axe_ts", "shield": "none"}},
+	{"weapon": "javelin", "shield": "small_shield", "sidearm": "sword", "spent": {"weapon": "sword", "shield": "small_shield"}},
+	{"weapon": "javelin", "sidearm": "greatsword", "bags_add": 1, "spent": {"weapon": "greatsword", "shield": "none"}},
+]
+const HEAVY_JAVELIN_MIX := [
+	{"weapon": "javelin", "shield": "large_shield", "sidearm": "axe_hl", "spent": {"weapon": "axe_hl", "shield": "large_shield"}},
+	{"weapon": "javelin", "sidearm": "axe_ts", "bags_add": 1, "spent": {"weapon": "axe_ts", "shield": "none"}},
+	{"weapon": "javelin", "shield": "large_shield", "sidearm": "sword", "spent": {"weapon": "sword", "shield": "large_shield"}},
+	{"weapon": "javelin", "sidearm": "greatsword", "bags_add": 1, "spent": {"weapon": "greatsword", "shield": "none"}},
 ]
 
 const FACTION := {
@@ -40,19 +74,19 @@ const FACTION := {
 			"prof_level": 90, "physique": 7, "skills": {"power": 6, "throwing": 6}, "tags": ["aggressive"], "upgrades": ["d_elite_berserker"]},
 		{"id": "d_elite_berserker", "name": "精銳狂戰士", "line": "infantry", "tier": 4, "mix": ELITE_BERSERKER, "armor": TroopTree.A_MAIL_LIGHT,
 			"prof_level": 110, "physique": 9, "skills": {"power": 8, "throwing": 7}, "tags": ["aggressive"], "upgrades": []},
-		# --- 遠程線（部族投射兵起點）：近身拿斧＋小盾 ---
+		# --- 遠程線（部族投射兵起點）：近身副武器四種（見檔頭）---
 		{"id": "d_skirmisher", "name": "部族投射兵", "line": "archer", "tier": 1, "armor": TroopTree.A_NONE,
-			"kit": {"weapon": "javelin", "shield": "small_shield", "sidearm": "axe_hs", "spent": {"weapon": "axe_hs", "shield": "small_shield"}},
+			"mix": SKIRMISHER_MIX,
 			"upgrades": ["d_javelin", "d_archer"]},
 		{"id": "d_javelin", "name": "投矛兵", "line": "archer", "tier": 2, "armor": TroopTree.A_LIGHT,
-			"kit": {"weapon": "javelin", "shield": "small_shield", "sidearm": "axe_hs", "spent": {"weapon": "axe_hl", "shield": "small_shield"}},
+			"mix": JAVELIN_MIX,
 			"upgrades": ["d_heavy_javelin"]},
 		{"id": "d_heavy_javelin", "name": "重裝投矛兵", "line": "archer", "tier": 3, "armor": TroopTree.A_MEDIUM,
-			"kit": {"weapon": "javelin", "shield": "large_shield", "sidearm": "axe_hl", "spent": {"weapon": "axe_hl", "shield": "large_shield"}},
+			"mix": HEAVY_JAVELIN_MIX,
 			"upgrades": []},
-		{"id": "d_archer", "name": "弓箭手", "line": "archer", "tier": 2, "kit": {"weapon": "bow", "shield": "small_shield", "sidearm": "axe_hs"}, "armor": TroopTree.A_LIGHT,
+		{"id": "d_archer", "name": "弓箭手", "line": "archer", "tier": 2, "mix": ARCHER_MIX, "armor": TroopTree.A_LIGHT,
 			"upgrades": ["d_elite_archer"]},
-		{"id": "d_elite_archer", "name": "精銳弓箭手", "line": "archer", "tier": 3, "kit": {"weapon": "bow_strong", "shield": "small_shield", "sidearm": "axe_hs"},
+		{"id": "d_elite_archer", "name": "精銳弓箭手", "line": "archer", "tier": 3, "mix": ELITE_ARCHER_MIX,
 			"armor": TroopTree.A_LIGHT_MED, "upgrades": []},
 		# --- 騎兵線（很弱）---
 		{"id": "d_tribal_rider", "name": "部族騎手", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_NONE,
