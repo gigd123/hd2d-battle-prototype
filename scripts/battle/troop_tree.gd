@@ -74,7 +74,7 @@ const A_ARCHER3 := {"head": "helmet", "body": "gambeson", "hands": "gloves", "le
 const A_HEAVY := {"head": "helmet", "body": "mail", "hands": "gauntlets", "legs": "greaves"}          # 54%
 # 2026-12-13 三國兵種樹
 const A_LIGHT_MED := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "none"}       # 25%
-const A_MAIL_LIGHT := {"head": "helmet", "body": "mail", "hands": "gloves", "legs": "none"}           # 40%（精銳狂戰士，2026-12-15）
+const A_MAIL_LIGHT := {"head": "helmet", "body": "mail", "hands": "gloves", "legs": "none"}           # 40%（精銳狂戰士的外觀；數值 2026-12-16 改 42%，見 nation_d.gd）
 const A_MED_HEAVY := {"head": "helmet", "body": "brigandine", "hands": "gauntlets", "legs": "boots"} # 55%
 const A_PLATE := {"head": "helmet", "body": "plate", "hands": "gauntlets", "legs": "greaves"}         # 69%（極重型）
 const A_ROYAL := {"head": "great_helm", "body": "plate", "hands": "gauntlets", "legs": "greaves"}     # 72%（頂級重型）

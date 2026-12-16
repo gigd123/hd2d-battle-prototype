@@ -3476,7 +3476,8 @@ func _move_and_fight(delta: float) -> void:
 				goal_zone = _obj_zone
 			if goal != Vector3.INF:
 				var far := false
-				if siege != null and (lvl[i] == 2 or siege.zone_of(lvl[i], p.x) != goal_zone):
+				if siege != null and (lvl[i] == 2 or siege.zone_of(lvl[i], p.x) != goal_zone \
+						or (lvl[i] == 1 and SiegeMap.tower_split(p, goal))):
 					goal = siege.waypoint(lvl[i], p, goal, goal_zone, _ladder_pref(i), ut == UnitType.CAVALRY)
 					climb = siege.last_climb
 					far = true
@@ -3680,7 +3681,8 @@ func _native_siege_ready() -> bool:
 			SiegeMap.RAMP_RUN, SiegeMap.RAMP_HALF, SiegeMap.BASTION_X.x, SiegeMap.BASTION_X.y, SiegeMap.BASTION_Z.x,
 			SiegeMap.BASTION_Z.y, SiegeMap.RAM_LEN, SiegeMap.RAM_HALF_W, LADDER_DEAL_MULT, SIEGE_WALL_ARROW_MULT, LADDER_GAP,
 			Role.NORMAL, Role.RAM, Src.CHARGE, SiegeMap.Zone.OUT, SiegeMap.Zone.IN, SiegeMap.Zone.WALL, SiegeMap.Zone.LADDER,
-			LADDER_FALL_VX, LADDER_FALL_VY, LADDER_FALL_G]),
+			LADDER_FALL_VX, LADDER_FALL_VY, LADDER_FALL_G,
+			SiegeMap.TOWER_H, SiegeMap.TOWER_X0, SiegeMap.TOWER_X1, SiegeMap.STAIR_RUN, SiegeMap.STAIR_Z1]),
 		PackedFloat64Array(SiegeMap.LADDER_Z), PackedFloat64Array(SiegeMap.RAMP_Z))
 	_sg_ready = 1
 	return true
@@ -4823,7 +4825,13 @@ func _archer_refuge(i: int, p: Vector3, tg: int) -> Vector3:
 func _fire_arrow(i: int, p: Vector3, tg: int, d: float, close := false) -> void:
 	var start := p + Vector3(0, 1.5, 0)
 	var tp := _target_pos(tg)
-	if siege != null and lvl[i] == 1 and p.x < SiegeMap.WALL_X1 and tp.x < SiegeMap.WALL_X0:
+	if siege != null and lvl[i] == 1 and SiegeMap.in_tower_top(p) and tp.y < p.y:
+		# 塔頂往下射（2026-12-16）：箭從塔樓朝目標那一面的外側出發（城外 → 塔樓外側面，城門口 → 靠城門那一面）
+		if tp.x < SiegeMap.BASTION_X.x:
+			start.x = SiegeMap.BASTION_X.x - 0.2
+		elif absf(tp.z) < SiegeMap.BASTION_Z.x:
+			start.z = signf(p.z) * (SiegeMap.BASTION_Z.x - 0.2)
+	elif siege != null and lvl[i] == 1 and p.x < SiegeMap.WALL_X1 and tp.x < SiegeMap.WALL_X0:
 		# 牆頂弓兵探出城垛往下射：箭從女兒牆外側出發，射得到牆腳
 		start.x = SiegeMap.WALL_X0 - 0.2
 	var tvel := vel[tg] if tg >= 0 else player.move_velocity()
@@ -5894,7 +5902,7 @@ func _siege_can_target(i: int, j: int) -> bool:
 	if utype[i] == UnitType.CAVALRY and (zj == SiegeMap.Zone.LADDER or (zj == SiegeMap.Zone.WALL and not siege.gate_broken)):
 		return false            # 騎兵不爬梯子；城門破了之後可以進城、從坡道騎上牆
 	if utype[i] == UnitType.ARCHER and team[i] != siege_attacker and lvl[i] == 1 and lvl[j] == 0 and zj == SiegeMap.Zone.OUT \
-			and pos[i].x < SiegeMap.WALL_X1 and siege.bastion_shadow(pos[i].z, pos[j]):
+			and pos[i].x < SiegeMap.WALL_X1 and not SiegeMap.in_tower_top(pos[i]) and siege.bastion_shadow(pos[i].z, pos[j]):
 		return false            # 牆頂弓兵被城門塔樓擋住，射不到（不要一直把箭插在塔樓上）
 	if team[i] == siege_attacker or utype[i] == UnitType.ARCHER or sortie:
 		return true
@@ -5958,7 +5966,7 @@ func _siege_mode(i: int, tg: int, tp: Vector3) -> int:
 		else:
 			var zp := siege.zone_of_point(player.global_position)
 			tl = 1 if zp == SiegeMap.Zone.WALL else (2 if zp == SiegeMap.Zone.LADDER else 0)
-		if tl != lvl[i] and hd > _l_reach[lo[i]] + 0.6:
+		if (tl != lvl[i] or (tl == 1 and SiegeMap.tower_split(p, tp))) and hd > _l_reach[lo[i]] + 0.6:
 			return 1
 		return 0
 	if order != Order.CHARGE and squad_role[sq] != Role.NORMAL and hd > engage_radius:
@@ -6049,9 +6057,8 @@ func spawn_siege(attacker: int, n_att := 400, n_def := 200, armies: Array = []) 
 	remaining = n_def
 	plan.clear()
 	var wall_x := SiegeMap.WALK_X0 + 0.7
-	var d_arc_z: Array = SIEGE_DEF_ARC_Z
 	for k in n_arc:
-		plan.append([UnitType.ARCHER, Vector3(wall_x, 0, d_arc_z[k % d_arc_z.size()]), Role.WALLGUARD, -1, SiegeMap.Zone.WALL])
+		plan.append([UnitType.ARCHER, _siege_arc_spot(k, wall_x), Role.WALLGUARD, -1, SiegeMap.Zone.WALL])
 	var placed := 0
 	for lz in ladders:
 		for s in [-1.0, 1.0]:
@@ -6068,7 +6075,8 @@ func spawn_siege(attacker: int, n_att := 400, n_def := 200, armies: Array = []) 
 		placed += 1
 		r_i += 1
 	for e in plan:
-		var sq := _add_squad(defender, e[1], fwd_d, e[0])
+		var sq := _add_squad(defender, e[1], _siege_spot_fwd(e[1], fwd_d), e[0])
+		_siege_tower_form(sq)
 		squad_role[sq] = e[2]
 		squad_ladder[sq] = e[3]
 		squad_order[sq] = Order.HOLD
@@ -6127,10 +6135,9 @@ func _spawn_siege_armies(attacker: int, armies: Array) -> void:
 	# ---- 守方 ----
 	plan.clear()
 	var wall_x := SiegeMap.WALK_X0 + 0.7
-	var d_arc_z: Array = SIEGE_DEF_ARC_Z
 	arc = _siege_gate_first(gd[1])
 	for k in arc.size():
-		plan.append([UnitType.ARCHER, Vector3(wall_x, 0, d_arc_z[k % d_arc_z.size()]), Role.WALLGUARD, -1, Order.HOLD, SiegeMap.Zone.WALL, arc[k][0], arc[k][1]])
+		plan.append([UnitType.ARCHER, _siege_arc_spot(k, wall_x), Role.WALLGUARD, -1, Order.HOLD, SiegeMap.Zone.WALL, arc[k][0], arc[k][1]])
 	inf = gd[0]
 	var spots: Array = []         # [anchor, role, zone]
 	for lz in ladders:
@@ -6160,7 +6167,28 @@ func _spawn_siege_armies(attacker: int, armies: Array) -> void:
 
 ## 守方遠程上牆的位置（z）。第一隊站城門正上方（2026-12-16）：城門兩側的塔樓會擋住旁邊牆段的弓兵，
 ## 只有站在城門正上方的才射得到推攻城槌的人（以前第一隊在 −38，城門上方沒人，攻城槌從來沒被射死過）
-const SIEGE_DEF_ARC_Z := [0.0, -38.0, -22.0, -7.0, 7.0, 26.0, 34.0, -48.0, 46.0]
+## 2026-12-16 Leo 要城門兩側能上塔樓：第二、三隊上兩座塔頂（比牆頂高 2.6 m，從側面俯射城門口），
+## 原本 ±7 那兩個位置現在是塔樓樓梯，拿掉。±INF = 塔頂（_siege_arc_spot 換成塔頂的位置）
+const SIEGE_DEF_ARC_Z := [0.0, -INF, INF, -38.0, -22.0, 26.0, 34.0, -48.0, 46.0]
+const SIEGE_TOWER_SPOT := Vector2(7.9, 3.5)     # 塔頂小隊的位置（x、|z|）：面向城門、兩排緊密隊形
+
+
+## 守方第 k 隊遠程上牆的位置
+func _siege_arc_spot(k: int, wall_x: float) -> Vector3:
+	var z: float = SIEGE_DEF_ARC_Z[k % SIEGE_DEF_ARC_Z.size()]
+	if is_inf(z):
+		return Vector3(SIEGE_TOWER_SPOT.x, 0, signf(z) * SIEGE_TOWER_SPOT.y)
+	return Vector3(wall_x, 0, z)
+
+
+## 塔頂小隊面向城門（隊形橫向沿 x 排在塔頂上），其他照原本的朝向
+func _siege_spot_fwd(anchor: Vector3, fwd: Vector3) -> Vector3:
+	return Vector3(0, 0, -signf(anchor.z)) if SiegeMap.in_tower_top(anchor) else fwd
+
+
+func _siege_tower_form(sq: int) -> void:
+	if SiegeMap.in_tower_top(squad_anchor[sq]):
+		squad_form[sq] = Form.TIGHT
 
 
 ## 守方遠程小隊排序：弓弩兵先（第一隊站城門正上方），投矛兵排後面（守梯子）。
@@ -6193,7 +6221,8 @@ func _siege_groups(rows: Array) -> Array:
 
 func _siege_place(t: int, fwd: Vector3, plan: Array) -> void:
 	for e in plan:
-		var sq := _add_squad(t, e[1], fwd, e[0], e[6])
+		var sq := _add_squad(t, e[1], _siege_spot_fwd(e[1], fwd), e[0], e[6])
+		_siege_tower_form(sq)
 		squad_role[sq] = e[2]
 		squad_ladder[sq] = e[3]
 		squad_order[sq] = e[4]

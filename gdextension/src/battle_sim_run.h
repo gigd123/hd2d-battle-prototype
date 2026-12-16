@@ -31,6 +31,9 @@ inline double maxd(double a, double b) {
 inline double mind(double a, double b) {
 	return a < b ? a : b;
 }
+inline double signd(double x) {
+	return x > 0.0 ? 1.0 : (x < 0.0 ? -1.0 : 0.0);
+}
 
 template <typename T>
 std::vector<T> to_vec(const Variant &v) {
@@ -414,7 +417,12 @@ struct DecideRun {
 	Vector3 through_gate(const Vector3 &p, double dir) const;
 	Vector3 resolve(int level, const Vector3 &old, Vector3 p, double r, int climb);
 	Vector3 resolve_ground(const Vector3 &old, Vector3 p, double r, int climb);
-	Vector3 resolve_wall(Vector3 p, double r, int climb);
+	Vector3 resolve_wall(const Vector3 &old, Vector3 p, double r, int climb);
+	bool in_tower_top(const Vector3 &p) const;
+	bool in_stair(const Vector3 &p) const;
+	bool on_tower(const Vector3 &p) const;
+	bool tower_split(const Vector3 &a, const Vector3 &c) const;
+	Vector3 tower_route(const Vector3 &p, const Vector3 &goal, bool goal_on_wall);
 	Vector3 resolve_ladder(Vector3 p, int climb);
 	bool blocks_arrow(const Vector3 &p, double vx) const;
 	int target_zone(int tg) const;
@@ -748,7 +756,14 @@ struct DecideRun {
 	void fire_arrow(int i, const Vector3 &p, int tg, double d, bool close) {
 		Vector3 start = p + Vector3(0, 1.5, 0);
 		Vector3 tp = target_pos(tg);
-		if (siege && lvl[i] == 1 && (double)p.x < b.sg_wall_x1 && (double)tp.x < b.sg_wall_x0) {
+		if (siege && lvl[i] == 1 && in_tower_top(p) && (double)tp.y < (double)p.y) {
+			// 塔頂往下射：箭從塔樓朝目標那一面的外側出發（GDScript 同）
+			if ((double)tp.x < b.sg_bastion_x0) {
+				start.x = (real_t)(b.sg_bastion_x0 - 0.2);
+			} else if (std::fabs((double)tp.z) < b.sg_bastion_z0) {
+				start.z = (real_t)(signd((double)p.z) * (b.sg_bastion_z0 - 0.2));
+			}
+		} else if (siege && lvl[i] == 1 && (double)p.x < b.sg_wall_x1 && (double)tp.x < b.sg_wall_x0) {
 			// 牆頂弓兵探出城垛往下射：箭從女兒牆外側出發，射得到牆腳
 			start.x = (real_t)(b.sg_wall_x0 - 0.2);
 		}
