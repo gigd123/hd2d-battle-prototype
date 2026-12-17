@@ -6,8 +6,12 @@ extends RefCounted
 ## （攻擊者、被打的人、傷害、有沒有打死、近戰／箭），騎兵衝撞與長槍截停由 _apply_move_events 直接回報。
 ## 這裡把它們換成 CharacterStats.on_hit（熟練度：有效命中 +1、擊殺 +10）＋on_kill（擊殺看對方階級的經驗）。
 ## 戰鬥結束時給勝負經驗、自動分配技能點數（電腦主將沒人幫它配點）。
-## 主將在戰鬥中能用到的目前只有「體魄」（開戰時乘生命）；熟練度、強擊等要接到士兵的出手間隔與傷害，另外再做。
-## 不用亂數、不改任何士兵數值：戰鬥結果跟沒有成長時逐值相同（--sim=check 照樣比對事件）。
+## 主將在戰鬥中用到的人物能力（Leo 2026-12-17：主將＝領主、國王，要跟玩家一樣吃）：
+##   體魄   開戰時乘生命（BattleMorale）
+##   熟練度 近戰出手間隔、放箭間隔（玩家的每點 0.2%）
+##   強擊   近戰傷害；弓術 箭傷
+## 主將本來的兵種已經有階級給的熟練度、強擊、弓術（烘在配置裡）：取「人物」跟「兵種」比較高的那個，只會變強、不會變弱。
+## 倍率傳給 C++（BattleManager._track_params），C++ 與 GDScript 參考版同一套；人物能力全 0 的主將跟以前逐值相同。
 
 enum Kind { MELEE, ARROW, CHARGE, SPEAR_SET }
 
@@ -30,6 +34,38 @@ func start() -> PackedInt32Array:
 			st.begin_battle()
 			levels0[t] = st.level
 	return lord
+
+
+## 人物能力 → 倍率（BattleManager._tr_*）
+func apply_stats() -> void:
+	for t in 2:
+		var l := lord[t]
+		if l < 0:
+			continue
+		var st := GameConfig.lord_stats(t)
+		var d := UnitDefs.get_def(bm.lo[l])
+		var uprof: Dictionary = d.get("prof", {})
+		var usk: Dictionary = d.get("skills", {})
+		var mc := weapon_class(l, Kind.MELEE)
+		var rc := weapon_class(l, Kind.ARROW)
+		bm._tr_cd[t] = _time_ratio(st, uprof, mc)
+		bm._tr_scd[t] = _time_ratio(st, uprof, rc)
+		bm._tr_dmg[t] = maxf(1.0, (1.0 + st.power_bonus()) / (1.0 + CharacterStats.POWER_PER * float(usk.get("power", 0))))
+		bm._tr_adm[t] = maxf(1.0, st.bow_dmg_mult() / (1.0 + CharacterStats.BOW_DMG_PER * float(usk.get("archery", 0))))
+
+
+## 出手時間倍率：人物熟練度（玩家的公式）對兵種熟練度（士兵的公式），只取比較快的（≤ 1）
+static func _time_ratio(st: CharacterStats, uprof: Dictionary, cls: String) -> float:
+	if cls == "":
+		return 1.0
+	var mine := CharacterStats.hero_time_mult(float(st.prof.get(cls, 0)))
+	var unit := CharacterStats.prof_time_mult(float(uprof.get(cls, 0)))
+	return minf(1.0, mine / maxf(unit, 0.01))
+
+
+## 結算、量測用：「近戰出手 ×0.90、傷害 ×1.15、箭傷 ×1.00」
+func stat_text(t: int) -> String:
+	return "出手間隔 ×%.2f、放箭間隔 ×%.2f、近戰傷害 ×%.2f、箭傷 ×%.2f" % [bm._tr_cd[t], bm._tr_scd[t], bm._tr_dmg[t], bm._tr_adm[t]]
 
 
 func active() -> bool:
@@ -94,5 +130,5 @@ func summary_lines() -> Array[String]:
 		for d in CharacterStats.SKILLS:
 			if st.skill(d["id"]) > 0:
 				sk.append("%s %d" % [d["name"], st.skill(d["id"])])
-		out.append("%s主將成長：%s　技能 %s" % [BattleSetup.SIDE_NAMES[t], st.battle_summary(), "、".join(sk) if not sk.is_empty() else "無"])
+		out.append("%s主將成長：%s　技能 %s　（這場：%s）" % [BattleSetup.SIDE_NAMES[t], st.battle_summary(), "、".join(sk) if not sk.is_empty() else "無", stat_text(t)])
 	return out

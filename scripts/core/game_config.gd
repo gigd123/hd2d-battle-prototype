@@ -175,7 +175,8 @@ func save_progress() -> void:
 ##   --prof=one_hand:50        玩家的武器熟練度：one_hand、two_hand、polearm、bow、crossbow
 ##   --no-growth        玩家不累積熟練度與經驗（比較用）
 ##   --progress／--no-progress   強制讀寫／不讀寫成長存檔 user://character_progress.json（headless 預設不讀寫）
-##   --lord-skills=physique:10 電腦主將的人物技能（目前只吃體魄）
+##   --lord-skills=physique:10 電腦主將（兩方）的人物技能：體魄、強擊、弓術有作用
+##   --lord-prof=polearm:100   電腦主將（兩方）的武器熟練度：加快出手、放箭間隔
 ##   --nations=a,d      兩方套用國家的預設混合軍團（--nation-size=N 人，預設 100；國家 id：a、b、d）
 ##   --cmd=藍,紅        兩方指揮官類型（0 一般、1 戰士型、2 指揮型），例：--cmd=1,2
 ##   --hero-style=藍,紅  兩方主將的英雄戰鬥風格（none、charger 衝陣、guardian 護衛、skirmisher 游擊），例：--hero-style=none,charger
@@ -228,6 +229,9 @@ func _parse_setup_args() -> void:
 		elif a.begins_with("--lord-skills="):
 			for k in ["lord", "lord_blue", "lord_red"]:
 				char_stats[k].apply_text(a.get_slice("=", 1), false)
+		elif a.begins_with("--lord-prof="):
+			for k in ["lord", "lord_blue", "lord_red"]:
+				char_stats[k].apply_text(a.get_slice("=", 1), true)
 		elif a.begins_with("--nations="):
 			# 兩方套用國家的預設混合軍團（各 --nation-size= 人，預設 100），例：--nations=a,d
 			var v := a.get_slice("=", 1).split(",")

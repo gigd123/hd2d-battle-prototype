@@ -305,6 +305,14 @@ Array BattleSim::decide_pass(const Array &p_soa, const Array &p_sqa, const Array
 		r.track0 = (int)pr[20];
 		r.track1 = (int)pr[21];
 	}
+	if (p_params.size() >= 30) {
+		for (int t = 0; t < 2; t++) {
+			r.tr_cd[t] = pr[22 + t];
+			r.tr_scd[t] = pr[24 + t];
+			r.tr_dmg[t] = pr[26 + t];
+			r.tr_adm[t] = pr[28 + t];
+		}
+	}
 	g_state = (uint64_t)p_rng_state;
 
 	if (desired.size() != r.cnt) {
@@ -376,6 +384,10 @@ Array BattleSim::arrow_pass(const Array &p_soa, const PackedInt32Array &p_squad_
 	if (p_params.size() >= 18) {
 		r.track0 = (int)pr[16];
 		r.track1 = (int)pr[17];
+	}
+	if (p_params.size() >= 20) {
+		r.tr_adm[0] = pr[18];
+		r.tr_adm[1] = pr[19];
 	}
 	g_state = (uint64_t)p_rng_state;
 
