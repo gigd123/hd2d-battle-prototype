@@ -15,12 +15,12 @@ func _init() -> void:
 	var st := CharacterStats.from_profile("knight")
 	st.begin_battle()
 	chk("起點 1 級、0 點", st.level == 1 and st.points == 0)
-	# 熟練度 0 → 1 要 PROF_COST 的練習量：6 次出手剛好 1 點
-	for i in 5:
+	# 熟練度 0 → 1 要 PROF_COST 的練習量：8 次出手剛好 1 點
+	for i in 7:
 		st.on_swing("one_hand")
-	chk("出手 5 次還不到 1 點", int(st.prof["one_hand"]) == 0, "進度 %.2f" % st.prof_prog["one_hand"])
+	chk("出手 7 次還不到 1 點", int(st.prof["one_hand"]) == 0, "進度 %.2f" % st.prof_prog["one_hand"])
 	st.on_swing("one_hand")
-	chk("出手 6 次 = 單手 1 點", int(st.prof["one_hand"]) == 1)
+	chk("出手 8 次 = 單手 1 點", int(st.prof["one_hand"]) == 1)
 	chk("別的類別不動", int(st.prof["two_hand"]) == 0 and int(st.prof["bow"]) == 0)
 	# 遞減：熟練度越高，同樣的練習量漲得越少
 	var a := CharacterStats.from_profile("knight")
@@ -39,24 +39,32 @@ func _init() -> void:
 	# 經驗與升級
 	var x := CharacterStats.from_profile("knight")
 	x.begin_battle()
-	var up := x.gain_xp(199.0)
-	chk("199 經驗還是 1 級", up == 0 and x.level == 1)
+	var up := x.gain_xp(249.0)
+	chk("249 經驗還是 1 級", up == 0 and x.level == 1)
 	up = x.gain_xp(1.0)
-	chk("200 經驗升 2 級、得 1 點", up == 1 and x.level == 2 and x.points == 1)
-	up = x.gain_xp(350.0 + 500.0)
-	chk("再 850 經驗升到 4 級（350＋500）", up == 2 and x.level == 4 and x.points == 3, "等級 %d 點數 %d" % [x.level, x.points])
+	chk("250 經驗升 2 級、得 1 點", up == 1 and x.level == 2 and x.points == 1)
+	up = x.gain_xp(450.0 + 650.0)
+	chk("再 1100 經驗升到 4 級（450＋650）", up == 2 and x.level == 4 and x.points == 3, "等級 %d 點數 %d" % [x.level, x.points])
 	# 命中與擊殺的經驗
 	var h := CharacterStats.from_profile("knight")
 	h.begin_battle()
 	h.on_hit("one_hand", 50.0, false)
 	chk("打中 50 傷害 = 10 經驗", is_equal_approx(h.xp, 10.0))
 	h.on_hit("one_hand", 50.0, true)
-	chk("打死再加 10 經驗", is_equal_approx(h.xp, 30.0))
+	chk("打死的那一下只給傷害經驗（擊殺經驗另外看階級）", is_equal_approx(h.xp, 20.0))
+	h.on_kill(1)
+	chk("殺第 1 階 +10", is_equal_approx(h.xp, 30.0))
+	h.on_kill(3)
+	chk("殺第 3 階 +22", is_equal_approx(h.xp, 52.0))
+	h.on_kill(5)
+	chk("殺第 5 階 +45", is_equal_approx(h.xp, 97.0))
+	chk("階級超出範圍夾在 1～5", CharacterStats.kill_xp(0) == 10.0 and CharacterStats.kill_xp(9) == 45.0)
 	chk("命中 2、擊殺 1 有記到", h.battle["counts"]["one_hand"] == [0, 2, 1])
 	h.on_hit("", 20.0, true)
-	chk("馬踏／猛擊（沒有武器類別）只給經驗、不加熟練度", is_equal_approx(h.xp, 44.0) and not h.battle["counts"].get("", [0, 0, 0])[0])
-	chk("沒出手的參戰獎勵：有命中就算", h.end_battle(true) >= 0 and is_equal_approx(float(h.battle["xp"]), 44.0 + CharacterStats.XP_WIN))
-	chk("結束兩次只算一次", h.end_battle(true) == 0 and is_equal_approx(float(h.battle["xp"]), 44.0 + CharacterStats.XP_WIN))
+	h.on_kill(1)
+	chk("馬踏／猛擊（沒有武器類別）只給經驗、不加熟練度", is_equal_approx(h.xp, 111.0) and not h.battle["counts"].get("", [0, 0, 0])[0])
+	chk("沒出手的參戰獎勵：有命中就算", h.end_battle(true) >= 0 and is_equal_approx(float(h.battle["xp"]), 111.0 + CharacterStats.XP_WIN))
+	chk("結束兩次只算一次", h.end_battle(true) == 0 and is_equal_approx(float(h.battle["xp"]), 111.0 + CharacterStats.XP_WIN))
 	var idle := CharacterStats.from_profile("knight")
 	idle.begin_battle()
 	idle.end_battle(true)
@@ -84,7 +92,18 @@ func _init() -> void:
 	r.reset_growth()
 	chk("成長歸零：1 級、全 0", r.level == 1 and r.points == 0 and r.total_points() == 0 and int(r.prof["two_hand"]) == 0)
 	# 0 熟練度的倍率仍然是 1（跟改版前一樣）
-	chk("熟練度 0 的動作時間倍率 1.0", CharacterStats.prof_time_mult(0.0) == 1.0)
+	chk("熟練度 0 的動作時間倍率 1.0", CharacterStats.prof_time_mult(0.0) == 1.0 and CharacterStats.hero_time_mult(0.0) == 1.0)
+	chk("玩家熟練度 100 快 25%", is_equal_approx(CharacterStats.hero_time_mult(100.0), 0.75))
+	chk("士兵熟練度 100 還是快 15%（平衡不動）", is_equal_approx(CharacterStats.prof_time_mult(100.0), 0.85))
+	# 兵種樹的落馬、破盾配置也帶著階級
+	var tiers_ok := true
+	for i in UnitDefs.configs().size():
+		var cfg: Dictionary = UnitDefs.configs()[i]
+		if str(cfg.get("id", "")).begins_with("tt:") and int(UnitDefs.get_def(i)["tier"]) < 1:
+			tiers_ok = false
+	chk("兵種樹配置都有階級", tiers_ok)
+	var gk := UnitDefs.get_def(UnitDefs.index_of("tt:e:e_grand_knight")) if UnitDefs.index_of("tt:e:e_grand_knight") >= 0 else {}
+	chk("E 大騎士第 5 階（擊殺 45 經驗）", not gk.is_empty() and int(gk["tier"]) == 5, str(gk.get("tier", "找不到")))
 
 	print("[growth] --- 熟練度要多少練習量（出手 1、命中 +2、擊殺 +3）---")
 	for t in [10, 20, 30, 50, 80, 100, 120]:

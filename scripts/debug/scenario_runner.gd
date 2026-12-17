@@ -761,17 +761,17 @@ func _skills_test() -> void:
 	chk.call("弓術 10：傷害 ×1.3", st.bow_dmg_mult(), 1.3)
 	chk.call("弓術 10：箭速 ×1.25", st.arrow_speed_mult(), 1.25)
 	st.set_prof("one_hand", 100)
-	chk.call("單手熟練 100：劍蓄力 0.16 × 0.85", pl._wt(), 0.136)
-	chk.call("單手熟練 100：劍收招 0.20 × 0.85", pl._rt(), 0.17)
+	chk.call("單手熟練 100：劍蓄力 0.16 × 0.75（玩家每點 0.25%）", pl._wt(), 0.12)
+	chk.call("單手熟練 100：劍收招 0.20 × 0.75", pl._rt(), 0.15)
 	pl.wdef = WeaponDefs.by_id("greatsword")
 	chk.call("單手熟練不影響大劍（雙手）", pl._wt(), 0.28)
 	st.set_prof("two_hand", 50)
-	chk.call("雙手熟練 50：大劍蓄力 0.28 × 0.925", pl._wt(), 0.259)
+	chk.call("雙手熟練 50：大劍蓄力 0.28 × 0.875", pl._wt(), 0.245)
 	pl.wdef = WeaponDefs.by_id("spear")
 	chk.call("長槍算長桿（0 點）", pl._st(), 0.14)
 	pl.wdef = WeaponDefs.by_id("bow")
 	st.set_prof("bow", 100)
-	chk.call("弓熟練 100：收招 0.35 × 0.85", pl._rt(), 0.2975)
+	chk.call("弓熟練 100：收招 0.35 × 0.75", pl._rt(), 0.2625)
 	chk.call("兵種熟練度 0：出手間隔倍率 1.0", TroopDefs.prof_cd_mult(0, WeaponDefs.by_id("sword")), 1.0)
 	# 切成英雄：英雄有自己一份（全 0）
 	pl.weapon = WeaponDefs.index_of("sword")
@@ -792,6 +792,20 @@ func _skills_test() -> void:
 	pl.refresh_stats()
 	chk.call("歸零：生命上限 250", pl.max_hp, 250.0)
 	chk.call("歸零：盾 120", pl.shield_max, 120.0)
+	# 人物成長：玩家打死士兵 → 擊殺經驗看對方階級（直接呼叫 apply_damage，算玩家的）
+	var bm: BattleManager = get_tree().current_scene.get("battle")
+	var ks: CharacterStats = GameConfig.char_stats["knight"]
+	ks.begin_battle()
+	for j in bm.count:
+		if bm.team[j] != pl.team and bm.state[j] != BattleManager.State.DEAD:
+			var x0 := ks.xp
+			var tier := int(UnitDefs.get_def(bm.lo[j]).get("tier", 1))
+			bm.apply_damage(j, 99999.0, Vector3.ZERO, BattleManager.Src.PLAYER)
+			if bm._deferring:
+				bm._flush_events()
+			chk.call("玩家打死第 %d 階士兵：經驗 +%d" % [tier, CharacterStats.kill_xp(tier)], ks.xp - x0, CharacterStats.kill_xp(tier))
+			break
+	GameConfig.char_stats["knight"] = CharacterStats.from_profile("knight")
 	print("[skills_test] %s" % ("PASS" if ok[0] else "FAIL"))
 
 
@@ -825,6 +839,7 @@ func _strike_test_step(delta: float) -> void:
 			names.append("%s 命中 %d、被盾擋下 %d" % [UnitDefs.get_def(l)["name"], c[0], c[1]])
 		print("[strike_test] %s　%s" % ["盾牆" if OS.get_cmdline_user_args().has("--strike-wall") else "一般", "　".join(names)])
 		print("[strike_test] 盾擋下 %s、被打破 %s（玩家打破 %d 面）" % [str(bm.n_shield_blocks), str(bm.n_shield_broken), _st_breaks])
+		_print_growth()
 		get_tree().quit()
 		return
 	# 輪流挑每個紅軍小隊還活著的那個人
@@ -1562,12 +1577,16 @@ func _run(step: Array) -> void:
 			if int(bm.get("winner")) != -1:
 				get_tree().quit()
 		"quit":
-			# 人物成長：這一場騎士／英雄的出手、命中、擊殺、熟練度與經驗（有出手才印）
-			for k in ["knight", "hero"]:
-				var gs: CharacterStats = GameConfig.char_stats[k]
-				if not gs.battle.is_empty() and not gs.battle["counts"].is_empty():
-					print("[growth] %s %s" % [k, gs.battle_summary()])
+			_print_growth()
 			get_tree().quit()
+
+
+## 人物成長：這一場騎士／英雄的出手、命中、擊殺、熟練度與經驗（有出手才印）
+func _print_growth() -> void:
+	for k in ["knight", "hero"]:
+		var gs: CharacterStats = GameConfig.char_stats[k]
+		if not gs.battle.is_empty() and not gs.battle["counts"].is_empty():
+			print("[growth] %s %s" % [k, gs.battle_summary()])
 
 
 # --- 階段 6 驗收用探針（只讀戰場資料） ---

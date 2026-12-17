@@ -24,9 +24,9 @@ extends RefCounted
 ##
 ## 成長（2026-12-16 Leo 決定，數值是初始建議、都可以調）：玩家騎士、英雄孤鴻在戰鬥中累積；一般士兵照階級固定（不走這裡）
 ##   熟練度   依「當下用的那把武器」的類別成長：每次出手 PROF_RAW_SWING、每打中一人再 PROF_RAW_HIT、打死再 PROF_RAW_KILL（練習量）
-##            每升 1 點熟練度要的練習量 = PROF_COST × (1 + 目前熟練度 / PROF_SOFT)：越高漲越慢（0→1 要 6、50→51 要 21、100→101 要 36）
+##            每升 1 點熟練度要的練習量 = PROF_COST × (1 + 目前熟練度 / PROF_SOFT)：越高漲越慢（0→1 要 8、50→51 要 28、100→101 要 48）
 ##            自然成長上限 PROF_GROW_MAX；測試選單手動加減不受限
-##   經驗     造成傷害 × XP_PER_DMG＋每殺一人 XP_KILL；戰鬥結束時有出過手的再加 XP_WIN（勝）／XP_LOSE（敗、平手）
+##   經驗     造成傷害 × XP_PER_DMG＋每殺一人看對方兵種階級 XP_KILL_TIER；戰鬥結束時有出過手的再加 XP_WIN（勝）／XP_LOSE（敗、平手）
 ##   等級     從 1 級開始；L 級升到 L+1 級要 XP_BASE + XP_STEP × (L − 1) 經驗；每升一級得 POINTS_PER_LEVEL 點技能點數
 ##   技能點數 升級拿到的點數先放在「未分配」，在 Esc → 測試功能 → 配點頁自己加（成長模式）；也可以切成自由加點（測試用）
 ##   存檔     user://character_progress.json（騎士、英雄各一份），戰後結算時存、開遊戲時讀；headless 批次測試不讀不寫
@@ -47,21 +47,25 @@ const SHIELD_ANGLE_PER := 1.5   # 10 點：75° → 90°
 const POWER_PER := 0.03         # 10 點：近戰 +30%（騎砍式每點 +3%）
 ## 強擊＋指揮官戰士型（×1.2）合計最多 +40%：滿點強擊再加戰士型是 1.4，不是 1.3 × 1.2 = 1.56
 const MELEE_BONUS_CAP := 0.4
-const PROF_SPEED_PER := 0.0015  # 100：動作時間 ×0.85（快 15%）；120：×0.82
+const PROF_SPEED_PER := 0.0015  # 一般士兵（兵種階級）：100：動作時間 ×0.85（快 15%）；120：×0.82
+## 玩家、英雄的熟練度（第三版 2026-12-17 Leo：每點加速提高）：100 快 25%、120 快 30%。士兵不變，平衡不動
+const HERO_PROF_SPEED_PER := 0.0025
 
 # --- 成長（初始建議值）---
 const PROF_RAW_SWING := 1.0     # 每次出手（揮、刺、放箭，打空也算）
 const PROF_RAW_HIT := 2.0       # 每打中一人（一刀掃到兩人算兩次）
 const PROF_RAW_KILL := 3.0      # 每打死一人（再加，跟命中疊）
-const PROF_COST := 6.0          # 熟練度 0 時，升 1 點要的練習量（第二版 2026-12-17：4 → 6）
+const PROF_COST := 8.0          # 熟練度 0 時，升 1 點要的練習量（第二版 4 → 6、第三版 6 → 8）
 const PROF_SOFT := 20.0         # 每多 20 熟練度，升 1 點要的量再多一倍的 PROF_COST
 const PROF_GROW_MAX := PROF_MAX # 戰鬥中自然成長的上限
 const XP_PER_DMG := 0.2         # 造成 100 傷害 = 20 經驗（第二版：0.25 → 0.2）
-const XP_KILL := 10.0           # 第二版：15 → 10
+const XP_KILL := 10.0           # 舊版（擊殺不分兵種）；第三版改看被殺兵種的階級 XP_KILL_TIER
+## 擊殺經驗依被殺士兵的兵種階級（第三版 2026-12-17）：沒有階級的手寫配置算第 1 階
+const XP_KILL_TIER := [0.0, 10.0, 15.0, 22.0, 32.0, 45.0]
 const XP_WIN := 100.0
 const XP_LOSE := 40.0
-const XP_BASE := 200.0          # 1 → 2 級（第二版：150 → 200）
-const XP_STEP := 150.0          # 之後每級多要 150（2→3 要 350、9→10 要 1400；第二版：100 → 150）
+const XP_BASE := 250.0          # 1 → 2 級（第二版 150 → 200、第三版 → 250）
+const XP_STEP := 200.0          # 之後每級多要 200（2→3 要 450、9→10 要 1850；第二版 100 → 150、第三版 → 200）
 const POINTS_PER_LEVEL := 1
 
 const SKILLS := [
@@ -176,9 +180,13 @@ func melee_mult(other_mult := 1.0) -> float:
 	return 1.0 + minf(power_bonus() + (other_mult - 1.0), MELEE_BONUS_CAP)
 
 
-## 這把武器的動作時間倍率（熟練度 0 = 1.0）
+## 這把武器的動作時間倍率（熟練度 0 = 1.0）：玩家、英雄用 HERO_PROF_SPEED_PER
 func time_mult(wdef: Dictionary) -> float:
-	return prof_time_mult(float(prof.get(weapon_class(wdef), 0)))
+	return hero_time_mult(float(prof.get(weapon_class(wdef), 0)))
+
+
+static func hero_time_mult(p: float) -> float:
+	return 1.0 - HERO_PROF_SPEED_PER * clampf(p, 0.0, PROF_MAX)
 
 
 static func prof_time_mult(p: float) -> float:
@@ -236,14 +244,28 @@ func on_swing(cls: String) -> Array:
 	return train(cls, PROF_RAW_SWING)
 
 
-## 打中一人（killed：這一下打死）：熟練度練習量＋經驗。回傳 [熟練度升了幾點, 升了幾級]
+## 打中一人（killed：這一下打死）：熟練度練習量＋傷害經驗。回傳 [熟練度升了幾點, 升了幾級]
+## 擊殺經驗另外由 on_kill(階級) 給（BattleManager 知道死的是誰）
 func on_hit(cls: String, dmg: float, killed: bool) -> Array:
 	_count(cls, 1)
 	if killed:
 		_count(cls, 2)
 	var r := train(cls, PROF_RAW_HIT + (PROF_RAW_KILL if killed else 0.0)) if cls != "" else [0]
-	var lv := gain_xp(dmg * XP_PER_DMG + (XP_KILL if killed else 0.0))
+	var lv := gain_xp(dmg * XP_PER_DMG)
 	return [r[0], lv]
+
+
+static func kill_xp(tier: int) -> float:
+	return float(XP_KILL_TIER[clampi(tier, 1, XP_KILL_TIER.size() - 1)])
+
+
+## 打死一個階級 tier 的士兵：擊殺經驗。回傳升了幾級
+func on_kill(tier: int) -> int:
+	if not battle.is_empty():
+		var kt: Array = battle.get("kill_tiers", [0, 0, 0, 0, 0, 0])
+		kt[clampi(tier, 1, 5)] += 1
+		battle["kill_tiers"] = kt
+	return gain_xp(kill_xp(tier))
 
 
 ## 熟練度練習量（遞減）。回傳 [升了幾點]
@@ -351,6 +373,13 @@ func battle_summary() -> String:
 			continue
 		var p0 := int(battle["prof"].get(id, 0))
 		bits.append("%s熟練 %d→%d（出手 %d、命中 %d、擊殺 %d）" % [d["name"], p0, int(prof[id]), c[0], c[1], c[2]])
+	var kt: Array = battle.get("kill_tiers", [])
+	if not kt.is_empty():
+		var tb: Array[String] = []
+		for t in range(1, 6):
+			if int(kt[t]) > 0:
+				tb.append("T%d×%d" % [t, int(kt[t])])
+		bits.append("擊殺階級 " + "、".join(tb))
 	return "　".join(bits)
 
 
@@ -390,7 +419,7 @@ func skill_effect(id: String) -> String:
 
 func prof_effect(id: String) -> String:
 	var v := float(prof.get(id, 0))
-	var pct := roundi((1.0 - prof_time_mult(v)) * 100)
+	var pct := roundi((1.0 - hero_time_mult(v)) * 100)
 	if id == "crossbow":
 		return "裝填快 %d%%（還沒有弩）" % pct
 	if id == "bow":

@@ -5506,6 +5506,8 @@ func _kill_stats(i: int, src: int) -> void:
 		morale.on_death(i)
 	if skills != null and src == Src.PLAYER and player != null:
 		skills.on_hero_kill(player.team, pos[i])
+	if src == Src.PLAYER and player != null:
+		player.on_kill_tier(int(UnitDefs.get_def(lo[i]).get("tier", 1)))     # 人物成長：擊殺經驗看對方兵種階級
 
 
 # ---------------------------------------------------------------------------

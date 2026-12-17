@@ -333,6 +333,7 @@ static func build_configs(base_all: Array) -> Array:
 				extra["pdmg_mult"] = cs.throw_dmg_mult()      # 投矛兵（只會有其中一種投射武器）
 			if cs.skill("shield") > 0:
 				extra["shield_hp_mult"] = cs.shield_hp_mult()
+			extra["tier"] = int(t["tier"])     # 落馬、破盾、混編的配置也帶著階級（擊殺經驗看這個）
 			extra["_run"] = cs.run_mult()
 			extra["_ride"] = cs.ride_mult()
 			if t.has("horse"):

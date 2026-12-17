@@ -14,8 +14,12 @@ const PLAYERS := [
 ]
 
 
+## 被殺的士兵階級輪流取（大約 T1 4 成、T2 4 成、T3 2 成）
+const TIERS := [1, 2, 1, 2, 3]
+
+
 func _init() -> void:
-	print("[sim] 假設：一般 出手 25／命中 12／擊殺 3；積極 60／34／10；高手 110／70／25；每次命中約 30～35 傷害；每場都勝")
+	print("[sim] 假設：被殺的兵 T1 4 成、T2 4 成、T3 2 成；一般 出手 25／命中 12／擊殺 3；積極 60／34／10；高手 110／70／25；每次命中約 30～35 傷害；每場都勝")
 	for pdef in PLAYERS:
 		var st := CharacterStats.from_profile("knight")
 		var marks := {}
@@ -27,6 +31,8 @@ func _init() -> void:
 				st.on_swing("one_hand")
 			for i in int(pdef[2]):
 				st.on_hit("one_hand", float(pdef[4]), i < int(pdef[3]))
+				if i < int(pdef[3]):
+					st.on_kill(TIERS[i % TIERS.size()])
 			st.end_battle(true)
 			if n in [1, 3, 5, 10, 20, 30, 50]:
 				marks[n] = "%d 級／%d" % [st.level, int(st.prof["one_hand"])]
@@ -36,7 +42,10 @@ func _init() -> void:
 			for pv in [50, 80, 100, 120]:
 				if int(st.prof["one_hand"]) >= pv and not at_p.has(pv):
 					at_p[pv] = n
-		var xp1 := int(pdef[2]) * float(pdef[4]) * CharacterStats.XP_PER_DMG + int(pdef[3]) * CharacterStats.XP_KILL + CharacterStats.XP_WIN
+		var kx := 0.0
+		for i in int(pdef[3]):
+			kx += CharacterStats.kill_xp(TIERS[i % TIERS.size()])
+		var xp1 := int(pdef[2]) * float(pdef[4]) * CharacterStats.XP_PER_DMG + kx + CharacterStats.XP_WIN
 		var raw1 := int(pdef[1]) * CharacterStats.PROF_RAW_SWING + int(pdef[2]) * CharacterStats.PROF_RAW_HIT + int(pdef[3]) * CharacterStats.PROF_RAW_KILL
 		print("[sim] %s：每場經驗 %d、練習量 %d" % [pdef[0], roundi(xp1), roundi(raw1)])
 		var bits: Array[String] = []
@@ -64,7 +73,7 @@ func _init() -> void:
 	for w in ws:
 		var line := "[sim] %s（%s）" % [w["name"], CharacterStats.class_name_of(CharacterStats.weapon_class(w))]
 		for p in levels:
-			var m := CharacterStats.prof_time_mult(float(p))
+			var m := CharacterStats.hero_time_mult(float(p))
 			var t: float
 			if w["kind"] == "bow":
 				t = (float(w["draw_time"]) + float(w["recover"])) * m      # 拉滿＋收招
@@ -72,5 +81,5 @@ func _init() -> void:
 				t = (float(w["windup"]) + float(w["swing"]) + float(w["recover"])) * m
 			line += "　%.3f(%.1f)" % [t, 10.0 / t]
 		print(line)
-	print("[sim] 倍率：" + "　".join(levels.map(func(p): return "%d → ×%.3f（快 %.1f%%）" % [p, CharacterStats.prof_time_mult(float(p)), (1.0 - CharacterStats.prof_time_mult(float(p))) * 100.0])))
+	print("[sim] 倍率：" + "　".join(levels.map(func(p): return "%d → ×%.3f（快 %.1f%%）" % [p, CharacterStats.hero_time_mult(float(p)), (1.0 - CharacterStats.hero_time_mult(float(p))) * 100.0])))
 	quit()

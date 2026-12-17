@@ -281,6 +281,13 @@ func credit(dmg: float, killed: bool, cls: String) -> void:
 	_announce_growth(cls, int(r[0]), int(r[1]))
 
 
+## BattleManager：玩家打死一個士兵（tier = 對方兵種階級）→ 擊殺經驗
+func on_kill_tier(tier: int) -> void:
+	if not GameConfig.growth_enabled:
+		return
+	_announce_growth("", 0, stats().on_kill(tier))
+
+
 ## 出手一次：當下那把武器的熟練度練習量
 func _grow_swing(cls: String) -> void:
 	if not GameConfig.growth_enabled:
