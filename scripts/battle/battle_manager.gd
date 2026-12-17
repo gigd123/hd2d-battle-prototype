@@ -2824,6 +2824,49 @@ func _squad_tick(delta: float) -> void:
 			var ts := squad_tsq[s]
 			if ts < 0 or ts >= squad_count or squad_alive[ts] <= 0:
 				squad_order[s] = Order.CHARGE     # 目標小隊被消滅：改成自由衝鋒
+		if siege == null and is_standing(s) and GameConfig.stand_refill_enabled:
+			_stand_refill(s)
+
+
+## 堅守後排補位（Leo 2026-12-17）：堅守的小隊前排有人倒下，就讓後面的人往前補上空位，前排一直有人頂著。
+## 小隊活著 n 人時槽位 0..n-1 要有人：最前面的空位先找同一縱列正後方的人往前一格（橫隊、緊密、鬆散、盾牆
+## 每列 5 人，k+5 就是正後方），整條縱列依序往前推；那一列後面沒人了，就由最後面的人補。楔形沒有縱列，直接由最後面的人補。
+## 只改槽位編號（slot），士兵自己走過去；C++ 與 GDScript 參考版都照 slot 讀，所以兩版照樣一致，C++ 不用改。
+func _stand_refill(s: int) -> void:
+	var occ := {}
+	var n := 0
+	var top := -1
+	var j := _sq_head[s]
+	while j != -1:
+		occ[slot[j]] = j
+		top = maxi(top, slot[j])
+		n += 1
+		j = _sq_next[j]
+	if top < n:
+		return       # 槽位 0..n-1 都有人
+	var cols := squad_form[s] != Form.WEDGE
+	var h := 0
+	while h < n:
+		if occ.has(h):
+			h += 1
+			continue
+		var c := -1
+		if cols:
+			var k := h + 5
+			while k <= top:
+				if occ.has(k):
+					c = k
+					break
+				k += 5
+		if c < 0:
+			while not occ.has(top):
+				top -= 1
+			c = top
+		var who: int = occ[c]
+		occ.erase(c)       # 他原本那一格變成新的空位：同一縱列後面的人接著往前（c > h，往下掃到時再補）
+		occ[h] = who
+		slot[who] = h
+		h += 1
 
 
 ## 舉盾（全自動，只在野戰）：更新每個小隊的舉盾狀態，有變才寫進隊員的 guard（C++ 與 GDScript 兩版都只讀 guard）。
