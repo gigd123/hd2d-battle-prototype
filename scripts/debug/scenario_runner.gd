@@ -283,6 +283,11 @@ func setup(scenario: String) -> void:
 			# 玩家的盾牌耐久（2026-12-08）：直接呼叫 take_damage 檢查完全格擋、耐久、破盾傷害與反應、盾破後改武器格擋、背後不擋、
 			# 長槍截停照舊減傷但扣耐久、箭只扣耐久；印出每一項的預期值與實際值，最後一行 PASS／FAIL
 			steps = [[0.05, "isolate", ""], [0.3, "shieldtest", ""], [1.0, "quit", ""]]
+		"growth_bench":
+			# 人物成長量測（2026-12-17）：玩家自動駕駛打一整場野戰（要搭配 --print-results，分出勝負時印結算＋成長行）。
+			# --bot=casual|active|expert（一般／積極／高手：出手間隔、找敵距離、會不會先挑落單或正在跟別人打的敵人、低血退後）
+			# --gb-weapon=sword|greatsword|spear|axe_ts|bow（--hero 用方天畫戟）。玩家陣亡會重生
+			steps = [[0.3, "gbstart", ""], [900.0, "quit", ""]]
 		"skills_test":
 			# 人物技能點數與武器熟練度（2026-12-08）：直接改 GameConfig.char_stats 檢查每項效果、上限、切換英雄、0 點跟原本一樣
 			steps = [[0.05, "isolate", ""], [0.3, "skillstest", ""], [1.0, "quit", ""]]
@@ -761,17 +766,17 @@ func _skills_test() -> void:
 	chk.call("弓術 10：傷害 ×1.3", st.bow_dmg_mult(), 1.3)
 	chk.call("弓術 10：箭速 ×1.25", st.arrow_speed_mult(), 1.25)
 	st.set_prof("one_hand", 100)
-	chk.call("單手熟練 100：劍蓄力 0.16 × 0.85", pl._wt(), 0.136)
-	chk.call("單手熟練 100：劍收招 0.20 × 0.85", pl._rt(), 0.17)
+	chk.call("單手熟練 100：劍蓄力 0.16 × 0.8（玩家每點 0.2%）", pl._wt(), 0.128)
+	chk.call("單手熟練 100：劍收招 0.20 × 0.8", pl._rt(), 0.16)
 	pl.wdef = WeaponDefs.by_id("greatsword")
 	chk.call("單手熟練不影響大劍（雙手）", pl._wt(), 0.28)
 	st.set_prof("two_hand", 50)
-	chk.call("雙手熟練 50：大劍蓄力 0.28 × 0.925", pl._wt(), 0.259)
+	chk.call("雙手熟練 50：大劍蓄力 0.28 × 0.9", pl._wt(), 0.252)
 	pl.wdef = WeaponDefs.by_id("spear")
 	chk.call("長槍算長桿（0 點）", pl._st(), 0.14)
 	pl.wdef = WeaponDefs.by_id("bow")
 	st.set_prof("bow", 100)
-	chk.call("弓熟練 100：收招 0.35 × 0.85", pl._rt(), 0.2975)
+	chk.call("弓熟練 100：收招 0.35 × 0.8", pl._rt(), 0.28)
 	chk.call("兵種熟練度 0：出手間隔倍率 1.0", TroopDefs.prof_cd_mult(0, WeaponDefs.by_id("sword")), 1.0)
 	# 切成英雄：英雄有自己一份（全 0）
 	pl.weapon = WeaponDefs.index_of("sword")
@@ -792,6 +797,20 @@ func _skills_test() -> void:
 	pl.refresh_stats()
 	chk.call("歸零：生命上限 250", pl.max_hp, 250.0)
 	chk.call("歸零：盾 120", pl.shield_max, 120.0)
+	# 人物成長：玩家打死士兵 → 擊殺經驗看對方階級（直接呼叫 apply_damage，算玩家的）
+	var bm: BattleManager = get_tree().current_scene.get("battle")
+	var ks: CharacterStats = GameConfig.char_stats["knight"]
+	ks.begin_battle()
+	for j in bm.count:
+		if bm.team[j] != pl.team and bm.state[j] != BattleManager.State.DEAD:
+			var x0 := ks.xp
+			var tier := int(UnitDefs.get_def(bm.lo[j]).get("tier", 1))
+			bm.apply_damage(j, 99999.0, Vector3.ZERO, BattleManager.Src.PLAYER)
+			if bm._deferring:
+				bm._flush_events()
+			chk.call("玩家打死第 %d 階士兵：經驗 +%d" % [tier, CharacterStats.kill_xp(tier)], ks.xp - x0, CharacterStats.kill_xp(tier))
+			break
+	GameConfig.char_stats["knight"] = CharacterStats.from_profile("knight")
 	print("[skills_test] %s" % ("PASS" if ok[0] else "FAIL"))
 
 
@@ -825,6 +844,7 @@ func _strike_test_step(delta: float) -> void:
 			names.append("%s 命中 %d、被盾擋下 %d" % [UnitDefs.get_def(l)["name"], c[0], c[1]])
 		print("[strike_test] %s　%s" % ["盾牆" if OS.get_cmdline_user_args().has("--strike-wall") else "一般", "　".join(names)])
 		print("[strike_test] 盾擋下 %s、被打破 %s（玩家打破 %d 面）" % [str(bm.n_shield_blocks), str(bm.n_shield_broken), _st_breaks])
+		_print_growth()
 		get_tree().quit()
 		return
 	# 輪流挑每個紅軍小隊還活著的那個人
@@ -1033,6 +1053,8 @@ func _physics_process(delta: float) -> void:
 		_foot_stop_step(delta)
 	if _aimbot:
 		_update_aimbot()
+	if _gb_on:
+		_gb_step(delta)
 	if _op_active:
 		_order_probe_step()
 
@@ -1288,6 +1310,8 @@ func _run(step: Array) -> void:
 			_fs_phase = 0
 		"shieldtest":
 			_shield_test()
+		"gbstart":
+			_gb_start()
 		"skillstest":
 			_skills_test()
 		"striketest":
@@ -1562,7 +1586,150 @@ func _run(step: Array) -> void:
 			if int(bm.get("winner")) != -1:
 				get_tree().quit()
 		"quit":
+			_print_growth()
 			get_tree().quit()
+
+
+## 人物成長：這一場騎士／英雄的出手、命中、擊殺、熟練度與經驗（有出手才印）
+func _print_growth() -> void:
+	for k in ["knight", "hero"]:
+		var gs: CharacterStats = GameConfig.char_stats[k]
+		if not gs.battle.is_empty() and not gs.battle["counts"].is_empty():
+			print("[growth] %s %s" % [k, gs.battle_summary()])
+
+
+# ---------------------------------------------------------------------------
+# growth_bench：玩家自動駕駛（量成長用，不是給人看的 AI）
+# ---------------------------------------------------------------------------
+var _gb_on := false
+var _gb_bot := "active"
+var _gb_tgt := -1
+var _gb_think := 0.0
+var _gb_gap := 0.0          # 下一刀之前還要等多久
+var _gb_draw := -1.0        # 弓：拉弓計時
+const GB_BOTS := {
+	# 出手間隔（收招完後再等幾秒）、找敵半徑、低於幾成血退後、挑正在跟別人打的敵人
+	"casual": {"gap": Vector2(0.9, 1.8), "seek": 14.0, "retreat": 0.5, "flank": false, "draw": 1.25},
+	"active": {"gap": Vector2(0.2, 0.5), "seek": 25.0, "retreat": 0.25, "flank": false, "draw": 1.05},
+	"expert": {"gap": Vector2(0.0, 0.08), "seek": 40.0, "retreat": 0.3, "flank": true, "draw": 1.0},
+}
+
+
+func _gb_start() -> void:
+	var pl: PlayerController = get_tree().current_scene.get("player")
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--bot="):
+			_gb_bot = a.get_slice("=", 1)
+		elif a.begins_with("--gb-weapon=") and not pl.hero:
+			pl.weapon = WeaponDefs.index_of(a.get_slice("=", 1))
+			pl.wdef = WeaponDefs.get_def(pl.weapon)
+	if not GB_BOTS.has(_gb_bot):
+		_gb_bot = "active"
+	if pl.mounted:
+		pl.call("_dismount")
+	pl.respawn_enabled = true
+	GameConfig.char_stats["hero" if pl.hero else "knight"].begin_battle()
+	print("[gb] bot=%s 武器=%s（%s）" % [_gb_bot, pl.weapon_name(), CharacterStats.weapon_class(pl.wdef)])
+	_gb_on = true
+
+
+func _gb_press(on: bool, act := "attack") -> void:
+	var ev := InputEventAction.new()
+	ev.action = act
+	ev.pressed = on
+	Input.parse_input_event(ev)
+	if on:
+		Input.action_press(act)
+	else:
+		Input.action_release(act)
+
+
+func _gb_step(delta: float) -> void:
+	var bf := get_tree().current_scene
+	var bm: BattleManager = bf.get("battle")
+	var pl: PlayerController = bf.get("player")
+	var rig: OrbitFollowCamera = bf.get("cam_rig")
+	if bm == null or pl == null or pl.dead:
+		_gb_press(false)
+		Input.action_release("move_forward")
+		Input.action_release("move_back")
+		_gb_draw = -1.0
+		return
+	var cfg: Dictionary = GB_BOTS[_gb_bot]
+	var bow: bool = pl.wdef["kind"] == "bow"
+	var pp := pl.global_position
+	_gb_think -= delta
+	if _gb_think <= 0.0 or _gb_tgt < 0 or bm.state[_gb_tgt] == BattleManager.State.DEAD:
+		_gb_think = 0.33
+		_gb_tgt = -1
+		var best := 1e9
+		for j in bm.count:
+			if bm.team[j] == pl.team or bm.state[j] == BattleManager.State.DEAD:
+				continue
+			var d := Vector2(bm.pos[j].x - pp.x, bm.pos[j].z - pp.z).length()
+			if d > float(cfg["seek"]):
+				continue
+			var sc := d
+			if bool(cfg["flank"]) and bm.state[j] == BattleManager.State.ENGAGE and bm.target[j] >= 0:
+				sc -= 4.0          # 高手：先砍正在跟別人打的
+			if bool(cfg["flank"]):
+				sc -= 3.0 * clampf(1.0 - bm.hp[j] / maxf(float(BattleManager.U_HP[bm.utype[j]]), 1.0), 0.0, 1.0)
+			if sc < best:
+				best = sc
+				_gb_tgt = j
+	var low := pl.hp < pl.max_hp * float(cfg["retreat"])
+	if _gb_tgt < 0:
+		# 沒有敵人在範圍內：跟著己方大軍往敵方走
+		Input.action_release("move_back")
+		var ec := Vector3.ZERO
+		var n := 0
+		for j in bm.count:
+			if bm.team[j] != pl.team and bm.state[j] != BattleManager.State.DEAD:
+				ec += bm.pos[j]
+				n += 1
+		if n > 0 and not low:
+			var tf0 := ec / n - pp
+			rig.yaw = lerp_angle(rig.yaw, atan2(-tf0.x, -tf0.z), 0.15)
+			Input.action_press("move_forward")
+		else:
+			Input.action_release("move_forward")
+		return
+	var tf := bm.pos[_gb_tgt] - pp
+	var fd := Vector2(tf.x, tf.z).length()
+	_gb_gap -= delta
+	if bow:
+		var cam: Camera3D = rig.camera
+		var tgt := bm.pos[_gb_tgt] + Vector3(0, 1.25, 0) + bm.vel[_gb_tgt] * (fd / 50.0)
+		var to := tgt - cam.global_position
+		rig.yaw = lerp_angle(rig.yaw, atan2(-to.x, -to.z), 0.3)
+		rig.pitch_deg = lerpf(rig.pitch_deg, clampf(-rad_to_deg(atan2(to.y, Vector2(to.x, to.z).length())), -60.0, 88.0), 0.3)
+		Input.action_press("move_back") if fd < 12.0 else Input.action_release("move_back")
+		Input.action_press("move_forward") if fd > 30.0 and not low else Input.action_release("move_forward")
+		if _gb_draw < 0.0 and _gb_gap <= 0.0 and pl.draw_t < 0.0 and pl.get("_release_t") < 0.0:
+			_gb_press(true)
+			_gb_draw = 0.0
+		elif _gb_draw >= 0.0:
+			_gb_draw += delta
+			if _gb_draw >= float(pl.wdef["draw_time"]) * pl.call("_prof_t") * float(cfg["draw"]):
+				_gb_press(false)
+				_gb_draw = -1.0
+				var g: Vector2 = cfg["gap"]
+				_gb_gap = _rng.randf_range(g.x, g.y)
+		return
+	rig.yaw = lerp_angle(rig.yaw, atan2(-tf.x, -tf.z), 0.25)
+	if low and fd < 6.0:
+		Input.action_release("move_forward")
+		Input.action_press("move_back")         # 低血：邊退邊打
+	else:
+		Input.action_release("move_back")
+		Input.action_press("move_forward") if fd > pl.reach() * 0.85 else Input.action_release("move_forward")
+	if Input.is_action_pressed("attack"):
+		_gb_press(false)
+		return
+	if fd < pl.reach() + 0.3 and pl.attack_phase == 0 and _gb_gap <= 0.0:
+		_gb_press(true)
+		var g2: Vector2 = cfg["gap"]
+		_gb_gap = _rng.randf_range(g2.x, g2.y) + float(pl.call("_wt")) + float(pl.call("_st")) + float(pl.call("_rt"))     # 熟練度加快的動作時間
 
 
 # --- 階段 6 驗收用探針（只讀戰場資料） ---

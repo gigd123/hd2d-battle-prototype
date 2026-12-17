@@ -98,6 +98,13 @@ var char_stats := {
 	"hero": CharacterStats.from_profile("guhong"),
 	"lord": CharacterStats.from_profile("lord"),
 }
+## 人物成長（2026-12-16）：玩家騎士、英雄在戰鬥中累積熟練度與經驗（--no-growth 關掉，比較用）
+var growth_enabled := true
+## 配點頁：true = 自由加點（測試用，不用未分配點數）；false = 成長模式（只能用升級拿到的點數）
+var free_points := false
+## 成長存檔 user://character_progress.json：有畫面時讀寫；headless 批次測試預設不讀不寫（--progress 強制打開、--no-progress 關掉）
+var progress_save := true
+const PROGRESS_PATH := "user://character_progress.json"
 ## 從初始選單進入戰場（結算畫面才有「回選單」可用）
 var from_menu := false
 const LAST_SETUP_PATH := "user://last_setup.json"
@@ -109,7 +116,38 @@ func _ready() -> void:
 	setup = BattleSetup.make_default()
 	setup.terrain_type = terrain_type
 	_parse_dev_args()
+	progress_save = DisplayServer.get_name() != "headless"
+	var uargs := OS.get_cmdline_user_args()
+	if "--progress" in uargs:
+		progress_save = true
+	if "--no-progress" in uargs:
+		progress_save = false
+	if "--no-growth" in uargs:
+		growth_enabled = false
+	load_progress()
 	_parse_setup_args()
+
+
+## 讀成長存檔（騎士、英雄）；沒有檔案就維持 1 級全 0
+func load_progress() -> void:
+	if not progress_save or not FileAccess.file_exists(PROGRESS_PATH):
+		return
+	var d = JSON.parse_string(FileAccess.get_file_as_string(PROGRESS_PATH))
+	if not (d is Dictionary):
+		return
+	for k in ["knight", "hero"]:
+		if d.get(k) is Dictionary:
+			char_stats[k].load_dict(d[k])
+
+
+## 寫成長存檔（戰後結算、配點頁關掉時）
+func save_progress() -> void:
+	if not progress_save:
+		return
+	var f := FileAccess.open(PROGRESS_PATH, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify({"version": 1, "knight": char_stats["knight"].to_dict(), "hero": char_stats["hero"].to_dict()}, "\t"))
 
 
 ## 戰鬥設定相關的啟動參數（方便雲端或批次測試，不必開選單）：
@@ -127,6 +165,8 @@ func _ready() -> void:
 ##   --hero             玩家以英雄「孤鴻」（方天畫戟）出戰
 ##   --skills=run:5,power:10   玩家（騎士和英雄都套）的人物技能點數：run 跑速、riding 騎術、archery 弓術、physique 體魄、shield 盾防、power 強擊
 ##   --prof=one_hand:50        玩家的武器熟練度：one_hand、two_hand、polearm、bow、crossbow
+##   --no-growth        玩家不累積熟練度與經驗（比較用）
+##   --progress／--no-progress   強制讀寫／不讀寫成長存檔 user://character_progress.json（headless 預設不讀寫）
 ##   --lord-skills=physique:10 電腦主將的人物技能（目前只吃體魄）
 ##   --nations=a,d      兩方套用國家的預設混合軍團（--nation-size=N 人，預設 100；國家 id：a、b、d）
 ##   --cmd=藍,紅        兩方指揮官類型（0 一般、1 戰士型、2 指揮型），例：--cmd=1,2
