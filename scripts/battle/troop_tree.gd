@@ -433,6 +433,8 @@ static func _gen_kit(cid: String, line: String, kit: Dictionary, extra: Dictiona
 		_finish_extra(c)
 		out.append(c)
 		return c
+	if line == "cavalry" and WeaponDefs.by_id(w).get("kind", "") == "bow":
+		return _gen_horse_archer(cid, kit, sh, w, mk)
 	if line == "cavalry":
 		var fw: String = FOOT_OF.get(w, w)
 		var lance := str(kit.get("lance", ""))
@@ -482,6 +484,30 @@ static func _gen_kit(cid: String, line: String, kit: Dictionary, extra: Dictiona
 			s1["broken"] = s2["id"]
 		if not cb.is_empty():
 			cb["spent"] = s2["id"]
+	return c
+
+
+## 騎射手（2026-12-17，騎兵線的主武器是弓）：弓＋副武器（騎兵劍）騎在馬上。
+## 箭用完 → spent：拿副武器的一般騎兵（還騎著馬）；馬死了 → dismount：拿副武器的步行版（落馬不帶弓，簡化）
+static func _gen_horse_archer(cid: String, kit: Dictionary, sh: String, w: String, mk: Callable) -> Dictionary:
+	var side := str(kit.get("sidearm", "cav_sword"))
+	var fw: String = FOOT_OF.get(side, side)
+	var c: Dictionary = mk.call(cid, 2, w, sh, side)
+	var sp: Dictionary = mk.call(cid + "@spent", 2, side, sh, "")
+	var dis: Dictionary = mk.call(cid + "@dis", 0, fw, sh, "")
+	c["spent"] = sp["id"]
+	c["dismount"] = dis["id"]
+	sp["dismount"] = dis["id"]
+	if sh != "none":
+		var cb: Dictionary = mk.call(cid + "@br", 2, w, "none", side)
+		var spb: Dictionary = mk.call(cid + "@spent_br", 2, side, "none", "")
+		var disb: Dictionary = mk.call(cid + "@br_dis", 0, fw, "none", "")
+		c["broken"] = cb["id"]
+		sp["broken"] = spb["id"]
+		dis["broken"] = disb["id"]
+		cb["spent"] = spb["id"]
+		cb["dismount"] = disb["id"]
+		spb["dismount"] = disb["id"]
 	return c
 
 
@@ -535,7 +561,8 @@ static func validate() -> Array:
 					if not UnitDefs.SHIELDS.has(shk):
 						errs.append("%s：盾 %s 不存在" % [tag, shk])
 				var is_bow: bool = WeaponDefs.index_of(ws[0]) >= 0 and WeaponDefs.by_id(ws[0])["kind"] == "bow"
-				if is_bow != (t["line"] == "archer"):
+				# 騎兵線拿弓 = 騎射手（2026-12-17），可以
+				if is_bow != (t["line"] == "archer") and not (is_bow and t["line"] == "cavalry"):
 					errs.append("%s：%s線的主武器 %s 不對" % [tag, LINE_NAMES[t["line"]], ws[0]])
 				if str(k.get("lance", "")) != "" and t["line"] != "cavalry":
 					errs.append("%s：只有騎兵能帶騎槍" % tag)
