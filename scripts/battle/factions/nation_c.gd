@@ -82,12 +82,13 @@ const FACTION := {
 			"armor": TroopTree.A_LIGHT_MED, "horse": "snow_deer", "prof": {"bow": 70}, "skills": {"archery": 5},
 			"snow": {"move": 1.15, "shot": 0.75}, "tags": ["skirmish"], "origin": "馴鹿偵查兵升級（雪地特殊兵種）", "upgrades": []},
 	],
-	# 預設混合軍團：弓兵多、步兵穩、騎兵少（還沒有馴鹿騎射）。
+	# 預設混合軍團：弓兵多、步兵穩、騎兵少。2026-12-17 Leo：騎射兵放進預設軍團（馴鹿偵查兵 5、雪鹿游騎兵 3，
+	# 從雪國步兵、雪國弓箭手各拿 4；一般騎兵維持 16。試過拿掉一般騎兵換騎射：對 A/B/D 全面變弱太多）。
 	# Leo 2026-12-16「雪地希望對 A 小輸或持平」：雪地遊俠、雪熊戰士各 10 → 16（雪國特色部隊佔 32%），
 	# 一般步兵、弓兵各少一些。100v100 雪地對 A：原本 0/6（C 死 88、A 死 52）→ 2/8（C 死 85、A 死 63）
 	"army": [
-		["c_infantry", 10], ["c_heavy_inf", 8], ["c_elite_guard", 4], ["c_bear", 16],
-		["c_archer", 8], ["c_strongbow", 8], ["c_royal_bow", 4], ["c_ranger", 16],
-		["c_cav", 8], ["c_knight", 6], ["c_noble_knight", 2],
+		["c_infantry", 6], ["c_heavy_inf", 8], ["c_elite_guard", 4], ["c_bear", 16],
+		["c_archer", 4], ["c_strongbow", 8], ["c_royal_bow", 4], ["c_ranger", 16],
+		["c_cav", 8], ["c_knight", 6], ["c_noble_knight", 2], ["c_reindeer_scout", 5], ["c_snow_deer", 3],
 	],
 }
