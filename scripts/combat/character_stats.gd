@@ -23,11 +23,11 @@ extends RefCounted
 ##   武器屬於哪一類看 WeaponDefs 的 "prof" 欄位
 ##
 ## 成長（2026-12-16 Leo 決定，數值是初始建議、都可以調）：玩家騎士、英雄孤鴻在戰鬥中累積；一般士兵照階級固定（不走這裡）
-##   熟練度   依「當下用的那把武器」的類別成長：每次出手 PROF_RAW_SWING、每打中一人再 PROF_RAW_HIT、打死再 PROF_RAW_KILL（練習量）
-##            每升 1 點熟練度要的練習量 = PROF_COST × (1 + 目前熟練度 / PROF_SOFT)：越高漲越慢（0→1 要 8、50→51 要 28、100→101 要 48）
+##   熟練度   依「當下用的那把武器」的類別成長：揮空不給、每有效打中一人 PROF_RAW_HIT、打死再 PROF_RAW_KILL（練習量）
+##            每升 1 點熟練度要的練習量 = PROF_COST × (1 + 目前熟練度 / PROF_SOFT)，100 以上再 × PROF_HIGH_MULT：越高漲越慢
 ##            自然成長上限 PROF_GROW_MAX；測試選單手動加減不受限
-##   經驗     造成傷害 × XP_PER_DMG＋每殺一人看對方兵種階級 XP_KILL_TIER；戰鬥結束時有出過手的再加 XP_WIN（勝）／XP_LOSE（敗、平手）
-##   等級     從 1 級開始；L 級升到 L+1 級要 XP_BASE + XP_STEP × (L − 1) 經驗；每升一級得 POINTS_PER_LEVEL 點技能點數
+##   經驗     每殺一人看對方兵種階級 XP_KILL_TIER（傷害 × XP_PER_DMG，目前 0）；戰鬥結束時有出過手的再加 XP_WIN（勝）／XP_LOSE（敗、平手）
+##   等級     從 1 級開始；L 級升到 L+1 級要 XP_BASE × L^XP_EXP 經驗；每升一級得 POINTS_PER_LEVEL 點技能點數
 ##   技能點數 升級拿到的點數先放在「未分配」，在 Esc → 測試功能 → 配點頁自己加（成長模式）；也可以切成自由加點（測試用）
 ##   存檔     user://character_progress.json（騎士、英雄各一份），戰後結算時存、開遊戲時讀；headless 批次測試不讀不寫
 
@@ -48,24 +48,28 @@ const POWER_PER := 0.03         # 10 點：近戰 +30%（騎砍式每點 +3%）
 ## 強擊＋指揮官戰士型（×1.2）合計最多 +40%：滿點強擊再加戰士型是 1.4，不是 1.3 × 1.2 = 1.56
 const MELEE_BONUS_CAP := 0.4
 const PROF_SPEED_PER := 0.0015  # 一般士兵（兵種階級）：100：動作時間 ×0.85（快 15%）；120：×0.82
-## 玩家、英雄的熟練度（第三版 2026-12-17 Leo：每點加速提高）：100 快 25%、120 快 30%。士兵不變，平衡不動
-const HERO_PROF_SPEED_PER := 0.0025
+## 玩家、英雄的熟練度每點加速（2026-12-17 Leo 要提高）。士兵不變，平衡不動
+const HERO_PROF_SPEED_PER := 0.002     # 第四版建議 0.2%（100 快 20%、120 快 24%）；第三版 0.25%
 
-# --- 成長（初始建議值）---
-const PROF_RAW_SWING := 1.0     # 每次出手（揮、刺、放箭，打空也算）
-const PROF_RAW_HIT := 2.0       # 每打中一人（一刀掃到兩人算兩次）
-const PROF_RAW_KILL := 3.0      # 每打死一人（再加，跟命中疊）
-const PROF_COST := 8.0          # 熟練度 0 時，升 1 點要的練習量（第二版 4 → 6、第三版 6 → 8）
-const PROF_SOFT := 20.0         # 每多 20 熟練度，升 1 點要的量再多一倍的 PROF_COST
+# --- 成長（第四版 2026-12-17，照成長模擬報告的方案；都還可以調）---
+# 量測（--scenario=growth_bench，100v100 第 1 階）：每場擊殺 一般 7.5／積極 11.5／高手 20.2
+const PROF_RAW_SWING := 0.0     # 揮空、單純出手不給（第四版：1 → 0，快武器不會因為出手多而練得快）
+const PROF_RAW_HIT := 1.0       # 每有效打中一人（一刀掃到兩人算兩次）
+const PROF_RAW_KILL := 10.0     # 每打死一人再加（主要來源）
+const PROF_COST := 20.9         # 熟練度 0 時，升 1 點要的練習量
+const PROF_SOFT := 3.6          # 需求 ≈ 跟熟練度成正比：0→50 共 8160、0→100 共 30840
+const PROF_HIGH_FROM := 100     # 100 以上（大師段）每點需求再 × PROF_HIGH_MULT：0→120 共 57110
+const PROF_HIGH_MULT := 2.0
 const PROF_GROW_MAX := PROF_MAX # 戰鬥中自然成長的上限
-const XP_PER_DMG := 0.2         # 造成 100 傷害 = 20 經驗（第二版：0.25 → 0.2）
-const XP_KILL := 10.0           # 舊版（擊殺不分兵種）；第三版改看被殺兵種的階級 XP_KILL_TIER
-## 擊殺經驗依被殺士兵的兵種階級（第三版 2026-12-17）：沒有階級的手寫配置算第 1 階
+const XP_PER_DMG := 0.0         # 第四版：傷害不給經驗（舊 0.2）
+const XP_KILL := 10.0           # 舊版（擊殺不分兵種）；現在看 XP_KILL_TIER
+## 擊殺經驗依被殺士兵的兵種階級：沒有階級的手寫配置算第 1 階
 const XP_KILL_TIER := [0.0, 10.0, 15.0, 22.0, 32.0, 45.0]
-const XP_WIN := 100.0
-const XP_LOSE := 40.0
-const XP_BASE := 250.0          # 1 → 2 級（第二版 150 → 200、第三版 → 250）
-const XP_STEP := 200.0          # 之後每級多要 200（2→3 要 450、9→10 要 1850；第二版 100 → 150、第三版 → 200）
+const XP_WIN := 20.0            # 第四版：勝利、參戰只給少量（舊 100／40）
+const XP_LOSE := 10.0
+const XP_BASE := 60.0           # L 級升 L+1 要 XP_BASE × L^XP_EXP：1→2 要 60、4→5 要 480、9→10 要 1620
+const XP_EXP := 1.5             # 累積：5 級 1021、10 級 6663、20 級 40281
+const XP_STEP := 0.0            # 舊版線性用，第四版不用
 const POINTS_PER_LEVEL := 1
 
 const SKILLS := [
@@ -209,12 +213,12 @@ static func class_name_of(cls: String) -> String:
 # ---------------------------------------------------------------------------
 ## 升到下一級要的經驗
 static func xp_need(lv: int) -> float:
-	return XP_BASE + XP_STEP * float(maxi(lv, 1) - 1)
+	return XP_BASE * pow(float(maxi(lv, 1)), XP_EXP)
 
 
 ## 熟練度 p 升 1 點要的練習量
 static func prof_cost(p: float) -> float:
-	return PROF_COST * (1.0 + p / PROF_SOFT)
+	return PROF_COST * (1.0 + p / PROF_SOFT) * (PROF_HIGH_MULT if p >= PROF_HIGH_FROM else 1.0)
 
 
 ## 從 0 練到熟練度 p 總共要的練習量（量測、說明用）
