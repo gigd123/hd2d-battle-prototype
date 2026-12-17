@@ -24,7 +24,7 @@ extends RefCounted
 ##
 ## 成長（2026-12-16 Leo 決定，數值是初始建議、都可以調）：玩家騎士、英雄孤鴻在戰鬥中累積；一般士兵照階級固定（不走這裡）
 ##   熟練度   依「當下用的那把武器」的類別成長：每次出手 PROF_RAW_SWING、每打中一人再 PROF_RAW_HIT、打死再 PROF_RAW_KILL（練習量）
-##            每升 1 點熟練度要的練習量 = PROF_COST × (1 + 目前熟練度 / PROF_SOFT)：越高漲越慢（0→1 要 4、50→51 要 14、100→101 要 24）
+##            每升 1 點熟練度要的練習量 = PROF_COST × (1 + 目前熟練度 / PROF_SOFT)：越高漲越慢（0→1 要 6、50→51 要 21、100→101 要 36）
 ##            自然成長上限 PROF_GROW_MAX；測試選單手動加減不受限
 ##   經驗     造成傷害 × XP_PER_DMG＋每殺一人 XP_KILL；戰鬥結束時有出過手的再加 XP_WIN（勝）／XP_LOSE（敗、平手）
 ##   等級     從 1 級開始；L 級升到 L+1 級要 XP_BASE + XP_STEP × (L − 1) 經驗；每升一級得 POINTS_PER_LEVEL 點技能點數
@@ -53,15 +53,15 @@ const PROF_SPEED_PER := 0.0015  # 100：動作時間 ×0.85（快 15%）；120�
 const PROF_RAW_SWING := 1.0     # 每次出手（揮、刺、放箭，打空也算）
 const PROF_RAW_HIT := 2.0       # 每打中一人（一刀掃到兩人算兩次）
 const PROF_RAW_KILL := 3.0      # 每打死一人（再加，跟命中疊）
-const PROF_COST := 4.0          # 熟練度 0 時，升 1 點要的練習量
+const PROF_COST := 6.0          # 熟練度 0 時，升 1 點要的練習量（第二版 2026-12-17：4 → 6）
 const PROF_SOFT := 20.0         # 每多 20 熟練度，升 1 點要的量再多一倍的 PROF_COST
 const PROF_GROW_MAX := PROF_MAX # 戰鬥中自然成長的上限
-const XP_PER_DMG := 0.25        # 造成 100 傷害 = 25 經驗
-const XP_KILL := 15.0
+const XP_PER_DMG := 0.2         # 造成 100 傷害 = 20 經驗（第二版：0.25 → 0.2）
+const XP_KILL := 10.0           # 第二版：15 → 10
 const XP_WIN := 100.0
 const XP_LOSE := 40.0
-const XP_BASE := 150.0          # 1 → 2 級
-const XP_STEP := 100.0          # 之後每級多要 100（2→3 要 250、9→10 要 950）
+const XP_BASE := 200.0          # 1 → 2 級（第二版：150 → 200）
+const XP_STEP := 150.0          # 之後每級多要 150（2→3 要 350、9→10 要 1400；第二版：100 → 150）
 const POINTS_PER_LEVEL := 1
 
 const SKILLS := [
@@ -253,8 +253,8 @@ func train(cls: String, raw: float) -> Array:
 	var up := 0
 	var p := int(prof[cls])
 	var prog := float(prof_prog.get(cls, 0.0)) + raw / prof_cost(p)
-	while prog >= 1.0 and p < PROF_GROW_MAX:
-		prog -= 1.0
+	while prog >= 1.0 - 1e-6 and p < PROF_GROW_MAX:      # 1e-6：6 × (1/6) 的浮點誤差
+		prog = maxf(prog - 1.0, 0.0)
 		p += 1
 		up += 1
 		prog *= prof_cost(p - 1) / prof_cost(p)     # 剩下的練習量換算成下一點的進度
