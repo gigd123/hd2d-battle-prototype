@@ -301,6 +301,10 @@ Array BattleSim::decide_pass(const Array &p_soa, const Array &p_sqa, const Array
 	r.cell_size = pr[16];
 	r.grid_w = std::max(1, (int)pr[17]);
 	r.arrow_next = (int)pr[18];
+	if (p_params.size() >= 22) {
+		r.track0 = (int)pr[20];
+		r.track1 = (int)pr[21];
+	}
 	g_state = (uint64_t)p_rng_state;
 
 	if (desired.size() != r.cnt) {
@@ -368,6 +372,10 @@ Array BattleSim::arrow_pass(const Array &p_soa, const PackedInt32Array &p_squad_
 		r.siege = true;
 		r.sg_base_y = pr[14];
 		r.sg_gate_broken = pr[15] != 0.0;
+	}
+	if (p_params.size() >= 18) {
+		r.track0 = (int)pr[16];
+		r.track1 = (int)pr[17];
 	}
 	g_state = (uint64_t)p_rng_state;
 

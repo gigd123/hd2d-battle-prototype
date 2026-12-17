@@ -114,6 +114,9 @@ struct DecideRun {
 	int grid_w = 1;
 	// 玩家
 	bool pl_exists = false, pl_targetable = false, pl_mounted = false;
+	// 追蹤的士兵（電腦主將，人物成長用）：它們打中、射中別人時多記事件 13（GDScript 同一套）
+	int track0 = -1, track1 = -1;
+	bool tracked(int i) const { return i >= 0 && (i == track0 || i == track1); }
 	Vector3 pl_pos, pl_vel;
 	int pl_team_for_target = 0;
 	bool immortal = false;
@@ -650,6 +653,9 @@ struct DecideRun {
 			if (killed) {
 				counters[0 + my_team] += 1;
 			}
+			if (tracked(i)) {
+				ev(13, i, j, Vector3((real_t)dmg, killed ? 1 : 0, 0));   // 主將近戰打中（傷害、打死）
+			}
 			if (charging) {
 				counters[14 + my_team] += 1;
 				if (killed) {
@@ -1131,9 +1137,13 @@ struct DecideRun {
 				if (a_src[k] >= 0 && a_src[k] < cnt) {
 					arc_blocked[a_src[k]] = 0;
 				}
-				if (apply_damage(hit, (double)b._g_range(b.k_arrow_dmg_min, b.k_arrow_dmg_max) * (double)a_mult[k] * cover * pierce_mult(k, hit),
-							flat * (real_t)0.25, b.src_arrow)) {
+				double adm = (double)b._g_range(b.k_arrow_dmg_min, b.k_arrow_dmg_max) * (double)a_mult[k] * cover * pierce_mult(k, hit);
+				bool akill = apply_damage(hit, adm, flat * (real_t)0.25, b.src_arrow);
+				if (akill) {
 					counters[6 + tm] += 1;
+				}
+				if (tracked(a_src[k])) {
+					ev(13, a_src[k], hit, Vector3((real_t)adm, akill ? 1 : 0, 1));   // 主將的箭射中
 				}
 				if (!siege) {
 					ev(9, hit, 0, flat);   // 小隊被箭射中 → GDScript 段末讓持盾的人舉盾

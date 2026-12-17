@@ -604,7 +604,12 @@ func _on_battle_finished(winner: int) -> void:
 
 ## 人物成長：勝負經驗（有出手才算）、升級提示、寫存檔
 func _end_growth(winner: int) -> String:
-	if player == null or spectator or stress_mode or not GameConfig.growth_enabled:
+	if not GameConfig.growth_enabled or stress_mode:
+		return ""
+	if battle != null and battle.lord_growth != null:
+		battle.lord_growth.finish(winner)
+	if player == null or spectator:
+		GameConfig.save_progress()
 		return ""
 	var msg := ""
 	for k in ["knight", "hero"]:

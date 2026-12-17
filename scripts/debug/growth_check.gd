@@ -111,6 +111,15 @@ func _init() -> void:
 	var gk := UnitDefs.get_def(UnitDefs.index_of("tt:e:e_grand_knight")) if UnitDefs.index_of("tt:e:e_grand_knight") >= 0 else {}
 	chk("E 大騎士第 5 階（擊殺 45 經驗）", not gk.is_empty() and int(gk["tier"]) == 5, str(gk.get("tier", "找不到")))
 
+	# 電腦主將自動配點
+	var lg := CharacterStats.from_profile("lord")
+	lg.points = 3
+	lg.auto_spend("")
+	chk("主將自動配點（沒風格）：體魄、強擊、盾防各 1", lg.points == 0 and lg.skill("physique") == 1 and lg.skill("power") == 1 and lg.skill("shield") == 1)
+	var lg2 := CharacterStats.from_profile("lord")
+	lg2.points = 5
+	lg2.auto_spend("charger")
+	chk("主將自動配點（衝陣風格）：點數用完", lg2.points == 0 and lg2.total_points() == 5, str(lg2.skills))
 	print("[growth] --- 熟練度要多少練習量（出手 1、命中 +2、擊殺 +3）---")
 	for t in [10, 20, 30, 50, 80, 100, 120]:
 		print("[growth] 熟練度 %3d：總練習量 %5.0f" % [t, CharacterStats.prof_total_cost(t)])

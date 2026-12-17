@@ -344,6 +344,42 @@ func earned_points() -> int:
 	return (level - 1) * POINTS_PER_LEVEL
 
 
+## 電腦主將自動配點順序（沒設英雄風格時）：先體魄（主將目前唯一用得到的），再強擊、盾防、騎術、跑速、弓術、投擲
+const AUTO_ORDER := ["physique", "power", "shield", "riding", "run", "archery", "throwing"]
+
+
+## 把未分配的點數用掉：有英雄風格就往風格建議配點的比例補，沒有就照 AUTO_ORDER 輪流（每項最多 SKILL_MAX）
+func auto_spend(style := "") -> void:
+	var st := self
+	var want := {}
+	if HeroStyles.has(style):
+		var sug := HeroStyles.build_stats(style)
+		for d in CharacterStats.SKILLS:
+			want[d["id"]] = float(sug.skill(d["id"]))
+	var guard := 0
+	while st.points > 0 and guard < 200:
+		guard += 1
+		var pick := ""
+		if not want.is_empty():
+			var best := -1e9
+			for d in CharacterStats.SKILLS:
+				var id: String = d["id"]
+				if st.skill(id) >= CharacterStats.SKILL_MAX or float(want[id]) <= 0.0:
+					continue
+				var gap := float(want[id]) - float(st.skill(id))
+				if gap > best:
+					best = gap
+					pick = id
+		if pick == "":
+			var low := 99
+			for id in AUTO_ORDER:
+				if st.skill(id) < low:
+					low = st.skill(id)
+					pick = id
+		if pick == "" or not st.spend_point(pick):
+			break
+
+
 ## 成長歸零：回到 1 級、0 經驗、熟練度與技能全 0
 func reset_growth() -> void:
 	level = 1

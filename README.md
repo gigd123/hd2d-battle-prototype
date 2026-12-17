@@ -133,7 +133,8 @@
 - **存檔** `user://character_progress.json`：戰後結算、重開、回選單、配點時寫，開遊戲時讀。headless 批次測試預設不讀不寫（`--progress` 強制、`--no-progress` 關掉）；`--no-growth` 整個不累積。
 - 戰鬥中升級、熟練度每到 5 的倍數畫面會提示；戰後結算（含「複製結果」）多一行「騎士成長：等級、經驗、各熟練度 前→後（出手、命中、擊殺）、擊殺階級」。
 - 檢查：`godot --headless --path . -s res://scripts/debug/growth_check.gd`；估算表：`-s res://scripts/debug/growth_sim.gd`；實戰量測：`--scenario=growth_bench --bot=casual|active|expert --gb-weapon=sword --print-results`，批次 `python3 tools/growth_bench.py`。
-- 還沒做：助攻經驗、電腦主將（重要 NPC）的成長（要 C++ 回報攻擊者）。
+- **電腦主將也會成長**（2026-12-17，`scripts/battle/battle_lord_growth.gd`）：兩方主將（士氣開著的野戰才有）各一份 `lord_blue`／`lord_red`，跟玩家同一套規則。C++ BattleSim 與 GDScript 參考版在主將近戰打中、箭射中別人時記事件 13（攻擊者、被打的人、傷害、打死），騎兵衝撞與長槍截停由 `_apply_move_events` 回報；野戰 decide_pass 參數後面多兩個追蹤編號、arrow_pass 多兩個。戰鬥結束時加勝負經驗、自動配點（有英雄風格照風格建議比例，沒有先體魄、強擊、盾防輪流）。主將在戰鬥中目前只用得到「體魄」（生命）；熟練度、強擊要接到士兵出手間隔與傷害，之後再做。戰鬥結果跟沒有成長時逐值相同。結算畫面（觀戰也有）多「藍軍／紅軍主將成長」。
+- 還沒做：助攻經驗。
 
 ### 暫停與戰後結算
 - **Esc**：暫停選單（繼續／同設定重新開始／回到初始選單／結束遊戲）。
