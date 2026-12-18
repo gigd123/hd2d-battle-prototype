@@ -425,6 +425,14 @@ Vector3 DecideRun::to_ladder_up(const Vector3 &p, const Vector3 &goal, int p_lad
 	double lz = b.sg_ladder_z[lk];
 	double foot_x = b.sg_wall_x0 - b.sg_ladder_run;
 	// 正對梯腳時直接往上爬；否則先走到梯腳前方
+	if (!sg_lad_up[lk]) {
+		// 雲梯還沒架好：沒人扛就先去撿；有人扛（或已經在架）就到梯腳前面等（GDScript _to_ladder_up）
+		if (!sg_lad_carried[lk] && sg_lad_raise[lk] <= 0.0 &&
+				(double)Vector2((real_t)((double)p.x - sg_lad_x[lk]), (real_t)((double)p.z - sg_lad_z[lk])).length() > sg_carry_r - 0.5) {
+			return v3(sg_lad_x[lk], 0, sg_lad_z[lk]);
+		}
+		return v3(foot_x - 1.0, 0, lz + clampd((double)p.z - lz, -1.5, 1.5));
+	}
 	if (std::fabs((double)p.z - lz) < b.sg_ladder_half - 0.25 && (double)p.x > foot_x - 1.6) {
 		last_climb = 1;
 		return v3(b.sg_walk_x0 + 0.9, 0, lz);
@@ -717,6 +725,41 @@ bool DecideRun::siege_can_target(int i, int j) const {
 	return true;
 }
 
+// GDScript _siege_ladder_target：雲梯上、梯腳前、正在扛梯（還沒架好的梯子旁）的人
+bool DecideRun::siege_ladder_target(int j) const {
+	if (lvl[j] == 2) {
+		return true;
+	}
+	if (lvl[j] != 0) {
+		return false;
+	}
+	int lk = nearest_ladder(pos[j].z);
+	double lz = b.sg_ladder_z[lk];
+	if ((double)pos[j].x > b.sg_wall_x0 - b.sg_ladder_run - 4.0 && (double)pos[j].x < b.sg_wall_x0 && std::fabs((double)pos[j].z - lz) < 3.0) {
+		return true;
+	}
+	if (!sg_lad_up[lk]) {
+		double dx = (double)pos[j].x - sg_lad_x[lk];
+		double dz = (double)pos[j].z - sg_lad_z[lk];
+		return dx * dx + dz * dz < sg_carry_r * sg_carry_r;
+	}
+	return false;
+}
+
+// GDScript _ladder_carrier：正在扛梯的攻方步兵
+bool DecideRun::ladder_carrier(int i) const {
+	if (team[i] != sg_attacker || lvl[i] != 0 || (utype[i] != b.ut_inf && utype[i] != b.ut_sword) || sq_role[squad[i]] == b.role_ram) {
+		return false;
+	}
+	int lk = nearest_ladder(pos[i].z);
+	if (sg_lad_up[lk] || !sg_lad_carried[lk] || sg_lad_raise[lk] > 0.0) {
+		return false;
+	}
+	double dx = (double)pos[i].x - sg_lad_x[lk];
+	double dz = (double)pos[i].z - sg_lad_z[lk];
+	return dx * dx + dz * dz < sg_carry_r * sg_carry_r;
+}
+
 bool DecideRun::siege_can_target_player(int i) const {
 	int zp = zone_of_point(pl_pos);
 	if (utype[i] == b.ut_cav && (zp == b.zn_ladder || (zp == b.zn_wall && !sg_gate_broken))) {
@@ -913,6 +956,10 @@ void DecideRun::siege_one(int i, double delta) {
 	// 跑速／騎術技能的速度倍率（GDScript 一直有乘；2026-12-14 補上，國家兵種攻城時兩版才一致）
 	double walk = b.u_walk_d[ut] * b.lr_spd(lo[i]);
 	double run = b.u_run_d[ut] * b.lr_spd(lo[i]);
+	if (ladder_carrier(i)) {
+		walk *= sg_carry_speed;
+		run *= sg_carry_speed;
+	}
 	trample_cd[i] = (float)maxd((double)trample_cd[i] - delta, 0.0);
 	int climb = 0;
 	bool use_slot = tg == NO_TARGET;
@@ -1067,6 +1114,9 @@ void DecideRun::siege_move_one(int i, Vector3 desired, Vector3 face, int climb, 
 	Vector3 v = vel[i];
 	int ut = utype[i];
 	double run = b.u_run[ut] * b.lr_spd(lo[i]);   // 2026-12-14：同 GDScript _move_one 乘跑速／騎術倍率
+	if (ladder_carrier(i)) {
+		run *= sg_carry_speed;
+	}
 	Vector3 push;
 	double my_r = rad[i];
 	int my_team = team[i];
@@ -1252,7 +1302,7 @@ void DecideRun::siege_move_one(int i, Vector3 desired, Vector3 face, int climb, 
 Array BattleSim::siege_pass(const Array &p_soa, const Array &p_sqa, const Array &p_arrows, const PackedFloat64Array &p_params,
 		int64_t p_rng_state) {
 	Array out;
-	if (!sg_ready || !dc_ready || p_soa.size() < 31 || p_sqa.size() < 14 || p_arrows.size() < 8 || p_params.size() < 36) {
+	if (!sg_ready || !dc_ready || p_soa.size() < 31 || p_sqa.size() < 14 || p_arrows.size() < 8 || p_params.size() < 36 + 5 * (int64_t)sg_ladder_z.size() + 5) {
 		ERR_PRINT("BattleSim.siege_pass: 尚未 siege_setup 或參數不足");
 		return out;
 	}
@@ -1313,6 +1363,23 @@ Array BattleSim::siege_pass(const Array &p_soa, const Array &p_sqa, const Array 
 	r.sg_gate_broken = pr[31] != 0.0;
 	r.sg_ram_pos = Vector3((real_t)pr[32], (real_t)pr[33], (real_t)pr[34]);
 	r.sg_base_y = pr[35];
+	{
+		int nl = std::min((int)sg_ladder_z.size(), (int)DecideRun::SG_MAX_LADDERS);
+		int o = 36;
+		for (int k = 0; k < nl; k++) {
+			r.sg_lad_up[k] = pr[o] != 0.0;
+			r.sg_lad_carried[k] = pr[o + 1] != 0.0;
+			r.sg_lad_raise[k] = pr[o + 2];
+			r.sg_lad_x[k] = pr[o + 3];
+			r.sg_lad_z[k] = pr[o + 4];
+			o += 5;
+		}
+		r.sg_arc_ladder = pr[o] != 0.0;
+		r.sg_arc_pref = pr[o + 1];
+		r.sg_arc_ram_z = pr[o + 2];
+		r.sg_carry_r = pr[o + 3];
+		r.sg_carry_speed = pr[o + 4];
+	}
 	g_state = (uint64_t)p_rng_state;
 
 	// 和 GDScript 同樣的順序：攻擊名額重算 → 個人決策 → 雲梯排隊 → 每個士兵行動、出手、移動

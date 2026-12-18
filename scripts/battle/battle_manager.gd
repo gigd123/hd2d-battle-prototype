@@ -3378,6 +3378,11 @@ func _nearest_by_squads(i: int, p: Vector3, my_team: int, max_d: float) -> int:
 	# 偏好重甲（弩兵，AI 標籤 anti_armor）：盔甲越重，距離平方打越多折（ARMOR_PREF_BASE～1）（C++ 同一套）
 	var pref := i >= 0 and siege == null and (_l_tags[lo[i]] & Tag.ANTI_ARMOR) != 0
 	var prune := ARMOR_PREF_BASE if pref else 1.0
+	# 攻城守方遠程（離攻城槌遠的）：優先射梯子上、梯腳、正在扛梯的人（距離平方打 SIEGE_ARC_LADDER_PREF 折）（C++ 同一套）
+	var lpref := i >= 0 and siege != null and GameConfig.siege_arc_ladder and utype[i] == UnitType.ARCHER and team[i] != siege_attacker \
+			and absf(pos[i].z - siege.ram_pos.z) > SIEGE_ARC_RAM_Z
+	if lpref:
+		prune = SIEGE_ARC_LADDER_PREF
 	while true:
 		var ns := -1
 		var nd := INF
@@ -3395,6 +3400,8 @@ func _nearest_by_squads(i: int, p: Vector3, my_team: int, max_d: float) -> int:
 				d *= 4.0
 			if pref:
 				d *= ARMOR_PREF_BASE + (1.0 - ARMOR_PREF_BASE) * _l_armor[lo[j]]
+			if lpref and _siege_ladder_target(j):
+				d *= SIEGE_ARC_LADDER_PREF
 			if d < best_d and (siege == null or i < 0 or _siege_can_target(i, j)):
 				best_d = d
 				best = j
@@ -3488,6 +3495,9 @@ func _move_and_fight(delta: float) -> void:
 		var ut := utype[i]
 		var walk: float = U_WALK[ut] * _l_spd[lo[i]]
 		var run: float = U_RUN[ut] * _l_spd[lo[i]]
+		if siege != null and _ladder_carrier(i):
+			walk *= SiegeMap.LADDER_CARRY_SPEED
+			run *= SiegeMap.LADDER_CARRY_SPEED
 		trample_cd[i] = maxf(trample_cd[i] - delta, 0.0)
 		var climb := 0                  # 攻城戰：這一步想往上爬（+1）或往下（-1）
 		var use_slot := tg == NO_TARGET
@@ -3875,6 +3885,12 @@ func _siege_params(sd: float) -> PackedFloat64Array:
 	var rp := siege.ram_pos
 	a.append_array([1.0 if ctx[0] else 0.0, pf.x, pf.y, pf.z, ctx[3], ctx[4], ctx[6], trample_speed, trample_cooldown,
 		siege_attacker, 1.0 if sortie else 0.0, 1.0 if siege.gate_broken else 0.0, rp.x, rp.y, rp.z, siege.base_y])
+	# 2026-12-18：雲梯狀態（每道：架好、有人扛、架設進度、位置 x、z）、守方遠程優先射梯
+	for lk in SiegeMap.LADDER_Z.size():
+		var lp: Vector3 = siege.ladder_pos[lk]
+		a.append_array([1.0 if siege.ladder_up[lk] else 0.0, 1.0 if siege.ladder_carried[lk] else 0.0, siege.ladder_raise[lk], lp.x, lp.z])
+	a.append_array([1.0 if GameConfig.siege_arc_ladder else 0.0, SIEGE_ARC_LADDER_PREF, SIEGE_ARC_RAM_Z,
+		SiegeMap.LADDER_CARRY_R, SiegeMap.LADDER_CARRY_SPEED])
 	return a
 
 
@@ -4541,6 +4557,8 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 	var v := vel[i]
 	var ut := utype[i]
 	var run: float = U_RUN[ut] * _l_spd[lo[i]]
+	if siege != null and _ladder_carrier(i):
+		run *= SiegeMap.LADDER_CARRY_SPEED
 	# 分離力（網格鄰居）
 	var push := Vector3.ZERO
 	var my_r := rad[i]
@@ -6239,6 +6257,42 @@ func _target_zone(tg: int) -> int:
 	return siege.zone_of(lvl[tg], pos[tg].x)
 
 
+## 守方遠程優先射的攻方：雲梯上、梯腳前、正在扛梯（還沒架好的梯子旁）的人
+const SIEGE_ARC_LADDER_PREF := 0.25    # 距離平方的折數（＝距離打五折）
+const SIEGE_ARC_RAM_Z := 9.0           # 離攻城槌（z）這麼近的守方遠程照舊射最近的（城門上方、塔頂那幾隊專射推槌兵）
+
+
+## 正在扛梯的攻方步兵（走得慢，見 SiegeMap.LADDER_CARRY_SPEED）（C++ 同一套）
+func _ladder_carrier(i: int) -> bool:
+	if team[i] != siege_attacker or lvl[i] != 0 or (utype[i] != UnitType.INFANTRY and utype[i] != UnitType.SWORDSMAN) \
+			or squad_role[squad[i]] == Role.RAM:
+		return false
+	var lk := siege.nearest_ladder(pos[i].z)
+	if siege.ladder_up[lk] or not siege.ladder_carried[lk] or siege.ladder_raise[lk] > 0.0:
+		return false
+	var lp: Vector3 = siege.ladder_pos[lk]
+	var dx := pos[i].x - lp.x
+	var dz := pos[i].z - lp.z
+	return dx * dx + dz * dz < SiegeMap.LADDER_CARRY_R * SiegeMap.LADDER_CARRY_R
+
+
+func _siege_ladder_target(j: int) -> bool:
+	if lvl[j] == 2:
+		return true
+	if lvl[j] != 0:
+		return false
+	var lk := siege.nearest_ladder(pos[j].z)
+	var lz: float = SiegeMap.LADDER_Z[lk]
+	if pos[j].x > SiegeMap.ladder_foot_x() - 4.0 and pos[j].x < SiegeMap.WALL_X0 and absf(pos[j].z - lz) < 3.0:
+		return true
+	if not siege.ladder_up[lk]:
+		var lp: Vector3 = siege.ladder_pos[lk]
+		var dx := pos[j].x - lp.x
+		var dz := pos[j].z - lp.z
+		return dx * dx + dz * dz < SiegeMap.LADDER_CARRY_R * SiegeMap.LADDER_CARRY_R
+	return false
+
+
 func _ladder_pref(i: int) -> int:
 	var sq := squad[i]
 	if squad_role[sq] == Role.RAM:
@@ -6437,6 +6491,7 @@ func spawn_siege(attacker: int, n_att := 400, n_def := 200, armies: Array = []) 
 		for m in members:
 			_add_soldier(defender, sq, m)
 	_siege_start_counts = PackedInt32Array([alive_count[0], alive_count[1]])
+	_siege_ladders_init()
 	_siege_def_ammo()
 	if OS.get_cmdline_user_args().has("--siege-mopup"):
 		_siege_mopup_setup()
@@ -6511,6 +6566,7 @@ func _spawn_siege_armies(attacker: int, armies: Array) -> void:
 		r_i += 1
 	_siege_place(defender, fwd_d, plan)
 	_siege_start_counts = PackedInt32Array([alive_count[0], alive_count[1]])
+	_siege_ladders_init()
 	_siege_def_ammo()
 	if renderer:
 		renderer.setup(self)
@@ -6586,6 +6642,8 @@ func _siege_place(t: int, fwd: Vector3, plan: Array) -> void:
 ## 攻方步兵與騎兵放在城內，檢查他們會不會走坡道上牆（騎兵騎上去）把牆上的守軍清掉。
 func _siege_mopup_setup() -> void:
 	siege.break_gate()
+	for lk in SiegeMap.LADDER_Z.size():
+		siege.set_ladder(lk, true, SiegeMap.LADDER_Z[lk], Vector3.ZERO)
 	siege_started = true
 	var k := 0
 	for i in count:
@@ -6607,6 +6665,7 @@ func _siege_mopup_setup() -> void:
 
 ## 攻城槌：數槌旁的推槌兵、推進、撞門
 func _siege_step(delta: float) -> void:
+	_siege_ladders_step(delta)
 	var crew := 0
 	var rp := siege.ram_pos
 	for i in count:
@@ -6619,6 +6678,65 @@ func _siege_step(delta: float) -> void:
 		cavalry_impact.emit(siege.gate_point() + Vector3(0, 2.0, 0), 14.0)
 		if siege.gate_broken:
 			_on_gate_broken()
+
+
+## 雲梯開局：平放在被派到這道梯子的第一排攻方步兵中間（--no-ladder-carry 或沒有人派到這道梯：開局就架好）
+func _siege_ladders_init() -> void:
+	for lk in SiegeMap.LADDER_Z.size():
+		var lz: float = SiegeMap.LADDER_Z[lk]
+		var best := Vector3.ZERO
+		var found := false
+		for s in squad_count:
+			if squad_team[s] == siege_attacker and squad_ladder[s] == lk and squad_role[s] == Role.NORMAL \
+					and (squad_type[s] == UnitType.INFANTRY or squad_type[s] == UnitType.SWORDSMAN):
+				if not found or squad_anchor[s].x > best.x:
+					best = squad_anchor[s]
+					found = true
+		if found and GameConfig.ladder_carry:
+			siege.set_ladder(lk, false, lz, Vector3(best.x, 0, lz))
+		else:
+			siege.set_ladder(lk, true, lz, Vector3.ZERO)
+
+
+## 雲梯每步更新（GDScript 才有；C++ 只讀結果）：梯子附近的攻方步兵算扛梯的人，梯子跟著他們的中心走；
+## 到梯腳後旁邊一直有人就逐漸架起來，架好才能爬
+func _siege_ladders_step(delta: float) -> void:
+	var foot_x := SiegeMap.ladder_foot_x()
+	var r2 := SiegeMap.LADDER_CARRY_R * SiegeMap.LADDER_CARRY_R
+	for lk in SiegeMap.LADDER_Z.size():
+		if siege.ladder_up[lk]:
+			continue
+		var lz: float = SiegeMap.LADDER_Z[lk]
+		var lp: Vector3 = siege.ladder_pos[lk]
+		var n := 0
+		var sx := 0.0
+		var sz := 0.0
+		for i in count:
+			if state[i] == State.DEAD or team[i] != siege_attacker or lvl[i] != 0 or stun[i] > 0.0:
+				continue
+			if utype[i] != UnitType.INFANTRY and utype[i] != UnitType.SWORDSMAN:
+				continue
+			if squad_role[squad[i]] == Role.RAM:
+				continue
+			var dx := pos[i].x - lp.x
+			var dz := pos[i].z - lp.z
+			if dx * dx + dz * dz < r2:
+				n += 1
+				sx += pos[i].x
+				sz += pos[i].z
+		var carried := n >= SiegeMap.LADDER_CARRY_MIN
+		if carried and siege.ladder_raise[lk] <= 0.0:
+			# 跟著扛梯的人走（z 收向梯子那一線，不被旁邊經過的人拉歪）；不會扛過梯腳
+			lp = Vector3(minf(sx / n, foot_x), 0, lz + clampf(sz / n - lz, -2.0, 2.0))
+			siege.ladder_pos[lk] = lp
+		var at_foot := lp.x >= foot_x - SiegeMap.LADDER_AT_FOOT and absf(lp.z - lz) < 3.0
+		if carried and (at_foot or siege.ladder_raise[lk] > 0.0):
+			siege.ladder_raise[lk] = minf(siege.ladder_raise[lk] + delta / SiegeMap.LADDER_RAISE_T, 1.0)
+			if siege.ladder_raise[lk] >= 1.0:
+				siege.ladder_up[lk] = true
+				siege_event.emit("第 %d 道雲梯架起來了" % (lk + 1))
+		siege.ladder_carried[lk] = carried
+		siege.update_ladder_visual(lk)
 
 
 func _on_gate_broken() -> void:
