@@ -371,11 +371,12 @@ struct DecideRun {
 		if (leash) {
 			radius = (double)b.l_reach[lo[i]] + b.k_leash + 1.0;
 		}
-		if (utype[i] == b.ut_arc) {
+		if (utype[i] == b.ut_arc || b.is_ha(lo[i])) {
 			radius = maxd(radius, b.lr_range(lo[i]) + b.k_hg_range_max);
 		}
 		int best = NO_TARGET;
-		if (order == b.or_attack && sq_tsq[sq] >= 0 && sq_alive[sq_tsq[sq]] > 0) {
+		bool ha = b.is_ha(lo[i]) && !siege;   // 騎射手一律盯最近的敵人（GDScript 同）
+		if (order == b.or_attack && sq_tsq[sq] >= 0 && sq_alive[sq_tsq[sq]] > 0 && !ha) {
 			best = find_enemy(i, p, my_team, 3.0);
 			if (best == NO_TARGET) {
 				best = nearest_in_squad(p, sq_tsq[sq]);
@@ -389,7 +390,7 @@ struct DecideRun {
 			// 攻城戰：有些敵人打不到（隔著城牆、不同層），不能只看最近的小隊
 			tg = siege ? nearest_by_squads(i, p, my_team, INF_D) : find_enemy_global(p, my_team);
 		}
-		if (leash && tg >= 0 && utype[i] != b.ut_arc &&
+		if (leash && tg >= 0 && utype[i] != b.ut_arc && !b.is_ha(lo[i]) &&
 				(double)pos[tg].distance_to(slot_position(sq, slot[i])) > (double)b.l_reach[lo[i]] + b.k_leash + 1.5) {
 			tg = NO_TARGET;
 		}
@@ -772,8 +773,32 @@ struct DecideRun {
 		return found;
 	}
 
+	// GDScript _ha_flee_dir：騎射手拉開距離的方向（背對敵人；靠近地圖邊緣不往邊外跑）
+	Vector3 ha_flee_dir(const Vector3 &p, const Vector3 &face) const {
+		Vector3 a1 = (-face).rotated(Vector3(0, 1, 0), (real_t)b.k_ha_flee_angle);
+		Vector3 a2 = (-face).rotated(Vector3(0, 1, 0), (real_t)(-b.k_ha_flee_angle));
+		double s1 = (double)a1.x * (double)p.x + (double)a1.z * (double)p.z;
+		double s2 = (double)a2.x * (double)p.x + (double)a2.z * (double)p.z;
+		Vector3 away = s1 <= s2 ? a1 : a2;
+		double lim = b.half - b.k_ha_edge;
+		if (std::fabs((double)p.x) > lim && (double)away.x * (double)p.x > 0.0) {
+			away.x = 0.0;
+		}
+		if (std::fabs((double)p.z) > lim && (double)away.z * (double)p.z > 0.0) {
+			away.z = 0.0;
+		}
+		if ((double)away.x * (double)away.x + (double)away.z * (double)away.z < 0.04) {
+			away = Vector3(-face.z, 0.0, face.x);
+			if ((double)away.x * (double)p.x + (double)away.z * (double)p.z > 0.0) {
+				away = -away;
+			}
+		}
+		away.y = 0.0;
+		return away.normalized();
+	}
+
 	void fire_arrow(int i, const Vector3 &p, int tg, double d, bool close) {
-		Vector3 start = p + Vector3(0, 1.5, 0);
+		Vector3 start = p + Vector3(0, (real_t)(utype[i] == b.ut_cav ? b.k_ha_shot_h : 1.5), 0);
 		Vector3 tp = target_pos(tg);
 		if (siege && lvl[i] == 1 && in_tower_top(p) && (double)tp.y < (double)p.y) {
 			// 塔頂往下射：箭從塔樓朝目標那一面的外側出發（GDScript 同）
@@ -923,6 +948,14 @@ struct DecideRun {
 			use_slot = false;
 		} else if (ut == b.ut_cav && disengage_t[i] > 0.0f) {
 			disengage_t[i] = (float)((double)disengage_t[i] - delta);
+			if (tg != NO_TARGET && !siege && b.is_ha(lo[i])) {
+				// 騎射手拉開距離（GDScript 同）：每一步重新朝背對目標的方向轉
+				Vector3 tf = target_pos(tg) - p;
+				tf.y = 0.0;
+				if ((double)tf.length_squared() > 0.000001) {
+					face = ha_flee_dir(p, tf.normalized());
+				}
+			}
 			desired = face * (real_t)run;
 			use_slot = false;
 		} else if (tg != NO_TARGET) {
@@ -966,6 +999,26 @@ struct DecideRun {
 					atk_cooldown[i] = b._g_range(b.k_close_cd_min * (b.lr_shot_min(lo[i]) / 2.4), b.k_close_cd_max * (b.lr_shot_max(lo[i]) / 3.2));
 					fire_arrow(i, p, tg, d, true);
 				}
+			} else if (ut == b.ut_cav && !drawn && !siege && b.is_ha(lo[i]) &&
+					!(d < reach && ((tg == TARGET_PLAYER && pl_mounted) || (tg >= 0 && utype[tg] == b.ut_cav)))) {
+				// 騎射（GDScript 同一段）：敵人靠近就騎開，射程內停下放箭
+				bool mounted_tg = (tg == TARGET_PLAYER && pl_mounted) || (tg >= 0 && utype[tg] == b.ut_cav);
+				double kite = mounted_tg ? b.k_ha_kite_cav : b.k_ha_kite_foot;
+				if (d < kite) {
+					face = ha_flee_dir(p, face);
+					disengage_t[i] = (float)b.k_ha_flee;
+					desired = face * (real_t)run;
+				} else if (d > archer_range_l(lo[i], (double)p.y - (double)tp.y)) {
+					if (sq_order[sq_i] == b.or_move || (sq_keep[sq_i] != 0 && sq_order[sq_i] != b.or_charge)) {
+						use_slot = true;
+					} else {
+						desired = face * (real_t)run;
+					}
+				} else if (atk_cooldown[i] <= 0.0f) {
+					atk_anim[i] = (float)b.lr_shot_anim(lo[i]);
+					atk_cooldown[i] = b._g_range(b.lr_shot_min(lo[i]), b.lr_shot_max(lo[i]));
+					fire_arrow(i, p, tg, d, false);
+				}
 			} else if (d > reach * 0.85) {
 				desired = face * (real_t)((d > 6.0 || ut == b.ut_cav) ? run : walk);
 				// 近戰兵帶投擲武器（狂戰士投擲斧）：GDScript 同一段
@@ -982,7 +1035,7 @@ struct DecideRun {
 				} else if (drawn && tg >= 0 && b.l_backoff[lo[tg]] && d > (double)b.l_min_d[lo[tg]] * 0.8) {
 					desired = face * (real_t)walk * (real_t)0.7;
 				}
-				if (ut == b.ut_cav) {
+				if (ut == b.ut_cav && !b.is_ha(lo[i])) {
 					engage_t[i] = (float)((double)engage_t[i] + delta);
 					if ((double)engage_t[i] > b.k_cav_melee_time) {
 						engage_t[i] = 0.0f;

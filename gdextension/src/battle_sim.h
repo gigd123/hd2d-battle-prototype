@@ -172,6 +172,10 @@ private:
 	double k_throw_min = 6.0;          // 近戰兵投擲武器最近距離（常數 [81]，GDScript THROW_MIN_RANGE）
 	int tag_javelin = 0;               // 投矛兵標籤位元（常數 [83]）；0 = 舊版沒傳 → 照射程丟
 	double k_jav_range = 18.0;         // 投矛兵投擲距離上限（常數 [84]，不吃高地射程）
+	// 騎射（2026-12-17，常數 [85..91]，GDScript 的 Tag.HORSE_ARCHER、HA_*）：標籤位元 0 = 舊版沒傳 → 沒有騎射
+	int tag_horse_archer = 0;
+	double k_ha_kite_foot = 18.0, k_ha_kite_cav = 28.0, k_ha_flee = 2.2, k_ha_edge = 24.0, k_ha_shot_h = 2.3, k_ha_flee_angle = 0.6;
+	inline bool is_ha(int l) const { return tag_horse_archer != 0 && (lr_tags(l) & tag_horse_archer) != 0; }
 	int tag_throw = 0;                 // 配置帶投擲武器的標籤位元（常數 [82]）；0 = 舊版沒傳 → 不丟
 	inline double lr_range(int l) const { return l_range.empty() ? k_archer_range : l_range[l]; }
 	inline double lr_shot_min(int l) const { return l_shot_min.empty() ? 2.4 : l_shot_min[l]; }

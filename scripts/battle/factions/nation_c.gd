@@ -11,7 +11,9 @@ extends RefCounted
 ##   Leo 2026-12-16：雪地加成只給雪地特殊兵種（遊俠、雪熊，之後的馴鹿偵查兵、雪鹿游騎兵）；一般兵種照常受雪地減速
 ##   步兵：防禦與陣型好，但不超過 D 國精銳重裝（69%）；精銳衛士 64%
 ##   騎兵：B 級，一般馬匹騎兵；騎兵線從貴族開始（Leo 2026-12-16：之後的馴鹿偵查兵從這條線的第 1 階升上來）
-## 還沒做（Leo 2026-12-16：先做其他兵種，騎射另外再做）：馴鹿偵查兵、雪鹿游騎兵（需要騎射與鹿的坐騎）
+##   馴鹿偵查兵、雪鹿游騎兵（2026-12-17）：騎鹿的騎射手，從騎兵線第 1 階（貴族）升上來的雪地特殊兵種（享雪地加成，同遊俠、雪熊）。
+##     騎射先做簡化版（Leo）：射程內停下放箭、敵人靠近就騎開（BattleManager 的 HA_*）；箭用完拔騎兵劍當一般騎兵；鹿死了拿劍步戰。
+##     坐騎見 TroopDefs.HORSES 的 reindeer／snow_deer（雪鹿比馴鹿和一般馬大一點、血多一點、比馴鹿快但比馬慢）。畫面暫時用馬的圖
 
 ## 第 2 階雪國步兵：長矛或單手劍，每人隨機（同一隊混編）
 const INF_T2 := [
@@ -64,20 +66,29 @@ const FACTION := {
 			"snow": {"move": 1.15, "shot": 0.75}, "origin": "民兵弓箭手升一次（特殊兵種，沒有更高階）", "upgrades": []},
 		# --- 騎兵線（貴族起點）：一般馬匹騎兵，B 級 ---
 		{"id": "c_light_cav", "name": "輕騎兵", "line": "cavalry", "tier": 1, "kit": {"lance": "lance", "weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_LIGHT,
-			"horse": "light_horse", "origin": "貴族", "upgrades": ["c_cav"]},
+			"horse": "light_horse", "origin": "貴族", "upgrades": ["c_cav", "c_reindeer_scout"]},
 		{"id": "c_cav", "name": "雪國騎兵", "line": "cavalry", "tier": 2, "kit": {"lance": "lance", "weapon": "cav_sword", "shield": "cav_shield"}, "armor": TroopTree.A_MEDIUM,
 			"upgrades": ["c_knight"]},
 		{"id": "c_knight", "name": "雪國騎士", "line": "cavalry", "tier": 3, "kit": {"lance": "lance", "weapon": "cav_sword", "shield": "cav_large"}, "armor": TroopTree.A_HEAVY,
 			"horse": "barded_horse", "tags": ["avoid_spears"], "upgrades": ["c_noble_knight"]},
 		{"id": "c_noble_knight", "name": "雪國貴族騎士", "line": "cavalry", "tier": 4, "kit": {"lance": "lance_heavy", "weapon": "cav_sword", "shield": "cav_fine"}, "armor": TroopTree.A_C_ELITE,
 			"horse": "heavy_horse", "tags": ["avoid_spears"], "upgrades": []},
+		# 特殊：馴鹿偵查兵（輕騎兵升一次；騎射、輕甲、馴鹿）→ 雪鹿游騎兵（第 3 階；優質騎弓、兩袋箭、雪鹿）
+		# 雪地加成照遊俠：不受雪地減速、移動 +15%、放箭快 25%。skirmish：電腦指揮時避開重騎兵、先打弓兵
+		{"id": "c_reindeer_scout", "name": "馴鹿偵查兵", "line": "cavalry", "tier": 2, "kit": {"weapon": "horse_bow", "sidearm": "cav_sword"},
+			"armor": TroopTree.A_LIGHT, "horse": "reindeer", "prof": {"bow": 50}, "skills": {"archery": 3},
+			"snow": {"move": 1.15, "shot": 0.75}, "tags": ["skirmish"], "origin": "輕騎兵升一次（雪地特殊兵種）", "upgrades": ["c_snow_deer"]},
+		{"id": "c_snow_deer", "name": "雪鹿游騎兵", "line": "cavalry", "tier": 3, "kit": {"weapon": "horse_bow_fine", "sidearm": "cav_sword", "bags_add": 1},
+			"armor": TroopTree.A_LIGHT_MED, "horse": "snow_deer", "prof": {"bow": 70}, "skills": {"archery": 5},
+			"snow": {"move": 1.15, "shot": 0.75}, "tags": ["skirmish"], "origin": "馴鹿偵查兵升級（雪地特殊兵種）", "upgrades": []},
 	],
-	# 預設混合軍團：弓兵多、步兵穩、騎兵少（還沒有馴鹿騎射）。
+	# 預設混合軍團：弓兵多、步兵穩、騎兵少。2026-12-17 Leo：騎射兵放進預設軍團（馴鹿偵查兵 5、雪鹿游騎兵 3，
+	# 從雪國步兵、雪國弓箭手各拿 4；一般騎兵維持 16。試過拿掉一般騎兵換騎射：對 A/B/D 全面變弱太多）。
 	# Leo 2026-12-16「雪地希望對 A 小輸或持平」：雪地遊俠、雪熊戰士各 10 → 16（雪國特色部隊佔 32%），
 	# 一般步兵、弓兵各少一些。100v100 雪地對 A：原本 0/6（C 死 88、A 死 52）→ 2/8（C 死 85、A 死 63）
 	"army": [
-		["c_infantry", 10], ["c_heavy_inf", 8], ["c_elite_guard", 4], ["c_bear", 16],
-		["c_archer", 8], ["c_strongbow", 8], ["c_royal_bow", 4], ["c_ranger", 16],
-		["c_cav", 8], ["c_knight", 6], ["c_noble_knight", 2],
+		["c_infantry", 6], ["c_heavy_inf", 8], ["c_elite_guard", 4], ["c_bear", 16],
+		["c_archer", 4], ["c_strongbow", 8], ["c_royal_bow", 4], ["c_ranger", 16],
+		["c_cav", 8], ["c_knight", 6], ["c_noble_knight", 2], ["c_reindeer_scout", 5], ["c_snow_deer", 3],
 	],
 }

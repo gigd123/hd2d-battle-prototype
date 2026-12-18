@@ -252,6 +252,15 @@ const ALL := [
 	{"id": "bow_strong_fine", "prof": "bow", "name": "頂級強弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
 		"troop": {"range": 50.0, "proj_dmg": 1.4, "pierce": 0.15, "ammo": 25}},
+	# ===== 2026-12-17 騎弓（C 雪國馴鹿偵查兵、雪鹿游騎兵；騎兵拿弓 = 騎射，見 BattleManager 的 HA_*）=====
+	# 騎弓：短一點、輕一點的弓，在馬背上射。射程比步弓短、散布大一點（馬背不穩）；射速跟一般弓一樣
+	{"id": "horse_bow", "prof": "bow", "name": "騎弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
+		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
+		"troop": {"range": 36.0, "proj_dmg": 1.0, "spread": 0.045, "ammo": 25}},
+	# 優質騎弓（雪鹿游騎兵）
+	{"id": "horse_bow_fine", "prof": "bow", "name": "優質騎弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
+		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
+		"troop": {"range": 40.0, "proj_dmg": 1.15, "pierce": 0.05, "spread": 0.04, "ammo": 25}},
 	# 優質單手劍（E 鋼鐵步兵；C 雪國精銳衛士的優質單手武器）
 	{"id": "sword_fine", "name": "優質單手劍", "layer": "sword", "player": false,
 		"troop": {"reach": 1.5, "dmg_min": 11.0, "dmg_max": 16.0, "cd_min": 0.85, "cd_max": 1.25, "arc_deg": 110.0, "max_targets": 2}},

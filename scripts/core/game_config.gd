@@ -85,6 +85,8 @@ func new_native_sim() -> Object:
 var legacy_layout := false
 ## 長槍迎擊（--no-spear-set 關掉，比較用：關掉時和改版前逐值相同）
 var spear_set_enabled := true
+## 堅守後排補位（2026-12-17；--no-stand-refill 關掉，比較用：關掉時和改版前逐值相同）
+var stand_refill_enabled := true
 ## 士兵自主反應：看到箭飛來先舉盾、弓兵近身換短刀（--no-reactions 關掉，比較用：關掉時行為和改版前相同）
 var reactions_enabled := true
 ## 馬匹獨立血量與落馬（--no-horse-hp 關掉，比較用：關掉時和改版前逐值相同；攻城戰一律沒有）
@@ -162,6 +164,7 @@ func save_progress() -> void:
 ##   --no-morale／--morale   關掉／打開士氣與潰散
 ##   --no-formation／--formation   關掉／打開陣型完整性
 ##   --no-spear-set     關掉長槍迎擊（比較用）
+##   --no-stand-refill  堅守時前排倒下後排不往前補位（比較用）
 ##   --no-reactions     關掉士兵自主反應（比較用）
 ##   --no-horse-hp      關掉馬匹獨立血量與落馬（比較用）
 ##   --no-remount       落馬騎兵不會重新騎上空馬（比較用）
@@ -205,6 +208,8 @@ func _parse_setup_args() -> void:
 			setup.formation = true
 		elif a == "--no-spear-set":
 			spear_set_enabled = false   # 關掉長槍迎擊（比較用，與改版前逐值相同）
+		elif a == "--no-stand-refill":
+			stand_refill_enabled = false   # 堅守時後排不補位（比較用，與改版前逐值相同）
 		elif a == "--no-reactions":
 			reactions_enabled = false   # 關掉士兵自主反應（比較用，行為與改版前相同）
 		elif a == "--no-horse-hp":
