@@ -318,7 +318,7 @@ static func _flatten(c: Dictionary) -> Dictionary:
 	r["tags"] = c.get("tags", [])
 	# 雪地適應（2026-12-16 C 國，TroopTree 的 snow 欄位；手寫配置沒有）：只有雪地戰場生效，見 BattleManager._build_loadout_tables
 	r["snow"] = c.get("snow", {})
-	r["snow_ground"] = c.get("snow_ground", {})      # 國家的雪地減速 {"foot", "cav"}；沒有 = 照地形預設
+	r["terrain_speed"] = c.get("terrain_speed", {})  # 國家 × 地形移動倍率 {地形: {"foot", "cav"}}；沒有 = 照地形預設
 	if r["broken"] < 0:
 		r["shield_hp"] = 0.0         # 沒有「破盾後」配置的盾不算耐久（攻城戰的盾）
 	r["weapon_id"] = c["weapon"]

@@ -1271,8 +1271,8 @@ func _run(step: Array) -> void:
 		"spdlog":
 			var spl: PlayerController = get_tree().current_scene.get("player")
 			var sv := Vector2(spl.velocity.x, spl.velocity.z).length()
-			print("[scenario] %s　騎馬 %s　坐騎 %s　馬速 %.2f　玩家速度 %.2f　坐騎速度倍率 %.2f　坐騎雪地 %.3f　國家雪地 騎 %.3f 步 %.3f" % [arg, str(spl.mounted),
-				spl.horse.kind, spl.horse.speed, sv, spl.horse.mount_speed_mult(), spl.horse.mount_snow_mult(), spl.snow_speed_mult(true), spl.snow_speed_mult(false)])
+			print("[scenario] %s　騎馬 %s　坐騎 %s　馬速 %.2f　玩家速度 %.2f　坐騎速度倍率 %.2f　坐騎雪地 %.3f　國家地形 騎 %.3f 步 %.3f" % [arg, str(spl.mounted),
+				spl.horse.kind, spl.horse.speed, sv, spl.horse.mount_speed_mult(), spl.horse.mount_snow_mult(), spl.ground_speed_mult(true), spl.ground_speed_mult(false)])
 		"clear_enemies":
 			var cbm2: BattleManager = get_tree().current_scene.get("battle")
 			var cpl: PlayerController = get_tree().current_scene.get("player")

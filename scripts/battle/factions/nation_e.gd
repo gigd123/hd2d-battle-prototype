@@ -16,8 +16,9 @@ const FACTION := {
 	"name": "E 鋼鐵王國",
 	"desc": "兵少但單兵品質極高的鋼鐵軍團（步兵、弩兵、騎兵都是 S+）：盔甲、盾、武器、戰馬都是最好的。鋼鐵大騎士是五國最強的頂級單兵。",
 	"own_tree": true,
-	# 雪地減速（2026-12-18 Leo，依兵種原屬國家；雪地特殊兵種另算，見兵種的 snow）：步兵、弓兵跑速 ×0.8，騎兵 ×0.75
-	"snow_ground": {"foot": 0.8, "cav": 0.75},
+	# 地形移動倍率（2026-12-18 Leo：國家 × 地形表，依兵種原屬國家；沒寫的地形照地形預設；雪地特殊兵種另算，見兵種的 snow）。
+	# 鍵 = 地形（plains、hills、forest、river、snow），值 = 取代地形本身的地面倍率：foot 步兵、弓兵，cav 騎兵。目前只填雪地
+	"terrain_speed": {"snow": {"foot": 0.8, "cav": 0.75}},
 	"add": [
 		# --- 步兵線：鋼鐵軍團 ---
 		{"id": "e_levy", "name": "鋼鐵徵召兵", "line": "infantry", "tier": 1, "kit": {"weapon": "sword", "shield": "inf_shield"}, "armor": TroopTree.A_E1,

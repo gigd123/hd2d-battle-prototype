@@ -261,10 +261,10 @@ func run_spd() -> float:
 
 
 ## 騎術：騎著的馬的速度倍率（Horse 每一步問這個）
-## 雪地減速照玩家所屬國家（BattleManager.player_snow_mult；不是雪地 = 1）
-func snow_speed_mult(cav: bool) -> float:
-	if battle != null and battle.has_method("player_snow_mult"):
-		return float(battle.call("player_snow_mult", cav))
+## 地形移動倍率照玩家所屬國家（國家 × 地形表，BattleManager.player_ground_mult；國家沒寫這種地形 = 1）
+func ground_speed_mult(cav: bool) -> float:
+	if battle != null and battle.has_method("player_ground_mult"):
+		return float(battle.call("player_ground_mult", cav))
 	return 1.0
 
 
@@ -940,7 +940,7 @@ func _move_on_foot(dir: Vector3, input: Vector2, jump: bool, delta: float) -> vo
 		spd *= 0.3
 	var dl := Vector2(dir.x, dir.z).length()
 	if terrain and dl > 0.1:
-		spd *= terrain.move_factor(global_position.x, global_position.z, dir.x / dl, dir.z / dl) * snow_speed_mult(false)
+		spd *= terrain.move_factor(global_position.x, global_position.z, dir.x / dl, dir.z / dl) * ground_speed_mult(false)
 	velocity.x = dir.x * spd + _knock.x
 	velocity.z = dir.z * spd + _knock.z
 	_knock = _knock.move_toward(Vector3.ZERO, 18.0 * delta)
