@@ -72,6 +72,12 @@ func _init() -> void:
 	idle.begin_battle()
 	idle.end_battle(true)
 	chk("完全沒出手：沒有勝利經驗", idle.xp == 0.0)
+	var cmdr := CharacterStats.from_profile("knight")
+	cmdr.begin_battle()
+	cmdr.gain_pool(50.0)
+	cmdr.end_battle(true)
+	chk("沒出手也分到戰後全軍經驗（沒有勝利經驗）", is_equal_approx(cmdr.xp, 50.0) and is_equal_approx(float(cmdr.battle["pool"]), 50.0))
+	chk("結算後不再分全軍經驗", cmdr.gain_pool(50.0) == 0 and is_equal_approx(cmdr.xp, 50.0))
 	# 技能點數
 	var p := CharacterStats.from_profile("knight")
 	p.points = 2

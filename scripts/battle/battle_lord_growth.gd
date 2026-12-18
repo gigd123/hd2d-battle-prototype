@@ -104,11 +104,13 @@ func weapon_class(i: int, kind: int) -> String:
 
 
 ## 戰鬥結束：勝負經驗、自動配點
-func finish(winner: int) -> void:
+## pool[t]：那一方每個參戰角色分到的戰後全軍經驗
+func finish(winner: int, pool := PackedFloat64Array([0.0, 0.0])) -> void:
 	for t in 2:
 		if lord[t] < 0:
 			continue
 		var st := GameConfig.lord_stats(t)
+		st.gain_pool(pool[t])
 		st.end_battle(winner == t)
 		st.auto_spend(_style(t))
 
@@ -124,7 +126,7 @@ func summary_lines() -> Array[String]:
 		if lord[t] < 0:
 			continue
 		var st := GameConfig.lord_stats(t)
-		if st.battle.is_empty() or st.battle["counts"].is_empty():
+		if st.battle.is_empty() or (st.battle["counts"].is_empty() and float(st.battle.get("xp", 0.0)) <= 0.0):
 			continue
 		var sk: Array[String] = []
 		for d in CharacterStats.SKILLS:

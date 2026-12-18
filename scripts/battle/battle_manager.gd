@@ -599,6 +599,8 @@ var rear_x := [-30.0, 30.0]
 # --- 軍隊 ---
 var alive_count := PackedInt32Array([0, 0])
 var kills := PackedInt32Array([0, 0])
+## 人物成長：兩方全軍這一場的擊殺經驗（看被殺士兵階級，CharacterStats.kill_xp），戰後 XP_POOL_SHARE 平分給參戰角色
+var kill_xp_side := PackedFloat64Array([0.0, 0.0])
 var command_queue: Array[Dictionary] = []
 var auto_charge_both := false           # 壓力測試：雙方都直接衝鋒
 var immortal := false                   # 壓力測試選項：不死亡，維持固定負載
@@ -1140,6 +1142,7 @@ func _clear() -> void:
 	squad_alive = PackedInt32Array()
 	alive_count = PackedInt32Array([0, 0])
 	kills = PackedInt32Array([0, 0])
+	kill_xp_side = PackedFloat64Array([0.0, 0.0])
 	command_queue.clear()
 	battle_time = 0.0
 	winner = -1
@@ -5553,8 +5556,10 @@ func _kill_stats(i: int, src: int) -> void:
 		morale.on_death(i)
 	if skills != null and src == Src.PLAYER and player != null:
 		skills.on_hero_kill(player.team, pos[i])
+	var tier := int(UnitDefs.get_def(lo[i]).get("tier", 1))
+	kill_xp_side[1 - team[i]] += CharacterStats.kill_xp(tier)
 	if src == Src.PLAYER and player != null:
-		player.on_kill_tier(int(UnitDefs.get_def(lo[i]).get("tier", 1)))     # 人物成長：擊殺經驗看對方兵種階級
+		player.on_kill_tier(tier)     # 人物成長：擊殺經驗看對方兵種階級
 
 
 # ---------------------------------------------------------------------------

@@ -412,7 +412,7 @@ func _growth_lines() -> Array[String]:
 		return out
 	for k in ["knight", "hero"]:
 		var st: CharacterStats = GameConfig.char_stats[k]
-		if player == null or st.battle.is_empty() or st.battle["counts"].is_empty():
+		if player == null or st.battle.is_empty() or (st.battle["counts"].is_empty() and float(st.battle.get("xp", 0.0)) <= 0.0):
 			continue
 		out.append("%s成長：%s" % ["英雄孤鴻" if k == "hero" else "騎士", st.battle_summary()])
 	if battle != null and battle.lord_growth != null:

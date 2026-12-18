@@ -67,6 +67,8 @@ const XP_KILL := 10.0           # 舊版（擊殺不分兵種）；現在看 XP_
 const XP_KILL_TIER := [0.0, 10.0, 15.0, 22.0, 32.0, 45.0]
 const XP_WIN := 20.0            # 第四版：勝利、參戰只給少量（舊 100／40）
 const XP_LOSE := 10.0
+## 戰後全軍經驗池：一方全軍（含玩家、主將、一般士兵）這一場的擊殺經驗 × 這個比例，戰後由那一方參戰的玩家、英雄、主將平分（殺敵的人照拿全部，池子是另外加的）
+const XP_POOL_SHARE := 0.1
 const XP_BASE := 60.0           # L 級升 L+1 要 XP_BASE × L^XP_EXP：1→2 要 60、4→5 要 480、9→10 要 1620
 const XP_EXP := 1.5             # 累積：5 級 1021、10 級 6663、20 級 40281
 const XP_STEP := 0.0            # 舊版線性用，第四版不用
@@ -307,6 +309,16 @@ func gain_xp(v: float) -> int:
 	return up
 
 
+## 戰後全軍經驗池分到的經驗（參戰就有，不用出手）。回傳升了幾級
+func gain_pool(v: float) -> int:
+	if battle.is_empty():
+		begin_battle()
+	if battle.get("ended", false):      # 結算只算一次
+		return 0
+	battle["pool"] = float(battle.get("pool", 0.0)) + v
+	return gain_xp(v)
+
+
 ## 戰鬥結束：有出過手才算參戰，勝 XP_WIN、其他 XP_LOSE。重複呼叫只算一次。回傳升了幾級
 func end_battle(won: bool) -> int:
 	if battle.is_empty() or battle.get("ended", false):
@@ -403,7 +415,8 @@ func battle_summary() -> String:
 	if dl > 0:
 		lv += "（升 %d 級，技能點 +%d）" % [dl, dl * POINTS_PER_LEVEL]
 	bits.append(lv)
-	bits.append("經驗 +%d（離下一級 %d/%d）" % [roundi(float(battle["xp"])), floori(xp), roundi(xp_need(level))])
+	var pool := roundi(float(battle.get("pool", 0.0)))
+	bits.append("經驗 +%d%s（離下一級 %d/%d）" % [roundi(float(battle["xp"])), ("，含全軍 %d" % pool) if pool > 0 else "", floori(xp), roundi(xp_need(level))])
 	if points > 0:
 		bits.append("未分配技能點 %d" % points)
 	for d in PROFS:
