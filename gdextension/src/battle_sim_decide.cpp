@@ -185,6 +185,17 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 		k_ha_edge = c[89];
 		k_ha_shot_h = c[90];
 		k_ha_flee_angle = p_consts.size() > 91 ? c[91] : 0.0;
+		ha_v2 = p_consts.size() > 99;
+		if (ha_v2) {
+			k_ha_orbit_dist = c[92];
+			k_ha_orbit_speed = c[93];
+			k_ha_orbit_pull = c[94];
+			k_ha_orbit_turn = c[95];
+			k_ha_outrun = c[96];
+			k_ha_shielded_pen = c[97];
+			k_ha_full_hp = c[98];
+			k_ha_wounded_min = c[99];
+		}
 	} else {
 		tag_horse_archer = 0;
 	}

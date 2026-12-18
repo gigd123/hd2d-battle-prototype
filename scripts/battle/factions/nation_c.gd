@@ -75,7 +75,7 @@ const FACTION := {
 			"horse": "heavy_horse", "tags": ["avoid_spears"], "upgrades": []},
 		# 特殊：馴鹿偵查兵（輕騎兵升一次；騎射、輕甲、馴鹿）→ 雪鹿游騎兵（第 3 階；優質騎弓、兩袋箭、雪鹿）
 		# 雪地加成照遊俠：不受雪地減速、移動 +15%、放箭快 25%。skirmish：電腦指揮時避開重騎兵、先打弓兵
-		{"id": "c_reindeer_scout", "name": "馴鹿偵查兵", "line": "cavalry", "tier": 2, "kit": {"weapon": "horse_bow", "sidearm": "cav_sword"},
+		{"id": "c_reindeer_scout", "name": "馴鹿偵查兵", "line": "cavalry", "tier": 2, "kit": {"weapon": "horse_bow", "sidearm": "cav_sword", "bags_add": 1},
 			"armor": TroopTree.A_LIGHT, "horse": "reindeer", "prof": {"bow": 50}, "skills": {"archery": 3},
 			"snow": {"move": 1.15, "shot": 0.75}, "tags": ["skirmish"], "origin": "輕騎兵升一次（雪地特殊兵種）", "upgrades": ["c_snow_deer"]},
 		{"id": "c_snow_deer", "name": "雪鹿游騎兵", "line": "cavalry", "tier": 3, "kit": {"weapon": "horse_bow_fine", "sidearm": "cav_sword", "bags_add": 1},
