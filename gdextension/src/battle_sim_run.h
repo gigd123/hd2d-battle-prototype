@@ -114,6 +114,12 @@ struct DecideRun {
 	int grid_w = 1;
 	// 玩家
 	bool pl_exists = false, pl_targetable = false, pl_mounted = false;
+	// 追蹤的士兵（電腦主將，人物成長用）：它們打中、射中別人時多記事件 13（GDScript 同一套）
+	int track0 = -1, track1 = -1;
+	bool tracked(int i) const { return i >= 0 && (i == track0 || i == track1); }
+	// 主將的人物能力（2026-12-17，GDScript BattleLordGrowth 算好傳進來）：近戰出手間隔、放箭間隔、近戰傷害、箭傷倍率
+	double tr_cd[2] = { 1.0, 1.0 }, tr_scd[2] = { 1.0, 1.0 }, tr_dmg[2] = { 1.0, 1.0 }, tr_adm[2] = { 1.0, 1.0 };
+	int tslot(int i) const { return i < 0 ? -1 : (i == track0 ? 0 : (i == track1 ? 1 : -1)); }
 	Vector3 pl_pos, pl_vel;
 	int pl_team_for_target = 0;
 	bool immortal = false;
@@ -553,6 +559,9 @@ struct DecideRun {
 			if ((double)Vector2(tp.x - p.x, tp.z - p.z).length() <= reach_p && (double)b._g_randf() < acc &&
 					(!siege || std::fabs((double)tp.y - (double)p.y) < 1.8)) {
 				double pd = b._g_range(b.l_dmg_min[l], b.l_dmg_max[l]);
+				if (tslot(i) >= 0) {
+					pd *= tr_dmg[tslot(i)];   // 主將強擊
+				}
 				if (siege && lvl[i] == 2) {
 					pd *= b.k_ladder_deal_mult;
 				}
@@ -616,6 +625,9 @@ struct DecideRun {
 				continue;   // 盾不算耐久：照舊擋下就沒事
 			}
 			double dmg = b._g_range(b.l_dmg_min[l], b.l_dmg_max[l]);
+			if (tslot(i) >= 0) {
+				dmg *= tr_dmg[tslot(i)];   // 主將強擊
+			}
 			if (d < (double)b.l_min_d[l]) {
 				dmg *= (double)b.l_close[l];
 			}
@@ -650,6 +662,9 @@ struct DecideRun {
 			bool killed = apply_damage(j, dmg, dir * (real_t)0.15 * (real_t)b.l_knock[l], b.src_melee);
 			if (killed) {
 				counters[0 + my_team] += 1;
+			}
+			if (tracked(i)) {
+				ev(13, i, j, Vector3((real_t)dmg, killed ? 1 : 0, 0));   // 主將近戰打中（傷害、打死）
 			}
 			if (charging) {
 				counters[14 + my_team] += 1;
@@ -963,6 +978,9 @@ struct DecideRun {
 				} else if (atk_cooldown[i] <= 0.0f) {
 					atk_anim[i] = (float)b.lr_shot_anim(lo[i]);
 					atk_cooldown[i] = b._g_range(b.lr_shot_min(lo[i]), b.lr_shot_max(lo[i]));
+					if (tslot(i) >= 0) {
+						atk_cooldown[i] = (float)((double)atk_cooldown[i] * tr_scd[tslot(i)]);   // 主將熟練度
+					}
 					fire_arrow(i, p, tg, d, false);
 				}
 			} else if (ut == b.ut_arc && !drawn && d > b.k_point_blank) {
@@ -978,6 +996,9 @@ struct DecideRun {
 				} else if (atk_cooldown[i] <= 0.0f) {
 					atk_anim[i] = (float)b.lr_shot_anim(lo[i]);
 					atk_cooldown[i] = b._g_range(b.k_close_cd_min * (b.lr_shot_min(lo[i]) / 2.4), b.k_close_cd_max * (b.lr_shot_max(lo[i]) / 3.2));
+					if (tslot(i) >= 0) {
+						atk_cooldown[i] = (float)((double)atk_cooldown[i] * tr_scd[tslot(i)]);
+					}
 					fire_arrow(i, p, tg, d, true);
 				}
 			} else if (ut == b.ut_cav && !drawn && !siege && b.is_ha(lo[i]) &&
@@ -1028,6 +1049,9 @@ struct DecideRun {
 					atk_anim[i] = 0.45f;
 					atk_hit_at[i] = (float)(drawn ? b.k_side_windup : 0.25);
 					atk_cooldown[i] = b._g_range(b.l_cd_min[lo[i]], b.l_cd_max[lo[i]]);
+					if (tslot(i) >= 0) {
+						atk_cooldown[i] = (float)((double)atk_cooldown[i] * tr_cd[tslot(i)]);   // 主將熟練度
+					}
 				}
 			}
 		}
@@ -1184,9 +1208,16 @@ struct DecideRun {
 				if (a_src[k] >= 0 && a_src[k] < cnt) {
 					arc_blocked[a_src[k]] = 0;
 				}
-				if (apply_damage(hit, (double)b._g_range(b.k_arrow_dmg_min, b.k_arrow_dmg_max) * (double)a_mult[k] * cover * pierce_mult(k, hit),
-							flat * (real_t)0.25, b.src_arrow)) {
+				double adm = (double)b._g_range(b.k_arrow_dmg_min, b.k_arrow_dmg_max) * (double)a_mult[k] * cover * pierce_mult(k, hit);
+				if (tslot(a_src[k]) >= 0) {
+					adm *= tr_adm[tslot(a_src[k])];   // 主將弓術
+				}
+				bool akill = apply_damage(hit, adm, flat * (real_t)0.25, b.src_arrow);
+				if (akill) {
 					counters[6 + tm] += 1;
+				}
+				if (tracked(a_src[k])) {
+					ev(13, a_src[k], hit, Vector3((real_t)adm, akill ? 1 : 0, 1));   // 主將的箭射中
 				}
 				if (!siege) {
 					ev(9, hit, 0, flat);   // 小隊被箭射中 → GDScript 段末讓持盾的人舉盾

@@ -306,11 +306,12 @@ func show_results() -> void:
 		src.text += "\n" + battle.couch_line()
 	src.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(src)
-	if player:
+	var gl := _growth_lines()
+	if player or not gl.is_empty():
 		var pl := Label.new()
-		pl.text = _player_line()
-		for g in _growth_lines():
-			pl.text += "\n" + g
+		pl.text = _player_line() if player else ""
+		for g in gl:
+			pl.text += ("\n" if pl.text != "" else "") + g
 		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(pl)
 	var row := HBoxContainer.new()
@@ -411,9 +412,11 @@ func _growth_lines() -> Array[String]:
 		return out
 	for k in ["knight", "hero"]:
 		var st: CharacterStats = GameConfig.char_stats[k]
-		if st.battle.is_empty() or st.battle["counts"].is_empty():
+		if player == null or st.battle.is_empty() or (st.battle["counts"].is_empty() and float(st.battle.get("xp", 0.0)) <= 0.0):
 			continue
 		out.append("%s成長：%s" % ["英雄孤鴻" if k == "hero" else "騎士", st.battle_summary()])
+	if battle != null and battle.lord_growth != null:
+		out.append_array(battle.lord_growth.summary_lines())
 	return out
 
 
@@ -459,7 +462,7 @@ func results_text() -> String:
 		lines.append(battle.couch_line())
 	if player:
 		lines.append(_player_line())
-		lines.append_array(_growth_lines())
+	lines.append_array(_growth_lines())
 	lines.append("遊戲版本：%s" % ProjectSettings.get_setting("application/config/version", "dev"))
 	return "\n".join(lines)
 
