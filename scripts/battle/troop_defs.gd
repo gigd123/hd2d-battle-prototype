@@ -43,8 +43,9 @@ const HORSES := {
 	"steel_horse": {"name": "鋼鐵披甲戰馬", "hp": 140.0, "armor_reduce": 0.38, "speed": 1.0},
 	# 2026-12-17 C 雪國的鹿（Leo：雪鹿體積與碰撞略大於馴鹿和一般馬、血量高一點、基礎速度快於馴鹿但慢於馬）。
 	# radius = 碰撞半徑（沒寫 = 騎兵 0.75）；畫面還是馬的圖（佔位）
-	"reindeer": {"name": "馴鹿", "hp": 75.0, "armor_reduce": 0.0, "speed": 0.9, "radius": 0.68},
-	"snow_deer": {"name": "雪鹿", "hp": 100.0, "armor_reduce": 0.0, "speed": 0.96, "radius": 0.82},
+	# snow_move（2026-12-18 Leo）：坐騎的雪地加成——雪地不受減速（不看騎手國家），再乘這個；誰騎都一樣（玩家也是）
+	"reindeer": {"name": "馴鹿", "hp": 75.0, "armor_reduce": 0.0, "speed": 0.9, "radius": 0.68, "snow_move": 1.4},
+	"snow_deer": {"name": "雪鹿", "hp": 100.0, "armor_reduce": 0.0, "speed": 0.96, "radius": 0.82, "snow_move": 1.4},
 }
 
 const ALL := [

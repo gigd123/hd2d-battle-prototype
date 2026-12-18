@@ -780,21 +780,23 @@ func _build_loadout_tables() -> void:
 		# 再乘上移動、近戰出手間隔、放箭間隔倍率。寫在配置（資料），AI 不知道誰是 C 國
 		var sn: Dictionary = d["snow"]
 		var sg: Dictionary = d["snow_ground"]
-		if not sn.is_empty() and terrain != null and terrain.terrain_type == BattleTerrain.Type.SNOW:
-			var gs: float = terrain.cav_ground_speed if int(d["unit"]) == UnitType.CAVALRY else terrain.ground_speed
+		if terrain != null and terrain.terrain_type == BattleTerrain.Type.SNOW:
+			# 移動（開戰時算一次，戰鬥中不多算）。優先順序：坐騎的雪地加成（鹿，2026-12-18 Leo：看坐騎不看騎手）
+			# → 兵種的雪地加成（雪熊、遊俠：snow 有 move）→ 國家的雪地減速（snow_ground）→ 地形預設
+			var cav := int(d["unit"]) == UnitType.CAVALRY
+			var gs: float = terrain.cav_ground_speed if cav else terrain.ground_speed
+			var mount_snow := float(TroopDefs.HORSES.get(d["horse"], {}).get("snow_move", 0.0)) if cav else 0.0
 			if gs > 0.0:
-				_l_spd[k] /= gs
-			_l_spd[k] *= float(sn.get("move", 1.0))
+				if mount_snow > 0.0:
+					_l_spd[k] *= mount_snow / gs
+				elif sn.has("move"):
+					_l_spd[k] *= float(sn["move"]) / gs
+				elif not sg.is_empty():
+					_l_spd[k] *= float(sg.get("cav" if cav else "foot", gs)) / gs
 			_l_cd_min[k] *= float(sn.get("atk", 1.0))
 			_l_cd_max[k] *= float(sn.get("atk", 1.0))
 			_l_shot_min[k] *= float(sn.get("shot", 1.0))
 			_l_shot_max[k] *= float(sn.get("shot", 1.0))
-		elif not sg.is_empty() and terrain != null and terrain.terrain_type == BattleTerrain.Type.SNOW:
-			# 雪地減速依兵種原屬國家（2026-12-18 Leo）：地形的全軍減速換成國家的（開戰時算一次，戰鬥中不多算）
-			var cav := int(d["unit"]) == UnitType.CAVALRY
-			var gs2: float = terrain.cav_ground_speed if cav else terrain.ground_speed
-			if gs2 > 0.0:
-				_l_spd[k] *= float(sg.get("cav" if cav else "foot", gs2)) / gs2
 		_l_alt[k] = int(d["alt"])
 		var tg_bits := 0
 		for tname in d["tags"]:
@@ -5834,7 +5836,7 @@ func _kill_stats(i: int, src: int) -> void:
 	if horse_hp[i] > 0.0 and loose != null:
 		# 騎士先死、馬還活著：留下一匹空馬（只有野戰有馬血）。陣亡者的馬血不歸零（_damage_preknocked 用它判斷是不是摔下馬，
 		# 改了會讓屍體滑行速度跟以前不同）；每人只會陣亡一次，不會重複留下空馬
-		loose.spawn(pos[i], vel[i], facing[i], team[i], horse_hp[i])
+		loose.spawn(pos[i], vel[i], facing[i], team[i], horse_hp[i], false, str(UnitDefs.get_def(lo[i]).get("horse", "")))
 	stat_dead[team[i] * 4 + ut0[i]] += 1
 	if ut0[i] != utype[i] and ut0[i] == UnitType.CAVALRY and not _led_horse.has(i):
 		n_dismount_dead[team[i]] += 1

@@ -31,6 +31,9 @@ var max_hp := 120.0
 var hp := 120.0
 var dead := false
 var armor_mult := 1.0                  # 1 − 馬鎧減傷
+## 坐騎種類（TroopDefs.HORSES 的 id；"" = 玩家原本的戰馬）。玩家騎走空馬時換成那匹空馬的種類（2026-12-18 Leo：騎馴鹿／雪鹿
+## 不論騎手國家都有鹿的移速：鹿的基礎速度、雪地不減速再乘 snow_move）。重生時變回原本的戰馬
+var kind := ""
 var _flash_t := 0.0                    # 受擊閃紅
 var heading := 0.0                     # 朝向（yaw），forward = (sin, 0, cos)
 var speed := 0.0
@@ -171,9 +174,25 @@ func die() -> void:
 		cs.set_deferred("disabled", true)
 
 
+## 坐騎的基礎速度倍率（TroopDefs.HORSES 的 speed；戰馬 = 1，跟士兵騎兵同一張表）
+func mount_speed_mult() -> float:
+	if kind == "":
+		return 1.0
+	return float(TroopDefs.HORSES.get(kind, {}).get("speed", 1.0))
+
+
+## 坐騎自己的雪地加成（鹿的 snow_move）：雪地時回傳要乘的倍率（抵消地形雪地減速再乘加成）；不是雪地或這種坐騎沒有加成 = 0
+func mount_snow_mult() -> float:
+	if kind == "" or terrain == null or terrain.terrain_type != BattleTerrain.Type.SNOW or terrain.cav_ground_speed <= 0.0:
+		return 0.0
+	var sm := float(TroopDefs.HORSES.get(kind, {}).get("snow_move", 0.0))
+	return sm / terrain.cav_ground_speed if sm > 0.0 else 0.0
+
+
 ## 重生時馬跟著復活
 func revive() -> void:
 	dead = false
+	kind = ""
 	hp = max_hp
 	var cs := get_node_or_null("Shape") as CollisionShape3D
 	if cs:
@@ -223,9 +242,14 @@ func _physics_process(delta: float) -> void:
 	# 騎術（騎手的人物技能）：往前的目標速度變快；0 點 = ×1.0
 	if rider != null and target_speed > 0.0 and rider.has_method("ride_speed_mult"):
 		target_speed *= float(rider.call("ride_speed_mult"))
-	# 雪地減速照騎手所屬國家（地形的雪地倍率已經乘在 move_factor 裡，這裡換成國家的）
-	if rider != null and target_speed > 0.0 and rider.has_method("snow_speed_mult"):
-		target_speed *= float(rider.call("snow_speed_mult", true))
+	# 坐騎的基礎速度與雪地加成（鹿）；雪地減速照騎手所屬國家（地形的雪地倍率已經乘在 move_factor 裡，這裡換成國家的）
+	if rider != null and target_speed > 0.0:
+		target_speed *= mount_speed_mult()
+		var ms := mount_snow_mult()
+		if ms > 0.0:
+			target_speed *= ms
+		elif rider.has_method("snow_speed_mult"):
+			target_speed *= float(rider.call("snow_speed_mult", true))
 	var rate := brake
 	if absf(target_speed) > absf(speed) and target_speed * speed >= 0.0:
 		# 加速：低速時快、接近極速時慢（越騎越快的感覺）

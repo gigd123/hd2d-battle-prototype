@@ -1008,6 +1008,7 @@ func _take_loose_horse(k := -1) -> bool:
 	var f: Vector3 = lh.face[k]
 	var to: Vector3 = lh.pos[k]
 	var new_hp: float = lh.hp[k]
+	var new_kind: String = lh.kind[k]
 	var foe: bool = int(lh.team[k]) != team
 	lh.remove(k)
 	if horse.dead:
@@ -1015,8 +1016,9 @@ func _take_loose_horse(k := -1) -> bool:
 		if r != null:
 			r.add_horse_corpse(horse.global_position, horse.forward(), team, float(battle.get("battle_time")) - SoldierRenderer.HORSE_FALL_TIME)
 	else:
-		lh.spawn(horse.global_position, Vector3.ZERO, horse.forward(), team, horse.hp, true)
+		lh.spawn(horse.global_position, Vector3.ZERO, horse.forward(), team, horse.hp, true, horse.kind)
 	horse.revive()
+	horse.kind = new_kind
 	horse.hp = minf(new_hp, horse.max_hp)
 	horse.teleport(to, atan2(f.x, f.z))
 	lh.n_player_take += 1
