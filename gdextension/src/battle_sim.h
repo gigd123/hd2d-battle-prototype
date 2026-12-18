@@ -175,10 +175,10 @@ private:
 	// 騎射（2026-12-17，常數 [85..91]，GDScript 的 Tag.HORSE_ARCHER、HA_*）：標籤位元 0 = 舊版沒傳 → 沒有騎射
 	int tag_horse_archer = 0;
 	double k_ha_kite_foot = 18.0, k_ha_kite_cav = 28.0, k_ha_flee = 2.2, k_ha_edge = 24.0, k_ha_shot_h = 2.3, k_ha_flee_angle = 0.6;
-	// 騎射加強（2026-12-18，常數 [92..99]，GDScript HA_ORBIT_*、HA_OUTRUN、HA_SHIELDED_PEN、HA_FULL_HP、HA_WOUNDED_MIN）：
-	// 繞圈邊騎邊射、回身射、挑盾沒對著自己／受傷的人射、跑不掉的騎兵迎上去。沒傳（舊版）= 停下放箭的舊行為
+	// 騎射加強（2026-12-18，常數 [92..99]，GDScript HA_ORBIT_*、HA_SHIELDED_PEN、HA_FULL_HP、HA_WOUNDED_MIN）：
+	// 繞圈邊騎邊射、回身射、挑盾沒對著自己／受傷的人射、貼身拔劍不等放箭冷卻。[96] 保留不用。沒傳（舊版）= 停下放箭的舊行為
 	bool ha_v2 = false;
-	double k_ha_orbit_dist = 0.75, k_ha_orbit_speed = 0.8, k_ha_orbit_pull = 10.0, k_ha_orbit_turn = 0.7, k_ha_outrun = 0.97,
+	double k_ha_orbit_dist = 0.75, k_ha_orbit_speed = 0.8, k_ha_orbit_pull = 10.0, k_ha_orbit_turn = 0.7,
 			k_ha_shielded_pen = 4.0, k_ha_full_hp = 100.0, k_ha_wounded_min = 0.3;
 	inline bool is_ha(int l) const { return tag_horse_archer != 0 && (lr_tags(l) & tag_horse_archer) != 0; }
 	int tag_throw = 0;                 // 配置帶投擲武器的標籤位元（常數 [82]）；0 = 舊版沒傳 → 不丟

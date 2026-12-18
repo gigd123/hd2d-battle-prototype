@@ -164,7 +164,6 @@ const HA_ORBIT_DIST := 0.75     # 繞圈騎射想保持的距離（射程的比�
 const HA_ORBIT_SPEED := 0.8     # 繞圈的速度（跑步速度的比例）
 const HA_ORBIT_PULL := 10.0     # 離想要的距離每差這麼多公尺，往內／往外偏 45°（最多 HA_ORBIT_TURN）
 const HA_ORBIT_TURN := 0.7
-const HA_OUTRUN := 0.97         # 追來的騎兵速度 × 這個比自己快 → 不跑（跑不掉）
 const HA_SHIELDED_PEN := 4.0    # 挑放箭目標：盾對著自己的人距離平方 × 這個（＝當成遠一倍）
 const HA_FULL_HP := 100.0       # 挑放箭目標：血量 / 這個 = 距離平方倍率（受傷的人看起來比較近）
 const HA_WOUNDED_MIN := 0.3
@@ -3522,15 +3521,7 @@ func _move_and_fight(delta: float) -> void:
 					# （被騎兵追上、貼到攻擊距離內：跑不掉，照一般騎兵拿副武器砍）
 					# 騎射（簡化版）：敵人靠近就騎開，射程內停下放箭
 					var kite := HA_KITE_CAV if (tg == TARGET_PLAYER and player.mounted) or (tg >= 0 and utype[tg] == UnitType.CAVALRY) else HA_KITE_FOOT
-					var meet := tg >= 0 and utype[tg] == UnitType.CAVALRY and d < HA_KITE_CAV and _l_spd[lo[i]] < _l_spd[lo[tg]] * HA_OUTRUN
-					if meet:
-						# 追來的騎兵比自己快：跑不掉（轉身跑只會背對挨打）→ 照一般騎兵迎上去對衝，衝的途中還是放箭
-						desired = face * run
-						if atk_cooldown[i] <= 0.0:
-							atk_anim[i] = _l_shot_anim[lo[i]]
-							atk_cooldown[i] = rng.randf_range(_l_shot_min[lo[i]], _l_shot_max[lo[i]])
-							_fire_arrow(i, p, tg, d)
-					elif d < kite:
+					if d < kite:
 						face = _ha_flee_dir(p, face)
 						disengage_t[i] = HA_FLEE_TIME
 						desired = face * run
@@ -3887,7 +3878,7 @@ func _native_decide_ready() -> bool:
 			ARCHER_STEPBACK_LEASH, SIDEARM_WINDUP, SIDEARM_RECOVER,
 			ARROW_SHIELD_DMG, BreakReact.NONE] + BREAK_STUN + BREAK_KNOCK + [ARMOR_PREF_BASE, Tag.ANTI_ARMOR, THROW_MIN_RANGE, Tag.THROW, Tag.JAVELIN, JAVELIN_THROW_RANGE,
 			Tag.HORSE_ARCHER, HA_KITE_FOOT, HA_KITE_CAV, HA_FLEE_TIME, HA_EDGE, HA_SHOT_H, HA_FLEE_ANGLE,
-			HA_ORBIT_DIST, HA_ORBIT_SPEED, HA_ORBIT_PULL, HA_ORBIT_TURN, HA_OUTRUN, HA_SHIELDED_PEN, HA_FULL_HP, HA_WOUNDED_MIN]),
+			HA_ORBIT_DIST, HA_ORBIT_SPEED, HA_ORBIT_PULL, HA_ORBIT_TURN, 0.0, HA_SHIELDED_PEN, HA_FULL_HP, HA_WOUNDED_MIN]),
 		[PackedFloat64Array(U_WALK), PackedFloat64Array(U_RUN), PackedFloat64Array(U_SPACING), PackedFloat64Array(U_HEIGHT)],
 		[_l_reach, _l_dmg_min, _l_dmg_max, _l_cd_min, _l_cd_max, _l_cos_half, _l_max_t, _l_acc, _l_block, _l_arrow, _l_min_d,
 			_l_close, _l_backoff, _l_knock, _l_vs_cav, _l_g_arrow, _l_g_block, _l_g_charge, _l_armor, _l_side, _l_horse_armor,

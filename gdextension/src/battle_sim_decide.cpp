@@ -191,7 +191,7 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 			k_ha_orbit_speed = c[93];
 			k_ha_orbit_pull = c[94];
 			k_ha_orbit_turn = c[95];
-			k_ha_outrun = c[96];
+			// c[96] 保留（以前的 HA_OUTRUN，跑不掉就迎上去，2026-12-18 Leo 改回一律拉打）
 			k_ha_shielded_pen = c[97];
 			k_ha_full_hp = c[98];
 			k_ha_wounded_min = c[99];

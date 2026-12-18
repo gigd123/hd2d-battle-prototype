@@ -1070,17 +1070,7 @@ struct DecideRun {
 				// 騎射（GDScript 同一段）：敵人靠近就騎開，射程內停下放箭
 				bool mounted_tg = (tg == TARGET_PLAYER && pl_mounted) || (tg >= 0 && utype[tg] == b.ut_cav);
 				double kite = mounted_tg ? b.k_ha_kite_cav : b.k_ha_kite_foot;
-				bool meet = b.ha_v2 && tg >= 0 && utype[tg] == b.ut_cav && d < b.k_ha_kite_cav &&
-						b.lr_spd(lo[i]) < b.lr_spd(lo[tg]) * b.k_ha_outrun;
-				if (meet) {
-					// 追來的騎兵比自己快：迎上去對衝，途中還是放箭（GDScript 同）
-					desired = face * (real_t)run;
-					if (atk_cooldown[i] <= 0.0f) {
-						atk_anim[i] = (float)b.lr_shot_anim(lo[i]);
-						atk_cooldown[i] = b._g_range(b.lr_shot_min(lo[i]), b.lr_shot_max(lo[i]));
-						fire_arrow(i, p, tg, d, false);
-					}
-				} else if (d < kite) {
+				if (d < kite) {
 					face = ha_flee_dir(p, face);
 					disengage_t[i] = (float)b.k_ha_flee;
 					desired = face * (real_t)run;
