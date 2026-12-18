@@ -777,6 +777,7 @@ func _build_loadout_tables() -> void:
 		# 雪地適應（2026-12-16 C 國，兵種資料的 snow 欄位）：雪地戰場才生效。先抵消雪地的全軍減速（步 0.88／騎 0.80），
 		# 再乘上移動、近戰出手間隔、放箭間隔倍率。寫在配置（資料），AI 不知道誰是 C 國
 		var sn: Dictionary = d["snow"]
+		var sg: Dictionary = d["snow_ground"]
 		if not sn.is_empty() and terrain != null and terrain.terrain_type == BattleTerrain.Type.SNOW:
 			var gs: float = terrain.cav_ground_speed if int(d["unit"]) == UnitType.CAVALRY else terrain.ground_speed
 			if gs > 0.0:
@@ -786,6 +787,12 @@ func _build_loadout_tables() -> void:
 			_l_cd_max[k] *= float(sn.get("atk", 1.0))
 			_l_shot_min[k] *= float(sn.get("shot", 1.0))
 			_l_shot_max[k] *= float(sn.get("shot", 1.0))
+		elif not sg.is_empty() and terrain != null and terrain.terrain_type == BattleTerrain.Type.SNOW:
+			# 雪地減速依兵種原屬國家（2026-12-18 Leo）：地形的全軍減速換成國家的（開戰時算一次，戰鬥中不多算）
+			var cav := int(d["unit"]) == UnitType.CAVALRY
+			var gs2: float = terrain.cav_ground_speed if cav else terrain.ground_speed
+			if gs2 > 0.0:
+				_l_spd[k] *= float(sg.get("cav" if cav else "foot", gs2)) / gs2
 		_l_alt[k] = int(d["alt"])
 		var tg_bits := 0
 		for tname in d["tags"]:
@@ -2820,6 +2827,44 @@ func _enemy_near_squads(t: int, r: float) -> bool:
 
 
 ## 玩家所屬陣營（沒有玩家時當作 0，只影響「誰會把玩家當目標」這類判斷）
+## 玩家的雪地減速（2026-12-18 Leo）：照玩家所屬國家（戰鬥設定那一方的國家；沒設國家就看那一方軍隊裡人數最多的國家）。
+## 回傳「國家倍率 ÷ 地形倍率」，乘在地形的 move_factor 後面；不是雪地、找不到國家 = 1（照地形預設）。
+## 玩家目前騎的都是馬（空馬沒有記是不是鹿），騎鹿照雪國特殊騎兵加成等之後有鹿再做
+var _pl_snow := Vector2.ONE
+var _pl_snow_team := -9
+func player_snow_mult(cav: bool) -> float:
+	if terrain == null or player == null or terrain.terrain_type != BattleTerrain.Type.SNOW:
+		return 1.0
+	if _pl_snow_team != player.team:
+		_pl_snow_team = player.team
+		_pl_snow = Vector2.ONE
+		var sg: Dictionary = TroopTree.faction(_side_nation(player.team)).get("snow_ground", {})
+		if not sg.is_empty() and terrain.ground_speed > 0.0 and terrain.cav_ground_speed > 0.0:
+			_pl_snow = Vector2(float(sg.get("foot", terrain.ground_speed)) / terrain.ground_speed,
+					float(sg.get("cav", terrain.cav_ground_speed)) / terrain.cav_ground_speed)
+	return _pl_snow.y if cav else _pl_snow.x
+
+
+## 一方的國家 id：戰鬥設定選的國家；沒有就數那一方軍隊每列兵種（tt:國家:兵種）的人數，取最多的
+func _side_nation(t: int) -> String:
+	var st = GameConfig.setup
+	if st == null or t < 0 or t > 1:
+		return ""
+	if str(st.nation[t]) != "":
+		return str(st.nation[t])
+	var n := {}
+	for r in st.armies[t]:
+		var lid := str(r.get("loadout", ""))
+		if lid.begins_with("tt:"):
+			var nid := lid.get_slice(":", 1)
+			n[nid] = int(n.get(nid, 0)) + int(r.get("count", 0))
+	var best := ""
+	for nid in n:
+		if best == "" or int(n[nid]) > int(n[best]):
+			best = nid
+	return best
+
+
 func player_team() -> int:
 	return player.team if player != null else 0
 

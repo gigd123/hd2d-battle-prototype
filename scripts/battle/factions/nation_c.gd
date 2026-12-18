@@ -37,6 +37,8 @@ const FACTION := {
 	"name": "C 雪國",
 	"desc": "環境適應型軍隊：高水準弓箭手（遠程 A～S）、防禦穩的步兵（步兵 A），騎兵普通（騎兵 B）。雪地遊俠、雪熊戰士在雪地更快、出手更快。",
 	"own_tree": true,
+	# 雪地減速（2026-12-18 Leo，依兵種原屬國家；雪地特殊兵種另算，見兵種的 snow）：步兵、弓兵跑速 ×0.95，騎兵 ×0.9
+	"snow_ground": {"foot": 0.95, "cav": 0.9},
 	"add": [
 		# --- 步兵線（民兵起點）---
 		{"id": "c_militia", "name": "民兵步兵", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_LIGHT,

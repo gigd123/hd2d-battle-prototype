@@ -62,6 +62,8 @@ const FACTION := {
 	"name": "D 重步兵王國",
 	"desc": "步兵是全軍核心（步兵 S）：盾牆重步兵正面極硬，狂戰士負責突擊。弓與投矛不錯（遠程 B+），騎兵很弱（騎兵 C）。",
 	"own_tree": true,
+	# 雪地減速（2026-12-18 Leo，依兵種原屬國家；雪地特殊兵種另算，見兵種的 snow）：步兵、弓兵跑速 ×0.85，騎兵 ×0.78
+	"snow_ground": {"foot": 0.85, "cav": 0.78},
 	"add": [
 		# --- 步兵線（部族戰士起點）---
 		{"id": "d_tribal", "name": "部族戰士", "line": "infantry", "tier": 1, "kit": {"weapon": "sword", "shield": "small_shield"}, "armor": TroopTree.A_NONE,
