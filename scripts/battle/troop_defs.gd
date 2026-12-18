@@ -41,6 +41,10 @@ const HORSES := {
 	"royal_horse": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0},
 	# 2026-12-16 E 鋼鐵大騎士：超重型披甲戰馬。Leo：速度、機動跟 A 國重裝騎士（優質重型戰馬）一樣，靠鍛造品質而不是用速度換防禦
 	"steel_horse": {"name": "鋼鐵披甲戰馬", "hp": 140.0, "armor_reduce": 0.38, "speed": 1.0},
+	# 2026-12-17 C 雪國的鹿（Leo：雪鹿體積與碰撞略大於馴鹿和一般馬、血量高一點、基礎速度快於馴鹿但慢於馬）。
+	# radius = 碰撞半徑（沒寫 = 騎兵 0.75）；畫面還是馬的圖（佔位）
+	"reindeer": {"name": "馴鹿", "hp": 75.0, "armor_reduce": 0.0, "speed": 0.9, "radius": 0.68},
+	"snow_deer": {"name": "雪鹿", "hp": 100.0, "armor_reduce": 0.0, "speed": 0.96, "radius": 0.82},
 }
 
 const ALL := [
