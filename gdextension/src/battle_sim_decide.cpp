@@ -177,6 +177,17 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 		tag_javelin = (int)c[83];
 		k_jav_range = c[84];
 	}
+	if (p_consts.size() > 90) {
+		tag_horse_archer = (int)c[85];
+		k_ha_kite_foot = c[86];
+		k_ha_kite_cav = c[87];
+		k_ha_flee = c[88];
+		k_ha_edge = c[89];
+		k_ha_shot_h = c[90];
+		k_ha_flee_angle = p_consts.size() > 91 ? c[91] : 0.0;
+	} else {
+		tag_horse_archer = 0;
+	}
 	if (p_consts.size() > 78) {
 		k_arrow_shield_dmg = c[69];
 		br_none = (int)c[70];

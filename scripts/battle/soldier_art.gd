@@ -38,8 +38,10 @@ static func for_unit(ut: int) -> SoldierArt:
 static func for_loadout(l: int) -> SoldierArt:
 	# 快取依「畫面長相」：盔甲、熟練度不同但武器盾牌一樣的配置共用同一張圖集（兵種樹的配置很多）
 	var d := UnitDefs.get_def(l)
+	# 騎射手（騎兵拿弓，2026-12-17）的出手動作秒數也照弓
+	var ranged: bool = int(d["unit"]) == 1 or (int(d["unit"]) == 2 and d["anim"] == "bow")
 	var key := "%d_%s_%s_%s_%s_%s_%d" % [int(d["unit"]), d["layer"], str(d["shield"]), d.get("shield_layer", "shield"), d["anim"],
-		str(d["shot_anim"]) if int(d["unit"]) == 1 else "", GameConfig.art_mode]
+		str(d["shot_anim"]) if ranged else "", GameConfig.art_mode]
 	if _cache.has(key):
 		return _cache[key]
 	var ut: int = d["unit"]
@@ -48,7 +50,7 @@ static func for_loadout(l: int) -> SoldierArt:
 	var pu := PlaceholderArt.Unit.INFANTRY if ut >= 3 else ut
 	a.unit = pu
 	a._shield_layer = d.get("shield_layer", "shield")
-	a.atk_len = float(d["shot_anim"]) if ut == 1 else 0.45
+	a.atk_len = float(d["shot_anim"]) if ranged else 0.45
 	if not a._try_baked(ut, d["layer"], d["shield"], d["anim"]):
 		a.baked = false
 		a.frame = PlaceholderArt.unit_frame(pu)
