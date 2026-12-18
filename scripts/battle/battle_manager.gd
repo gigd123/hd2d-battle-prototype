@@ -754,8 +754,9 @@ func _build_loadout_tables() -> void:
 		_l_couch_break[k] = d["couch_break"]
 		if float(d["couch_dmg"]) > 0.0:
 			_couch_any = true
-		# 遠程：放箭間隔吃主武器的熟練度（弓、弩；熟練度 0 時倍率剛好 1.0，原本的弓不變）
-		var rw := WeaponDefs.by_id(d["weapon_id"])
+		# 遠程：放箭／投擲間隔吃那把遠程武器的熟練度（弓、弩、投矛看主武器；近戰兵帶的投擲斧看投擲武器，2026-12-18）。
+		# 熟練度 0 時倍率剛好 1.0，原本的弓不變；跟近戰一樣只縮短間隔，出手動作不變（弩的裝填動作另外在 UnitDefs 乘）
+		var rw := WeaponDefs.by_id(d["throw_id"]) if str(d["throw_id"]) != "" else WeaponDefs.by_id(d["weapon_id"])
 		var rpm := CharacterStats.prof_time_mult(float(d["prof"].get(CharacterStats.weapon_class(rw), 0))) if rw["kind"] == "bow" else 1.0
 		_l_range[k] = float(d["range"])
 		_l_shot_min[k] = float(d["shot_cd_min"]) * rpm
