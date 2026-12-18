@@ -67,6 +67,16 @@ func setup(scenario: String) -> void:
 				steps.append([1.0 + k * 0.5, "rpos", ""])
 			steps.append_array([[8.6, "release", "move_forward"], [9.0, "rpos", ""], [9.2, "tap", "mount"],
 				[9.5, "rpos", ""], [10.0, "rpos", ""], [11.0, "rpos", ""], [11.5, "quit", ""]])
+		"deer_ride":
+			# 玩家騎鹿（2026-12-18）：清掉敵人 → 旁邊放一匹 --deer-kind 的空馬（預設 reindeer；warhorse = 戰馬比較）→ 騎走 → 往前奔馳 6 秒印速度
+			# → 下馬往前跑 3 秒印速度。用 --terrain=snow 看雪地加成
+			var dk := "reindeer"
+			for a in OS.get_cmdline_user_args():
+				if a.begins_with("--deer-kind="):
+					dk = a.get_slice("=", 1)
+			steps = [[0.5, "clear_enemies", ""], [0.7, "looseride", dk], [1.2, "yaw", "0"], [1.3, "hold", "move_forward"],
+				[7.3, "spdlog", "騎乘"], [7.4, "release", "move_forward"], [9.5, "tap", "mount"], [11.0, "hold", "move_forward"],
+				[14.0, "spdlog", "步行"], [14.1, "release", "move_forward"], [14.2, "quit", ""]]
 		"ram_block":
 			# 騎馬從側面、步行從正前方各朝攻城槌衝一次（用 --siege=attack 啟動）：應該被車身擋住，不能穿過去
 			steps = [[0.1, "mount_at", "-37,9,0"], [0.2, "yaw", "0"], [0.3, "hold", "move_forward"]]
@@ -1248,6 +1258,21 @@ func _run(step: Array) -> void:
 				mpl.mount_instant()
 			mpl.horse.teleport(mp, float(mv[2]))
 			mpl.global_position = mp
+		"looseride":
+			# 參數：坐騎種類。玩家站著，旁邊放一匹這種空馬（己方、安靜站著），馬上騎走
+			var lrbm: BattleManager = get_tree().current_scene.get("battle")
+			var lrpl: PlayerController = get_tree().current_scene.get("player")
+			if lrpl.mounted:
+				lrpl.call("_dismount")
+			lrpl.horse.teleport(lrpl.global_position + Vector3(30, 0, 0), 0.0)
+			lrbm.loose.spawn(lrpl.global_position + Vector3(1.2, 0, 0), Vector3.ZERO, Vector3.FORWARD, lrpl.team, 80.0, true, arg)
+			var lk := lrbm.loose.nearest(lrpl.global_position, -1, 3.0)
+			print("[scenario] 騎走空馬 %s：%s" % [arg, str(lrpl.call("_take_loose_horse", lk))])
+		"spdlog":
+			var spl: PlayerController = get_tree().current_scene.get("player")
+			var sv := Vector2(spl.velocity.x, spl.velocity.z).length()
+			print("[scenario] %s　騎馬 %s　坐騎 %s　馬速 %.2f　玩家速度 %.2f　坐騎速度倍率 %.2f　坐騎雪地 %.3f　國家地形 騎 %.3f 步 %.3f" % [arg, str(spl.mounted),
+				spl.horse.kind, spl.horse.speed, sv, spl.horse.mount_speed_mult(), spl.horse.mount_snow_mult(), spl.ground_speed_mult(true), spl.ground_speed_mult(false)])
 		"clear_enemies":
 			var cbm2: BattleManager = get_tree().current_scene.get("battle")
 			var cpl: PlayerController = get_tree().current_scene.get("player")

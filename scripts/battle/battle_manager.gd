@@ -779,22 +779,26 @@ func _build_loadout_tables() -> void:
 		# 雪地適應（2026-12-16 C 國，兵種資料的 snow 欄位）：雪地戰場才生效。先抵消雪地的全軍減速（步 0.88／騎 0.80），
 		# 再乘上移動、近戰出手間隔、放箭間隔倍率。寫在配置（資料），AI 不知道誰是 C 國
 		var sn: Dictionary = d["snow"]
-		var sg: Dictionary = d["snow_ground"]
-		if not sn.is_empty() and terrain != null and terrain.terrain_type == BattleTerrain.Type.SNOW:
-			var gs: float = terrain.cav_ground_speed if int(d["unit"]) == UnitType.CAVALRY else terrain.ground_speed
+		if terrain != null:
+			# 移動（開戰時算一次，戰鬥中不多算）。優先順序：雪地時坐騎的雪地加成（鹿，2026-12-18 Leo：看坐騎不看騎手）
+			# → 雪地時兵種的雪地加成（雪熊、遊俠：snow 有 move）→ 國家 × 地形表（terrain_speed，依兵種原屬國家）→ 地形預設
+			var snow := terrain.terrain_type == BattleTerrain.Type.SNOW
+			var cav := int(d["unit"]) == UnitType.CAVALRY
+			var gs: float = terrain.cav_ground_speed if cav else terrain.ground_speed
+			var mount_snow := float(TroopDefs.HORSES.get(d["horse"], {}).get("snow_move", 0.0)) if cav and snow else 0.0
+			var ts: Dictionary = (d["terrain_speed"] as Dictionary).get(terrain.type_key(), {})
 			if gs > 0.0:
-				_l_spd[k] /= gs
-			_l_spd[k] *= float(sn.get("move", 1.0))
+				if mount_snow > 0.0:
+					_l_spd[k] *= mount_snow / gs
+				elif snow and sn.has("move"):
+					_l_spd[k] *= float(sn["move"]) / gs
+				elif not ts.is_empty():
+					_l_spd[k] *= float(ts.get("cav" if cav else "foot", gs)) / gs
+		if terrain != null and terrain.terrain_type == BattleTerrain.Type.SNOW:
 			_l_cd_min[k] *= float(sn.get("atk", 1.0))
 			_l_cd_max[k] *= float(sn.get("atk", 1.0))
 			_l_shot_min[k] *= float(sn.get("shot", 1.0))
 			_l_shot_max[k] *= float(sn.get("shot", 1.0))
-		elif not sg.is_empty() and terrain != null and terrain.terrain_type == BattleTerrain.Type.SNOW:
-			# 雪地減速依兵種原屬國家（2026-12-18 Leo）：地形的全軍減速換成國家的（開戰時算一次，戰鬥中不多算）
-			var cav := int(d["unit"]) == UnitType.CAVALRY
-			var gs2: float = terrain.cav_ground_speed if cav else terrain.ground_speed
-			if gs2 > 0.0:
-				_l_spd[k] *= float(sg.get("cav" if cav else "foot", gs2)) / gs2
 		_l_alt[k] = int(d["alt"])
 		var tg_bits := 0
 		for tname in d["tags"]:
@@ -2843,22 +2847,22 @@ func _enemy_near_squads(t: int, r: float) -> bool:
 
 
 ## 玩家所屬陣營（沒有玩家時當作 0，只影響「誰會把玩家當目標」這類判斷）
-## 玩家的雪地減速（2026-12-18 Leo）：照玩家所屬國家（戰鬥設定那一方的國家；沒設國家就看那一方軍隊裡人數最多的國家）。
-## 回傳「國家倍率 ÷ 地形倍率」，乘在地形的 move_factor 後面；不是雪地、找不到國家 = 1（照地形預設）。
-## 玩家目前騎的都是馬（空馬沒有記是不是鹿），騎鹿照雪國特殊騎兵加成等之後有鹿再做
-var _pl_snow := Vector2.ONE
-var _pl_snow_team := -9
-func player_snow_mult(cav: bool) -> float:
-	if terrain == null or player == null or terrain.terrain_type != BattleTerrain.Type.SNOW:
+## 玩家的地形移動倍率（2026-12-18 Leo，國家 × 地形表）：照玩家所屬國家（戰鬥設定那一方的國家；沒設國家就看那一方軍隊裡人數最多的國家）。
+## 回傳「國家倍率 ÷ 地形倍率」，乘在地形的 move_factor 後面；國家沒寫這種地形、找不到國家 = 1（照地形預設）。
+## 騎鹿在雪地另看坐騎（Horse.mount_snow_mult）
+var _pl_ground := Vector2.ONE
+var _pl_ground_team := -9
+func player_ground_mult(cav: bool) -> float:
+	if terrain == null or player == null:
 		return 1.0
-	if _pl_snow_team != player.team:
-		_pl_snow_team = player.team
-		_pl_snow = Vector2.ONE
-		var sg: Dictionary = TroopTree.faction(_side_nation(player.team)).get("snow_ground", {})
-		if not sg.is_empty() and terrain.ground_speed > 0.0 and terrain.cav_ground_speed > 0.0:
-			_pl_snow = Vector2(float(sg.get("foot", terrain.ground_speed)) / terrain.ground_speed,
-					float(sg.get("cav", terrain.cav_ground_speed)) / terrain.cav_ground_speed)
-	return _pl_snow.y if cav else _pl_snow.x
+	if _pl_ground_team != player.team:
+		_pl_ground_team = player.team
+		_pl_ground = Vector2.ONE
+		var ts: Dictionary = (TroopTree.faction(_side_nation(player.team)).get("terrain_speed", {}) as Dictionary).get(terrain.type_key(), {})
+		if not ts.is_empty() and terrain.ground_speed > 0.0 and terrain.cav_ground_speed > 0.0:
+			_pl_ground = Vector2(float(ts.get("foot", terrain.ground_speed)) / terrain.ground_speed,
+					float(ts.get("cav", terrain.cav_ground_speed)) / terrain.cav_ground_speed)
+	return _pl_ground.y if cav else _pl_ground.x
 
 
 ## 一方的國家 id：戰鬥設定選的國家；沒有就數那一方軍隊每列兵種（tt:國家:兵種）的人數，取最多的
@@ -5834,7 +5838,7 @@ func _kill_stats(i: int, src: int) -> void:
 	if horse_hp[i] > 0.0 and loose != null:
 		# 騎士先死、馬還活著：留下一匹空馬（只有野戰有馬血）。陣亡者的馬血不歸零（_damage_preknocked 用它判斷是不是摔下馬，
 		# 改了會讓屍體滑行速度跟以前不同）；每人只會陣亡一次，不會重複留下空馬
-		loose.spawn(pos[i], vel[i], facing[i], team[i], horse_hp[i])
+		loose.spawn(pos[i], vel[i], facing[i], team[i], horse_hp[i], false, str(UnitDefs.get_def(lo[i]).get("horse", "")))
 	stat_dead[team[i] * 4 + ut0[i]] += 1
 	if ut0[i] != utype[i] and ut0[i] == UnitType.CAVALRY and not _led_horse.has(i):
 		n_dismount_dead[team[i]] += 1

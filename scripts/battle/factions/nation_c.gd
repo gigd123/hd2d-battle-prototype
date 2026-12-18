@@ -37,8 +37,9 @@ const FACTION := {
 	"name": "C 雪國",
 	"desc": "環境適應型軍隊：高水準弓箭手（遠程 A～S）、防禦穩的步兵（步兵 A），騎兵普通（騎兵 B）。雪地遊俠、雪熊戰士在雪地更快、出手更快。",
 	"own_tree": true,
-	# 雪地減速（2026-12-18 Leo，依兵種原屬國家；雪地特殊兵種另算，見兵種的 snow）：步兵、弓兵跑速 ×0.95，騎兵 ×0.9
-	"snow_ground": {"foot": 0.95, "cav": 0.9},
+	# 地形移動倍率（2026-12-18 Leo：國家 × 地形表，依兵種原屬國家；沒寫的地形照地形預設；雪地特殊兵種另算，見兵種的 snow）。
+	# 鍵 = 地形（plains、hills、forest、river、snow），值 = 取代地形本身的地面倍率：foot 步兵、弓兵，cav 騎兵。目前只填雪地
+	"terrain_speed": {"snow": {"foot": 0.95, "cav": 0.9}},
 	"add": [
 		# --- 步兵線（民兵起點）---
 		{"id": "c_militia", "name": "民兵步兵", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_LIGHT,
@@ -77,13 +78,13 @@ const FACTION := {
 			"horse": "heavy_horse", "tags": ["avoid_spears"], "upgrades": []},
 		# 2026-12-18 Leo：盔甲減傷直接覆寫（偵查兵 20%、雪鹿 30%，畫面照原本的輕甲），熟練度、技能照 Leo 給的
 		# 特殊：馴鹿偵查兵（輕騎兵升一次；騎射、輕甲、馴鹿）→ 雪鹿游騎兵（第 3 階；優質騎弓、兩袋箭、雪鹿）
-		# 雪地加成：不受雪地減速、移動 +40%、射速 +45%（放箭間隔 ×0.69）（2026-12-18 Leo）。skirmish：電腦指揮時避開重騎兵、先打弓兵
+		# 雪地加成：射速 +45%（放箭間隔 ×0.69）；移動加成在坐騎上（TroopDefs.HORSES 的 snow_move：雪地不減速、+40%，誰騎都一樣；落馬後照 C 國步兵）（2026-12-18 Leo）。skirmish：電腦指揮時避開重騎兵、先打弓兵
 		{"id": "c_reindeer_scout", "name": "馴鹿偵查兵", "line": "cavalry", "tier": 2, "kit": {"weapon": "horse_bow", "sidearm": "cav_sword", "bags_add": 1, "over": {"armor_reduce": 0.2}},
 			"armor": TroopTree.A_LIGHT, "horse": "reindeer", "prof": {"bow": 80, "one_hand": 50}, "skills": {"riding": 2, "archery": 5, "power": 3},
-			"snow": {"move": 1.4, "shot": 0.69}, "tags": ["skirmish"], "origin": "輕騎兵升一次（雪地特殊兵種）", "upgrades": ["c_snow_deer"]},
+			"snow": {"shot": 0.69}, "tags": ["skirmish"], "origin": "輕騎兵升一次（雪地特殊兵種）", "upgrades": ["c_snow_deer"]},
 		{"id": "c_snow_deer", "name": "雪鹿游騎兵", "line": "cavalry", "tier": 3, "kit": {"weapon": "horse_bow_fine", "sidearm": "cav_sword", "bags_add": 1, "over": {"armor_reduce": 0.3}},
 			"armor": TroopTree.A_LIGHT_MED, "horse": "snow_deer", "prof": {"bow": 100, "one_hand": 80}, "skills": {"riding": 4, "archery": 8, "power": 5},
-			"snow": {"move": 1.4, "shot": 0.69}, "tags": ["skirmish"], "origin": "馴鹿偵查兵升級（雪地特殊兵種）", "upgrades": []},
+			"snow": {"shot": 0.69}, "tags": ["skirmish"], "origin": "馴鹿偵查兵升級（雪地特殊兵種）", "upgrades": []},
 	],
 	# 預設混合軍團：弓兵多、步兵穩、騎兵少。2026-12-17 Leo：騎射兵放進預設軍團（馴鹿偵查兵 5、雪鹿游騎兵 3，
 	# 從雪國步兵、雪國弓箭手各拿 4；一般騎兵維持 16。試過拿掉一般騎兵換騎射：對 A/B/D 全面變弱太多）。

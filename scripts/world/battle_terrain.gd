@@ -48,6 +48,9 @@ var water_level := -INF
 var ground_speed := 1.0
 ## 騎兵的地面倍率（雪地馬陷得比人深）
 var cav_ground_speed := 1.0
+## 地形種類的鍵（國家 × 地形表 terrain_speed 用）
+func type_key() -> String:
+	return TYPE_KEYS[terrain_type]
 ## 攻城戰：城牆附近壓平（城牆在 x = 8～12，見 SiegeMap），岩石與樹避開城內
 var siege_layout := false
 

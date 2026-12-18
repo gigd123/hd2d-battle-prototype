@@ -46,8 +46,9 @@ const FACTION := {
 	"name": "A 騎士王國",
 	"desc": "重裝騎士是核心（騎兵 S）。步兵維持戰線、保護弓弩，弓弩一般水準（步兵 B、遠程 B）。平原很強，怕密集長槍、盾陣與地形。",
 	"own_tree": true,
-	# 雪地減速（2026-12-18 Leo，依兵種原屬國家；雪地特殊兵種另算，見兵種的 snow）：步兵、弓兵跑速 ×0.85，騎兵 ×0.78
-	"snow_ground": {"foot": 0.85, "cav": 0.78},
+	# 地形移動倍率（2026-12-18 Leo：國家 × 地形表，依兵種原屬國家；沒寫的地形照地形預設；雪地特殊兵種另算，見兵種的 snow）。
+	# 鍵 = 地形（plains、hills、forest、river、snow），值 = 取代地形本身的地面倍率：foot 步兵、弓兵，cav 騎兵。目前只填雪地
+	"terrain_speed": {"snow": {"foot": 0.85, "cav": 0.78}},
 	"add": [
 		# --- 步兵線（民兵起點）---
 		{"id": "a_militia", "name": "民兵步兵", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_NONE,

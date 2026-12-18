@@ -27,6 +27,7 @@ var prev_pos := PackedVector3Array()
 var vel := PackedVector3Array()
 var face := PackedVector3Array()
 var hp := PackedFloat32Array()
+var kind := PackedStringArray()      # 坐騎種類（TroopDefs.HORSES 的 id；"" = 戰馬）：玩家騎走時照這個換速度（鹿）
 var team := PackedByteArray()
 var mode := PackedByteArray()
 var timer := PackedFloat32Array()
@@ -47,7 +48,7 @@ var own_only := OS.get_cmdline_user_args().has("--remount-own")
 
 func _init() -> void:
 	rng.seed = 73310
-	pos.resize(MAX); prev_pos.resize(MAX); vel.resize(MAX); face.resize(MAX); hp.resize(MAX)
+	pos.resize(MAX); prev_pos.resize(MAX); vel.resize(MAX); face.resize(MAX); hp.resize(MAX); kind.resize(MAX)
 	team.resize(MAX); mode.resize(MAX); timer.resize(MAX); want.resize(MAX); seek.resize(MAX); phase.resize(MAX)
 	mode.fill(Mode.NONE)
 	seek.fill(-1)
@@ -55,7 +56,8 @@ func _init() -> void:
 
 ## 騎士陣亡、馬還活著：留下一匹空馬（順著原本的速度衝出去，然後受驚狂奔）
 ## calm = true：不受驚、直接站著（玩家換騎別匹馬時，留下原本那匹）
-func spawn(p: Vector3, v: Vector3, f: Vector3, team_id: int, horse_hp: float, calm := false) -> void:
+## mount = 坐騎種類（TroopDefs.HORSES 的 id；"" = 戰馬）
+func spawn(p: Vector3, v: Vector3, f: Vector3, team_id: int, horse_hp: float, calm := false, mount := "") -> void:
 	var k := -1
 	for j in MAX:
 		var c := (_next + j) % MAX
@@ -79,6 +81,7 @@ func spawn(p: Vector3, v: Vector3, f: Vector3, team_id: int, horse_hp: float, ca
 	face[k] = base
 	want[k] = base.rotated(Vector3.UP, rng.randf_range(-0.7, 0.7))
 	hp[k] = horse_hp
+	kind[k] = "" if mount == "warhorse" else mount
 	team[k] = team_id
 	mode[k] = Mode.FLEE
 	timer[k] = rng.randf_range(2.0, 3.5)
