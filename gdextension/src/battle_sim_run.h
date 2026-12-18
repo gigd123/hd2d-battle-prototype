@@ -130,6 +130,14 @@ struct DecideRun {
 	bool sg_sortie = false, sg_gate_broken = false;
 	Vector3 sg_ram_pos;
 	double sg_base_y = 0.0;
+	// 2026-12-18 雲梯由攻方扛去架設、守方遠程優先射梯（GDScript SiegeMap.ladder_*、_siege_ladder_target、_ladder_carrier）
+	static const int SG_MAX_LADDERS = 8;
+	bool sg_lad_up[SG_MAX_LADDERS] = { true, true, true, true, true, true, true, true };
+	bool sg_lad_carried[SG_MAX_LADDERS] = {};
+	double sg_lad_raise[SG_MAX_LADDERS] = {};
+	double sg_lad_x[SG_MAX_LADDERS] = {}, sg_lad_z[SG_MAX_LADDERS] = {};
+	bool sg_arc_ladder = false;
+	double sg_arc_pref = 1.0, sg_arc_ram_z = 0.0, sg_carry_r = 2.5, sg_carry_speed = 1.0;
 	int last_climb = 0, last_level = 0, obj_zone = 0;
 	std::vector<std::vector<int>> lad_ids;
 	// 攻城戰移動用的玩家資訊（和 GDScript _player_ctx 相同：玩家活著才算）
@@ -237,7 +245,13 @@ struct DecideRun {
 		int cur = i >= 0 ? target[i] : NO_TARGET;
 		// 偏好重甲（弩兵，AI 標籤 anti_armor）：GDScript _nearest_by_squads 同一套
 		const bool pref = i >= 0 && !siege && (b.lr_tags(lo[i]) & b.tag_anti_armor) != 0 && !b.l_armor.empty();
-		const double prune = pref ? b.k_armor_pref_base : 1.0;
+		double prune = pref ? b.k_armor_pref_base : 1.0;
+		// 攻城守方遠程（離攻城槌遠的）優先射梯上、梯腳、扛梯的人（GDScript 同一套）
+		const bool lpref = i >= 0 && siege && sg_arc_ladder && utype[i] == b.ut_arc && team[i] != sg_attacker &&
+				std::fabs((double)pos[i].z - (double)sg_ram_pos.z) > sg_arc_ram_z;
+		if (lpref) {
+			prune = sg_arc_pref;
+		}
 		while (true) {
 			int ns = -1;
 			double nd = INF_D;
@@ -259,6 +273,9 @@ struct DecideRun {
 				}
 				if (pref) {
 					d *= b.k_armor_pref_base + (1.0 - b.k_armor_pref_base) * (double)b.l_armor[lo[j]];
+				}
+				if (lpref && siege_ladder_target(j)) {
+					d *= sg_arc_pref;
 				}
 				if (d < best_d && (!siege || i < 0 || siege_can_target(i, j))) {
 					best_d = d;
@@ -429,6 +446,8 @@ struct DecideRun {
 	int ladder_pref(int i) const;
 	bool bastion_shadow(double from_z, const Vector3 &to) const;
 	bool siege_can_target(int i, int j) const;
+	bool siege_ladder_target(int j) const;
+	bool ladder_carrier(int i) const;
 	bool siege_can_target_player(int i) const;
 	int siege_mode(int i, int tg, const Vector3 &tp) const;
 	Vector3 siege_objective(int i);

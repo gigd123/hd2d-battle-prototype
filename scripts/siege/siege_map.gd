@@ -42,6 +42,14 @@ const TOWER_X0 := 5.9
 const TOWER_X1 := 10.2
 const STAIR_RUN := 4.2
 const STAIR_Z1 := 10.8          # BASTION_Z.y + STAIR_RUN：樓梯口（最低那一端）
+## 雲梯由攻方扛去架設（2026-12-18 Leo）：開局雲梯平放在攻方步兵旁，梯子附近（LADDER_CARRY_R 內）有 LADDER_CARRY_MIN 個攻方步兵
+## 就跟著他們走（位置 = 這些人的中心）；扛到梯腳（離梯腳 LADDER_AT_FOOT 內）、旁邊一直有人，花 LADDER_RAISE_T 秒架起來才能爬。
+## 扛梯的人死光，梯子就倒在原地，要這道梯的攻方先回去撿。--no-ladder-carry：開局就架好（舊版）
+const LADDER_CARRY_R := 2.5
+const LADDER_CARRY_MIN := 2
+const LADDER_AT_FOOT := 3.0
+const LADDER_RAISE_T := 6.0
+const LADDER_CARRY_SPEED := 0.6   # 扛梯的人走路／跑步速度倍率
 ## 攻城槌
 const RAM_LEN := 4.4
 const RAM_HALF_W := 0.8
@@ -63,6 +71,16 @@ var ram_crew := 0              # 目前在槌旁邊的人數（BattleManager 每
 var ram_hit_t := 0.0
 var ram_at_gate := false
 var ram_swing := 0.0           # 撞擊動畫（1 → 0）
+
+## 雲梯狀態（每道一格）：up 架好了、carried 有人扛著、pos 平放／扛著時的位置（地面）、raise 架設進度 0～1
+var ladder_up: Array[bool] = [true, true, true]
+var ladder_carried: Array[bool] = [false, false, false]
+var ladder_pos: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+var ladder_raise: Array[float] = [1.0, 1.0, 1.0]
+var _ladder_nodes: Array[Node3D] = []
+var _ladder_shapes: Array[CollisionShape3D] = []
+var _ladder_len := 7.0
+var _ladder_ang := 1.0
 
 ## waypoint() 的附帶結果：+1 = 想往上爬（梯／坡道），-1 = 想往下，0 = 不換層
 var last_climb := 0
@@ -112,10 +130,46 @@ func reset() -> void:
 		_gate_broken_mesh.visible = false
 	if _ram_body:
 		(_ram_body.get_child(0) as CollisionShape3D).disabled = false
+	for k in LADDER_Z.size():
+		set_ladder(k, true, LADDER_Z[k], Vector3(WALL_X0 - LADDER_RUN, 0, LADDER_Z[k]))
 
 
 func wall_top() -> float:
 	return base_y + WALL_H
+
+
+## 梯腳（攻方爬梯的起點，地面）的 x
+static func ladder_foot_x() -> float:
+	return WALL_X0 - LADDER_RUN
+
+
+## 設定第 k 道雲梯：up = 架好（開局或 --no-ladder-carry）；否則平放在 at
+func set_ladder(k: int, up: bool, _lz: float, at: Vector3) -> void:
+	ladder_up[k] = up
+	ladder_carried[k] = false
+	ladder_raise[k] = 1.0 if up else 0.0
+	ladder_pos[k] = Vector3(at.x, 0, at.z)
+	update_ladder_visual(k)
+
+
+## 雲梯的畫面與碰撞：架好＝原本的斜梯；架設中從平放轉到斜立；平放／扛著＝橫躺在 ladder_pos（扛著時舉到肩高）
+func update_ladder_visual(k: int) -> void:
+	if k >= _ladder_nodes.size():
+		return
+	var node := _ladder_nodes[k]
+	var foot := Vector3(ladder_foot_x(), terrain.get_height(ladder_foot_x(), LADDER_Z[k]), LADDER_Z[k])
+	if ladder_up[k]:
+		node.position = foot
+		node.rotation = Vector3.ZERO
+	elif ladder_raise[k] > 0.0:
+		node.position = foot
+		node.rotation = Vector3(0, 0, -_ladder_ang * (1.0 - ladder_raise[k]))
+	else:
+		var lp := ladder_pos[k]
+		var x0 := lp.x - _ladder_len * 0.5
+		node.position = Vector3(x0, terrain.get_height(lp.x, lp.z) + (1.1 if ladder_carried[k] else 0.1), lp.z)
+		node.rotation = Vector3(0, 0, -_ladder_ang)
+	_ladder_shapes[k].set_deferred("disabled", not ladder_up[k])
 
 
 ## 牆頂上這一點是不是在塔頂（不含樓梯）
@@ -375,6 +429,12 @@ func _to_ladder_up(p: Vector3, goal: Vector3, ladder_pref: int) -> Vector3:
 	var lk := ladder_pref if ladder_pref >= 0 else _best_ladder(p.z, goal.z)
 	var lz: float = LADDER_Z[lk]
 	var foot_x := WALL_X0 - LADDER_RUN
+	if not ladder_up[lk]:
+		# 雲梯還沒架好：沒人扛就先去撿；有人扛（或已經在架）就到梯腳前面等
+		var lp := ladder_pos[lk]
+		if not ladder_carried[lk] and ladder_raise[lk] <= 0.0 and Vector2(p.x - lp.x, p.z - lp.z).length() > LADDER_CARRY_R - 0.5:
+			return Vector3(lp.x, 0, lp.z)
+		return Vector3(foot_x - 1.0, 0, lz + clampf(p.z - lz, -1.5, 1.5))
 	# 正對梯腳時直接往上爬；否則先走到梯腳前方
 	if absf(p.z - lz) < LADDER_HALF - 0.25 and p.x > foot_x - 1.6:
 		last_climb = 1
@@ -831,18 +891,29 @@ func _build_gate() -> void:
 
 func _build_ladders() -> void:
 	var top := base_y + WALL_H
+	_ladder_nodes.clear()
+	_ladder_shapes.clear()
 	for lz in LADDER_Z:
 		var foot_x := WALL_X0 - LADDER_RUN
 		var a := Vector3(foot_x, terrain.get_height(foot_x, lz), lz)
 		var b := Vector3(WALL_X0, top + 0.05, lz)
+		# 每道梯子放在一個以梯腳為原點的節點底下（扛梯、架設時整個轉動）
+		var lad := Node3D.new()
+		lad.position = a
+		add_child(lad)
+		var parts: Array[Node3D] = []
 		# 碰撞：一塊斜板（玩家走上去，見 Battlefield 對玩家坡度上限的設定）
 		var slab := _slab(a, b, LADDER_HALF * 2.0, 0.12, _wood, true)
 		(slab.get_child(0) as MeshInstance3D).visible = false
+		parts.append(slab)
+		_ladder_shapes.append(slab.get_child(1) as CollisionShape3D)
 		# 畫面：兩根側桿＋橫檔
 		var d := b - a
+		_ladder_len = d.length() + 0.4
+		_ladder_ang = atan2(d.y, d.x)
 		var n := int(d.length() / 0.45)
 		for s in [-1.0, 1.0]:
-			_slab(a + Vector3(0, 0, s * (LADDER_HALF - 0.08)), b + Vector3(0, 0.6, s * (LADDER_HALF - 0.08)) + d.normalized() * 0.4, 0.14, 0.14, _wood_dark, false)
+			parts.append(_slab(a + Vector3(0, 0, s * (LADDER_HALF - 0.08)), b + Vector3(0, 0.6, s * (LADDER_HALF - 0.08)) + d.normalized() * 0.4, 0.14, 0.14, _wood_dark, false))
 		for k in range(1, n):
 			var p := a + d * (float(k) / n)
 			var mi := MeshInstance3D.new()
@@ -852,6 +923,12 @@ func _build_ladders() -> void:
 			mi.material_override = _wood
 			mi.position = p + Vector3(0, 0.03, 0)
 			add_child(mi)
+			parts.append(mi)
+		for part in parts:
+			remove_child(part)
+			lad.add_child(part)
+			part.position -= a
+		_ladder_nodes.append(lad)
 
 
 func _build_ramps() -> void:

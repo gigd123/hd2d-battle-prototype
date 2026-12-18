@@ -48,6 +48,10 @@ var pitch_compensation := 0.85
 ## 啟動參數 --siege=attack|defend 直接進入
 var siege_mode := false
 var siege_side := -1
+## 雲梯由攻方扛去架設（--no-ladder-carry：開局就架好，比較用）
+var ladder_carry := true
+## 攻城守方遠程優先射梯上、梯腳、扛梯的人（--no-arc-ladder：照舊射最近的，比較用）
+var siege_arc_ladder := true
 ## 攻城戰的編成（2026-12-13，從戰鬥設定選單來）：[攻方列, 守方列]，每列 {unit, loadout, count}；空 = 原本固定的 400／200 人
 var siege_armies: Array = []
 ## 野戰的戰鬥設定（初始選單填寫；直接開戰場時用預設值）。見 BattleSetup
@@ -283,6 +287,10 @@ func _parse_dev_args() -> void:
 			no_sim_split = true
 		elif a == "--death-stats":
 			death_stats = true
+		elif a == "--no-ladder-carry":
+			ladder_carry = false
+		elif a == "--no-arc-ladder":
+			siege_arc_ladder = false
 		elif a.begins_with("--siege-def-ammo="):
 			siege_def_ammo = maxi(int(a.get_slice("=", 1)), 1)
 		elif a.begins_with("--sim="):
