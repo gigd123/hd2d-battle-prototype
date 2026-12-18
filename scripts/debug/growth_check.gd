@@ -72,6 +72,12 @@ func _init() -> void:
 	idle.begin_battle()
 	idle.end_battle(true)
 	chk("完全沒出手：沒有勝利經驗", idle.xp == 0.0)
+	var cmdr := CharacterStats.from_profile("knight")
+	cmdr.begin_battle()
+	cmdr.gain_pool(50.0)
+	cmdr.end_battle(true)
+	chk("沒出手也分到戰後全軍經驗（沒有勝利經驗）", is_equal_approx(cmdr.xp, 50.0) and is_equal_approx(float(cmdr.battle["pool"]), 50.0))
+	chk("結算後不再分全軍經驗", cmdr.gain_pool(50.0) == 0 and is_equal_approx(cmdr.xp, 50.0))
 	# 技能點數
 	var p := CharacterStats.from_profile("knight")
 	p.points = 2
@@ -111,6 +117,15 @@ func _init() -> void:
 	var gk := UnitDefs.get_def(UnitDefs.index_of("tt:e:e_grand_knight")) if UnitDefs.index_of("tt:e:e_grand_knight") >= 0 else {}
 	chk("E 大騎士第 5 階（擊殺 45 經驗）", not gk.is_empty() and int(gk["tier"]) == 5, str(gk.get("tier", "找不到")))
 
+	# 電腦主將自動配點
+	var lg := CharacterStats.from_profile("lord")
+	lg.points = 3
+	lg.auto_spend("")
+	chk("主將自動配點（沒風格）：體魄、強擊、盾防各 1", lg.points == 0 and lg.skill("physique") == 1 and lg.skill("power") == 1 and lg.skill("shield") == 1)
+	var lg2 := CharacterStats.from_profile("lord")
+	lg2.points = 5
+	lg2.auto_spend("charger")
+	chk("主將自動配點（衝陣風格）：點數用完", lg2.points == 0 and lg2.total_points() == 5, str(lg2.skills))
 	print("[growth] --- 熟練度要多少練習量（出手 1、命中 +2、擊殺 +3）---")
 	for t in [10, 20, 30, 50, 80, 100, 120]:
 		print("[growth] 熟練度 %3d：總練習量 %5.0f" % [t, CharacterStats.prof_total_cost(t)])

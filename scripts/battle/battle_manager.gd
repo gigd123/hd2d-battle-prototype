@@ -160,6 +160,13 @@ const HA_FLEE_TIME := 2.2
 const HA_FLEE_ANGLE := 0.6     # 跑開的方向偏離正後方的角度（弧度，約 34°）
 const HA_EDGE := 24.0
 const HA_SHOT_H := 2.3
+const HA_ORBIT_DIST := 0.75     # 繞圈騎射想保持的距離（射程的比例）
+const HA_ORBIT_SPEED := 0.8     # 繞圈的速度（跑步速度的比例）
+const HA_ORBIT_PULL := 10.0     # 離想要的距離每差這麼多公尺，往內／往外偏 45°（最多 HA_ORBIT_TURN）
+const HA_ORBIT_TURN := 0.7
+const HA_SHIELDED_PEN := 4.0    # 挑放箭目標：盾對著自己的人距離平方 × 這個（＝當成遠一倍）
+const HA_FULL_HP := 100.0       # 挑放箭目標：血量 / 這個 = 距離平方倍率（受傷的人看起來比較近）
+const HA_WOUNDED_MIN := 0.3
 ## 騎兵轉向速度（弧度／秒）：低速 → 全速。馬不能平移，只能邊前進邊轉
 const CAV_TURN_SLOW := 3.2
 const CAV_TURN_FAST := 1.6
@@ -611,6 +618,8 @@ var rear_x := [-30.0, 30.0]
 # --- 軍隊 ---
 var alive_count := PackedInt32Array([0, 0])
 var kills := PackedInt32Array([0, 0])
+## 人物成長：兩方全軍這一場的擊殺經驗（看被殺士兵階級，CharacterStats.kill_xp），戰後 XP_POOL_SHARE 平分給參戰角色
+var kill_xp_side := PackedFloat64Array([0.0, 0.0])
 var command_queue: Array[Dictionary] = []
 var auto_charge_both := false           # 壓力測試：雙方都直接衝鋒
 var immortal := false                   # 壓力測試選項：不死亡，維持固定負載
@@ -770,6 +779,7 @@ func _build_loadout_tables() -> void:
 		# 雪地適應（2026-12-16 C 國，兵種資料的 snow 欄位）：雪地戰場才生效。先抵消雪地的全軍減速（步 0.88／騎 0.80），
 		# 再乘上移動、近戰出手間隔、放箭間隔倍率。寫在配置（資料），AI 不知道誰是 C 國
 		var sn: Dictionary = d["snow"]
+		var sg: Dictionary = d["snow_ground"]
 		if not sn.is_empty() and terrain != null and terrain.terrain_type == BattleTerrain.Type.SNOW:
 			var gs: float = terrain.cav_ground_speed if int(d["unit"]) == UnitType.CAVALRY else terrain.ground_speed
 			if gs > 0.0:
@@ -779,6 +789,12 @@ func _build_loadout_tables() -> void:
 			_l_cd_max[k] *= float(sn.get("atk", 1.0))
 			_l_shot_min[k] *= float(sn.get("shot", 1.0))
 			_l_shot_max[k] *= float(sn.get("shot", 1.0))
+		elif not sg.is_empty() and terrain != null and terrain.terrain_type == BattleTerrain.Type.SNOW:
+			# 雪地減速依兵種原屬國家（2026-12-18 Leo）：地形的全軍減速換成國家的（開戰時算一次，戰鬥中不多算）
+			var cav := int(d["unit"]) == UnitType.CAVALRY
+			var gs2: float = terrain.cav_ground_speed if cav else terrain.ground_speed
+			if gs2 > 0.0:
+				_l_spd[k] *= float(sg.get("cav" if cav else "foot", gs2)) / gs2
 		_l_alt[k] = int(d["alt"])
 		var tg_bits := 0
 		for tname in d["tags"]:
@@ -956,6 +972,13 @@ func spawn_from_setup(st: BattleSetup) -> void:
 		skills.start()
 		if hero_ai != null:
 			hero_ai.start()
+		if GameConfig.growth_enabled:
+			# 電腦主將的人物成長：追蹤兩方主將打中誰（C++ 事件 13），戰鬥結束時結算（BattleLordGrowth）
+			lord_growth = BattleLordGrowth.new(self)
+			_track = lord_growth.start()
+			lord_growth.apply_stats()
+			if not lord_growth.active():
+				lord_growth = null
 	if st.formation and siege == null:
 		formation = BattleFormation.new(self)
 		formation.start()
@@ -1009,6 +1032,12 @@ func _clear() -> void:
 	morale = null
 	skills = null
 	hero_ai = null
+	lord_growth = null
+	_track = PackedInt32Array([-1, -1])
+	_tr_cd = PackedFloat64Array([1.0, 1.0])
+	_tr_scd = PackedFloat64Array([1.0, 1.0])
+	_tr_dmg = PackedFloat64Array([1.0, 1.0])
+	_tr_adm = PackedFloat64Array([1.0, 1.0])
 	if formation != null and native != null and native.has_method("set_formation"):
 		native.set_formation(PackedFloat32Array(), PackedFloat64Array())
 		if native.has_method("set_density"):
@@ -1143,6 +1172,7 @@ func _clear() -> void:
 	squad_alive = PackedInt32Array()
 	alive_count = PackedInt32Array([0, 0])
 	kills = PackedInt32Array([0, 0])
+	kill_xp_side = PackedFloat64Array([0.0, 0.0])
 	command_queue.clear()
 	battle_time = 0.0
 	winner = -1
@@ -2813,6 +2843,44 @@ func _enemy_near_squads(t: int, r: float) -> bool:
 
 
 ## 玩家所屬陣營（沒有玩家時當作 0，只影響「誰會把玩家當目標」這類判斷）
+## 玩家的雪地減速（2026-12-18 Leo）：照玩家所屬國家（戰鬥設定那一方的國家；沒設國家就看那一方軍隊裡人數最多的國家）。
+## 回傳「國家倍率 ÷ 地形倍率」，乘在地形的 move_factor 後面；不是雪地、找不到國家 = 1（照地形預設）。
+## 玩家目前騎的都是馬（空馬沒有記是不是鹿），騎鹿照雪國特殊騎兵加成等之後有鹿再做
+var _pl_snow := Vector2.ONE
+var _pl_snow_team := -9
+func player_snow_mult(cav: bool) -> float:
+	if terrain == null or player == null or terrain.terrain_type != BattleTerrain.Type.SNOW:
+		return 1.0
+	if _pl_snow_team != player.team:
+		_pl_snow_team = player.team
+		_pl_snow = Vector2.ONE
+		var sg: Dictionary = TroopTree.faction(_side_nation(player.team)).get("snow_ground", {})
+		if not sg.is_empty() and terrain.ground_speed > 0.0 and terrain.cav_ground_speed > 0.0:
+			_pl_snow = Vector2(float(sg.get("foot", terrain.ground_speed)) / terrain.ground_speed,
+					float(sg.get("cav", terrain.cav_ground_speed)) / terrain.cav_ground_speed)
+	return _pl_snow.y if cav else _pl_snow.x
+
+
+## 一方的國家 id：戰鬥設定選的國家；沒有就數那一方軍隊每列兵種（tt:國家:兵種）的人數，取最多的
+func _side_nation(t: int) -> String:
+	var st = GameConfig.setup
+	if st == null or t < 0 or t > 1:
+		return ""
+	if str(st.nation[t]) != "":
+		return str(st.nation[t])
+	var n := {}
+	for r in st.armies[t]:
+		var lid := str(r.get("loadout", ""))
+		if lid.begins_with("tt:"):
+			var nid := lid.get_slice(":", 1)
+			n[nid] = int(n.get(nid, 0)) + int(r.get("count", 0))
+	var best := ""
+	for nid in n:
+		if best == "" or int(n[nid]) > int(n[best]):
+			best = nid
+	return best
+
+
 func player_team() -> int:
 	return player.team if player != null else 0
 
@@ -3448,6 +3516,12 @@ func _move_and_fight(delta: float) -> void:
 				tf.y = 0.0
 				if tf.length_squared() > 0.000001:
 					face = _ha_flee_dir(p, tf.normalized())
+				# 回身射（2026-12-18）：跑開途中目標還在射程內就照樣放箭
+				var fd := tf.length()
+				if not drawn and atk_cooldown[i] <= 0.0 and fd <= archer_range_l(lo[i], p.y - _target_pos(tg).y):
+					atk_anim[i] = _l_shot_anim[lo[i]]
+					atk_cooldown[i] = rng.randf_range(_l_shot_min[lo[i]], _l_shot_max[lo[i]])
+					_ha_shoot(i, p, tg, fd)
 			desired = face * run
 			use_slot = false
 		elif tg != NO_TARGET:
@@ -3496,6 +3570,8 @@ func _move_and_fight(delta: float) -> void:
 					elif atk_cooldown[i] <= 0.0:
 						atk_anim[i] = _l_shot_anim[lo[i]]
 						atk_cooldown[i] = rng.randf_range(_l_shot_min[lo[i]], _l_shot_max[lo[i]])
+						if _tslot(i) >= 0:
+							atk_cooldown[i] = atk_cooldown[i] * _tr_scd[_tslot(i)]     # 主將熟練度（C++ 同）
 						_fire_arrow(i, p, tg, d)
 				elif ut == UnitType.ARCHER and not drawn and d > ARCHER_POINT_BLANK and siege == null:
 					# 弓兵被近身（只在野戰）：被騎兵衝就往己方步兵退，否則近距離射（較弱）
@@ -3512,6 +3588,8 @@ func _move_and_fight(delta: float) -> void:
 						atk_anim[i] = _l_shot_anim[lo[i]]
 						# 近射間隔照比例放慢（弓 2.4～3.2 → 3.6～4.8；弩依上弦時間等比例）
 						atk_cooldown[i] = rng.randf_range(CLOSE_SHOT_CD.x * (_l_shot_min[lo[i]] / 2.4), CLOSE_SHOT_CD.y * (_l_shot_max[lo[i]] / 3.2))
+						if _tslot(i) >= 0:
+							atk_cooldown[i] = atk_cooldown[i] * _tr_scd[_tslot(i)]
 						_fire_arrow(i, p, tg, d, true)
 				elif ut == UnitType.CAVALRY and not drawn and siege == null and (_l_tags[lo[i]] & Tag.HORSE_ARCHER) != 0 \
 						and not (d < reach and ((tg == TARGET_PLAYER and player.mounted) or (tg >= 0 and utype[tg] == UnitType.CAVALRY))):
@@ -3528,11 +3606,16 @@ func _move_and_fight(delta: float) -> void:
 							use_slot = true
 						else:
 							desired = face * run
-					elif atk_cooldown[i] <= 0.0:
-						# 射程內就停下放箭（行進途中也是：騎射手不會跟著行進命令撞進敵陣）
-						atk_anim[i] = _l_shot_anim[lo[i]]
-						atk_cooldown[i] = rng.randf_range(_l_shot_min[lo[i]], _l_shot_max[lo[i]])
-						_fire_arrow(i, p, tg, d)
+					else:
+						# 射程內：繞著目標騎、邊騎邊射（2026-12-18 騎射加強）。隊裡一半順時針、一半逆時針繞，
+						# 箭從兩側來，敵隊的盾只能朝一邊舉。行進命令、保持陣型時照舊停下放箭（不跑出隊形）
+						if squad_order[squad[i]] != Order.MOVE and (squad_keep[squad[i]] == 0 or squad_order[squad[i]] == Order.CHARGE):
+							face = _ha_orbit_dir(i, p, face, d, archer_range_l(lo[i], p.y - tp.y))
+							desired = face * (run * HA_ORBIT_SPEED)
+						if atk_cooldown[i] <= 0.0:
+							atk_anim[i] = _l_shot_anim[lo[i]]
+							atk_cooldown[i] = rng.randf_range(_l_shot_min[lo[i]], _l_shot_max[lo[i]])
+							_ha_shoot(i, p, tg, d)
 				elif d > reach * 0.85:
 					desired = face * (run if (d > 6.0 or ut == UnitType.CAVALRY) else walk)
 					var tl := lo[i]
@@ -3552,11 +3635,16 @@ func _move_and_fight(delta: float) -> void:
 							engage_t[i] = 0.0
 							disengage_t[i] = CAV_DISENGAGE_TIME
 							face = (-face).rotated(Vector3.UP, rng.randf_range(-0.7, 0.7))
+					elif ut == UnitType.CAVALRY and not drawn:
+						# 騎射手被貼身：收弓拔劍，不用等放箭的冷卻（以前最多要等 3 秒才砍得出第一刀）
+						atk_cooldown[i] = minf(atk_cooldown[i], _l_cd_max[lo[i]])
 					if atk_cooldown[i] <= 0.0 and atk_hit_at[i] <= 0.0:
 						# 出手：蓄力 0.25 秒後結算
 						atk_anim[i] = 0.45
 						atk_hit_at[i] = SIDEARM_WINDUP if drawn else 0.25
 						atk_cooldown[i] = rng.randf_range(_l_cd_min[lo[i]], _l_cd_max[lo[i]])
+						if _tslot(i) >= 0:
+							atk_cooldown[i] = atk_cooldown[i] * _tr_cd[_tslot(i)]     # 主將熟練度（C++ 同）
 		if use_slot:
 			var sq_i := squad[i]
 			var order := squad_order[sq_i]
@@ -3652,7 +3740,7 @@ func _field_move_pass(delta: float) -> void:
 var _dc_ready := 0          # 0 = 還沒設定，1 = C++ 決策可用，-1 = 不可用
 var _dc_check_n := 0
 var _dc_check_bad := 0
-var _dc_check_ev := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+var _dc_check_ev := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 var _dc_check_print := 0
 const _DC_NAMES := ["pos", "prev_pos", "vel", "hp", "state", "target", "think_timer", "atk_cooldown", "atk_anim",
 	"atk_hit_at", "stun", "hit_flash", "dead_time", "attackers", "trample_cd", "engage_t", "disengage_t", "arc_blocked",
@@ -3669,7 +3757,7 @@ func _field_decide(sd: float) -> void:
 	# C++ 只改自己的複本：--sim=check 時 GDScript 陣列原封不動，接著跑 GDScript 版再比對
 	var chk := GameConfig.sim_backend == GameConfig.SimBackend.CHECK
 	var out: Array = native.decide_pass(_decide_soa(), _decide_sqa(), _arrow_arrays(), _mv_desired, _mv_face,
-			_decide_params(sd), rng.state)
+			_decide_params(sd) + _track_params(), rng.state)     # 野戰才接追蹤的主將（攻城的參數後面還有別的）
 	if chk:
 		var dbg0 := [dbg_melee_kills.duplicate(), dbg_fired.duplicate(), n_side_draw.duplicate(), n_shield_blocks.duplicate(),
 			n_charge_cuts.duplicate(), n_charge_cut_kills.duplicate()]
@@ -3821,7 +3909,8 @@ func _field_arrows(delta: float) -> void:
 	var params := PackedFloat64Array([delta, 1.0 if pl_ok else 0.0, pc.x, pc.y, pc.z,
 		((1.2 if player.mounted else 0.7) if pl_ok else 0.0), player.team if pl_ok else -1, battle_time,
 		1.0 if immortal else 0.0, _grid_origin, cell_size, _grid_w, 1.0 if player != null else 0.0,
-		1.0 if siege != null else 0.0, siege.base_y if siege != null else 0.0, 1.0 if (siege != null and siege.gate_broken) else 0.0])
+		1.0 if siege != null else 0.0, siege.base_y if siege != null else 0.0, 1.0 if (siege != null and siege.gate_broken) else 0.0,
+		_track[0], _track[1], _tr_adm[0], _tr_adm[1]])
 	var out: Array = native.arrow_pass(_decide_soa(), squad_alive, _arrow_arrays(), params, rng.state)
 	if chk:
 		var dbg0 := [dbg_arrow_hits.duplicate(), dbg_arrow_kills.duplicate(), dbg_wall_block.duplicate(), n_shield_blocks.duplicate()]
@@ -3872,7 +3961,8 @@ func _native_decide_ready() -> bool:
 			HORSE_HIT_MELEE, HORSE_HIT_ARROW, HORSE_HIT_CHARGE, HORSE_KNOCKDOWN, Src.CHARGE, HORSE_FALL_DMG, HORSE_FALL_PER_SPEED, MOUNTED_RIDER_MULT,
 			ARCHER_STEPBACK_LEASH, SIDEARM_WINDUP, SIDEARM_RECOVER,
 			ARROW_SHIELD_DMG, BreakReact.NONE] + BREAK_STUN + BREAK_KNOCK + [ARMOR_PREF_BASE, Tag.ANTI_ARMOR, THROW_MIN_RANGE, Tag.THROW, Tag.JAVELIN, JAVELIN_THROW_RANGE,
-			Tag.HORSE_ARCHER, HA_KITE_FOOT, HA_KITE_CAV, HA_FLEE_TIME, HA_EDGE, HA_SHOT_H, HA_FLEE_ANGLE]),
+			Tag.HORSE_ARCHER, HA_KITE_FOOT, HA_KITE_CAV, HA_FLEE_TIME, HA_EDGE, HA_SHOT_H, HA_FLEE_ANGLE,
+			HA_ORBIT_DIST, HA_ORBIT_SPEED, HA_ORBIT_PULL, HA_ORBIT_TURN, 0.0, HA_SHIELDED_PEN, HA_FULL_HP, HA_WOUNDED_MIN]),
 		[PackedFloat64Array(U_WALK), PackedFloat64Array(U_RUN), PackedFloat64Array(U_SPACING), PackedFloat64Array(U_HEIGHT)],
 		[_l_reach, _l_dmg_min, _l_dmg_max, _l_cd_min, _l_cd_max, _l_cos_half, _l_max_t, _l_acc, _l_block, _l_arrow, _l_min_d,
 			_l_close, _l_backoff, _l_knock, _l_vs_cav, _l_g_arrow, _l_g_block, _l_g_charge, _l_armor, _l_side, _l_horse_armor,
@@ -3972,7 +4062,7 @@ func _dc_check_done(bad: int) -> void:
 	_dc_check_bad += bad
 	if _dc_check_n % 120 == 0:
 		var e := _dc_check_ev
-		print("[decide-check] 已比對 %d 段　不一致 %d 處　（含出手 %d、放箭 %d、箭落地或命中 %d、砍中玩家 %d、箭射中玩家 %d、玩家箭命中 %d、陣亡 %d、騎兵衝撞 %d、玩家騎馬衝撞 %d、中箭舉盾 %d、馬被打死 %d、盾被打破 %d、彈藥用完 %d）" % [_dc_check_n, _dc_check_bad, e[0], e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9], e[10], e[11], e[12]])
+		print("[decide-check] 已比對 %d 段　不一致 %d 處　（含出手 %d、放箭 %d、箭落地或命中 %d、砍中玩家 %d、箭射中玩家 %d、玩家箭命中 %d、陣亡 %d、騎兵衝撞 %d、玩家騎馬衝撞 %d、中箭舉盾 %d、馬被打死 %d、盾被打破 %d、彈藥用完 %d、主將打中 %d）" % [_dc_check_n, _dc_check_bad, e[0], e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9], e[10], e[11], e[12], e[13]])
 
 
 var _mv_ready := 0          # 0 = 還沒設定，1 = C++ 移動可用，-1 = 不可用
@@ -4123,14 +4213,18 @@ func _apply_move_events() -> void:
 			if _dense_log:
 				print("[dense] t=%.1f d=%.2f dmg=%.1f" % [battle_time, _dense(j), dmg])
 		if kind == 0:
-			_damage_preknocked(j, dmg, knock, Src.CHARGE)
+			var ck := _damage_preknocked(j, dmg, knock, Src.CHARGE)
+			if lord_growth != null and _is_tracked(int(_mv_events[base + 6])):
+				lord_growth.on_hit(int(_mv_events[base + 6]), j, dmg, ck, BattleLordGrowth.Kind.CHARGE)
 			cavalry_impact.emit(pos[j] + Vector3(0, 1.0, 0), spd)
 		elif kind == 4:
 			# 騎兵撞在舉起的盾上：盾照舊只減傷（dmg 已經乘過了），另外扣盾的耐久；撞破了再加破盾傷害
 			var ci := int(spd)
 			var had := shield_hp[j] > 0.0
 			dmg += _charge_shield(j, ci, dmg)
-			_damage_preknocked(j, dmg, knock, Src.CHARGE)
+			var ck4 := _damage_preknocked(j, dmg, knock, Src.CHARGE)
+			if lord_growth != null and _is_tracked(ci):
+				lord_growth.on_hit(ci, j, dmg, ck4, BattleLordGrowth.Kind.CHARGE)
 			if had and shield_hp[j] == 0.0 and state[j] != State.DEAD:
 				stun[j] = maxf(stun[j], BREAK_STUN[BreakReact.HEAVY])     # 盾被撞破：失衡久一點
 			cavalry_impact.emit(pos[j] + Vector3(0, 1.0, 0), vel[ci].length() / BRACE_CAV_SLOW if ci >= 0 and ci < count else 8.0)
@@ -4142,8 +4236,11 @@ func _apply_move_events() -> void:
 			dbg_set_hits[st] += 1
 			dbg_set_dmg[st] += minf(dmg, hp[j])
 			_set_busy(int(_mv_events[base + 3]))
-			if _damage_preknocked(j, dmg, Vector3.ZERO, Src.MELEE, HORSE_HIT_SET):
+			var sk := _damage_preknocked(j, dmg, Vector3.ZERO, Src.MELEE, HORSE_HIT_SET)
+			if sk:
 				dbg_set_kills[st] += 1
+			if lord_growth != null and _is_tracked(int(_mv_events[base + 3])):
+				lord_growth.on_hit(int(_mv_events[base + 3]), j, dmg, sk, BattleLordGrowth.Kind.SPEAR_SET)
 		else:
 			var killed := _damage_preknocked(j, dmg, knock, Src.PLAYER)
 			player.credit(dmg, killed, "")     # 馬踏：只給經驗
@@ -4782,6 +4879,8 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 		var reach_p := _l_reach[l] + 0.4 + (0.9 if player.mounted else 0.0)
 		if Vector2(tp.x - p.x, tp.z - p.z).length() <= reach_p and rng.randf() < acc and (siege == null or absf(tp.y - p.y) < 1.8):
 			var pd := rng.randf_range(_l_dmg_min[l], _l_dmg_max[l])
+			if _tslot(i) >= 0:
+				pd *= _tr_dmg[_tslot(i)]       # 主將強擊（C++ 同）
 			if siege != null and lvl[i] == 2:
 				pd *= LADDER_DEAL_MULT
 			_hurt_player(3, pd, p, l)
@@ -4832,6 +4931,8 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 		if blocked and shield_hp[j] < 0.0:
 			continue                   # 盾不算耐久（攻城戰、--no-shield-hp）：照舊擋下就沒事
 		var dmg := rng.randf_range(_l_dmg_min[l], _l_dmg_max[l])
+		if _tslot(i) >= 0:
+			dmg *= _tr_dmg[_tslot(i)]          # 主將強擊（C++ 同）
 		if d < _l_min_d[l]:
 			dmg *= _l_close[l]
 		var charging := false
@@ -4858,6 +4959,8 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 		var killed := apply_damage(j, dmg, dir * 0.15 * _l_knock[l], Src.MELEE)
 		if killed:
 			dbg_melee_kills[my_team] += 1
+		if _is_tracked(i):
+			_track_ev(i, j, dmg, killed, 0)
 		if charging:
 			n_charge_cuts[my_team] += 1
 			if killed:
@@ -4922,6 +5025,71 @@ func _archer_refuge(i: int, p: Vector3, tg: int) -> Vector3:
 			best_d = dc
 			best = c
 	return best
+
+
+## 騎射手放箭：射程內挑「盾沒對著自己」的敵人射（舉盾方向或正面盾擋得到的人，距離平方 × HA_SHIELDED_PEN），
+## 沒有更好的就射原本的目標 tg（移動、拉開距離照舊看 tg）。只挑士兵，玩家照舊（C++ ha_shoot 同一套）
+func _ha_shoot(i: int, p: Vector3, tg: int, d: float) -> void:
+	var rmax := _l_range[lo[i]]
+	var best := tg
+	var best_d := d * d * (_ha_pref(tg, p) if tg >= 0 else 1.0)
+	var my_team := team[i]
+	for s in squad_count:
+		if squad_team[s] == my_team or squad_alive[s] <= 0:
+			continue
+		var lb := maxf(Vector2(squad_center[s].x - p.x, squad_center[s].z - p.z).length() - squad_spread[s], 0.0)
+		if lb > rmax or lb * lb * HA_WOUNDED_MIN >= best_d:
+			continue
+		var j := _sq_head[s]
+		while j != -1:
+			if state[j] != State.DEAD:
+				var dj := p.distance_squared_to(pos[j])
+				if dj <= rmax * rmax and dj * HA_WOUNDED_MIN < best_d:
+					dj *= _ha_pref(j, p)
+					if dj < best_d:
+						best_d = dj
+						best = j
+			j = _sq_next[j]
+	if best != tg:
+		_fire_arrow(i, p, best, sqrt(p.distance_squared_to(pos[best])))
+	else:
+		_fire_arrow(i, p, tg, d)
+
+
+## 挑放箭目標的距離平方倍率：盾對著自己 × HA_SHIELDED_PEN；受傷的優先（集中射同一個人）：血量比例，最低 HA_WOUNDED_MIN
+func _ha_pref(j: int, from: Vector3) -> float:
+	var m := clampf(hp[j] / HA_FULL_HP, HA_WOUNDED_MIN, 1.0)
+	if _ha_covered(j, from):
+		m *= HA_SHIELDED_PEN
+	return m
+
+
+## 從 from 射過去，j 的盾擋不擋得到（舉盾方向、正面盾；跟 _step_arrow 的判定同一套，不擲骰）
+func _ha_covered(j: int, from: Vector3) -> bool:
+	if shield_hp[j] == 0.0:
+		return false
+	var dir := Vector3(from.x - pos[j].x, 0.0, from.z - pos[j].z)
+	if dir.length_squared() < 0.0001:
+		return false
+	dir = dir.normalized()
+	var gh := guard[j]
+	if gh.y > 0.0 and _l_g_arrow[lo[j]] < 1.0 and Vector3(gh.x, 0, gh.z).dot(dir) > GUARD_COS:
+		return true
+	return _l_arrow[lo[j]] < 1.0 and facing[j].dot(dir) > 0.3
+
+
+## 騎射手繞圈的方向（face 是朝目標的方向，d 是距離，rng_m 是射程）：槽位編號單數逆時針、雙數順時針，
+## 太遠往內偏、太近往外偏；靠近地圖邊緣時往邊外的那個方向就反過來繞（C++ ha_orbit_dir 同一套）
+func _ha_orbit_dir(i: int, p: Vector3, face: Vector3, d: float, rng_m: float) -> Vector3:
+	var sgn := 1.0 if (slot[i] & 1) == 0 else -1.0
+	var tan := Vector3(-face.z * sgn, 0.0, face.x * sgn)
+	var lim := terrain.half_extent() - HA_EDGE
+	if (absf(p.x) > lim and tan.x * p.x > 0.0) or (absf(p.z) > lim and tan.z * p.z > 0.0):
+		tan = -tan
+	var pull := clampf((d - rng_m * HA_ORBIT_DIST) / HA_ORBIT_PULL, -HA_ORBIT_TURN, HA_ORBIT_TURN)
+	var v := tan + face * pull
+	v.y = 0.0
+	return v.normalized()
 
 
 ## 騎射手拉開距離的方向：背對敵人（face 是朝敵人的方向）；靠近地圖邊緣時不往邊外跑（C++ ha_flee_dir 同一套）
@@ -5118,8 +5286,14 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 			dbg_arrow_hits[tm] += 1
 			if arrow_src[k] >= 0 and arrow_src[k] < count:
 				arc_blocked[arrow_src[k]] = 0
-			if apply_damage(hit, rng.randf_range(ARROW_DAMAGE_MIN, ARROW_DAMAGE_MAX) * arrow_mult[k] * cover * _pierce_mult(k, hit), flat * 0.25, Src.ARROW):
+			var adm := rng.randf_range(ARROW_DAMAGE_MIN, ARROW_DAMAGE_MAX) * arrow_mult[k] * cover * _pierce_mult(k, hit)
+			if _tslot(arrow_src[k]) >= 0:
+				adm *= _tr_adm[_tslot(arrow_src[k])]     # 主將弓術（C++ 同）
+			var akill := apply_damage(hit, adm, flat * 0.25, Src.ARROW)
+			if akill:
 				dbg_arrow_kills[tm] += 1
+			if _is_tracked(arrow_src[k]):
+				_track_ev(arrow_src[k], hit, adm, akill, 1)
 			if siege == null:
 				_ev(9, hit, 0.0, flat)           # 小隊被箭射中 → 段末讓持盾的人舉盾（_flush_events）
 		if GameConfig.death_stats and arrow_dmg[k] <= 0.0:
@@ -5671,8 +5845,10 @@ func _kill_stats(i: int, src: int) -> void:
 		morale.on_death(i)
 	if skills != null and src == Src.PLAYER and player != null:
 		skills.on_hero_kill(player.team, pos[i])
+	var tier := int(UnitDefs.get_def(lo[i]).get("tier", 1))
+	kill_xp_side[1 - team[i]] += CharacterStats.kill_xp(tier)
 	if src == Src.PLAYER and player != null:
-		player.on_kill_tier(int(UnitDefs.get_def(lo[i]).get("tier", 1)))     # 人物成長：擊殺經驗看對方兵種階級
+		player.on_kill_tier(tier)     # 人物成長：擊殺經驗看對方兵種階級
 
 
 # ---------------------------------------------------------------------------
@@ -5683,10 +5859,47 @@ func _kill_stats(i: int, src: int) -> void:
 #   4 箭射中玩家（a = 傷害，xyz = 來向）　5 玩家的箭射中士兵（a = 傷害，b = 擊殺）　6 士兵陣亡（a = 編號，b = 死因）
 #   攻城戰另有：7 騎兵衝撞特效（a = 速度）　8 玩家騎馬撞到士兵（a = 速度，b = 擊殺）
 #   9 小隊被箭射中（舉盾）　10 落馬（a = 編號）　11 盾被打破（a = 編號，b = BreakReact）　12 彈藥用完（投矛、箭、弩矢；a = 編號）
+#   13 追蹤的主將打中人（a = 主將，b = 被打的人，x = 傷害，y = 打死，z = 0 近戰／1 箭；人物成長用）
 #   3 的 b = 出手士兵的配置（玩家的盾用它算破盾）
 # ---------------------------------------------------------------------------
 var _deferring := false
 var _dc_events := PackedFloat64Array()
+
+
+## 人物成長：追蹤的士兵（兩方電腦主將，-1 = 沒有）。C++ 和 GDScript 版都在它們打中、射中別人時記事件 13
+var _track := PackedInt32Array([-1, -1])
+## 主將這一場的成長紀錄 [t] = {"kills": [T1..T5 次數], ...}（BattleLordGrowth）
+var lord_growth: BattleLordGrowth = null
+
+
+## 主將的人物能力倍率 [藍, 紅]（BattleLordGrowth.start 算）：近戰出手間隔、放箭間隔、近戰傷害、箭傷
+var _tr_cd := PackedFloat64Array([1.0, 1.0])
+var _tr_scd := PackedFloat64Array([1.0, 1.0])
+var _tr_dmg := PackedFloat64Array([1.0, 1.0])
+var _tr_adm := PackedFloat64Array([1.0, 1.0])
+
+
+func _track_params() -> PackedFloat64Array:
+	return PackedFloat64Array([_track[0], _track[1], _tr_cd[0], _tr_cd[1], _tr_scd[0], _tr_scd[1], _tr_dmg[0], _tr_dmg[1], _tr_adm[0], _tr_adm[1]])
+
+
+## 主將編號 i 是哪一格（0 藍、1 紅；不是主將 -1）
+func _tslot(i: int) -> int:
+	if i < 0:
+		return -1
+	return 0 if i == _track[0] else (1 if i == _track[1] else -1)
+
+
+func _is_tracked(i: int) -> bool:
+	return i >= 0 and (i == _track[0] or i == _track[1])
+
+
+## 事件 13：追蹤的士兵 i 打中 j（dmg 傷害、killed 打死、kind 0 近戰／1 箭／2 衝撞／3 長槍截停）
+func _track_ev(i: int, j: int, dmg: float, killed: bool, kind: int) -> void:
+	if _deferring:
+		_ev(13, i, j, Vector3(dmg, 1.0 if killed else 0.0, kind))
+	elif lord_growth != null:
+		lord_growth.on_hit(i, j, dmg, killed, kind)
 
 
 func _ev(kind: int, a: float, b: float, p: Vector3) -> void:
@@ -5794,6 +6007,9 @@ func _flush_events() -> void:
 				_break_shield(int(a), int(b))
 			12:
 				_spend_ammo(int(a))
+			13:
+				if lord_growth != null:
+					lord_growth.on_hit(int(a), int(b), p.x, p.y != 0.0, int(p.z))
 
 
 ## 線段掃掠命中：前一步刀身 (a0→b0) 到這一步刀身 (a1→b1) 掃過的四邊形，

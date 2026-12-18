@@ -223,6 +223,9 @@ func _physics_process(delta: float) -> void:
 	# 騎術（騎手的人物技能）：往前的目標速度變快；0 點 = ×1.0
 	if rider != null and target_speed > 0.0 and rider.has_method("ride_speed_mult"):
 		target_speed *= float(rider.call("ride_speed_mult"))
+	# 雪地減速照騎手所屬國家（地形的雪地倍率已經乘在 move_factor 裡，這裡換成國家的）
+	if rider != null and target_speed > 0.0 and rider.has_method("snow_speed_mult"):
+		target_speed *= float(rider.call("snow_speed_mult", true))
 	var rate := brake
 	if absf(target_speed) > absf(speed) and target_speed * speed >= 0.0:
 		# 加速：低速時快、接近極速時慢（越騎越快的感覺）

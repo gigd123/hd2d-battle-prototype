@@ -604,12 +604,31 @@ func _on_battle_finished(winner: int) -> void:
 
 ## 人物成長：勝負經驗（有出手才算）、升級提示、寫存檔
 func _end_growth(winner: int) -> String:
-	if player == null or spectator or stress_mode or not GameConfig.growth_enabled:
+	if not GameConfig.growth_enabled or stress_mode:
+		return ""
+	var with_player := player != null and not spectator
+	# 戰後全軍經驗池：每一方全軍擊殺經驗的 1 成，由那一方參戰的角色（玩家操作中的那一位、電腦主將）平分
+	var pool := PackedFloat64Array([0.0, 0.0])
+	if battle != null:
+		for t in 2:
+			var n := 0
+			if with_player and player.team == t:
+				n += 1
+			if battle.lord_growth != null and battle.lord_growth.lord[t] >= 0:
+				n += 1
+			if n > 0:
+				pool[t] = battle.kill_xp_side[t] * CharacterStats.XP_POOL_SHARE / float(n)
+	if battle != null and battle.lord_growth != null:
+		battle.lord_growth.finish(winner, pool)
+	if not with_player:
+		GameConfig.save_progress()
 		return ""
 	var msg := ""
+	var active := "hero" if player.hero else "knight"
 	for k in ["knight", "hero"]:
 		var st: CharacterStats = GameConfig.char_stats[k]
-		var up := st.end_battle(winner == player.team)
+		var up := st.gain_pool(pool[player.team]) if k == active else 0
+		up += st.end_battle(winner == player.team)
 		if up > 0 and k == ("hero" if player.hero else "knight"):
 			msg = "　升級！等級 %d　技能點 +%d" % [st.level, up * CharacterStats.POINTS_PER_LEVEL]
 	GameConfig.save_progress()

@@ -114,6 +114,12 @@ struct DecideRun {
 	int grid_w = 1;
 	// 玩家
 	bool pl_exists = false, pl_targetable = false, pl_mounted = false;
+	// 追蹤的士兵（電腦主將，人物成長用）：它們打中、射中別人時多記事件 13（GDScript 同一套）
+	int track0 = -1, track1 = -1;
+	bool tracked(int i) const { return i >= 0 && (i == track0 || i == track1); }
+	// 主將的人物能力（2026-12-17，GDScript BattleLordGrowth 算好傳進來）：近戰出手間隔、放箭間隔、近戰傷害、箭傷倍率
+	double tr_cd[2] = { 1.0, 1.0 }, tr_scd[2] = { 1.0, 1.0 }, tr_dmg[2] = { 1.0, 1.0 }, tr_adm[2] = { 1.0, 1.0 };
+	int tslot(int i) const { return i < 0 ? -1 : (i == track0 ? 0 : (i == track1 ? 1 : -1)); }
 	Vector3 pl_pos, pl_vel;
 	int pl_team_for_target = 0;
 	bool immortal = false;
@@ -572,6 +578,9 @@ struct DecideRun {
 			if ((double)Vector2(tp.x - p.x, tp.z - p.z).length() <= reach_p && (double)b._g_randf() < acc &&
 					(!siege || std::fabs((double)tp.y - (double)p.y) < 1.8)) {
 				double pd = b._g_range(b.l_dmg_min[l], b.l_dmg_max[l]);
+				if (tslot(i) >= 0) {
+					pd *= tr_dmg[tslot(i)];   // 主將強擊
+				}
 				if (siege && lvl[i] == 2) {
 					pd *= b.k_ladder_deal_mult;
 				}
@@ -635,6 +644,9 @@ struct DecideRun {
 				continue;   // 盾不算耐久：照舊擋下就沒事
 			}
 			double dmg = b._g_range(b.l_dmg_min[l], b.l_dmg_max[l]);
+			if (tslot(i) >= 0) {
+				dmg *= tr_dmg[tslot(i)];   // 主將強擊
+			}
 			if (d < (double)b.l_min_d[l]) {
 				dmg *= (double)b.l_close[l];
 			}
@@ -669,6 +681,9 @@ struct DecideRun {
 			bool killed = apply_damage(j, dmg, dir * (real_t)0.15 * (real_t)b.l_knock[l], b.src_melee);
 			if (killed) {
 				counters[0 + my_team] += 1;
+			}
+			if (tracked(i)) {
+				ev(13, i, j, Vector3((real_t)dmg, killed ? 1 : 0, 0));   // 主將近戰打中（傷害、打死）
 			}
 			if (charging) {
 				counters[14 + my_team] += 1;
@@ -795,6 +810,82 @@ struct DecideRun {
 		}
 		away.y = 0.0;
 		return away.normalized();
+	}
+
+	// GDScript _ha_covered：從 from 射過去，j 的盾擋不擋得到（舉盾方向、正面盾；不擲骰）
+	bool ha_covered(int j, const Vector3 &from) const {
+		if (shp(j) == 0.0f) {
+			return false;
+		}
+		Vector3 dir = Vector3(from.x - pos[j].x, 0.0, from.z - pos[j].z);
+		if ((double)dir.length_squared() < 0.0001) {
+			return false;
+		}
+		dir = dir.normalized();
+		Vector3 gh = guard ? guard[j] : Vector3();
+		if (gh.y > 0.0f && b.l_g_arrow[lo[j]] < 1.0f && (double)Vector3(gh.x, 0, gh.z).dot(dir) > b.k_guard_cos) {
+			return true;
+		}
+		return b.l_arrow[lo[j]] < 1.0f && (double)facing[j].dot(dir) > 0.3;
+	}
+
+	// GDScript _ha_pref：挑放箭目標的距離平方倍率（盾對著自己的加倍、受傷的優先）
+	double ha_pref(int j, const Vector3 &from) const {
+		double m = clampd((double)hp[j] / b.k_ha_full_hp, b.k_ha_wounded_min, 1.0);
+		if (ha_covered(j, from)) {
+			m *= b.k_ha_shielded_pen;
+		}
+		return m;
+	}
+
+	// GDScript _ha_shoot：騎射手放箭，射程內挑盾沒對著自己、受傷的敵人
+	void ha_shoot(int i, const Vector3 &p, int tg, double d) {
+		const double rmax = b.lr_range(lo[i]);
+		int best = tg;
+		double best_d = d * d * (tg >= 0 ? ha_pref(tg, p) : 1.0);
+		const int my_team = team[i];
+		for (int s = 0; s < squad_count; s++) {
+			if (sq_team[s] == my_team || sq_alive[s] <= 0) {
+				continue;
+			}
+			double lb = maxd((double)Vector2(sq_center[s].x - p.x, sq_center[s].z - p.z).length() - (double)sq_spread[s], 0.0);
+			if (lb > rmax || lb * lb * b.k_ha_wounded_min >= best_d) {
+				continue;
+			}
+			int j = sq_head[s];
+			while (j != -1) {
+				if (state[j] != b.st_dead_dc) {
+					double dj = (double)p.distance_squared_to(pos[j]);
+					if (dj <= rmax * rmax && dj * b.k_ha_wounded_min < best_d) {
+						dj *= ha_pref(j, p);
+						if (dj < best_d) {
+							best_d = dj;
+							best = j;
+						}
+					}
+				}
+				j = sq_next[j];
+			}
+		}
+		if (best != tg) {
+			fire_arrow(i, p, best, std::sqrt((double)p.distance_squared_to(pos[best])), false);
+		} else {
+			fire_arrow(i, p, tg, d, false);
+		}
+	}
+
+	// GDScript _ha_orbit_dir：騎射手繞圈的方向（槽位單數逆時針、雙數順時針；太遠往內、太近往外；地圖邊緣反過來繞）
+	Vector3 ha_orbit_dir(int i, const Vector3 &p, const Vector3 &face, double d, double rng_m) const {
+		const double sgn = (slot[i] & 1) == 0 ? 1.0 : -1.0;
+		Vector3 tan = Vector3((real_t)(-(double)face.z * sgn), 0.0, (real_t)((double)face.x * sgn));
+		const double lim = b.half - b.k_ha_edge;
+		if ((std::fabs((double)p.x) > lim && (double)tan.x * (double)p.x > 0.0) || (std::fabs((double)p.z) > lim && (double)tan.z * (double)p.z > 0.0)) {
+			tan = -tan;
+		}
+		const double pull = clampd((d - rng_m * b.k_ha_orbit_dist) / b.k_ha_orbit_pull, -b.k_ha_orbit_turn, b.k_ha_orbit_turn);
+		Vector3 v = tan + face * (real_t)pull;
+		v.y = 0.0;
+		return v.normalized();
 	}
 
 	void fire_arrow(int i, const Vector3 &p, int tg, double d, bool close) {
@@ -955,6 +1046,15 @@ struct DecideRun {
 				if ((double)tf.length_squared() > 0.000001) {
 					face = ha_flee_dir(p, tf.normalized());
 				}
+				// 回身射（GDScript 同）：跑開途中目標還在射程內就照樣放箭
+				if (b.ha_v2) {
+					double fd = (double)tf.length();
+					if (!drawn && atk_cooldown[i] <= 0.0f && fd <= archer_range_l(lo[i], (double)p.y - (double)target_pos(tg).y)) {
+						atk_anim[i] = (float)b.lr_shot_anim(lo[i]);
+						atk_cooldown[i] = b._g_range(b.lr_shot_min(lo[i]), b.lr_shot_max(lo[i]));
+						ha_shoot(i, p, tg, fd);
+					}
+				}
 			}
 			desired = face * (real_t)run;
 			use_slot = false;
@@ -982,6 +1082,9 @@ struct DecideRun {
 				} else if (atk_cooldown[i] <= 0.0f) {
 					atk_anim[i] = (float)b.lr_shot_anim(lo[i]);
 					atk_cooldown[i] = b._g_range(b.lr_shot_min(lo[i]), b.lr_shot_max(lo[i]));
+					if (tslot(i) >= 0) {
+						atk_cooldown[i] = (float)((double)atk_cooldown[i] * tr_scd[tslot(i)]);   // 主將熟練度
+					}
 					fire_arrow(i, p, tg, d, false);
 				}
 			} else if (ut == b.ut_arc && !drawn && d > b.k_point_blank) {
@@ -997,6 +1100,9 @@ struct DecideRun {
 				} else if (atk_cooldown[i] <= 0.0f) {
 					atk_anim[i] = (float)b.lr_shot_anim(lo[i]);
 					atk_cooldown[i] = b._g_range(b.k_close_cd_min * (b.lr_shot_min(lo[i]) / 2.4), b.k_close_cd_max * (b.lr_shot_max(lo[i]) / 3.2));
+					if (tslot(i) >= 0) {
+						atk_cooldown[i] = (float)((double)atk_cooldown[i] * tr_scd[tslot(i)]);
+					}
 					fire_arrow(i, p, tg, d, true);
 				}
 			} else if (ut == b.ut_cav && !drawn && !siege && b.is_ha(lo[i]) &&
@@ -1013,6 +1119,17 @@ struct DecideRun {
 						use_slot = true;
 					} else {
 						desired = face * (real_t)run;
+					}
+				} else if (b.ha_v2) {
+					// 射程內：繞著目標騎、邊騎邊射（行進命令、保持陣型時停下放箭）（GDScript 同）
+					if (sq_order[sq_i] != b.or_move && (sq_keep[sq_i] == 0 || sq_order[sq_i] == b.or_charge)) {
+						face = ha_orbit_dir(i, p, face, d, archer_range_l(lo[i], (double)p.y - (double)tp.y));
+						desired = face * (real_t)(run * b.k_ha_orbit_speed);
+					}
+					if (atk_cooldown[i] <= 0.0f) {
+						atk_anim[i] = (float)b.lr_shot_anim(lo[i]);
+						atk_cooldown[i] = b._g_range(b.lr_shot_min(lo[i]), b.lr_shot_max(lo[i]));
+						ha_shoot(i, p, tg, d);
 					}
 				} else if (atk_cooldown[i] <= 0.0f) {
 					atk_anim[i] = (float)b.lr_shot_anim(lo[i]);
@@ -1042,11 +1159,17 @@ struct DecideRun {
 						disengage_t[i] = (float)b.k_cav_disengage;
 						face = (-face).rotated(Vector3(0, 1, 0), b._g_range(-0.7, 0.7));
 					}
+				} else if (ut == b.ut_cav && !drawn && b.ha_v2) {
+					// 騎射手被貼身：拔劍不用等放箭的冷卻（GDScript 同）
+					atk_cooldown[i] = (float)mind((double)atk_cooldown[i], (double)b.l_cd_max[lo[i]]);
 				}
 				if (atk_cooldown[i] <= 0.0f && atk_hit_at[i] <= 0.0f) {
 					atk_anim[i] = 0.45f;
 					atk_hit_at[i] = (float)(drawn ? b.k_side_windup : 0.25);
 					atk_cooldown[i] = b._g_range(b.l_cd_min[lo[i]], b.l_cd_max[lo[i]]);
+					if (tslot(i) >= 0) {
+						atk_cooldown[i] = (float)((double)atk_cooldown[i] * tr_cd[tslot(i)]);   // 主將熟練度
+					}
 				}
 			}
 		}
@@ -1203,9 +1326,16 @@ struct DecideRun {
 				if (a_src[k] >= 0 && a_src[k] < cnt) {
 					arc_blocked[a_src[k]] = 0;
 				}
-				if (apply_damage(hit, (double)b._g_range(b.k_arrow_dmg_min, b.k_arrow_dmg_max) * (double)a_mult[k] * cover * pierce_mult(k, hit),
-							flat * (real_t)0.25, b.src_arrow)) {
+				double adm = (double)b._g_range(b.k_arrow_dmg_min, b.k_arrow_dmg_max) * (double)a_mult[k] * cover * pierce_mult(k, hit);
+				if (tslot(a_src[k]) >= 0) {
+					adm *= tr_adm[tslot(a_src[k])];   // 主將弓術
+				}
+				bool akill = apply_damage(hit, adm, flat * (real_t)0.25, b.src_arrow);
+				if (akill) {
 					counters[6 + tm] += 1;
+				}
+				if (tracked(a_src[k])) {
+					ev(13, a_src[k], hit, Vector3((real_t)adm, akill ? 1 : 0, 1));   // 主將的箭射中
 				}
 				if (!siege) {
 					ev(9, hit, 0, flat);   // 小隊被箭射中 → GDScript 段末讓持盾的人舉盾

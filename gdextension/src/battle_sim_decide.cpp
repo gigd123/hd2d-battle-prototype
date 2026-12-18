@@ -185,6 +185,17 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 		k_ha_edge = c[89];
 		k_ha_shot_h = c[90];
 		k_ha_flee_angle = p_consts.size() > 91 ? c[91] : 0.0;
+		ha_v2 = p_consts.size() > 99;
+		if (ha_v2) {
+			k_ha_orbit_dist = c[92];
+			k_ha_orbit_speed = c[93];
+			k_ha_orbit_pull = c[94];
+			k_ha_orbit_turn = c[95];
+			// c[96] 保留（以前的 HA_OUTRUN，跑不掉就迎上去，2026-12-18 Leo 改回一律拉打）
+			k_ha_shielded_pen = c[97];
+			k_ha_full_hp = c[98];
+			k_ha_wounded_min = c[99];
+		}
 	} else {
 		tag_horse_archer = 0;
 	}
@@ -312,6 +323,18 @@ Array BattleSim::decide_pass(const Array &p_soa, const Array &p_sqa, const Array
 	r.cell_size = pr[16];
 	r.grid_w = std::max(1, (int)pr[17]);
 	r.arrow_next = (int)pr[18];
+	if (p_params.size() >= 22) {
+		r.track0 = (int)pr[20];
+		r.track1 = (int)pr[21];
+	}
+	if (p_params.size() >= 30) {
+		for (int t = 0; t < 2; t++) {
+			r.tr_cd[t] = pr[22 + t];
+			r.tr_scd[t] = pr[24 + t];
+			r.tr_dmg[t] = pr[26 + t];
+			r.tr_adm[t] = pr[28 + t];
+		}
+	}
 	g_state = (uint64_t)p_rng_state;
 
 	if (desired.size() != r.cnt) {
@@ -379,6 +402,14 @@ Array BattleSim::arrow_pass(const Array &p_soa, const PackedInt32Array &p_squad_
 		r.siege = true;
 		r.sg_base_y = pr[14];
 		r.sg_gate_broken = pr[15] != 0.0;
+	}
+	if (p_params.size() >= 18) {
+		r.track0 = (int)pr[16];
+		r.track1 = (int)pr[17];
+	}
+	if (p_params.size() >= 20) {
+		r.tr_adm[0] = pr[18];
+		r.tr_adm[1] = pr[19];
 	}
 	g_state = (uint64_t)p_rng_state;
 

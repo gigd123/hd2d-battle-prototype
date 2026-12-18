@@ -82,7 +82,7 @@ func start() -> void:
 		if style[t] == "":
 			continue
 		var wclass := CharacterStats.weapon_class(WeaponDefs.by_id(String(UnitDefs.get_def(bm.lo[l])["weapon_id"])))
-		cfg[t] = HeroStyles.resolve(style[t], GameConfig.char_stats["lord"], bm.utype[l] == BattleManager.UnitType.CAVALRY, wclass)
+		cfg[t] = HeroStyles.resolve(style[t], GameConfig.lord_stats(t), bm.utype[l] == BattleManager.UnitType.CAVALRY, wclass)
 		if _log:
 			print("[hero] %s 主將 #%d（%s）風格 %s：找敵 %.0f m、範圍 %.0f m、被圍上限 %d、撤退血線 %.0f%%" % [
 				BattleSetup.SIDE_NAMES[t], l, BattleManager.UnitType.keys()[bm.utype[l]], HeroStyles.display_name(style[t]),
