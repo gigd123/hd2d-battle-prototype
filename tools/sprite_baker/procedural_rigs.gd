@@ -513,6 +513,23 @@ static func _build_new_weapons(wpn: Node3D) -> void:
 	_box(wpn, "Glaive_Collar", Vector3(0.06, 0.08, 0.06), Vector3(0, 1.46, 0), C_STEEL_DARK)
 	_box(wpn, "Glaive_Blade", Vector3(0.10, 0.46, 0.02), Vector3(0.04, 1.72, 0), C_STEEL, Vector3(0, 0, -7))
 	_box(wpn, "Glaive_Back", Vector3(0.06, 0.08, 0.02), Vector3(-0.05, 1.54, 0), C_STEEL_DARK)
+	_build_modao(wpn)
+
+
+## 陌刀（2026-12-19 Leo 給的參考圖）：長柄、長直刀。刀身約佔一半、筆直、單刃、刀尖斜切；
+## 黑色纏柄、金色柄尾與柄中箍、金色圓形刀鐔。右手握在刀鐔下方，左手握在後段柄上
+const C_MODAO_GRIP := Color(0.10, 0.11, 0.15)
+const C_MODAO_BLADE := Color(0.76, 0.82, 0.88)
+static func _build_modao(wpn: Node3D) -> void:
+	_cyl(wpn, "Modao_Grip", 0.023, 0.023, 1.42, Vector3(0, 0.0, 0), C_MODAO_GRIP)
+	_cyl(wpn, "Modao_Butt", 0.030, 0.026, 0.07, Vector3(0, -0.73, 0), C_GOLD)
+	_cyl(wpn, "Modao_Band", 0.028, 0.028, 0.04, Vector3(0, -0.28, 0), C_GOLD)
+	_cyl(wpn, "Modao_Ferrule", 0.030, 0.026, 0.06, Vector3(0, 0.68, 0), C_GOLD)
+	_cyl(wpn, "Modao_Guard", 0.075, 0.075, 0.025, Vector3(0, 0.73, 0), C_GOLD)
+	_box(wpn, "Modao_Blade", Vector3(0.068, 1.10, 0.016), Vector3(0.006, 1.30, 0), C_MODAO_BLADE)
+	_box(wpn, "Modao_Fuller", Vector3(0.012, 0.98, 0.020), Vector3(-0.012, 1.27, 0), C_STEEL_DARK)
+	# 斜切刀尖：一個斜著放的扁塊，刃側（+X）比較長
+	_box(wpn, "Modao_Tip", Vector3(0.068, 0.10, 0.016), Vector3(0.006, 1.86, 0), C_MODAO_BLADE, Vector3(0, 0, 32))
 
 
 ## 弓握在左手：弓身沿左手的 Z（手臂往前平伸時 = 垂直），弓梢與弦往射手那側（手的 +Y）彎
