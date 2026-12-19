@@ -239,7 +239,8 @@ func _build() -> void:
 		var col := _section(cols, BattleSetup.SIDE_NAMES[side] + ("（西側）" if side == 0 else "（東側）"), 0)
 		_col_titles[side] = col.get_child(0) as Label
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var presets := HBoxContainer.new()
+		# 用 HFlowContainer：欄太窄時自動換行，不會把右欄撐出畫面
+		var presets := HFlowContainer.new()
 		var pl := Label.new()
 		pl.text = "快速範本："
 		presets.add_child(pl)
@@ -252,11 +253,14 @@ func _build() -> void:
 			presets.add_child(b)
 		col.add_child(presets)
 		# 國家：套用該國的預設混合軍團（之後可以自己改各列人數＝調比例）；選了國家，下面的兵種下拉只列該國兵種
-		var nrow := HBoxContainer.new()
+		var nrow := HFlowContainer.new()
 		var nl := Label.new()
 		nl.text = "國家："
 		nrow.add_child(nl)
 		var nopt := OptionButton.new()
+		nopt.clip_text = true
+		nopt.fit_to_longest_item = false
+		nopt.custom_minimum_size = Vector2(150, 0)
 		nopt.add_item("自訂（不限國家）")
 		var nids: Array = [""]
 		for f in TroopTree.nations():
@@ -398,6 +402,9 @@ func _option(parent: Control, label: String, items: Array, cb: Callable) -> Opti
 	for it in items:
 		o.add_item(str(it))
 	o.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	o.fit_to_longest_item = false
+	o.clip_text = true   # 不讓最長選項撐寬整欄（否則右欄會被擠出畫面）
+	o.custom_minimum_size = Vector2(120, 0)
 	o.item_selected.connect(cb)
 	r.add_child(o)
 	return o
@@ -464,7 +471,10 @@ func _army_row(side: int, k: int) -> HBoxContainer:
 		_refresh_army(side))
 	h.add_child(unit)
 	var lo := OptionButton.new()
-	lo.custom_minimum_size = Vector2(190, 0)
+	lo.custom_minimum_size = Vector2(150, 0)
+	lo.clip_text = true
+	lo.fit_to_longest_item = false
+	lo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# 上半：手寫的武器配置（＝升級樹第 1 階）；分隔線下：兵種升級樹的兵種（通用、各國，滑鼠停著看能力與升級路線）
 	var opts: Array = Array(UnitDefs.options_for(int(r["unit"])))
 	var tree := UnitDefs.tree_options_for(int(r["unit"]))
