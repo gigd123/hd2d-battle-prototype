@@ -487,7 +487,8 @@ struct DecideRun {
 		}
 	}
 
-	bool apply_damage(int i, double dmg, const Vector3 &knock, int src) {
+	// pm_in：dmg 裡已經乘上的破甲倍率（照騎士的盔甲算的）；打在馬身上時除掉，馬只吃馬鎧（GDScript 同）
+	bool apply_damage(int i, double dmg, const Vector3 &knock, int src, double pm_in = 1.0) {
 		if (state[i] == b.st_dead_dc) {
 			return false;
 		}
@@ -506,7 +507,7 @@ struct DecideRun {
 			double ch = src == b.src_melee ? b.k_horse_melee : (src == b.src_arrow ? b.k_horse_arrow : (src == b.src_charge_dc ? b.k_horse_charge : 0.0));
 			if (ch >= 1.0 || (ch > 0.0 && (double)b._g_randf() < ch)) {
 				double ha = b.l_horse_armor.empty() ? 1.0 : (double)b.l_horse_armor[lo[i]];
-				horse_hp[i] = (float)((double)horse_hp[i] - dmg * ha);
+				horse_hp[i] = (float)((double)horse_hp[i] - (pm_in != 1.0 ? dmg / pm_in : dmg) * ha);
 				if (horse_hp[i] <= 0.0f) {
 					horse_hp[i] = 0.0f;
 					stun[i] = (float)b.k_horse_knockdown;
@@ -678,10 +679,9 @@ struct DecideRun {
 			if (utype[j] == b.ut_cav) {
 				pr = std::max(pr, b.lr_cav_pierce(l));
 			}
-			if (pr > 0.0) {
-				dmg *= armor_pierce_mult(pr, j);
-			}
-			bool killed = apply_damage(j, dmg, dir * (real_t)0.15 * (real_t)b.l_knock[l], b.src_melee);
+			double pm = pr > 0.0 ? armor_pierce_mult(pr, j) : 1.0;
+			dmg *= pm;
+			bool killed = apply_damage(j, dmg, dir * (real_t)0.15 * (real_t)b.l_knock[l], b.src_melee, pm);
 			if (killed) {
 				counters[0 + my_team] += 1;
 			}
@@ -1329,11 +1329,12 @@ struct DecideRun {
 				if (a_src[k] >= 0 && a_src[k] < cnt) {
 					arc_blocked[a_src[k]] = 0;
 				}
-				double adm = (double)b._g_range(b.k_arrow_dmg_min, b.k_arrow_dmg_max) * (double)a_mult[k] * cover * pierce_mult(k, hit);
+				double apm = pierce_mult(k, hit);
+				double adm = (double)b._g_range(b.k_arrow_dmg_min, b.k_arrow_dmg_max) * (double)a_mult[k] * cover * apm;
 				if (tslot(a_src[k]) >= 0) {
 					adm *= tr_adm[tslot(a_src[k])];   // 主將弓術
 				}
-				bool akill = apply_damage(hit, adm, flat * (real_t)0.25, b.src_arrow);
+				bool akill = apply_damage(hit, adm, flat * (real_t)0.25, b.src_arrow, apm);
 				if (akill) {
 					counters[6 + tm] += 1;
 				}

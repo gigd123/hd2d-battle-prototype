@@ -4969,9 +4969,9 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 		var pr := _l_mpierce[l]
 		if utype[j] == UnitType.CAVALRY:
 			pr = maxf(pr, _l_cav_pierce[l])
-		if pr > 0.0:
-			dmg *= _armor_pierce_mult(pr, j)
-		var killed := apply_damage(j, dmg, dir * 0.15 * _l_knock[l], Src.MELEE)
+		var pm := _armor_pierce_mult(pr, j) if pr > 0.0 else 1.0
+		dmg *= pm
+		var killed := apply_damage(j, dmg, dir * 0.15 * _l_knock[l], Src.MELEE, -1.0, pm)
 		if killed:
 			dbg_melee_kills[my_team] += 1
 		if _is_tracked(i):
@@ -5301,10 +5301,11 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 			dbg_arrow_hits[tm] += 1
 			if arrow_src[k] >= 0 and arrow_src[k] < count:
 				arc_blocked[arrow_src[k]] = 0
-			var adm := rng.randf_range(ARROW_DAMAGE_MIN, ARROW_DAMAGE_MAX) * arrow_mult[k] * cover * _pierce_mult(k, hit)
+			var apm := _pierce_mult(k, hit)
+			var adm := rng.randf_range(ARROW_DAMAGE_MIN, ARROW_DAMAGE_MAX) * arrow_mult[k] * cover * apm
 			if _tslot(arrow_src[k]) >= 0:
 				adm *= _tr_adm[_tslot(arrow_src[k])]     # 主將弓術（C++ 同）
-			var akill := apply_damage(hit, adm, flat * 0.25, Src.ARROW)
+			var akill := apply_damage(hit, adm, flat * 0.25, Src.ARROW, -1.0, apm)
 			if akill:
 				dbg_arrow_kills[tm] += 1
 			if _is_tracked(arrow_src[k]):
@@ -5378,9 +5379,11 @@ func _player_strike(j: int, dmg: float, knock: Vector3, from: Vector3, sh: Array
 	var hch := 0.0
 	if horse_hp[j] > 0.0:
 		hch = 1.0 if _player_rng.randf() < HORSE_HIT_PLAYER else 0.0
+	var pm := 1.0
 	if sh.size() > 3 and float(sh[3]) > 0.0:
-		dmg *= _armor_pierce_mult(float(sh[3]), j)     # 玩家的雙手斧重擊也破甲（跟士兵同一套）
-	return 1 if apply_damage(j, dmg, knock, Src.PLAYER, hch) else 0
+		pm = _armor_pierce_mult(float(sh[3]), j)     # 玩家的雙手斧重擊也破甲（跟士兵同一套）
+		dmg *= pm
+	return 1 if apply_damage(j, dmg, knock, Src.PLAYER, hch, pm) else 0
 
 # ---------------------------------------------------------------------------
 ## 弓兵有效射程：dh = 射手高度 − 目標高度
@@ -5446,7 +5449,9 @@ func soldier_velocity(i: int) -> Vector3:
 
 ## 回傳 true 表示這一擊造成死亡。knock：水平擊退位移（公尺）。
 ## horse_ch：打在馬身上的機率（< 0 = 依攻擊種類 HORSE_HIT_*）；0 或 1 時不擲亂數（玩家的攻擊先用玩家自己的亂數擲好再傳 0／1）
-func apply_damage(i: int, dmg: float, knock: Vector3, src: int = Src.MELEE, horse_ch := -1.0) -> bool:
+## pierce_mult：dmg 裡已經乘上的破甲倍率（_armor_pierce_mult、_pierce_mult，是照騎士的盔甲算的）。
+## 破甲只對打中的騎士生效：這一擊打在馬身上時先把它除掉，馬只吃馬鎧（2026-12-19 Leo：以前騎士甲越重，長戟砍馬反而越痛）
+func apply_damage(i: int, dmg: float, knock: Vector3, src: int = Src.MELEE, horse_ch := -1.0, pierce_mult := 1.0) -> bool:
 	if state[i] == State.DEAD:
 		return false
 	_last_src = src
@@ -5463,7 +5468,7 @@ func apply_damage(i: int, dmg: float, knock: Vector3, src: int = Src.MELEE, hors
 		# 騎在活馬上：這一擊可能打在馬身上（C++ 的 apply_damage 同一套、同樣的擲骰順序）
 		var ch := horse_ch if horse_ch >= 0.0 else _horse_hit(src)
 		if ch >= 1.0 or (ch > 0.0 and rng.randf() < ch):
-			horse_hp[i] -= dmg * _l_horse_armor[lo[i]]
+			horse_hp[i] -= (dmg / pierce_mult if pierce_mult != 1.0 else dmg) * _l_horse_armor[lo[i]]
 			if horse_hp[i] <= 0.0:
 				horse_hp[i] = 0.0
 				stun[i] = HORSE_KNOCKDOWN
