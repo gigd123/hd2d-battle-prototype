@@ -33,7 +33,12 @@ var dead := false
 var armor_mult := 1.0                  # 1 − 馬鎧減傷
 ## 坐騎種類（TroopDefs.HORSES 的 id；"" = 玩家原本的戰馬）。玩家騎走空馬時換成那匹空馬的種類（2026-12-18 Leo：騎馴鹿／雪鹿
 ## 不論騎手國家都有鹿的移速：鹿的基礎速度、雪地不減速再乘 snow_move）。重生時變回原本的戰馬
-var kind := ""
+var kind := "":
+	set(v):
+		var redraw := v != kind and is_node_ready() and TroopDefs.mount_art(v) != TroopDefs.mount_art(kind)
+		kind = v
+		if redraw:
+			_build_visual()       # 換騎馴鹿／雪鹿（或換回馬）：畫面換成那種坐騎的圖
 var _flash_t := 0.0                    # 受擊閃紅
 var heading := 0.0                     # 朝向（yaw），forward = (sin, 0, cos)
 var speed := 0.0
@@ -83,7 +88,7 @@ func _build_visual() -> void:
 		visual.queue_free()
 	visual = LayeredActorVisual.new()
 	visual.name = "HorseVisual"
-	_baked = GameConfig.baked_set("horse")
+	_baked = TroopDefs.mount_set(kind)
 	var rider_set := GameConfig.baked_set(_owner_player.call("art_set_name") if _owner_player and _owner_player.has_method("art_set_name") else "knight")
 	# 馬衣與騎士的陣營色跟著主人（紅軍玩家是紅色）
 	var cloth: Color = CLOTH_TINT

@@ -40,8 +40,10 @@ static func for_loadout(l: int) -> SoldierArt:
 	var d := UnitDefs.get_def(l)
 	# 騎射手（騎兵拿弓，2026-12-17）的出手動作秒數也照弓
 	var ranged: bool = int(d["unit"]) == 1 or (int(d["unit"]) == 2 and d["anim"] == "bow")
-	var key := "%d_%s_%s_%s_%s_%s_%d" % [int(d["unit"]), d["layer"], str(d["shield"]), d.get("shield_layer", "shield"), d["anim"],
-		str(d["shot_anim"]) if ranged else "", GameConfig.art_mode]
+	# 坐騎的造型（馬／馴鹿／雪鹿，2026-12-19）也算在畫面長相裡
+	var mount := TroopDefs.mount_art(str(d.get("horse", ""))) if int(d["unit"]) == PlaceholderArt.Unit.CAVALRY else ""
+	var key := "%d_%s_%s_%s_%s_%s_%s_%d" % [int(d["unit"]), d["layer"], str(d["shield"]), d.get("shield_layer", "shield"), d["anim"],
+		str(d["shot_anim"]) if ranged else "", mount, GameConfig.art_mode]
 	if _cache.has(key):
 		return _cache[key]
 	var ut: int = d["unit"]
@@ -51,7 +53,7 @@ static func for_loadout(l: int) -> SoldierArt:
 	a.unit = pu
 	a._shield_layer = d.get("shield_layer", "shield")
 	a.atk_len = float(d["shot_anim"]) if ranged else 0.45
-	if not a._try_baked(ut, d["layer"], d["shield"], d["anim"]):
+	if not a._try_baked(ut, d["layer"], d["shield"], d["anim"], str(d.get("horse", ""))):
 		a.baked = false
 		a.frame = PlaceholderArt.unit_frame(pu)
 		a.rows = PlaceholderArt.unit_rows(pu)
@@ -185,7 +187,7 @@ func _row(action: String, t: float, progress: float) -> int:
 # ---------------------------------------------------------------------------
 # 合成預渲染圖集
 # ---------------------------------------------------------------------------
-func _try_baked(ut: int, layer: String, shield: bool, anim: String) -> bool:
+func _try_baked(ut: int, layer: String, shield: bool, anim: String, horse_id := "") -> bool:
 	var knight := GameConfig.baked_set("knight")
 	if knight == null:
 		return false
@@ -199,7 +201,7 @@ func _try_baked(ut: int, layer: String, shield: bool, anim: String) -> bool:
 		layer = "sword"
 		anim = "swing"
 	if ut == PlaceholderArt.Unit.CAVALRY:
-		var horse := GameConfig.baked_set("horse")
+		var horse := TroopDefs.mount_set(horse_id)
 		if horse == null:
 			return false
 		_compose_cavalry(horse, knight, layer, shield, anim)

@@ -5509,7 +5509,7 @@ func _dismount(i: int) -> void:
 		return
 	n_horse_dead[team[i]] += 1
 	if renderer != null:
-		renderer.add_horse_corpse(pos[i], facing[i], team[i], battle_time)    # 只有畫面：死掉的馬留在原地播倒地動作
+		renderer.add_horse_corpse(pos[i], facing[i], team[i], battle_time, str(UnitDefs.get_def(lo[i]).get("horse", "")))    # 只有畫面：死掉的馬留在原地播倒地動作
 	_lo_mount[i] = lo[i]
 	utype[i] = UnitType.INFANTRY
 	lo[i] = nl

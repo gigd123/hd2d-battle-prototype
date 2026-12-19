@@ -42,10 +42,11 @@ const HORSES := {
 	# 2026-12-16 E 鋼鐵大騎士：超重型披甲戰馬。Leo：速度、機動跟 A 國重裝騎士（優質重型戰馬）一樣，靠鍛造品質而不是用速度換防禦
 	"steel_horse": {"name": "鋼鐵披甲戰馬", "hp": 140.0, "armor_reduce": 0.38, "speed": 1.0},
 	# 2026-12-17 C 雪國的鹿（Leo：雪鹿體積與碰撞略大於馴鹿和一般馬、血量高一點、基礎速度快於馴鹿但慢於馬）。
-	# radius = 碰撞半徑（沒寫 = 騎兵 0.75）；畫面還是馬的圖（佔位）
+	# radius = 碰撞半徑（沒寫 = 騎兵 0.75）
+	# art = 畫面用哪套預渲染圖（art/baked/<art>；沒寫 = "horse"）。2026-12-19 Leo：雪鹿、馴鹿要跟馬不一樣的造型
 	# snow_move（2026-12-18 Leo）：坐騎的雪地加成——雪地不受減速（不看騎手國家），再乘這個；誰騎都一樣（玩家也是）
-	"reindeer": {"name": "馴鹿", "hp": 75.0, "armor_reduce": 0.0, "speed": 0.9, "radius": 0.68, "snow_move": 1.4},
-	"snow_deer": {"name": "雪鹿", "hp": 100.0, "armor_reduce": 0.0, "speed": 0.96, "radius": 0.82, "snow_move": 1.4},
+	"reindeer": {"name": "馴鹿", "hp": 75.0, "armor_reduce": 0.0, "speed": 0.9, "radius": 0.68, "snow_move": 1.4, "art": "reindeer"},
+	"snow_deer": {"name": "雪鹿", "hp": 100.0, "armor_reduce": 0.0, "speed": 0.96, "radius": 0.82, "snow_move": 1.4, "art": "snow_deer"},
 }
 
 const ALL := [
@@ -82,6 +83,20 @@ static func column(key: String) -> Array:
 
 
 ## 兵種騎的馬（沒有馬是空字典）
+## 坐騎的預渲染圖名稱（HORSES 的 art；"" 或沒寫 = 一般馬 "horse"）
+static func mount_art(horse_id: String) -> String:
+	return str(HORSES.get(horse_id, {}).get("art", "horse"))
+
+
+## 坐騎的預渲染圖：那套圖還沒烘焙時退回一般馬（null = 不是預渲染模式）
+static func mount_set(horse_id: String) -> BakedSpriteSet:
+	var art := mount_art(horse_id)
+	var bs := GameConfig.baked_set(art)
+	if bs == null and art != "horse":
+		bs = GameConfig.baked_set("horse")
+	return bs
+
+
 static func horse_of(unit: int) -> Dictionary:
 	return HORSES.get(get_def(unit).get("horse", ""), {})
 
