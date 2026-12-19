@@ -37,6 +37,10 @@ static func build(rig_name: String) -> Node3D:
 			return build_horse()
 		"hero":
 			return build_hero()
+		"reindeer":
+			return build_deer(false)
+		"snow_deer":
+			return build_deer(true)
 	push_error("ProceduralRigs: 不認識的內建模型 " + rig_name)
 	return null
 
@@ -959,6 +963,145 @@ static func build_horse() -> Node3D:
 		"gallop": [_horse_gallop, 0.6, true],
 		"death": [_horse_death, 0.9, false],
 		"graze": [_horse_graze, 2.0, true],     # 空馬（騎士陣亡）安靜下來後低頭吃草
+	})
+	return root
+
+
+# ---------------------------------------------------------------------------
+# C 雪國的鹿（2026-12-19 Leo：雪鹿跟馴鹿要跟馬不一樣的造型）。
+# 關節名稱、鞍的位置跟馬一樣，所以直接共用馬的動作（站、小跑、奔馳、倒地、吃草）與騎士合成；
+# 整隻放在一個縮放過的 Rig 節點下（馴鹿小一號、雪鹿大一號），動作裡的位移也一起縮放。
+#   馴鹿：灰褐毛、脖子下一圈米白長毛、腿短粗、寬蹄、往後彎再往前勾的大鹿角（前面有一支眉叉蓋在臉上）、白短尾
+#   雪鹿：銀白毛、淡藍灰的腿、修長、高大分叉多的冰白鹿角（叉尖淡藍）、鞍布銀邊
+# ---------------------------------------------------------------------------
+const C_RD_COAT := Color(0.47, 0.41, 0.34)
+const C_RD_DARK := Color(0.30, 0.25, 0.20)
+const C_RD_RUFF := Color(0.88, 0.84, 0.74)
+const C_RD_ANTLER := Color(0.70, 0.60, 0.44)
+const C_SD_COAT := Color(0.88, 0.90, 0.93)
+const C_SD_DARK := Color(0.64, 0.69, 0.77)
+const C_SD_RUFF := Color(0.98, 0.98, 1.0)
+const C_SD_ANTLER := Color(0.86, 0.91, 0.96)
+const C_SD_TIP := Color(0.55, 0.80, 1.0)
+const C_SILVER := Color(0.80, 0.83, 0.88)
+
+
+## 兩點之間的圓柱（鹿角用）
+static func _seg(parent: Node3D, n: String, a: Vector3, b: Vector3, r0: float, r1: float, c: Color) -> MeshInstance3D:
+	var d := b - a
+	var mi := _cyl(parent, n, r1, r0, d.length(), (a + b) * 0.5, c, Vector3.ZERO, 6)
+	mi.quaternion = Quaternion(Vector3.UP, d.normalized())
+	return mi
+
+
+## 一邊的鹿角（x 正負決定左右）：pts = 主幹各點，tines = [[從主幹第幾點, 終點], ...]；座標是「身體方向」（+Y 上、+Z 前）
+static func _antler(root: Node3D, side: float, pts: Array, tines: Array, r: float, c: Color, tip: Color) -> void:
+	var sx := Vector3(side, 1, 1)
+	for k in pts.size() - 1:
+		var last := k == pts.size() - 2
+		_seg(root, "Antler%d_%d" % [int(side), k], pts[k] * sx, pts[k + 1] * sx, r * (1.0 - 0.18 * k), r * (1.0 - 0.18 * (k + 1)), tip if last else c)
+	for k in tines.size():
+		var t: Array = tines[k]
+		var a: Vector3 = pts[t[0]] * sx
+		var b: Vector3 = (t[1] as Vector3) * sx
+		var mid := a.lerp(b, 0.6)
+		_seg(root, "Tine%d_%d" % [int(side), k], a, mid, r * 0.62, r * 0.5, c)
+		_seg(root, "TineTip%d_%d" % [int(side), k], mid, b, r * 0.5, r * 0.3, tip)
+
+
+static func build_deer(snow: bool) -> Node3D:
+	var coat := C_SD_COAT if snow else C_RD_COAT
+	var dark := C_SD_DARK if snow else C_RD_DARK
+	var ruff := C_SD_RUFF if snow else C_RD_RUFF
+	var antler := C_SD_ANTLER if snow else C_RD_ANTLER
+	var tip := C_SD_TIP if snow else antler
+	var trim := C_SILVER if snow else C_RD_RUFF
+	var root := Node3D.new()
+	root.name = "SnowDeer" if snow else "Reindeer"
+	var rig := _joint(root, "Rig", Vector3.ZERO)
+	rig.scale = Vector3.ONE * (1.06 if snow else 0.86)
+	var body := _joint(rig, "Body", Vector3(0, 1.22, 0))
+	var bw := 0.31 if snow else 0.36           # 雪鹿身形修長、馴鹿圓胖
+	_cap(body, "Barrel", bw, 1.5, Vector3(0, 0, -0.02), coat, Vector3(90, 0, 0))
+	_cap(body, "Chest", bw + 0.01, 0.66, Vector3(0, 0.03, 0.50), coat, Vector3(90, 0, 0))
+	_cap(body, "Rump", bw, 0.64, Vector3(0, 0.04, -0.52), coat, Vector3(90, 0, 0))
+	_box(body, "Belly", Vector3(bw * 1.4, 0.10, 0.9), Vector3(0, -bw + 0.04, 0.0), ruff)
+	_sphere(body, "RumpPatch", 0.20, Vector3(0, 0.06, -0.78), ruff)
+	# 鞍與鞍布：馴鹿是毛皮滾邊、雪鹿是銀邊
+	_box(body, "SaddleCloth_Team", Vector3(bw * 2 - 0.02, 0.42, 0.54), Vector3(0, 0.06, 0.02), C_TEAM)
+	_box(body, "SaddleClothTrim", Vector3(bw * 2 - 0.01, 0.07 if not snow else 0.05, 0.55), Vector3(0, -0.13, 0.02), trim)
+	_box(body, "SaddleSeat", Vector3(0.40, 0.10, 0.46), Vector3(0, 0.32, 0.02), C_LEATHER)
+	_box(body, "Pommel", Vector3(0.18, 0.12, 0.06), Vector3(0, 0.38, 0.24), C_LEATHER_DARK)
+	_box(body, "Cantle", Vector3(0.30, 0.12, 0.06), Vector3(0, 0.38, -0.20), C_LEATHER_DARK)
+	if not snow:
+		_box(body, "SaddleFur", Vector3(0.46, 0.06, 0.20), Vector3(0, 0.36, -0.30), C_RD_RUFF)    # 鞍後捲起的毛毯
+	_marker(body, "Saddle", Vector3(0, 0.37, 0.0))
+
+	var neck := _joint(body, "Neck", Vector3(0, 0.12, 0.66))
+	neck.rotation_degrees = Vector3(38, 0, 0)
+	var nl := 0.74 if snow else 0.66
+	_box(neck, "NeckMesh", Vector3(0.22 if snow else 0.28, nl, 0.36 if snow else 0.42), Vector3(0, nl * 0.4, -0.02), coat)
+	# 脖子下的長毛：馴鹿一大圈垂到胸前，雪鹿細細一條
+	if snow:
+		_box(neck, "Ruff", Vector3(0.20, nl * 0.7, 0.10), Vector3(0, nl * 0.3, 0.17), ruff)
+	else:
+		_box(neck, "Ruff", Vector3(0.34, nl * 0.85, 0.20), Vector3(0, nl * 0.3, 0.20), ruff)
+		_box(neck, "RuffHang", Vector3(0.26, 0.22, 0.14), Vector3(0, -0.02, 0.30), ruff, Vector3(20, 0, 0))
+	var head := _joint(neck, "HeadJ", Vector3(0, nl * 0.85, 0.02))
+	head.rotation_degrees = Vector3(62, 0, 0)
+	# 鹿臉比馬短、鼻頭圓；馴鹿鼻子寬厚
+	_box(head, "HeadMesh", Vector3(0.22, 0.28, 0.36), Vector3(0, 0.0, 0.10), coat)
+	_box(head, "Muzzle", Vector3(0.20 if not snow else 0.16, 0.22, 0.20), Vector3(0, 0.0, 0.32), dark)
+	_box(head, "Nose", Vector3(0.12, 0.08, 0.06), Vector3(0, 0.07, 0.42), C_HOOF)
+	_box(head, "Bridle", Vector3(0.235, 0.04, 0.04), Vector3(0, 0.0, 0.28), C_LEATHER_DARK)
+	# 耳朵往兩側張開（馬是往上豎）
+	_box(head, "EarL", Vector3(0.16, 0.06, 0.06), Vector3(0.16, 0.06, -0.04), coat, Vector3(0, 0, 25))
+	_box(head, "EarR", Vector3(0.16, 0.06, 0.06), Vector3(-0.16, 0.06, -0.04), coat, Vector3(0, 0, -25))
+	# 鹿角：底座抵銷頭的靜止傾角，之後用「身體方向」擺（+Y 上、+Z 前），動作時跟著頭動
+	var ar := _joint(head, "AntlerRoot", Vector3(0, 0.02, -0.08))
+	ar.rotation_degrees = Vector3(-100, 0, 0)
+	if snow:
+		# 雪鹿：高大的冠狀角，往上往外張，分叉多
+		var pts := [Vector3(0.07, 0, 0), Vector3(0.20, 0.26, -0.06), Vector3(0.34, 0.52, -0.10), Vector3(0.46, 0.76, -0.02), Vector3(0.52, 0.92, 0.12)]
+		var tines := [[1, Vector3(0.16, 0.36, 0.20)], [2, Vector3(0.26, 0.70, 0.12)], [2, Vector3(0.56, 0.62, -0.24)],
+			[3, Vector3(0.34, 0.96, -0.04)], [3, Vector3(0.66, 0.88, -0.10)]]
+		_antler(ar, 1.0, pts, tines, 0.040, antler, tip)
+		_antler(ar, -1.0, pts, tines, 0.040, antler, tip)
+	else:
+		# 馴鹿：往後彎再往前勾的弧形大角，上端開叉；左邊多一支往前蓋在臉上的扁平眉叉
+		var pts := [Vector3(0.06, 0, 0), Vector3(0.16, 0.22, -0.16), Vector3(0.26, 0.50, -0.20), Vector3(0.30, 0.74, -0.06), Vector3(0.24, 0.88, 0.12)]
+		var tines := [[2, Vector3(0.20, 0.56, 0.06)], [3, Vector3(0.40, 0.92, -0.04)], [3, Vector3(0.18, 0.92, 0.02)]]
+		_antler(ar, 1.0, pts, tines, 0.042, antler, antler)
+		_antler(ar, -1.0, pts, tines, 0.042, antler, antler)
+		_seg(ar, "BrowTine", Vector3(0.06, 0.04, 0.0), Vector3(0.04, 0.16, 0.18), 0.03, 0.025, antler)
+		_box(ar, "BrowShovel", Vector3(0.05, 0.14, 0.12), Vector3(0.03, 0.14, 0.24), antler, Vector3(30, 0, 0))
+
+	# 尾巴：鹿是白色短尾
+	var tail := _joint(body, "Tail", Vector3(0, 0.16, -0.84))
+	tail.rotation_degrees = Vector3(-150, 0, 0)
+	_box(tail, "TailMesh", Vector3(0.12, 0.18, 0.08), Vector3(0, 0.08, 0), ruff)
+
+	# 腿：馴鹿短粗、寬蹄、蹄上有一圈毛；雪鹿細長
+	var up_r := 0.075 if snow else 0.095
+	var lo_r := 0.036 if snow else 0.052
+	for leg in [["FL", 0.15, 0.56], ["FR", -0.15, 0.56], ["HL", 0.15, -0.58], ["HR", -0.15, -0.58]]:
+		var ln: String = leg[0]
+		var hip := _joint(body, "Leg" + ln, Vector3(leg[1], -0.12, leg[2]))
+		_cap(hip, "Upper" + ln, up_r + (0.01 if ln.begins_with("H") else 0.0), 0.50, Vector3(0, -0.20, 0), coat)
+		var knee := _joint(hip, "Knee" + ln, Vector3(0, -0.44, 0))
+		_cyl(knee, "Lower" + ln, lo_r, lo_r * 0.85, 0.46, Vector3(0, -0.22, 0), dark)
+		if snow:
+			_box(knee, "Hoof" + ln, Vector3(0.08, 0.07, 0.10), Vector3(0, -0.47, 0.02), C_STEEL_DARK)
+		else:
+			_box(knee, "Fetlock" + ln, Vector3(0.13, 0.08, 0.13), Vector3(0, -0.38, 0.0), C_RD_RUFF)
+			_box(knee, "Hoof" + ln, Vector3(0.15, 0.07, 0.16), Vector3(0, -0.47, 0.02), C_HOOF)
+
+	_add_player(root, {
+		"idle": [_horse_idle, 1.6, true],
+		"trot": [_horse_trot, 0.7, true],
+		"gallop": [_horse_gallop, 0.6, true],
+		"death": [_horse_death, 0.9, false],
+		"graze": [_horse_graze, 2.0, true],
 	})
 	return root
 

@@ -225,25 +225,39 @@ func _skill_row(bm: BattleManager, i: int, art: SoldierArt, now: float) -> int:
 # ---------------------------------------------------------------------------
 # 死掉的馬：騎兵的馬被打死（落馬）時留在原地，播倒地動作（前腳跪下、往側面翻倒），之後變暗當屍體，
 # 跟士兵屍體一樣 corpse_time 秒後消失。只有畫面（預渲染圖才有；佔位圖不畫）。
+# 2026-12-19：坐騎有不同造型（馬、馴鹿、雪鹿，TroopDefs.HORSES 的 art），每種造型一組 MultiMesh（各自的圖集），
+# 馬屍與空馬記著自己是哪一組。
 # ---------------------------------------------------------------------------
 const MAX_HORSE_CORPSES := 256
 const HORSE_FALL_TIME := 0.9            # 倒地動作長度（烘焙設定 horse death）
-var _horse_bs: BakedSpriteSet = null
-var _corpse_mm: MultiMesh
-var _corpse_mmi: MultiMeshInstance3D
-var _corpse_mat: ShaderMaterial
-var _corpse_buf := PackedFloat32Array()
+## 造型名 → MountGroup；不能畫的造型（沒有預渲染圖）存 null
+var _mount_groups: Dictionary = {}
 var _c_pos := PackedVector3Array()
 var _c_face := PackedVector3Array()
 var _c_team := PackedByteArray()
 var _c_t := PackedFloat32Array()
+var _c_art := PackedStringArray()       # 這具馬屍用哪一組造型
 var _c_next := 0
 var _c_last_now := 0.0
 
 
-func add_horse_corpse(p: Vector3, face: Vector3, team_id: int, now: float) -> void:
-	if not _setup_corpses():
-		return
+class MountGroup:
+	var bs: BakedSpriteSet
+	var corpse_mm: MultiMesh
+	var corpse_mat: ShaderMaterial
+	var corpse_buf := PackedFloat32Array()
+	var loose_mm: MultiMesh
+	var loose_buf := PackedFloat32Array()
+	var has_graze := false
+
+
+## horse_id：TroopDefs.HORSES 的 id（"" = 一般戰馬）
+func add_horse_corpse(p: Vector3, face: Vector3, team_id: int, now: float, horse_id := "") -> void:
+	var art := TroopDefs.mount_art(horse_id)
+	if _mount_group(art) == null:
+		art = "horse"
+		if _mount_group(art) == null:
+			return
 	var k := _c_next
 	_c_next = (_c_next + 1) % MAX_HORSE_CORPSES
 	_c_pos[k] = p
@@ -251,22 +265,39 @@ func add_horse_corpse(p: Vector3, face: Vector3, team_id: int, now: float) -> vo
 	_c_face[k] = f.normalized() if f.length_squared() > 0.0001 else Vector3.FORWARD
 	_c_team[k] = team_id
 	_c_t[k] = now
-	var c: Color = TEAM_COLORS[clampi(team_id, 0, 1)]
-	var o := k * 20
-	_corpse_buf[o + 12] = c.r
-	_corpse_buf[o + 13] = c.g
-	_corpse_buf[o + 14] = c.b
-	_corpse_buf[o + 15] = 1.0
+	_c_art[k] = art
 
 
-## 第一次有馬死掉時才建立（沒有預渲染馬或沒有倒地動作時回傳 false）
-func _setup_corpses() -> bool:
-	if _corpse_mm != null:
-		return true
-	var bs := GameConfig.baked_set("horse")
+static func _hidden_buf(n: int) -> PackedFloat32Array:
+	var buf := PackedFloat32Array()
+	buf.resize(n * 20)
+	for k in n:
+		var o := k * 20
+		buf[o] = 1.0
+		buf[o + 5] = 1.0
+		buf[o + 10] = 1.0
+		buf[o + 7] = -10000.0
+	return buf
+
+
+## 某種造型第一次用到時才建立（沒有那套預渲染圖或沒有倒地動作時回傳 null）
+func _mount_group(art: String) -> MountGroup:
+	if _mount_groups.has(art):
+		return _mount_groups[art]
+	var bs := GameConfig.baked_set(art)
 	if bs == null or not bs.has_action("death"):
-		return false
-	_horse_bs = bs
+		_mount_groups[art] = null
+		return null
+	if _c_t.is_empty():
+		_c_pos.resize(MAX_HORSE_CORPSES)
+		_c_face.resize(MAX_HORSE_CORPSES)
+		_c_team.resize(MAX_HORSE_CORPSES)
+		_c_t.resize(MAX_HORSE_CORPSES)
+		_c_t.fill(-1e9)
+		_c_art.resize(MAX_HORSE_CORPSES)
+	var g := MountGroup.new()
+	g.bs = bs
+	g.has_graze = bs.has_action("graze")
 	# 陣營色遮罩編在透明度（0.75 = 乘陣營色），跟士兵 MultiMesh 同一個著色器
 	var img: Image = bs._image(bs.layers["horse"]["image"]).duplicate()
 	var mask: Image = bs._image(bs.layers["horse"]["team_mask"]) if bs.layers["horse"].has("team_mask") else null
@@ -288,62 +319,38 @@ func _setup_corpses() -> bool:
 	mat.set_shader_parameter("alpha_team_mask", true)
 	mat.set_shader_parameter("pitch_comp", GameConfig.pitch_compensation)
 	quad.material = mat
-	_corpse_mat = mat
-	_corpse_mm = MultiMesh.new()
-	_corpse_mm.transform_format = MultiMesh.TRANSFORM_3D
-	_corpse_mm.use_colors = true
-	_corpse_mm.use_custom_data = true
-	_corpse_mm.mesh = quad
-	_corpse_mm.instance_count = MAX_HORSE_CORPSES
-	_c_pos.resize(MAX_HORSE_CORPSES)
-	_c_face.resize(MAX_HORSE_CORPSES)
-	_c_team.resize(MAX_HORSE_CORPSES)
-	_c_t.resize(MAX_HORSE_CORPSES)
-	_c_t.fill(-1e9)
-	_corpse_buf.resize(MAX_HORSE_CORPSES * 20)
-	for k in MAX_HORSE_CORPSES:
-		var o := k * 20
-		_corpse_buf[o] = 1.0
-		_corpse_buf[o + 5] = 1.0
-		_corpse_buf[o + 10] = 1.0
-		_corpse_buf[o + 7] = -10000.0
-	# 一建立就先把「全部藏起來」的緩衝區送出去：沒送的話 256 個實例都在地圖正中央 (0,0,0)，
+	g.corpse_mat = mat
+	# 一建立就先把「全部藏起來」的緩衝區送出去：沒送的話實例都在地圖正中央 (0,0,0)，
 	# 著色器的看板只看位置不看縮放 → 空馬比馬屍先出現時，地圖中央會疊出一大團破圖（2026-12-07 修）
-	_corpse_mm.buffer = _corpse_buf
-	_corpse_mmi = MultiMeshInstance3D.new()
-	_corpse_mmi.name = "HorseCorpses"
-	_corpse_mmi.multimesh = _corpse_mm
-	_corpse_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_corpse_mmi.layers = 1 << (LayeredActorVisual.SPRITE_LAYER - 1)
-	_corpse_mmi.custom_aabb = AABB(Vector3(-400, -50, -400), Vector3(800, 150, 800))
-	add_child(_corpse_mmi)
-	# 空馬（騎士陣亡、馬還活著）：同一張馬的圖集與材質，另一個 MultiMesh
-	_loose_mm = MultiMesh.new()
-	_loose_mm.transform_format = MultiMesh.TRANSFORM_3D
-	_loose_mm.use_colors = true
-	_loose_mm.use_custom_data = true
-	_loose_mm.mesh = quad
-	_loose_mm.instance_count = LooseHorses.MAX
-	_loose_buf.resize(LooseHorses.MAX * 20)
-	for k in LooseHorses.MAX:
-		var o := k * 20
-		_loose_buf[o] = 1.0
-		_loose_buf[o + 5] = 1.0
-		_loose_buf[o + 10] = 1.0
-		_loose_buf[o + 7] = -10000.0
-	_loose_mm.buffer = _loose_buf
-	var lmi := MultiMeshInstance3D.new()
-	lmi.name = "LooseHorses"
-	lmi.multimesh = _loose_mm
-	lmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	lmi.layers = _corpse_mmi.layers
-	lmi.custom_aabb = _corpse_mmi.custom_aabb
-	add_child(lmi)
-	return true
+	g.corpse_buf = _hidden_buf(MAX_HORSE_CORPSES)
+	g.corpse_mm = _make_mount_mm(quad, MAX_HORSE_CORPSES, g.corpse_buf, "HorseCorpses_" + art)
+	# 空馬（騎士陣亡、馬還活著）：同一張圖集與材質，另一個 MultiMesh
+	g.loose_buf = _hidden_buf(LooseHorses.MAX)
+	g.loose_mm = _make_mount_mm(quad, LooseHorses.MAX, g.loose_buf, "LooseHorses_" + art)
+	_mount_groups[art] = g
+	return g
+
+
+func _make_mount_mm(quad: QuadMesh, n: int, buf: PackedFloat32Array, node_name: String) -> MultiMesh:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	mm.mesh = quad
+	mm.instance_count = n
+	mm.buffer = buf
+	var mi := MultiMeshInstance3D.new()
+	mi.name = node_name
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.layers = 1 << (LayeredActorVisual.SPRITE_LAYER - 1)
+	mi.custom_aabb = AABB(Vector3(-400, -50, -400), Vector3(800, 150, 800))
+	add_child(mi)
+	return mm
 
 
 func _render_corpses(bm: BattleManager, cam: Camera3D) -> void:
-	if _corpse_mm == null:
+	if _c_t.is_empty():
 		return
 	var now := bm.battle_time
 	if now + 1.0 < _c_last_now:
@@ -352,38 +359,45 @@ func _render_corpses(bm: BattleManager, cam: Camera3D) -> void:
 	var b := cam.global_basis
 	var dc := GameConfig.direction_count()
 	var mirror := GameConfig.mirror_enabled()
-	var buf := _corpse_buf
-	_corpse_buf = PackedFloat32Array()
-	var any := false
-	for k in MAX_HORSE_CORPSES:
-		var o := k * 20
-		var el := now - _c_t[k]
-		if el < 0.0 or el > bm.corpse_time:
-			if buf[o + 7] > -9999.0:
-				buf[o + 7] = -10000.0
-				any = true
+	for art in _mount_groups:
+		var g: MountGroup = _mount_groups[art]
+		if g == null:
 			continue
-		any = true
-		var p := _c_pos[k]
-		var dir := DirectionUtil.resolve_with(_c_face[k], b, dc, mirror)
-		buf[o + 3] = p.x
-		buf[o + 7] = p.y
-		buf[o + 11] = p.z
-		buf[o + 16] = float(_horse_bs.row_at_time("death", el) * 8 + dir.x)
-		buf[o + 17] = 1.0 if dir.y == 1 else 0.0
-		buf[o + 18] = 0.0
-		buf[o + 19] = clampf((el - HORSE_FALL_TIME * 0.5) / HORSE_FALL_TIME, 0.0, 1.0)
-	_corpse_buf = buf
-	if any:
-		_corpse_mm.buffer = buf
-	_corpse_mat.set_shader_parameter("full_billboard", GameConfig.use_full_billboard())
+		var buf := g.corpse_buf
+		g.corpse_buf = PackedFloat32Array()
+		var any := false
+		for k in MAX_HORSE_CORPSES:
+			var o := k * 20
+			var el := now - _c_t[k]
+			if el < 0.0 or el > bm.corpse_time or _c_art[k] != art:
+				if buf[o + 7] > -9999.0:
+					buf[o + 7] = -10000.0
+					any = true
+				continue
+			any = true
+			var p := _c_pos[k]
+			var dir := DirectionUtil.resolve_with(_c_face[k], b, dc, mirror)
+			var c: Color = TEAM_COLORS[clampi(_c_team[k], 0, 1)]
+			buf[o + 3] = p.x
+			buf[o + 7] = p.y
+			buf[o + 11] = p.z
+			buf[o + 12] = c.r
+			buf[o + 13] = c.g
+			buf[o + 14] = c.b
+			buf[o + 15] = 1.0
+			buf[o + 16] = float(g.bs.row_at_time("death", el) * 8 + dir.x)
+			buf[o + 17] = 1.0 if dir.y == 1 else 0.0
+			buf[o + 18] = 0.0
+			buf[o + 19] = clampf((el - HORSE_FALL_TIME * 0.5) / HORSE_FALL_TIME, 0.0, 1.0)
+		g.corpse_buf = buf
+		if any:
+			g.corpse_mm.buffer = buf
+		g.corpse_mat.set_shader_parameter("full_billboard", GameConfig.use_full_billboard())
 
 
 # ---------------------------------------------------------------------------
 # 空馬（LooseHorses）：受驚狂奔、閒晃、低頭吃草。只有畫面（預渲染圖才有；佔位圖不畫）
 # ---------------------------------------------------------------------------
-var _loose_mm: MultiMesh
-var _loose_buf := PackedFloat32Array()
 var _loose_shown := false
 
 
@@ -391,40 +405,51 @@ func _render_loose(bm: BattleManager, cam: Camera3D) -> void:
 	var lh := bm.loose
 	if lh == null or (lh.active == 0 and not _loose_shown):
 		return
-	if not _setup_corpses():
-		return
+	# 先確定場上每種坐騎的那組都建好了
+	var arts := PackedStringArray()
+	arts.resize(LooseHorses.MAX)
+	for k in LooseHorses.MAX:
+		if lh.mode[k] == LooseHorses.Mode.NONE:
+			continue
+		var art := TroopDefs.mount_art(lh.kind[k])
+		if _mount_group(art) == null:
+			art = "horse"
+		arts[k] = art
 	var b := cam.global_basis
 	var dc := GameConfig.direction_count()
 	var mirror := GameConfig.mirror_enabled()
 	var fr := Engine.get_physics_interpolation_fraction()
-	var has_graze := _horse_bs.has_action("graze")
-	var buf := _loose_buf
-	_loose_buf = PackedFloat32Array()
-	for k in LooseHorses.MAX:
-		var o := k * 20
-		if lh.mode[k] == LooseHorses.Mode.NONE:
-			buf[o + 7] = -10000.0
+	for art in _mount_groups:
+		var g: MountGroup = _mount_groups[art]
+		if g == null:
 			continue
-		var p := lh.prev_pos[k].lerp(lh.pos[k], fr)
-		var dir := DirectionUtil.resolve_with(lh.face[k], b, dc, mirror)
-		var act := lh.anim_of(k)
-		if act == "graze" and not has_graze:
-			act = "idle"
-		var row := _horse_bs.row_at_time(act, lh.phase[k]) if act != "idle" and act != "graze" else _horse_bs.row_at_time(act, bm.battle_time + k * 0.37)
-		var c: Color = TEAM_COLORS[clampi(lh.team[k], 0, 1)]
-		buf[o + 3] = p.x
-		buf[o + 7] = p.y
-		buf[o + 11] = p.z
-		buf[o + 12] = c.r
-		buf[o + 13] = c.g
-		buf[o + 14] = c.b
-		buf[o + 15] = 1.0
-		buf[o + 16] = float(row * 8 + dir.x)
-		buf[o + 17] = 1.0 if dir.y == 1 else 0.0
-		buf[o + 18] = 0.0
-		buf[o + 19] = 0.0
-	_loose_buf = buf
-	_loose_mm.buffer = buf
+		var buf := g.loose_buf
+		g.loose_buf = PackedFloat32Array()
+		for k in LooseHorses.MAX:
+			var o := k * 20
+			if lh.mode[k] == LooseHorses.Mode.NONE or arts[k] != art:
+				buf[o + 7] = -10000.0
+				continue
+			var p := lh.prev_pos[k].lerp(lh.pos[k], fr)
+			var dir := DirectionUtil.resolve_with(lh.face[k], b, dc, mirror)
+			var act := lh.anim_of(k)
+			if act == "graze" and not g.has_graze:
+				act = "idle"
+			var row := g.bs.row_at_time(act, lh.phase[k]) if act != "idle" and act != "graze" else g.bs.row_at_time(act, bm.battle_time + k * 0.37)
+			var c: Color = TEAM_COLORS[clampi(lh.team[k], 0, 1)]
+			buf[o + 3] = p.x
+			buf[o + 7] = p.y
+			buf[o + 11] = p.z
+			buf[o + 12] = c.r
+			buf[o + 13] = c.g
+			buf[o + 14] = c.b
+			buf[o + 15] = 1.0
+			buf[o + 16] = float(row * 8 + dir.x)
+			buf[o + 17] = 1.0 if dir.y == 1 else 0.0
+			buf[o + 18] = 0.0
+			buf[o + 19] = 0.0
+		g.loose_buf = buf
+		g.loose_mm.buffer = buf
 	_loose_shown = lh.active > 0
 
 

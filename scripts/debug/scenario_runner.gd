@@ -115,6 +115,15 @@ func setup(scenario: String) -> void:
 			steps = [[0.5, "clear_enemies", ""], [0.7, "looseride", dk], [1.2, "yaw", "0"], [1.3, "hold", "move_forward"],
 				[7.3, "spdlog", "騎乘"], [7.4, "release", "move_forward"], [9.5, "tap", "mount"], [11.0, "hold", "move_forward"],
 				[14.0, "spdlog", "步行"], [14.1, "release", "move_forward"], [14.2, "quit", ""]]
+		"deer_look":
+			# 鹿的專屬造型（2026-12-19）：配 --setup=res://tools/deer_look.json --terrain=snow。
+			# 玩家騎馴鹿、騎雪鹿各拍一張 → 旁邊停一排空的戰馬／馴鹿／雪鹿 → 全軍衝鋒，接敵後的鹿屍與空鹿
+			steps = [[0.3, "looseride", "reindeer"], [0.4, "yaw", "1.5708"], [1.4, "shot", "deer_01_player_reindeer"],
+				[1.5, "looseride", "snow_deer"], [2.6, "shot", "deer_02_player_snow_deer"],
+				[2.7, "loosepark", ""], [3.8, "shot", "deer_03_loose_row"], [4.0, "tap", "order_charge"]]
+			for k in 6:
+				steps.append([8.0 + k * 4.0, "shot", "deer_%02d_battle" % (4 + k)])
+			steps.append([32.5, "quit", ""])
 		"ram_block":
 			# 騎馬從側面、步行從正前方各朝攻城槌衝一次（用 --siege=attack 啟動）：應該被車身擋住，不能穿過去
 			steps = [[0.1, "mount_at", "-37,9,0"], [0.2, "yaw", "0"], [0.3, "hold", "move_forward"]]
@@ -1350,6 +1359,13 @@ func _run(step: Array) -> void:
 			lrbm.loose.spawn(lrpl.global_position + Vector3(1.2, 0, 0), Vector3.ZERO, Vector3.FORWARD, lrpl.team, 80.0, true, arg)
 			var lk := lrbm.loose.nearest(lrpl.global_position, -1, 3.0)
 			print("[scenario] 騎走空馬 %s：%s" % [arg, str(lrpl.call("_take_loose_horse", lk))])
+		"loosepark":
+			# 玩家左前方停一排空的坐騎（己方、安靜站著）：戰馬、馴鹿、雪鹿，看造型差別
+			var pbm: BattleManager = get_tree().current_scene.get("battle")
+			var ppl: PlayerController = get_tree().current_scene.get("player")
+			var pk := ["warhorse", "reindeer", "snow_deer"]
+			for q in pk.size():
+				pbm.loose.spawn(ppl.global_position + Vector3(-2.5 + q * 2.5, 0, 3.5), Vector3.ZERO, Vector3.RIGHT, ppl.team, 80.0, true, pk[q])
 		"spdlog":
 			var spl: PlayerController = get_tree().current_scene.get("player")
 			var sv := Vector2(spl.velocity.x, spl.velocity.z).length()

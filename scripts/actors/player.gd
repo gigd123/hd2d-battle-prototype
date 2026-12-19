@@ -1015,7 +1015,7 @@ func _take_loose_horse(k := -1) -> bool:
 	if horse.dead:
 		var r = battle.get("renderer")
 		if r != null:
-			r.add_horse_corpse(horse.global_position, horse.forward(), team, float(battle.get("battle_time")) - SoldierRenderer.HORSE_FALL_TIME)
+			r.add_horse_corpse(horse.global_position, horse.forward(), team, float(battle.get("battle_time")) - SoldierRenderer.HORSE_FALL_TIME, horse.kind)
 	else:
 		lh.spawn(horse.global_position, Vector3.ZERO, horse.forward(), team, horse.hp, true, horse.kind)
 	horse.revive()

@@ -1,0 +1,46 @@
+{
+	"version": 1,
+	"terrain": "snow",
+	"map_size": 160,
+	"seed": 1,
+	"random_seed": false,
+	"armies": [
+		[
+			{
+				"unit": 2,
+				"loadout": "tt:c:c_reindeer_scout",
+				"count": 16
+			},
+			{
+				"unit": 2,
+				"loadout": "tt:c:c_snow_deer",
+				"count": 16
+			},
+			{
+				"unit": 2,
+				"loadout": "tt:c:c_cav",
+				"count": 8
+			}
+		],
+		[
+			{
+				"unit": 0,
+				"loadout": "tt:d:d_heavy_sword",
+				"count": 40
+			}
+		]
+	],
+	"ai_mode": [
+		0,
+		0
+	],
+	"player_side": 0,
+	"player_mounted": false,
+	"player_weapons": [
+		"sword"
+	],
+	"player_counts": false,
+	"player_respawn": false,
+	"time_limit": 0,
+	"morale": true
+}
