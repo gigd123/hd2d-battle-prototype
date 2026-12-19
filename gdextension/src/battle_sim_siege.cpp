@@ -304,6 +304,7 @@ int DecideRun::best_ladder(double z, double goal_z) const {
 
 Vector3 DecideRun::waypoint(int level, const Vector3 &p, Vector3 goal, int goal_zone, int p_ladder_pref, bool no_ladder) {
 	last_climb = 0;
+	last_queue = false;
 	int z = zone_of(level, p.x);
 	if (no_ladder) {
 		if (z == b.zn_wall && (goal_zone == b.zn_out || goal_zone == b.zn_ladder)) {
@@ -431,12 +432,14 @@ Vector3 DecideRun::to_ladder_up(const Vector3 &p, const Vector3 &goal, int p_lad
 				(double)Vector2((real_t)((double)p.x - sg_lad_x[lk]), (real_t)((double)p.z - sg_lad_z[lk])).length() > sg_carry_r - 0.5) {
 			return v3(sg_lad_x[lk], 0, sg_lad_z[lk]);
 		}
+		last_queue = true;
 		return v3(foot_x - 1.0, 0, lz + clampd((double)p.z - lz, -1.5, 1.5));
 	}
 	if (std::fabs((double)p.z - lz) < b.sg_ladder_half - 0.25 && (double)p.x > foot_x - 1.6) {
 		last_climb = 1;
 		return v3(b.sg_walk_x0 + 0.9, 0, lz);
 	}
+	last_queue = true;
 	return v3(foot_x - 1.0, 0, lz + clampd((double)p.z - lz, -0.3, 0.3));
 }
 
@@ -978,6 +981,7 @@ void DecideRun::siege_one(int i, double delta) {
 	} else if (tg != NO_TARGET) {
 		Vector3 tp = target_pos(tg);
 		bool nav = false;
+		bool nav_queue = false;
 		// 攻城戰：目標在別層（牆上／城外）就先走導航點（梯子、坡道、城門）
 		int mode = siege_mode(i, tg, tp);
 		if (mode == 2) {
@@ -986,6 +990,7 @@ void DecideRun::siege_one(int i, double delta) {
 			nav = true;
 			tp = waypoint(lvl[i], p, tp, target_zone(tg), ladder_pref(i), cav);
 			climb = last_climb;
+			nav_queue = last_queue;
 		} else if (lvl[i] == 0 && tg >= 0 && lvl[tg] == 1) {
 			// 敵人站在坡道下段、就在攻擊距離內：邊打邊往坡道上擠
 			(void)waypoint(0, p, tp, b.zn_wall, ladder_pref(i), cav);
@@ -1009,6 +1014,10 @@ void DecideRun::siege_one(int i, double delta) {
 			int sq_i = squad[i];
 			if (nav) {
 				desired = face * (real_t)run;
+				if (nav_queue) {
+					// 梯腳排隊：接近排隊點就放慢、到了站著等（GDScript 同一套）
+					desired *= (real_t)clampd((d - sg_queue_stop) / sg_queue_slow, 0.0, 1.0);
+				}
 			} else if (drawn && d > reach * 0.85 && drawn_leashed(i, tp)) {
 				use_slot = true;
 			} else if (ut == b.ut_arc && !drawn && (d > b.k_archer_min_range || std::fabs((double)tp.y - (double)p.y) > 1.7)) {
@@ -1071,9 +1080,11 @@ void DecideRun::siege_one(int i, double delta) {
 		}
 		if (has_goal) {
 			bool far = false;
+			bool queue = false;
 			if (lvl[i] == 2 || zone_of(lvl[i], p.x) != goal_zone || (lvl[i] == 1 && tower_split(p, goal))) {
 				goal = waypoint(lvl[i], p, goal, goal_zone, ladder_pref(i), cav);
 				climb = last_climb;
+				queue = last_queue;
 				far = true;
 			} else if (lvl[i] == 0 && goal_zone == b.zn_in) {
 				Vector3 dt2 = ramp_detour(p, goal, rad[i]);
@@ -1088,6 +1099,10 @@ void DecideRun::siege_one(int i, double delta) {
 			if (d > 0.4 || far) {
 				desired = to / (real_t)maxd(d, 0.001) * (real_t)((d > 8.0 || far) ? b.k_run_speed : b.k_walk_speed) *
 						(real_t)(far ? 1.0 : mind(1.0, d / 1.5));
+				if (queue) {
+					// 梯腳排隊：接近排隊點就放慢、到了站著等（GDScript 同一套）
+					desired *= (real_t)clampd((d - sg_queue_stop) / sg_queue_slow, 0.0, 1.0);
+				}
 				face = to / (real_t)maxd(d, 0.001);
 			} else {
 				face = sq_facing[squad[i]];
@@ -1379,6 +1394,10 @@ Array BattleSim::siege_pass(const Array &p_soa, const Array &p_sqa, const Array 
 		r.sg_arc_ram_z = pr[o + 2];
 		r.sg_carry_r = pr[o + 3];
 		r.sg_carry_speed = pr[o + 4];
+		if ((int)p_params.size() > o + 6) {
+			r.sg_queue_stop = pr[o + 5];
+			r.sg_queue_slow = pr[o + 6];
+		}
 	}
 	g_state = (uint64_t)p_rng_state;
 

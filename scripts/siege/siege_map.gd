@@ -84,6 +84,8 @@ var _ladder_ang := 1.0
 
 ## waypoint() 的附帶結果：+1 = 想往上爬（梯／坡道），-1 = 想往下，0 = 不換層
 var last_climb := 0
+## waypoint 回傳的是梯腳前的排隊點（還輪不到爬，或梯子還沒架好）：走到附近就慢下來站著等，不要全速擠向同一點（會繞圈，2026-12-19）
+var last_queue := false
 ## resolve() 的附帶結果：修正後的層
 var last_level := 0
 
@@ -262,6 +264,7 @@ func nearest_ramp(z: float, goal_z: float) -> int:
 ## ladder_pref：小隊指定的梯子（-1 = 自己挑最近的）。結果的 last_climb 表示是否要換層。
 func waypoint(level: int, p: Vector3, goal: Vector3, goal_zone: int, ladder_pref := -1, no_ladder := false) -> Vector3:
 	last_climb = 0
+	last_queue = false
 	var z := zone_of(level, p.x)
 	# no_ladder（騎兵）：不爬梯子。牆上要去城外 → 先走坡道下到城內，再從城門出去；城外要上牆 → 從城門進城走坡道
 	if no_ladder:
@@ -434,11 +437,13 @@ func _to_ladder_up(p: Vector3, goal: Vector3, ladder_pref: int) -> Vector3:
 		var lp := ladder_pos[lk]
 		if not ladder_carried[lk] and ladder_raise[lk] <= 0.0 and Vector2(p.x - lp.x, p.z - lp.z).length() > LADDER_CARRY_R - 0.5:
 			return Vector3(lp.x, 0, lp.z)
+		last_queue = true
 		return Vector3(foot_x - 1.0, 0, lz + clampf(p.z - lz, -1.5, 1.5))
 	# 正對梯腳時直接往上爬；否則先走到梯腳前方
 	if absf(p.z - lz) < LADDER_HALF - 0.25 and p.x > foot_x - 1.6:
 		last_climb = 1
 		return Vector3(WALK_X0 + 0.9, 0, lz)
+	last_queue = true
 	return Vector3(foot_x - 1.0, 0, lz + clampf(p.z - lz, -0.3, 0.3))
 
 

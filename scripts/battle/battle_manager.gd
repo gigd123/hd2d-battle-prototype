@@ -3532,6 +3532,7 @@ func _move_and_fight(delta: float) -> void:
 		elif tg != NO_TARGET:
 			var tp := _target_pos(tg)
 			var nav := false
+			var nav_queue := false
 			if siege != null:
 				# 攻城戰：目標在別層（牆上／城外）就先走導航點（梯子、坡道、城門）
 				var mode := _siege_mode(i, tg, tp)
@@ -3541,6 +3542,7 @@ func _move_and_fight(delta: float) -> void:
 					nav = true
 					tp = siege.waypoint(lvl[i], p, tp, _target_zone(tg), _ladder_pref(i), ut == UnitType.CAVALRY)
 					climb = siege.last_climb
+					nav_queue = siege.last_queue
 				elif lvl[i] == 0 and tg >= 0 and lvl[tg] == 1:
 					# 敵人站在坡道下段、就在攻擊距離內：邊打邊往坡道上擠（以前只能站在坡道口打，
 					# 牆上的守軍一個接一個下來補位，一兩個人就能擋住上百人）
@@ -3561,6 +3563,9 @@ func _move_and_fight(delta: float) -> void:
 					face = to / d
 				if nav:
 					desired = face * run
+					if nav_queue:
+						# 梯腳排隊：接近排隊點就放慢、到了站著等（見 QUEUE_STOP）（C++ 同一套）
+						desired *= clampf((d - QUEUE_STOP) / QUEUE_SLOW, 0.0, 1.0)
 				elif drawn and d > reach * 0.85 and _drawn_leashed(i, tp):
 					use_slot = true           # 拿著短刀、保持陣型：不追出隊形
 				elif ut == UnitType.ARCHER and not drawn and (d > ARCHER_MIN_RANGE or (siege != null and absf(tp.y - p.y) > 1.7)):
@@ -3666,10 +3671,12 @@ func _move_and_fight(delta: float) -> void:
 				goal_zone = _obj_zone
 			if goal != Vector3.INF:
 				var far := false
+				var queue := false
 				if siege != null and (lvl[i] == 2 or siege.zone_of(lvl[i], p.x) != goal_zone \
 						or (lvl[i] == 1 and SiegeMap.tower_split(p, goal))):
 					goal = siege.waypoint(lvl[i], p, goal, goal_zone, _ladder_pref(i), ut == UnitType.CAVALRY)
 					climb = siege.last_climb
+					queue = siege.last_queue
 					far = true
 				elif siege != null and lvl[i] == 0 and goal_zone == SiegeMap.Zone.IN:
 					var dt2 := siege.ramp_detour(p, goal, rad[i])
@@ -3686,6 +3693,9 @@ func _move_and_fight(delta: float) -> void:
 						face = to / maxf(d, 0.001)
 				elif d > 0.4 or far:
 					desired = to / maxf(d, 0.001) * (run_speed if (d > 8.0 or far) else walk_speed) * (1.0 if far else minf(1.0, d / 1.5))
+					if queue:
+						# 梯腳排隊：接近排隊點就放慢、到了站著等（以前全速衝向同一點，一群人擠在梯腳繞圈）（C++ 同一套）
+						desired *= clampf((d - QUEUE_STOP) / QUEUE_SLOW, 0.0, 1.0)
 					face = to / maxf(d, 0.001)
 				else:
 					face = squad_facing[squad[i]]
@@ -3895,7 +3905,7 @@ func _siege_params(sd: float) -> PackedFloat64Array:
 		var lp: Vector3 = siege.ladder_pos[lk]
 		a.append_array([1.0 if siege.ladder_up[lk] else 0.0, 1.0 if siege.ladder_carried[lk] else 0.0, siege.ladder_raise[lk], lp.x, lp.z])
 	a.append_array([1.0 if GameConfig.siege_arc_ladder else 0.0, SIEGE_ARC_LADDER_PREF, SIEGE_ARC_RAM_Z,
-		SiegeMap.LADDER_CARRY_R, SiegeMap.LADDER_CARRY_SPEED])
+		SiegeMap.LADDER_CARRY_R, SiegeMap.LADDER_CARRY_SPEED, QUEUE_STOP, QUEUE_SLOW])
 	return a
 
 
@@ -6948,6 +6958,9 @@ func siege_debug() -> String:
 
 # --- 雲梯排隊：每道梯子同時只能一個接一個爬（間距 LADDER_GAP），梯頂有敵人擋就上不去 ---
 const LADDER_GAP := 0.9
+## 梯腳排隊點：距離 QUEUE_STOP 內站著等，再往外 QUEUE_SLOW 公尺內逐漸放慢（C++ 參數同值）
+const QUEUE_STOP := 1.0
+const QUEUE_SLOW := 3.0
 ## 雲梯上戰死：往城外的水平速度、起跳速度、下墜加速度（約 1 秒從梯頂摔到地面）
 const LADDER_FALL_VX := 1.5
 const LADDER_FALL_VY := 0.9

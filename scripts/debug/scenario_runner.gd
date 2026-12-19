@@ -10,6 +10,7 @@ var _t := 0.0
 var _i := 0
 var _held: Array[StringName] = []
 var _follow_cam := false
+var _qs := [0.0, 0.0, 0.0, 0.0]
 
 
 func setup(scenario: String) -> void:
@@ -55,6 +56,43 @@ func setup(scenario: String) -> void:
 				[71.0, "report", ""],
 				[71.5, "quit", ""],
 			]
+		"ladder_angles":
+			# 雲梯各角度截圖（2026-12-19 檢查梯上士兵時有時無、斜角變扁）：三道雲梯，城內往外（Leo 影片的角度）與城外往內
+			steps = [[0.2, "camview", "4,-14,26,1.5708,50"]]
+			var t0 := 30.0
+			var k := 0
+			for lz in [-30.0, -14.0, 18.0]:
+				for pv in [[1.35, 50.0], [1.75, 58.0], [1.5708, 68.0], [-1.2, 55.0]]:
+					steps.append([t0 + k * 0.5, "camview", "6,%f,24,%f,%f" % [lz, pv[0], pv[1]]])
+					steps.append([t0 + k * 0.5 + 0.4, "shot", "a%02d_z%d_yaw%.1f_p%d" % [k, int(lz), pv[0], int(pv[1])]])
+					k += 1
+			steps.append([t0 + k * 0.5 + 0.5, "quit", ""])
+		"ladder_inside":
+			# 清掉守軍（用 --siege=attack），攻方自由爬梯，從城內往外看梯子上的人（2026-12-19）
+			steps = [[0.2, "camview", "6,-14,24,1.5708,50"]]
+			for ck in 20:
+				steps.append([12.0 + ck * 1.0, "clear_ladder_tops", ""])
+			var ik := 0
+			for pv in [[26.0, 1.4, 56.0], [27.0, 1.75, 60.0], [28.0, 1.4, 56.0], [29.0, 1.75, 60.0], [30.0, 1.4, 56.0], [31.0, 1.75, 60.0], [32.0, 1.4, 56.0]]:
+				steps.append([pv[0], "camview", "5,-14,30,%f,%f" % [pv[1], pv[2]]])
+				steps.append([pv[0] + 0.4, "shot", "i%02d_t%d_p%d" % [ik, int(pv[0]), int(pv[2])]])
+				ik += 1
+			steps.append([33.0, "quit", ""])
+		"edge_view":
+			# 斜角俯視時畫面邊緣的人（2026-12-19 Leo 截圖：左下角的人斜斜扁扁一條）
+			steps = []
+			var ek := 0
+			for pv in [[45.0, 18.0], [60.0, 18.0], [70.0, 14.0]]:
+				steps.append([1.0 + ek * 0.6, "camview", "%f,0,%f,-1.5708,%f" % [-37.0, pv[1], pv[0]]])
+				steps.append([1.0 + ek * 0.6 + 0.4, "shot", "e%02d_p%d" % [ek, int(pv[0])]])
+				ek += 1
+			steps.append([1.0 + ek * 0.6 + 0.5, "quit", ""])
+		"ladder_queue":
+			# 梯腳排隊的人有沒有在繞圈（2026-12-19）：每 2 秒印梯腳 6 m 內攻方步兵的平均速度與繞著排隊點轉的切向速度
+			for k in range(10, 41):
+				steps.append([k * 2.0, "queuestat", ""])
+			steps.append([82.5, "queuestat", "sum"])
+			steps.append([83.0, "quit", ""])
 		"ladder_test":
 			steps = [
 				[0.2, "teleport", "1,-14"], [0.3, "yaw", "-1.5708"], [0.5, "hold", "move_forward"],
@@ -1173,6 +1211,50 @@ func _run(step: Array) -> void:
 			rig.pitch_deg = 26.0
 			var hud: BattleHUD = bf.get("hud")
 			hud.showcase = true
+		"queuestat":
+			var qbm: BattleManager = get_tree().current_scene.get("battle")
+			if arg == "sum":
+				print("[queue] 合計 樣本 %d 人次　平均速度 %.2f m/s　平均切向 %.2f m/s　平均 |角速度| %.0f°/s" % [_qs[0], _qs[1] / maxf(_qs[0], 1.0), _qs[2] / maxf(_qs[0], 1.0), _qs[3] / maxf(_qs[0], 1.0)])
+				return
+			var qn := 0
+			var qv := 0.0
+			var qt := 0.0
+			var qw := 0.0
+			for qi in qbm.count:
+				if qbm.state[qi] == BattleManager.State.DEAD or qbm.team[qi] != qbm.siege_attacker or qbm.lvl[qi] != 0:
+					continue
+				var qp: Vector3 = qbm.pos[qi]
+				for lz in SiegeMap.LADDER_Z:
+					var rx := qp.x - (SiegeMap.WALL_X0 - SiegeMap.LADDER_RUN - 1.0)
+					var rz := qp.z - float(lz)
+					var rr := sqrt(rx * rx + rz * rz)
+					if rr < 6.0 and rr > 0.5:
+						var qvel: Vector3 = qbm.vel[qi]
+						var tang := (rx * qvel.z - rz * qvel.x) / rr
+						qn += 1
+						qv += Vector2(qvel.x, qvel.z).length()
+						qt += absf(tang)
+						qw += rad_to_deg(absf(tang) / rr)
+			_qs[0] += qn
+			_qs[1] += qv
+			_qs[2] += qt
+			_qs[3] += qw
+			print("[queue] t=%.0f 梯腳 %d 人　速度 %.2f　切向 %.2f" % [_t, qn, qv / maxf(qn, 1.0), qt / maxf(qn, 1.0)])
+		"camview":
+			# 參數：中心 x, z, 距離, yaw, 俯角（鏡頭不轉）
+			var cv := arg.split(",")
+			var cbf := get_tree().current_scene
+			var crig: OrbitFollowCamera = cbf.get("cam_rig")
+			var cter: BattleTerrain = cbf.get("terrain")
+			crig.auto_orbit = true
+			crig.auto_orbit_center = Vector3(float(cv[0]), cter.get_height(float(cv[0]), float(cv[1])), float(cv[1]))
+			crig.set("_focus", crig.auto_orbit_center)
+			crig.auto_orbit_speed = 0.0
+			crig.distance = float(cv[2])
+			crig.yaw = float(cv[3])
+			crig.pitch_deg = float(cv[4])
+			var chud: BattleHUD = cbf.get("hud")
+			chud.showcase = true
 		"follow_couch":
 			# 參數：鏡頭距離。中心 = 正在平舉的騎兵的中心（沒有就用所有活著的騎兵）
 			var fbf := get_tree().current_scene
@@ -1273,6 +1355,15 @@ func _run(step: Array) -> void:
 			var sv := Vector2(spl.velocity.x, spl.velocity.z).length()
 			print("[scenario] %s　騎馬 %s　坐騎 %s　馬速 %.2f　玩家速度 %.2f　坐騎速度倍率 %.2f　坐騎雪地 %.3f　國家地形 騎 %.3f 步 %.3f" % [arg, str(spl.mounted),
 				spl.horse.kind, spl.horse.speed, sv, spl.horse.mount_speed_mult(), spl.horse.mount_snow_mult(), spl.ground_speed_mult(true), spl.ground_speed_mult(false)])
+		"clear_ladder_tops":
+			# 殺掉守在雲梯梯頂附近的守軍（只拍截圖用，用 --sim=gd）
+			var lbm: BattleManager = get_tree().current_scene.get("battle")
+			for j in lbm.count:
+				if lbm.team[j] != lbm.siege_attacker and lbm.state[j] != BattleManager.State.DEAD and lbm.lvl[j] == 1:
+					for lz in SiegeMap.LADDER_Z:
+						if absf(lbm.pos[j].z - float(lz)) < 9.0:
+							lbm.call("_kill", j)
+							break
 		"clear_enemies":
 			var cbm2: BattleManager = get_tree().current_scene.get("battle")
 			var cpl: PlayerController = get_tree().current_scene.get("player")
@@ -1598,7 +1689,8 @@ func _run(step: Array) -> void:
 			DirAccess.make_dir_recursive_absolute(shots_dir)
 			var img := get_viewport().get_texture().get_image()
 			img.save_png(shots_dir.path_join(arg + ".png"))
-			print("[scenario] shot ", arg)
+			var scam := get_viewport().get_camera_3d()
+			print("[scenario] shot ", arg, "  相機 ", scam.global_position if scam else Vector3.ZERO, " 往下 %.0f°" % (rad_to_deg(asin(clampf(scam.global_basis.z.y, -1.0, 1.0))) if scam else 0.0))
 		"report":
 			var bf := get_tree().current_scene
 			var bm: Node = bf.get("battle")

@@ -144,7 +144,10 @@ struct DecideRun {
 	double sg_lad_x[SG_MAX_LADDERS] = {}, sg_lad_z[SG_MAX_LADDERS] = {};
 	bool sg_arc_ladder = false;
 	double sg_arc_pref = 1.0, sg_arc_ram_z = 0.0, sg_carry_r = 2.5, sg_carry_speed = 1.0;
+	// 梯腳排隊點：站著等的距離、放慢的範圍（GDScript QUEUE_STOP、QUEUE_SLOW）
+	double sg_queue_stop = 1.0, sg_queue_slow = 3.0;
 	int last_climb = 0, last_level = 0, obj_zone = 0;
+	bool last_queue = false;    // waypoint 回傳的是梯腳排隊點（GDScript SiegeMap.last_queue）
 	std::vector<std::vector<int>> lad_ids;
 	// 攻城戰移動用的玩家資訊（和 GDScript _player_ctx 相同：玩家活著才算）
 	bool mv_has_player = false;

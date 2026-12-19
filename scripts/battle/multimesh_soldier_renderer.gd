@@ -64,6 +64,7 @@ func _create(bm: BattleManager) -> void:
 		mat.set_shader_parameter("grid", Vector2(8, art.rows))
 		mat.set_shader_parameter("alpha_team_mask", art.baked)
 		mat.set_shader_parameter("pitch_comp", GameConfig.pitch_compensation)
+		_set_ladder_params(mat, bm)
 		quad.material = mat
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -96,6 +97,19 @@ func _create(bm: BattleManager) -> void:
 		_all[o + 13] = c.g
 		_all[o + 14] = c.b
 		_all[o + 15] = 1.0
+
+
+## 攻城戰：雲梯位置交給著色器，爬梯的人深度放在梯面靠鏡頭那側，梯子才不會蓋住人（見 soldier_billboard.gdshader）
+static func _set_ladder_params(mat: ShaderMaterial, bm: BattleManager) -> void:
+	var sg: SiegeMap = bm.siege
+	mat.set_shader_parameter("ladder_on", sg != null)
+	if sg == null:
+		return
+	var lz := Vector4(1e9, 1e9, 1e9, 1e9)
+	for k in mini(SiegeMap.LADDER_Z.size(), 4):
+		lz[k] = SiegeMap.LADDER_Z[k]
+	mat.set_shader_parameter("ladder_z", lz)
+	mat.set_shader_parameter("ladder_geo", Vector4(SiegeMap.WALL_X0 - SiegeMap.LADDER_RUN, SiegeMap.WALL_X0, sg.base_y, SiegeMap.WALL_H))
 
 
 func _draw_soldier(i: int, p: Vector3, frame: int, flip: bool, flash: float, dark: float, vis: bool) -> void:
