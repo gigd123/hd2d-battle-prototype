@@ -5330,10 +5330,14 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 ## 用自己的亂數，不動戰場的 rng（士兵之間的戰鬥結果不受玩家出手影響）。
 ## stop_slow > 0：玩家的武器能截停騎兵（長槍、大劍）；砍中正在衝鋒的騎兵 → 馬速剩這麼多（跟士兵截停同一個結果）
 ## sh：玩家這一擊的破盾能力 [破盾係數（已含蓄力加成）, 破盾額外傷害係數, BreakReact]；回傳 -2 = 被盾擋下但把盾打破了
-func player_strike(j: int, dmg: float, knock: Vector3, from: Vector3, stop_slow := 0.0, sh := [1.0, 0.2, BreakReact.LIGHT]) -> int:
+## vs_charge：玩家步行用陌刀砍中「正朝自己衝鋒」的騎兵時傷害倍率（WeaponDefs 的 player_vs_charge；1 = 沒有，跟士兵同一個判定）
+func player_strike(j: int, dmg: float, knock: Vector3, from: Vector3, stop_slow := 0.0, sh := [1.0, 0.2, BreakReact.LIGHT], vs_charge := 1.0) -> int:
 	if j < 0 or j >= count or state[j] == State.DEAD:
 		return 0
 	var cav_fast := siege == null and stop_slow > 0.0 and utype[j] == UnitType.CAVALRY and vel[j].length() > CAV_CHARGE_SPEED
+	if vs_charge != 1.0 and siege == null and utype[j] == UnitType.CAVALRY and horse_hp[j] > 0.0 and _cav_charging_at(j, from):
+		dmg *= vs_charge
+		dbg_pl_charge_cuts += 1
 	var l0 := int(lo[j])          # 盾被打破時 lo 會換掉，統計記在原本的配置
 	var res := _player_strike(j, dmg, knock, from, sh)
 	if res >= 0 and cav_fast and state[j] != State.DEAD:
@@ -5348,6 +5352,7 @@ func player_strike(j: int, dmg: float, knock: Vector3, from: Vector3, stop_slow 
 ## 開發統計：玩家砍中每種武器配置的士兵 [命中次數, 被盾擋下次數]（--scenario=strike_test 印出）
 var dbg_player_strikes := {}
 var dbg_pl_stops := 0       # 玩家步行截停衝鋒騎兵的次數
+var dbg_pl_charge_cuts := 0 # 玩家步行用陌刀砍中正朝自己衝鋒的騎兵（傷害加成）的次數
 
 
 func _player_strike(j: int, dmg: float, knock: Vector3, from: Vector3, sh: Array) -> int:

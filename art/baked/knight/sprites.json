@@ -118,6 +118,11 @@
       "name": "glaive",
       "image": "glaive.png",
       "default_visible": false
+    },
+    {
+      "name": "modao",
+      "image": "modao.png",
+      "default_visible": false
     }
   ],
   "actions": {
