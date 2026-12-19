@@ -6,7 +6,8 @@ extends RefCounted
 ##   上層欄位  玩家用：真的算武器軌跡掃過誰、準備／揮出／收招時間
 ##   troop     士兵用（UnitDefs 的武器配置會讀它）：攻擊距離、傷害範圍、出手間隔、扇形角度、命中人數等，
 ##             欄位說明見 UnitDefs。沒有 troop 的武器士兵不能用。
-##   player    false = 只有士兵用（不出現在玩家的武器選單、不能切換到）；這些放在表的最後面
+##   player    false = 只有士兵用（不出現在玩家的武器選單、不能切換到）；大多放在表的最後面。
+##             玩家武器不一定連號（陌刀在士兵區中間，2026-12-19 開放給玩家；不搬位置以免動到士兵配置編號），一律用 player_indices()
 ##
 ## 欄位說明（沒寫的用 DEFAULT 的值）：
 ##   name        顯示名稱
@@ -231,8 +232,14 @@ const ALL := [
 	# 陌刀（B 國陌刀兵）：雙手長刀。2026-12-14 重新定位（陣線防禦與反衝鋒）：距離長的大橫掃（2.15 → 2.35、扇形 165° → 140°、最多 3 人，
 	# 傷害不變，單體每秒約 9.8）；截停刺中 ×1.0 → ×1.4；砍中「正朝自己衝鋒」的騎兵傷害 ×1.8、馬速剩 0.6（衝鋒被砍斷）。
 	# 打一般移動、被追著跑的騎兵沒有加成（vs_cavalry 1.0），被側面背後打照樣吃虧（截停與加成都要正面）
-	{"id": "modao", "prof": "two_hand", "name": "陌刀", "shield_dmg": 1.5, "break_dmg": 0.5, "break_react": "heavy", "layer": "glaive", "anim": "heavy", "hands": 2,
-		"shield": false, "block": "weapon", "block_reduce": 0.65, "block_angle_deg": 60.0, "player": false,
+	# 2026-12-19 Leo：玩家也能用陌刀（選單勾選、Q 切換），外型照參考圖改成獨立圖層 modao（長直刀＋黑柄金箍＋圓鐔）。
+	# 玩家版同定位：距離 2.35 m 的 140° 大橫掃、一刀最多 3 人；步行砍中衝鋒中的騎兵馬速剩 0.6，
+	# 而且騎兵正朝自己衝來時傷害 ×1.4（player_vs_charge；士兵是 ×1.8，玩家另外有迎面速度加成所以低一點）
+	{"id": "modao", "prof": "two_hand", "name": "陌刀", "shield_dmg": 1.5, "break_dmg": 0.5, "break_react": "heavy", "layer": "modao", "anim": "heavy", "hands": 2,
+		"shield": false, "block": "weapon", "block_reduce": 0.65, "block_angle_deg": 60.0,
+		"reach_foot": 2.35, "reach_mounted": 2.7, "damage": 34.0, "speed_damage": 3.5,
+		"windup": 0.30, "swing": 0.20, "recover": 0.36, "arc_deg": 140.0, "max_targets": 3,
+		"knockback": 1.3, "min_dist": 0.9, "close_mult": 0.55, "attack_move": 0.4, "intercept_slow": 0.6, "player_vs_charge": 1.4,
 		"troop": {"reach": 2.35, "dmg_min": 17.0, "dmg_max": 24.0, "cd_min": 1.8, "cd_max": 2.4, "arc_deg": 140.0, "max_targets": 3,
 			"knock": 1.3, "set_spear": 1.4, "set_slow": 0.45, "vs_charge": 1.8, "charge_stop": 0.6}},
 	# 騎兵在馬上用的單手、雙手武器（A 國騎士線；落馬後換成步兵版：劍、大劍、單手長柄斧、單手錘）
@@ -306,13 +313,22 @@ static func count() -> int:
 	return ALL.size()
 
 
-## 玩家可以用的武器數量（只有士兵用的武器排在最後面，編號 0 ～ player_count() - 1 是玩家的）
+## 玩家可以用的武器數量（編號不一定連號，要逐一列出請用 player_indices()）
 static func player_count() -> int:
 	var n := 0
 	for d in ALL:
 		if d.get("player", true):
 			n += 1
 	return n
+
+
+## 玩家可以用的武器編號（照表的順序；選單與 Q 循環切換用）
+static func player_indices() -> Array:
+	var out := []
+	for i in ALL.size():
+		if ALL[i].get("player", true):
+			out.append(i)
+	return out
 
 
 static func is_player(i: int) -> bool:

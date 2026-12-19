@@ -29,7 +29,8 @@
         "Pavise*",
         "Xbow*",
         "Jav*",
-        "Glaive*"
+        "Glaive*",
+        "Modao*"
       ],
       "team": [
         "*Team*"
@@ -536,6 +537,37 @@
       "name": "glaive",
       "include": [
         "Glaive*"
+      ],
+      "occluded_by": [
+        "body"
+      ],
+      "skip_actions": [
+        "attack_a",
+        "attack_b",
+        "walk_attack_*",
+        "ride_attack_*",
+        "thrust",
+        "walk_thrust",
+        "walk_thrust_*",
+        "ride_thrust",
+        "block",
+        "walk_block",
+        "ride_block",
+        "bow_*",
+        "walk_bow",
+        "ride_bow",
+        "ride_couch",
+        "pavise_block",
+        "walk_pavise_block",
+        "xbow_shoot",
+        "throw"
+      ],
+      "default_visible": false
+    },
+    {
+      "name": "modao",
+      "include": [
+        "Modao*"
       ],
       "occluded_by": [
         "body"

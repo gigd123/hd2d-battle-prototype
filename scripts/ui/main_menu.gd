@@ -225,7 +225,7 @@ func _build() -> void:
 	var wg := GridContainer.new()
 	wg.columns = 2
 	left.add_child(wg)
-	for k in WeaponDefs.player_count():
+	for k in WeaponDefs.player_indices():
 		var d := WeaponDefs.get_def(k)
 		var cb := CheckBox.new()
 		cb.text = d["name"]
@@ -429,8 +429,9 @@ func _refresh_all() -> void:
 	_hero_chk.set_pressed_no_signal(setup.player_hero)
 	_morale_chk.set_pressed_no_signal(setup.morale)
 	_formation_chk.set_pressed_no_signal(setup.formation)
+	var pidx := WeaponDefs.player_indices()
 	for k in _weapon_checks.size():
-		_weapon_checks[k].set_pressed_no_signal(setup.player_weapons.has(WeaponDefs.ALL[k]["id"]))
+		_weapon_checks[k].set_pressed_no_signal(setup.player_weapons.has(WeaponDefs.ALL[pidx[k]]["id"]))
 	for side in 2:
 		_ai_opts[side].select(setup.ai_mode[side])
 		_cmd_opts[side].select(setup.commander[side])

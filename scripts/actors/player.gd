@@ -417,7 +417,8 @@ func _switch_weapon(dir := 1) -> void:
 		var k := weapon_set.find(weapon)
 		weapon = weapon_set[posmod(k + dir, weapon_set.size())]
 	else:
-		weapon = posmod(weapon + dir, WeaponDefs.player_count())
+		var ps := WeaponDefs.player_indices()
+		weapon = ps[posmod(ps.find(weapon) + dir, ps.size())]
 	wdef = WeaponDefs.get_def(weapon)
 	draw_t = -1.0
 	_build_visual()
@@ -1377,7 +1378,8 @@ func _sweep(prev_base: Vector3, prev_tip: Vector3, base: Vector3, tip: Vector3) 
 			stuck = wdef["stuck"]
 		var knock := to_target * (0.6 + closing * 0.12) * float(wdef["knockback"])
 		# 跟士兵之間同一套擋法：被盾擋下 → 沒有傷害，這一刀被彈開、直接收招
-		var res: int = battle.call("player_strike", idx, dmg, knock, global_position, 0.0 if mounted else float(wdef.get("intercept_slow", 0.0)), strike_shield_info())
+		var res: int = battle.call("player_strike", idx, dmg, knock, global_position, 0.0 if mounted else float(wdef.get("intercept_slow", 0.0)), strike_shield_info(),
+			1.0 if mounted else float(wdef.get("player_vs_charge", 1.0)))
 		if res == -2:
 			# 盾被這一刀打破：這一下的傷害被盾擋掉了，但刀沒有被彈開（繼續掃後面的人）
 			shield_break_dealt.emit(spos + Vector3(0, 1.2, 0) - to_target * 0.3)
