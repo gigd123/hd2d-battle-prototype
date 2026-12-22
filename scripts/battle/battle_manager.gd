@@ -930,10 +930,33 @@ func spawn_from_setup(st: BattleSetup) -> void:
 				n -= 1
 			var u := clampi(int(rows[k]["unit"]), 0, 2)
 			var l := UnitDefs.resolve(str(rows[k]["loadout"]), u)
+			if _exp_mode() != "":
+				_exp_rows[u].append([l, n])
+				continue
 			while n > 0:
 				var m := mini(n, squad_size)
 				groups[u].append([l, m])
 				n -= m
+		if _exp_mode() != "":
+			for u in 3:
+				var seq := _exp_interleave(_exp_rows[u])
+				_exp_rows[u] = []
+				var cap := 1000 if _exp_mode() == "big" else squad_size
+				var i := 0
+				var parts := maxi(1, ceili(float(seq.size()) / cap))
+				if _exp_mode() == "big" and u == 2 and seq.size() >= 2:
+					parts = 2   # 騎兵兩翼各一團
+				if seq.is_empty():
+					continue
+				for q in parts:
+					var m := (seq.size() * (q + 1)) / parts - (seq.size() * q) / parts
+					var part := seq.slice(i, i + m)
+					i += m
+					var best: int = part[0]
+					for v in part:
+						if part.count(v) > part.count(best):
+							best = v
+					groups[u].append([best, m, part])
 		var n_inf: int = groups[0].size()
 		var n_arc: int = groups[1].size()
 		var inf_cols := clampi(n_inf, 1, 6)
@@ -964,8 +987,12 @@ func spawn_from_setup(st: BattleSetup) -> void:
 				var anchor := Vector3(sign_x * (deploy_gap * 0.5 + depth), 0, clampf(lateral, -lim, lim))
 				anchor.x = clampf(anchor.x, -lim, lim)
 				var sq := _add_squad(t, anchor, fwd, u, int(list[k][0]))
+				if _exp_mode() == "big":
+					_exp_cols[sq] = maxi(5, ceili(int(list[k][1]) / 2.0))
 				for m in int(list[k][1]):
+					_exp_lo = int(list[k][2][m]) if list[k].size() > 2 else -1
 					_add_soldier(t, sq, m)
+				_exp_lo = -1
 		rear_x[t] = clampf(sign_x * (deploy_gap * 0.5 + max_depth + 9.0), -lim, lim)
 	_init_offsets()
 	if st.morale and siege == null:
@@ -989,6 +1016,35 @@ func spawn_from_setup(st: BattleSetup) -> void:
 		formation.start()
 	if renderer:
 		renderer.setup(self)
+
+
+var _exp_cols := {}
+var _exp_lo := -1
+var _exp_rows := [[], [], []]
+func _exp_mode() -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--exp="):
+			return a.get_slice("=", 1)
+	return ""
+func _exp_interleave(rows: Array) -> Array:
+	var tot := 0
+	for r in rows:
+		tot += int(r[1])
+	var used := []
+	used.resize(rows.size())
+	used.fill(0)
+	var out := []
+	for i in tot:
+		var b := -1
+		var bv := -1e9
+		for k in rows.size():
+			var v: float = float(rows[k][1]) * (i + 1) / tot - used[k]
+			if used[k] < rows[k][1] and v > bv + 1e-6:
+				bv = v
+				b = k
+		used[b] += 1
+		out.append(rows[b][0])
+	return out
 
 
 func _reset_arrows() -> void:
@@ -1238,7 +1294,7 @@ func _add_soldier(t: int, sq: int, k: int) -> void:
 	var ut := squad_type[sq]
 	utype.append(ut)
 	# 同一個兵種每人隨機配武器（UnitDefs 的 mix）：依比重交錯的表輪流拿（不用亂數，不影響戰鬥的亂數序列）
-	var l0 := squad_lo[sq]
+	var l0 := squad_lo[sq] if _exp_lo < 0 else _exp_lo
 	var mx: PackedInt32Array = UnitDefs.get_def(l0)["mix"]
 	if not mx.is_empty():
 		var key := t * 100000 + l0
@@ -1312,24 +1368,26 @@ func slot_position(sq: int, k: int) -> Vector3:
 			back = row * sp
 		_:
 			var m := 0.72 if squad_form[sq] == Form.TIGHT else (1.9 if squad_form[sq] == Form.LOOSE else (SW_SPACING if squad_form[sq] == Form.SHIELDWALL else 1.0))
-			lat = ((k % 5) - 2) * sp * m
-			back = (k / 5) * sp * m
+			var ec: int = _exp_cols.get(sq, 5)
+			lat = ((k % ec) - (ec - 1) * 0.5) * sp * m
+			back = (k / ec) * sp * m
 	return squad_anchor[sq] + right * lat - f * back
 
 
 ## 小隊在群組排列中佔的寬度、深度（公尺）
 func _squad_size(s: int) -> Vector2:
 	var sp: float = U_SPACING[squad_type[s]]
+	var w4 := float(int(_exp_cols.get(s, 5)) - 1)
 	match squad_form[s]:
 		Form.TIGHT:
-			return Vector2(4.0 * sp * 0.72, 1.0 * sp * 0.72)
+			return Vector2(w4 * sp * 0.72, 1.0 * sp * 0.72)
 		Form.SHIELDWALL:
-			return Vector2(4.0 * sp * SW_SPACING, 1.0 * sp * SW_SPACING)
+			return Vector2(w4 * sp * SW_SPACING, 1.0 * sp * SW_SPACING)
 		Form.LOOSE:
-			return Vector2(4.0 * sp * 1.9, 1.0 * sp * 1.9)
+			return Vector2(w4 * sp * 1.9, 1.0 * sp * 1.9)
 		Form.WEDGE:
 			return Vector2(3.0 * sp * 1.15, 3.0 * sp)
-	return Vector2(4.0 * sp, sp)
+	return Vector2(w4 * sp, sp)
 
 
 static func _type_bit(ut: int) -> int:
