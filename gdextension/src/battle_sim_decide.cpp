@@ -411,6 +411,9 @@ Array BattleSim::arrow_pass(const Array &p_soa, const PackedInt32Array &p_squad_
 		r.tr_adm[0] = pr[18];
 		r.tr_adm[1] = pr[19];
 	}
+	if (p_params.size() >= 23) {
+		r.sg_ram_pos = Vector3((real_t)pr[20], (real_t)pr[21], (real_t)pr[22]);   // 攻城槌位置（頂棚擋箭）
+	}
 	g_state = (uint64_t)p_rng_state;
 
 	Vector3 g(0, (real_t)(-k_arrow_gravity), 0);
