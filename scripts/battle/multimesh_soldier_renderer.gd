@@ -41,7 +41,7 @@ func _create(bm: BattleManager) -> void:
 		quad.center_offset = Vector3(0, quad.size.y * 0.5 - below, 0)
 		var mat: ShaderMaterial
 		if art.hd:
-			# 新美術：每格大小不同，由著色器查表決定紙片多大（目前只有平原野戰，不用管雲梯）
+			# 新美術：每格大小不同，由著色器查表決定紙片多大
 			quad = QuadMesh.new()
 			mat = art.hd.material("res://shaders/soldier_hd.gdshader")
 		else:
@@ -51,7 +51,7 @@ func _create(bm: BattleManager) -> void:
 			mat.set_shader_parameter("grid", Vector2(8, art.rows))
 			mat.set_shader_parameter("alpha_team_mask", art.baked)
 			mat.set_shader_parameter("pitch_comp", GameConfig.pitch_compensation)
-			_set_ladder_params(mat, bm)
+		_set_ladder_params(mat, bm)
 		quad.material = mat
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D

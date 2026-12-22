@@ -93,6 +93,8 @@ func material(shader: String) -> ShaderMaterial:
 	m.set_shader_parameter("rects", rects)
 	m.set_shader_parameter("pixel_size", pixel_size)
 	m.set_shader_parameter("pitch_comp", GameConfig.pitch_compensation)
+	if GameConfig.siege_mode:
+		m.set_shader_parameter("depth_pull", 0.25)      # 拉太近會畫到女兒牆、城垛前面
 	return m
 
 

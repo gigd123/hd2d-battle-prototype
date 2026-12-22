@@ -11,6 +11,7 @@ uniform bool full_billboard = false;
 uniform float pitch_comp = 0.85;
 // 整張紙片沿視線往鏡頭拉近幾公尺（畫面上位置大小不變，只改深度），前腳才不會插進地面
 uniform float depth_pull = 0.6;
+#include "res://shaders/ladder_pull.gdshaderinc"
 global uniform bool hd_lit;          // 光影畫質「簡潔」= false：不吃場景燈光
 
 varying vec3 v_team;
@@ -46,7 +47,10 @@ void vertex() {
 		world = origin + right * v.x + up * (v.y * mix(1.0, 1.0 / max(cos_p, 0.5), pitch_comp));
 	}
 	VERTEX = (VIEW_MATRIX * vec4(world, 1.0)).xyz;
-	if (!shadow) {
+	if (!shadow && on_ladder(origin)) {
+		vec3 head = full_billboard ? origin + INV_VIEW_MATRIX[1].xyz * 2.0 : origin + vec3(0.0, 2.0 * mix(1.0, 2.0, pitch_comp), 0.0);
+		VERTEX *= ladder_pull(origin, head, INV_VIEW_MATRIX[3].xyz);
+	} else if (!shadow) {
 		float d = max(length((VIEW_MATRIX * vec4(origin, 1.0)).xyz), 0.001);
 		VERTEX *= max(d - depth_pull, d * 0.5) / d;
 	}
