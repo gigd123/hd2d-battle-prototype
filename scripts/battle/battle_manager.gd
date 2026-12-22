@@ -1595,6 +1595,11 @@ func _apply_command(cmd: Dictionary) -> void:
 			var order := int(cmd["order"])
 			var at: Vector3 = cmd["pos"]
 			var fwd: Vector3 = cmd["fwd"]
+			if siege != null and not sortie and order == Order.CHARGE and int(cmd["mask"]) == MASK_ALL \
+					and int(cmd["team"]) != siege_attacker and not ai_team[int(cmd["team"])]:
+				# 玩家是守方：對全軍下衝鋒 = 玩家決定出城追擊（2026-12-22 Leo：守方出城由玩家決定）
+				sortie = true
+				siege_event.emit("守軍出城追擊！")
 			if order == Order.HOLD or order == Order.MOVE or order == Order.FOLLOW:
 				_arrange(sel)
 			for s in sel:
@@ -6913,13 +6918,24 @@ func _siege_army_tick(delta: float) -> void:
 		for s in squad_count:
 			if squad_team[s] == att and squad_order[s] != Order.CHARGE:
 				squad_order[s] = Order.CHARGE
-	# 攻方快打光了：守方出城追擊
-	if not sortie and siege_started and alive_count[att] <= maxi(12, alive_count[dfd]):
+	# 守方出城追擊（2026-12-22 Leo）：守方戰力（人數 × 品質，_team_power）明顯勝過攻方才出城。
+	# 玩家是守方而且還在場上 → 由玩家下令（AI 不自動出城）；玩家倒下 → 交給 AI。
+	# 以前是「攻方活人數不多於守方」：150 對 100 時攻方死 50 人就全軍出城，被城外完整的騎兵屠殺
+	if not sortie and siege_started and _sortie_ready(att, dfd):
 		sortie = true
 		siege_event.emit("守軍出城追擊！")
 		for s in squad_count:
 			if squad_team[s] == dfd:
 				squad_order[s] = Order.CHARGE
+
+
+const SORTIE_POWER := 1.5     # 守方戰力是攻方的幾倍才出城
+
+
+func _sortie_ready(att: int, dfd: int) -> bool:
+	if not ai_team[dfd] and player != null and not player.dead:
+		return false
+	return alive_count[att] == 0 or _team_power(dfd, MASK_ALL) >= SORTIE_POWER * _team_power(att, MASK_ALL)
 
 
 func _siege_stats_text() -> String:
