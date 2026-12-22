@@ -3885,7 +3885,8 @@ func _native_siege_ready() -> bool:
 			Role.NORMAL, Role.RAM, Src.CHARGE, SiegeMap.Zone.OUT, SiegeMap.Zone.IN, SiegeMap.Zone.WALL, SiegeMap.Zone.LADDER,
 			LADDER_FALL_VX, LADDER_FALL_VY, LADDER_FALL_G,
 			SiegeMap.TOWER_H, SiegeMap.TOWER_X0, SiegeMap.TOWER_X1, SiegeMap.STAIR_RUN, SiegeMap.STAIR_Z1,
-			GameConfig.ram_roof, SiegeMap.RAM_ROOF_RIDGE, SiegeMap.RAM_ROOF_EAVE_Y]),
+			GameConfig.ram_roof, SiegeMap.RAM_ROOF_RIDGE, SiegeMap.RAM_ROOF_EAVE_Y,
+			1.0 if GameConfig.crenel_block else 0.0, SiegeMap.LADDER_SILL_H, SiegeMap.STRIKE_H]),
 		PackedFloat64Array(SiegeMap.LADDER_Z), PackedFloat64Array(SiegeMap.RAMP_Z))
 	_sg_ready = 1
 	return true
@@ -4897,7 +4898,7 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 	if tg == TARGET_PLAYER:
 		var tp := _target_pos(tg)
 		var reach_p := _l_reach[l] + 0.4 + (0.9 if player.mounted else 0.0)
-		if Vector2(tp.x - p.x, tp.z - p.z).length() <= reach_p and rng.randf() < acc and (siege == null or absf(tp.y - p.y) < 1.8):
+		if Vector2(tp.x - p.x, tp.z - p.z).length() <= reach_p and rng.randf() < acc and (siege == null or (absf(tp.y - p.y) < 1.8 and not siege.strike_blocked(p, tp))):
 			var pd := rng.randf_range(_l_dmg_min[l], _l_dmg_max[l])
 			if _tslot(i) >= 0:
 				pd *= _tr_dmg[_tslot(i)]       # 主將強擊（C++ 同）
@@ -4923,7 +4924,8 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 					var dx := pos[j].x - p.x
 					var dz := pos[j].z - p.z
 					var d := sqrt(dx * dx + dz * dz)
-					if d <= reach2 and (j == tg or d < 0.3 or (dx * face.x + dz * face.z) / d >= cos_half):
+					if d <= reach2 and (j == tg or d < 0.3 or (dx * face.x + dz * face.z) / d >= cos_half) \
+							and not (siege != null and (lvl[i] == 2 or lvl[j] == 2) and siege.strike_blocked(p, pos[j])):
 						# 主要目標排最前面
 						cand.append(Vector2(-1.0 if j == tg else d, j))
 				j = _cell_next[j]
@@ -5357,6 +5359,8 @@ func player_strike(j: int, dmg: float, knock: Vector3, from: Vector3, stop_slow 
 	if vs_charge != 1.0 and siege == null and utype[j] == UnitType.CAVALRY and horse_hp[j] > 0.0 and _cav_charging_at(j, from):
 		dmg *= vs_charge
 		dbg_pl_charge_cuts += 1
+	if siege != null and siege.strike_blocked(from, pos[j]):
+		return -1                 # 隔著城垛砍到牆上：跟被盾擋下一樣彈開（2026-12-22，跟士兵同一個判定）
 	var l0 := int(lo[j])          # 盾被打破時 lo 會換掉，統計記在原本的配置
 	var res := _player_strike(j, dmg, knock, from, sh)
 	if res >= 0 and cav_fast and state[j] != State.DEAD:
