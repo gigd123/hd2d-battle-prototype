@@ -661,9 +661,9 @@ func _on_player_died() -> void:
 	hud.toast("你陣亡了，改為觀戰（Esc 暫停）", 4.0)
 
 
-## 這個戰場要不要用新美術：美術選「新」而且是平原野戰。開場與切換美術時呼叫
+## 這個戰場要不要用新美術：美術選「新」而且是野戰。開場與切換美術時呼叫
 func _update_hd_scene() -> void:
-	GameConfig.hd_scene = GameConfig.art_mode == GameConfig.ArtMode.HD and terrain.terrain_type == BattleTerrain.Type.PLAINS and not GameConfig.siege_mode
+	GameConfig.hd_scene = GameConfig.art_mode == GameConfig.ArtMode.HD and not GameConfig.siege_mode
 	terrain.set_hd_look(GameConfig.hd_scene)
 	# 新舊兩套光影的設定項目不同，整組重建才不會互相殘留
 	if world_env:
@@ -684,7 +684,7 @@ func apply_postfx() -> void:
 	var on := GameConfig.postfx_enabled
 	var env := world_env.environment
 	if GameConfig.hd_scene:
-		HdPlains.apply_light(env, sun, GameConfig.light_quality, on)
+		HdField.apply_light(env, sun, terrain.terrain_type, GameConfig.light_quality, on)
 		cam_rig.apply_postfx(on)
 		return
 	env.glow_enabled = on
@@ -731,7 +731,7 @@ func _build_environment() -> void:
 ## 依場地套用天空、霧與陽光
 func _apply_terrain_environment() -> void:
 	if GameConfig.hd_scene:
-		HdPlains.apply_light(world_env.environment, sun, GameConfig.light_quality, GameConfig.postfx_enabled)
+		HdField.apply_light(world_env.environment, sun, terrain.terrain_type, GameConfig.light_quality, GameConfig.postfx_enabled)
 		return
 	var e := terrain.environment_settings()
 	var env := world_env.environment

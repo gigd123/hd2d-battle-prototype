@@ -68,11 +68,12 @@ var occluder_materials: Array[ShaderMaterial] = []
 
 const OCCLUSION_GLSL := "#include \"res://shaders/occlusion.gdshaderinc\"\n"
 var _grove := FastNoiseLite.new()
-## 畫面節點（新美術 HdPlains 換外觀用）
+## 畫面節點（新美術 HdField 換外觀用）
 var ground_node: MeshInstance3D
 var trees_node: MultiMeshInstance3D
+var water_node: MeshInstance3D
 var rock_nodes: Array[MeshInstance3D] = []
-var _hd: HdPlains = null
+var _hd: HdField = null
 
 
 static func type_from_key(key: String) -> int:
@@ -107,6 +108,11 @@ func build() -> void:
 	_build_obstacles()
 	_build_trees()
 	_build_obstacle_grid()
+
+
+## 樹叢分布（約 -1..1，越大樹越密）
+func grove_at(x: float, z: float) -> float:
+	return _grove.get_noise_2d(x, z)
 
 
 func half_extent() -> float:
@@ -358,6 +364,7 @@ func _build_water() -> void:
 	mat.metallic_specular = 0.8
 	var mi := MeshInstance3D.new()
 	mi.name = "Water"
+	water_node = mi
 	mi.mesh = plane
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -547,10 +554,10 @@ void fragment() {
 	add_child(mmi)
 
 
-## 切換新美術的場景外觀（只有平原有）。只換畫面，高度、障礙、碰撞都不變
+## 切換新美術的場景外觀。只換畫面，高度、障礙、碰撞都不變
 func set_hd_look(on: bool) -> void:
 	if on and _hd == null:
-		_hd = HdPlains.new()
+		_hd = HdField.new()
 		add_child(_hd)
 		_hd.setup(self)
 	if _hd:

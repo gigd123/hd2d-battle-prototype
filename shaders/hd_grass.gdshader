@@ -8,6 +8,10 @@ uniform float half_m = 80.0;         // 地圖半邊長
 uniform float cell_m = 1.0;          // 高度圖一格幾公尺
 uniform vec2 center = vec2(0.0);     // 鋪草範圍的中心
 uniform float area = 70.0;
+uniform bool road_on = true;
+uniform vec3 tint : source_color = vec3(1.0);
+uniform float water_level = -1000.0;
+uniform float shore_m = 0.0;          // > 0：水邊的植物，只長在水面上下這個高度以內
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float height_at(vec2 p) {
@@ -23,9 +27,10 @@ void vertex() {
 	float s = length(MODEL_MATRIX[1].xyz);
 	float rnd = hash(p);
 	// 成群長，不要平均撒；路上、陡坡、地圖外不長
-	bool gone = sin(p.x * 0.8 + 2.0 * sin(p.y * 0.5)) + rnd * 1.6 < 0.75 || abs(p.y + p.x * 0.15) < 2.6 + rnd * 1.2
+	bool gone = sin(p.x * 0.8 + 2.0 * sin(p.y * 0.5)) + rnd * 1.6 < 0.75 || (road_on && abs(p.y + p.x * 0.15) < 2.6 + rnd * 1.2)
 		|| max(abs(p.x), abs(p.y)) > half_m - 4.0;
 	float h = height_at(p);
+	gone = gone || (shore_m > 0.0 ? h - water_level > shore_m || h - water_level < -0.35 : h - water_level < 0.6);
 	gone = gone || abs(height_at(p + vec2(1.0, 0.0)) - h) + abs(height_at(p + vec2(0.0, 1.0)) - h) > 0.6;
 	// 範圍邊緣漸漸變矮，不會突然冒出來
 	vec2 e = abs(p - center) / (area * 0.5);
@@ -35,7 +40,7 @@ void vertex() {
 	w.x += floor(sin(TIME * 1.6 + p.x * 0.7 + p.y * 0.4) * 2.0 + 0.5) * 0.06 * VERTEX.y;
 	VERTEX = (VIEW_MATRIX * vec4(w, 1.0)).xyz;
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-	COLOR.rgb = vec3(0.88 + 0.24 * hash(p + 3.0));
+	COLOR.rgb = tint * (0.88 + 0.24 * hash(p + 3.0));
 }
 void fragment() {
 	vec4 t = texture(tex, UV);

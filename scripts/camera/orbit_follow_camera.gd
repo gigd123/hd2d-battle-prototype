@@ -61,7 +61,7 @@ func _ready() -> void:
 
 
 func apply_postfx(enabled: bool) -> void:
-	var hd_dof := HdPlains.dof_amount(GameConfig.light_quality)
+	var hd_dof := HdField.dof_amount(GameConfig.light_quality)
 	enabled = enabled and (not GameConfig.hd_scene or hd_dof > 0.0)
 	_dof = enabled
 	_attrs.dof_blur_far_enabled = enabled
