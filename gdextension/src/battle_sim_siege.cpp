@@ -165,6 +165,13 @@ void BattleSim::siege_setup(const PackedFloat64Array &p_consts, const PackedFloa
 		sg_roof_ridge = c[37];
 		sg_roof_eave_y = c[38];
 	}
+	if (p_consts.size() >= 42) {
+		sg_crenel = c[39] != 0.0;
+		sg_sill_h = c[40];
+		sg_strike_h = c[41];
+	} else {
+		sg_crenel = false;
+	}
 	sg_ladder_z.assign(p_ladder_z.ptr(), p_ladder_z.ptr() + p_ladder_z.size());
 	sg_ramp_z.assign(p_ramp_z.ptr(), p_ramp_z.ptr() + p_ramp_z.size());
 	sg_ready = dc_ready;
@@ -643,13 +650,53 @@ bool DecideRun::blocks_arrow(const Vector3 &p, double vx) const {
 		// 城垛：每 2 公尺有 0.8 公尺的缺口；梯頂整段缺口
 		int lk = nearest_ladder(p.z);
 		if (std::fabs((double)p.z - b.sg_ladder_z[lk]) < b.sg_ladder_half + 0.1) {
-			return false;
+			return false;   // 梯口（2026-12-22 的矮牆只擋近戰，不擋箭）
 		}
 		return y < b.sg_wall_h + 0.55 || fposmod_d(p.z, 2.0) > 0.8;
 	}
 	if ((double)p.x > b.sg_bastion_x0 && (double)p.x < b.sg_tower_x1 && std::fabs((double)p.z) > b.sg_bastion_z0 &&
 			std::fabs((double)p.z) < b.sg_bastion_z1 && y < b.sg_wall_h + b.sg_tower_h) {
 		return true;
+	}
+	return false;
+}
+
+// SiegeMap.strike_blocked：近戰出手被城垛擋住（a 出手的人、bb 目標，腳底位置）
+bool DecideRun::strike_blocked(const Vector3 &a, const Vector3 &bb) const {
+	if (!b.sg_crenel) {
+		return false;
+	}
+	double x0 = b.sg_wall_x0;
+	double x1 = b.sg_walk_x0 - 0.1;
+	if (((double)a.x < x0 && (double)bb.x < x0) || ((double)a.x > x1 && (double)bb.x > x1)) {
+		return false;
+	}
+	double dx = (double)bb.x - (double)a.x;
+	if (std::fabs(dx) < 0.001) {
+		return false;
+	}
+	double t0 = clampd((x0 - (double)a.x) / dx, 0.0, 1.0);
+	double t1 = clampd((x1 - (double)a.x) / dx, 0.0, 1.0);
+	if (t0 > t1) {
+		std::swap(t0, t1);
+	}
+	for (int k = 0; k < 5; k++) {
+		double t = t0 + (t1 - t0) * (((double)k + 0.5) / 5.0);
+		Vector3 p = a.lerp(bb, (real_t)t);
+		double y = (double)p.y + b.sg_strike_h - sg_base_y - b.sg_wall_h;
+		if (y < 0.0) {
+			return true;
+		}
+		int lk = nearest_ladder(p.z);
+		if (std::fabs((double)p.z - b.sg_ladder_z[lk]) < b.sg_ladder_half + 0.1) {
+			if (y < b.sg_sill_h) {
+				return true;
+			}
+			continue;
+		}
+		if (y < 0.55 || (y < b.sg_parapet_h && fposmod_d(p.z, 2.0) > 0.8)) {
+			return true;
+		}
 	}
 	return false;
 }
