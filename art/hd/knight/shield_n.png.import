@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ck3daq1c20qfl"
+path="res://.godot/imported/shield_n.png-3cf358adb74b9d2f53506aa1f9b570cf.image"
+
+[deps]
+
+source_file="res://art/hd/knight/shield_n.png"
+dest_files=["res://.godot/imported/shield_n.png-3cf358adb74b9d2f53506aa1f9b570cf.image"]
+
+[params]
+

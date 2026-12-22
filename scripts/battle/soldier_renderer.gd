@@ -298,6 +298,12 @@ func _mount_group(art: String) -> MountGroup:
 	var g := MountGroup.new()
 	g.bs = bs
 	g.has_graze = bs.has_action("graze")
+	if bs.hd:
+		var hd_mat := bs.hd_atlas("horse").material("res://shaders/soldier_hd.gdshader")
+		var hd_quad := QuadMesh.new()
+		hd_quad.material = hd_mat
+		_finish_mount_group(g, art, hd_quad, hd_mat)
+		return g
 	# 陣營色遮罩編在透明度（0.75 = 乘陣營色），跟士兵 MultiMesh 同一個著色器
 	var img: Image = bs._image(bs.layers["horse"]["image"]).duplicate()
 	var mask: Image = bs._image(bs.layers["horse"]["team_mask"]) if bs.layers["horse"].has("team_mask") else null
@@ -319,6 +325,11 @@ func _mount_group(art: String) -> MountGroup:
 	mat.set_shader_parameter("alpha_team_mask", true)
 	mat.set_shader_parameter("pitch_comp", GameConfig.pitch_compensation)
 	quad.material = mat
+	_finish_mount_group(g, art, quad, mat)
+	return g
+
+
+func _finish_mount_group(g: MountGroup, art: String, quad: QuadMesh, mat: ShaderMaterial) -> void:
 	g.corpse_mat = mat
 	# 一建立就先把「全部藏起來」的緩衝區送出去：沒送的話實例都在地圖正中央 (0,0,0)，
 	# 著色器的看板只看位置不看縮放 → 空馬比馬屍先出現時，地圖中央會疊出一大團破圖（2026-12-07 修）
@@ -328,7 +339,6 @@ func _mount_group(art: String) -> MountGroup:
 	g.loose_buf = _hidden_buf(LooseHorses.MAX)
 	g.loose_mm = _make_mount_mm(quad, LooseHorses.MAX, g.loose_buf, "LooseHorses_" + art)
 	_mount_groups[art] = g
-	return g
 
 
 func _make_mount_mm(quad: QuadMesh, n: int, buf: PackedFloat32Array, node_name: String) -> MultiMesh:
@@ -343,6 +353,8 @@ func _make_mount_mm(quad: QuadMesh, n: int, buf: PackedFloat32Array, node_name: 
 	mi.name = node_name
 	mi.multimesh = mm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if GameConfig.hd_units():
+		HdAtlas.register_caster(mi)
 	mi.layers = 1 << (LayeredActorVisual.SPRITE_LAYER - 1)
 	mi.custom_aabb = AABB(Vector3(-400, -50, -400), Vector3(800, 150, 800))
 	add_child(mi)

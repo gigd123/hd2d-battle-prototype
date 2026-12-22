@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b481yenshv2pe"
+path="res://.godot/imported/sword.png-629349e0cc0131c3f80496fe9eba84d3.image"
+
+[deps]
+
+source_file="res://art/hd/knight/sword.png"
+dest_files=["res://.godot/imported/sword.png-629349e0cc0131c3f80496fe9eba84d3.image"]
+
+[params]
+

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cw7kbmvw1g2dw"
+path="res://.godot/imported/body_spear.png-9c47ecf394c0aea4473bd9ecedc56336.image"
+
+[deps]
+
+source_file="res://art/hd/knight/body_spear.png"
+dest_files=["res://.godot/imported/body_spear.png-9c47ecf394c0aea4473bd9ecedc56336.image"]
+
+[params]
+
