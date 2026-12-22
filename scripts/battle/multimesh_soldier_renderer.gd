@@ -23,27 +23,8 @@ func _create(bm: BattleManager) -> void:
 	_mmis.clear()
 	_mms.clear()
 	_mats.clear()
-	var counts := []
-	counts.resize(UnitDefs.count())
-	counts.fill(0)
-	_kind.resize(bm.count)
-	_slot.resize(bm.count)
-	_off.resize(bm.count)
-	for i in bm.count:
-		var l := bm.lo[i]
-		_kind[i] = l
-		_slot[i] = counts[l]
-		counts[l] += 1
-	_range.resize(UnitDefs.count() * 2)
-	var start := 0
-	for k in UnitDefs.count():
-		_range[k * 2] = start * STRIDE
-		start += int(counts[k])
-		_range[k * 2 + 1] = start * STRIDE
-	_all = PackedFloat32Array()
-	_all.resize(start * STRIDE)
-	for i in bm.count:
-		_off[i] = _range[_kind[i] * 2] + _slot[i] * STRIDE
+	var counts := _assign_slots(bm)
+	_fill_instances(bm, counts)
 	var shader: Shader = load("res://shaders/soldier_billboard.gdshader")
 	for ut in UnitDefs.count():
 		var art: SoldierArt = _arts[ut]
@@ -78,12 +59,6 @@ func _create(bm: BattleManager) -> void:
 		mm.use_custom_data = true
 		mm.mesh = quad
 		mm.instance_count = counts[ut]
-		for k in counts[ut]:
-			var o: int = _range[ut * 2] + k * STRIDE
-			_all[o] = 1.0
-			_all[o + 5] = 1.0
-			_all[o + 10] = 1.0
-			_all[o + 7] = -10000.0
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "Soldiers_%d" % ut
 		mmi.multimesh = mm
@@ -97,9 +72,40 @@ func _create(bm: BattleManager) -> void:
 		_mms.append(mm)
 		_mats.append(mat)
 		_mmis.append(mmi)
-	# 陣營色是固定的，建立時就寫進實例顏色
+
+
+## 每個士兵屬於哪個 MultiMesh、排第幾個；回傳各配置的人數
+func _assign_slots(bm: BattleManager) -> PackedInt32Array:
+	var counts := PackedInt32Array()
+	counts.resize(UnitDefs.count())
+	_kind.resize(bm.count)
+	_slot.resize(bm.count)
 	for i in bm.count:
-		var o := _off[i]
+		var l := bm.lo[i]
+		_kind[i] = l
+		_slot[i] = counts[l]
+		counts[l] += 1
+	return counts
+
+
+## GDScript 版的實例資料（_all）依目前的分配重排；陣營色是固定的，這裡就寫進實例顏色
+func _fill_instances(bm: BattleManager, counts: PackedInt32Array) -> void:
+	_range.resize(counts.size() * 2)
+	var start := 0
+	for k in counts.size():
+		_range[k * 2] = start * STRIDE
+		start += counts[k]
+		_range[k * 2 + 1] = start * STRIDE
+	_all = PackedFloat32Array()
+	_all.resize(start * STRIDE)
+	_off.resize(bm.count)
+	for i in bm.count:
+		var o := _range[_kind[i] * 2] + _slot[i] * STRIDE
+		_off[i] = o
+		_all[o] = 1.0
+		_all[o + 5] = 1.0
+		_all[o + 10] = 1.0
+		_all[o + 7] = -10000.0
 		var c: Color = TEAM_COLORS[bm.team[i]]
 		_all[o + 12] = c.r
 		_all[o + 13] = c.g
@@ -148,6 +154,8 @@ var _native: Object = null
 var _check_frames := 0
 var _check_bad := 0
 var _check_max := 0.0
+var _rids: Array[RID] = []
+var _anim := PackedFloat64Array()       # 各配置的動作表（SoldierArt.anim_table），圖集不變就不用重算
 
 
 func setup(bm: BattleManager) -> void:
@@ -155,18 +163,44 @@ func setup(bm: BattleManager) -> void:
 	_native = bm.native
 	if _native == null:
 		return
-	var rids: Array[RID] = []
-	var anim := PackedFloat64Array()
+	_rids.clear()
+	_anim = PackedFloat64Array()
 	var empty := PackedFloat64Array()
 	empty.resize(40)
 	for k in UnitDefs.count():
-		rids.append(_mms[k].get_rid() if _mms[k] != null else RID())
-		anim.append_array(_arts[k].anim_table() if _arts[k] != null else empty)
+		_rids.append(_mms[k].get_rid() if _mms[k] != null else RID())
+		_anim.append_array(_arts[k].anim_table() if _arts[k] != null else empty)
+	_native_setup(bm)
+
+
+func _native_setup(bm: BattleManager) -> void:
 	var consts := PackedInt32Array([BattleManager.State.MOVE, BattleManager.State.DEAD,
 		BattleManager.UnitType.ARCHER, BattleManager.UnitType.CAVALRY,
 		PlaceholderArt.ROW_IDLE, PlaceholderArt.ROW_WALK, PlaceholderArt.ROW_ATTACK, PlaceholderArt.ROW_DEAD])
-	_native.call("render_setup", bm.lo, bm.team, PackedColorArray(TEAM_COLORS), rids, anim, consts,
+	_native.call("render_setup", bm.lo, bm.team, PackedColorArray(TEAM_COLORS), _rids, _anim, consts,
 		_shadow_mm.get_rid(), _arrow_mm.get_rid(), BattleManager.MAX_ARROWS)
+
+
+## 有人盾破、落馬、換武器：只重新分配實例，網格、材質、節點都沿用。
+## （以前整個重建，剛交戰時一秒發生幾十次、每次十幾毫秒，畫面會掉到 40～50 FPS，2026-12-22 修）
+func relayout(bm: BattleManager) -> void:
+	if bm.count != _n or _mms.size() != UnitDefs.count():
+		setup(bm)
+		return
+	for l in bm.lo:
+		if _mms[l] == null:
+			setup(bm)                    # 換成開場沒準備圖集的配置：整個重建
+			return
+	_reset_frame_state()
+	var counts := _assign_slots(bm)
+	for k in _mms.size():
+		if _mms[k] != null and _mms[k].instance_count != counts[k]:
+			_mms[k].instance_count = counts[k]
+	if _native == null or GameConfig.sim_backend == GameConfig.SimBackend.CHECK:
+		_fill_instances(bm, counts)
+		_shadow_buf = _blank_shadows(_n)
+	if _native != null:
+		_native_setup(bm)
 
 
 func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
@@ -189,14 +223,42 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 	if check:
 		_compare_native()
 		return
+	_fix.clear()
 	_apply_skill_native(bm, cam)
 	_apply_couch_native(bm, cam)
+	_flush_fix()
 	_render_corpses(bm, cam)
 	_render_loose(bm, cam)
 	var fb := GameConfig.use_full_billboard()
 	for k in _mms.size():
 		if _mms[k] != null:
 			_mats[k].set_shader_parameter("full_billboard", fb)
+
+
+## 要單獨改寫幀的士兵：配置編號 → [實例編號, 幀, 翻轉, 閃白, …]
+var _fix := {}
+
+
+func _fix_frame(i: int, frame: float, flip: float, flash: float) -> void:
+	var k := _kind[i]
+	if not _fix.has(k):
+		_fix[k] = []
+	(_fix[k] as Array).append_array([_slot[i], frame, flip, flash])
+
+
+## 改好的整塊再送一次。不能用 multimesh_instance_set_custom_data：
+## 它會先向顯示卡讀回整塊資料，每次重新分配後都要等顯示卡一次
+func _flush_fix() -> void:
+	for k: int in _fix:
+		var buf: PackedFloat32Array = _native.call("get_render_buffer", k)
+		var list: Array = _fix[k]
+		for j in range(0, list.size(), 4):
+			var o: int = list[j] * STRIDE + 16
+			buf[o] = list[j + 1]
+			buf[o + 1] = list[j + 2]
+			buf[o + 2] = list[j + 3]
+			buf[o + 3] = 0.0
+		RenderingServer.multimesh_set_buffer(_rids[k], buf)
 
 
 ## C++ 已經把整塊緩衝區交給繪圖伺服器：正在放技能的電腦主將（通常只有 0～2 人）再單獨改寫那一個實例的幀
@@ -214,8 +276,7 @@ func _apply_skill_native(bm: BattleManager, cam: Camera3D) -> void:
 			continue
 		var dir := DirectionUtil.resolve_with(bm.facing[i], b, GameConfig.direction_count(), GameConfig.mirror_enabled())
 		var flash := 1.0 if bm.hit_flash[i] > 0.0 else 0.0
-		RenderingServer.multimesh_instance_set_custom_data(_mms[_kind[i]].get_rid(), _slot[i],
-			Color(float(row * 8 + dir.x), 1.0 if dir.y == 1 else 0.0, flash, 0.0))
+		_fix_frame(i, float(row * 8 + dir.x), 1.0 if dir.y == 1 else 0.0, flash)
 
 
 ## 平舉騎槍衝刺中的騎兵（同時通常幾個到幾十個）：C++ 畫的是一般奔馳，這裡單獨改寫成平舉的幀
@@ -232,8 +293,7 @@ func _apply_couch_native(bm: BattleManager, cam: Camera3D) -> void:
 			continue
 		var dir := DirectionUtil.resolve_with(bm.facing[i], b, GameConfig.direction_count(), GameConfig.mirror_enabled())
 		var flash := 1.0 if bm.hit_flash[i] > 0.0 else 0.0
-		RenderingServer.multimesh_instance_set_custom_data(_mms[_kind[i]].get_rid(), _slot[i],
-			Color(float(row * 8 + dir.x), 1.0 if dir.y == 1 else 0.0, flash, 0.0))
+		_fix_frame(i, float(row * 8 + dir.x), 1.0 if dir.y == 1 else 0.0, flash)
 
 
 ## --sim=check：GDScript 版與 C++ 版的緩衝區逐值比對，每 60 幀印一次累計結果
