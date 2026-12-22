@@ -58,13 +58,19 @@ func _create(bm: BattleManager) -> void:
 		# 原點（腳底）不一定在幀底部：預渲染圖腳下有留邊
 		var below := (frame.y - art.origin.y) * art.pixel_size if art.origin.x >= 0.0 else 0.0
 		quad.center_offset = Vector3(0, quad.size.y * 0.5 - below, 0)
-		var mat := ShaderMaterial.new()
-		mat.shader = shader
-		mat.set_shader_parameter("atlas", art.shader_atlas())
-		mat.set_shader_parameter("grid", Vector2(8, art.rows))
-		mat.set_shader_parameter("alpha_team_mask", art.baked)
-		mat.set_shader_parameter("pitch_comp", GameConfig.pitch_compensation)
-		_set_ladder_params(mat, bm)
+		var mat: ShaderMaterial
+		if art.hd:
+			# 新美術：每格大小不同，由著色器查表決定紙片多大（目前只有平原野戰，不用管雲梯）
+			quad = QuadMesh.new()
+			mat = art.hd.material("res://shaders/soldier_hd.gdshader")
+		else:
+			mat = ShaderMaterial.new()
+			mat.shader = shader
+			mat.set_shader_parameter("atlas", art.shader_atlas())
+			mat.set_shader_parameter("grid", Vector2(8, art.rows))
+			mat.set_shader_parameter("alpha_team_mask", art.baked)
+			mat.set_shader_parameter("pitch_comp", GameConfig.pitch_compensation)
+			_set_ladder_params(mat, bm)
 		quad.material = mat
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -82,6 +88,8 @@ func _create(bm: BattleManager) -> void:
 		mmi.name = "Soldiers_%d" % ut
 		mmi.multimesh = mm
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if art.hd:
+			HdAtlas.register_caster(mmi)
 		mmi.layers = 1 << (LayeredActorVisual.SPRITE_LAYER - 1)
 		# Billboard 在著色器中旋轉，引擎算不到真正範圍，直接給整個戰場大小避免被裁掉
 		mmi.custom_aabb = AABB(Vector3(-200, -50, -200), Vector3(400, 100, 400))

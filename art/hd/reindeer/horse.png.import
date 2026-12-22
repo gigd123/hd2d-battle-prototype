@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cq321opcy28kw"
+path="res://.godot/imported/horse.png-6d4558d80f5e2016c4f1bc8d09106ca9.image"
+
+[deps]
+
+source_file="res://art/hd/reindeer/horse.png"
+dest_files=["res://.godot/imported/horse.png-6d4558d80f5e2016c4f1bc8d09106ca9.image"]
+
+[params]
+

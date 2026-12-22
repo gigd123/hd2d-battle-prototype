@@ -6,6 +6,8 @@ extends Node
 
 signal direction_mode_changed
 signal art_mode_changed
+## 光影畫質換了（人物的影子已經處理好；戰場收到後換燈光、霧、景深）
+signal light_quality_changed
 
 ## 方向模式：
 ## - DIR_8：8 張方向圖（S, SE, E, NE, N, NW, W, SW）
@@ -16,16 +18,30 @@ enum DirectionMode { DIR_8, DIR_8_MIRROR, DIR_4 }
 ## 士兵畫面後端（視覺代理的兩種實作）
 enum SoldierBackend { SPRITE3D, MULTIMESH }
 
-## 角色美術來源：預渲染（tools/sprite_baker 烘焙出的 art/baked/*）或程式佔位圖
-enum ArtMode { BAKED, PLACEHOLDER }
+## 美術來源：
+## - BAKED：舊畫面，預渲染圖（tools/sprite_baker 烘焙出的 art/baked/*）
+## - PLACEHOLDER：程式佔位圖
+## - HD：新美術（Leo 2026-12-22 選定：細像素＋濃郁油畫配色＋電影感光影；人物在 art/hd/*、場景見 HdPlains）。
+##   目前只有平原野戰有，其他場地與攻城戰自動用舊畫面
+enum ArtMode { BAKED, PLACEHOLDER, HD }
+
+## 新美術的光影畫質：簡潔（人物不吃光、沒有影子與泛光）、標準（光影、影子、淡淡的泛光）、電影感（再加環境遮蔽、體積霧、光點）
+enum LightQuality { SIMPLE, STANDARD, CINEMA }
+const LIGHT_NAMES := ["簡潔", "標準", "電影感"]
+const LIGHT_KEYS := ["simple", "standard", "cinema"]
+## 美術與光影的選擇記在這裡，下次開遊戲沿用
+const DISPLAY_PATH := "user://display.cfg"
 
 const MAX_DIRECTIONS := 8
 
 var direction_mode: int = DirectionMode.DIR_8
 ## 預設 MultiMesh（2026-12-01 本機 500v500：MultiMesh 235 FPS、Sprite3D 151 FPS）；測試功能選單或 --backend=sprite 切回 Sprite3D。
 var soldier_backend: int = SoldierBackend.MULTIMESH
-## 預設用預渲染圖；找不到 art/baked/ 的檔案時各角色會自動退回佔位圖。測試功能選單切換。
-var art_mode: int = ArtMode.BAKED
+## 預設用新美術；找不到圖檔時各角色會自動退回舊的預渲染圖、再退回佔位圖。測試功能選單或 --art=hd|baked|placeholder 切換。
+var art_mode: int = ArtMode.HD
+var light_quality: int = LightQuality.CINEMA
+## 目前這個戰場是不是新美術的場景（由戰場在建立場地時設定，見 battlefield.gd 的 _update_hd_scene）
+var hd_scene := false
 ## Billboard 方式：false = Y 軸（直立紙片，報告建議的起點）；true = 完全面向相機。
 ## 相機俯角大時，Y 軸 Billboard 在畫面邊緣會有透視傾斜；兩種都保留，測試功能選單切換比較。
 var full_billboard := false
@@ -132,6 +148,8 @@ func _ready() -> void:
 	_parse_terrain_arg()
 	setup = BattleSetup.make_default()
 	setup.terrain_type = terrain_type
+	if DisplayServer.get_name() != "headless":
+		_load_display()
 	_parse_dev_args()
 	progress_save = DisplayServer.get_name() != "headless"
 	var uargs := OS.get_cmdline_user_args()
@@ -330,7 +348,9 @@ func _parse_dev_args() -> void:
 			siege_mode = true
 			siege_side = 1 if a.get_slice("=", 1) == "defend" else 0
 		elif a.begins_with("--art="):
-			art_mode = ArtMode.PLACEHOLDER if a.get_slice("=", 1) == "placeholder" else ArtMode.BAKED
+			art_mode = {"placeholder": ArtMode.PLACEHOLDER, "hd": ArtMode.HD}.get(a.get_slice("=", 1), ArtMode.BAKED)
+		elif a.begins_with("--light="):
+			light_quality = maxi(LIGHT_KEYS.find(a.get_slice("=", 1)), 0)
 	if OS.get_cmdline_user_args().has("--metrics"):
 		add_child(load("res://scripts/debug/battle_metrics.gd").new())
 	for a in OS.get_cmdline_user_args():
@@ -389,18 +409,59 @@ func cycle_direction_mode() -> void:
 
 ## 目前美術模式下的預渲染圖集；佔位圖模式或檔案不存在時回傳 null
 func baked_set(set_name: String) -> BakedSpriteSet:
-	if art_mode != ArtMode.BAKED:
+	if art_mode == ArtMode.PLACEHOLDER:
 		return null
+	if hd_units():
+		var hd := BakedSpriteSet.get_set(set_name, true)
+		if hd:
+			return hd
 	return BakedSpriteSet.get_set(set_name)
 
 
 func toggle_art_mode() -> void:
-	art_mode = ArtMode.PLACEHOLDER if art_mode == ArtMode.BAKED else ArtMode.BAKED
+	art_mode = {ArtMode.HD: ArtMode.BAKED, ArtMode.BAKED: ArtMode.PLACEHOLDER}.get(art_mode, ArtMode.HD)
+	_save_display()
 	art_mode_changed.emit()
 
 
 func art_mode_name() -> String:
-	return "預渲染 3D 像素圖" if art_mode == ArtMode.BAKED else "程式佔位圖"
+	return {ArtMode.HD: "新（平原）", ArtMode.BAKED: "舊", ArtMode.PLACEHOLDER: "程式佔位圖"}[art_mode]
+
+
+## 人物要不要用新美術的圖：新美術的場景，而且士兵用 MultiMesh 畫（Sprite3D 後端只支援舊圖）
+func hd_units() -> bool:
+	return hd_scene and soldier_backend == SoldierBackend.MULTIMESH
+
+
+func cycle_light_quality() -> void:
+	light_quality = (light_quality + 1) % LIGHT_NAMES.size()
+	_save_display()
+	apply_light_quality()
+	light_quality_changed.emit()
+
+
+## 把光影畫質套到人物：吃不吃光（全域著色器參數）、要不要投影
+func apply_light_quality() -> void:
+	RenderingServer.global_shader_parameter_set("hd_lit", light_quality != LightQuality.SIMPLE)
+	get_tree().set_group("hd_caster", "cast_shadow", hd_shadow_setting())
+
+
+func hd_shadow_setting() -> int:
+	return GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if light_quality == LightQuality.SIMPLE else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+
+
+func _save_display() -> void:
+	var f := ConfigFile.new()
+	f.set_value("display", "art", art_mode)
+	f.set_value("display", "light", light_quality)
+	f.save(DISPLAY_PATH)
+
+
+func _load_display() -> void:
+	var f := ConfigFile.new()
+	if f.load(DISPLAY_PATH) == OK:
+		art_mode = clampi(int(f.get_value("display", "art", art_mode)), 0, ArtMode.size() - 1)
+		light_quality = clampi(int(f.get_value("display", "light", light_quality)), 0, LIGHT_NAMES.size() - 1)
 
 
 ## 目前相機下 Y 軸 Billboard 角色要拉高的倍率（腳底不動）

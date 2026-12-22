@@ -356,7 +356,8 @@ static func build_hero() -> Node3D:
 	for n in root.find_children("*", "MeshInstance3D", true, false):
 		var nm := String(n.name)
 		if nm in drop or nm.begins_with("Shield") or nm.begins_with("Sword") or nm.begins_with("Spear") \
-				or nm.begins_with("GSword") or nm.begins_with("Axe") or nm.begins_with("Mace") or nm.begins_with("Bow"):
+				or nm.begins_with("GSword") or nm.begins_with("Axe") or nm.begins_with("Mace") or nm.begins_with("Bow") \
+				or nm.begins_with("Pavise") or nm.begins_with("Xbow") or nm.begins_with("Jav") or nm.begins_with("Glaive") or nm.begins_with("Modao"):
 			n.get_parent().remove_child(n)
 			n.free()
 	# 深色甲衣：原本的陣營色外衣改成深色，只留腰帶上的一條陣營色綁帶分辨敵我

@@ -43,6 +43,7 @@ var shake := 0.0
 var _shake_t := 0.0
 var _focus := Vector3.ZERO
 var _attrs: CameraAttributesPractical
+var _dof := true
 
 
 func _ready() -> void:
@@ -60,9 +61,12 @@ func _ready() -> void:
 
 
 func apply_postfx(enabled: bool) -> void:
+	var hd_dof := HdPlains.dof_amount(GameConfig.light_quality)
+	enabled = enabled and (not GameConfig.hd_scene or hd_dof > 0.0)
+	_dof = enabled
 	_attrs.dof_blur_far_enabled = enabled
 	_attrs.dof_blur_near_enabled = enabled
-	_attrs.dof_blur_amount = 0.05
+	_attrs.dof_blur_amount = hd_dof if GameConfig.hd_scene else 0.05
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -132,7 +136,7 @@ func _process(delta: float) -> void:
 	_attrs.dof_blur_far_transition = distance * 1.5
 	_attrs.dof_blur_near_distance = maxf(distance * 0.45, 1.0)
 	_attrs.dof_blur_near_transition = distance * 0.3
-	_attrs.dof_blur_near_enabled = GameConfig.postfx_enabled and _aim_k < 0.5
+	_attrs.dof_blur_near_enabled = _dof and _aim_k < 0.5
 
 
 ## 第一人稱：鏡頭放在頭的位置，方向直接用 yaw / 俯角（俯角負值 = 抬頭）

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://d1myv3beg6lax"
+path="res://.godot/imported/body_archer_n.png-cc21da97d1e144cb913bc11f0dfd6ba9.image"
+
+[deps]
+
+source_file="res://art/hd/knight/body_archer_n.png"
+dest_files=["res://.godot/imported/body_archer_n.png-cc21da97d1e144cb913bc11f0dfd6ba9.image"]
+
+[params]
+

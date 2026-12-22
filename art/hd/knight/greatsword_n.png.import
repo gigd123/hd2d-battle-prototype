@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dc4gsp1558lri"
+path="res://.godot/imported/greatsword_n.png-2b6e7c96aa85c6b0a98465ebe6e21a8b.image"
+
+[deps]
+
+source_file="res://art/hd/knight/greatsword_n.png"
+dest_files=["res://.godot/imported/greatsword_n.png-2b6e7c96aa85c6b0a98465ebe6e21a8b.image"]
+
+[params]
+

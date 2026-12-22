@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://d2v33rb71qtxc"
+path="res://.godot/imported/bow.png-e6c7e18871c5a282b4e4952b5b23223a.image"
+
+[deps]
+
+source_file="res://art/hd/knight/bow.png"
+dest_files=["res://.godot/imported/bow.png-e6c7e18871c5a282b4e4952b5b23223a.image"]
+
+[params]
+
