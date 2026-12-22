@@ -452,6 +452,7 @@ struct DecideRun {
 	Vector3 tower_route(const Vector3 &p, const Vector3 &goal, bool goal_on_wall);
 	Vector3 resolve_ladder(Vector3 p, int climb);
 	bool blocks_arrow(const Vector3 &p, double vx) const;
+	bool ram_roof_blocks(const Vector3 &p0, const Vector3 &p1) const;
 	int target_zone(int tg) const;
 	int ladder_pref(int i) const;
 	bool bastion_shadow(double from_z, const Vector3 &to) const;
@@ -1229,7 +1230,8 @@ struct DecideRun {
 
 	void step_arrow(int k, double delta, const Vector3 &g, bool pl_ok, const Vector3 &pl_center, double pl_r, int pl_team) {
 		Vector3 v = a_vel[k] + g * (real_t)delta;
-		Vector3 p = a_pos[k] + v * (real_t)delta;
+		Vector3 p0 = a_pos[k];
+		Vector3 p = p0 + v * (real_t)delta;
 		a_vel[k] = v;
 		a_pos[k] = p;
 		a_life[k] = (float)((double)a_life[k] - delta);
@@ -1248,6 +1250,14 @@ struct DecideRun {
 			if (src >= 0 && src < cnt && ((double)p.x > b.sg_walk_x0 || (double)p.y - sg_base_y < b.sg_wall_h)) {
 				arc_blocked[src] = (uint8_t)std::min((int)arc_blocked[src] + 1, 255);
 			}
+			a_state[k] = 2;
+			a_life[k] = (float)b.k_arrow_stuck;
+			ev(2, 0, 0, p);
+			return;
+		}
+		if (siege && ram_roof_blocks(p0, p)) {
+			// 插在攻城槌頂棚或車身上（2026-12-22）
+			counters[8 + a_team[k]] += 1;
 			a_state[k] = 2;
 			a_life[k] = (float)b.k_arrow_stuck;
 			ev(2, 0, 0, p);

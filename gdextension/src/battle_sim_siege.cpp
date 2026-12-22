@@ -160,6 +160,11 @@ void BattleSim::siege_setup(const PackedFloat64Array &p_consts, const PackedFloa
 		sg_stair_run = c[34];
 		sg_stair_z1 = c[35];
 	}
+	if (p_consts.size() >= 39) {
+		sg_roof_eave = c[36];
+		sg_roof_ridge = c[37];
+		sg_roof_eave_y = c[38];
+	}
 	sg_ladder_z.assign(p_ladder_z.ptr(), p_ladder_z.ptr() + p_ladder_z.size());
 	sg_ramp_z.assign(p_ramp_z.ptr(), p_ramp_z.ptr() + p_ramp_z.size());
 	sg_ready = dc_ready;
@@ -647,6 +652,33 @@ bool DecideRun::blocks_arrow(const Vector3 &p, double vx) const {
 		return true;
 	}
 	return false;
+}
+
+// SiegeMap.ram_roof_blocks：攻城槌頂棚擋箭（p0 → p1 是箭這一步的路徑）
+bool DecideRun::ram_roof_blocks(const Vector3 &p0, const Vector3 &p1) const {
+	double e = b.sg_roof_eave;
+	if (e <= 0.0) {
+		return false;
+	}
+	double dx = std::fabs((double)p1.x - (double)sg_ram_pos.x);
+	if (dx > b.sg_ram_len * 0.5 + 0.15) {
+		return false;
+	}
+	double dz1 = std::fabs((double)p1.z - (double)sg_ram_pos.z);
+	if (dz1 > std::max(e, b.sg_ram_half_w)) {
+		return false;
+	}
+	double slope = (b.sg_roof_ridge - b.sg_roof_eave_y) / e;
+	double y1 = (double)p1.y - (double)sg_ram_pos.y;
+	if (dz1 < b.sg_ram_half_w && dx < b.sg_ram_len * 0.5 && y1 > 0.35 && y1 < b.sg_roof_ridge - dz1 * slope) {
+		return true;
+	}
+	if (dz1 > e) {
+		return false;
+	}
+	double y0 = (double)p0.y - (double)sg_ram_pos.y;
+	double dz0 = std::fabs((double)p0.z - (double)sg_ram_pos.z);
+	return y1 <= b.sg_roof_ridge - dz1 * slope && y0 > b.sg_roof_ridge - dz0 * slope;
 }
 
 // ---------------------------------------------------------------------------

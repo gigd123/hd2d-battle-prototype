@@ -59,6 +59,11 @@ const RAM_SPEED := 1.0         # 推槌人數足夠時的速度（m/s）
 const RAM_CREW_FULL := 6       # 這麼多人推就是全速
 const RAM_HIT_INTERVAL := 2.4
 const RAM_HIT_DMG := 100.0
+## 攻城槌頂棚（2026-12-22）：人字形屋頂，屋脊在車身中線、往兩側斜下到屋簷。箭飛的路徑由上往下穿過屋頂就插在上面（C++ 同一套）。
+## 屋簷半寬由 GameConfig.ram_roof 決定（離中線幾公尺；推槌兵站在離中線 RAM_HALF_W + 0.8 = 1.6 公尺）
+const RAM_ROOF_RIDGE := 2.9    # 屋脊高度（離地）
+const RAM_ROOF_EAVE_Y := 2.1   # 屋簷高度（離地，比士兵 1.8 公尺高）
+const RAM_ROOF_EAVE := 0.93    # 原本屋頂畫面的屋簷半寬
 
 enum Zone { OUT, IN, WALL, LADDER }
 
@@ -652,6 +657,30 @@ func blocks_arrow(p: Vector3, vx := 1.0) -> bool:
 	return false
 
 
+## 攻城槌頂棚擋箭：p0 → p1 是箭這一步飛的路徑（C++ DecideRun::ram_roof_blocks 同一套）。
+## 由上往下穿過屋頂面 → 擋下；飛進車身（車架以上、屋頂以下、車身寬度內）→ 擋下。
+## 從側面低角度飛進屋簷底下的箭不擋（推槌兵站在那裡，照樣射得到）
+func ram_roof_blocks(p0: Vector3, p1: Vector3) -> bool:
+	var e := GameConfig.ram_roof
+	if e <= 0.0:
+		return false
+	var dx := absf(p1.x - ram_pos.x)
+	if dx > RAM_LEN * 0.5 + 0.15:
+		return false
+	var dz1 := absf(p1.z - ram_pos.z)
+	if dz1 > maxf(e, RAM_HALF_W):
+		return false
+	var slope := (RAM_ROOF_RIDGE - RAM_ROOF_EAVE_Y) / e
+	var y1 := p1.y - ram_pos.y
+	if dz1 < RAM_HALF_W and dx < RAM_LEN * 0.5 and y1 > 0.35 and y1 < RAM_ROOF_RIDGE - dz1 * slope:
+		return true
+	if dz1 > e:
+		return false
+	var y0 := p0.y - ram_pos.y
+	var dz0 := absf(p0.z - ram_pos.z)
+	return y1 <= RAM_ROOF_RIDGE - dz1 * slope and y0 > RAM_ROOF_RIDGE - dz0 * slope
+
+
 ## 攻城槌每步更新（由 BattleManager 呼叫，crew = 槌旁活著的推槌兵人數）。回傳 true = 這一步撞了城門。
 func step_ram(delta: float, crew: int, advancing: bool) -> bool:
 	ram_crew = crew
@@ -968,13 +997,16 @@ func _build_ram() -> void:
 	for s in [-1.0, 1.0]:
 		for xx in [-RAM_LEN * 0.5 + 0.2, RAM_LEN * 0.5 - 0.35]:
 			_box(Vector3(xx, 0.55, s * RAM_HALF_W - 0.08), Vector3(xx + 0.15, 2.2, s * RAM_HALF_W + 0.08), _wood_dark, false, _ram_node)
+		# 屋頂（2026-12-22 改成人字形：以前兩片往中間斜下，是倒 V）。屋簷半寬跟擋箭判定一樣
+		var e := GameConfig.ram_roof if GameConfig.ram_roof > 0.0 else RAM_ROOF_EAVE
+		var drop := RAM_ROOF_RIDGE - RAM_ROOF_EAVE_Y
 		var roof := MeshInstance3D.new()
 		var rm := BoxMesh.new()
-		rm.size = Vector3(RAM_LEN + 0.3, 0.12, RAM_HALF_W * 1.5)
+		rm.size = Vector3(RAM_LEN + 0.3, 0.12, sqrt(e * e + drop * drop))
 		roof.mesh = rm
 		roof.material_override = _mat(Color(0.42, 0.32, 0.22))
-		roof.position = Vector3(0, 2.45, s * RAM_HALF_W * 0.62)
-		roof.rotation.x = -s * 0.75
+		roof.position = Vector3(0, RAM_ROOF_EAVE_Y + drop * 0.5, s * e * 0.5)
+		roof.rotation.x = s * atan2(drop, e)
 		_ram_node.add_child(roof)
 		for xx in [-RAM_LEN * 0.32, RAM_LEN * 0.32]:
 			var wheel := MeshInstance3D.new()
