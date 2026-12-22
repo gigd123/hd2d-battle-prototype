@@ -12,7 +12,8 @@ extends RefCounted
 ## 人物技能（每項 0～SKILL_MAX 點）：
 ##   run      跑速   步行與奔跑速度 +RUN_PER／點
 ##   riding   騎術   騎馬時馬的速度 +RIDE_PER／點（快步、全速都算；衝撞傷害本來就看速度，所以也會變痛一點）
-##   archery  弓術   弓箭傷害 +BOW_DMG_PER／點、箭速 +BOW_SPEED_PER／點（箭飛得快＝拋物線比較平、比較準）。弩不吃弓術
+##   archery  弓術   弓箭傷害 +BOW_DMG_PER／點、準心收到中間的時間 −AIM_TIME_PER／點、收緊後穩住 +AIM_HOLD_PER 秒／點（準心見下面「弓的準心」）。
+##                   箭的飛行速度 +BOW_SPEED_PER／點（箭飛得快＝拋物線比較平）：archery_arrow_speed 可以關掉，留不留待 Leo 決定。弩不吃弓術
 ##   throwing 投擲   投擲武器（投矛）傷害 +THROW_DMG_PER／點、飛行速度 +THROW_SPEED_PER／點（2026-12-13 Leo 加；投矛不吃弓術）
 ##   physique 體魄   最大生命 +HP_PER／點
 ##   shield   盾防   盾牌耐久 +SHIELD_HP_PER／點、舉盾可擋的角度每點 +SHIELD_ANGLE_PER 度（武器格擋不算）
@@ -39,6 +40,17 @@ const RUN_PER := 0.015          # 10 點：步行 5.0 → 5.75、奔跑 8.5 → 
 const RIDE_PER := 0.015         # 10 點：全速 16.8 → 19.3 m/s
 const BOW_DMG_PER := 0.03       # 10 點：+30%
 const BOW_SPEED_PER := 0.025    # 10 點：箭速 +25%
+## 弓的準心（2026-12-22，只有玩家的弓；士兵沒有準心，照舊用自己的散布）。角度是箭可能偏離準心中央的最大角度：
+##   開始拉弓 AIM_SPREAD_MAX → 花 aim_time() 秒收到 AIM_SPREAD_MIN → 穩住 aim_hold() 秒 → 手痠，花 AIM_TIRE_TIME 秒散到 AIM_SPREAD_TIRED
+## 收縮、維持只看弓術；熟練度只管拉弓（力道）與收招的時間，不影響準心
+const AIM_SPREAD_MAX := 4.0      # 度：20 m 外最多偏約 1.4 m
+const AIM_SPREAD_MIN := 0.3      # 度：20 m 外最多偏約 0.1 m
+const AIM_SPREAD_TIRED := 2.0
+const AIM_TIME := 1.2            # 秒：弓術 0 時收到最緊的時間（拉滿力道是 0.8 秒）
+const AIM_TIME_PER := 0.04       # 10 點：1.2 → 0.72 秒
+const AIM_HOLD := 1.5            # 秒：弓術 0 時收緊後穩住多久
+const AIM_HOLD_PER := 0.25       # 10 點：1.5 → 4.0 秒
+const AIM_TIRE_TIME := 1.5
 const THROW_DMG_PER := 0.03     # 10 點：+30%（比照弓術）
 const THROW_SPEED_PER := 0.025  # 10 點：+25%
 const HP_PER := 0.04            # 10 點：騎士 250 → 350、孤鴻 400 → 560
@@ -98,6 +110,9 @@ const PROFILES := {
 	"lord": {"skills": {}, "prof": {}},       # 電腦主將（目前只吃體魄）
 }
 
+## 弓術要不要也加箭的飛行速度（2026-12-22 待 Leo 決定，先保留）：測試功能選單或 --no-archery-speed 關掉。只有玩家用到
+static var archery_arrow_speed := true
+
 var skills := {}
 var prof := {}
 ## 成長：等級、目前等級內的經驗、未分配技能點數、各熟練度累積到一半的練習量（0～1 點之間的進度）
@@ -151,7 +166,25 @@ func bow_dmg_mult() -> float:
 
 
 func arrow_speed_mult() -> float:
-	return 1.0 + BOW_SPEED_PER * skill("archery")
+	return 1.0 + BOW_SPEED_PER * skill("archery") if archery_arrow_speed else 1.0
+
+
+## 準心收到最緊要幾秒
+func aim_time() -> float:
+	return AIM_TIME * (1.0 - AIM_TIME_PER * skill("archery"))
+
+
+## 準心收緊後能穩住幾秒
+func aim_hold() -> float:
+	return AIM_HOLD + AIM_HOLD_PER * skill("archery")
+
+
+## 拉弓 t 秒時箭可能偏離準心中央的最大角度（度）
+func aim_spread_deg(t: float) -> float:
+	var shrink := aim_time()
+	if t < shrink:
+		return lerpf(AIM_SPREAD_MAX, AIM_SPREAD_MIN, maxf(t, 0.0) / shrink)
+	return lerpf(AIM_SPREAD_MIN, AIM_SPREAD_TIRED, clampf((t - shrink - aim_hold()) / AIM_TIRE_TIME, 0.0, 1.0))
 
 
 func throw_dmg_mult() -> float:
@@ -460,7 +493,8 @@ func skill_effect(id: String) -> String:
 		"riding":
 			return "馬速 +%d%%" % roundi(RIDE_PER * v * 100)
 		"archery":
-			return "弓箭傷害 +%d%%、箭速 +%d%%" % [roundi(BOW_DMG_PER * v * 100), roundi(BOW_SPEED_PER * v * 100)]
+			return "弓箭傷害 +%d%%、準心 %.2f 秒收緊、穩住 %.1f 秒%s" % [roundi(BOW_DMG_PER * v * 100), aim_time(), aim_hold(),
+				("、箭飛行 +%d%%" % roundi(BOW_SPEED_PER * v * 100)) if archery_arrow_speed else ""]
 		"physique":
 			return "最大生命 +%d%%" % roundi(HP_PER * v * 100)
 		"shield":

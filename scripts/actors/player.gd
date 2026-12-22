@@ -155,6 +155,8 @@ var blocking := false
 ## 弓：拉弓秒數（-1 = 沒在拉）、瞄準視角（1 = 第三人稱肩後、2 = 第一人稱）
 var draw_t := -1.0
 var aim_view := 1
+var _aim_spread := 0.0           # 目前（或剛射出那一箭）的準心散布角度（度）
+var _aim_rng := RandomNumberGenerator.new()  # 箭在準心圈內偏到哪裡（玩家自己的亂數，不動士兵之間的亂數）
 var _release_t := -1.0           # 放箭動作剩餘秒數
 var _aim_linger := 0.0           # 放箭後瞄準視角多停留的秒數（看得到箭飛出去、有沒有射中）
 ## 按住攻擊鍵時停在揮擊前的預備姿勢，放開才揮出
@@ -446,6 +448,13 @@ func is_aiming() -> bool:
 ## 相機與準心用：拉弓中，或剛放箭的短暫時間（讓玩家看到箭有沒有射中）
 func aim_view_active() -> bool:
 	return is_bow() and not dead and (draw_t >= 0.0 or _aim_linger > 0.0)
+
+
+## 準心散布角度（度）：拉弓中隨時間收縮、穩住、手痠散開；放箭後停在射出那一刻的大小
+func aim_spread() -> float:
+	if not GameConfig.aim_spread_enabled:
+		return 0.0
+	return stats().aim_spread_deg(draw_t) if draw_t >= 0.0 else _aim_spread
 
 
 func draw_power() -> float:
@@ -1433,6 +1442,7 @@ func _update_bow(delta: float) -> void:
 		return
 	# 放開：拉得夠才射，太早放開等於取消
 	if draw_t >= float(wdef["min_draw"]) * _prof_t():
+		_aim_spread = aim_spread()
 		_fire_arrow(draw_power())
 		_release_t = _rt()
 		_aim_linger = aim_linger_time
@@ -1455,7 +1465,8 @@ func _fire_arrow(power: float) -> void:
 					target = p
 					break
 		dir = (target - origin).normalized()
-	# 弓術：箭速（拋物線比較平）與傷害；弩不吃弓術（之後加弩時看 wdef["prof"]）
+	dir = _spread_dir(dir, _aim_spread)
+	# 弓術：傷害、箭的飛行速度（可關）；準心的收縮與維持在 aim_spread()；弩不吃弓術（之後加弩時看 wdef["prof"]）
 	var arch: bool = wdef.get("prof", "") == "bow"
 	var spd := lerpf(float(wdef["arrow_speed_min"]), float(wdef["arrow_speed_max"]), power) * (stats().arrow_speed_mult() if arch else 1.0)
 	var dmg := lerpf(float(wdef["arrow_dmg_min"]), float(wdef["arrow_dmg_max"]), power) * skill_dmg_mult * (stats().bow_dmg_mult() if arch else 1.0)
@@ -1465,6 +1476,16 @@ func _fire_arrow(power: float) -> void:
 	_grow_swing(_shot_class)
 	if battle != null:
 		battle.call("fire_player_arrow", origin, dir * spd, dmg, team)
+
+
+## 在 max_deg 度的圓錐內隨機偏一點（半徑均勻取 → 比較常落在中央附近，不會超出準心圈）
+func _spread_dir(dir: Vector3, max_deg: float) -> Vector3:
+	if max_deg <= 0.0:
+		return dir
+	var side := dir.cross(Vector3.UP)
+	if side.length() < 0.001:
+		side = Vector3.RIGHT
+	return dir.rotated(side.normalized(), deg_to_rad(max_deg) * _aim_rng.randf()).rotated(dir, TAU * _aim_rng.randf()).normalized()
 
 
 ## 第一人稱瞄準中：自己（和馬上的騎士）不畫，免得擋住鏡頭

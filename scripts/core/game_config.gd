@@ -115,6 +115,8 @@ func lord_stats(t: int) -> CharacterStats:
 var growth_enabled := true
 ## 配點頁：true = 自由加點（測試用，不用未分配點數）；false = 成長模式（只能用升級拿到的點數）
 var free_points := false
+## 弓的準心散布（2026-12-22）：關掉＝箭一律射向準心正中央（改版前，--no-aim-spread，比較用）
+var aim_spread_enabled := true
 ## 成長存檔 user://character_progress.json：有畫面時讀寫；headless 批次測試預設不讀不寫（--progress 強制打開、--no-progress 關掉）
 var progress_save := true
 const PROGRESS_PATH := "user://character_progress.json"
@@ -180,6 +182,8 @@ func save_progress() -> void:
 ##   --hero             玩家以英雄「孤鴻」（方天畫戟）出戰
 ##   --skills=run:5,power:10   玩家（騎士和英雄都套）的人物技能點數：run 跑速、riding 騎術、archery 弓術、physique 體魄、shield 盾防、power 強擊
 ##   --prof=one_hand:50        玩家的武器熟練度：one_hand、two_hand、polearm、bow、crossbow
+##   --no-aim-spread    關掉弓的準心散布（比較用）
+##   --no-archery-speed 弓術不加箭的飛行速度（比較用）
 ##   --no-growth        玩家不累積熟練度與經驗（比較用）
 ##   --progress／--no-progress   強制讀寫／不讀寫成長存檔 user://character_progress.json（headless 預設不讀寫）
 ##   --lord-skills=physique:10 電腦主將（兩方）的人物技能：體魄、強擊、弓術有作用
@@ -221,6 +225,10 @@ func _parse_setup_args() -> void:
 			stand_refill_enabled = false   # 堅守時後排不補位（比較用，與改版前逐值相同）
 		elif a == "--no-reactions":
 			reactions_enabled = false   # 關掉士兵自主反應（比較用，行為與改版前相同）
+		elif a == "--no-aim-spread":
+			aim_spread_enabled = false
+		elif a == "--no-archery-speed":
+			CharacterStats.archery_arrow_speed = false
 		elif a == "--no-horse-hp":
 			horse_hp_enabled = false    # 關掉馬匹獨立血量與落馬（比較用，與改版前逐值相同）
 		elif a == "--no-shield-hp":
