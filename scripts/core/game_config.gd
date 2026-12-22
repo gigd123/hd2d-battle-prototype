@@ -53,7 +53,7 @@ var ladder_carry := true
 ## 攻城守方遠程優先射梯上、梯腳、扛梯的人（--no-arc-ladder：照舊射最近的，比較用）
 var siege_arc_ladder := true
 ## 攻城槌頂棚屋簷半寬（離車身中線幾公尺；推槌兵站在 1.6 公尺）。--ram-roof=W；0 = 頂棚不擋箭（舊版，比較用）
-var ram_roof := 0.93
+var ram_roof := 1.45
 ## 攻城戰的編成（2026-12-13，從戰鬥設定選單來）：[攻方列, 守方列]，每列 {unit, loadout, count}；空 = 原本固定的 400／200 人
 var siege_armies: Array = []
 ## 野戰的戰鬥設定（初始選單填寫；直接開戰場時用預設值）。見 BattleSetup
