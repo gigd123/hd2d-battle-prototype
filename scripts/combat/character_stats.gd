@@ -13,7 +13,7 @@ extends RefCounted
 ##   run      跑速   步行與奔跑速度 +RUN_PER／點
 ##   riding   騎術   騎馬時馬的速度 +RIDE_PER／點（快步、全速都算；衝撞傷害本來就看速度，所以也會變痛一點）
 ##   archery  弓術   弓箭傷害 +BOW_DMG_PER／點、準心收到中間的時間 −AIM_TIME_PER／點、收緊後穩住 +AIM_HOLD_PER 秒／點（準心見下面「弓的準心」）。
-##                   箭的飛行速度 +BOW_SPEED_PER／點（箭飛得快＝拋物線比較平）：archery_arrow_speed 可以關掉，留不留待 Leo 決定。弩不吃弓術
+##                   箭的飛行速度 +BOW_SPEED_PER／點（箭飛得快＝拋物線比較平）：archery_arrow_speed 可以關掉（比較用；Leo 2026-12-22 決定保留）。弩不吃弓術
 ##   throwing 投擲   投擲武器（投矛）傷害 +THROW_DMG_PER／點、飛行速度 +THROW_SPEED_PER／點（2026-12-13 Leo 加；投矛不吃弓術）
 ##   physique 體魄   最大生命 +HP_PER／點
 ##   shield   盾防   盾牌耐久 +SHIELD_HP_PER／點、舉盾可擋的角度每點 +SHIELD_ANGLE_PER 度（武器格擋不算）
@@ -110,7 +110,7 @@ const PROFILES := {
 	"lord": {"skills": {}, "prof": {}},       # 電腦主將（目前只吃體魄）
 }
 
-## 弓術要不要也加箭的飛行速度（2026-12-22 待 Leo 決定，先保留）：測試功能選單或 --no-archery-speed 關掉。只有玩家用到
+## 弓術要不要也加箭的飛行速度（Leo 2026-12-22 決定保留）：測試功能選單或 --no-archery-speed 關掉。只有玩家用到
 static var archery_arrow_speed := true
 
 var skills := {}
