@@ -228,6 +228,9 @@ func run_test(id: String) -> bool:
 		"art":
 			GameConfig.toggle_art_mode()
 			restart_battle()
+		"archery_speed":
+			CharacterStats.archery_arrow_speed = not CharacterStats.archery_arrow_speed
+			hud.toast("弓術也加箭的飛行速度：%s" % ("開" if CharacterStats.archery_arrow_speed else "關"))
 		"reactions":
 			GameConfig.reactions_enabled = not GameConfig.reactions_enabled
 			_reload_scene()

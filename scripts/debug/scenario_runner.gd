@@ -345,6 +345,11 @@ func setup(scenario: String) -> void:
 			# --bot=casual|active|expert（一般／積極／高手：出手間隔、找敵距離、會不會先挑落單或正在跟別人打的敵人、低血退後）
 			# --gb-weapon=sword|greatsword|spear|axe_ts|bow（--hero 用方天畫戟）。玩家陣亡會重生
 			steps = [[0.3, "gbstart", ""], [900.0, "quit", ""]]
+		"aim_view_shots":
+			# 弓的準心（2026-12-22）：拉弓不放，剛開始／收縮中／收緊／手痠散開各截一張，再切第一人稱截一張。弓術用 --skills=archery:N
+			steps = [[0.2, "isolate", ""], [0.25, "weapon", str(WeaponDefs.index_of("bow"))], [0.3, "playercam", "-1.5708,6.5,8"],
+				[0.5, "hold", "attack"], [0.75, "shot", "a0_start"], [1.1, "shot", "a1_shrink"], [2.0, "shot", "a2_steady"], [6.5, "shot", "a3_tired"],
+				[6.6, "release", "attack"], [7.8, "hold", "aim_view"], [7.95, "release", "aim_view"], [8.1, "hold", "attack"], [9.6, "shot", "a4_first_person"], [9.8, "quit", ""]]
 		"skills_test":
 			# 人物技能點數與武器熟練度（2026-12-08）：直接改 GameConfig.char_stats 檢查每項效果、上限、切換英雄、0 點跟原本一樣
 			steps = [[0.05, "isolate", ""], [0.3, "skillstest", ""], [1.0, "quit", ""]]
@@ -822,6 +827,21 @@ func _skills_test() -> void:
 	st.set_skill("archery", 10)
 	chk.call("弓術 10：傷害 ×1.3", st.bow_dmg_mult(), 1.3)
 	chk.call("弓術 10：箭速 ×1.25", st.arrow_speed_mult(), 1.25)
+	chk.call("弓術 10：準心 0.72 秒收緊", st.aim_time(), 0.72)
+	chk.call("弓術 10：穩住 4 秒", st.aim_hold(), 4.0)
+	chk.call("弓術 10：0.72 秒時散布最小", st.aim_spread_deg(0.72), CharacterStats.AIM_SPREAD_MIN)
+	chk.call("弓術 10：4.6 秒時還穩住", st.aim_spread_deg(4.6), CharacterStats.AIM_SPREAD_MIN)
+	st.set_skill("archery", 0)
+	chk.call("弓術 0：剛拉弓散布最大", st.aim_spread_deg(0.0), CharacterStats.AIM_SPREAD_MAX)
+	chk.call("弓術 0：0.6 秒收到一半", st.aim_spread_deg(0.6), 2.15)
+	chk.call("弓術 0：2.7 秒前穩住", st.aim_spread_deg(2.69), CharacterStats.AIM_SPREAD_MIN)
+	chk.call("弓術 0：4.2 秒後手痠散開", st.aim_spread_deg(4.3), CharacterStats.AIM_SPREAD_TIRED)
+	var fwd := Vector3(0.6, -0.2, -0.7).normalized()
+	var worst := 0.0
+	for k in 2000:
+		worst = maxf(worst, rad_to_deg(fwd.angle_to(pl._spread_dir(fwd, 3.0))))
+	chk.call("2000 支箭都在準心圈內（最大偏角接近 3 度）", 1.0 if worst <= 3.001 and worst > 2.8 else 0.0, 1.0)
+	st.set_skill("archery", 10)
 	st.set_prof("one_hand", 100)
 	chk.call("單手熟練 100：劍蓄力 0.16 × 0.8（玩家每點 0.2%）", pl._wt(), 0.128)
 	chk.call("單手熟練 100：劍收招 0.20 × 0.8", pl._rt(), 0.16)

@@ -83,6 +83,7 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 	add.call("馬匹獨立血量與落馬：%s" % _on_off(GameConfig.horse_hp_enabled), run.bind("horse_hp"))
 	add.call("盾牌耐久與破盾：%s" % _on_off(GameConfig.shield_hp_enabled), run.bind("shield_hp"))
 	add.call("平舉騎槍衝刺：%s" % _on_off(GameConfig.couch_enabled), run.bind("couch"))
+	add.call("弓術也加箭的飛行速度：%s" % _on_off(CharacterStats.archery_arrow_speed), run.bind("archery_speed"))
 	if bf == null:
 		# 初始選單：直接進攻城戰（場地、英雄等在「戰鬥設定」裡選）
 		add.call("攻城戰（攻方 400 人）", func():
@@ -123,6 +124,8 @@ static func _apply_global(id: String) -> void:
 			GameConfig.full_billboard = not GameConfig.full_billboard
 		"art":
 			GameConfig.toggle_art_mode()
+		"archery_speed":
+			CharacterStats.archery_arrow_speed = not CharacterStats.archery_arrow_speed
 		"reactions":
 			GameConfig.reactions_enabled = not GameConfig.reactions_enabled
 		"horse_hp":
