@@ -342,7 +342,7 @@ func _compose_foot_hd(bs: BakedSpriteSet, pick: Array, names: Array, weapon: Str
 	for k in pick.size():
 		var a: Dictionary = bs.actions[pick[k]]
 		var n := int(a["frames"])
-		actions[names[k]] = [parts.size() / 8, n, float(a["fps"]), bool(a["loop"])]
+		actions[names[k]] = [parts.size() >> 3, n, float(a["fps"]), bool(a["loop"])]
 		var use := [_body if bs.hd_has(_body, pick[k]) else "body"]
 		if with_shield:
 			use.append(_shield_layer)
@@ -423,11 +423,11 @@ func _compose_cavalry(horse: BakedSpriteSet, knight: BakedSpriteSet, weapon: Str
 		var r_blk: Dictionary = knight.actions["ride_block"]
 		var bf := int(r_blk["frames"])
 		for pair in [["guard", h_idle], ["guard_walk", trot], ["guard_run", gallop]]:
-			var hd: Dictionary = pair[1]
-			var n := int(hd["frames"])
-			actions[pair[0]] = [plan.size(), n, float(hd["fps"]), true]
+			var ha: Dictionary = pair[1]
+			var n := int(ha["frames"])
+			actions[pair[0]] = [plan.size(), n, float(ha["fps"]), true]
 			for f in n:
-				plan.append([int(hd["row"]) + f, int(r_blk["row"]) + (f % bf), false])
+				plan.append([int(ha["row"]) + f, int(r_blk["row"]) + (f % bf), false])
 	# 平舉騎槍衝刺（長槍類配置）：騎士用 ride_couch（槍夾在腋下放平），馬奔馳。走 couch_row()
 	if anim == "thrust" and knight.has_action("ride_couch"):
 		var rc: Dictionary = knight.actions["ride_couch"]
@@ -442,11 +442,11 @@ func _compose_cavalry(horse: BakedSpriteSet, knight: BakedSpriteSet, weapon: Str
 		var rs: Dictionary = knight.actions["ride_" + sk]
 		var n := int(rs["frames"])
 		for pair in [[sk, h_idle], ["walk_" + sk, gallop]]:
-			var hd: Dictionary = pair[1]
-			var hn := int(hd["frames"])
+			var ha: Dictionary = pair[1]
+			var hn := int(ha["frames"])
 			actions[pair[0]] = [plan.size(), n, float(rs["fps"]), false]
 			for f in n:
-				plan.append([int(hd["row"]) + (f % hn), int(rs["row"]) + f, false])
+				plan.append([int(ha["row"]) + (f % hn), int(rs["row"]) + f, false])
 	rows = plan.size()
 	if knight.hd and horse.hd:
 		_compose_cavalry_hd(horse, knight, plan, weapon, with_shield)

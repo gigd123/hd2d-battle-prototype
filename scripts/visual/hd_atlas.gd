@@ -34,7 +34,7 @@ static func compose(parts: Array, pixel: float) -> HdAtlas:
 		bounds.append(u)
 	# 高的先放，一排一排排緊
 	var order := range(parts.size()).filter(func(i): return bounds[i].has_area())
-	order.sort_custom(func(a, b): return bounds[a].size.y > bounds[b].size.y)
+	order.sort_custom(func(p, q): return bounds[p].size.y > bounds[q].size.y)
 	var cells: Array = []
 	cells.resize(parts.size())
 	cells.fill([])
@@ -75,7 +75,7 @@ func _finish(col: Image, nrm: Image, cells: Array) -> void:
 	var small := nrm.duplicate() as Image
 	small.convert(Image.FORMAT_RGB565)          # 法線只分幾階用，不需要 8 位元
 	normal = ImageTexture.create_from_image(small)
-	var rows := cells.size() / 8
+	var rows := cells.size() >> 3
 	var d := PackedFloat32Array()
 	d.resize(rows * 64)
 	for i in cells.size():
@@ -99,4 +99,4 @@ func material(shader: String) -> ShaderMaterial:
 ## 會投影的人物節點：影子開關跟著光影畫質（見 GameConfig.apply_light_quality）
 static func register_caster(n: GeometryInstance3D) -> void:
 	n.add_to_group("hd_caster")
-	n.cast_shadow = GameConfig.hd_shadow_setting()
+	n.cast_shadow = GameConfig.hd_shadow_setting() as GeometryInstance3D.ShadowCastingSetting
