@@ -19,12 +19,7 @@ uniform float depth_pull = 0.6;
 // 攻城戰雲梯（2026-12-19）：梯子斜靠在城牆上，紙片人卻是直立的，從城內往外看時梯子（比人更靠近鏡頭的那段）
 // 會畫在爬梯的人前面，人看起來不在梯子上。爬梯的人改成：畫面上的位置大小不變，深度放到「梯面往鏡頭那側 ladder_gap 公尺」，
 // 所以梯子永遠不會蓋住爬梯的人，但城牆、城垛、梯頂守軍照樣會擋（深度跟梯子一樣）。
-// ladder_geo = (梯腳 x, 城牆外側面 x, 地面基準 y, 牆高)；ladder_z = 各道梯子的 z（沒用到的填很大的數）
-uniform bool ladder_on = false;
-uniform vec4 ladder_geo = vec4(0.0);
-uniform vec4 ladder_z = vec4(1e9);
-uniform float ladder_gap = 0.35;
-uniform float ladder_max_pull = 1.5;
+#include "res://shaders/ladder_pull.gdshaderinc"
 
 varying vec4 v_color;
 varying vec2 v_fx;
@@ -54,32 +49,11 @@ void vertex() {
 		float stretch = mix(1.0, 1.0 / max(cos_p, 0.5), pitch_comp);
 		world = origin + cam_right * VERTEX.x + up * (VERTEX.y * stretch);
 	}
-	bool climbing = false;
+	bool climbing = on_ladder(origin);
 	float pull_k = 1.0;
-	if (ladder_on && origin.x > ladder_geo.x - 0.05 && origin.x < ladder_geo.y + 0.05) {
-		vec4 dz = abs(ladder_z - vec4(origin.z));
-		float t = clamp((origin.x - ladder_geo.x) / max(ladder_geo.y - ladder_geo.x, 0.01), 0.0, 1.0);
-		// 只算真的在梯子上的人：站在梯子正中線上、而且離地（排隊的人在梯腳外面、不會剛好在中線上）
-		climbing = min(min(dz.x, dz.y), min(dz.z, dz.w)) < 0.05 && origin.y > ladder_geo.z + ladder_geo.w * t * 0.5 + 0.15;
-	}
 	if (climbing) {
-		// 整張紙片沿著視線等比例往鏡頭拉（畫面上的位置大小不變、圖不會變形），拉到腳底與頭頂都在梯面靠鏡頭那側
-		vec3 cam = INV_VIEW_MATRIX[3].xyz;
-		vec3 ln = normalize(vec3(-ladder_geo.w, ladder_geo.y - ladder_geo.x, 0.0));   // 梯面法線（朝城外、朝上）
-		float side = dot(cam - origin, ln) >= 0.0 ? 1.0 : -1.0;
-		float plane = dot(origin + ln * (ladder_gap * side) - cam, ln);
 		vec3 head = full_billboard ? origin + INV_VIEW_MATRIX[1].xyz * 2.0 : origin + vec3(0.0, 2.0 * mix(1.0, 2.0, pitch_comp), 0.0);
-		float df = dot(origin - cam, ln);
-		float dh = dot(head - cam, ln);
-		if (abs(df) > 0.0001) {
-			pull_k = min(pull_k, plane / df);
-		}
-		if (abs(dh) > 0.0001) {
-			pull_k = min(pull_k, plane / dh);
-		}
-		// 最多拉近 ladder_max_pull 公尺：拉太多會跑到景深的近景模糊裡、也會蓋到城垛
-		float d0 = max(length(origin - cam), 0.001);
-		pull_k = clamp(pull_k, max(d0 - ladder_max_pull, d0 * 0.5) / d0, 1.0);
+		pull_k = ladder_pull(origin, head, INV_VIEW_MATRIX[3].xyz);
 	}
 	VERTEX = (VIEW_MATRIX * vec4(world, 1.0)).xyz * pull_k;
 	if (full_billboard && !climbing) {

@@ -136,3 +136,38 @@ for ln in (-1.0, -0.62, -0.25, 0.2, 0.6, 1.0):
                 al[yi, xi] = True; sh[yi, xi] = 1 + 3 * k - (d > 0)
 save("fern", "fern", sh, al)
 print("ok")
+
+# ---------------------------------------------------------------------------
+# 攻城戰（art/hd/siege/）：石牆、鋪石、屋瓦由樣張的色階貼圖上色，城旗另外畫
+# ---------------------------------------------------------------------------
+SRC = Path(__file__).resolve().parents[2] / "art" / "sample" / "tex_32"
+SIEGE = OUT.parent / "siege"
+SIEGE.mkdir(parents=True, exist_ok=True)
+# 樣張的材質編號 → 顏色（草 0 = 牆上的青苔、石 2、屋瓦 4）
+LUT = {0: ["383f4a", "4c5658", "646e68", "7f8878", "9c9f88", "bcb79c"],
+       2: ["3a3c50", "545868", "747684", "959296", "b6aea6", "d8ccb8"],
+       4: ["33202e", "4e2a36", "6e383c", "8e4c46", "ac6a52", "c88c66"]}
+for name in ("wall", "cobble", "roof"):
+    src = np.array(Image.open(SRC / f"{name}.png").convert("RGBA"))
+    out = np.zeros_like(src); out[..., 3] = 255
+    for row, cols in LUT.items():
+        lut = np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in cols], np.uint8)
+        m = src[..., 0] == row
+        out[m, :3] = lut[np.clip(src[..., 1][m], 0, 5)]
+    Image.fromarray(out).save(SIEGE / f"{name}.png")
+# 城旗 1.5 × 2.75 公尺：灰階（著色器乘上守方顏色），透明度 191 的像素是金色圖案，不染色。下緣燕尾
+W, H = 48, 88
+yy, xx = np.mgrid[0:H, 0:W]
+sh = np.full((H, W), 200.0) - 26 * ((xx // 6) % 3 == 1) + 24 * ((xx // 6) % 4 == 3)
+al = yy < H - 1 - np.maximum(0, 16 - np.abs(xx - W // 2))
+gold = np.zeros((H, W), bool)
+for k in range(3):       # 三道人字紋
+    d = yy - (24 + k * 14) - np.abs(xx - W / 2 + 0.5) * 0.6
+    gold |= (d >= 0) & (d < 5) & (np.abs(xx - W / 2 + 0.5) < 15)
+edge = (xx < 2) | (xx >= W - 2) | (yy < 3) | (yy > H - 4 - np.maximum(0, 16 - np.abs(xx - W // 2)))
+rgb = np.repeat(sh[..., None], 3, 2).astype(np.uint8)
+rgb[gold | edge] = [226, 178, 92]
+rgb[gold & ((xx + yy) % 7 == 0)] = [255, 216, 130]
+a = np.where(al, np.where(gold | edge, 191, 255), 0).astype(np.uint8)
+Image.fromarray(np.dstack([rgb, a])).save(SIEGE / "banner.png")
+print("siege ok")

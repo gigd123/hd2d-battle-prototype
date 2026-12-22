@@ -11,6 +11,8 @@ uniform float area = 70.0;
 uniform bool road_on = true;
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float water_level = -1000.0;
+uniform bool siege = false;
+#include "res://shaders/siege_ground.gdshaderinc"
 uniform float shore_m = 0.0;          // > 0：水邊的植物，只長在水面上下這個高度以內
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -30,6 +32,10 @@ void vertex() {
 	bool gone = sin(p.x * 0.8 + 2.0 * sin(p.y * 0.5)) + rnd * 1.6 < 0.75 || (road_on && abs(p.y + p.x * 0.15) < 2.6 + rnd * 1.2)
 		|| max(abs(p.x), abs(p.y)) > half_m - 4.0;
 	float h = height_at(p);
+	if (siege) {
+		vec2 sg = siege_ground(p);
+		gone = gone || max(sg.x, sg.y) > rnd * 0.5 + 0.05 || (p.x > 7.0 && p.x < 13.0);
+	}
 	gone = gone || (shore_m > 0.0 ? h - water_level > shore_m || h - water_level < -0.35 : h - water_level < 0.6);
 	gone = gone || abs(height_at(p + vec2(1.0, 0.0)) - h) + abs(height_at(p + vec2(0.0, 1.0)) - h) > 0.6;
 	// 範圍邊緣漸漸變矮，不會突然冒出來

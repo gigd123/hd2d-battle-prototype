@@ -108,6 +108,7 @@ var _stone: StandardMaterial3D
 var _stone_dark: StandardMaterial3D
 var _wood: StandardMaterial3D
 var _wood_dark: StandardMaterial3D
+var _hd: HdSiege = null
 
 
 func build(p_terrain: BattleTerrain) -> void:
@@ -124,6 +125,16 @@ func build(p_terrain: BattleTerrain) -> void:
 	_build_keep()
 	_build_ram()
 	reset()
+
+
+## 切換新美術的外觀。只換畫面，配置與碰撞都不變
+func set_hd_look(on: bool) -> void:
+	if on and _hd == null:
+		_hd = HdSiege.new()
+		add_child(_hd)
+		_hd.setup(self)
+	if _hd:
+		_hd.show_look(on)
 
 
 func reset() -> void:

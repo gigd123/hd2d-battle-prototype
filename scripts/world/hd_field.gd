@@ -61,8 +61,13 @@ var _motes_mat: ShaderMaterial
 var _rng := RandomNumberGenerator.new()
 
 
+## 攻城戰（平原地形）另外的設定：太陽在城外，城牆正面才受光
+const SIEGE_LOOK := {"energy": 1.62, "ambient": 0.84, "amb_c": Color(0.74, 0.76, 0.92), "sun": Vector2(-38, -58), "fog_d": 0.0016, "shaft": 0.0012, "sun_c": Color(1.0, 0.88, 0.70)}
+
+
 static func look(type: int) -> Dictionary:
-	return (LOOKS[type] as Dictionary).merged(LOOKS[0])
+	var lk := (LOOKS[type] as Dictionary).merged(LOOKS[0])
+	return SIEGE_LOOK.merged(lk) if GameConfig.siege_mode else lk
 
 
 func setup(t: BattleTerrain) -> void:
@@ -109,7 +114,7 @@ func _process(_dt: float) -> void:
 
 
 # ---------------------------------------------------------------------------
-static func _texture(n: String) -> Texture2D:
+static func texture(n: String) -> Texture2D:
 	var img: Image = (load(TEX + n + ".png") as Texture2D).get_image()
 	img.convert(Image.FORMAT_RGBA8)
 	img.generate_mipmaps()
@@ -120,7 +125,7 @@ func _material(shader: String, textures: Dictionary, occluder := false) -> Shade
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/%s.gdshader" % shader)
 	for k in textures:
-		m.set_shader_parameter(k, _texture(textures[k]))
+		m.set_shader_parameter(k, texture(textures[k]))
 	if occluder:
 		terrain.occluder_materials.append(m)
 	return m
@@ -132,8 +137,12 @@ func _build_ground() -> void:
 	_ground_mat.set_shader_parameter("steep", _look["steep"])
 	_ground_mat.set_shader_parameter("road_on", _look["road"])
 	_ground_mat.set_shader_parameter("alt_mode", _look["alt_mode"])
+	if terrain.siege_layout:
+		# 城內鋪石、城門前與牆腳踩成泥地（範圍見 siege_ground.gdshaderinc）
+		_ground_mat.set_shader_parameter("t_alt", texture("siege/cobble"))
+		_ground_mat.set_shader_parameter("siege", true)
 	if terrain.water_node:
-		_ground_mat.set_shader_parameter("t_bed", _texture("field/bed"))
+		_ground_mat.set_shader_parameter("t_bed", texture("field/bed"))
 		_ground_mat.set_shader_parameter("water_level", terrain.water_level)
 	if _look["alt_mode"] == 1:
 		# 樹叢分布圖（2 公尺一格）：樹底下是腐葉土，林間空地長青苔
@@ -371,6 +380,7 @@ func _build_grass() -> void:
 		_set_heights(m)
 		m.set_shader_parameter("road_on", _look["road"])
 		m.set_shader_parameter("shore_m", kind[4])
+		m.set_shader_parameter("siege", terrain.siege_layout)
 		if kind[0] == "plains/tuft":
 			m.set_shader_parameter("tint", _look["tint"] if _look["alt_mode"] == 0 else Color(0.80, 0.90, 0.82))
 		m.set_shader_parameter("area", GRASS_AREA)

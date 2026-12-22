@@ -14,6 +14,8 @@ uniform vec2 steep = vec2(0.10, 0.22);     // 坡度超過這兩個值露土、�
 uniform bool road_on = true;
 uniform int alt_mode = 0;                  // 1 = 林地（樹底下是腐葉土）、2 = 雪地
 uniform float water_level = -1000.0;
+uniform bool siege = false;                // 攻城戰：城內鋪石、城門前踩成泥地
+#include "res://shaders/siege_ground.gdshaderinc"
 varying vec3 wp;
 varying float slope;
 
@@ -48,6 +50,11 @@ void fragment() {
 	// 雪地的路：踩實的雪，車轍露出泥土
 	if (road_on && snow && road < 1.7 + n * 1.3) { c = abs(road - 0.95) < 0.20 + n * 0.34 ? dirt * 0.92 : c * vec3(0.86, 0.86, 0.90); }
 	else if (road_on && road < 1.7 + n * 1.3) { c = dirt * (abs(road - 0.95) < 0.22 + n * 0.12 ? 0.84 : 1.0); }
+	if (siege) {
+		vec2 sg = siege_ground(q);
+		if (sg.x > n * 0.7) { c = dirt * (sg.x > 0.8 ? 0.90 : 1.0); }
+		if (sg.y > n * 0.8 + 0.1) { c = texture(t_alt, uv / 4.0).rgb * vec3(0.90, 0.85, 0.80); }
+	}
 	if (!snow && slope > steep.x + n * 0.10) { c = dirt; }
 	if (slope > steep.y + n * 0.16) { c = texture(t_rock, uv / 4.0).rgb; }
 	// 水邊：沙石灘，水線附近是濕的，再下去是河床

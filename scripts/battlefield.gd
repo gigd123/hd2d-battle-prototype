@@ -58,6 +58,7 @@ func _ready() -> void:
 		siege_map.name = "Siege"
 		add_child(siege_map)
 		siege_map.build(terrain)
+		siege_map.set_hd_look(GameConfig.hd_scene)
 
 	cam_rig = OrbitFollowCamera.new()
 	cam_rig.name = "CameraRig"
@@ -661,10 +662,12 @@ func _on_player_died() -> void:
 	hud.toast("你陣亡了，改為觀戰（Esc 暫停）", 4.0)
 
 
-## 這個戰場要不要用新美術：美術選「新」而且是野戰。開場與切換美術時呼叫
+## 這個戰場要不要用新美術：美術選「新」。開場與切換美術時呼叫
 func _update_hd_scene() -> void:
-	GameConfig.hd_scene = GameConfig.art_mode == GameConfig.ArtMode.HD and not GameConfig.siege_mode
+	GameConfig.hd_scene = GameConfig.art_mode == GameConfig.ArtMode.HD
 	terrain.set_hd_look(GameConfig.hd_scene)
+	if siege_map:
+		siege_map.set_hd_look(GameConfig.hd_scene)
 	# 新舊兩套光影的設定項目不同，整組重建才不會互相殘留
 	if world_env:
 		world_env.free()
