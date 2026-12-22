@@ -21,8 +21,8 @@ enum SoldierBackend { SPRITE3D, MULTIMESH }
 ## 美術來源：
 ## - BAKED：舊畫面，預渲染圖（tools/sprite_baker 烘焙出的 art/baked/*）
 ## - PLACEHOLDER：程式佔位圖
-## - HD：新美術（Leo 2026-12-22 選定：細像素＋濃郁油畫配色＋電影感光影；人物在 art/hd/*、場景見 HdPlains）。
-##   目前只有平原野戰有，其他場地與攻城戰自動用舊畫面
+## - HD：新美術（Leo 2026-12-22 選定：細像素＋濃郁油畫配色＋電影感光影；人物在 art/hd/*、場景見 HdField）。
+##   五種野戰場地都有，攻城戰自動用舊畫面
 enum ArtMode { BAKED, PLACEHOLDER, HD }
 
 ## 新美術的光影畫質：簡潔（人物不吃光、沒有影子與泛光）、標準（光影、影子、淡淡的泛光）、電影感（再加環境遮蔽、體積霧、光點）
@@ -429,7 +429,7 @@ func toggle_art_mode() -> void:
 
 
 func art_mode_name() -> String:
-	return {ArtMode.HD: "新（平原）", ArtMode.BAKED: "舊", ArtMode.PLACEHOLDER: "程式佔位圖"}[art_mode]
+	return {ArtMode.HD: "新（野戰）", ArtMode.BAKED: "舊", ArtMode.PLACEHOLDER: "程式佔位圖"}[art_mode]
 
 
 ## 人物要不要用新美術的圖：新美術的場景，而且士兵用 MultiMesh 畫（Sprite3D 後端只支援舊圖）

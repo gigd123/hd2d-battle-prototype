@@ -4,6 +4,7 @@ render_mode skip_vertex_transform, cull_disabled, specular_disabled;
 // 法線 = 從樹冠中心往外，整棵樹才有圓潤的受光面與背光面。
 #include "res://shaders/occlusion.gdshaderinc"
 uniform sampler2D tex : source_color, filter_nearest;
+uniform vec3 tint : source_color = vec3(1.0);
 
 void vertex() {
 	vec3 o = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -18,7 +19,7 @@ void fragment() {
 	if (t.a < 0.5 || (!IN_SHADOW_PASS && occluded(VERTEX, VIEW_MATRIX, FRAGCOORD.xy))) {
 		discard;
 	}
-	ALBEDO = t.rgb * COLOR.rgb;
+	ALBEDO = t.rgb * COLOR.rgb * tint;
 	ROUGHNESS = 1.0;
 	NORMAL = NORMAL;
 	BACKLIGHT = t.rgb * 0.35;

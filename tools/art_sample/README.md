@@ -37,4 +37,4 @@ python3 tools/art_sample/gen_textures.py
 ## 遊戲裡用的部分
 
 Leo 2026-12-22 選定「細顆粒＋濃郁油畫＋電影感」，已套進平原野戰：人物由 `tools/sprite_baker/hd_baker.tscn` 烘到 `art/hd/`，
-場景見 `scripts/world/hd_plains.gd`；`art/hd/plains/` 的貼圖就是 `art/sample/tex_32/` 套上濃郁油畫色票後的樣子。
+場景見 `scripts/world/hd_field.gd`；`art/hd/plains/` 的貼圖就是 `art/sample/tex_32/` 套上濃郁油畫色票後的樣子。
