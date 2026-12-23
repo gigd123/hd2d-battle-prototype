@@ -1,0 +1,351 @@
+extends Node3D
+## 大地圖畫面（最小原型第 2 步）：顯示世界、滑鼠點擊移動、鏡頭、時間。規則都在 WorldState，這裡只下命令與畫圖。
+## 時間只在玩家移動中或按「等待」時流動，停下就暫停。
+##
+## 開發用啟動參數（直接開 res://scenes/world_map.tscn 時）：
+##   --world-shot=檔案.png   走一小段後截圖並結束　　--world-new   不讀存檔、也不寫存檔
+
+const SAVE_PATH := "user://world_save.json"
+const MENU_SCENE := "res://scenes/main_menu.tscn"
+const HOURS_PER_SEC := 1.0                 # 一倍速時，現實 1 秒 = 遊戲幾小時
+const SPEEDS := [1, 2, 4]
+const PITCH := 52.0
+const PICK_PX := 42.0                      # 滑鼠離軍隊、據點多近（畫面像素）算點到
+const PAN_SPEED := 55.0
+
+var world: WorldState
+var ui: WorldMapUi
+var waiting := false
+var speed_i := 0
+var _acc := 0.0
+var _cam: Camera3D
+var _focus := Vector2.ZERO
+var _follow := true
+var _dist := 62.0
+var _nodes := {}                           # 軍隊 id → 節點
+var _prev := {}                            # 軍隊 id → 上一步的位置（兩步之間平滑顯示）
+var _dest: MeshInstance3D
+var _can_save := true
+var _clock := 0.0
+
+
+func _ready() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().paused = false
+	var args := OS.get_cmdline_user_args()
+	_can_save = not "--world-new" in args and DisplayServer.get_name() != "headless"
+	_build_scene()
+	ui = WorldMapUi.new()
+	ui.view = self
+	add_child(ui)
+	var saved := WorldState.load_json(SAVE_PATH) if _can_save else null
+	_set_world(saved if saved else WorldState.new_game())
+	ui.toast("讀取上次的進度" if saved else "點地面移動，點據點進城，點軍隊追上去", 4.0)
+	for a in args:
+		if a.begins_with("--world-shot="):
+			_shot(a.get_slice("=", 1))
+
+
+func _set_world(w: WorldState) -> void:
+	world = w
+	waiting = false
+	_acc = 0.0
+	for n in _nodes.values():
+		n.queue_free()
+	_nodes.clear()
+	_prev.clear()
+	for p in world.parties:
+		var n := WorldMapArt.party(p)
+		add_child(n)
+		_nodes[p["id"]] = n
+		_prev[p["id"]] = p["pos"]
+	_follow = true
+	_focus = world.player()["pos"]
+	ui.show_town(world.player()["inside"])
+
+
+func _build_scene() -> void:
+	add_child(WorldMapArt.ground())
+	add_child(WorldMapArt.trees())
+	for s in WorldDefs.SETTLEMENTS:
+		var n := WorldMapArt.settlement(s)
+		n.position = WorldMapArt.at3(s["at"])
+		add_child(n)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.13, 0.15, 0.17)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.66, 0.72, 0.90)
+	env.ambient_light_energy = 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-46, -38, 0)
+	sun.light_color = Color(1.0, 0.92, 0.78)
+	sun.light_energy = 1.25
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 220.0
+	add_child(sun)
+	_cam = Camera3D.new()
+	_cam.fov = 38.0
+	_cam.far = 500.0
+	add_child(_cam)
+	_cam.make_current()
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.9
+	ring.outer_radius = 1.25
+	_dest = MeshInstance3D.new()
+	_dest.mesh = ring
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1.0, 0.86, 0.35)
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_dest.material_override = m
+	_dest.visible = false
+	add_child(_dest)
+
+
+# ---------------------------------------------------------------------------
+# 時間
+# ---------------------------------------------------------------------------
+func moving() -> bool:
+	return world.player()["go"]["kind"] != ""
+
+
+func running() -> bool:
+	return (moving() or waiting) and not ui.menu_open()
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	if running():
+		# 畫面卡住時最多補 0.25 秒，不會一下子跳很遠
+		_acc += minf(delta, 0.25) * HOURS_PER_SEC * SPEEDS[speed_i]
+		while _acc >= WorldState.TICK and running():
+			_acc -= WorldState.TICK
+			for p in world.parties:
+				_prev[p["id"]] = p["pos"]
+			world.tick()
+			_read_events()
+	_draw_parties()
+	_move_camera(delta)
+	ui.refresh()
+
+
+func _read_events() -> void:
+	var evs := world.events
+	world.events = []
+	for e in evs:
+		if e["party"] != WorldDefs.PLAYER:
+			continue
+		match e["kind"]:
+			"arrive":
+				var s := WorldDefs.settlement(e["id"])
+				if world.player()["inside"] != "":
+					ui.show_town(e["id"])
+					save()
+				else:
+					ui.toast("%s 是敵方據點，進不去（攻城之後才做）" % s["name"])
+			"meet":
+				var q := world.party(e["id"])
+				if q["nation"] == world.player()["nation"]:
+					ui.toast("與 %s 會合" % q["name"])
+				else:
+					ui.toast("追上敵軍 %s（開戰是下一步的內容）" % q["name"], 4.0)
+			"stop":
+				if e["id"] != "":
+					ui.toast("目標進了據點，停止追擊")
+
+
+# ---------------------------------------------------------------------------
+# 命令（滑鼠與按鈕）
+# ---------------------------------------------------------------------------
+func toggle_wait() -> void:
+	if moving():
+		world.stop(WorldDefs.PLAYER)
+		waiting = false
+	else:
+		waiting = not waiting
+
+
+func leave_town() -> void:
+	waiting = false
+	world.player()["inside"] = ""
+	ui.show_town("")
+
+
+func new_game() -> void:
+	_set_world(WorldState.new_game())
+	ui.toast("重新開局")
+
+
+func save() -> bool:
+	return _can_save and world.save_json(SAVE_PATH)
+
+
+func load_save() -> bool:
+	var w := WorldState.load_json(SAVE_PATH) if _can_save else null
+	if w:
+		_set_world(w)
+	return w != null
+
+
+## 測試用：隨便少掉一些人，好試補兵與傷兵恢復（倒下的 7 成陣亡、3 成受傷）
+func test_losses() -> void:
+	for r in world.player()["troops"]:
+		var down := int(r["n"]) / 2
+		r["n"] -= down
+		r["w"] += roundi(down * 0.3)
+
+
+func to_menu() -> void:
+	save()
+	get_tree().change_scene_to_file(MENU_SCENE)
+
+
+## 直接關視窗也存檔
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and world:
+		save()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("menu"):
+		ui.toggle_menu()
+		return
+	if ui.menu_open():
+		return
+	if event is InputEventMouseButton and event.pressed:
+		match event.button_index:
+			MOUSE_BUTTON_WHEEL_UP: _dist = maxf(_dist - 6.0, 30.0)
+			MOUSE_BUTTON_WHEEL_DOWN: _dist = minf(_dist + 6.0, 130.0)
+			MOUSE_BUTTON_LEFT: _click(event.position)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		match event.physical_keycode:
+			KEY_SPACE: toggle_wait()
+			KEY_1, KEY_2, KEY_3: speed_i = event.physical_keycode - KEY_1
+			KEY_F: _follow = true
+
+
+func _click(at: Vector2) -> void:
+	var hit := pick(at)
+	if hit.is_empty():
+		var p := ground_at(at)
+		if p == Vector2.INF:
+			return
+		world.go_point(WorldDefs.PLAYER, p)
+	elif hit["kind"] == "town":
+		if world.player()["inside"] == hit["id"]:
+			return
+		world.go_town(WorldDefs.PLAYER, hit["id"])
+	elif hit["id"] == WorldDefs.PLAYER:
+		return
+	else:
+		world.go_party(WorldDefs.PLAYER, hit["id"])
+	waiting = false
+	_follow = true
+	ui.show_town("")
+
+
+## 滑鼠底下的軍隊或據點：{"kind": "party"｜"town", "id"}，沒有就是空的。軍隊優先
+func pick(at: Vector2) -> Dictionary:
+	var best := {}
+	var best_d := PICK_PX
+	for p in world.parties:
+		if p["inside"] != "":
+			continue
+		var d := _screen_dist(at, (_nodes[p["id"]] as Node3D).position + Vector3(0, 1.8, 0))
+		# 自己擋在別人前面時，點到的是別人
+		if p["id"] == WorldDefs.PLAYER:
+			d += PICK_PX * 0.5
+		if d < best_d:
+			best_d = d
+			best = {"kind": "party", "id": p["id"]}
+	if not best.is_empty():
+		return best
+	for s in WorldDefs.SETTLEMENTS:
+		var d := _screen_dist(at, WorldMapArt.at3(s["at"], 2.0))
+		if d < maxf(PICK_PX, 3600.0 / _dist):
+			return {"kind": "town", "id": s["id"]}
+	return {}
+
+
+func _screen_dist(at: Vector2, w: Vector3) -> float:
+	return INF if _cam.is_position_behind(w) else at.distance_to(_cam.unproject_position(w))
+
+
+## 滑鼠指到的地面位置；沿視線往下走到碰到地面為止。指到地圖外回傳 Vector2.INF
+func ground_at(at: Vector2) -> Vector2:
+	var o := _cam.project_ray_origin(at)
+	var d := _cam.project_ray_normal(at)
+	if d.y > -0.05:
+		return Vector2.INF
+	var t := (o.y - WorldMapArt.HILL_H * 1.5) / -d.y
+	for i in 200:
+		var q := o + d * t
+		if q.y <= WorldMapArt.height(Vector2(q.x, q.z)):
+			break
+		t += 0.25
+	var g := o + d * t
+	var p := Vector2(g.x, g.z)
+	return p if Rect2(-WorldDefs.SIZE * 0.5, WorldDefs.SIZE).has_point(p) else Vector2.INF
+
+
+# ---------------------------------------------------------------------------
+# 顯示
+# ---------------------------------------------------------------------------
+func _draw_parties() -> void:
+	var k := clampf(_acc / WorldState.TICK, 0.0, 1.0)
+	for p in world.parties:
+		var n: Node3D = _nodes[p["id"]]
+		n.visible = p["inside"] == ""
+		n.position = WorldMapArt.at3((_prev[p["id"]] as Vector2).lerp(p["pos"], k))
+		n.get_node("Flag").rotation.y = 0.18 * sin(_clock * 2.2 + n.position.x)
+		(n.get_node("Label") as Label3D).text = "%s  %d" % [p["name"], WorldState.count(p, "n")]
+	var go: Dictionary = world.player()["go"]
+	_dest.visible = go["kind"] != ""
+	if _dest.visible:
+		_dest.position = WorldMapArt.at3(go["at"], 0.3)
+
+
+func _move_camera(delta: float) -> void:
+	var pan := Vector2.ZERO
+	if not ui.menu_open():
+		pan = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if pan != Vector2.ZERO:
+		_follow = false
+		_focus = WorldDefs.clamp_to_map(_focus + pan * PAN_SPEED * (_dist / 62.0) * delta)
+	elif _follow:
+		var n: Node3D = _nodes[WorldDefs.PLAYER]
+		_focus = _focus.lerp(Vector2(n.position.x, n.position.z), 1.0 - exp(-6.0 * delta))
+	var a := deg_to_rad(PITCH)
+	var to := Vector3(_focus.x, 0, _focus.y)
+	_cam.position = to + Vector3(0, sin(a), cos(a)) * _dist
+	_cam.look_at(to)
+
+
+func _shot(path: String) -> void:
+	world.go_point(WorldDefs.PLAYER, Vector2(-50, 8))
+	for i in 40:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(path)
+	_dist = 130.0
+	_follow = false
+	_focus = Vector2(0, 6)
+	world.stop(WorldDefs.PLAYER)
+	for i in 4:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(path.replace(".png", "_far.png"))
+	test_losses()
+	world.go_town(WorldDefs.PLAYER, "a_city")
+	while world.player()["inside"] == "":
+		world.tick()
+		_read_events()
+	_follow = true
+	_dist = 50.0
+	_focus = world.player()["pos"]
+	for i in 4:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(path.replace(".png", "_town.png"))
+	get_tree().quit()
