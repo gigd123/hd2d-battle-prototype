@@ -1,13 +1,14 @@
 {
   "name": "snow_deer",
   "source": "hd:snow_deer",
-  "frame_size": [256, 232],
+  "frame_size": [304, 272],
   "pixel_size": 0.03125,
   "pitch_deg": 30,
-  "bottom_margin": 64,
+  "bottom_margin": 84,
   "anchors": {"saddle": "Saddle"},
   "layers": [
-    {"name": "horse", "include": ["*"], "team": ["*Team*"]}
+    {"name": "horse", "include": ["*"], "team": ["*Team*"]},
+    {"name": "front", "copy": ["HeadMesh*", "Muzzle*", "Nose*", "Eye*", "Ear*", "MetalChanfron*", "TeamHeadPlume*", "Antler*", "Tine*", "Brow*", "Beam*", "Palm*"], "team": ["*Team*"], "occluded_by": ["horse"], "columns": [0, 1, 7], "skip_actions": ["death", "graze"]}
   ],
   "actions": [
     {"name": "idle", "frames": 2, "fps": 2, "loop": true},

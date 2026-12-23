@@ -99,7 +99,7 @@ func _build_visual() -> void:
 	if _owner_player and "tint" in _owner_player:
 		cloth = _owner_player.get("tint")
 	if _baked and rider_set:
-		visual.setup_main_baked(_baked, ["horse"], cloth, 2.4)
+		visual.setup_main_baked(_baked, ["horse", "front"] if _baked.has_layer("front") else ["horse"], cloth, 2.4)
 		# 騎士的圖層跟著騎手目前的武器（身體＋盾＋武器）；沒有騎手時先用預設武器
 		var layers: Array = ["body", "sword"]
 		if _owner_player and _owner_player.has_method("visual_layers"):
@@ -394,5 +394,7 @@ func _process(_delta: float) -> void:
 	var tint := Color(0.45, 0.42, 0.4) if dead else (Color(1.0, 0.35, 0.3) if _flash_t > 0.0 else Color.WHITE)
 	visual.set_main_tint(tint)
 	if visual.main_sprite is HdSprite:
-		(visual.main_sprite as HdSprite).ground_slope = _ground_slope()
+		var gs := _ground_slope()
+		for n: HdSprite in [visual.main_sprite] + visual.main_overlays.values():
+			n.ground_slope = gs
 	visual.update_visual(visual_position(), forward(), cam, anim_row(), rider_row)

@@ -223,11 +223,8 @@ static func _deer(root: Node3D, snow: bool) -> void:
 	var ar := P._joint(head, "AntlerRoot", Vector3(0, 0.10, -0.05))
 	ar.rotation_degrees = Vector3(-float(k["head"]), 0, 0)
 	if snow:
-		var pts := [Vector3(0.06, 0, 0), Vector3(0.19, 0.26, -0.10), Vector3(0.34, 0.52, -0.16), Vector3(0.46, 0.76, -0.10), Vector3(0.52, 0.94, 0.04)]
-		var tines := [[1, Vector3(0.15, 0.36, 0.18)], [2, Vector3(0.26, 0.72, 0.08)], [2, Vector3(0.56, 0.62, -0.32)],
-			[3, Vector3(0.34, 0.98, -0.10)], [3, Vector3(0.66, 0.90, -0.18)]]
-		P._antler(ar, 1.0, pts, tines, 0.046, antler, tip)
-		P._antler(ar, -1.0, pts, tines, 0.046, antler, tip)
+		for sx in [1.0, -1.0]:
+			_palm_antler(ar, sx, antler, tip)
 	else:
 		var pts := [Vector3(0.05, 0, 0), Vector3(0.15, 0.20, -0.18), Vector3(0.26, 0.46, -0.26), Vector3(0.31, 0.72, -0.14), Vector3(0.25, 0.88, 0.06)]
 		var tines := [[2, Vector3(0.20, 0.56, 0.0)], [3, Vector3(0.42, 0.92, -0.12)], [3, Vector3(0.18, 0.94, -0.04)]]
@@ -238,6 +235,78 @@ static func _deer(root: Node3D, snow: bool) -> void:
 	var tail := j(root, "Tail")
 	C.ball(tail, "TailMesh", Vector3(0.13, 0.24, 0.12), Vector3(0, 0.08, 0), ruff)
 	_legs(root, k["leg"], coat, dark, ruff if not snow else dark, P.C_STEEL_DARK if snow else P.C_HOOF, 1.0 if snow else 1.25)
+
+
+## 掌狀大角（2026-12-23 Leo 給的駝鹿參考圖）：粗短的主幹往外伸，接一片往外上方張開的寬扁角面，
+## 角面上緣一排短尖叉，主幹前方另有一小片往前的眉叉。座標是「身體方向」（+Y 上、+Z 前），side 正負 = 左右
+static func _palm_antler(ar: Node3D, side: float, c: Color, tip: Color) -> void:
+	var m := Vector3(side, 1, 1)
+	var id := "L" if side > 0.0 else "R"
+	var P := ProceduralRigs
+	var o := Vector3(0.36, 0.10, 0.02)
+	P._seg(ar, "Beam0" + id, Vector3(0.04, -0.02, 0) * m, Vector3(0.20, 0.03, 0.03) * m, 0.066, 0.060, c)
+	P._seg(ar, "Beam1" + id, Vector3(0.19, 0.03, 0.03) * m, o * m, 0.060, 0.070, c)
+	# 大角面：u = 往外上方，v = 往後、往內上方；寬面朝前，正面、斜前、側面都看得到角的形狀
+	var u := Vector3(0.70, 0.70, -0.08).normalized()
+	var v := Vector3(-0.55, 0.45, -0.70)
+	v = (v - u * v.dot(u)).normalized()
+	var rim := [Vector2(0.26, -0.24), Vector2(0.48, -0.24), Vector2(0.62, -0.10), Vector2(0.64, 0.08), Vector2(0.56, 0.25), Vector2(0.38, 0.36)]
+	_plate(ar, "Palm" + id, [Vector2(-0.07, -0.06), Vector2(0.08, -0.14)] + rim + [Vector2(0.16, 0.25), Vector2(-0.05, 0.08)], o, u, v, m, 0.07, c)
+	var dirs := [Vector2(0.5, -1.0), Vector2(0.9, -0.7), Vector2(1.0, -0.2), Vector2(1.0, 0.15), Vector2(0.9, 0.55), Vector2(0.45, 1.0)]
+	var lens := [0.17, 0.18, 0.19, 0.19, 0.18, 0.17]
+	for k in rim.size():
+		_tine(ar, "%s%d" % [id, k], rim[k], dirs[k], lens[k], o, u, v, m, c, tip)
+	# 眉叉：往前外方的小角面
+	var o2 := Vector3(0.22, 0.03, 0.05)
+	var u2 := Vector3(0.45, 0.30, 0.84).normalized()
+	var v2 := Vector3(0.80, 0.25, -0.50)
+	v2 = (v2 - u2 * v2.dot(u2)).normalized()
+	_plate(ar, "Brow" + id, [Vector2(-0.05, -0.05), Vector2(0.18, -0.10), Vector2(0.24, 0.0), Vector2(0.18, 0.12), Vector2(-0.04, 0.07)], o2, u2, v2, m, 0.06, c)
+	var brow := [[Vector2(0.18, -0.09), Vector2(1.0, -0.5)], [Vector2(0.23, 0.0), Vector2(1.0, 0.0)], [Vector2(0.18, 0.11), Vector2(1.0, 0.6)]]
+	for k in 3:
+		_tine(ar, "%sb%d" % [id, k], brow[k][0], brow[k][1], 0.16, o2, u2, v2, m, c, tip)
+
+
+static func _tine(ar: Node3D, n: String, at: Vector2, dir: Vector2, length: float, o: Vector3, u: Vector3, v: Vector3, m: Vector3, c: Color, tip: Color) -> void:
+	dir = dir.normalized()
+	var p := func(d: float) -> Vector3:
+		var q := at + dir * d
+		return (o + u * q.x + v * q.y) * m
+	ProceduralRigs._seg(ar, "Tine" + n, p.call(-0.04), p.call(length * 0.55), 0.062, 0.044, c)
+	ProceduralRigs._seg(ar, "TineTip" + n, p.call(length * 0.55), p.call(length), 0.044, 0.016, tip)
+
+
+## 平面多邊形擠出厚度：pts 在 (u, v) 平面上，o 是原點，m 是左右鏡像
+static func _plate(parent: Node3D, n: String, pts: Array, o: Vector3, u: Vector3, v: Vector3, m: Vector3, thick: float, c: Color) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var w := u.cross(v) * thick * 0.5
+	var at := func(q: Vector2, s: float) -> Vector3: return (o + u * q.x + v * q.y + w * s) * m
+	var tri := func(a: Vector3, b: Vector3, d: Vector3, out: Vector3) -> void:
+		st.set_normal(out)
+		for q in ([a, d, b] if (b - a).cross(d - a).dot(out) > 0.0 else [a, b, d]):      # Godot 正面 = 順時針
+			st.add_vertex(q)
+	var idx := Geometry2D.triangulate_polygon(PackedVector2Array(pts))
+	for s: float in [1.0, -1.0]:
+		for i in range(0, idx.size(), 3):
+			tri.call(at.call(pts[idx[i]], s), at.call(pts[idx[i + 1]], s), at.call(pts[idx[i + 2]], s), (w * s * m).normalized())
+	var mid := Vector2.ZERO
+	for q: Vector2 in pts:
+		mid += q / pts.size()
+	for i in pts.size():
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[(i + 1) % pts.size()]
+		var e := (b - a).orthogonal().normalized()
+		if e.dot((a + b) * 0.5 - mid) < 0.0:
+			e = -e
+		var out := ((u * e.x + v * e.y) * m).normalized()
+		tri.call(at.call(a, 1.0), at.call(b, 1.0), at.call(b, -1.0), out)
+		tri.call(at.call(a, 1.0), at.call(b, -1.0), at.call(a, -1.0), out)
+	var mi := MeshInstance3D.new()
+	mi.name = n
+	mi.mesh = st.commit()
+	mi.mesh.surface_set_material(0, ProceduralRigs._mat(c))
+	parent.add_child(mi)
 
 
 # ---------------------------------------------------------------------------

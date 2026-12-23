@@ -369,6 +369,9 @@ func _compose_cavalry_hd(horse: BakedSpriteSet, knight: BakedSpriteSet, plan: Ar
 			if with_shield:
 				cell.append([knight, _shield_layer, c, at])
 			cell.append([knight, weapon, c, at])
+			# 面向鏡頭時，坐騎的頭與角在騎士前面
+			if p[0] >= 0 and horse.has_layer("front"):
+				cell.append([horse, "front", int(p[0]) * 8 + col, Vector2i.ZERO])
 			parts.append(cell)
 	hd = HdAtlas.compose(parts, pixel_size)
 	hd.mount = true

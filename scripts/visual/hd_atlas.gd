@@ -16,7 +16,7 @@ var mount := false               # 圖裡有坐騎：著色器依鏡頭俯角修
 static func from_layer(bs: BakedSpriteSet, layer: String) -> HdAtlas:
 	var a := HdAtlas.new()
 	a.pixel_size = bs.pixel_size
-	a.mount = layer == "horse"
+	a.mount = layer in ["horse", "front"]
 	a._finish(bs.hd_image(layer), bs.hd_image(layer, true), bs.hd_cells(layer))
 	return a
 
