@@ -1,0 +1,11 @@
+{
+  "extends": "hd_knight.json",
+  "name": "look_c_reindeer_scout",
+  "source": "hd:c_reindeer_scout",
+  "holdouts": [{"source": "hd:reindeer", "anim": "idle", "time": 0.0, "align": ["Seat", "Saddle"], "actions": ["ride_*"]}],
+  "layers": [
+    {"name": "body", "include": ["Body__*"], "team": ["*Team*"], "skip_actions": ["*ready*", "hurt", "parry", "walk_parry", "bow_draw", "bow_release", "bow_shoot", "walk_bow", "xbow_shoot", "throw", "pavise_block", "walk_pavise_block", "block", "walk_block", "ride_block", "attack_b", "walk_attack_b", "ride_attack_b", "heavy_*", "walk_heavy_*", "ride_heavy_*", "thrust", "walk_thrust", "ride_thrust", "ride_couch", "ride_parry"]},
+    {"name": "bow", "include": ["Bow_*"], "team": ["*Team*"], "skip_actions": ["*ready*", "hurt", "parry", "walk_parry", "bow_draw", "bow_release", "bow_shoot", "walk_bow", "xbow_shoot", "throw", "pavise_block", "walk_pavise_block", "block", "walk_block", "ride_block", "attack_b", "walk_attack_b", "ride_attack_b", "heavy_*", "walk_heavy_*", "ride_heavy_*", "thrust", "walk_thrust", "ride_thrust", "ride_couch", "ride_parry", "attack_a", "walk_attack_a", "ride_attack_a"], "occluded_by": ["body"]},
+    {"name": "sword", "include": ["Weapon__*"], "team": ["*Team*"], "skip_actions": ["*ready*", "hurt", "parry", "walk_parry", "bow_draw", "bow_release", "bow_shoot", "walk_bow", "xbow_shoot", "throw", "pavise_block", "walk_pavise_block", "block", "walk_block", "ride_block", "attack_b", "walk_attack_b", "ride_attack_b", "heavy_*", "walk_heavy_*", "ride_heavy_*", "thrust", "walk_thrust", "ride_thrust", "ride_couch", "ride_parry", "ride_bow"], "occluded_by": ["body"]}
+  ]
+}

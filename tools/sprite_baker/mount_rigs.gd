@@ -16,6 +16,11 @@ const DAPPLE := Color(0.55, 0.54, 0.52)      # A 國輕騎兵的馬：灰白
 const DAPPLE_D := Color(0.30, 0.29, 0.29)
 const B_PONY := Color(0.40, 0.33, 0.25)      # B 國徵召騎手的馬：灰褐
 const B_PONY_D := Color(0.17, 0.13, 0.10)
+const C_PONY := Color(0.47, 0.41, 0.33)      # C 國輕騎兵的馬：淺灰褐
+const C_PONY_D := Color(0.21, 0.17, 0.14)
+const C_BAY := Color(0.33, 0.23, 0.17)       # C 國騎兵的馬：褐
+const C_BAY_D := Color(0.18, 0.13, 0.11)
+const C_WHITE := Color(0.62, 0.62, 0.61)     # C 國貴族騎士的馬：白
 const A_COAT := Color(0.30, 0.28, 0.27)      # A 國重裝騎士的馬：深灰
 const A_COAT_D := Color(0.17, 0.16, 0.16)
 const C := preload("res://tools/art_sample/sample_rigs.gd")
@@ -34,6 +39,10 @@ const KINDS := {
 	"horse_b_levy": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
 	"horse_b_light": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
 	"horse_b_armored": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
+	"horse_c_light": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
+	"horse_c_cav": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
+	"horse_c_knight": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
+	"horse_c_noble": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
 	"horse_a_militia": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
 	"horse_a_light": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
 	"horse_a_squire": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
@@ -79,6 +88,18 @@ static func build(kind: String) -> Node3D:
 		"horse_b_armored":
 			_horse_body(root, B_COAT_D, C.DARK, C.DARK)
 			_b_armored_tack(root)
+		"horse_c_light":
+			_horse_body(root, C_PONY, C_PONY_D, C_PONY_D)
+			_c_light_tack(root)
+		"horse_c_cav":
+			_horse_body(root, C_BAY, C_BAY_D, C.CREAM)
+			_c_cav_tack(root)
+		"horse_c_knight":
+			_horse_body(root, A_COAT, A_COAT_D, A_COAT_D)
+			_c_knight_tack(root)
+		"horse_c_noble":
+			_horse_body(root, C_WHITE, DAPPLE_D, DAPPLE_D)
+			_c_noble_tack(root)
 		"horse_a_militia":
 			_horse_body(root, DUN, DUN_D, DUN_D)
 			_a_militia_tack(root)
@@ -335,6 +356,82 @@ static func _b_armored_tack(root: Node3D) -> void:
 	C.ball(head, "TeamHeadPlume", Vector3(0.08, 0.20, 0.12), Vector3(0, 0.25, -0.02), C.TEAM, Vector3(-35, 0, 0))
 
 
+## C 國輕騎兵的馬具：灰褐毛皮鞍墊，鞍後捲一條陣營色毯子
+static func _c_light_tack(root: Node3D) -> void:
+	var body := j(root, "Body")
+	_c_fur_pad(body, Color(0.40, 0.35, 0.30), 0.02)
+	_saddle(body, C.LEATHER, C.LEATHER_D, C.LEATHER_D)
+	C.cyl(body, "TeamBlanketRoll", 0.085, 0.085, 0.56, Vector3(0, 0.46, -0.40), C.TEAM, Vector3(0, 0, 90))
+	_bridle(root)
+
+
+## 毛皮鞍墊：下緣一排毛球
+static func _c_fur_pad(body: Node3D, c: Color, low: float) -> void:
+	var pad := [[-0.36, 0.345, 0.405, low], [-0.05, 0.350, 0.385, low - 0.03], [0.28, 0.345, 0.395, low]]
+	cloth(body, "FurPad", pad, c)
+	body.get_node("FurPad").set_meta("pattern", 5)
+	for sx in [1.0, -1.0]:
+		for k in 6:
+			C.ball(body, "Fur%d_%d" % [int(sx), k], Vector3(0.07, 0.10, 0.13), Vector3(0.375 * sx, low - 0.02, -0.32 + 0.115 * k), c.darkened(0.12 * (k % 2))).set_meta("pattern", 5)
+
+
+## C 國騎兵的馬具：冰藍方鞍布、灰白邊，上面再鋪毛皮
+static func _c_cav_tack(root: Node3D) -> void:
+	var N := NationRigs
+	var body := j(root, "Body")
+	var pad := [[-0.40, 0.340, 0.40, -0.18], [-0.05, 0.345, 0.380, -0.18], [0.32, 0.340, 0.390, -0.18]]
+	cloth(body, "SaddleCloth", pad, N.C_ICE_D)
+	cloth(body, "SaddleHem", pad.map(func(r): return [r[0], r[1] + 0.008, r[2], r[3] - 0.03]), Color(0.47, 0.46, 0.44), 0.0, 0.15)
+	_c_fur_pad(body, Color(0.40, 0.35, 0.30), 0.10)
+	_a_rump(body, C.LEATHER_D, 0.22)
+	_saddle(body, C.LEATHER, C.LEATHER_D, C.LEATHER_D)
+	_bridle(root)
+
+
+## C 國披甲馬衣的外形（騎士、貴族騎士共用）
+static func _c_bard(root: Node3D, c1: Color, c2: Color, rows: int, hem: Color) -> void:
+	var body := j(root, "Body")
+	var cl := [[-0.94, 0.06, 0.20, -0.02], [-0.90, 0.22, 0.32, -0.18], [-0.70, 0.335, 0.42, -0.28], [-0.40, 0.345, 0.41, -0.24], [-0.05, 0.345, 0.37, -0.15],
+		[0.25, 0.34, 0.39, -0.17], [0.50, 0.315, 0.42, -0.28], [0.72, 0.255, 0.38, -0.28], [0.84, 0.12, 0.24, -0.20], [0.87, 0.03, 0.12, -0.05]]
+	for i in rows:
+		var out := 0.035 * (1.0 - float(i) / rows)
+		var nm := "MetalBard%d" % i
+		cloth(body, nm, cl.map(func(r): return [r[0] * (1.0 + out * 0.6), r[1] + out, r[2], r[3]]), c1 if i % 2 == 0 else c2, float(i) / rows, float(i + 1) / rows)
+		body.get_node(nm).set_meta("pattern", 8)
+	cloth(body, "FurHem", cl.map(func(r): return [r[0] * 1.03, r[1] + 0.05, r[2], r[3] - 0.06]), hem, 0.0, 0.15)
+	body.get_node("FurHem").set_meta("pattern", 5)
+
+
+## C 國騎士的馬具：深鐵甲片、灰白毛邊、鐵面甲（披甲戰馬有減傷）
+static func _c_knight_tack(root: Node3D) -> void:
+	var N := NationRigs
+	var body := j(root, "Body")
+	_c_bard(root, Color(0.17, 0.19, 0.24), Color(0.27, 0.30, 0.36), 5, N.C_FUR_D)
+	_a_rump(body, N.C_FUR_D, 0.06)
+	_saddle(body, C.LEATHER_D, C.LEATHER, C.LEATHER)
+	_bridle(root)
+	var nl: float = KINDS["horse"]["neck_len"]
+	C.loft(j(root, "Neck"), "FurCollar", [[nl * 0.34, 0.155, 0.25, -0.03], [0.02, 0.235, 0.355, -0.02], [-0.14, 0.26, 0.37, 0.0]], N.C_FUR_D).set_meta("pattern", 5)
+	C.box(j(root, "HeadJ"), "MetalChanfron", Vector3(0.12, 0.035, 0.36), Vector3(0, 0.128, 0.20), Color(0.27, 0.30, 0.36), Vector3(12, 0, 0))
+
+
+## C 國貴族騎士的馬具：冷銀甲片、白毛邊、冰藍頸布、銀面甲
+static func _c_noble_tack(root: Node3D) -> void:
+	var N := NationRigs
+	var body := j(root, "Body")
+	_c_bard(root, N.C_ICE_D, Color(0.33, 0.38, 0.46), 5, N.C_FUR)
+	_a_rump(body, N.C_FUR, 0.04)
+	_saddle(body, C.LEATHER_D, N.C_SILVER, N.C_ICE_D)
+	_bridle(root)
+	var nl: float = KINDS["horse"]["neck_len"]
+	var neck := j(root, "Neck")
+	C.loft(neck, "NeckCloth", [[nl * 0.62, 0.130, 0.200, -0.03], [nl * 0.30, 0.170, 0.275, -0.03], [-0.02, 0.232, 0.357, -0.02], [-0.14, 0.252, 0.362, 0.0]], N.C_ICE_D)
+	C.loft(neck, "FurCollar", [[nl * 0.68, 0.130, 0.198, -0.03], [nl * 0.56, 0.155, 0.225, -0.03]], N.C_FUR).set_meta("pattern", 5)
+	var head := j(root, "HeadJ")
+	C.box(head, "MetalChanfron", Vector3(0.14, 0.04, 0.38), Vector3(0, 0.130, 0.19), N.C_SILVER, Vector3(12, 0, 0))
+	C.ball(head, "TeamHeadPlume", Vector3(0.08, 0.22, 0.13), Vector3(0, 0.25, -0.02), C.TEAM, Vector3(-35, 0, 0))
+
+
 ## A 國民兵騎手的馬具：粗布墊、舊皮鞍，鞍後捲一條陣營色毯子
 static func _a_militia_tack(root: Node3D) -> void:
 	var body := j(root, "Body")
@@ -469,6 +566,13 @@ static func _deer(root: Node3D, snow: bool) -> void:
 	var ruff: Color = P.C_SD_RUFF if snow else P.C_RD_RUFF
 	var antler: Color = P.C_SD_ANTLER if snow else P.C_RD_ANTLER
 	var tip: Color = P.C_SD_TIP if snow else antler
+	if snow:
+		# 新光影下原本的白會整片過曝，看不出身體與角的層次（2026-12-23）：毛色壓暗、角再暗一點，騎手才看得清楚
+		coat = coat.darkened(0.30)
+		ruff = ruff.darkened(0.12)
+		dark = dark.darkened(0.25)
+		antler = antler.darkened(0.42)
+		tip = tip.darkened(0.25)
 	var w: float = k["w"]
 	var body := j(root, "Body")
 	_torso(body, w, k["h"], coat)

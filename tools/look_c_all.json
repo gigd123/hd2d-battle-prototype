@@ -1,0 +1,173 @@
+{
+ "version": 1,
+ "terrain": "plains",
+ "map_size": 160,
+ "seed": 3,
+ "player_side": -1,
+ "armies": [
+  [
+   {
+    "unit": 0,
+    "loadout": "tt:c:c_militia",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:c:c_infantry",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:c:c_heavy_inf",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:c:c_elite_guard",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:c:c_bear",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:c:c_militia_archer",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:c:c_archer",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:c:c_strongbow",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:c:c_royal_bow",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:c:c_ranger",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:c:c_light_cav",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:c:c_cav",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:c:c_knight",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:c:c_noble_knight",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:c:c_reindeer_scout",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:c:c_snow_deer",
+    "count": 10
+   }
+  ],
+  [
+   {
+    "unit": 0,
+    "loadout": "tt:c:c_militia",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:c:c_infantry",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:c:c_heavy_inf",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:c:c_elite_guard",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:c:c_bear",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:c:c_militia_archer",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:c:c_archer",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:c:c_strongbow",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:c:c_royal_bow",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:c:c_ranger",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:c:c_light_cav",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:c:c_cav",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:c:c_knight",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:c:c_noble_knight",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:c:c_reindeer_scout",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:c:c_snow_deer",
+    "count": 10
+   }
+  ]
+ ]
+}
