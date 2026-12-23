@@ -27,6 +27,7 @@ const DEFAULTS := [
 	{"id": "zoom_in", "label": "鏡頭拉近", "group": "個人操作", "mouse": [MOUSE_BUTTON_WHEEL_UP]},
 	{"id": "zoom_out", "label": "鏡頭拉遠", "group": "個人操作", "mouse": [MOUSE_BUTTON_WHEEL_DOWN]},
 	{"id": "spectate", "label": "觀戰鏡頭", "group": "個人操作", "keys": [KEY_V]},
+	{"id": "show_markers", "label": "敵我標記（按住才顯示：▼ 我方、◆ 敵方）", "group": "個人操作", "keys": [KEY_TAB]},
 	{"id": "menu", "label": "選單（暫停、按鍵說明、測試功能）", "group": "個人操作", "keys": [KEY_ESCAPE]},
 	# --- 部隊選擇（Ctrl＋數字 加選）---
 	{"id": "select_all", "label": "全軍", "group": "部隊選擇", "keys": [KEY_1]},

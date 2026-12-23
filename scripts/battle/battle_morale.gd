@@ -3,7 +3,7 @@ extends RefCounted
 ## 士氣與潰散（第一版，只在野戰）。全部在 GDScript 小隊層算，C++ 只認得「潰散」這個小隊命令
 ## （潰散的士兵不找目標、不出手，以跑步速度 × ROUT_SPEED 跑向小隊集結點），數值都在這裡調。
 ##
-## 每支軍隊的指揮官就是帶隊的人：玩家那一方是玩家；電腦那一方是一名「主將」士兵（開戰時挑在後方，血量較多，頭上有旗）。
+## 每支軍隊的指揮官就是帶隊的人：玩家那一方是玩家；電腦那一方是一名「主將」士兵（開戰時挑在後方，血量較多，背後插大旗（BattleFlags））。
 ## 指揮官不會戰死，倒下 = 重傷退場（玩家陣亡、主將血量歸零或逃離戰場）。
 ##
 ## 小隊士氣 0～100，每個小隊每 TICK 秒更新一次（小隊分兩半輪流，每 TICK/2 秒算一半，工作量不會集中在同一幀）：
@@ -104,8 +104,6 @@ var _log := OS.get_cmdline_user_args().has("--morale-log")   # 命令列加 --mo
 var _lord_down_at := -1.0             # 開發用 --lord-down-at=秒：那一刻讓紅軍主將倒下（測指揮官倒下的效果）
 var _routing := PackedInt32Array()     # 這一輪開頭正在潰散的小隊
 var _why := PackedVector4Array()       # 最近一輪：x 側擊加權、y 包圍、z 壓力、w 附近潰散友軍
-var _flag: Node3D = null
-var _flags: Array[Node3D] = [null, null]
 
 
 func _init(p_bm: BattleManager, seed_value: int) -> void:
@@ -147,7 +145,6 @@ func start() -> void:
 	for t in 2:
 		cmd_up[t] = commander_alive(t)
 		cmd_pos[t] = commander_pos(t)
-		_make_flag(t)
 
 
 ## 主將：放在後方的弓兵隊（指揮官待在陣線後面）；沒有弓兵就挑最靠後、最靠中間的步兵隊，再沒有就任一隊。取隊伍第一人
@@ -634,8 +631,6 @@ func _commander_down(t: int) -> void:
 		else:
 			_news.append([bm.battle_time + (d - CMD_NEAR_R) / NEWS_SPEED, s, CMD_SHOCK_FAR])
 	_msg(t, "主將重傷退場！" if lord[t] >= 0 else "指揮官（你）重傷退場！")
-	if _flags[t] != null:
-		_flags[t].visible = false
 
 
 ## 間接打擊：amount < 0 時最多只把士氣壓到這隊的間接下限（已經比下限低就不再往下壓）
@@ -696,59 +691,6 @@ func _flush_msgs() -> void:
 		return
 	bm.morale_event.emit("　".join(_msgs.slice(0, 3)) + ("…" if _msgs.size() > 3 else ""))
 	_msgs.clear()
-
-
-## 主將頭上的旗子（陣營色），每幀跟著主將
-func _make_flag(t: int) -> void:
-	if lord[t] < 0 or not bm.is_inside_tree():
-		return
-	var root := Node3D.new()
-	var col := Color(0.25, 0.45, 1.0) if t == 0 else Color(0.95, 0.25, 0.2)
-	var pole := MeshInstance3D.new()
-	var pm := CylinderMesh.new()
-	pm.top_radius = 0.03
-	pm.bottom_radius = 0.03
-	pm.height = 1.6
-	pole.mesh = pm
-	pole.position = Vector3(0, 2.6, 0)
-	var pmat := StandardMaterial3D.new()
-	pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	pmat.albedo_color = Color(0.35, 0.25, 0.15)
-	pole.material_override = pmat
-	root.add_child(pole)
-	var flag := MeshInstance3D.new()
-	var qm := QuadMesh.new()
-	qm.size = Vector2(0.8, 0.5)
-	flag.mesh = qm
-	flag.position = Vector3(0.42, 3.15, 0)
-	var fmat := StandardMaterial3D.new()
-	fmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fmat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	fmat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	fmat.albedo_color = col
-	flag.material_override = fmat
-	root.add_child(flag)
-	bm.add_child(root)
-	_flags[t] = root
-
-
-func update_visual() -> void:
-	for t in 2:
-		var f := _flags[t]
-		if f == null or not f.visible:
-			continue
-		var l := lord[t]
-		if bm.state[l] == BattleManager.State.DEAD:
-			f.visible = false
-			continue
-		f.position = bm.prev_pos[l].lerp(bm.pos[l], bm.interp_fraction(l & 1))
-
-
-func free_visual() -> void:
-	for t in 2:
-		if _flags[t] != null:
-			_flags[t].queue_free()
-			_flags[t] = null
 
 
 ## 陣營 t 的平均士氣（沒潰散的小隊）與潰散中的小隊數：HUD 用

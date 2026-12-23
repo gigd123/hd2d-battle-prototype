@@ -124,6 +124,10 @@ func setup(scenario: String) -> void:
 			for k in 6:
 				steps.append([8.0 + k * 4.0, "shot", "deer_%02d_battle" % (4 + k)])
 			steps.append([32.5, "quit", ""])
+		"markers":
+			# 按住 Tab 的敵我標記（2026-12-23）：平常、按住、放開各一張
+			steps = [[1.0, "shot", "mk_1_off"], [1.1, "hold", "show_markers"], [1.5, "shot", "mk_2_hold"],
+				[1.6, "release", "show_markers"], [2.0, "shot", "mk_3_release"], [2.2, "quit", ""]]
 		"mount_look":
 			# 坐騎比例與步伐對照（2026-12-23）：配 --setup=res://tools/mount_look.json。
 			# 三種坐騎 × 四種俯角 × 四個方向，馬站著（0）或停在奔馳的一格（--mount-frame=1～8）各拍一張
