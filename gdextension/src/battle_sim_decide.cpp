@@ -196,6 +196,7 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 			k_ha_full_hp = c[98];
 			k_ha_wounded_min = c[99];
 		}
+		k_ha_move_ref = p_consts.size() > 100 ? c[100] : 9.5;   // 騎射：邊跑邊射散布的參考速度（2026-12-23）
 	} else {
 		tag_horse_archer = 0;
 	}
@@ -263,6 +264,11 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 		l_cav_pierce = to_vec<double>(p_loadout[39]);
 	} else {
 		l_cav_pierce.clear();
+	}
+	if (p_loadout.size() > 40) {
+		l_move_spread = to_vec<double>(p_loadout[40]);
+	} else {
+		l_move_spread.clear();
 	}
 	dc_ready = mv_ready && u_walk_d.size() >= 4 && !l_reach.empty();
 }

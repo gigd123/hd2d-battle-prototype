@@ -451,11 +451,21 @@ func aim_view_active() -> bool:
 	return is_bow() and not dead and (draw_t >= 0.0 or _aim_linger > 0.0)
 
 
-## 準心散布角度（度）：拉弓中隨時間收縮、穩住、手痠散開；放箭後停在射出那一刻的大小
+## 準心散布角度（度）：拉弓中隨時間收縮、穩住、手痠散開；放箭後停在射出那一刻的大小。
+## 騎馬時吃騎射（2026-12-23），而且馬跑越快越散（馬速 ÷ 全速）
 func aim_spread() -> float:
 	if not GameConfig.aim_spread_enabled:
 		return 0.0
-	return stats().aim_spread_deg(draw_t) if draw_t >= 0.0 else _aim_spread
+	if draw_t < 0.0:
+		return _aim_spread
+	return stats().aim_spread_deg(draw_t, mounted, _horse_speed_frac())
+
+
+## 騎著的馬目前速度佔全速的比例（沒騎馬 = 0）
+func _horse_speed_frac() -> float:
+	if not mounted or horse == null or horse.gallop_speed <= 0.0:
+		return 0.0
+	return clampf(absf(horse.speed) / horse.gallop_speed, 0.0, 1.0)
 
 
 func draw_power() -> float:
@@ -1488,10 +1498,10 @@ func _fire_arrow(power: float) -> void:
 					break
 		dir = (target - origin).normalized()
 	dir = _spread_dir(dir, _aim_spread)
-	# 弓術：傷害、箭的飛行速度（可關）；準心的收縮與維持在 aim_spread()；弩不吃弓術（之後加弩時看 wdef["prof"]）
+	# 弓術（騎馬時改吃騎射）：傷害、箭的飛行速度（可關）；準心的收縮與維持在 aim_spread()；弩不吃弓術（之後加弩時看 wdef["prof"]）
 	var arch: bool = wdef.get("prof", "") == "bow"
-	var spd := lerpf(float(wdef["arrow_speed_min"]), float(wdef["arrow_speed_max"]), power) * (stats().arrow_speed_mult() if arch else 1.0)
-	var dmg := lerpf(float(wdef["arrow_dmg_min"]), float(wdef["arrow_dmg_max"]), power) * skill_dmg_mult * (stats().bow_dmg_mult() if arch else 1.0)
+	var spd := lerpf(float(wdef["arrow_speed_min"]), float(wdef["arrow_speed_max"]), power) * (stats().arrow_speed_mult(mounted) if arch else 1.0)
+	var dmg := lerpf(float(wdef["arrow_dmg_min"]), float(wdef["arrow_dmg_max"]), power) * skill_dmg_mult * (stats().bow_dmg_mult(mounted) if arch else 1.0)
 	swing_started.emit(mounted)
 	arrows_fired += 1
 	_shot_class = CharacterStats.weapon_class(wdef)

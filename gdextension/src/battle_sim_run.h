@@ -916,6 +916,10 @@ struct DecideRun {
 		}
 		const int l = lo[i];
 		double spread = d * b.lr_spread(l) + (close ? b.k_close_spread : 0.0);
+		if (b.lr_move_spread(l) > 0.0) {
+			// 騎射：邊跑邊射越快越散（GDScript 同；CharacterStats.HA_MOVE_REF = b.k_ha_move_ref）
+			spread *= 1.0 + b.lr_move_spread(l) * clampd((double)Vector2(vel[i].x, vel[i].z).length() / b.k_ha_move_ref, 0.0, 1.0);
+		}
 		// GDScript 由左到右算參數：先 x 再 z
 		float rx = b._g_randfn(0.0, spread);
 		float rz = b._g_randfn(0.0, spread);

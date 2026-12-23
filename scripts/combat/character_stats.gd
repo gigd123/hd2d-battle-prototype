@@ -14,6 +14,8 @@ extends RefCounted
 ##   riding   騎術   騎馬時馬的速度 +RIDE_PER／點（快步、全速都算；衝撞傷害本來就看速度，所以也會變痛一點）
 ##   archery  弓術   弓箭傷害 +BOW_DMG_PER／點、準心收到中間的時間 −AIM_TIME_PER／點、收緊後穩住 +AIM_HOLD_PER 秒／點（準心見下面「弓的準心」）。
 ##                   箭的飛行速度 +BOW_SPEED_PER／點（箭飛得快＝拋物線比較平）：archery_arrow_speed 可以關掉（比較用；Leo 2026-12-22 決定保留）。弩不吃弓術
+##   horse_archery 騎射（2026-12-23 Leo）：馬上版的弓術。騎在馬上射弓時，傷害、箭速、準心收緊、準心維持都改吃騎射（每點加得比弓術少），
+##                   下馬就吃弓術。另外馬上邊跑邊射散布會變大（越快越散，見 move_spread_mult），騎射每點把多出來的散布減一些。玩家與士兵同一套
 ##   throwing 投擲   投擲武器（投矛）傷害 +THROW_DMG_PER／點、飛行速度 +THROW_SPEED_PER／點（2026-12-13 Leo 加；投矛不吃弓術）
 ##   physique 體魄   最大生命 +HP_PER／點
 ##   shield   盾防   盾牌耐久 +SHIELD_HP_PER／點、舉盾可擋的角度每點 +SHIELD_ANGLE_PER 度（武器格擋不算）
@@ -51,6 +53,15 @@ const AIM_TIME_PER := 0.04       # 10 點：1.2 → 0.72 秒
 const AIM_HOLD := 1.5            # 秒：弓術 0 時收緊後穩住多久
 const AIM_HOLD_PER := 0.25       # 10 點：1.5 → 4.0 秒
 const AIM_TIRE_TIME := 1.5
+## 騎射（2026-12-23 Leo；初版數值）：每點加成比弓術少
+const HA_DMG_PER := 0.02         # 10 點：+20%（弓術 +30%）
+const HA_SPEED_PER := 0.015      # 10 點：箭速 +15%（弓術 +25%）
+const HA_AIM_TIME_PER := 0.03    # 10 點：準心收緊 1.2 → 0.84 秒（弓術 0.72）
+const HA_AIM_HOLD_PER := 0.15    # 10 點：穩住 1.5 → 3.0 秒（弓術 4.0）
+## 馬上邊跑邊射的散布：× (1 + HA_MOVE_SPREAD × (1 − HA_MOVE_CUT × 騎射) × 速度比例)；停著射 = ×1，全速 ×1.8，騎射 10 點全速 ×1.32
+const HA_MOVE_SPREAD := 0.8
+const HA_MOVE_CUT := 0.06
+const HA_MOVE_REF := 9.5         # 士兵的速度比例 = 目前速度 ÷ 這個（騎兵基本跑速）；玩家用馬速 ÷ 全速
 const THROW_DMG_PER := 0.03     # 10 點：+30%（比照弓術）
 const THROW_SPEED_PER := 0.025  # 10 點：+25%
 const HP_PER := 0.04            # 10 點：騎士 250 → 350、孤鴻 400 → 560
@@ -90,6 +101,7 @@ const SKILLS := [
 	{"id": "run", "name": "跑速"},
 	{"id": "riding", "name": "騎術"},
 	{"id": "archery", "name": "弓術"},
+	{"id": "horse_archery", "name": "騎射"},
 	{"id": "throwing", "name": "投擲"},
 	{"id": "physique", "name": "體魄"},
 	{"id": "shield", "name": "盾防"},
@@ -161,30 +173,54 @@ func ride_mult() -> float:
 	return 1.0 + RIDE_PER * skill("riding")
 
 
-func bow_dmg_mult() -> float:
+## mounted = 騎在馬上射（吃騎射，不吃弓術）
+func bow_dmg_mult(mounted := false) -> float:
+	if mounted:
+		return 1.0 + HA_DMG_PER * skill("horse_archery")
 	return 1.0 + BOW_DMG_PER * skill("archery")
 
 
-func arrow_speed_mult() -> float:
-	return 1.0 + BOW_SPEED_PER * skill("archery") if archery_arrow_speed else 1.0
+func arrow_speed_mult(mounted := false) -> float:
+	if not archery_arrow_speed:
+		return 1.0
+	if mounted:
+		return 1.0 + HA_SPEED_PER * skill("horse_archery")
+	return 1.0 + BOW_SPEED_PER * skill("archery")
 
 
 ## 準心收到最緊要幾秒
-func aim_time() -> float:
+func aim_time(mounted := false) -> float:
+	if mounted:
+		return AIM_TIME * (1.0 - HA_AIM_TIME_PER * skill("horse_archery"))
 	return AIM_TIME * (1.0 - AIM_TIME_PER * skill("archery"))
 
 
 ## 準心收緊後能穩住幾秒
-func aim_hold() -> float:
+func aim_hold(mounted := false) -> float:
+	if mounted:
+		return AIM_HOLD + HA_AIM_HOLD_PER * skill("horse_archery")
 	return AIM_HOLD + AIM_HOLD_PER * skill("archery")
 
 
-## 拉弓 t 秒時箭可能偏離準心中央的最大角度（度）
-func aim_spread_deg(t: float) -> float:
-	var shrink := aim_time()
+## 馬上邊跑邊射的散布倍率（speed_frac = 0 停著 ～ 1 全速）
+func move_spread_mult(speed_frac: float) -> float:
+	return 1.0 + move_spread_extra() * clampf(speed_frac, 0.0, 1.0)
+
+
+## 全速時多出來的散布比例（騎射減少）
+func move_spread_extra() -> float:
+	return HA_MOVE_SPREAD * maxf(1.0 - HA_MOVE_CUT * skill("horse_archery"), 0.0)
+
+
+## 拉弓 t 秒時箭可能偏離準心中央的最大角度（度）。mounted：吃騎射；speed_frac：馬速比例（越快越散）
+func aim_spread_deg(t: float, mounted := false, speed_frac := 0.0) -> float:
+	var shrink := aim_time(mounted)
+	var a: float
 	if t < shrink:
-		return lerpf(AIM_SPREAD_MAX, AIM_SPREAD_MIN, maxf(t, 0.0) / shrink)
-	return lerpf(AIM_SPREAD_MIN, AIM_SPREAD_TIRED, clampf((t - shrink - aim_hold()) / AIM_TIRE_TIME, 0.0, 1.0))
+		a = lerpf(AIM_SPREAD_MAX, AIM_SPREAD_MIN, maxf(t, 0.0) / shrink)
+	else:
+		a = lerpf(AIM_SPREAD_MIN, AIM_SPREAD_TIRED, clampf((t - shrink - aim_hold(mounted)) / AIM_TIRE_TIME, 0.0, 1.0))
+	return a * move_spread_mult(speed_frac) if mounted else a
 
 
 func throw_dmg_mult() -> float:
@@ -495,6 +531,9 @@ func skill_effect(id: String) -> String:
 		"archery":
 			return "弓箭傷害 +%d%%、準心 %.2f 秒收緊、穩住 %.1f 秒%s" % [roundi(BOW_DMG_PER * v * 100), aim_time(), aim_hold(),
 				("、箭飛行 +%d%%" % roundi(BOW_SPEED_PER * v * 100)) if archery_arrow_speed else ""]
+		"horse_archery":
+			return "騎馬射弓：傷害 +%d%%、準心 %.2f 秒收緊、穩住 %.1f 秒%s、全速散布 ×%.2f" % [roundi(HA_DMG_PER * v * 100), aim_time(true), aim_hold(true),
+				("、箭飛行 +%d%%" % roundi(HA_SPEED_PER * v * 100)) if archery_arrow_speed else "", move_spread_mult(1.0)]
 		"physique":
 			return "最大生命 +%d%%" % roundi(HP_PER * v * 100)
 		"shield":
