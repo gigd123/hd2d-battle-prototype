@@ -61,7 +61,7 @@ const FACTION := {
 		# --- 遠程線（民兵起點）：近身一律拿單手劍（Leo 2026-12-16）---
 		{"id": "a_militia_archer", "name": "民兵弓箭手", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "sidearm": "sword"}, "armor": TroopTree.A_NONE,
 			"upgrades": ["a_archer", "a_crossbow"]},
-		{"id": "a_archer", "name": "弓箭手", "line": "archer", "tier": 2, "kit": {"weapon": "bow", "sidearm": "sword"}, "armor": TroopTree.A_LIGHT, "upgrades": []},
+		{"id": "a_archer", "name": "弓箭手", "look": "a_archer", "line": "archer", "tier": 2, "kit": {"weapon": "bow", "sidearm": "sword"}, "armor": TroopTree.A_LIGHT, "upgrades": []},
 		{"id": "a_crossbow", "name": "弩兵", "line": "archer", "tier": 2, "kit": {"weapon": "crossbow", "sidearm": "sword"}, "armor": TroopTree.A_LIGHT_MED,
 			"tags": ["anti_armor"], "upgrades": []},
 		# --- 騎兵線（民兵起點）：民兵騎手 → 輕騎兵 ---
@@ -76,8 +76,8 @@ const FACTION := {
 			"tags": ["avoid_spears"], "upgrades": ["a_knight"]},
 		{"id": "a_knight", "name": "騎士", "line": "cavalry", "tier": 3, "mix": MIX_T3, "armor": TroopTree.A_PLATE,
 			"horse": "heavy_horse", "tags": ["avoid_spears"], "upgrades": ["a_heavy_knight"]},
-		{"id": "a_heavy_knight", "name": "重裝騎士", "line": "cavalry", "tier": 4, "mix": MIX_T4, "armor": TroopTree.A_ROYAL,
-			"horse": "royal_horse", "tags": ["avoid_spears"], "upgrades": []},
+		{"id": "a_heavy_knight", "name": "重裝騎士", "look": "a_heavy_knight", "line": "cavalry", "tier": 4, "mix": MIX_T4, "armor": TroopTree.A_ROYAL,
+			"horse": "royal_horse_a", "tags": ["avoid_spears"], "upgrades": []},
 	],
 	# 預設混合軍團（測試選單「套用」時依比例分人數；玩家之後可以自己改各列人數）
 	"army": [

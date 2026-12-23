@@ -97,7 +97,7 @@ func _init() -> void:
 	var ta: Dictionary = TroopTree.faction("a")["troops"]
 	chk("A 國騎士線從貴族侍從起步（不是民兵）", int(ta["a_squire"]["tier"]) == 1 and (ta["a_squire"]["upgrades"] as Array).has("a_noble_cav"))
 	var royal := UnitDefs.get_def(UnitDefs.index_of("tt:a:a_heavy_knight"))
-	chk("重裝騎士：第 4 階熟練度 80、盔甲 72%、皇家戰馬", int(royal["prof"]["polearm"]) == 80 and is_equal_approx(royal["armor_reduce"], 0.72) and royal["horse"] == "royal_horse",
+	chk("重裝騎士：第 4 階熟練度 80、盔甲 72%、皇家戰馬", int(royal["prof"]["polearm"]) == 80 and is_equal_approx(royal["armor_reduce"], 0.72) and royal["horse"] == "royal_horse_a",
 		"%s %.2f %s" % [royal["prof"]["polearm"], royal["armor_reduce"], royal["horse"]])
 	var hx := UnitDefs.get_def(UnitDefs.index_of("tt:b:b_heavy_xbow"))
 	chk("B 國重弩兵：用重弩、帶反重甲標籤", hx["weapon_id"] == "heavy_crossbow" and (hx["tags"] as Array).has("anti_armor"), "%s %s" % [hx["weapon_id"], hx["tags"]])

@@ -14,7 +14,7 @@ static func build(rig_name: String) -> Node3D:
 	match rig_name:
 		"soldier":
 			return soldier()
-		"horse", "horse_b_elite", "reindeer", "snow_deer":
+		"horse", "horse_b_elite", "horse_a_royal", "reindeer", "snow_deer":
 			return MountRigs.build(rig_name)
 	if NationRigs.LOOKS.has(rig_name):
 		return NationRigs.build(rig_name)
