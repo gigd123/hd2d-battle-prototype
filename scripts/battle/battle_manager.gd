@@ -833,6 +833,10 @@ static func break_react_id(r: String) -> int:
 	return BreakReact.LIGHT
 
 
+## 小隊旗、主將旗、敵我標記（只有畫面，第一次畫的時候建立）
+var flags: BattleFlags = null
+
+
 func set_renderer(r: SoldierRenderer) -> void:
 	if renderer:
 		renderer.queue_free()
@@ -1036,8 +1040,9 @@ func _clear() -> void:
 	dbg_charge_dmg = PackedFloat32Array([0, 0])
 	dbg_set_pl_hits = 0
 	dbg_set_pl_dmg = 0.0
-	if morale != null:
-		morale.free_visual()
+	if flags != null:
+		flags.queue_free()
+		flags = null
 	morale = null
 	skills = null
 	hero_ai = null
@@ -6281,9 +6286,13 @@ func _process(_delta: float) -> void:
 		_dismounted_dirty = false
 		renderer.relayout(self)          # 有騎兵落馬換了配置：重新分配士兵圖集
 	renderer.render(self, get_viewport().get_camera_3d(), interp_fraction())
+	if flags == null and count > 0 and DisplayServer.get_name() != "headless":
+		flags = BattleFlags.new()
+		add_child(flags)
+		flags.setup(self)
+	if flags != null:
+		flags.render(get_viewport().get_camera_3d())
 	t_render = Time.get_ticks_usec() - t0
-	if morale != null:
-		morale.update_visual()
 
 
 # ---------------------------------------------------------------------------

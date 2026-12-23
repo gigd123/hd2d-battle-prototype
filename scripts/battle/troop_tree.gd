@@ -211,7 +211,7 @@ static func _build(id: String, fname: String, f: Dictionary) -> Dictionary:
 			troops.erase(tid)
 	return {"id": id, "name": fname, "tier_rules": rules, "troops": troops, "order": kept,
 		"desc": str(f.get("desc", "")), "army": f.get("army", []), "terrain_speed": f.get("terrain_speed", {}),
-		"weapon_art": f.get("weapon_art", {})}
+		"weapon_art": f.get("weapon_art", {}), "flag": f.get("flag", {})}
 
 
 ## 兵種的能力（階級規則＋兵種自己的覆寫）：
