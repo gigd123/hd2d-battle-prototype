@@ -108,8 +108,10 @@ func _process(delta: float) -> void:
 	# 俯角低於 low_orbit_deg：鏡頭位置停在低角度，多出來的角度用來「抬頭」，不會鑽進地面
 	var pitch := deg_to_rad(maxf(pitch_deg, low_orbit_deg))
 	var look_up := deg_to_rad(maxf(0.0, low_orbit_deg - pitch_deg))
-	# 接近正上方時角色改成完全面向相機（有遲滯，避免在門檻附近來回切換）
-	if GameConfig.auto_full_billboard:
+	# 接近正上方時舊圖的角色改成完全面向相機（有遲滯，避免在門檻附近來回切換）
+	if GameConfig.hd_units():
+		GameConfig.auto_full_billboard = false
+	elif GameConfig.auto_full_billboard:
 		GameConfig.auto_full_billboard = pitch_deg > 68.0
 	else:
 		GameConfig.auto_full_billboard = pitch_deg > 72.0

@@ -186,7 +186,8 @@ func update_visual(world_pos: Vector3, facing: Vector3, cam: Camera3D, main_row:
 	main_sprite.billboard = bb
 	shadow.global_position = world_pos + Vector3(0, 0.5, 0)
 	var to_cam := cam.global_position - world_pos
-	to_cam.y = 0
+	if not main_sprite is HdSprite:      # 新美術的紙片會往鏡頭傾斜，圖層間隔要順著視線拉開才分得出前後
+		to_cam.y = 0
 	to_cam = to_cam.normalized() if to_cam.length_squared() > 0.0001 else Vector3.BACK
 	var k := 1
 	for key in main_overlays:
@@ -202,12 +203,17 @@ func update_visual(world_pos: Vector3, facing: Vector3, cam: Camera3D, main_row:
 		var c := attach_anchors.to_offset(attach_anchors.get_point(child_point, dir.x, attach_row), last_flip)
 		var layer := main_anchors.layer_for(dir.x)
 		# 錨點的「上」方向要跟 Billboard 方式一致，騎士才會黏在鞍上
-		var up := cam_basis.y if GameConfig.use_full_billboard() else Vector3.UP
+		var up := cam_basis.y if GameConfig.use_full_billboard() else Vector3.UP * st
+		if attach_sprite is HdSprite:
+			up = GameConfig.upright_axis(cam, world_pos)
 		var right := cam_basis.x if GameConfig.use_full_billboard() else cam_right
 		last_attach_origin = world_pos + right * p.x + up * p.y
-		last_attach_origin = world_pos + right * p.x + up * p.y * st
-		var pos := world_pos + right * (p.x - c.x) + up * (p.y - c.y) * st + to_cam * (LAYER_GAP * layer)
+		var pos := world_pos + right * (p.x - c.x) + up * (p.y - c.y) + to_cam * (LAYER_GAP * layer)
 		attach_sprite.global_position = pos
+		if attach_sprite is HdSprite:
+			var seat := world_pos + cam_right * (p.x - c.x) + Vector3.UP * (p.y - c.y)
+			for n: HdSprite in [attach_sprite] + attach_overlays.values():
+				n.set_seat(world_pos - pos, seat - pos)
 		attach_sprite.frame = attach_bs.frame_of(attach_row, dir.x) if attach_bs else attach_row * 8 + dir.x
 		attach_sprite.flip_h = last_flip
 		attach_sprite.billboard = bb

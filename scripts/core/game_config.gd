@@ -45,7 +45,8 @@ var hd_scene := false
 ## Billboard 方式：false = Y 軸（直立紙片，報告建議的起點）；true = 完全面向相機。
 ## 相機俯角大時，Y 軸 Billboard 在畫面邊緣會有透視傾斜；兩種都保留，測試功能選單切換比較。
 var full_billboard := false
-## 相機接近正上方俯視時（OrbitFollowCamera 設定），Y 軸紙片會變成一條線，暫時自動改成完全面向相機
+## 相機接近正上方俯視時（OrbitFollowCamera 設定），Y 軸紙片會變成一條線，暫時自動改成完全面向相機。
+## 只有舊圖需要；新美術的紙片會自己往鏡頭傾斜（shaders/upright.gdshaderinc）
 var auto_full_billboard := false
 ## 後製效果（景深、泛光、SSAO、霧）。壓力測試可關閉以比較。
 var postfx_enabled := true
@@ -475,6 +476,23 @@ func billboard_stretch(cam: Camera3D) -> float:
 	var f := -cam.global_basis.z
 	var cos_p := Vector2(f.x, f.z).length()
 	return lerpf(1.0, 1.0 / maxf(cos_p, 0.5), pitch_compensation)
+
+
+## 新美術人物紙片的「上」方向（長度 = 拉高倍率）；跟 shaders/upright.gdshaderinc 的 upright_axis 同一套公式，要一起改
+func upright_axis(cam: Camera3D, foot: Vector3) -> Vector3:
+	if use_full_billboard():
+		return cam.global_basis.y
+	const MIN_A := 0.5
+	var rn := (foot - cam.global_position).normalized()
+	var p := (cam.global_basis.y - rn * cam.global_basis.y.dot(rn)).normalized()
+	var side := rn.cross(p)
+	var up := (Vector3.UP - side * side.y).normalized()
+	var a := up.dot(p)
+	var b := up.dot(rn)
+	if a < MIN_A:
+		b = signf(b) * sqrt(1.0 - MIN_A * MIN_A) * maxf(a, 0.0) / MIN_A
+		a = MIN_A
+	return (p * a + rn * b) * lerpf(1.0, 1.0 / a, pitch_compensation)
 
 
 func billboard_mode() -> BaseMaterial3D.BillboardMode:
