@@ -6,7 +6,10 @@ extends RefCounted
 ## 顏色要比想要的暗一截：戰場的陽光會把受光面提亮約一半，朱紅會變橘、暗紫會變粉紅。
 ## 在遊戲裡一公尺只有 32 像素，花紋要粗：甲片一排至少 6 公分，徽章只用大塊形狀。
 
-const LOOKS := ["a_heavy_inf", "b_heavy_dao", "b_elite_cav", "c_elite_guard", "d_heavy_sword", "e_royal_guard"]
+const LOOKS := ["a_heavy_inf", "a_archer", "b_heavy_dao", "b_elite_cav", "c_elite_guard", "d_heavy_sword", "e_royal_guard"]
+
+## 沿用通用兵器的模型（弓、雙手劍、錘、斧等）：保留哪些名字開頭的零件，設定檔的圖層用同一個開頭
+const KEEP := {"a_archer": ["Bow_"]}
 
 const TEAM := Color(0.92, 0.92, 0.92)
 const SKIN := Color(0.90, 0.68, 0.52)
@@ -74,11 +77,15 @@ static func build(look: String) -> Node3D:
 	_k = 0
 	var root := ProceduralRigs.build_knight()
 	for m in root.find_children("*", "MeshInstance3D", true, false):
+		if _kept(look, m.name):
+			continue
 		m.get_parent().remove_child(m)
 		m.free()
 	match look:
 		"a_heavy_inf":
 			_a_heavy_inf(root)
+		"a_archer":
+			_a_archer(root)
 		"b_heavy_dao":
 			_b_heavy_dao(root)
 		"b_elite_cav":
@@ -97,9 +104,13 @@ static func build(look: String) -> Node3D:
 	for part in [["ShieldMount", "Shield__"], ["WeaponMount", "Weapon__"], ["", "Body__"]]:
 		var from: Node = root if part[0] == "" else _j(root, part[0])
 		for m in from.find_children("*", "MeshInstance3D", true, false):
-			if not String(m.name).contains("__"):
+			if not String(m.name).contains("__") and not _kept(look, m.name):
 				m.name = part[1] + String(m.name)
 	return root
+
+
+static func _kept(look: String, n: String) -> bool:
+	return KEEP.get(look, []).any(func(k: String) -> bool: return n.begins_with(k))
 
 
 ## 只放大零件，不縮放關節，手上的武器與盾才不會跟著變形
@@ -110,7 +121,8 @@ static func _broaden(root: Node3D) -> void:
 		jt.set_meta("rest_pos", jt.position)
 	var head := _j(root, "Head")
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
-		if head.is_ancestor_of(mi) or _j(root, "WeaponMount").is_ancestor_of(mi) or _j(root, "ShieldMount").is_ancestor_of(mi):
+		if head.is_ancestor_of(mi) or _j(root, "WeaponMount").is_ancestor_of(mi) or _j(root, "ShieldMount").is_ancestor_of(mi) \
+				or _j(root, "BowMount").is_ancestor_of(mi):
 			continue
 		mi.transform = Transform3D(Basis.from_scale(BROAD), Vector3.ZERO) * mi.transform
 
@@ -313,12 +325,61 @@ static func _a_heavy_inf(root: Node3D) -> void:
 	_box(mt, "Fess", Vector3(0.02, 0.42, 0.10), Vector3(0.072, 0, 0.02), A_IVORY)
 	_box(mt, "Star", Vector3(0.02, 0.15, 0.15), Vector3(0.09, 0, 0.02), GOLD, Vector3(45, 0, 0))
 	_box(mt, "TeamChief", Vector3(0.025, 0.46, 0.12), Vector3(0.078, 0, 0.25), TEAM)
-	# 單手騎士劍
+	_a_sword(root)
+
+
+## 單手騎士劍
+static func _a_sword(root: Node3D) -> void:
 	var w := _j(root, "WeaponMount")
 	_cyl(w, "Grip", 0.02, 0.02, 0.16, Vector3(0, -0.02, 0), LEATHER)
 	_box(w, "MetalGuard", Vector3(0.24, 0.035, 0.045), Vector3(0, 0.07, 0), GOLD)
 	_ball(w, "MetalPommel", Vector3(0.07, 0.07, 0.05), Vector3(0, -0.12, 0), GOLD)
 	_slab(w, "MetalBlade", [[-0.038, 0.08], [0.038, 0.08], [0.028, 0.80], [0.0, 0.92], [-0.028, 0.80]], BLADE, "blade", 0.0, 0.012)
+
+
+# ---------------------------------------------------------------------------
+# A 弓箭手：寬沿鐵帽、象牙白肩巾、深藍棉甲長衣、腰側箭袋（參考圖：五國遠程兵概念圖左一）
+# ---------------------------------------------------------------------------
+static func _a_archer(root: Node3D) -> void:
+	var hips := _j(root, "Hips")
+	var spine := _j(root, "Spine")
+	var head := _j(root, "Head")
+	_limbs(root, {"arm": A_BLUE, "fore": LEATHER, "glove": LEATHER_D, "thigh": Color(0.30, 0.26, 0.21), "shin": LEATHER, "boot": LEATHER_D, "w": 0.98})
+	_loft(spine, "Tunic", [[0.48, 0.13, 0.11], [0.40, 0.20, 0.15], [0.25, 0.205, 0.172], [0.06, 0.178, 0.15], [-0.03, 0.182, 0.155]], A_BLUE)
+	# 棉甲的直向車縫線與前襟
+	for x in [-0.115, 0.115]:
+		_box(spine, "Seam", Vector3(0.018, 0.34, 0.02), Vector3(x, 0.20, 0.143), A_BLUE.darkened(0.45), Vector3(-3, 0, 0))
+	_box(spine, "Seam", Vector3(0.03, 0.38, 0.02), Vector3(0, 0.20, 0.168), A_BLUE.darkened(0.5), Vector3(-3, 0, 0))
+	_loft(hips, "SkirtIn", [[0.05, 0.16, 0.14], [-0.30, 0.225, 0.20]], A_IVORY.darkened(0.15))
+	_loft(hips, "Skirt", [[0.08, 0.185, 0.158], [-0.15, 0.23, 0.20], [-0.33, 0.275, 0.24]], A_BLUE, Vector2(0.24, TAU - 0.24), 18)
+	_loft(hips, "SkirtHem", [[-0.32, 0.275, 0.24], [-0.365, 0.285, 0.25]], A_BLUE.darkened(0.45), Vector2(0.24, TAU - 0.24), 18)
+	_loft(hips, "Belt", [[0.11, 0.192, 0.166], [0.04, 0.197, 0.17]], LEATHER_D)
+	_box(hips, "MetalBuckle", Vector3(0.07, 0.07, 0.03), Vector3(0, 0.075, 0.172), GOLD)
+	for s in ["L", "R"]:
+		# 棉甲底下露出的鎖甲短袖
+		_loft(_j(root, "Shoulder" + s), "MailSleeve", [[0.06, 0.07, 0.07], [0.0, 0.11, 0.115], [-0.15, 0.10, 0.105]], MAIL)
+		_loft(_j(root, "Knee" + s), "BootTop", [[0.0, 0.098, 0.105], [-0.07, 0.108, 0.115]], LEATHER_D)
+	# 象牙白肩巾
+	_loft(spine, "Scarf", [[0.58, 0.12, 0.115], [0.51, 0.185, 0.155], [0.45, 0.225, 0.18], [0.425, 0.22, 0.175]], A_IVORY.darkened(0.22))
+	# 頭：鎖甲頭巾、寬沿鐵帽，帽身一圈陣營色布條
+	_ball(head, "Face", Vector3(0.24, 0.29, 0.25), Vector3(0, 0.13, 0.01), SKIN)
+	_eyes(head)
+	_loft(head, "Mail", [[0.22, 0.135, 0.14], [0.06, 0.15, 0.15, -0.01], [-0.06, 0.16, 0.15]], MAIL, Vector2(0.75, TAU - 0.75))
+	_loft(head, "MetalHat", [[0.40, 0.01, 0.01], [0.375, 0.08, 0.085], [0.29, 0.138, 0.145], [0.215, 0.15, 0.155]], STEEL)
+	_loft(head, "MetalBrim", [[0.225, 0.15, 0.155], [0.175, 0.245, 0.25]], STEEL_D)
+	_loft(head, "TeamBand", [[0.275, 0.150, 0.156], [0.215, 0.158, 0.163]], TEAM)
+	for k in 2:
+		_box(head, "TeamTail", Vector3(0.09, 0.13, 0.03), Vector3(0.02 * k, 0.17 - 0.11 * k, -0.20 - 0.02 * k), TEAM, Vector3(12, 0, 6))
+	# 斜背皮帶與右腰箭袋（不擋背後的識別布帶）
+	_box(spine, "Strap", Vector3(0.05, 0.52, 0.37), Vector3(0, 0.18, 0), LEATHER, Vector3(0, 0, 34))
+	var q := ProceduralRigs._joint(hips, "QuiverA", Vector3(-0.27, -0.10, -0.06))
+	q.rotation_degrees = Vector3(-22, 0, -12)
+	_cyl(q, "Pad", 0.085, 0.06, 0.44, Vector3.ZERO, LEATHER)
+	_cyl(q, "PadRim", 0.092, 0.092, 0.05, Vector3(0, 0.20, 0), LEATHER_D)
+	for k in 5:
+		_box(q, "Fletch", Vector3(0.032, 0.15, 0.032), Vector3(0.045 * cos(k * 1.3), 0.30, 0.045 * sin(k * 1.3)), A_IVORY if k % 2 == 0 else A_BLUE)
+	_sash(root, 0.20)
+	_a_sword(root)
 
 
 # ---------------------------------------------------------------------------
