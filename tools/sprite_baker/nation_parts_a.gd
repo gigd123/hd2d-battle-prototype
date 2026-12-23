@@ -17,7 +17,7 @@ const SETS := {
 	"a_swordsman": ["armor_mail_surcoat", "helm_kettle", "shield_kite_chevron", "weapon_sword"],
 	"a_heavy_inf": ["armor_plate_tabard", "helm_beaked", "shield_kite_cross", "weapon_sword"],
 	# 弓兵線
-	"a_militia_archer": ["armor_linen_tunic", "helm_felt_cap", "quiver_hip", "weapon_sword"],
+	"a_militia_archer": ["armor_linen_tunic", "helm_straw_hat", "quiver_hip", "weapon_sword"],
 	"a_crossbow": ["armor_brigandine", "helm_skullcap", "quiver_bolts", "weapon_sword"],
 	"a_archer": ["armor_padded_jack", "helm_kettle", "weapon_sword"],
 }
@@ -426,24 +426,23 @@ static func helm_hood(root: Node3D) -> void:
 	var head := _j(root, "Head")
 	_ball(head, "Face", Vector3(0.24, 0.29, 0.25), Vector3(0, 0.13, 0.01), SKIN)
 	_eyes(head)
-	_loft(head, "Cape", [[0.36, 0.01, 0.01, -0.06], [0.30, 0.10, 0.12, -0.03], [0.20, 0.150, 0.158, -0.02], [0.02, 0.150, 0.155, -0.02], [-0.07, 0.20, 0.17]], A_BLUE.darkened(0.15), Vector2(0.62, TAU - 0.62))
+	_loft(head, "Cape", [[0.36, 0.01, 0.01, -0.06], [0.30, 0.10, 0.12, -0.03], [0.20, 0.150, 0.158, -0.02], [0.02, 0.150, 0.155, -0.02], [-0.07, 0.20, 0.17]], Color(0.36, 0.25, 0.17), Vector2(0.62, TAU - 0.62))
 	_loft(head, "Hair", [[0.27, 0.10, 0.10], [0.20, 0.132, 0.134]], LEATHER_D, Vector2(-0.9, 0.9))
 	_loft(head, "TeamBand", [[0.245, 0.143, 0.155, -0.015], [0.195, 0.155, 0.165, -0.015]], TEAM)
 	for k in 2:
 		_box(head, "TeamTail", Vector3(0.09, 0.13, 0.03), Vector3(0.02 * k, 0.16 - 0.11 * k, -0.20 - 0.02 * k), TEAM, Vector3(12, 0, 6))
 
 
-## 褐色氈帽、插一根陣營色羽毛（民兵弓箭手）
-static func helm_felt_cap(root: Node3D) -> void:
+## 寬邊草帽，帽圈是陣營色（民兵弓箭手）
+static func helm_straw_hat(root: Node3D) -> void:
 	var head := _j(root, "Head")
+	var straw := Color(0.60, 0.47, 0.24)
 	_ball(head, "Face", Vector3(0.24, 0.29, 0.25), Vector3(0, 0.13, 0.01), SKIN)
 	_eyes(head)
-	_loft(head, "Hair", [[0.22, 0.138, 0.142], [0.06, 0.148, 0.148, -0.01], [0.0, 0.135, 0.13, -0.02]], LEATHER, Vector2(0.85, TAU - 0.85))
-	_loft(head, "Cape", [[0.37, 0.02, 0.03, -0.05], [0.33, 0.10, 0.12, -0.03], [0.24, 0.146, 0.156]], LEATHER_D)
-	_loft(head, "Cape", [[0.265, 0.150, 0.160], [0.215, 0.180, 0.200, 0.02]], LEATHER_D.lightened(0.08))
-	_loft(head, "TeamBand", [[0.285, 0.137, 0.150, -0.01], [0.245, 0.152, 0.163]], TEAM)
-	for k in 3:
-		_ball(head, "TeamPlume", Vector3(0.05, 0.13, 0.09), Vector3(-0.14, 0.32 + 0.045 * k, -0.03 - 0.075 * k), TEAM, Vector3(-40, 0, 0))
+	_loft(head, "Hair", [[0.24, 0.138, 0.142], [0.08, 0.146, 0.146, -0.01], [0.02, 0.13, 0.125, -0.02]], LEATHER_D, Vector2(0.85, TAU - 0.85))
+	_loft(head, "Hat", [[0.38, 0.03, 0.03], [0.36, 0.10, 0.105], [0.25, 0.142, 0.148]], straw)
+	_loft(head, "Hat", [[0.250, 0.142, 0.148], [0.215, 0.255, 0.262]], straw.darkened(0.12))
+	_loft(head, "TeamBand", [[0.295, 0.138, 0.143], [0.240, 0.152, 0.158]], TEAM)
 
 
 ## 鎖甲頭巾＋光滑的圓頂鐵盔，盔身一圈陣營色布帶（長槍兵、弩兵）
