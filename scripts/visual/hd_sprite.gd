@@ -27,6 +27,12 @@ var billboard := BaseMaterial3D.BILLBOARD_FIXED_Y:
 			_mat.set_shader_parameter("full_billboard", v == BaseMaterial3D.BILLBOARD_ENABLED)
 
 
+## 騎在馬上的圖層：從節點到馬腳底、從節點到鞍座真正位置的位移（用途見 actor_hd.gdshader）
+func set_seat(foot: Vector3, shadow_shift: Vector3) -> void:
+	_mat.set_shader_parameter("foot", foot)
+	_mat.set_shader_parameter("shadow_shift", shadow_shift)
+
+
 static func create(atlas: HdAtlas, tint: Color) -> HdSprite:
 	var s := HdSprite.new()
 	s._mat = atlas.material("res://shaders/actor_hd.gdshader")

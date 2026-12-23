@@ -20,39 +20,25 @@ uniform float depth_pull = 0.6;
 // 會畫在爬梯的人前面，人看起來不在梯子上。爬梯的人改成：畫面上的位置大小不變，深度放到「梯面往鏡頭那側 ladder_gap 公尺」，
 // 所以梯子永遠不會蓋住爬梯的人，但城牆、城垛、梯頂守軍照樣會擋（深度跟梯子一樣）。
 #include "res://shaders/ladder_pull.gdshaderinc"
+#include "res://shaders/upright.gdshaderinc"
 
 varying vec4 v_color;
 varying vec2 v_fx;
 
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
+	vec3 axis = upright_axis(origin - INV_VIEW_MATRIX[3].xyz, INV_VIEW_MATRIX[1].xyz, pitch_comp);
 	vec3 world;
 	if (full_billboard) {
 		world = origin + INV_VIEW_MATRIX[0].xyz * VERTEX.x + INV_VIEW_MATRIX[1].xyz * VERTEX.y;
 	} else {
 		vec3 cam_right = normalize(vec3(INV_VIEW_MATRIX[0].x, 0.0, INV_VIEW_MATRIX[0].z));
-		// 「上」不用世界正上方：往下看時，畫面左右兩側的直立紙片會沿透視往外倒（看起來斜斜扁扁一條，2026-12-19）。
-		// 改用「投影後剛好在畫面上垂直」的方向：相機→腳底的視線與相機上方向張成的平面裡，最接近世界正上方的那個方向。
-		// 畫面正中央就是世界正上方（跟以前一樣）；越往畫面邊緣越往視線方向偏一點，抵消透視傾斜，人在畫面上永遠直立。
-		vec3 ray = origin - INV_VIEW_MATRIX[3].xyz;
-		vec3 n = cross(ray, INV_VIEW_MATRIX[1].xyz);
-		vec3 up = vec3(0.0, 1.0, 0.0);
-		float nl = length(n);
-		if (nl > 0.0001) {
-			n /= nl;
-			up = normalize(up - n * n.y);
-		}
-		// 俯角補償改成看「這個人」被看的角度（以前用相機整體俯角）：畫面中央跟以前一樣，
-		// 畫面下緣（看得比較正上方）的人不會被壓得矮矮的，上緣的人也不會拉太長
-		vec3 rn = normalize(ray);
-		float cos_p = sqrt(max(1.0 - pow(dot(up, rn), 2.0), 0.0));
-		float stretch = mix(1.0, 1.0 / max(cos_p, 0.5), pitch_comp);
-		world = origin + cam_right * VERTEX.x + up * (VERTEX.y * stretch);
+		world = origin + cam_right * VERTEX.x + axis * VERTEX.y;
 	}
 	bool climbing = on_ladder(origin);
 	float pull_k = 1.0;
 	if (climbing) {
-		vec3 head = full_billboard ? origin + INV_VIEW_MATRIX[1].xyz * 2.0 : origin + vec3(0.0, 2.0 * mix(1.0, 2.0, pitch_comp), 0.0);
+		vec3 head = full_billboard ? origin + INV_VIEW_MATRIX[1].xyz * 2.0 : origin + normalize(axis) * 2.0 * mix(1.0, 2.0, pitch_comp);
 		pull_k = ladder_pull(origin, head, INV_VIEW_MATRIX[3].xyz);
 	}
 	VERTEX = (VIEW_MATRIX * vec4(world, 1.0)).xyz * pull_k;
