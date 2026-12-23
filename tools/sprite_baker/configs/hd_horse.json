@@ -1,18 +1,19 @@
 {
   "name": "horse",
   "source": "hd:horse",
-  "frame_size": [160, 136],
+  "frame_size": [208, 176],
   "pixel_size": 0.03125,
   "pitch_deg": 30,
-  "bottom_margin": 32,
+  "bottom_margin": 48,
   "anchors": {"saddle": "Saddle"},
   "layers": [
-    {"name": "horse", "include": ["*"], "team": ["*Team*"]}
+    {"name": "horse", "include": ["*"], "team": ["*Team*"]},
+    {"name": "front", "copy": ["HeadMesh*", "Muzzle*", "Nose*", "Eye*", "Ear*", "MetalChanfron*", "TeamHeadPlume*", "Antler*", "Tine*", "Brow*", "Beam*", "Palm*"], "team": ["*Team*"], "occluded_by": ["horse"], "columns": [0, 1, 7], "skip_actions": ["death", "graze"]}
   ],
   "actions": [
     {"name": "idle", "frames": 2, "fps": 2, "loop": true},
-    {"name": "trot", "frames": 6, "fps": 9, "loop": true},
-    {"name": "gallop", "frames": 6, "fps": 11, "loop": true},
+    {"name": "trot", "frames": 8, "fps": 12, "loop": true},
+    {"name": "gallop", "frames": 8, "fps": 15, "loop": true},
     {"name": "death", "frames": 6, "fps": 7, "loop": false},
     {"name": "graze", "frames": 4, "fps": 2, "loop": true}
   ]

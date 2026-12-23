@@ -279,16 +279,24 @@ func _apply_skill_native(bm: BattleManager, cam: Camera3D) -> void:
 		_fix_frame(i, float(row * 8 + dir.x), 1.0 if dir.y == 1 else 0.0, flash)
 
 
+var _couch_phase := {}               # 平舉中的騎兵 → 步伐相位
+var _couch_last := 0.0
+
+
 ## 平舉騎槍衝刺中的騎兵（同時通常幾個到幾十個）：C++ 畫的是一般奔馳，這裡單獨改寫成平舉的幀
 func _apply_couch_native(bm: BattleManager, cam: Camera3D) -> void:
 	if bm.couch_vis.is_empty():
 		return
 	var b := cam.global_basis
-	var now := bm.battle_time
+	var dt := clampf(bm.battle_time - _couch_last, 0.0, 0.1)
+	_couch_last = bm.battle_time
 	for i in bm.couch_vis.keys():
 		if i >= _n or _mms[_kind[i]] == null or bm.state[i] == BattleManager.State.DEAD or bm.atk_anim[i] > 0.0:
 			continue
-		var row: int = _arts[bm.lo[i]].couch_row(now + i * 0.37)
+		# 步伐相位跟一般奔馳同一套（依速度累積），平舉時腳步才不會突然變慢
+		var ph: float = _couch_phase.get(i, i * 0.37) + dt * maxf(0.6, bm.vel[i].length() / 4.0)
+		_couch_phase[i] = ph
+		var row: int = _arts[bm.lo[i]].couch_row(ph)
 		if row < 0:
 			continue
 		var dir := DirectionUtil.resolve_with(bm.facing[i], b, GameConfig.direction_count(), GameConfig.mirror_enabled())

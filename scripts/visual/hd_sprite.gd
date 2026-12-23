@@ -26,6 +26,13 @@ var billboard := BaseMaterial3D.BILLBOARD_FIXED_Y:
 			billboard = v
 			_mat.set_shader_parameter("full_billboard", v == BaseMaterial3D.BILLBOARD_ENABLED)
 
+## 坐騎用：往前走 1 公尺地面升高幾公尺，馬身跟著斜坡傾斜
+var ground_slope := 0.0:
+	set(v):
+		if absf(v - ground_slope) > 0.01:
+			ground_slope = v
+			_mat.set_shader_parameter("ground_slope", v)
+
 
 ## 騎在馬上的圖層：從節點到馬腳底、從節點到鞍座真正位置的位移（用途見 actor_hd.gdshader）
 func set_seat(foot: Vector3, shadow_shift: Vector3) -> void:

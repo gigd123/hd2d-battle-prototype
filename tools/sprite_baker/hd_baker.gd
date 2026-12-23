@@ -150,7 +150,7 @@ func _bake(path: String) -> void:
 			var c := (mi.mesh.surface_get_material(0) as BaseMaterial3D).albedo_color
 			var li := -1
 			for i in layers.size():
-				if _matches(mi.name, layers[i]["include"]) and not _matches(mi.name, layers[i].get("exclude", [])):
+				if _matches(mi.name, layers[i].get("include", [])) and not _matches(mi.name, layers[i].get("exclude", [])):
 					li = i
 					break
 			mi.visible = false
@@ -159,6 +159,9 @@ func _bake(path: String) -> void:
 			var metal := String(mi.name).contains("Metal") or metals.has(c.to_html())
 			mi.material_override = _material(c, mode, _matches(mi.name, layers[li].get("team", [])), metal)
 			by_layer[li].append([mi, mi.material_override, _material(Color.MAGENTA, mode, false, false, true)])
+			for i in layers.size():        # copy：這些零件除了自己那層，另外再單獨烘一份
+				if _matches(mi.name, layers[i].get("copy", [])):
+					by_layer[i].append(by_layer[li].back())
 		var holds: Array = []
 		for h in cfg.get("holdouts", []):
 			var hr := _load(h["source"])
@@ -196,6 +199,8 @@ func _bake(path: String) -> void:
 			continue
 		var t0 := Time.get_ticks_msec()
 		for j in layers.size():
+			if j != li and layers[j].has("copy"):
+				continue
 			var occ: bool = j != li and layers[li].get("occluded_by", []).has(layers[j]["name"])
 			for e in by_layer[j]:
 				var mi: MeshInstance3D = e[0]
@@ -237,6 +242,8 @@ func _bake(path: String) -> void:
 				var img := _out_vp.get_texture().get_image()
 				img.convert(Image.FORMAT_RGBA8)
 				for d in 8:
+					if layers[li].has("columns") and not layers[li]["columns"].has(float(d)):
+						continue
 					var col := img.get_region(Rect2i(d * fw, 0, fw, fh))
 					var u := col.get_used_rect()
 					if u.size.x > 0:

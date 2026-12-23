@@ -14,6 +14,7 @@ extends Node3D
 
 const SPRITE_LAYER := 2          # Sprite 放在第 2 層，避免被陰影 Decal 投到
 const LAYER_GAP := 0.08          # 前後圖層沿鏡頭方向的距離（公尺）
+const FRONT_GAP := 0.24          # 坐騎的頭與角（"front" 層，只有面向鏡頭的方向有圖）畫在騎士前面
 const OVERLAY_GAP := 0.02        # 疊加層（武器等）在本體前方的距離
 
 var main_sprite: Node3D
@@ -192,7 +193,7 @@ func update_visual(world_pos: Vector3, facing: Vector3, cam: Camera3D, main_row:
 	var k := 1
 	for key in main_overlays:
 		var o: Node3D = main_overlays[key]
-		o.global_position = world_pos + to_cam * (OVERLAY_GAP * k)
+		o.global_position = world_pos + to_cam * (FRONT_GAP if key == "front" else OVERLAY_GAP * k)
 		o.frame = main_sprite.frame
 		o.flip_h = last_flip
 		o.billboard = bb
