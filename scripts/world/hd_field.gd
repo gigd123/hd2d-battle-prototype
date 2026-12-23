@@ -67,7 +67,27 @@ const SIEGE_LOOK := {"energy": 1.62, "ambient": 0.84, "amb_c": Color(0.74, 0.76,
 
 static func look(type: int) -> Dictionary:
 	var lk := (LOOKS[type] as Dictionary).merged(LOOKS[0])
-	return SIEGE_LOOK.merged(lk) if GameConfig.siege_mode else lk
+	if GameConfig.siege_mode:
+		lk = SIEGE_LOOK.merged(lk)
+	var tm: Dictionary = (TIMES[time_of_day] as Dictionary).duplicate()
+	if GameConfig.siege_mode:
+		tm.erase("sun")                  # 攻城戰的太陽要留在城外，城牆正面才受光
+	return tm.merged(lk)
+
+
+## 時段（只改光影，2026-12-23）：retro_exp = 復古光影在這個時段補多少亮度（本來就暗，再壓會看不見人）、sat = 飽和度。
+## 蓋過場地自己的太陽、環境光、霧、天空。day = 照場地原本的。目前只有開發用 --time=dusk／night 會切
+static var time_of_day := "day"
+const TIMES := {
+	"day": {},
+	"dusk": {"sun": Vector2(-24, 128), "sun_c": Color(1.0, 0.80, 0.56), "energy": 2.2, "amb_c": Color(0.66, 0.68, 0.92), "ambient": 0.72, "retro_exp": 1.22, "sat": 0.92,
+		"fog": Color(0.86, 0.66, 0.54), "fog_d": 0.0024, "shaft": 0.0030,
+		"sky": [Color(0.30, 0.34, 0.58), Color(0.96, 0.66, 0.44), Color(0.50, 0.38, 0.34), Color(1.0, 0.80, 0.62), Color(0.60, 0.46, 0.56)]},
+	# 月光：冷藍、影子還在；環境光留得夠多，人才看得清楚
+	"night": {"sun": Vector2(-44, 128), "sun_c": Color(0.74, 0.83, 1.0), "energy": 1.25, "amb_c": Color(0.56, 0.64, 0.86), "ambient": 0.66, "retro_exp": 1.45, "sat": 0.62,
+		"fog": Color(0.12, 0.16, 0.30), "fog_d": 0.0030, "shaft": 0.0010, "cold": true,
+		"sky": [Color(0.03, 0.05, 0.14), Color(0.12, 0.17, 0.32), Color(0.06, 0.07, 0.12), Color(0.26, 0.32, 0.50), Color(0.10, 0.13, 0.24)]},
+}
 
 
 func setup(t: BattleTerrain) -> void:
@@ -464,12 +484,12 @@ static func apply_light(env: Environment, sun: DirectionalLight3D, type: int, qu
 	env.ambient_light_color = amb if lit else amb.lerp(Color(0.85, 0.85, 0.85), 0.6)
 	env.ambient_light_energy = lk["ambient"] * (1.0 if lit else 1.25) * (0.86 if film else 1.0) * lerpf(1.0, 0.78, mood)
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES if film else (Environment.TONE_MAPPER_FILMIC if lit else Environment.TONE_MAPPER_LINEAR)
-	env.tonemap_exposure = (1.12 if film else (1.1 if lit else 1.0)) * lk["exposure"] * lerpf(1.0, 0.90, mood)
+	env.tonemap_exposure = (1.12 if film else (1.1 if lit else 1.0)) * lk["exposure"] * lerpf(1.0, 0.90 * lk.get("retro_exp", 1.0), mood)
 	env.tonemap_white = 4.0 if film else 2.2
 	env.adjustment_enabled = lit
-	env.adjustment_contrast = lerpf(1.12, 1.24, mood)
-	env.adjustment_saturation = lerpf(1.08, 0.84, mood)
-	env.adjustment_color_correction = _grade_texture(lk["alt_mode"] == 2) if mood > 0.0 and lit else null
+	env.adjustment_contrast = lerpf(1.12, 1.24 if not lk.has("cold") else 1.12, mood)
+	env.adjustment_saturation = lerpf(1.08, 0.84, mood) * lk.get("sat", 1.0)
+	env.adjustment_color_correction = _grade_texture(lk["alt_mode"] == 2 or lk.has("cold")) if mood > 0.0 and lit else null
 	env.fog_enabled = postfx
 	env.fog_light_color = fog
 	env.fog_light_energy = 0.8
