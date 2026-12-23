@@ -1,0 +1,11 @@
+{
+  "extends": "hd_knight.json",
+  "name": "look_c_militia",
+  "source": "hd:c_militia",
+  "holdouts": [],
+  "layers": [
+    {"name": "body", "include": ["Body__*"], "team": ["*Team*"], "skip_actions": ["*ready*", "hurt", "parry", "walk_parry", "bow_*", "walk_bow", "ride_*", "xbow_shoot", "throw", "pavise_block", "walk_pavise_block", "attack_b", "walk_attack_b", "heavy_b", "walk_heavy_b", "attack_a", "walk_attack_a", "heavy_a", "walk_heavy_a"]},
+    {"name": "shield", "include": ["Shield__*"], "team": ["*Team*"], "skip_actions": ["*ready*", "hurt", "parry", "walk_parry", "bow_*", "walk_bow", "ride_*", "xbow_shoot", "throw", "pavise_block", "walk_pavise_block", "attack_b", "walk_attack_b", "heavy_b", "walk_heavy_b", "attack_a", "walk_attack_a", "heavy_a", "walk_heavy_a"], "occluded_by": ["body"]},
+    {"name": "spear", "include": ["Spear__*"], "team": ["*Team*"], "skip_actions": ["*ready*", "hurt", "parry", "walk_parry", "bow_*", "walk_bow", "ride_*", "xbow_shoot", "throw", "pavise_block", "walk_pavise_block", "attack_b", "walk_attack_b", "heavy_b", "walk_heavy_b", "attack_a", "walk_attack_a", "heavy_a", "walk_heavy_a"], "occluded_by": ["body", "shield"]}
+  ]
+}
