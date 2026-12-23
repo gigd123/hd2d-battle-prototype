@@ -44,12 +44,13 @@ const D_BONE := Color(0.84, 0.79, 0.66)
 const D_PELT := Color(0.33, 0.24, 0.17)
 const D_PELT_D := Color(0.21, 0.15, 0.11)
 const D_BEARD := Color(0.56, 0.28, 0.11)
-# E 鋼鐵王國：黑灰鐵甲為主（Leo 2026-12-23 改，原本黑紫）、冷銀邊，暗紫紅只留在布料
-const E_IRON := Color(0.155, 0.16, 0.175)
-const E_IRON_L := Color(0.25, 0.255, 0.275)
-const E_IRON_D := Color(0.085, 0.085, 0.095)
-const E_PURPLE := Color(0.25, 0.09, 0.20)
-const E_SILVER := Color(0.47, 0.48, 0.50)
+# E 鋼鐵王國：國家色深灰（Leo 2026-12-23），黑灰鐵甲、冷銀邊，不用紫色。
+# 底色刻意偏冷：陽光偏黃，用中性灰在戰場上會變成褐色
+const E_IRON := Color(0.115, 0.135, 0.175)
+const E_IRON_L := Color(0.19, 0.22, 0.28)
+const E_IRON_D := Color(0.065, 0.075, 0.10)
+const E_CLOTH := Color(0.145, 0.17, 0.215)
+const E_SILVER := Color(0.40, 0.44, 0.52)
 
 ## 體型（Leo 2026-12-23：原本太瘦長）：身體與四肢橫向、前後各放大幾倍，肩膀與髖部跟著外移；高度不變
 const BROAD := Vector3(1.24, 1.0, 1.18)
@@ -475,7 +476,7 @@ static func _e_royal_guard(root: Node3D) -> void:
 	_loft(spine, "MetalCuirass", [[0.50, 0.14, 0.13], [0.44, 0.26, 0.18], [0.26, 0.275, 0.22], [0.08, 0.215, 0.18], [0.0, 0.23, 0.19]], E_IRON)
 	_box(spine, "MetalKeel", Vector3(0.05, 0.34, 0.05), Vector3(0, 0.25, 0.21), E_SILVER, Vector3(-6, 0, 0))
 	_lames(hips, "MetalFauld", [0.10, 0.225, 0.19], [-0.20, 0.30, 0.265], 3, E_IRON_L, E_IRON)
-	_loft(hips, "Skirt", [[0.0, 0.20, 0.17], [-0.46, 0.30, 0.265]], E_PURPLE)
+	_loft(hips, "Skirt", [[0.0, 0.20, 0.17], [-0.46, 0.30, 0.265]], E_CLOTH)
 	_loft(hips, "SkirtHem", [[-0.42, 0.295, 0.26], [-0.48, 0.31, 0.275]], E_SILVER)
 	_loft(hips, "Belt", [[0.12, 0.232, 0.195], [0.05, 0.237, 0.20]], E_IRON_D)
 	for s in ["L", "R"]:
@@ -487,8 +488,8 @@ static func _e_royal_guard(root: Node3D) -> void:
 		_box(sh, "MetalHaute", Vector3(0.04, 0.16, 0.24), Vector3(-0.03 * side, 0.21, 0), E_IRON, Vector3(0, 0, 12 * side))
 		_ball(_j(root, "Elbow" + s), "MetalElbow", Vector3(0.22, 0.17, 0.22), Vector3(0, 0.02, 0), E_IRON_L)
 		_ball(_j(root, "Knee" + s), "MetalKnee", Vector3(0.24, 0.19, 0.24), Vector3(0, 0.01, 0.03), E_SILVER)
-	# 紫紅圍巾
-	_loft(spine, "Scarf", [[0.58, 0.15, 0.14], [0.50, 0.215, 0.19], [0.42, 0.20, 0.19]], E_PURPLE)
+	# 深灰圍巾
+	_loft(spine, "Scarf", [[0.58, 0.15, 0.14], [0.50, 0.215, 0.19], [0.42, 0.20, 0.19]], E_CLOTH)
 	# 桶狀大盔：平頂，十字鐵條
 	_loft(head, "MetalHelm", [[0.40, 0.02, 0.02], [0.395, 0.15, 0.155], [0.20, 0.172, 0.182], [-0.05, 0.165, 0.18]], E_IRON_L)
 	_loft(head, "MetalRimTop", [[0.40, 0.158, 0.163], [0.35, 0.165, 0.171]], E_SILVER)
@@ -500,19 +501,19 @@ static func _e_royal_guard(root: Node3D) -> void:
 	for k in 4:
 		_box(head, "TeamCrest", Vector3(0.07, 0.10, 0.09), Vector3(0, 0.44 - 0.022 * k * k * 0.5, 0.09 - 0.085 * k), TEAM)
 	_sash(root, 0.27)
-	# 方形重盾：黑鐵、斜角、冷銀鉚邊、暗紫紅山形
+	# 方形重盾：黑鐵、斜角、冷銀鉚邊、鐵灰山形
 	var mt := _j(root, "ShieldMount")
 	var tower := [[-0.20, 0.46], [0.20, 0.46], [0.30, 0.36], [0.30, -0.50], [0.20, -0.60], [-0.20, -0.60], [-0.30, -0.50], [-0.30, 0.36]]
 	_slab(mt, "Back", _scaled(tower, 0.94), E_IRON_D, "shield", 0.015, 0.02)
 	_slab(mt, "MetalRim", tower, E_SILVER, "shield", 0.03, 0.05)
 	_slab(mt, "MetalFace", _scaled(tower, 0.88), E_IRON, "shield", 0.045, 0.05)
 	for s in [1.0, -1.0]:
-		_box(mt, "Chevron", Vector3(0.02, 0.34, 0.12), Vector3(0.092, 0.11 * s, -0.12), E_PURPLE, Vector3(-40 * s, 0, 0))
+		_box(mt, "MetalChevron", Vector3(0.02, 0.34, 0.12), Vector3(0.092, 0.11 * s, -0.12), E_IRON_L, Vector3(-40 * s, 0, 0))
 		_box(mt, "ChevronB", Vector3(0.02, 0.34, 0.05), Vector3(0.094, 0.11 * s, -0.27), E_SILVER, Vector3(-40 * s, 0, 0))
 	_box(mt, "TeamBand", Vector3(0.025, 0.48, 0.13), Vector3(0.09, 0, 0.26), TEAM)
 	# 厚重闊劍
 	var w := _j(root, "WeaponMount")
-	_cyl(w, "Grip", 0.022, 0.022, 0.17, Vector3(0, -0.02, 0), E_PURPLE)
+	_cyl(w, "Grip", 0.022, 0.022, 0.17, Vector3(0, -0.02, 0), E_CLOTH)
 	_box(w, "MetalGuard", Vector3(0.26, 0.05, 0.06), Vector3(0, 0.075, 0), E_IRON_L)
 	_ball(w, "MetalPommel", Vector3(0.09, 0.09, 0.06), Vector3(0, -0.13, 0), E_SILVER)
 	_slab(w, "MetalBlade", [[-0.055, 0.10], [0.055, 0.10], [0.05, 0.80], [0.0, 0.92], [-0.05, 0.80]], BLADE, "blade", 0.0, 0.014)
