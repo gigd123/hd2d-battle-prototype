@@ -177,6 +177,8 @@ func hd_has(layer: String, action: String) -> bool:
 func hd_atlas(layer: String) -> HdAtlas:
 	if not _tex_cache.has(layer + "|hd"):
 		_tex_cache[layer + "|hd"] = HdAtlas.from_layer(self, layer)
+		_img_cache.erase(layer + ".png")          # 已經在顯示卡上，不用再留一份
+		_img_cache.erase(layer + "_n.png")
 	return _tex_cache[layer + "|hd"]
 
 
@@ -189,6 +191,19 @@ func _paged(src: Image) -> Image:
 		var n := mini(page_rows, rows - r0)
 		out.blit_rect(src, Rect2i(0, r0 * frame_size.y, w, n * frame_size.y), Vector2i(pg * w, 0))
 	return out
+
+
+## 新美術：把沒有人在用的圖層圖集與原圖放掉（每場戰鬥準備好圖之後呼叫）。
+## 正在畫面上的不會被放掉：材質還拿著它的貼圖，參照數會多 1
+static func release_unused() -> void:
+	for s: BakedSpriteSet in _cache.values():
+		if s == null or not s.hd:
+			continue
+		s._img_cache.clear()
+		for k in s._tex_cache.keys():
+			var a: HdAtlas = s._tex_cache[k]
+			if a.get_reference_count() <= 2 and a.color.get_reference_count() <= 2:      # 2 = 平常就有的（快取＋區域變數；圖集＋取用時的暫時參照）
+				s._tex_cache.erase(k)
 
 
 ## 釋放某個圖層的貼圖與影像快取（換武器時把用不到的武器圖層丟掉）

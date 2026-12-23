@@ -40,6 +40,7 @@ func setup(bm: BattleManager) -> void:
 				_arts[to] = SoldierArt.for_loadout(to)
 				todo.append(to)
 	_create(bm)
+	SoldierArt.release_unused(_arts)
 	_setup_shadows(_n)
 	_setup_arrows()
 

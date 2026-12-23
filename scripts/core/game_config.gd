@@ -40,6 +40,9 @@ var soldier_backend: int = SoldierBackend.MULTIMESH
 ## 預設用新美術；找不到圖檔時各角色會自動退回舊的預渲染圖、再退回佔位圖。測試功能選單或 --art=hd|baked|placeholder 切換。
 var art_mode: int = ArtMode.HD
 var light_quality: int = LightQuality.CINEMA
+## 新美術的士兵怎麼畫：true = 零件疊圖（身體、盾、武器、馬各存一份，畫的時候疊起來，省顯示卡記憶體）；
+## false = 每種兵、每種狀態先合成一張（舊做法）。測試功能選單或 --units=layers|compose 切換，不影響戰鬥
+var unit_layers := true
 ## 目前這個戰場是不是新美術的場景（由戰場在建立場地時設定，見 battlefield.gd 的 _update_hd_scene）
 var hd_scene := false
 ## Billboard 方式：false = Y 軸（直立紙片，報告建議的起點）；true = 完全面向相機。
@@ -380,6 +383,8 @@ func _parse_dev_args() -> void:
 			siege_side = 1 if a.get_slice("=", 1) == "defend" else 0
 		elif a.begins_with("--art="):
 			art_mode = {"placeholder": ArtMode.PLACEHOLDER, "hd": ArtMode.HD}.get(a.get_slice("=", 1), ArtMode.BAKED)
+		elif a.begins_with("--units="):
+			unit_layers = a.get_slice("=", 1) != "compose"
 		elif a.begins_with("--light="):
 			light_quality = maxi(LIGHT_KEYS.find(a.get_slice("=", 1)), 0)
 	if OS.get_cmdline_user_args().has("--metrics"):
@@ -464,6 +469,11 @@ func hd_units() -> bool:
 	return hd_scene and soldier_backend == SoldierBackend.MULTIMESH
 
 
+func toggle_unit_layers() -> void:
+	unit_layers = not unit_layers
+	_save_display()
+
+
 func cycle_light_quality() -> void:
 	light_quality = (light_quality + 1) % LIGHT_NAMES.size()
 	_save_display()
@@ -485,6 +495,7 @@ func _save_display() -> void:
 	var f := ConfigFile.new()
 	f.set_value("display", "art", art_mode)
 	f.set_value("display", "light", light_quality)
+	f.set_value("display", "unit_layers", unit_layers)
 	f.save(DISPLAY_PATH)
 
 
@@ -492,6 +503,7 @@ func _load_display() -> void:
 	var f := ConfigFile.new()
 	if f.load(DISPLAY_PATH) == OK:
 		art_mode = clampi(int(f.get_value("display", "art", art_mode)), 0, ArtMode.size() - 1)
+		unit_layers = bool(f.get_value("display", "unit_layers", unit_layers))
 		light_quality = clampi(int(f.get_value("display", "light", light_quality)), 0, LIGHT_NAMES.size() - 1)
 
 

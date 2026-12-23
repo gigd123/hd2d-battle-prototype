@@ -80,6 +80,7 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 	add.call("看板模式：%s" % ("完全面向相機" if GameConfig.full_billboard else "Y 軸直立"), run.bind("billboard"))
 	add.call("畫面風格：%s" % GameConfig.art_mode_name(), run.bind("art"))
 	add.call("光影畫質（新風格）：%s" % GameConfig.LIGHT_NAMES[GameConfig.light_quality], run.bind("light"), GameConfig.art_mode == GameConfig.ArtMode.HD)
+	add.call("士兵圖（新風格）：%s" % ("零件疊圖（省記憶體）" if GameConfig.unit_layers else "先合成（舊）"), run.bind("unit_layers"), GameConfig.art_mode == GameConfig.ArtMode.HD)
 	add.call("士兵自主反應（見箭舉盾、弓兵拔短刀）：%s" % _on_off(GameConfig.reactions_enabled), run.bind("reactions"))
 	add.call("馬匹獨立血量與落馬：%s" % _on_off(GameConfig.horse_hp_enabled), run.bind("horse_hp"))
 	add.call("盾牌耐久與破盾：%s" % _on_off(GameConfig.shield_hp_enabled), run.bind("shield_hp"))
@@ -127,6 +128,8 @@ static func _apply_global(id: String) -> void:
 			GameConfig.toggle_art_mode()
 		"light":
 			GameConfig.cycle_light_quality()
+		"unit_layers":
+			GameConfig.toggle_unit_layers()
 		"archery_speed":
 			CharacterStats.archery_arrow_speed = not CharacterStats.archery_arrow_speed
 		"reactions":
