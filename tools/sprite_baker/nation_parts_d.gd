@@ -12,7 +12,7 @@ const SETS := {
 	"d_elite_heavy": ["armor_lamellar_mantle", "helm_gilded", "shield_iron_round", "weapon_bearded_axe"],
 	# 狂戰士（長柄錘、大劍與狂戰士的雙手斧用通用兵器）
 	"d_berserker": ["armor_wolf_harness", "helm_wolf", "shield_wolf", "weapon_bearded_axe"],
-	"d_elite_berserker": ["armor_fur_mantle", "helm_face_mask", "shield_wolf", "weapon_bearded_axe", "weapon_double_axe"],
+	"d_elite_berserker": ["armor_fur_mantle", "helm_wolf_mask", "shield_wolf", "weapon_bearded_axe", "weapon_double_axe"],
 	# 投射線
 	"d_skirmisher": ["armor_bare_straps", "helm_loose_hair", "shield_hide", "javelins_back", "weapon_seax"],
 	"d_javelin": ["armor_padded_ochre", "helm_leather_cap", "shield_halves", "javelins_back", "weapon_seax"],
@@ -34,6 +34,7 @@ const HOOD := Color(0.31, 0.30, 0.20)         # 苔綠灰粗布
 const HAIR_B := Color(0.28, 0.17, 0.09)       # 褐髮
 const HAIR_Y := Color(0.50, 0.34, 0.15)       # 麥色髮
 const WOLF := Color(0.29, 0.29, 0.30)         # 狼皮：深灰，跟 C 國的白熊分開
+const WOLF_BLACK := Color(0.19, 0.185, 0.195)  # 精銳狂戰士的黑狼
 const WOLF_D := Color(0.17, 0.17, 0.18)
 
 
@@ -234,7 +235,7 @@ static func armor_wolf_harness(root: Node3D) -> void:
 		_loft(_j(root, "Elbow" + s), "Cuff", [[-0.04, 0.08, 0.08], [-0.10, 0.108, 0.108], [-0.17, 0.08, 0.08]], WOLF_D)
 
 
-## 鎖子甲、暗紅與赭黃破布條、毛皮大披肩拖到膝後、綁腿（精銳狂戰士；照概念圖）
+## 鎖子甲、暗紅與赭黃破布條、黑狼皮大披肩拖到膝後、綁腿（精銳狂戰士；照概念圖）
 static func armor_fur_mantle(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -250,9 +251,9 @@ static func armor_fur_mantle(root: Node3D) -> void:
 	_belt(hips, Vector2(0.230, 0.200), LEATHER_D)
 	for s in ["L", "R"]:
 		_loft(_j(root, "Shoulder" + s), "Sleeve", [[0.05, 0.08, 0.08], [0.0, 0.118, 0.118], [-0.17, 0.11, 0.11]], MAIL)
-		_loft(_j(root, "Knee" + s), "BootFur", [[0.05, 0.10, 0.11], [-0.01, 0.135, 0.145], [-0.08, 0.10, 0.11]], D_PELT)
-	_pelt_cape(spine, -0.46, D_PELT, D_PELT_D)
-	_mantle(spine, Vector2(0.31, 0.22), 0.43, 0.22, D_PELT, D_PELT_D)
+		_loft(_j(root, "Knee" + s), "BootFur", [[0.05, 0.10, 0.11], [-0.01, 0.135, 0.145], [-0.08, 0.10, 0.11]], WOLF_BLACK)
+	_pelt_cape(spine, -0.46, WOLF_BLACK, WOLF_BLACK.darkened(0.35))
+	_mantle(spine, Vector2(0.31, 0.22), 0.43, 0.22, WOLF_BLACK.lightened(0.06), WOLF_BLACK.darkened(0.3))
 
 
 ## 粗布頭帶、短鬍（部族戰士）
@@ -293,34 +294,37 @@ static func helm_gilded(root: Node3D) -> void:
 		_box(head, "TeamTail", Vector3(0.10, 0.13, 0.03), Vector3(0.02 * k, 0.20 - 0.11 * k, -0.205 - 0.025 * k), TEAM, Vector3(14, 0, 6))
 
 
-## 狼頭罩：窄長的吻、尖立的耳朵、深灰毛（狂戰士）
-static func helm_wolf(root: Node3D) -> void:
-	var head := _face(root, HAIR_B, 2)
-	_ball(head, "Pelt", Vector3(0.40, 0.27, 0.42), Vector3(0, 0.30, -0.05), WOLF)
-	_loft(head, "Pelt", [[0.28, 0.175, 0.18, -0.02], [0.10, 0.20, 0.19, -0.03], [-0.06, 0.24, 0.20, -0.04]], WOLF_D, Vector2(1.0, TAU - 1.0))
-	_ball(head, "Pelt", Vector3(0.20, 0.13, 0.34), Vector3(0, 0.285, 0.19), WOLF.lightened(0.22))
-	_box(head, "Nose", Vector3(0.09, 0.06, 0.06), Vector3(0, 0.305, 0.350), DARK)
+## 狼頭：尖立的耳朵、往前伸的吻、露出的牙，後面的皮垂到肩膀。c = 毛色、cd = 深色、up、back = 整個墊高、往後挪多少，snout = 吻部長度倍率（底下有面盔時，臉才露得出來）
+static func _wolf_head(head: Node3D, c: Color, cd: Color, up := 0.0, back := 0.0, snout := 1.0) -> void:
+	var o := Vector3(0, up, -back)
+	_ball(head, "Pelt", Vector3(0.40, 0.27, 0.42), Vector3(0, 0.30, -0.05) + o, c)
+	_loft(head, "Pelt", [[0.28 + up, 0.175, 0.18, -0.02], [0.10, 0.20, 0.19, -0.03], [-0.06, 0.24, 0.20, -0.04]], cd, Vector2(1.0, TAU - 1.0))
+	_ball(head, "Pelt", Vector3(0.20, 0.13, 0.34 * snout), Vector3(0, 0.285, 0.02 + 0.17 * snout) + o, c.lightened(0.22))
+	_box(head, "Nose", Vector3(0.09, 0.06, 0.06), Vector3(0, 0.305, 0.02 + 0.33 * snout) + o, DARK)
 	for m in [1.0, -1.0]:
-		_cyl(head, "PeltEar", 0.006, 0.092, 0.18, Vector3(0.140 * m, 0.450, -0.05), WOLF_D, Vector3(-10, 0, -20 * m))
-		_cyl(head, "PeltEar", 0.004, 0.055, 0.12, Vector3(0.140 * m, 0.435, 0.005), WOLF.lightened(0.2), Vector3(-10, 0, -20 * m))
-		_box(head, "Eye", Vector3(0.045, 0.030, 0.04), Vector3(0.080 * m, 0.355, 0.130), D_OCHRE)
-		_box(head, "Tooth", Vector3(0.024, 0.055, 0.024), Vector3(0.055 * m, 0.205, 0.285), D_BONE)
+		_cyl(head, "PeltEar", 0.006, 0.092, 0.18, Vector3(0.140 * m, 0.450, -0.05) + o, cd, Vector3(-10, 0, -20 * m))
+		_cyl(head, "PeltEar", 0.004, 0.055, 0.12, Vector3(0.140 * m, 0.435, 0.005) + o, c.lightened(0.2), Vector3(-10, 0, -20 * m))
+		_box(head, "Eye", Vector3(0.045, 0.030, 0.04), Vector3(0.080 * m, 0.355, 0.130) + o, D_OCHRE)
+		_box(head, "Tooth", Vector3(0.024, 0.055, 0.024), Vector3(0.055 * m, 0.205, 0.02 + 0.265 * snout) + o, D_BONE)
 	for k in 2:
 		_box(head, "TeamTail", Vector3(0.10, 0.14, 0.03), Vector3(0, 0.20 - 0.12 * k, -0.24 - 0.02 * k), TEAM, Vector3(10, 0, 0))
 
 
-## 鐵面盔：整張鐵臉，只露兩個眼洞，下面垂出紅鬍子（精銳狂戰士；照概念圖第 3 張）
-static func helm_face_mask(root: Node3D) -> void:
+## 狼頭罩直接戴在頭上，露出臉與鬍子（狂戰士）
+static func helm_wolf(root: Node3D) -> void:
+	_wolf_head(_face(root, HAIR_B, 2), WOLF, WOLF_D)
+
+
+## 黑狼頭披在鐵面盔外面：狼吻底下是整張鐵臉，只露兩個眼洞，下面垂出紅鬍子（精銳狂戰士；Leo 2026-12-23）
+static func helm_wolf_mask(root: Node3D) -> void:
 	var head := _face(root, D_BEARD, 2)
-	_loft(head, "MetalSkull", [[0.42, 0.02, 0.02], [0.385, 0.085, 0.09], [0.29, 0.150, 0.156], [0.17, 0.166, 0.172]], D_IRON)
-	_loft(head, "MetalMask", [[0.20, 0.158, 0.170], [0.08, 0.150, 0.175], [0.0, 0.115, 0.160]], Color(0.32, 0.32, 0.34), Vector2(-1.15, 1.15))
-	_loft(head, "MetalBrow", [[0.245, 0.168, 0.176], [0.195, 0.174, 0.184]], D_OCHRE.darkened(0.25))
-	_box(head, "MetalRidge", Vector3(0.040, 0.15, 0.025), Vector3(0, 0.135, 0.178), IRON_D)
+	_loft(head, "MetalSkull", [[0.33, 0.120, 0.126], [0.26, 0.158, 0.164], [0.17, 0.168, 0.174]], D_IRON)
+	_loft(head, "MetalMask", [[0.22, 0.160, 0.176], [0.08, 0.156, 0.184], [-0.01, 0.120, 0.168]], Color(0.44, 0.44, 0.46), Vector2(-1.25, 1.25))
+	_loft(head, "MetalBrow", [[0.245, 0.170, 0.184], [0.200, 0.176, 0.194]], D_OCHRE.darkened(0.15), Vector2(-1.35, 1.35))
+	_box(head, "MetalRidge", Vector3(0.040, 0.15, 0.025), Vector3(0, 0.125, 0.190), D_OCHRE.darkened(0.15))
 	for s in [1.0, -1.0]:
-		_box(head, "EyeHole", Vector3(0.070, 0.040, 0.03), Vector3(0.066 * s, 0.150, 0.170), DARK)
-		_box(head, "Breath", Vector3(0.018, 0.060, 0.03), Vector3(0.055 * s, 0.055, 0.168), DARK)
-	for k in 3:
-		_ball(head, "TeamStreamer", Vector3(0.10, 0.13, 0.08), Vector3(0, 0.40 - 0.09 * k, -0.09 - 0.05 * k), TEAM)
+		_box(head, "EyeHole", Vector3(0.075, 0.045, 0.03), Vector3(0.068 * s, 0.145, 0.176), DARK)
+	_wolf_head(head, WOLF_BLACK, WOLF_BLACK.darkened(0.35), 0.10, 0.07, 0.72)
 
 
 # ---------------------------------------------------------------------------
