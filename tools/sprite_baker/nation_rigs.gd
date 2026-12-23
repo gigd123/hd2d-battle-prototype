@@ -6,10 +6,13 @@ extends RefCounted
 ## 顏色要比想要的暗一截：戰場的陽光會把受光面提亮約一半，朱紅會變橘、暗紫會變粉紅。
 ## 在遊戲裡一公尺只有 32 像素，花紋要粗：甲片一排至少 6 公分，徽章只用大塊形狀。
 
-const LOOKS := ["a_heavy_inf", "a_archer", "a_heavy_knight", "b_heavy_dao", "b_elite_cav", "c_elite_guard", "d_heavy_sword", "e_royal_guard"]
+const LOOKS := ["a_heavy_inf", "a_archer", "a_squire", "a_noble_cav", "a_knight", "a_heavy_knight", "b_heavy_dao", "b_elite_cav", "c_elite_guard", "d_heavy_sword", "e_royal_guard"]
 
 ## 沿用通用兵器的模型（弓、雙手劍、錘、斧等）：保留哪些名字開頭的零件，設定檔的圖層用同一個開頭
-const KEEP := {"a_archer": ["Bow_"], "a_heavy_knight": ["GSword_", "AxeHL_", "MaceHS_"]}
+const CAV_KEEP := ["GSword_", "AxeHL_", "MaceHS_"]
+const KEEP := {"a_archer": ["Bow_"], "a_squire": CAV_KEEP, "a_noble_cav": CAV_KEEP, "a_knight": CAV_KEEP, "a_heavy_knight": CAV_KEEP}
+## 已經拆成零件的國家：外型名稱開頭 → 零件檔（檔案裡的 SETS 寫每個兵種穿哪幾件）
+const PARTS := {"a_": "res://tools/sprite_baker/nation_parts_a.gd"}
 
 const TEAM := Color(0.92, 0.92, 0.92)
 const SKIN := Color(0.90, 0.68, 0.52)
@@ -83,13 +86,26 @@ static func build(look: String) -> Node3D:
 			continue
 		m.get_parent().remove_child(m)
 		m.free()
+	if PARTS.has(look.left(2)):
+		var parts: GDScript = load(PARTS[look.left(2)])
+		for piece: String in parts.get_script_constant_map()["SETS"][look]:
+			parts.call(piece, root)
+	else:
+		_build_single(look, root)
+	_j(root, "Head").scale = HEAD
+	_broaden(root)
+	_dress(root)
+	for part in [["ShieldMount", "Shield__"], ["WeaponMount", "Weapon__"], ["", "Body__"]]:
+		var from: Node = root if part[0] == "" else _j(root, part[0])
+		for m in from.find_children("*", "MeshInstance3D", true, false):
+			if not String(m.name).contains("__") and not _kept(look, m.name):
+				m.name = part[1] + String(m.name)
+	return root
+
+
+## 還沒拆成零件的外型：一套一個函式
+static func _build_single(look: String, root: Node3D) -> void:
 	match look:
-		"a_heavy_inf":
-			_a_heavy_inf(root)
-		"a_archer":
-			_a_archer(root)
-		"a_heavy_knight":
-			_a_heavy_knight(root)
 		"b_heavy_dao":
 			_b_heavy_dao(root)
 		"b_elite_cav":
@@ -102,15 +118,6 @@ static func build(look: String) -> Node3D:
 			_e_royal_guard(root)
 		_:
 			push_error("沒有這套外型：" + look)
-	_j(root, "Head").scale = HEAD
-	_broaden(root)
-	_dress(root)
-	for part in [["ShieldMount", "Shield__"], ["WeaponMount", "Weapon__"], ["", "Body__"]]:
-		var from: Node = root if part[0] == "" else _j(root, part[0])
-		for m in from.find_children("*", "MeshInstance3D", true, false):
-			if not String(m.name).contains("__") and not _kept(look, m.name):
-				m.name = part[1] + String(m.name)
-	return root
 
 
 static func _kept(look: String, n: String) -> bool:
@@ -284,171 +291,6 @@ static func _limbs(root: Node3D, o: Dictionary) -> void:
 static func _sash(root: Node3D, r: float) -> void:
 	var hips := _j(root, "Hips")
 	_box(hips, "TeamSash", Vector3(0.13, 0.30, 0.03), Vector3(0.05, -0.10, -r - 0.035), TEAM, Vector3(8, 0, 5))
-
-
-# ---------------------------------------------------------------------------
-# A 重裝步兵：修長、板甲＋深藍長罩袍、尖嘴騎士盔、風箏盾
-# ---------------------------------------------------------------------------
-static func _a_heavy_inf(root: Node3D) -> void:
-	var hips := _j(root, "Hips")
-	var spine := _j(root, "Spine")
-	var head := _j(root, "Head")
-	_limbs(root, {"arm": STEEL_D, "arm_n": "MetalUpper", "fore": STEEL, "fore_n": "MetalBracer", "glove": STEEL_D, "thigh": STEEL_D, "shin": STEEL, "shin_n": "MetalGreave", "boot": STEEL_D, "w": 0.96})
-	_loft(spine, "Tabard", [[0.48, 0.13, 0.11], [0.40, 0.20, 0.155], [0.25, 0.205, 0.175], [0.06, 0.165, 0.145], [-0.03, 0.172, 0.15]], A_BLUE)
-	# 罩袍長到小腿，前面開衩露出象牙白內裡，下緣金邊
-	_loft(hips, "SkirtIn", [[0.05, 0.16, 0.14], [-0.44, 0.25, 0.22]], A_IVORY)
-	_loft(hips, "Skirt", [[0.08, 0.178, 0.155], [-0.15, 0.225, 0.195], [-0.46, 0.30, 0.265]], A_BLUE, Vector2(0.38, TAU - 0.38), 18)
-	_loft(hips, "SkirtHem", [[-0.44, 0.302, 0.267], [-0.51, 0.315, 0.278]], GOLD, Vector2(0.38, TAU - 0.38), 18)
-	_loft(hips, "Belt", [[0.10, 0.182, 0.16], [0.03, 0.186, 0.164]], LEATHER)
-	_box(hips, "MetalBuckle", Vector3(0.07, 0.07, 0.03), Vector3(0, 0.065, 0.165), GOLD)
-	# 胸前國徽：金色菱形星
-	_box(spine, "Star", Vector3(0.13, 0.13, 0.02), Vector3(0, 0.27, 0.172), GOLD, Vector3(-4, 0, 45))
-	for s in ["L", "R"]:
-		var sh := _j(root, "Shoulder" + s)
-		_ball(sh, "MetalPauldron", Vector3(0.22, 0.19, 0.24), Vector3(0, 0.02, 0), STEEL)
-		_loft(sh, "MetalTrim", [[-0.03, 0.112, 0.118], [-0.075, 0.112, 0.118]], GOLD)
-		_ball(_j(root, "Elbow" + s), "MetalElbow", Vector3(0.17, 0.13, 0.17), Vector3(0, 0.02, 0), STEEL)
-		_ball(_j(root, "Knee" + s), "MetalKnee", Vector3(0.18, 0.15, 0.18), Vector3(0, 0.01, 0.03), STEEL)
-	# 頭盔：後仰的尖頂、前面突出的尖嘴面罩
-	_loft(head, "MetalSkull", [[0.44, 0.01, 0.01, -0.07], [0.36, 0.075, 0.085, -0.035], [0.24, 0.142, 0.15], [0.05, 0.145, 0.15], [-0.05, 0.12, 0.125]], STEEL)
-	_loft(head, "MetalGorget", [[0.02, 0.135, 0.14], [-0.08, 0.17, 0.15]], STEEL_D)
-	_cyl(head, "MetalSnout", 0.012, 0.115, 0.17, Vector3(0, 0.10, 0.185), STEEL, Vector3(98, 0, 0))
-	_box(head, "Slit", Vector3(0.17, 0.035, 0.05), Vector3(0, 0.205, 0.135), DARK)
-	_loft(head, "MetalBand", [[0.275, 0.137, 0.146], [0.235, 0.148, 0.156]], GOLD)
-	for k in 6:
-		var t := k / 5.0
-		_ball(head, "TeamPlume", Vector3(0.10, 0.17 - 0.04 * t, 0.15), Vector3(0, 0.46 + 0.07 * sin(t * 2.6) - 0.34 * t * t, -0.07 - 0.24 * t), TEAM)
-	_sash(root, 0.17)
-	# 風箏盾：深藍底、象牙白十字、上緣陣營色
-	var mt := _j(root, "ShieldMount")
-	var kite := [[-0.27, 0.32], [0.0, 0.37], [0.27, 0.32], [0.285, 0.10], [0.21, -0.20], [0.0, -0.56], [-0.21, -0.20], [-0.285, 0.10]]
-	_slab(mt, "Back", _scaled(kite, 0.94), WOOD, "shield", 0.015, 0.02)
-	_slab(mt, "MetalRim", kite, GOLD, "shield", 0.03, 0.03)
-	_slab(mt, "Face", _scaled(kite, 0.86), A_BLUE, "shield", 0.045, 0.03)
-	_box(mt, "Pale", Vector3(0.02, 0.10, 0.70), Vector3(0.075, 0, -0.08), A_IVORY)
-	_box(mt, "Fess", Vector3(0.02, 0.42, 0.10), Vector3(0.072, 0, 0.02), A_IVORY)
-	_box(mt, "Star", Vector3(0.02, 0.15, 0.15), Vector3(0.09, 0, 0.02), GOLD, Vector3(45, 0, 0))
-	_box(mt, "TeamChief", Vector3(0.025, 0.46, 0.12), Vector3(0.078, 0, 0.25), TEAM)
-	_a_sword(root)
-
-
-## 單手騎士劍
-static func _a_sword(root: Node3D) -> void:
-	var w := _j(root, "WeaponMount")
-	_cyl(w, "Grip", 0.02, 0.02, 0.16, Vector3(0, -0.02, 0), LEATHER)
-	_box(w, "MetalGuard", Vector3(0.24, 0.035, 0.045), Vector3(0, 0.07, 0), GOLD)
-	_ball(w, "MetalPommel", Vector3(0.07, 0.07, 0.05), Vector3(0, -0.12, 0), GOLD)
-	_slab(w, "MetalBlade", [[-0.038, 0.08], [0.038, 0.08], [0.028, 0.80], [0.0, 0.92], [-0.028, 0.80]], BLADE, "blade", 0.0, 0.012)
-
-
-# ---------------------------------------------------------------------------
-# A 弓箭手：寬沿鐵帽、象牙白肩巾、深藍棉甲長衣、腰側箭袋（參考圖：五國遠程兵概念圖左一）
-# ---------------------------------------------------------------------------
-static func _a_archer(root: Node3D) -> void:
-	var hips := _j(root, "Hips")
-	var spine := _j(root, "Spine")
-	var head := _j(root, "Head")
-	_limbs(root, {"arm": A_BLUE, "fore": LEATHER, "glove": LEATHER_D, "thigh": Color(0.30, 0.26, 0.21), "shin": LEATHER, "boot": LEATHER_D, "w": 0.98})
-	_loft(spine, "Tunic", [[0.48, 0.13, 0.11], [0.40, 0.20, 0.15], [0.25, 0.205, 0.172], [0.06, 0.178, 0.15], [-0.03, 0.182, 0.155]], A_BLUE)
-	# 棉甲的直向車縫線與前襟
-	for x in [-0.115, 0.115]:
-		_box(spine, "Seam", Vector3(0.018, 0.34, 0.02), Vector3(x, 0.20, 0.143), A_BLUE.darkened(0.45), Vector3(-3, 0, 0))
-	_box(spine, "Seam", Vector3(0.03, 0.38, 0.02), Vector3(0, 0.20, 0.168), A_BLUE.darkened(0.5), Vector3(-3, 0, 0))
-	_loft(hips, "SkirtIn", [[0.05, 0.16, 0.14], [-0.30, 0.225, 0.20]], A_IVORY.darkened(0.15))
-	_loft(hips, "Skirt", [[0.08, 0.185, 0.158], [-0.15, 0.23, 0.20], [-0.33, 0.275, 0.24]], A_BLUE, Vector2(0.24, TAU - 0.24), 18)
-	_loft(hips, "SkirtHem", [[-0.32, 0.275, 0.24], [-0.365, 0.285, 0.25]], A_BLUE.darkened(0.45), Vector2(0.24, TAU - 0.24), 18)
-	_loft(hips, "Belt", [[0.11, 0.192, 0.166], [0.04, 0.197, 0.17]], LEATHER_D)
-	_box(hips, "MetalBuckle", Vector3(0.07, 0.07, 0.03), Vector3(0, 0.075, 0.172), GOLD)
-	for s in ["L", "R"]:
-		# 棉甲底下露出的鎖甲短袖
-		_loft(_j(root, "Shoulder" + s), "MailSleeve", [[0.06, 0.07, 0.07], [0.0, 0.11, 0.115], [-0.15, 0.10, 0.105]], MAIL)
-		_loft(_j(root, "Knee" + s), "BootTop", [[0.0, 0.098, 0.105], [-0.07, 0.108, 0.115]], LEATHER_D)
-	# 象牙白肩巾
-	_loft(spine, "Scarf", [[0.58, 0.12, 0.115], [0.51, 0.185, 0.155], [0.45, 0.225, 0.18], [0.425, 0.22, 0.175]], A_IVORY.darkened(0.22))
-	# 頭：鎖甲頭巾、寬沿鐵帽，帽身一圈陣營色布條
-	_ball(head, "Face", Vector3(0.24, 0.29, 0.25), Vector3(0, 0.13, 0.01), SKIN)
-	_eyes(head)
-	_loft(head, "Mail", [[0.22, 0.135, 0.14], [0.06, 0.15, 0.15, -0.01], [-0.06, 0.16, 0.15]], MAIL, Vector2(0.75, TAU - 0.75))
-	_loft(head, "MetalHat", [[0.40, 0.01, 0.01], [0.375, 0.08, 0.085], [0.29, 0.138, 0.145], [0.215, 0.15, 0.155]], STEEL)
-	_loft(head, "MetalBrim", [[0.225, 0.15, 0.155], [0.175, 0.245, 0.25]], STEEL_D)
-	_loft(head, "TeamBand", [[0.275, 0.150, 0.156], [0.215, 0.158, 0.163]], TEAM)
-	for k in 2:
-		_box(head, "TeamTail", Vector3(0.09, 0.13, 0.03), Vector3(0.02 * k, 0.17 - 0.11 * k, -0.20 - 0.02 * k), TEAM, Vector3(12, 0, 6))
-	# 斜背皮帶與右腰箭袋（不擋背後的識別布帶）
-	_box(spine, "Strap", Vector3(0.05, 0.52, 0.37), Vector3(0, 0.18, 0), LEATHER, Vector3(0, 0, 34))
-	var q := ProceduralRigs._joint(hips, "QuiverA", Vector3(-0.27, -0.10, -0.06))
-	q.rotation_degrees = Vector3(-22, 0, -12)
-	_cyl(q, "Pad", 0.085, 0.06, 0.44, Vector3.ZERO, LEATHER)
-	_cyl(q, "PadRim", 0.092, 0.092, 0.05, Vector3(0, 0.20, 0), LEATHER_D)
-	for k in 5:
-		_box(q, "Fletch", Vector3(0.032, 0.15, 0.032), Vector3(0.045 * cos(k * 1.3), 0.30, 0.045 * sin(k * 1.3)), A_IVORY if k % 2 == 0 else A_BLUE)
-	_sash(root, 0.20)
-	_a_sword(root)
-
-
-# ---------------------------------------------------------------------------
-# A 重裝騎士：磨亮的全身板甲、尖嘴全罩盔、藍白短披風、藍白盾（參考圖：ACDE 高階兵概念圖第 3 張左上）。坐騎見 MountRigs 的 horse_a_royal。
-# 騎馬與落馬同一套，所以裙甲與披風都短，不會插進馬背
-# ---------------------------------------------------------------------------
-static func _a_heavy_knight(root: Node3D) -> void:
-	var hips := _j(root, "Hips")
-	var spine := _j(root, "Spine")
-	var head := _j(root, "Head")
-	_limbs(root, {"arm": A_PLATE_D, "arm_n": "MetalUpper", "fore": A_PLATE, "fore_n": "MetalBracer", "glove": A_PLATE_D, "thigh": A_PLATE_D, "shin": A_PLATE, "shin_n": "MetalGreave", "boot": A_PLATE_D, "w": 1.06})
-	# 胸甲：中間起稜、收腰，下接三排裙甲
-	_loft(spine, "MetalCuirass", [[0.50, 0.13, 0.12], [0.43, 0.215, 0.155], [0.27, 0.225, 0.20], [0.10, 0.18, 0.155], [-0.02, 0.195, 0.165]], A_PLATE)
-	_box(spine, "MetalKeel", Vector3(0.035, 0.32, 0.04), Vector3(0, 0.25, 0.192), BLADE, Vector3(-6, 0, 0))
-	_loft(spine, "MetalGilt", [[0.45, 0.212, 0.157], [0.41, 0.224, 0.170]], GOLD)
-	_lames(hips, "MetalFauld", [0.10, 0.195, 0.168], [-0.17, 0.262, 0.23], 3, A_PLATE, A_PLATE_D)
-	_loft(hips, "Skirt", [[0.0, 0.18, 0.155], [-0.27, 0.275, 0.243]], A_BLUE)
-	_loft(hips, "SkirtHem", [[-0.25, 0.275, 0.243], [-0.30, 0.283, 0.25]], GOLD)
-	_loft(hips, "Belt", [[0.12, 0.202, 0.172], [0.05, 0.207, 0.177]], LEATHER_D)
-	_box(hips, "MetalBuckle", Vector3(0.08, 0.08, 0.03), Vector3(0, 0.085, 0.182), GOLD)
-	for s in ["L", "R"]:
-		var side := 1.0 if s == "L" else -1.0
-		var sh := _j(root, "Shoulder" + s)
-		_ball(sh, "MetalPauldron", Vector3(0.29, 0.23, 0.31), Vector3(0.02 * side, 0.04, 0), A_PLATE)
-		_loft(sh, "MetalTrim", [[0.0, 0.140, 0.148], [-0.045, 0.142, 0.150]], GOLD)
-		_loft(sh, "MetalLame", [[-0.04, 0.122, 0.127], [-0.15, 0.108, 0.113]], A_PLATE_D)
-		_ball(_j(root, "Elbow" + s), "MetalElbow", Vector3(0.19, 0.15, 0.19), Vector3(0, 0.02, 0), A_PLATE)
-		_ball(_j(root, "Knee" + s), "MetalKnee", Vector3(0.21, 0.17, 0.21), Vector3(0, 0.01, 0.03), A_PLATE)
-		_loft(_j(root, "Leg" + s), "MetalCuisse", [[-0.12, 0.115, 0.12], [-0.40, 0.096, 0.10]], A_PLATE)
-	# 短披風：深藍、中間一道象牙白、下緣金邊；識別帶在披風外面
-	var back := Vector2(1.9, TAU - 1.9)
-	_loft(spine, "Cape", [[0.47, 0.22, 0.15], [0.24, 0.27, 0.24, -0.02], [-0.10, 0.32, 0.30, -0.06]], A_BLUE, back, 16)
-	_loft(spine, "CapePale", [[0.45, 0.226, 0.158], [0.24, 0.276, 0.246, -0.02], [-0.09, 0.325, 0.305, -0.06]], A_IVORY, Vector2(PI - 0.62, PI + 0.62), 8)
-	_loft(spine, "CapeEdge", [[-0.08, 0.325, 0.305, -0.06], [-0.14, 0.333, 0.313, -0.065]], GOLD, back, 16)
-	_box(spine, "TeamSash", Vector3(0.14, 0.32, 0.03), Vector3(0, 0.12, -0.30), TEAM, Vector3(9, 0, 0))
-	# 頭盔：尖頂、突出的尖嘴面罩、窺孔，高大的盔纓往後垂
-	_loft(head, "MetalSkull", [[0.45, 0.01, 0.01, -0.05], [0.37, 0.085, 0.095, -0.025], [0.25, 0.148, 0.156], [0.05, 0.152, 0.158], [-0.05, 0.128, 0.133]], A_PLATE)
-	_loft(head, "MetalGorget", [[0.03, 0.142, 0.147], [-0.05, 0.175, 0.16], [-0.10, 0.20, 0.17]], A_PLATE_D)
-	_cyl(head, "MetalSnout", 0.02, 0.122, 0.15, Vector3(0, 0.09, 0.185), A_PLATE, Vector3(100, 0, 0))
-	_box(head, "Slit", Vector3(0.19, 0.035, 0.05), Vector3(0, 0.205, 0.140), DARK)
-	for y in [0.10, 0.05]:
-		_box(head, "Breath", Vector3(0.10, 0.018, 0.03), Vector3(0, y, 0.225), DARK)
-	_loft(head, "MetalBand", [[0.285, 0.140, 0.150], [0.240, 0.153, 0.162]], GOLD)
-	for k in 7:
-		var t := k / 6.0
-		_ball(head, "TeamPlume", Vector3(0.13, 0.20 - 0.05 * t, 0.18), Vector3(0, 0.50 + 0.10 * sin(t * 2.6) - 0.42 * t * t, -0.05 - 0.30 * t), TEAM)
-	# 騎士盾：藍白四分、金邊、中央金星，上緣識別帶
-	var mt := _j(root, "ShieldMount")
-	var heater := [[-0.27, 0.32], [0.27, 0.32], [0.28, 0.06], [0.19, -0.24], [0.0, -0.48], [-0.19, -0.24], [-0.28, 0.06]]
-	_slab(mt, "Back", _scaled(heater, 0.94), WOOD, "shield", 0.015, 0.02)
-	_slab(mt, "MetalRim", heater, GOLD, "shield", 0.03, 0.03)
-	_slab(mt, "Face", _scaled(heater, 0.86), A_BLUE, "shield", 0.045, 0.03)
-	_box(mt, "Quarter", Vector3(0.02, 0.22, 0.22), Vector3(0.070, 0.115, 0.085), A_IVORY)
-	_slab(mt, "Quarter", [[0.0, -0.03], [-0.225, -0.03], [-0.165, -0.20], [0.0, -0.40]], A_IVORY, "shield", 0.072, 0.006)
-	_box(mt, "Star", Vector3(0.02, 0.15, 0.15), Vector3(0.088, 0, -0.03), GOLD, Vector3(45, 0, 0))
-	_box(mt, "TeamChief", Vector3(0.025, 0.47, 0.11), Vector3(0.078, 0, 0.245), TEAM)
-	_a_sword(root)
-	# 騎槍：藍白螺旋彩繪、鐵護手盤、尖槍頭（長度跟通用騎槍一樣）
-	var w := _j(root, "WeaponMount")
-	for k in 12:
-		var y := -0.50 + 0.175 * k
-		var rr := lerpf(0.040, 0.026, k / 11.0)
-		_cyl(w, "Lance__Haft", rr - 0.001, rr, 0.177, Vector3(0, y + 0.0875, 0), A_BLUE if k % 2 == 0 else A_IVORY)
-	_cyl(w, "Lance__MetalVamplate", 0.035, 0.115, 0.13, Vector3(0, 0.16, 0), STEEL)
-	_cyl(w, "Lance__MetalHead", 0.0, 0.042, 0.28, Vector3(0, 1.74, 0), BLADE)
 
 
 # ---------------------------------------------------------------------------
