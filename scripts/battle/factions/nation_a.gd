@@ -65,10 +65,10 @@ const FACTION := {
 		{"id": "a_crossbow", "name": "弩兵", "look": "a_crossbow", "line": "archer", "tier": 2, "kit": {"weapon": "crossbow", "sidearm": "sword"}, "armor": TroopTree.A_LIGHT_MED,
 			"tags": ["anti_armor"], "upgrades": []},
 		# --- 騎兵線（民兵起點）：民兵騎手 → 輕騎兵 ---
-		{"id": "a_militia_rider", "name": "民兵騎手", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_NONE,
-			"horse": "light_horse", "upgrades": ["a_light_cav"]},
-		{"id": "a_light_cav", "name": "輕騎兵", "line": "cavalry", "tier": 2, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_LIGHT,
-			"horse": "light_horse", "tags": ["skirmish"], "upgrades": []},
+		{"id": "a_militia_rider", "name": "民兵騎手", "look": "a_militia_rider", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_NONE,
+			"horse": "light_horse_a_militia", "upgrades": ["a_light_cav"]},
+		{"id": "a_light_cav", "name": "輕騎兵", "look": "a_light_cav", "line": "cavalry", "tier": 2, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_LIGHT,
+			"horse": "light_horse_a", "tags": ["skirmish"], "upgrades": []},
 		# --- 騎士線（貴族起點）：貴族侍從 → 貴族騎兵 → 騎士 → 重裝騎士（武器每人隨機）---
 		{"id": "a_squire", "name": "貴族侍從", "look": "a_squire", "line": "cavalry", "tier": 1, "mix": MIX_T1, "armor": TroopTree.A_LIGHT_MED,
 			"horse": "warhorse_a_squire", "origin": "貴族（騎士線不從民兵開始）", "upgrades": ["a_noble_cav"]},

@@ -11,6 +11,9 @@ const SETS := {
 	"a_noble_cav": ["armor_mail_breastplate", "helm_nasal", "shield_heater_pale", "weapon_sword", "lance_pennon"],
 	"a_knight": ["armor_plate_jupon", "helm_open_bascinet", "shield_heater_bend", "weapon_sword", "lance_blue"],
 	"a_heavy_knight": ["armor_full_plate", "helm_great_plume", "shield_quartered", "weapon_sword", "lance_painted"],
+	# 輕騎線
+	"a_militia_rider": ["armor_linen_tunic", "helm_hood", "shield_round_small", "weapon_sword"],
+	"a_light_cav": ["armor_leather_jerkin", "helm_skullcap", "shield_heater_plain", "weapon_sword"],
 	# 步兵線
 	"a_militia": ["armor_linen_tunic", "helm_hood", "shield_round_small"],
 	"a_spearman": ["armor_gambeson", "helm_skullcap", "shield_heater_plain"],
@@ -498,3 +501,23 @@ static func _quiver(root: Node3D, c: Color, h: float, fletch: Color) -> void:
 	_cyl(q, "PadRim", 0.092, 0.092, 0.05, Vector3(0, h * 0.45, 0), LEATHER_D)
 	for k in 5:
 		_box(q, "Fletch", Vector3(0.032, 0.15, 0.032), Vector3(0.045 * cos(k * 1.3), h * 0.5 + 0.08, 0.045 * sin(k * 1.3)), fletch)
+
+
+## 皮背心套在深藍長袖衣外面、短披肩、高筒馬靴（輕騎兵）
+static func armor_leather_jerkin(root: Node3D) -> void:
+	var hips := _j(root, "Hips")
+	var spine := _j(root, "Spine")
+	_limbs(root, {"arm": A_BLUE, "fore": LEATHER, "glove": LEATHER_D, "thigh": LINEN_D, "shin": LEATHER_D, "boot": LEATHER_D, "w": 0.97})
+	_loft(spine, "Pad", [[0.47, 0.13, 0.12], [0.41, 0.195, 0.145], [0.25, 0.200, 0.170], [0.0, 0.178, 0.152]], LEATHER)
+	_box(spine, "Seam", Vector3(0.03, 0.36, 0.02), Vector3(0, 0.20, 0.166), LEATHER_D, Vector3(-3, 0, 0))
+	for y in [0.32, 0.22, 0.12]:
+		_box(spine, "MetalRivet", Vector3(0.10, 0.022, 0.02), Vector3(0, y, 0.176), STEEL_D)
+	_loft(hips, "Skirt", [[0.06, 0.172, 0.148], [-0.24, 0.245, 0.215]], A_BLUE)
+	_loft(hips, "SkirtHem", [[-0.21, 0.240, 0.210], [-0.265, 0.252, 0.222]], A_IVORY.darkened(0.15))
+	_loft(hips, "Pad", [[0.08, 0.186, 0.160], [-0.12, 0.225, 0.196]], LEATHER)
+	_loft(hips, "Belt", [[0.11, 0.192, 0.166], [0.04, 0.198, 0.171]], LEATHER_D)
+	_box(hips, "MetalBuckle", Vector3(0.06, 0.06, 0.03), Vector3(0, 0.075, 0.174), STEEL_D)
+	_loft(spine, "Scarf", [[0.56, 0.12, 0.115], [0.49, 0.18, 0.15], [0.41, 0.235, 0.185]], A_BLUE)
+	for s in ["L", "R"]:
+		_loft(_j(root, "Knee" + s), "BootTop", [[0.05, 0.100, 0.107], [-0.03, 0.105, 0.112]], LEATHER)
+	_sash(root, 0.20)
