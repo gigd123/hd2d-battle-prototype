@@ -253,7 +253,7 @@ static func armor_fur_mantle(root: Node3D) -> void:
 		_loft(_j(root, "Shoulder" + s), "Sleeve", [[0.05, 0.08, 0.08], [0.0, 0.118, 0.118], [-0.17, 0.11, 0.11]], MAIL)
 		_loft(_j(root, "Knee" + s), "BootFur", [[0.05, 0.10, 0.11], [-0.01, 0.135, 0.145], [-0.08, 0.10, 0.11]], WOLF_BLACK)
 	_pelt_cape(spine, -0.46, WOLF_BLACK, WOLF_BLACK.darkened(0.35))
-	_mantle(spine, Vector2(0.31, 0.22), 0.43, 0.22, WOLF_BLACK.lightened(0.06), WOLF_BLACK.darkened(0.3))
+	_mantle(spine, Vector2(0.31, 0.22), 0.40, 0.21, WOLF_BLACK.lightened(0.06), WOLF_BLACK.darkened(0.3))
 
 
 ## 粗布頭帶、短鬍（部族戰士）
@@ -315,16 +315,20 @@ static func helm_wolf(root: Node3D) -> void:
 	_wolf_head(_face(root, HAIR_B, 2), WOLF, WOLF_D)
 
 
-## 黑狼頭披在鐵面盔外面：狼吻底下是整張鐵臉，只露兩個眼洞，下面垂出紅鬍子（精銳狂戰士；Leo 2026-12-23）
+## 黑狼頭、鐵護面：眼睛露出來，眼睛以下到脖子用一塊往前凸的亮鐵甲遮住；黑毛裡只有這塊是亮的，遠處也看得出來（精銳狂戰士；Leo 2026-12-23）
 static func helm_wolf_mask(root: Node3D) -> void:
-	var head := _face(root, D_BEARD, 2)
-	_loft(head, "MetalSkull", [[0.33, 0.120, 0.126], [0.26, 0.158, 0.164], [0.17, 0.168, 0.174]], D_IRON)
-	_loft(head, "MetalMask", [[0.22, 0.160, 0.176], [0.08, 0.156, 0.184], [-0.01, 0.120, 0.168]], Color(0.44, 0.44, 0.46), Vector2(-1.25, 1.25))
-	_loft(head, "MetalBrow", [[0.245, 0.170, 0.184], [0.200, 0.176, 0.194]], D_OCHRE.darkened(0.15), Vector2(-1.35, 1.35))
-	_box(head, "MetalRidge", Vector3(0.040, 0.15, 0.025), Vector3(0, 0.125, 0.190), D_OCHRE.darkened(0.15))
+	var head := _j(root, "Head")
+	# 眼睛比一般人高一點、大一點，狼吻壓到眉毛，臉只剩一條；膚色用曬黑的，才不會在黑毛裡白成一塊
+	_ball(head, "Face", Vector3(0.24, 0.29, 0.25), Vector3(0, 0.13, 0.01), TAN.darkened(0.12))
 	for s in [1.0, -1.0]:
-		_box(head, "EyeHole", Vector3(0.075, 0.045, 0.03), Vector3(0.068 * s, 0.145, 0.176), DARK)
-	_wolf_head(head, WOLF_BLACK, WOLF_BLACK.darkened(0.35), 0.10, 0.07, 0.72)
+		_box(head, "Eye", Vector3(0.045, 0.045, 0.03), Vector3(0.058 * s, 0.180, 0.125), DARK)
+	_loft(head, "MetalMask", [[0.145, 0.150, 0.160], [0.09, 0.158, 0.200], [0.0, 0.155, 0.225], [-0.10, 0.160, 0.215]], Color(0.47, 0.50, 0.57), Vector2(-1.5, 1.5))
+	_loft(head, "MetalBrow", [[0.158, 0.150, 0.164], [0.126, 0.158, 0.192]], IRON_D, Vector2(-1.5, 1.5))
+	_box(head, "MetalRidge", Vector3(0.045, 0.17, 0.03), Vector3(0, 0.030, 0.218), STEEL)
+	for s in [1.0, -1.0]:
+		for y in [0.055, -0.005]:
+			_box(head, "Breath", Vector3(0.055, 0.022, 0.03), Vector3(0.075 * s, y, 0.196), DARK)
+	_wolf_head(head, WOLF_BLACK, WOLF_BLACK.darkened(0.35), 0.055, 0.07, 0.72)
 
 
 # ---------------------------------------------------------------------------
