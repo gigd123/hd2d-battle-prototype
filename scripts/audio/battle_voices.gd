@@ -18,7 +18,8 @@ const KINDS := {
 const NEAR := 25.0
 const VOICES := 24
 
-@export var max_distance := 60.0
+@export var max_distance := 90.0
+@export var unit_size := 16.0        # 幾公尺以內是原音量；再遠依距離變小（遠處的主戰場要隱約聽得到）
 
 var played := 0                 # 統計（檢查用）
 var dropped := 0
@@ -33,6 +34,7 @@ func _ready() -> void:
 		var a := AudioStreamPlayer3D.new()
 		a.bus = &"SFX"
 		a.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		a.attenuation_filter_db = -12.0          # 預設 -24 會讓遠處的刀槍聲悶到聽不見
 		add_child(a)
 		_players.append(a)
 		_score.append(0.0)
@@ -84,7 +86,7 @@ func play(kind: StringName, name: StringName, at: Vector3, pitch := 1.0, db := 0
 	_tokens[kind] = tokens - 1.0
 	_score[slot] = score
 	var a := _players[slot]
-	a.unit_size = 8.0 * reach
+	a.unit_size = unit_size * reach
 	a.max_distance = max_distance * reach
 	a.global_position = at
 	a.stream = stream

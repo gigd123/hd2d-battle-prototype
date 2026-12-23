@@ -43,7 +43,7 @@ func _ready() -> void:
 	cam.make_current()
 	var v := BattleVoices.new()
 	add_child(v)
-	chk("太遠不出聲、也不佔名額", not v.play(&"clash", &"clang", Vector3(100, 0, 0)) and v.dropped == 0)
+	chk("太遠不出聲、也不佔名額", not v.play(&"clash", &"clang", Vector3(130, 0, 0)) and v.dropped == 0)
 	var n := 0
 	for i in 500:                                  # 同一瞬間 500 個士兵出手
 		n += 1 if v.play(&"clash", &"clang", Vector3(5, 0, 0)) else 0

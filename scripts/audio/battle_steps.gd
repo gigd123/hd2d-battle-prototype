@@ -79,7 +79,7 @@ func _soldier_steps() -> void:
 		var p: Vector3 = battle.pos[i]
 		if p.distance_squared_to(ear) > SOLDIER_R * SOLDIER_R:
 			continue
-		if not voices.play(&"step", &"hoof" if cav else surface(p), p, randf_range(0.85, 1.12), -8.0):
+		if not voices.play(&"step", &"hoof" if cav else surface(p), p, randf_range(0.85, 1.12), -14.0):
 			return                       # 名額用完，這一輪不用再抽
 
 

@@ -47,8 +47,8 @@ func setup(p_player: PlayerController, p_cam: OrbitFollowCamera, p_battle: Battl
 	if battle:
 		battle.soldier_struck.connect(_on_soldier_struck)
 		battle.trampled.connect(_on_trampled)
-		battle.arrow_fired.connect(func(pt: Vector3): voices.play(&"arrow", &"bow", pt, randf_range(0.9, 1.15), -12.0))
-		battle.arrow_hit.connect(func(pt: Vector3, on_unit: bool): voices.play(&"arrow", &"arrow_body" if on_unit else &"arrow_ground", pt, randf_range(0.9, 1.2), -6.0 if on_unit else -14.0))
+		battle.arrow_fired.connect(func(pt: Vector3): voices.play(&"arrow", &"bow", pt, randf_range(0.9, 1.15), -9.0))
+		battle.arrow_hit.connect(func(pt: Vector3, on_unit: bool): voices.play(&"arrow", &"arrow_body" if on_unit else &"arrow_ground", pt, randf_range(0.9, 1.2), -5.0 if on_unit else -11.0))
 		battle.cavalry_impact.connect(_on_cavalry_impact)
 		battle.shield_broken.connect(_on_soldier_shield_broken)
 		battle.gate_struck.connect(_on_gate_struck)
@@ -191,11 +191,11 @@ func _on_trampled(point: Vector3, speed: float, killed: bool) -> void:
 
 
 func _on_soldier_struck(point: Vector3, landed: bool) -> void:
-	voices.play(&"clash", &"hit" if landed and randf() < 0.4 else &"clang", point, randf_range(0.85, 1.2), -8.0)
+	voices.play(&"clash", &"hit" if landed and randf() < 0.4 else &"clang", point, randf_range(0.85, 1.2), -5.0)
 
 
 func _on_cavalry_impact(point: Vector3, speed: float) -> void:
-	voices.play(&"heavy", &"impact", point, randf_range(0.85, 1.05), -4.0)
+	voices.play(&"heavy", &"impact", point, randf_range(0.85, 1.05), -3.0)
 	# 身邊別人的騎兵對撞：只在鏡頭幾乎沒在震時輕震一下（混戰裡一秒好幾次，以前每次都疊上去）
 	if cam_rig and player and point.distance_to(player.global_position) < 12.0 and cam_rig.shake < 0.2:
 		cam_rig.add_shake(0.15 * clampf(speed / 9.0, 0.3, 1.0))
@@ -203,7 +203,7 @@ func _on_cavalry_impact(point: Vector3, speed: float) -> void:
 
 ## 攻城槌撞門、城門被撞破（震動跟騎兵衝撞同一套，以前撞門就是借用它）
 func _on_gate_struck(point: Vector3, broken: bool) -> void:
-	voices.play(&"key", &"gate_break" if broken else &"gate_ram", point, randf_range(0.94, 1.05), 2.0, 2.0)
+	voices.play(&"key", &"gate_break" if broken else &"gate_ram", point, randf_range(0.94, 1.05), 4.0, 2.0)
 	if cam_rig and player and point.distance_to(player.global_position) < 12.0 and cam_rig.shake < 0.2:
 		cam_rig.add_shake(0.15)
 
