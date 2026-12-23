@@ -493,6 +493,7 @@ static func _d_light_tack(root: Node3D) -> void:
 		C.ball(neck, "Fang%d" % k, Vector3(0.045, 0.12, 0.045), Vector3(0.08 * (k - 2), -0.02 + 0.015 * absi(k - 2), 0.33 - 0.02 * absi(k - 2)), N.D_BONE)
 
 
+## E 國的馬都沒有鞍後的陣營色布（Leo 2026-12-23 要求拿掉）
 ## E 國輕騎兵的馬具：一塊灰布鞍墊、黑皮具
 static func _e_light_tack(root: Node3D) -> void:
 	var N := NationRigs
@@ -500,7 +501,6 @@ static func _e_light_tack(root: Node3D) -> void:
 	var pad := [[-0.36, 0.340, 0.40, -0.10], [-0.05, 0.345, 0.380, -0.10], [0.28, 0.340, 0.390, -0.10]]
 	cloth(body, "SaddleCloth", pad, Color(0.265, 0.285, 0.325))
 	cloth(body, "SaddleHem", pad.map(func(r): return [r[0], r[1] + 0.008, r[2], r[3] - 0.03]), N.E_CLOTH, 0.0, 0.16)
-	_a_rump(body, N.E_CLOTH, 0.24)
 	_saddle(body, C.LEATHER_D, N.E_IRON_L, C.LEATHER_D)
 	_bridle(root)
 
@@ -513,7 +513,6 @@ static func _e_cav_tack(root: Node3D) -> void:
 		[0.25, 0.34, 0.39, -0.16], [0.50, 0.315, 0.42, -0.26], [0.72, 0.255, 0.38, -0.26], [0.84, 0.12, 0.24, -0.18], [0.87, 0.03, 0.12, -0.04]]
 	cloth(body, "Caparison", cl, N.E_CLOTH)
 	cloth(body, "CapHem", cl.map(func(r): return [r[0] * 1.012, r[1] + 0.014, r[2], r[3] - 0.03]), Color(0.265, 0.285, 0.325), 0.0, 0.12)
-	_a_rump(body, N.E_IRON_L, 0.10)
 	_saddle(body, C.LEATHER_D, N.E_IRON_L, C.LEATHER_D)
 	_bridle(root)
 	C.box(j(root, "HeadJ"), "MetalChanfron", Vector3(0.11, 0.035, 0.26), Vector3(0, 0.135, 0.15), N.E_SILVER, Vector3(12, 0, 0))
@@ -608,7 +607,6 @@ static func _e_knight_tack(root: Node3D) -> void:
 	var pt := [[0.40, 0.360, 0.40, -0.10], [0.58, 0.338, 0.40, -0.16], [0.74, 0.280, 0.36, -0.18], [0.86, 0.160, 0.26, -0.12], [0.90, 0.04, 0.14, -0.02]]
 	cloth(body, "MetalPeytral", pt, steel)
 	cloth(body, "MetalPeytralHem", pt.map(func(r): return [r[0] * 1.01, r[1] + 0.014, r[2], r[3] - 0.03]), steel_d, 0.0, 0.30)
-	_a_rump(body, steel, 0.04)
 	_saddle(body, C.LEATHER_D, N.E_IRON_L, C.LEATHER_D)
 	_e_crinet(root, steel, steel_d, 5)
 	_e_chanfron(root, steel, steel_d)
@@ -619,7 +617,6 @@ static func _e_royal_tack(root: Node3D) -> void:
 	var N := NationRigs
 	_e_bard(root, N.E_IRON, N.E_IRON_L, 4, 0.06, N.E_SILVER)
 	var body := j(root, "Body")
-	_a_rump(body, N.E_SILVER, 0.06)
 	_saddle(body, C.LEATHER_D, N.E_SILVER, N.E_IRON_L)
 	_e_crinet(root, N.E_IRON_L, N.E_IRON, 5)
 	var head := _e_chanfron(root, N.E_SILVER, N.E_IRON_L)
@@ -636,7 +633,6 @@ static func _e_grand_tack(root: Node3D) -> void:
 		for sx in [1.0, -1.0]:
 			C.box(body, "TornCloth%d%d" % [i, sx], Vector3(0.02, 0.22 + 0.07 * ((i * 2 + int(sx > 0)) % 3), 0.13), Vector3((0.40 - 0.10 * float(absf(z[i]) > 0.6)) * sx, -0.52, z[i]), N.E_IRON_D, Vector3(0, 0, 5 * sx))
 	_e_plates(root, N.E_IRON_L, N.E_IRON, N.E_IRON_D, 4, 0.18, N.E_SILVER)
-	_a_rump(body, N.E_SILVER, 0.06)
 	_saddle(body, C.LEATHER_D, N.E_SILVER, N.E_IRON_L)
 	_e_crinet(root, N.E_IRON, N.E_IRON_L, 5, N.E_IRON_D)
 	var head := _e_chanfron(root, N.E_IRON_L, N.E_IRON)
