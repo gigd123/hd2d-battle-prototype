@@ -58,7 +58,11 @@ var _look_mode := false
 var _look := Vector3.ZERO              # 滑鼠（相機）水平前方
 var _input := Vector2.ZERO             # x = 右，y = 前
 var side := 0.0                        # 目前側步速度（正 = 往右）
-var _stride := 0.0
+## 一步（四隻腳各踩一次）前進幾公尺；騎兵的步伐也用這兩個值（SoldierArt）
+const GALLOP_STRIDE := 4.4
+const TROT_STRIDE := 2.8
+var _step_phase := 0.0                 # 步伐進度，1 = 一步；換步法時接著走，不會跳格
+var _galloping := false
 var _prev_pos := Vector3.ZERO
 var _cur_pos := Vector3.ZERO
 var _floor_hit := -INF                 # 攻城戰：腳下建築（城牆、坡道）的地板高度；野戰或腳下沒有建築是 -INF
@@ -292,7 +296,7 @@ func _physics_process(delta: float) -> void:
 	_update_mom(delta, heading0, spd_wall)
 	if terrain:
 		global_position = terrain.clamp_to_map(global_position, 3.0)
-	_stride += (absf(speed) + absf(side)) * delta
+	_update_step(delta)
 	_update_floor_hit()
 	_prev_pos = _cur_pos
 	_cur_pos = global_position
@@ -327,6 +331,15 @@ func visual_position() -> Vector3:
 	return p
 
 
+## 前後蹄之間的地面坡度（往前 1 公尺升高幾公尺）；站在城牆、坡道上或跳起時當成平地
+func _ground_slope() -> float:
+	if terrain == null or _floor_hit > -INF:
+		return 0.0
+	var p := _cur_pos
+	var f := forward()
+	return (terrain.get_height(p.x + f.x * 0.9, p.z + f.z * 0.9) - terrain.get_height(p.x - f.x * 0.9, p.z - f.z * 0.9)) / 1.8
+
+
 ## 攻城戰：從膠囊中心往下打一條射線，找腳下城牆或坡道的地板高度。
 ## 碰撞膠囊的底部比原點高 0.4 m，站在建築上時原點會陷進地板 0.4 m；畫面以前只會貼地形高度，
 ## 上了城牆就用物理原點，馬腳看起來陷進牆頂
@@ -345,6 +358,15 @@ func _update_floor_hit() -> void:
 		_floor_hit = (hit["position"] as Vector3).y + 0.04
 
 
+## 步伐前進；小跑與奔馳的切換速度留一段緩衝，速度在門檻附近上下時不會兩種步法一直互換
+func _update_step(delta: float) -> void:
+	var mid := (trot_speed + gallop_speed) * 0.5
+	_galloping = speed > (mid - 1.0 if _galloping else mid)
+	var stride := GALLOP_STRIDE if _galloping else (TROT_STRIDE if speed >= 0.6 else 1.6)
+	var d := (absf(speed) + absf(side)) * delta
+	_step_phase = fposmod(_step_phase + (-d if speed < 0.0 else d) / stride, 1.0)
+
+
 func anim_row() -> int:
 	if _baked and dead and _baked.has_action("death"):
 		return _baked.row_at_time("death", (Time.get_ticks_msec() - _died_ms) / 1000.0)
@@ -354,13 +376,11 @@ func anim_row() -> int:
 			return _baked.row_at_time("idle", Time.get_ticks_msec() / 1000.0)
 		if speed < 0.6:
 			# 倒退或側步：小跑動畫倒著／慢慢播
-			return _baked.row_at_progress("trot", fmod(-_stride / 1.6 if speed < 0.0 else _stride / 1.6, 1.0))
-		if speed < (trot_speed + gallop_speed) * 0.5:
-			return _baked.row_at_progress("trot", fmod(_stride / 2.8, 1.0))
-		return _baked.row_at_progress("gallop", fmod(_stride / 4.4, 1.0))
+			return _baked.row_at_progress("trot", _step_phase)
+		return _baked.row_at_progress("gallop" if _galloping else "trot", _step_phase)
 	if absf(speed) + absf(side) < 0.6:
 		return 0
-	return int(_stride / 1.4) % 2
+	return int(_step_phase * 2.0) % 2
 
 
 func _process(_delta: float) -> void:
@@ -373,4 +393,6 @@ func _process(_delta: float) -> void:
 	_flash_t = maxf(_flash_t - _delta, 0.0)
 	var tint := Color(0.45, 0.42, 0.4) if dead else (Color(1.0, 0.35, 0.3) if _flash_t > 0.0 else Color.WHITE)
 	visual.set_main_tint(tint)
+	if visual.main_sprite is HdSprite:
+		(visual.main_sprite as HdSprite).ground_slope = _ground_slope()
 	visual.update_visual(visual_position(), forward(), cam, anim_row(), rider_row)

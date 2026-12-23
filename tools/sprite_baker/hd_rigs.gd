@@ -14,8 +14,8 @@ static func build(rig_name: String) -> Node3D:
 	match rig_name:
 		"soldier":
 			return soldier()
-		"horse":
-			return SampleRigs.horse(false)
+		"horse", "reindeer", "snow_deer":
+			return MountRigs.build(rig_name)
 	return ProceduralRigs.build(rig_name)
 
 

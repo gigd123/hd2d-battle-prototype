@@ -9,12 +9,14 @@ var color: Texture2D
 var normal: Texture2D
 var rects: Texture2D
 var pixel_size := 0.03125
+var mount := false               # 圖裡有坐騎：著色器依鏡頭俯角修正馬身前後的高低差（hd_unit.gdshaderinc 的 mount_lean）
 
 
 ## 直接用某個圖層烘好的圖（玩家、坐騎：一個圖層一個節點）
 static func from_layer(bs: BakedSpriteSet, layer: String) -> HdAtlas:
 	var a := HdAtlas.new()
 	a.pixel_size = bs.pixel_size
+	a.mount = layer == "horse"
 	a._finish(bs.hd_image(layer), bs.hd_image(layer, true), bs.hd_cells(layer))
 	return a
 
@@ -93,6 +95,7 @@ func material(shader: String) -> ShaderMaterial:
 	m.set_shader_parameter("rects", rects)
 	m.set_shader_parameter("pixel_size", pixel_size)
 	m.set_shader_parameter("pitch_comp", GameConfig.pitch_compensation)
+	m.set_shader_parameter("mount", mount)
 	if GameConfig.siege_mode:
 		m.set_shader_parameter("depth_pull", 0.25)      # 拉太近會畫到女兒牆、城垛前面
 	return m
