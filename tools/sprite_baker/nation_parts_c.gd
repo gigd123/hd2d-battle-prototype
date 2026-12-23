@@ -20,10 +20,10 @@ const SETS := {
 	"c_light_cav": ["armor_noble_coat", "helm_fur_hat", "shield_cav_ice", "weapon_short_sword", "lance_wood"],
 	"c_cav": ["armor_mail_rider", "helm_fur_brim", "shield_cav_pale", "weapon_short_sword", "lance_wood"],
 	"c_knight": ["armor_scale_rider", "helm_masked_cone", "shield_cav_peak", "weapon_silver_sword", "lance_fur"],
-	"c_noble_knight": ["armor_noble_guard", "helm_antler", "shield_cav_snow", "weapon_silver_sword", "lance_ice"],
+	"c_noble_knight": ["armor_noble_guard", "helm_silver_wing", "shield_cav_snow", "weapon_silver_sword", "lance_ice"],
 	# 鹿騎線
 	"c_reindeer_scout": ["armor_scout", "helm_wool_hood", "quiver_hide", "weapon_short_sword"],
-	"c_snow_deer": ["armor_deer_rider", "helm_deer_hood", "quiver_white", "weapon_silver_sword"],
+	"c_snow_deer": ["armor_deer_rider", "helm_antler_hood", "quiver_white", "weapon_silver_sword"],
 }
 
 const WOOL := Color(0.47, 0.46, 0.44)        # 沒染色的灰白羊毛
@@ -32,6 +32,7 @@ const HARE := Color(0.40, 0.35, 0.30)        # 低階的灰褐毛皮
 const HARE_D := Color(0.27, 0.235, 0.21)
 const BEAR := Color(0.58, 0.58, 0.55)        # 白熊皮，偏黃一點
 const BEAR_D := Color(0.41, 0.41, 0.40)
+const ANTLER := Color(0.50, 0.40, 0.27)     # 頭盔上的鹿角
 const C_PLATE := Color(0.33, 0.38, 0.46)     # 高階鐵甲：帶藍的亮鐵；冷銀大面積用在陽光下會整片發白，只留給邊飾
 const C_IRON := Color(0.27, 0.30, 0.36)      # 中階鐵甲：比冷銀暗一截，跟精銳衛士分開
 const C_IRON_D := Color(0.17, 0.19, 0.24)
@@ -638,28 +639,38 @@ static func helm_masked_cone(root: Node3D) -> void:
 		_ball(head, "TeamStreamer", Vector3(0.10, 0.13, 0.08), Vector3(0, 0.46 - 0.09 * k, -0.05 - 0.055 * k), TEAM)
 
 
-## 冷銀高盔、兩側銀角、毛護頸（雪國貴族騎士）
-static func helm_antler(root: Node3D) -> void:
+## 圓頂高盔、兩側銀翼、毛護頸（雪國貴族騎士）
+static func helm_silver_wing(root: Node3D) -> void:
 	var head := _face(root, C_GREY)
 	_loft(head, "Lappet", [[0.18, 0.152, 0.155], [0.0, 0.170, 0.168], [-0.06, 0.16, 0.15]], C_FUR, Vector2(0.85, TAU - 0.85))
 	_loft(head, "MetalDome", [[0.44, 0.02, 0.02], [0.40, 0.08, 0.084], [0.31, 0.138, 0.144], [0.20, 0.158, 0.163]], C_PLATE)
-	_loft(head, "MetalBrow", [[0.245, 0.160, 0.166], [0.185, 0.169, 0.175]], C_ICE_D)
-	_box(head, "MetalNasal", Vector3(0.04, 0.14, 0.03), Vector3(0, 0.150, 0.168), C_SILVER)
-	# 小鹿角：主枝往外上，再分一叉
+	_loft(head, "MetalBrow", [[0.265, 0.164, 0.170], [0.185, 0.174, 0.180]], C_SILVER)
+	_box(head, "MetalNasal", Vector3(0.04, 0.14, 0.03), Vector3(0, 0.150, 0.172), C_SILVER)
+	# 銀翼：每側三片羽毛往後扇開，前面最長
 	for m in [1.0, -1.0]:
-		_box(head, "Horn", Vector3(0.045, 0.24, 0.045), Vector3(0.215 * m, 0.40, -0.01), D_BONE, Vector3(0, 0, -34 * m))
-		_box(head, "Horn", Vector3(0.04, 0.17, 0.04), Vector3(0.300 * m, 0.54, -0.01), D_BONE, Vector3(0, 0, 6 * m))
-		_box(head, "Horn", Vector3(0.035, 0.13, 0.035), Vector3(0.195 * m, 0.50, 0.03), D_BONE, Vector3(0, 0, 10 * m))
+		for k in 3:
+			var h: float = [0.36, 0.32, 0.25][k]
+			var tilt: float = [12.0, 38.0, 64.0][k]
+			var dir := Vector3(0.20 * m, cos(deg_to_rad(tilt)), -sin(deg_to_rad(tilt)))
+			_box(head, "MetalWing", Vector3(0.045, h, 0.085), Vector3(0.175 * m, 0.25, 0.0) + dir * h * 0.5, C_SILVER if k != 1 else C_ICE, Vector3(-tilt, 0, -11 * m))
+		_ball(head, "MetalBoss", Vector3(0.05, 0.10, 0.10), Vector3(0.18 * m, 0.24, 0.0), C_PLATE)
 	for k in 3:
-		_ball(head, "TeamStreamer", Vector3(0.10, 0.13, 0.08), Vector3(0, 0.42 - 0.09 * k, -0.08 - 0.05 * k), TEAM)
+		_ball(head, "TeamStreamer", Vector3(0.10, 0.13, 0.08), Vector3(0, 0.42 - 0.09 * k, -0.12 - 0.05 * k), TEAM)
 
 
-## 冰藍兜帽、毛邊、面罩（雪鹿游騎兵）
-static func helm_deer_hood(root: Node3D) -> void:
+## 冰藍兜帽、銀額冠、一對往後彎的鹿角、面罩（雪鹿游騎兵）
+static func helm_antler_hood(root: Node3D) -> void:
 	var head := _face(root)
 	_hood(head, C_ICE_D, C_FUR_D)
 	_loft(head, "Scarf", [[0.115, 0.135, 0.146], [0.03, 0.150, 0.158], [-0.07, 0.15, 0.15]], C_GREY)
-	_loft(head, "TeamBand", [[0.345, 0.135, 0.140], [0.305, 0.156, 0.161]], TEAM)
+	_loft(head, "MetalBrow", [[0.305, 0.160, 0.166], [0.262, 0.170, 0.177]], C_SILVER)
+	_loft(head, "TeamBand", [[0.355, 0.130, 0.135], [0.310, 0.156, 0.161]], TEAM)
+	# 鹿角用深一點的骨色，才不會跟坐騎的白角混在一起
+	for m in [1.0, -1.0]:
+		_box(head, "Horn", Vector3(0.050, 0.24, 0.050), Vector3(0.205 * m, 0.42, -0.03), ANTLER, Vector3(-12, 0, -36 * m))
+		_box(head, "Horn", Vector3(0.045, 0.22, 0.045), Vector3(0.290 * m, 0.60, -0.07), ANTLER, Vector3(-8, 0, 4 * m))
+		_box(head, "Horn", Vector3(0.038, 0.15, 0.038), Vector3(0.185 * m, 0.55, 0.0), ANTLER, Vector3(14, 0, 14 * m))
+		_box(head, "Horn", Vector3(0.036, 0.13, 0.036), Vector3(0.345 * m, 0.57, -0.05), ANTLER, Vector3(0, 0, -48 * m))
 
 
 ## 騎兵小圓盾：冰藍底、銀臍、白邊（輕騎兵）
