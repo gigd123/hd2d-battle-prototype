@@ -19,10 +19,10 @@ const LOOKS := [
 	{"grass": "plains/grass", "dirt": "plains/dirt", "alt": "plains/dirt", "alt_mode": 0, "tint": Color(1, 1, 1), "steep": Vector2(0.10, 0.22),
 		"road": true, "cap": 0.0, "trees": {"round": 3}, "leaf": Color(1, 1, 1),
 		"plants": [["plains/tuft", 9000, 0.75, 0.75, 0.0], ["plains/flower", 1000, 0.75, 0.75, 0.0]], "motes": "dust",
-		# 傍晚前的斜陽：介於樣張的午後與黃昏之間，草地顏色自然、影子又夠長
-		"sun": Vector2(-34, 128), "sun_c": Color(1.0, 0.86, 0.66), "energy": 2.05, "amb_c": Color(0.63, 0.70, 0.95), "ambient": 0.60, "exposure": 1.0,
-		"fog": Color(0.84, 0.77, 0.72), "fog_d": 0.0020, "shaft": 0.0024,
-		"sky": [Color(0.34, 0.47, 0.72), Color(0.92, 0.82, 0.70), Color(0.62, 0.50, 0.42), Color(1.0, 0.95, 0.85), Color(0.74, 0.68, 0.74)], "cloud": 0.45},
+		# 上午的白天（Leo 2026-12-23：原本的斜陽像黃昏）：太陽較高、光接近白色，影子短一些但還看得出方向
+		"sun": Vector2(-52, 128), "sun_c": Color(1.0, 0.96, 0.88), "energy": 1.95, "amb_c": Color(0.68, 0.76, 0.95), "ambient": 0.62, "exposure": 1.0,
+		"fog": Color(0.78, 0.82, 0.86), "fog_d": 0.0018, "shaft": 0.0014,
+		"sky": [Color(0.27, 0.46, 0.76), Color(0.78, 0.85, 0.90), Color(0.55, 0.52, 0.46), Color(1.0, 0.99, 0.96), Color(0.72, 0.76, 0.83)], "cloud": 0.45},
 	# 丘陵：偏黃的高地草、比較多露岩，闊葉樹夾雜針葉樹
 	{"tint": Color(1.05, 0.98, 0.84), "steep": Vector2(0.085, 0.17), "trees": {"round": 2, "pine": 2}, "leaf": Color(1.0, 0.96, 0.86),
 		"plants": [["plains/tuft", 7000, 0.75, 0.75, 0.0], ["field/dry", 2200, 0.75, 0.75, 0.0], ["plains/flower", 700, 0.75, 0.75, 0.0]],
@@ -67,7 +67,27 @@ const SIEGE_LOOK := {"energy": 1.62, "ambient": 0.84, "amb_c": Color(0.74, 0.76,
 
 static func look(type: int) -> Dictionary:
 	var lk := (LOOKS[type] as Dictionary).merged(LOOKS[0])
-	return SIEGE_LOOK.merged(lk) if GameConfig.siege_mode else lk
+	if GameConfig.siege_mode:
+		lk = SIEGE_LOOK.merged(lk)
+	var tm: Dictionary = (TIMES[time_of_day] as Dictionary).duplicate()
+	if GameConfig.siege_mode:
+		tm.erase("sun")                  # 攻城戰的太陽要留在城外，城牆正面才受光
+	return tm.merged(lk)
+
+
+## 時段（只改光影，2026-12-23）：retro_exp = 復古光影在這個時段補多少亮度（本來就暗，再壓會看不見人）、sat = 飽和度。
+## 蓋過場地自己的太陽、環境光、霧、天空。day = 照場地原本的。目前只有開發用 --time=dusk／night 會切
+static var time_of_day := "day"
+const TIMES := {
+	"day": {},
+	"dusk": {"sun": Vector2(-24, 128), "sun_c": Color(1.0, 0.80, 0.56), "energy": 2.2, "amb_c": Color(0.66, 0.68, 0.92), "ambient": 0.72, "retro_exp": 1.22, "sat": 0.92,
+		"fog": Color(0.86, 0.66, 0.54), "fog_d": 0.0024, "shaft": 0.0030,
+		"sky": [Color(0.30, 0.34, 0.58), Color(0.96, 0.66, 0.44), Color(0.50, 0.38, 0.34), Color(1.0, 0.80, 0.62), Color(0.60, 0.46, 0.56)]},
+	# 月光：冷藍、影子還在；環境光留得夠多，人才看得清楚
+	"night": {"sun": Vector2(-44, 128), "sun_c": Color(0.74, 0.83, 1.0), "energy": 1.25, "amb_c": Color(0.56, 0.64, 0.86), "ambient": 0.66, "retro_exp": 1.45, "sat": 0.62,
+		"fog": Color(0.12, 0.16, 0.30), "fog_d": 0.0030, "shaft": 0.0010, "cold": true,
+		"sky": [Color(0.03, 0.05, 0.14), Color(0.12, 0.17, 0.32), Color(0.06, 0.07, 0.12), Color(0.26, 0.32, 0.50), Color(0.10, 0.13, 0.24)]},
+}
 
 
 func setup(t: BattleTerrain) -> void:
@@ -133,7 +153,8 @@ func _material(shader: String, textures: Dictionary, occluder := false) -> Shade
 
 func _build_ground() -> void:
 	_ground_mat = _material("hd_ground", {"t_grass": _look["grass"], "t_dirt": _look["dirt"], "t_rock": "plains/rock", "t_alt": _look["alt"]})
-	_ground_mat.set_shader_parameter("tint", _look["tint"])
+	_ground_mat.set_shader_parameter("tint", _look["tint"] if _look["alt_mode"] == 2 else mood_tint(_look["tint"]))
+	_ground_mat.set_shader_parameter("dirt_tint", Color.WHITE.lerp(MOOD_DIRT, mood))
 	_ground_mat.set_shader_parameter("steep", _look["steep"])
 	_ground_mat.set_shader_parameter("road_on", _look["road"])
 	_ground_mat.set_shader_parameter("alt_mode", _look["alt_mode"])
@@ -232,7 +253,7 @@ func _build_trees() -> void:
 		var tex: String = {"pine": "field/needle", "snow_pine": "field/needle_snow"}.get(kind, "plains/leaf")
 		if not leaves.has(tex):
 			leaves[tex] = _material("hd_leaf", {"tex": tex}, true)
-			leaves[tex].set_shader_parameter("tint", _look["leaf"])
+			leaves[tex].set_shader_parameter("tint", mood_tint(_look["leaf"]))
 			# 樹冠比舊圖濃密，玩家附近的淡化範圍放大一點才看得清楚自己
 			leaves[tex].set_shader_parameter("occl_radius", 2.0)
 			leaves[tex].set_shader_parameter("occl_strength", 0.86)
@@ -382,7 +403,7 @@ func _build_grass() -> void:
 		m.set_shader_parameter("shore_m", kind[4])
 		m.set_shader_parameter("siege", terrain.siege_layout)
 		if kind[0] == "plains/tuft":
-			m.set_shader_parameter("tint", _look["tint"] if _look["alt_mode"] == 0 else Color(0.80, 0.90, 0.82))
+			m.set_shader_parameter("tint", mood_tint(_look["tint"] if _look["alt_mode"] == 0 else Color(0.80, 0.90, 0.82)))
 		m.set_shader_parameter("area", GRASS_AREA)
 		_grass.append(m)
 		var q := QuadMesh.new()
@@ -405,6 +426,36 @@ func _build_motes() -> void:
 # ---------------------------------------------------------------------------
 # 光影（各場地的數字在 LOOKS）
 # ---------------------------------------------------------------------------
+## 場景的復古感（0 = 原本的濃郁油畫；2026-12-23 Leo 的參考圖）：草木往橄欖褐、陰影加深、對比拉高、暗部偏冷亮部偏米黃、畫面四角壓暗。
+## 不是單純褪色：褪色會灰濛濛，復古感來自深的陰影。人物做舊在 aged.gdshaderinc 的 hd_aged
+static var mood := 1.0
+const MOOD_TINT := Color(0.80, 0.67, 0.56)      # 草、葉乘上這個顏色
+const MOOD_DIRT := Color(0.74, 0.79, 0.80)      # 土路：少一點橘
+static var _grade: GradientTexture1D
+
+
+static func mood_tint(c: Color) -> Color:
+	return c * Color.WHITE.lerp(MOOD_TINT, mood)
+
+
+## cold：雪地用冷的亮部，不然雪會變成沙漠
+static func _grade_texture(cold: bool) -> GradientTexture1D:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.25, 0.6, 1.0])
+	var to := [Color(0.015, 0.02, 0.03), Color(0.215, 0.215, 0.22), Color(0.605, 0.59, 0.55), Color(1.0, 0.98, 0.92)]
+	if cold:
+		to[2] = Color(0.555, 0.585, 0.615)
+		to[3] = Color(0.93, 0.97, 1.0)
+	var cols := PackedColorArray()
+	for i in 4:
+		var v: float = g.offsets[i]
+		cols.append(Color(v, v, v).lerp(to[i], mood))
+	g.colors = cols
+	_grade = GradientTexture1D.new()
+	_grade.gradient = g
+	return _grade
+
+
 ## 依場地與光影畫質設定燈光、色調、霧與後製；postfx = 後製特效開關
 static func apply_light(env: Environment, sun: DirectionalLight3D, type: int, quality: int, postfx: bool) -> void:
 	var lk := look(type)
@@ -431,20 +482,21 @@ static func apply_light(env: Environment, sun: DirectionalLight3D, type: int, qu
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.ambient_light_color = amb if lit else amb.lerp(Color(0.85, 0.85, 0.85), 0.6)
-	env.ambient_light_energy = lk["ambient"] * (1.0 if lit else 1.25) * (0.86 if film else 1.0)
+	env.ambient_light_energy = lk["ambient"] * (1.0 if lit else 1.25) * (0.86 if film else 1.0) * lerpf(1.0, 0.95, mood)
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES if film else (Environment.TONE_MAPPER_FILMIC if lit else Environment.TONE_MAPPER_LINEAR)
-	env.tonemap_exposure = (1.12 if film else (1.1 if lit else 1.0)) * lk["exposure"]
+	env.tonemap_exposure = (1.12 if film else (1.1 if lit else 1.0)) * lk["exposure"] * lerpf(1.0, 1.06 * lk.get("retro_exp", 1.0), mood)
 	env.tonemap_white = 4.0 if film else 2.2
 	env.adjustment_enabled = lit
-	env.adjustment_contrast = 1.12
-	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = lerpf(1.12, 1.24 if not lk.has("cold") else 1.12, mood)
+	env.adjustment_saturation = lerpf(1.08, 0.84, mood) * lk.get("sat", 1.0)
+	env.adjustment_color_correction = _grade_texture(lk["alt_mode"] == 2 or lk.has("cold")) if mood > 0.0 and lit else null
 	env.fog_enabled = postfx
 	env.fog_light_color = fog
 	env.fog_light_energy = 0.8
 	env.fog_density = lk["fog_d"] * (1.0 if lit else 0.5)
 	env.fog_sky_affect = 0.15
 	env.glow_enabled = postfx and lit
-	env.glow_intensity = 0.9 if film else 0.45
+	env.glow_intensity = (0.9 if film else 0.45) * lerpf(1.0, 0.8, mood)
 	env.glow_bloom = 0.10 if film else 0.02
 	env.glow_hdr_threshold = 0.95
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN

@@ -10,6 +10,7 @@ uniform sampler2D t_bed : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D grove : filter_linear, repeat_disable;
 uniform float size_m = 160.0;
 uniform vec3 tint : source_color = vec3(1.0);
+uniform vec3 dirt_tint : source_color = vec3(1.0);
 uniform vec2 steep = vec2(0.10, 0.22);     // 坡度超過這兩個值露土、露岩
 uniform bool road_on = true;
 uniform int alt_mode = 0;                  // 1 = 林地（樹底下是腐葉土）、2 = 雪地
@@ -34,7 +35,7 @@ void fragment() {
 	vec2 uv = wp.xz;
 	vec2 q = (floor(uv * TEXELS) + 0.5) / TEXELS;
 	float n = vnoise(q * 1.7) * 0.6 + vnoise(q * 6.0) * 0.3 + hash(q * 31.0) * 0.1;
-	vec3 dirt = texture(t_dirt, uv / 4.0).rgb;
+	vec3 dirt = texture(t_dirt, uv / 4.0).rgb * dirt_tint;
 	vec3 c = texture(t_grass, uv / 4.0).rgb * tint;
 	bool snow = alt_mode == 2;
 	// 大塊明暗與色調變化，避免一片同樣的綠

@@ -700,11 +700,35 @@ func apply_postfx() -> void:
 	if GameConfig.hd_scene:
 		HdField.apply_light(env, sun, terrain.terrain_type, GameConfig.light_quality, on)
 		cam_rig.apply_postfx(on)
+		_update_vignette(on)
 		return
+	_update_vignette(false)
 	env.glow_enabled = on
 	env.ssao_enabled = on
 	env.fog_enabled = on
 	cam_rig.apply_postfx(on)
+
+
+## 畫面四角壓暗（新美術的復古感，HdField.mood）；在 HUD 底下，不會蓋到文字
+var _vignette: CanvasLayer
+
+
+func _update_vignette(on: bool) -> void:
+	on = on and HdField.mood > 0.0 and GameConfig.light_quality != GameConfig.LightQuality.SIMPLE
+	if _vignette == null and on:
+		_vignette = CanvasLayer.new()
+		_vignette.layer = -1
+		var r := ColorRect.new()
+		r.set_anchors_preset(Control.PRESET_FULL_RECT)
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/vignette.gdshader")
+		m.set_shader_parameter("strength", 0.42 * HdField.mood)
+		r.material = m
+		_vignette.add_child(r)
+		add_child(_vignette)
+	if _vignette != null:
+		_vignette.visible = on
 
 
 func _build_environment() -> void:
