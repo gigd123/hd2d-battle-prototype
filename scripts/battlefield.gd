@@ -112,7 +112,14 @@ func _ready() -> void:
 		var sfx := SkillFX.new()   # 戰吼、猛擊、重整號令的特效（只看不影響戰鬥）
 		sfx.name = "SkillFX"
 		sfx.setup(battle, null if spectator else player, cam_rig)
+		sfx.voices = fx.voices
 		add_child(sfx)
+		var steps := BattleSteps.new()
+		steps.name = "Steps"
+		steps.battle = battle
+		steps.player = null if spectator else player
+		steps.voices = fx.voices
+		add_child(steps)
 
 	debug_draw = DebugDraw.new()
 	debug_draw.name = "DebugDraw"

@@ -18,7 +18,6 @@ extends Node3D
 @export var trail_samples := 18
 
 @export var shake_trample := 0.5
-@export var clash_max_per_sec := 10.0   # 士兵交戰聲的上限，避免大軍時變成噪音牆
 
 var player: PlayerController
 var cam_rig: OrbitFollowCamera
@@ -36,9 +35,7 @@ var _splinter_i := 0
 var _audio: Array[AudioStreamPlayer] = []
 var _audio_i := 0
 var _numbers: Array = []                # [Label3D, 剩餘秒數, 起點]
-var _audio3d: Array[AudioStreamPlayer3D] = []
-var _audio3d_i := 0
-var _clash_budget := 0.0
+var voices := BattleVoices.new()        # 戰場 3D 音效（SkillFX 也共用）；每秒上限在 BattleVoices.KINDS
 var _vignette: ColorRect
 var _vignette_a := 0.0
 
@@ -50,10 +47,11 @@ func setup(p_player: PlayerController, p_cam: OrbitFollowCamera, p_battle: Battl
 	if battle:
 		battle.soldier_struck.connect(_on_soldier_struck)
 		battle.trampled.connect(_on_trampled)
-		battle.arrow_fired.connect(func(pt: Vector3): _play3d(pt, PlaceholderAudio.bow(), randf_range(0.9, 1.15), -12.0))
-		battle.arrow_hit.connect(func(pt: Vector3, on_unit: bool): _play3d(pt, PlaceholderAudio.thunk(), randf_range(0.9, 1.2) * (1.0 if on_unit else 1.3), -8.0 if on_unit else -16.0))
+		battle.arrow_fired.connect(func(pt: Vector3): voices.play(&"arrow", &"bow", pt, randf_range(0.9, 1.15), -12.0))
+		battle.arrow_hit.connect(func(pt: Vector3, on_unit: bool): voices.play(&"arrow", &"arrow_body" if on_unit else &"arrow_ground", pt, randf_range(0.9, 1.2), -6.0 if on_unit else -14.0))
 		battle.cavalry_impact.connect(_on_cavalry_impact)
 		battle.shield_broken.connect(_on_soldier_shield_broken)
+		battle.gate_struck.connect(_on_gate_struck)
 	player.swing_started.connect(_on_swing_started)
 	player.hit_detail.connect(_on_hit)
 	player.damaged.connect(_on_damaged)
@@ -85,16 +83,11 @@ func _ready() -> void:
 		_splinters.append(_make_splinters())
 	for i in 6:
 		var a := AudioStreamPlayer.new()
-		a.bus = "Master"
+		a.bus = &"SFX"
 		add_child(a)
 		_audio.append(a)
-	for i in 16:
-		var a3 := AudioStreamPlayer3D.new()
-		a3.unit_size = 8.0
-		a3.max_distance = 60.0
-		a3.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
-		add_child(a3)
-		_audio3d.append(a3)
+	voices.name = "Voices"
+	add_child(voices)
 
 
 # ---------------------------------------------------------------------------
@@ -103,7 +96,6 @@ func _process(delta: float) -> void:
 	_update_hitstop(real_dt)
 	_update_trail(real_dt)
 	_update_numbers(real_dt)
-	_clash_budget = minf(_clash_budget + real_dt * clash_max_per_sec, 3.0)
 	_vignette_a = maxf(0.0, _vignette_a - real_dt * 2.2)
 	if _vignette:
 		_vignette.visible = _vignette_a > 0.001
@@ -171,7 +163,7 @@ func _update_numbers(real_dt: float) -> void:
 
 # ---------------------------------------------------------------------------
 func _on_swing_started(mounted: bool) -> void:
-	_play(PlaceholderAudio.whoosh(), randf_range(0.9, 1.15) * (0.85 if mounted else 1.0), -6.0)
+	_play(&"whoosh", randf_range(0.9, 1.15) * (0.85 if mounted else 1.0), -6.0)
 
 
 func _on_hit(point: Vector3, damage: float, killed: bool, closing: float) -> void:
@@ -182,9 +174,9 @@ func _on_hit(point: Vector3, damage: float, killed: bool, closing: float) -> voi
 	_burst(point, killed)
 	_spawn_number(point, damage, killed)
 	if killed:
-		_play(PlaceholderAudio.kill(), randf_range(0.9, 1.05), 0.0)
+		_play(&"kill", randf_range(0.9, 1.05), 0.0)
 	else:
-		_play(PlaceholderAudio.hit(), randf_range(0.95, 1.2), -2.0)
+		_play(&"hit", randf_range(0.95, 1.2), -2.0)
 
 
 func _on_trampled(point: Vector3, speed: float, killed: bool) -> void:
@@ -193,35 +185,27 @@ func _on_trampled(point: Vector3, speed: float, killed: bool) -> void:
 	if cam_rig:
 		cam_rig.add_shake(shake_trample * (0.6 + strength * 0.6))
 	_burst(point, true)
-	_play(PlaceholderAudio.impact(), randf_range(0.9, 1.1), 0.0)
+	_play(&"impact", randf_range(0.9, 1.1), 0.0)
 	if killed:
 		_spawn_number(point, 0.0, true)
 
 
 func _on_soldier_struck(point: Vector3, landed: bool) -> void:
-	_play3d(point, PlaceholderAudio.hit() if landed and randf() < 0.4 else PlaceholderAudio.clang(), randf_range(0.85, 1.2), -10.0)
+	voices.play(&"clash", &"hit" if landed and randf() < 0.4 else &"clang", point, randf_range(0.85, 1.2), -8.0)
 
 
 func _on_cavalry_impact(point: Vector3, speed: float) -> void:
-	_play3d(point, PlaceholderAudio.impact(), randf_range(0.85, 1.05), -4.0, true)
+	voices.play(&"heavy", &"impact", point, randf_range(0.85, 1.05), -4.0)
 	# 身邊別人的騎兵對撞：只在鏡頭幾乎沒在震時輕震一下（混戰裡一秒好幾次，以前每次都疊上去）
 	if cam_rig and player and point.distance_to(player.global_position) < 12.0 and cam_rig.shake < 0.2:
 		cam_rig.add_shake(0.15 * clampf(speed / 9.0, 0.3, 1.0))
 
 
-## 3D 定位音效，共用每秒上限（important 不受上限限制）
-func _play3d(point: Vector3, stream: AudioStream, pitch: float, db: float, important := false) -> void:
-	if not important:
-		if _clash_budget < 1.0:
-			return
-		_clash_budget -= 1.0
-	var a := _audio3d[_audio3d_i]
-	_audio3d_i = (_audio3d_i + 1) % _audio3d.size()
-	a.global_position = point
-	a.stream = stream
-	a.pitch_scale = pitch
-	a.volume_db = db
-	a.play()
+## 攻城槌撞門、城門被撞破（震動跟騎兵衝撞同一套，以前撞門就是借用它）
+func _on_gate_struck(point: Vector3, broken: bool) -> void:
+	voices.play(&"key", &"gate_break" if broken else &"gate_ram", point, randf_range(0.94, 1.05), 2.0, 2.0)
+	if cam_rig and player and point.distance_to(player.global_position) < 12.0 and cam_rig.shake < 0.2:
+		cam_rig.add_shake(0.15)
 
 
 ## 玩家受擊：鏡頭震動、短暫停頓、受傷音效、畫面邊緣泛紅、紅色傷害數字（閃紅與擊退在玩家身上）
@@ -230,7 +214,7 @@ func _on_damaged(amount: float) -> void:
 	if cam_rig:
 		cam_rig.add_shake(shake_damaged * k + 0.1)
 	_hitstop(0.035 * k)
-	_play(PlaceholderAudio.hurt(), randf_range(0.92, 1.08), -1.0)
+	_play(&"hurt", randf_range(0.92, 1.08), -1.0)
 	_vignette_a = minf(1.0, _vignette_a + 0.45 * k)
 	if player:
 		var at := player.body_center() + Vector3(0, 0.6, 0)
@@ -242,7 +226,7 @@ func _on_damaged(amount: float) -> void:
 
 ## 箭射中（遠處也聽得到的命中確認音；火花加大）
 func _on_arrow_confirmed(point: Vector3, _damage: float, killed: bool) -> void:
-	_play(PlaceholderAudio.hit_confirm(killed), 1.0, -4.0)
+	_play(&"confirm_kill" if killed else &"confirm", 1.0, -4.0)
 	_burst(point, true)
 
 
@@ -252,14 +236,14 @@ func _on_blocked(point: Vector3) -> void:
 		cam_rig.add_shake(0.08)
 	_hitstop(0.02)
 	_burst(point, false)
-	_play(PlaceholderAudio.clang(), randf_range(0.75, 0.9), -1.0)
+	_play(&"block", randf_range(0.92, 1.08), -1.0)
 	_spawn_text(point + Vector3(0, 0.4, 0), "擋", Color(0.7, 0.85, 1.0))
 
 
 ## 士兵的盾被打破：木屑、碎裂聲；在玩家身邊才輕震一下
 func _on_soldier_shield_broken(point: Vector3, react: int) -> void:
 	_splinter_burst(point, react >= 2)
-	_play3d(point, PlaceholderAudio.shield_crack(), randf_range(0.9, 1.1), -5.0, true)
+	voices.play(&"heavy", &"shield_crack", point, randf_range(0.9, 1.1), -4.0)
 	if cam_rig and player and point.distance_to(player.global_position) < 8.0 and cam_rig.shake < 0.2:
 		cam_rig.add_shake(0.08)
 
@@ -277,7 +261,7 @@ func _on_own_shield_broken(point: Vector3, react: int) -> void:
 		cam_rig.add_shake(0.25 * k)
 	_hitstop(0.06 * k)
 	_splinter_burst(point, true)
-	_play(PlaceholderAudio.shield_crack(), randf_range(0.85, 0.95), 1.0)
+	_play(&"shield_crack", randf_range(0.85, 0.95), 1.0)
 	_spawn_text(point + Vector3(0, 0.5, 0), "盾破了！", Color(1.0, 0.45, 0.3))
 
 
@@ -327,7 +311,7 @@ func _on_weapon_stuck(point: Vector3) -> void:
 	if cam_rig:
 		cam_rig.add_shake(0.1)
 	_hitstop(0.06)
-	_play(PlaceholderAudio.thunk(), randf_range(0.6, 0.75), 0.0)
+	_play(&"stuck", randf_range(0.92, 1.05), 0.0)
 	_spawn_text(point + Vector3(0, 0.5, 0), "卡住", Color(0.95, 0.6, 0.3))
 
 
@@ -362,12 +346,15 @@ void fragment() {
 
 
 # ---------------------------------------------------------------------------
-func _play(stream: AudioStream, pitch: float, db: float) -> void:
+func _play(sound: StringName, pitch: float, db: float) -> void:
+	var stream := SoundBank.pick(sound)
+	if stream == null:
+		return
 	var a := _audio[_audio_i]
 	_audio_i = (_audio_i + 1) % _audio.size()
 	a.stream = stream
 	a.pitch_scale = pitch
-	a.volume_db = db
+	a.volume_db = db + SoundBank.trim(sound)
 	a.play()
 
 

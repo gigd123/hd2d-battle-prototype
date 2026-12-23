@@ -374,6 +374,11 @@ func _is_running() -> bool:
 	return Vector2(velocity.x, velocity.z).length() > walk_spd() + 0.5
 
 
+## 步行到現在踩了幾步（腳步聲用；一個步伐週期左右各一步，跟走路、跑步的動作圖對齊）
+func step_count() -> int:
+	return int(_walk_phase / ((run_stride if _is_running() else walk_stride) * 0.5))
+
+
 ## 目前武器要疊哪些圖層：身體＋（盾）＋武器。舊的烘焙圖沒有盾／該武器圖層時自動略過。
 func visual_layers(bs: BakedSpriteSet) -> Array:
 	var out := ["body"]

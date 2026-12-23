@@ -38,7 +38,7 @@ var _cracks: Array[Decal] = []          # 猛擊裂痕
 var _dust: Array[CPUParticles3D] = []
 var _gold: Array[CPUParticles3D] = []
 var _labels: Array[Label3D] = []
-var _audio3d: Array[AudioStreamPlayer3D] = []
+var voices: BattleVoices                # 跟 CombatFX 共用同一組發聲器
 var _ri := 0
 var _mi := 0
 var _wi := 0
@@ -46,7 +46,6 @@ var _ci := 0
 var _di := 0
 var _gi := 0
 var _li := 0
-var _ai := 0
 var _live: Array = []                   # [節點, 已過秒數, 種類, 參數…]
 var _rng := RandomNumberGenerator.new() # 自己的亂數，不動到全域亂數（戰鬥結果才不會因為有沒有特效而不同）
 
@@ -87,13 +86,6 @@ func _ready() -> void:
 		l.visible = false
 		add_child(l)
 		_labels.append(l)
-	for i in 4:
-		var a := AudioStreamPlayer3D.new()
-		a.unit_size = 14.0
-		a.max_distance = 90.0
-		a.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
-		add_child(a)
-		_audio3d.append(a)
 
 
 func _process(delta: float) -> void:
@@ -122,13 +114,13 @@ func _on_skill_fx(kind: StringName, team: int, pos: Vector3, dir: Vector3, radiu
 			_squad_markers(foes, C_FOE)
 			_gold_burst(pos)
 			_label(pos + Vector3(0, 2.6, 0), "戰吼！", C_SHOUT)
-			_play3d(pos, PlaceholderAudio.war_cry(), _rng.randf_range(0.95, 1.05), 2.0)
+			_sound(&"war_cry", pos, _rng.randf_range(0.95, 1.05), 2.0)
 			_shake(pos, 0.18)
 		&"call":
 			_burst_ring(pos, radius, C_CALL)
 			_squad_markers(friends, C_CALL)
 			_label(pos + Vector3(0, 2.6, 0), "重整！", C_CALL)
-			_play3d(pos, PlaceholderAudio.horn(), 1.0, 0.0)
+			_sound(&"horn", pos, 1.0, 0.0)
 		&"strike":
 			_strike(pos, dir, radius, landed)
 
@@ -165,7 +157,7 @@ func _strike(pos: Vector3, dir: Vector3, reach: float, landed: bool) -> void:
 	p.global_basis = b                          # 粒子往節點的 -Z（面向）噴
 	p.restart()
 	p.emitting = true
-	_play3d(pos, PlaceholderAudio.ground_slam(), _rng.randf_range(0.92, 1.06), 0.0)
+	_sound(&"ground_slam", pos, _rng.randf_range(0.92, 1.06), 0.0)
 	_shake(pos, 0.45 if landed else 0.25)
 
 
@@ -271,14 +263,9 @@ func _shake(pos: Vector3, amount: float) -> void:
 		cam_rig.add_shake(amount * (1.0 - d / near_shake_r * 0.6))
 
 
-func _play3d(at: Vector3, stream: AudioStream, pitch: float, db: float) -> void:
-	var a := _audio3d[_ai]
-	_ai = (_ai + 1) % _audio3d.size()
-	a.global_position = at
-	a.stream = stream
-	a.pitch_scale = pitch
-	a.volume_db = db
-	a.play()
+func _sound(sound: StringName, at: Vector3, pitch: float, db: float) -> void:
+	if voices:
+		voices.play(&"key", sound, at, pitch, db, 1.6)
 
 
 # ---------------------------------------------------------------------------

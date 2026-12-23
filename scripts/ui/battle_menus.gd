@@ -48,7 +48,7 @@ func back() -> void:
 		_leave_stats_page()
 	elif _kind == "troops":
 		_show_results_page()
-	elif _kind == "help" or _kind == "tests" or _kind == "info":
+	elif _kind == "help" or _kind == "sound" or _kind == "tests" or _kind == "info":
 		_show_pause_page()
 	else:
 		close()
@@ -58,7 +58,7 @@ func back() -> void:
 # 暫停選單（Esc）：繼續戰鬥／按鍵操作說明／測試功能／重新開始戰鬥／返回初始選單
 # 選單開著時滑鼠放開、遊戲暫停
 # ---------------------------------------------------------------------------
-const PAUSE_KINDS := ["pause", "help", "tests", "info", "stats", "downed", "leave"]
+const PAUSE_KINDS := ["pause", "help", "sound", "tests", "info", "stats", "downed", "leave"]
 
 
 func toggle_pause() -> void:
@@ -89,6 +89,7 @@ func _show_pause_page() -> void:
 	var box := _make_panel("暫停", 420)
 	_add_button(box, "繼續戰鬥", close)
 	_add_button(box, "按鍵操作說明", _show_help_page)
+	_add_button(box, "音量設定", _show_sound_page)
 	_add_button(box, "戰場資訊（效能、除錯）", _show_info_page)
 	if GameConfig.world_battle != null:
 		# 從大地圖打的：不能重打、不能切換戰場，只能撤離
@@ -114,6 +115,14 @@ func _show_help_page() -> void:
 	_kind = "help"
 	var box := _make_panel("按鍵操作說明", 900)
 	MenuPages.build_controls(box)
+	_add_button(box, "返回（Esc）", _show_pause_page)
+
+
+func _show_sound_page() -> void:
+	_clear_panel()
+	_kind = "sound"
+	var box := _make_panel("音量設定", 460)
+	MenuPages.build_sound(box)
 	_add_button(box, "返回（Esc）", _show_pause_page)
 
 

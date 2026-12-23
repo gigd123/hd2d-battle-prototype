@@ -80,7 +80,7 @@ func _build_home() -> void:
 	box.add_child(Control.new())
 	for item in [["開始戰鬥", func(): _go_battle(true)], ["戰鬥設定", _show_settings],
 			["大地圖（試作）", func(): get_tree().change_scene_to_file("res://scenes/world_map.tscn")],
-			["按鍵操作說明", func(): _show_sub("help")], ["測試功能", func(): _show_sub("tests")],
+			["按鍵操作說明", func(): _show_sub("help")], ["音量設定", func(): _show_sub("sound")], ["測試功能", func(): _show_sub("tests")],
 			["離開遊戲", func(): get_tree().quit()]]:
 		var b := Button.new()
 		b.text = item[0]
@@ -108,7 +108,7 @@ func _close_sub() -> void:
 		_sub_page = null
 
 
-## kind = "help"（按鍵操作說明）或 "tests"（測試功能）
+## kind = "help"（按鍵操作說明）、"sound"（音量設定）或 "tests"（測試功能）
 func _show_sub(kind: String) -> void:
 	_close_sub()
 	_home.visible = false
@@ -127,12 +127,14 @@ func _show_sub(kind: String) -> void:
 	box.add_theme_constant_override("separation", 12)
 	pc.add_child(box)
 	var t := Label.new()
-	t.text = "按鍵操作說明" if kind == "help" else "測試功能"
+	t.text = {"help": "按鍵操作說明", "sound": "音量設定"}.get(kind, "測試功能")
 	t.add_theme_font_size_override("font_size", 30)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(t)
 	if kind == "help":
 		MenuPages.build_controls(box)
+	elif kind == "sound":
+		MenuPages.build_sound(box)
 	else:
 		var note := Label.new()
 		note.text = "開發用的切換，進入戰場後生效（戰鬥中也可以按 Esc →「測試功能」）"
