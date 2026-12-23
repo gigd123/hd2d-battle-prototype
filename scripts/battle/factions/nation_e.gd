@@ -46,7 +46,9 @@ const FACTION := {
 			"horse": "light_horse", "upgrades": ["e_cav"]},
 		{"id": "e_cav", "name": "鋼鐵騎兵", "line": "cavalry", "tier": 2, "kit": {"lance": "lance", "weapon": "cav_sword", "shield": "cav_shield"}, "armor": TroopTree.A_E2,
 			"upgrades": ["e_knight"]},
-		{"id": "e_knight", "name": "鋼鐵騎士", "line": "cavalry", "tier": 3, "kit": {"lance": "lance_heavy", "weapon": "cav_sword", "shield": "cav_large"}, "armor": TroopTree.A_E3,
+		# 鋼鐵騎士：Leo 2026-12-23「持平或小贏 A 國騎士」（E 領主少，要常常以少打多）→ 盔甲 59% → 66%。
+		# 量測（40v40 平原 20 場）對 A 騎士：59% 贏 5、64% 贏 9、66% 贏 12、69% 贏 16
+		{"id": "e_knight", "name": "鋼鐵騎士", "line": "cavalry", "tier": 3, "kit": {"lance": "lance_heavy", "weapon": "cav_sword", "shield": "cav_large"}, "armor": TroopTree.A_E3_KNIGHT,
 			"horse": "heavy_horse", "tags": ["avoid_spears"], "upgrades": ["e_royal_knight"]},
 		# 皇家鋼鐵騎士：Leo 2026-12-16「第 4 階騎兵跟 A 國第 4 階差不多」→ 裝備等於 A 重裝騎士最好的那組（72%、精製騎槍、騎兵劍、精製騎兵盾）。
 		# 量測（40v40 平原 8 場）：試過鋼鐵騎兵長劍＋74% 是 8/8 勝、E 死 2.8 對 A 死 22.4，差太多；這組 5/6 勝、死 7.7 對 17.3
