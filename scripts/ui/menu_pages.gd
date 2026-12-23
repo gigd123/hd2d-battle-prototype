@@ -87,6 +87,9 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 	add.call("平舉騎槍衝刺：%s" % _on_off(GameConfig.couch_enabled), run.bind("couch"))
 	add.call("弓術也加箭的飛行速度：%s" % _on_off(CharacterStats.archery_arrow_speed), run.bind("archery_speed"))
 	if bf == null:
+		add.call("兵種閱兵場（各國所有兵種）", func():
+			TroopParade.enter(parent.get_tree())
+			after.call(true))
 		# 初始選單：直接進攻城戰（場地、英雄等在「戰鬥設定」裡選）
 		add.call("攻城戰（攻方 400 人）", func():
 			GameConfig.siege_mode = true
@@ -101,6 +104,7 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 		return
 	if bf.player and not bf.spectator:
 		add.call("英雄「孤鴻」（方天畫戟）：%s" % _on_off(bf.player.hero), run.bind("hero"))
+	add.call("離開閱兵場" if bf.parade else "兵種閱兵場（各國所有兵種）", run.bind("parade"))
 	add.call("下一個場地（目前：%s）" % bf.terrain.type_name(), run.bind("next_terrain"))
 	add.call("隨機場地", run.bind("random_terrain"))
 	add.call("切換到野戰" if bf.siege_map else "切換到攻城戰", run.bind("siege"))

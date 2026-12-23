@@ -5,7 +5,7 @@ extends Control
 ## 以啟動參數直接指定戰場（--scenario、--setup、--siege、--per-side、--side、--screenshot）時跳過選單。
 
 const BATTLE_SCENE := "res://scenes/battlefield.tscn"
-const SKIP_ARGS := ["--scenario=", "--setup=", "--siege=", "--per-side=", "--side=", "--screenshot=", "--battle"]
+const SKIP_ARGS := ["--scenario=", "--setup=", "--siege=", "--per-side=", "--side=", "--screenshot=", "--parade", "--battle"]
 
 var setup: BattleSetup
 var _army_boxes: Array[VBoxContainer] = [null, null]
@@ -580,6 +580,7 @@ func _go_battle(from_menu: bool) -> void:
 		setup.save_json(GameConfig.LAST_SETUP_PATH)
 		GameConfig.setup = setup
 		GameConfig.siege_mode = setup.siege
+		GameConfig.parade = false
 		GameConfig.siege_armies = []
 		if setup.siege:
 			# 攻城戰：玩家永遠是陣營 0；選藍軍＝攻方、紅軍＝守方（攻城戰不支援觀戰，選「不參戰」當攻方）

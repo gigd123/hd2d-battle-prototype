@@ -12,6 +12,7 @@ var player: PlayerController
 var hud: BattleHUD
 var debug_draw: DebugDraw
 var battle: BattleManager
+var parade: TroopParade = null          # 兵種閱兵場才有
 var siege_map: SiegeMap = null          # 攻城戰時才有
 
 ## 每方士兵人數（總人數 = 2 倍）
@@ -28,7 +29,12 @@ var menus: BattleMenus
 
 func _ready() -> void:
 	if not (stress_mode or GameConfig.siege_mode or GameConfig.legacy_layout):
-		setup = GameConfig.setup
+		if GameConfig.parade:
+			parade = TroopParade.new()
+			setup = parade.make_setup()
+			add_child(parade)
+		else:
+			setup = GameConfig.setup
 		GameConfig.battle_seed = setup.seed_value
 		GameConfig.terrain_type = setup.terrain_type
 		spectator = setup.player_side < 0
@@ -41,6 +47,7 @@ func _ready() -> void:
 	terrain.terrain_type = GameConfig.terrain_type
 	if setup:
 		terrain.size_m = setup.resolved_map_size()
+		terrain.clear_field = parade != null
 	if GameConfig.siege_mode:
 		terrain.siege_layout = true
 		terrain.terrain_type = BattleTerrain.Type.PLAINS
@@ -49,6 +56,8 @@ func _ready() -> void:
 			_show_side_picker()
 	add_child(terrain)
 	terrain.build()
+	if parade:
+		parade.build_labels(terrain)
 	_update_hd_scene()
 	# 比玩家、馬先接上：它們重建畫面時要已經知道這個場景用不用新美術
 	GameConfig.art_mode_changed.connect(_on_art_changed)
@@ -140,6 +149,9 @@ func _ready() -> void:
 	if spectator:
 		cam_rig.toggle_spectate(battle_center())
 		hud.toast("觀戰模式：雙方 AI 對打（滑鼠／滾輪調整鏡頭，Esc 暫停）", 5.0)
+	elif parade:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		hud.toast("兵種閱兵場：一國一排，騎近看裝備說明（Esc → 測試功能可離開）", 6.0)
 	elif stress_mode:
 		cam_rig.auto_orbit = true
 		cam_rig.distance = 38.0
@@ -251,17 +263,27 @@ func run_test(id: String) -> bool:
 		"hero":
 			if player and not spectator:
 				player.set_hero(not player.hero)
+		"parade":
+			if GameConfig.parade:
+				GameConfig.parade = false
+				_reload_scene()
+			else:
+				TroopParade.enter(get_tree())
+			return true
 		"next_terrain":
+			GameConfig.parade = false
 			GameConfig.siege_mode = false
 			GameConfig.next_terrain()
 			_reload_scene()
 			return true
 		"random_terrain":
+			GameConfig.parade = false
 			GameConfig.siege_mode = false
 			GameConfig.random_terrain()
 			_reload_scene()
 			return true
 		"siege":
+			GameConfig.parade = false
 			GameConfig.siege_mode = not GameConfig.siege_mode
 			GameConfig.siege_side = -1
 			_reload_scene()
@@ -310,6 +332,8 @@ func _spawn_soldiers() -> void:
 	if siege_map:
 		# 玩家永遠是陣營 0：當攻方時陣營 0 = 攻方（400 人），當守方時陣營 0 = 守方（200 人）
 		battle.spawn_siege(0 if GameConfig.siege_side == 0 else 1, 400, 200, GameConfig.siege_armies)
+	elif parade:
+		battle.spawn_parade(parade)
 	elif setup:
 		battle.spawn_from_setup(setup)
 	else:
@@ -319,8 +343,8 @@ func _spawn_soldiers() -> void:
 ## 依設定放玩家：己方大軍後方中央、面向敵軍；騎馬開局直接在馬上
 func _place_player_for_setup() -> void:
 	var side := setup.player_side
-	var x: float = battle.rear_x[side]
-	var p := Vector3(x, terrain.get_height(x, 0.0) + 0.1, 0.0)
+	var p := parade.start_position() if parade else Vector3(battle.rear_x[side], 0, 0)
+	p.y = terrain.get_height(p.x, p.z) + 0.1
 	var fwd := Vector3(1, 0, 0) if side == 0 else Vector3(-1, 0, 0)
 	player.spawn_point = p
 	player.global_position = p
@@ -413,7 +437,7 @@ var _marker_t := 0.0
 
 
 func can_command() -> bool:
-	return not stress_mode and not spectator and player != null and not player.dead and battle != null
+	return not stress_mode and not spectator and parade == null and player != null and not player.dead and battle != null
 
 
 ## 處理指揮按鍵；有處理就回傳 true
@@ -816,7 +840,7 @@ func _process(delta: float) -> void:
 	if hud and can_command():
 		hud.command_text = "指揮（%s）\n%s" % [sel_name(), battle.command_status(player.team, sel_mask)]
 	elif hud:
-		hud.command_text = ""
+		hud.command_text = parade.info_at(player.global_position) if parade else ""
 	# 遮擋淡化：玩家（或騎乘中的馬上騎士）被樹、岩石擋住時，擋住的部分變成點陣半透明
 	if terrain and player and not stress_mode and not spectator:
 		var vp: Vector3 = horse.visual_position() if player.mounted else player.visual_position()

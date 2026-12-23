@@ -643,6 +643,7 @@ func _to_menu() -> void:
 	GameConfig.save_progress()
 	GameConfig.siege_mode = false
 	GameConfig.siege_side = -1
+	GameConfig.parade = false
 	get_tree().change_scene_to_file(MENU_SCENE)
 
 

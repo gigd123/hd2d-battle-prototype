@@ -68,6 +68,8 @@ var pitch_compensation := 0.85
 ## 啟動參數 --siege=attack|defend 直接進入
 var siege_mode := false
 var siege_side := -1
+## 兵種閱兵場（TroopParade，測試功能選單；啟動參數 --parade）：平原上排好各國所有兵種，不打仗
+var parade := false
 ## 雲梯由攻方扛去架設（--no-ladder-carry：開局就架好，比較用）
 var ladder_carry := true
 ## 攻城守方遠程優先射梯上、梯腳、扛梯的人（--no-arc-ladder：照舊射最近的，比較用）
@@ -365,6 +367,8 @@ func _parse_dev_args() -> void:
 			no_sim_split = true
 		elif a == "--death-stats":
 			death_stats = true
+		elif a == "--parade":
+			parade = true
 		elif a == "--no-ladder-carry":
 			ladder_carry = false
 		elif a == "--no-arc-ladder":

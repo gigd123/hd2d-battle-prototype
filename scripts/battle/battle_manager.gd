@@ -839,6 +839,9 @@ static func break_react_id(r: String) -> int:
 var flags: BattleFlags = null
 
 
+var parade: TroopParade = null          # 兵種閱兵場才有
+
+
 func set_renderer(r: SoldierRenderer) -> void:
 	if renderer:
 		renderer.queue_free()
@@ -1001,6 +1004,21 @@ func spawn_from_setup(st: BattleSetup) -> void:
 		renderer.setup(self)
 
 
+## 兵種閱兵場（TroopParade）：全部是玩家那一方，站在原地不打、不下令
+func spawn_parade(p: TroopParade) -> void:
+	_clear()
+	_reset_arrows()
+	parade = p
+	ai_team = [false, false]
+	for g in p.groups:
+		var sq := _add_squad(0, g["anchor"], TroopParade.FACE, g["unit"], g["loadout"])
+		for m in g["count"]:
+			_add_soldier(0, sq, m)
+	_rebuild_grid()
+	if renderer:
+		renderer.setup(self)
+
+
 func _reset_arrows() -> void:
 	arrow_pos = PackedVector3Array()
 	arrow_vel = PackedVector3Array()
@@ -1023,6 +1041,7 @@ func _reset_arrows() -> void:
 
 
 func _clear() -> void:
+	parade = null
 	lo_spawn = PackedInt32Array()
 	lo_troop = PackedInt32Array()
 	fled = PackedByteArray()
@@ -1741,6 +1760,9 @@ func _physics_process(delta: float) -> void:
 		return
 	var t0 := Time.get_ticks_usec()
 	battle_time += delta
+	if parade != null:
+		_field_arrows(delta)             # 只剩玩家自己射的箭；士兵站著，不用算
+		return
 	# 士兵模擬分攤：人多時（≥ SIM_DIV_FROM）士兵分成兩半輪流更新，每個士兵每 2 個物理步更新一次（時間步長 ×2），
 	# 每一幀的工作量只有一半而且平均，不會一幀重一幀輕。畫面用 interp_fraction() 內插，看起來一樣平滑。
 	# 軍隊、小隊、箭矢、玩家與馬仍是每步更新。

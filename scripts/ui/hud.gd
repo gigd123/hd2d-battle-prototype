@@ -519,8 +519,8 @@ func morale_state(c_team: Array, msum: float, mn: int) -> Array:
 
 func _update_troops() -> void:
 	var bm := battle as BattleManager
-	_troop_panel.visible = bm != null
-	if bm == null:
+	_troop_panel.visible = bm != null and bm.parade == null
+	if not _troop_panel.visible:
 		return
 	var vt := _view_team()
 	var tm := "%d:%02d" % [int(bm.battle_time) / 60, int(bm.battle_time) % 60]
