@@ -1,0 +1,11 @@
+{
+  "extends": "hd_knight.json",
+  "name": "look_b_levy_rider",
+  "source": "hd:b_levy_rider",
+  "holdouts": [{"source": "hd:horse_b_levy", "anim": "idle", "time": 0.0, "align": ["Seat", "Saddle"], "actions": ["ride_*"]}],
+  "layers": [
+    {"name": "body", "include": ["Body__*"], "team": ["*Team*"], "skip_actions": ["attack_b", "walk_attack_b", "heavy_b", "walk_heavy_b", "*ready*", "hurt", "parry", "walk_parry", "bow_*", "walk_bow", "ride_attack_b", "ride_heavy_b", "ride_parry", "ride_bow", "xbow_shoot", "throw", "pavise_block", "walk_pavise_block", "thrust", "walk_thrust", "ride_thrust", "ride_couch", "heavy_*", "walk_heavy_*", "ride_heavy_*"]},
+    {"name": "shield", "include": ["Shield__*"], "team": ["*Team*"], "skip_actions": ["attack_b", "walk_attack_b", "heavy_b", "walk_heavy_b", "*ready*", "hurt", "parry", "walk_parry", "bow_*", "walk_bow", "ride_attack_b", "ride_heavy_b", "ride_parry", "ride_bow", "xbow_shoot", "throw", "pavise_block", "walk_pavise_block", "heavy_*", "walk_heavy_*", "ride_heavy_*", "thrust", "walk_thrust", "ride_thrust", "ride_couch"], "occluded_by": ["body"]},
+    {"name": "sword", "include": ["Weapon__*"], "team": ["*Team*"], "skip_actions": ["attack_b", "walk_attack_b", "heavy_b", "walk_heavy_b", "*ready*", "hurt", "parry", "walk_parry", "bow_*", "walk_bow", "ride_attack_b", "ride_heavy_b", "ride_parry", "ride_bow", "xbow_shoot", "throw", "pavise_block", "walk_pavise_block", "thrust", "walk_thrust", "ride_thrust", "ride_couch", "heavy_*", "walk_heavy_*", "ride_heavy_*"], "occluded_by": ["body", "shield"]}
+  ]
+}

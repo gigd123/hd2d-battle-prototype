@@ -1,0 +1,11 @@
+{
+  "extends": "hd_knight.json",
+  "name": "look_b_dao_shield",
+  "source": "hd:b_dao_shield",
+  "holdouts": [],
+  "layers": [
+    {"name": "body", "include": ["Body__*"], "team": ["*Team*"], "skip_actions": ["attack_b", "walk_attack_b", "heavy_*", "walk_heavy_*", "*ready*", "hurt", "parry", "walk_parry", "bow_*", "walk_bow", "ride_*", "xbow_shoot", "throw", "thrust", "walk_thrust", "pavise_block", "walk_pavise_block"]},
+    {"name": "shield", "include": ["Shield__*"], "team": ["*Team*"], "skip_actions": ["attack_b", "walk_attack_b", "heavy_*", "walk_heavy_*", "*ready*", "hurt", "parry", "walk_parry", "bow_*", "walk_bow", "ride_*", "xbow_shoot", "throw", "thrust", "walk_thrust", "pavise_block", "walk_pavise_block"], "occluded_by": ["body"]},
+    {"name": "sword", "include": ["Weapon__*"], "team": ["*Team*"], "skip_actions": ["attack_b", "walk_attack_b", "heavy_*", "walk_heavy_*", "*ready*", "hurt", "parry", "walk_parry", "bow_*", "walk_bow", "ride_*", "xbow_shoot", "throw", "thrust", "walk_thrust", "pavise_block", "walk_pavise_block"], "occluded_by": ["body", "shield"]}
+  ]
+}

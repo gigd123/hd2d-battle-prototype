@@ -494,15 +494,6 @@ static func quiver_bolts(root: Node3D) -> void:
 	_quiver(root, LEATHER, 0.30, A_BLUE)
 
 
-static func _quiver(root: Node3D, c: Color, h: float, fletch: Color) -> void:
-	var q := ProceduralRigs._joint(_j(root, "Hips"), "QuiverA", Vector3(-0.27, -0.10, -0.06))
-	q.rotation_degrees = Vector3(-22, 0, -12)
-	_cyl(q, "Pad", 0.085, 0.06, h, Vector3.ZERO, c)
-	_cyl(q, "PadRim", 0.092, 0.092, 0.05, Vector3(0, h * 0.45, 0), LEATHER_D)
-	for k in 5:
-		_box(q, "Fletch", Vector3(0.032, 0.15, 0.032), Vector3(0.045 * cos(k * 1.3), h * 0.5 + 0.08, 0.045 * sin(k * 1.3)), fletch)
-
-
 ## 皮背心套在深藍長袖衣外面、短披肩、高筒馬靴（輕騎兵）
 static func armor_leather_jerkin(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
