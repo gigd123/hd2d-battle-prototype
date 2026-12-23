@@ -56,7 +56,7 @@ const FACTION := {
 		{"id": "a_spearman", "name": "長槍兵", "line": "infantry", "tier": 2, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_LIGHT_MED, "upgrades": []},
 		{"id": "a_swordsman", "name": "劍盾兵", "line": "infantry", "tier": 2, "kit": {"weapon": "sword", "shield": "large_shield"}, "armor": TroopTree.A_MEDIUM,
 			"upgrades": ["a_heavy_inf"]},
-		{"id": "a_heavy_inf", "name": "重裝步兵", "line": "infantry", "tier": 3, "kit": {"weapon": "sword", "shield": "large_shield"}, "armor": TroopTree.A_HEAVY, "upgrades": []},
+		{"id": "a_heavy_inf", "name": "重裝步兵", "look": "a_heavy_inf", "line": "infantry", "tier": 3, "kit": {"weapon": "sword", "shield": "large_shield"}, "armor": TroopTree.A_HEAVY, "upgrades": []},
 		# --- 遠程線（民兵起點）：近身一律拿單手劍（Leo 2026-12-16）---
 		{"id": "a_militia_archer", "name": "民兵弓箭手", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "sidearm": "sword"}, "armor": TroopTree.A_NONE,
 			"upgrades": ["a_archer", "a_crossbow"]},

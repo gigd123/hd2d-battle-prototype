@@ -16,6 +16,8 @@ static func build(rig_name: String) -> Node3D:
 			return soldier()
 		"horse", "reindeer", "snow_deer":
 			return MountRigs.build(rig_name)
+	if NationRigs.LOOKS.has(rig_name):
+		return NationRigs.build(rig_name)
 	return ProceduralRigs.build(rig_name)
 
 

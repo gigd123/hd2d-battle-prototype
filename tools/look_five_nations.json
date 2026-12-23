@@ -1,0 +1,63 @@
+{
+ "version": 1,
+ "terrain": "plains",
+ "map_size": 160,
+ "seed": 3,
+ "armies": [
+  [
+   {
+    "unit": 0,
+    "loadout": "tt:a:a_heavy_inf",
+    "count": 20
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:b:b_heavy_dao",
+    "count": 20
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:c:c_elite_guard",
+    "count": 20
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:d:d_heavy_sword",
+    "count": 20
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:e:e_royal_guard",
+    "count": 20
+   }
+  ],
+  [
+   {
+    "unit": 0,
+    "loadout": "tt:e:e_royal_guard",
+    "count": 20
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:d:d_heavy_sword",
+    "count": 20
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:c:c_elite_guard",
+    "count": 20
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:b:b_heavy_dao",
+    "count": 20
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:a:a_heavy_inf",
+    "count": 20
+   }
+  ]
+ ],
+ "player_side": -1
+}

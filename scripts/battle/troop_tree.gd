@@ -26,6 +26,7 @@ extends RefCounted
 ##   prof_level 這個兵種「會用的武器類別」的熟練度（蓋過階級的 prof；例如狂戰士 80／100）
 ##   skills    技能點數覆寫，例如 {"power": 8}
 ##   physique  體魄點數覆寫
+##   look      專屬外型，只影響畫面：讀 art/hd/look_<名稱>/（tools/sprite_baker/nation_rigs.gd 烘的）；沒寫 = 照武器選通用外型
 ##   horse     騎的馬（TroopDefs.HORSES 的 id；沒寫 = 兵種原本的馬）
 ##   tags      AI 行為標籤（TAGS 的 id 陣列），例如 ["avoid_spears"]；行為寫在 BattleManager，不寫死在國家裡
 ##   origin    起點說明（只給選單看），例如 A 國騎士線的 "貴族"
@@ -341,6 +342,8 @@ static func build_configs(base_all: Array) -> Array:
 				extra["horse"] = t["horse"]
 			if t.has("snow"):
 				extra["snow"] = t["snow"]
+			if t.has("look"):
+				extra["look"] = t["look"]          # 專屬外型：落馬、盾破了也還是同一套
 			if not (fac["terrain_speed"] as Dictionary).is_empty():
 				extra["terrain_speed"] = fac["terrain_speed"]     # 地形移動倍率照兵種原屬國家（混編也一樣）
 			if str(t["line"]) == "archer" and int(t["tier"]) >= AMMO_BAGS_TIER:
