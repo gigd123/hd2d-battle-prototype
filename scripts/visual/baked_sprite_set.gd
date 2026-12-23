@@ -177,9 +177,30 @@ func hd_has(layer: String, action: String) -> bool:
 func hd_atlas(layer: String) -> HdAtlas:
 	if not _tex_cache.has(layer + "|hd"):
 		_tex_cache[layer + "|hd"] = HdAtlas.from_layer(self, layer)
-		_img_cache.erase(layer + ".png")          # 已經在顯示卡上，不用再留一份
-		_img_cache.erase(layer + "_n.png")
 	return _tex_cache[layer + "|hd"]
+
+
+## 已經傳到顯示卡，記憶體不用再留一份
+func drop_hd_image(layer: String) -> void:
+	_img_cache.erase(layer + ".png")
+	_img_cache.erase(layer + "_n.png")
+
+
+## 在工作執行緒解開一個圖層的圖：直接讀匯入後的 .ctex（檔頭 GST2，裡面是無損 WebP），不經過顯示卡。
+## 內容跟 hd_image() 相同（法線直接轉成 HdAtlas.NORMAL_FORMAT）。格式不認得就回傳 null
+func decode_hd(layer: String, normal: bool) -> Image:
+	var cfg := ConfigFile.new()
+	if cfg.load(dir.path_join(layer + ("_n.png" if normal else ".png")) + ".import") != OK:
+		return null
+	var b := FileAccess.get_file_as_bytes(str(cfg.get_value("remap", "path", "")))
+	const HEAD := 56                                      # 檔頭 36＋格式、寬高、縮圖層數、像素格式、資料長度 20
+	if b.size() < HEAD or b.slice(0, 4).get_string_from_ascii() != "GST2" or b.decode_u32(36) != 2:      # 2 = WebP
+		return null
+	var img := Image.new()
+	if img.load_webp_from_buffer(b.slice(HEAD, HEAD + b.decode_u32(52))) != OK:
+		return null
+	img.convert(HdAtlas.NORMAL_FORMAT if normal else Image.FORMAT_RGBA8)
+	return img
 
 
 ## 8 欄 × rows 列 → 分頁排法（見 MAX_TEX_SIZE）
