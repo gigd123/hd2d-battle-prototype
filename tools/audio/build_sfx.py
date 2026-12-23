@@ -30,14 +30,19 @@ def pick(*names):
 
 KNIFE = pick("knifeSlice", "knifeSlice2")
 POTS = pick("metalPot1", "metalPot2", "metalPot3")
+CLOTH = pick("cloth1", "cloth2", "cloth3", "clothBelt")
 
 # 名稱: (變化數, 目標響度（最響 30 毫秒的 RMS）, 最長秒數, [層...])
 RECIPES = {
     # 近戰
-    "hit": (5, 0.26, 0.45, [("imp", "impactPunch_medium_00{i}", 1.0, 0.0, 1.0), ("rpg", KNIFE, 0.35, 0.0, 1.1), ("rpg", "chop", 0.35, 0.0, 0.9)]),
-    "kill": (5, 0.30, 0.6, [("imp", "impactPunch_heavy_00{i}", 1.0, 0.0, 0.85), ("imp", "impactSoft_heavy_00{i}", 0.6, 0.02, 0.9), ("rpg", KNIFE, 0.35, 0.0, 0.85), ("rpg", "chop", 0.45, 0.0, 0.75)]),
-    "clang": (6, 0.22, 0.7, [("imp", "impactMetal_light_00{i}", 0.9, 0.0, 1.0), ("imp", "impactPlate_light_00{i}", 0.5, 0.0, 1.15), ("rpg", POTS, 0.22, 0.0, 1.7)]),
-    "block": (5, 0.28, 0.6, [("imp", "impactWood_heavy_00{i}", 0.8, 0.0, 1.1), ("imp", "impactPlate_medium_00{i}", 0.8, 0.0, 1.0), ("imp", "impactMetal_light_00{i}", 0.35, 0.004, 0.85)]),
+    "whoosh": (6, 0.22, 0.45, [("rpg", KNIFE, 1.0, 0.0, 0.8), ("rpg", CLOTH, 0.5, 0.0, 1.3)]),
+    "hit": (5, 0.30, 0.6, [("imp", "impactPunch_medium_00{i}", 0.7, 0.0, 1.0), ("rpg", KNIFE, 0.9, 0.0, 1.0), ("rpg", "chop", 0.8, 0.0, 0.85), ("rpg", CLOTH, 0.3, 0.05, 1.0)]),
+    # 擊殺：重砍之後 0.3 秒左右甲冑落地的聲音，跟一般砍中明顯不同
+    "kill": (5, 0.32, 1.25, [("imp", "impactPunch_heavy_00{i}", 0.8, 0.0, 0.9), ("rpg", KNIFE, 1.0, 0.0, 0.8), ("rpg", "chop", 1.0, 0.0, 0.7), ("rpg", "dropLeather", 0.8, 0.30, 0.8), ("imp", "impactPlate_medium_00{i}", 0.45, 0.33, 0.9), ("imp", "impactMetal_light_00{i}", 0.25, 0.42, 1.0)]),
+    # 刀劍相擊：短促的撞擊＋拖長的金屬餘音
+    "clang": (6, 0.22, 1.1, [("imp", "impactMetal_light_00{i}", 1.0, 0.0, 1.0), ("rpg", POTS, 0.6, 0.0, 1.9), ("rpg", KNIFE, 0.45, 0.01, 1.25), ("imp", "impactPlate_light_00{i}", 0.4, 0.0, 1.2)]),
+    # 打在盾上：木頭聲為主
+    "block": (5, 0.27, 0.6, [("imp", "impactWood_medium_00{i}", 1.0, 0.0, 1.1), ("imp", "impactPlank_medium_00{i}", 0.7, 0.0, 1.2), ("rpg", "chop", 0.7, 0.0, 0.8), ("imp", "impactMetal_light_00{i}", 0.25, 0.004, 0.9)]),
     "shield_crack": (4, 0.30, 0.8, [("imp", "impactWood_heavy_00{i}", 0.9, 0.0, 0.9), ("imp", "impactPlank_medium_00{i}", 0.9, 0.012, 1.3), ("imp", "impactWood_light_00{i}", 1.0, 0.045, 1.4), ("imp", "impactWood_medium_00{i}", 0.6, 0.085, 1.5), ("rpg", "chop", 0.8, 0.0, 0.8), ("rpg", "chop", 0.5, 0.08, 1.2)]),
     "stuck": (3, 0.18, 0.35, [("imp", "impactWood_medium_00{i}", 1.0, 0.0, 0.85), ("imp", "impactSoft_medium_00{i}", 0.6, 0.0, 1.0)]),
     # 玩家受傷：打在甲上的悶響（人聲等有錄音素材再疊）
@@ -45,7 +50,8 @@ RECIPES = {
     # 騎兵衝撞與猛擊
     "impact": (5, 0.32, 0.75, [("imp", "impactPunch_heavy_00{i}", 1.0, 0.0, 0.65), ("imp", "impactSoft_heavy_00{i}", 0.8, 0.0, 0.8), ("imp", "impactPlate_heavy_00{i}", 0.6, 0.015, 1.0), ("imp", "impactPunch_medium_00{i}", 0.9, 0.0, 1.1), ("rpg", "chop", 0.45, 0.005, 0.6)]),
     "ground_slam": (3, 0.33, 0.95, [("imp", "impactSoft_heavy_00{i}", 1.0, 0.0, 0.6), ("imp", "impactMining_00{i}", 0.8, 0.015, 0.7), ("imp", "impactPunch_medium_00{i}", 0.9, 0.0, 0.9), ("rpg", "chop", 0.5, 0.01, 0.5), ("imp", "impactMining_00{i}", 0.5, 0.05, 1.3)]),
-    # 弓箭
+    # 弓箭（放箭：弓臂與皮革的彈響＋箭離弦的風聲；等有真的弓弦錄音再換）
+    "bow": (4, 0.22, 0.4, [("imp", "impactWood_light_00{i}", 0.9, 0.0, 1.3), ("rpg", "chop", 0.5, 0.0, 1.3), ("rpg", KNIFE, 0.45, 0.02, 1.5)]),
     "arrow_body": (4, 0.22, 0.25, [("imp", "impactPunch_medium_00{i}", 0.8, 0.0, 1.5), ("imp", "impactWood_light_00{i}", 0.6, 0.004, 1.2)]),
     "arrow_ground": (4, 0.20, 0.25, [("imp", "impactWood_light_00{i}", 0.7, 0.0, 0.95), ("imp", "footstep_grass_00{i}", 0.6, 0.003, 1.2)]),
     "confirm": (1, 0.16, 0.35, [("imp", "impactGlass_light_000", 0.8, 0.0, 1.0), ("imp", "impactBell_heavy_003", 0.3, 0.0, 2.4)]),
@@ -61,6 +67,13 @@ RECIPES = {
     "ui_click": (1, 0.16, 0.12, [("ui", "click1", 1.0, 0.0, 1.0)]),
     "ui_hover": (1, 0.10, 0.10, [("ui", "rollover2", 1.0, 0.0, 1.0)]),
     "ui_toggle": (1, 0.16, 0.2, [("ui", "switch2", 1.0, 0.0, 1.0)]),
+}
+
+# 循環的底噪：把上面做好的音效隨機灑進一段首尾相接的時間裡，做出「很多人在遠處」的聲音
+# 名稱: (秒數, 目標響度, 低通 Hz（遠處的聲音高頻會先衰減）, 殘響, [(音效名稱, 每秒幾下, 音量)])
+LOOPS = {
+    "din": (16.0, 0.12, 4500.0, 0.5, [("clang", 16.0, 0.7), ("block", 12.0, 0.8), ("hit", 7.0, 0.6), ("kill", 2.0, 0.6), ("impact", 1.0, 0.5)]),
+    "march": (12.0, 0.10, 3500.0, 0.2, [("step_grass", 45.0, 0.8), ("@imp/impactPlate_light_00{i}", 6.0, 0.10), ("@rpg/clothBelt", 3.0, 0.2)]),
 }
 
 
@@ -125,6 +138,7 @@ def main():
                 cache[(pack, name)] = load(p)
             return cache[(pack, name)]
 
+        made = {}
         for name, (n, target, max_s, layers) in RECIPES.items():
             for v in range(n):
                 used, parts = [], []
@@ -137,13 +151,48 @@ def main():
                 for at, d in parts:
                     mix[at:at + len(d)] += d
                 out = finish(mix, target, max_s)
+                made.setdefault(name, []).append((out, used))
                 fn = "%s_%d.wav" % (name, v) if n > 1 else name + ".wav"
                 pcm = (np.clip(out, -1, 1) * 32767).astype("<i2").tobytes()
                 subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", "-",
                                 "-bitexact", os.path.join(sfx, fn)], input=pcm, check=True)
                 rows.append((fn, used))
+        make_loops(sfx, made, get, rows)
     write_credits(a.out, rows)
     print("%d files" % len(rows))
+
+
+def make_loops(sfx, made, get, rows):
+    rng = np.random.default_rng(20261223)          # 固定種子：重跑結果一樣
+    for name, (secs, target, lowpass, wet, events) in LOOPS.items():
+        n = int(secs * RATE)
+        mix, used = np.zeros(n, dtype=np.float32), []
+        for src, rate, gain in events:
+            if src.startswith("@"):                # 直接用原始素材
+                pack, pat = src[1:].split("/")
+                names = [pat.format(i=i) for i in range(5)] if "{i}" in pat else [pat]
+                pool = [(get(pack, x), [(pack, x)]) for x in names]
+            else:
+                pool = made[src]
+            for _, u in pool:
+                used += u
+            for _ in range(int(secs * rate)):
+                d = pitched(pool[rng.integers(len(pool))][0], rng.uniform(0.8, 1.2)) * gain * rng.uniform(0.15, 1.0) ** 1.5
+                at = (int(rng.integers(n)) + np.arange(len(d))) % n      # 超出尾端的接回開頭，循環時聽不出接縫
+                np.add.at(mix, at, d)
+        f = np.fft.rfftfreq(n, 1.0 / RATE)
+        spec = np.fft.rfft(mix) / np.sqrt(1.0 + (f / lowpass) ** 4)
+        t = np.arange(int(RATE * 0.9)) / RATE       # 殘響：衰減的雜訊（循環卷積）
+        ir = np.zeros(n)
+        ir[:len(t)] = rng.normal(size=len(t)) * np.exp(-t * 7.0) / np.sqrt(RATE * 0.07)
+        ir = ir * wet
+        ir[0] += 1.0
+        out = np.fft.irfft(spec * np.fft.rfft(ir), n)
+        out = highpass(out, 60.0)
+        out = np.clip(out * target / np.sqrt(np.mean(out ** 2)), -0.95, 0.95)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", "1", "-i", "-", "-c:a", "libvorbis",
+                        "-q:a", "4", "-bitexact", os.path.join(sfx, name + ".ogg")], input=out.astype("<f4").tobytes(), check=True)
+        rows.append((name + ".ogg", used))
 
 
 def write_credits(out, rows):
@@ -156,7 +205,7 @@ def write_credits(out, rows):
         for _, title, url in PACKS.values():
             f.write("| %s | Kenney（www.kenney.nl） | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | %s |\n" % (title, url))
         f.write("\n取得日期：2026-12-23（Leo 從官網下載，每包內附的 License.txt 都寫明 CC0）。\n\n")
-        f.write("還沒有錄音素材的音效（揮空、放箭、戰吼、號角）暫時沿用 `scripts/fx/placeholder_audio.gd` 的程式合成音，"
+        f.write("還沒有錄音素材的音效（戰吼、號角）暫時沿用 `scripts/fx/placeholder_audio.gd` 的程式合成音，"
                 "這部分是 AI 協助寫的程式產生的；上架 Steam 前要換掉，或在內容問卷申報。\n\n")
         f.write("| 遊戲音效 | 使用的素材 |\n|---|---|\n")
         for fn, used in rows:

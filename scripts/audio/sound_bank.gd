@@ -25,9 +25,10 @@ static var _last: Dictionary = {}       # 名稱 → 上次放第幾個（不連
 static func variants(name: StringName) -> Array:
 	if not _cache.has(name):
 		var list: Array = []
-		var single := DIR + name + ".wav"
-		if ResourceLoader.exists(single):
-			list.append(load(single))
+		for ext in [".wav", ".ogg"]:
+			var single: String = DIR + name + ext
+			if ResourceLoader.exists(single):
+				list.append(load(single))
 		for i in MAX_VARIANTS:
 			var p := DIR + "%s_%d.wav" % [name, i]
 			if not ResourceLoader.exists(p):
@@ -63,10 +64,6 @@ static func trim(name: StringName) -> float:
 
 static func _placeholder(name: StringName) -> AudioStream:
 	match name:
-		&"whoosh":
-			return PlaceholderAudio.whoosh()
-		&"bow":
-			return PlaceholderAudio.bow()
 		&"war_cry":
 			return PlaceholderAudio.war_cry()
 		&"horn":

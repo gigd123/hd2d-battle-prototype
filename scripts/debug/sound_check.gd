@@ -5,7 +5,7 @@ extends Node
 const NEED := {&"hit": 5, &"kill": 5, &"clang": 6, &"block": 5, &"shield_crack": 4, &"stuck": 3, &"hurt": 4, &"impact": 5,
 	&"ground_slam": 3, &"arrow_body": 4, &"arrow_ground": 4, &"confirm": 1, &"confirm_kill": 1, &"gate_ram": 4, &"gate_break": 1,
 	&"step_grass": 5, &"step_snow": 5, &"step_stone": 5, &"ui_click": 1, &"ui_hover": 1, &"ui_toggle": 1,
-	&"whoosh": 1, &"bow": 1, &"war_cry": 1, &"horn": 1}
+	&"whoosh": 6, &"bow": 4, &"din": 1, &"march": 1, &"war_cry": 1, &"horn": 1}
 
 var ok := true
 

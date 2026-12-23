@@ -1,44 +1,11 @@
 class_name PlaceholderAudio
 extends RefCounted
-## 程式合成的佔位音效：還沒有錄音素材的四種（揮空、放箭、戰吼、號角）。
+## 程式合成的佔位音效：還沒有錄音素材的兩種（戰吼、號角）。
 ## 只由 SoundBank 使用；audio/sfx/ 放進同名音檔後就不會再用到這裡。
 
 const RATE := 22050
 
 static var _cache: Dictionary = {}
-
-
-## 揮空聲：濾波白噪音，音量先升後降，濾波頻率隨時間掃過，聽起來像「咻」。
-static func whoosh() -> AudioStreamWAV:
-	if not _cache.has("whoosh"):
-		var n := int(RATE * 0.22)
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 7
-		var data := PackedFloat32Array()
-		data.resize(n)
-		var lp := 0.0
-		for i in n:
-			var t := float(i) / n
-			var env := sin(t * PI) * (1.0 - t * 0.4)
-			var cutoff := lerpf(0.05, 0.35, sin(t * PI))
-			lp += (rng.randf_range(-1.0, 1.0) - lp) * cutoff
-			data[i] = lp * env * 1.6
-		_cache["whoosh"] = _make(data)
-	return _cache["whoosh"]
-
-
-## 放箭聲：撥弦（快速衰減的低音加泛音）＋箭離弦的短促氣音。
-static func bow() -> AudioStreamWAV:
-	if not _cache.has("bow"):
-		var n := int(RATE * 0.25)
-		var data := PackedFloat32Array()
-		data.resize(n)
-		for i in n:
-			var t := float(i) / RATE
-			var v := sin(TAU * 196.0 * t) * exp(-18.0 * t) + sin(TAU * 392.0 * t) * 0.5 * exp(-26.0 * t)
-			data[i] = v * 0.6
-		_cache["bow"] = _make(_mix(data, _noise_burst(0.09, 0.5, 21), 0.35))
-	return _cache["bow"]
 
 
 ## 戰吼：好幾個略微走音的低沉鋸齒波（一群人一起吼），音高先往上推再落下，加一點喉音噪音，約 1 秒。
@@ -87,33 +54,6 @@ static func horn() -> AudioStreamWAV:
 			data[i] = lp * env * 0.4
 		_cache["horn"] = _make(data)
 	return _cache["horn"]
-
-
-## 短噪音爆裂；brightness 越高越尖（一階濾波係數）。
-static func _noise_burst(length: float, brightness: float, seed_v: int) -> PackedFloat32Array:
-	var n := int(RATE * length)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_v
-	var data := PackedFloat32Array()
-	data.resize(n)
-	var lp := 0.0
-	var prev := 0.0
-	for i in n:
-		var k := float(i) / n
-		lp += (rng.randf_range(-1.0, 1.0) - lp) * brightness
-		var hp := lp - prev * 0.6
-		prev = lp
-		data[i] = hp * pow(1.0 - k, 2.0)
-	return data
-
-
-static func _mix(a: PackedFloat32Array, b: PackedFloat32Array, b_gain: float) -> PackedFloat32Array:
-	var out := a.duplicate()
-	if b.size() > out.size():
-		out.resize(b.size())
-	for i in b.size():
-		out[i] = clampf(out[i] + b[i] * b_gain, -1.0, 1.0)
-	return out
 
 
 static func _make(samples: PackedFloat32Array) -> AudioStreamWAV:

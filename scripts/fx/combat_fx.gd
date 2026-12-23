@@ -191,7 +191,9 @@ func _on_trampled(point: Vector3, speed: float, killed: bool) -> void:
 
 
 func _on_soldier_struck(point: Vector3, landed: bool) -> void:
-	voices.play(&"clash", &"hit" if landed and randf() < 0.4 else &"clang", point, randf_range(0.85, 1.2), -5.0)
+	# 打中：多半是砍進去的聲音；被擋：刀劍相擊與打在盾上各半
+	var sound := (&"hit" if randf() < 0.65 else &"clang") if landed else (&"block" if randf() < 0.5 else &"clang")
+	voices.play(&"clash", sound, point, randf_range(0.85, 1.2), -4.0)
 
 
 func _on_cavalry_impact(point: Vector3, speed: float) -> void:

@@ -12,31 +12,37 @@
 
 取得日期：2026-12-23（Leo 從官網下載，每包內附的 License.txt 都寫明 CC0）。
 
-還沒有錄音素材的音效（揮空、放箭、戰吼、號角）暫時沿用 `scripts/fx/placeholder_audio.gd` 的程式合成音，這部分是 AI 協助寫的程式產生的；上架 Steam 前要換掉，或在內容問卷申報。
+還沒有錄音素材的音效（戰吼、號角）暫時沿用 `scripts/fx/placeholder_audio.gd` 的程式合成音，這部分是 AI 協助寫的程式產生的；上架 Steam 前要換掉，或在內容問卷申報。
 
 | 遊戲音效 | 使用的素材 |
 |---|---|
-| hit_0.wav | Impact Sounds / impactPunch_medium_000.ogg、RPG Audio / knifeSlice.ogg、RPG Audio / chop.ogg |
-| hit_1.wav | Impact Sounds / impactPunch_medium_001.ogg、RPG Audio / knifeSlice2.ogg、RPG Audio / chop.ogg |
-| hit_2.wav | Impact Sounds / impactPunch_medium_002.ogg、RPG Audio / knifeSlice.ogg、RPG Audio / chop.ogg |
-| hit_3.wav | Impact Sounds / impactPunch_medium_003.ogg、RPG Audio / knifeSlice2.ogg、RPG Audio / chop.ogg |
-| hit_4.wav | Impact Sounds / impactPunch_medium_004.ogg、RPG Audio / knifeSlice.ogg、RPG Audio / chop.ogg |
-| kill_0.wav | Impact Sounds / impactPunch_heavy_000.ogg、Impact Sounds / impactSoft_heavy_000.ogg、RPG Audio / knifeSlice.ogg、RPG Audio / chop.ogg |
-| kill_1.wav | Impact Sounds / impactPunch_heavy_001.ogg、Impact Sounds / impactSoft_heavy_001.ogg、RPG Audio / knifeSlice2.ogg、RPG Audio / chop.ogg |
-| kill_2.wav | Impact Sounds / impactPunch_heavy_002.ogg、Impact Sounds / impactSoft_heavy_002.ogg、RPG Audio / knifeSlice.ogg、RPG Audio / chop.ogg |
-| kill_3.wav | Impact Sounds / impactPunch_heavy_003.ogg、Impact Sounds / impactSoft_heavy_003.ogg、RPG Audio / knifeSlice2.ogg、RPG Audio / chop.ogg |
-| kill_4.wav | Impact Sounds / impactPunch_heavy_004.ogg、Impact Sounds / impactSoft_heavy_004.ogg、RPG Audio / knifeSlice.ogg、RPG Audio / chop.ogg |
-| clang_0.wav | Impact Sounds / impactMetal_light_000.ogg、Impact Sounds / impactPlate_light_000.ogg、RPG Audio / metalPot1.ogg |
-| clang_1.wav | Impact Sounds / impactMetal_light_001.ogg、Impact Sounds / impactPlate_light_001.ogg、RPG Audio / metalPot2.ogg |
-| clang_2.wav | Impact Sounds / impactMetal_light_002.ogg、Impact Sounds / impactPlate_light_002.ogg、RPG Audio / metalPot3.ogg |
-| clang_3.wav | Impact Sounds / impactMetal_light_003.ogg、Impact Sounds / impactPlate_light_003.ogg、RPG Audio / metalPot1.ogg |
-| clang_4.wav | Impact Sounds / impactMetal_light_004.ogg、Impact Sounds / impactPlate_light_004.ogg、RPG Audio / metalPot2.ogg |
-| clang_5.wav | Impact Sounds / impactMetal_light_000.ogg、Impact Sounds / impactPlate_light_000.ogg、RPG Audio / metalPot3.ogg |
-| block_0.wav | Impact Sounds / impactWood_heavy_000.ogg、Impact Sounds / impactPlate_medium_000.ogg、Impact Sounds / impactMetal_light_000.ogg |
-| block_1.wav | Impact Sounds / impactWood_heavy_001.ogg、Impact Sounds / impactPlate_medium_001.ogg、Impact Sounds / impactMetal_light_001.ogg |
-| block_2.wav | Impact Sounds / impactWood_heavy_002.ogg、Impact Sounds / impactPlate_medium_002.ogg、Impact Sounds / impactMetal_light_002.ogg |
-| block_3.wav | Impact Sounds / impactWood_heavy_003.ogg、Impact Sounds / impactPlate_medium_003.ogg、Impact Sounds / impactMetal_light_003.ogg |
-| block_4.wav | Impact Sounds / impactWood_heavy_004.ogg、Impact Sounds / impactPlate_medium_004.ogg、Impact Sounds / impactMetal_light_004.ogg |
+| whoosh_0.wav | RPG Audio / knifeSlice.ogg、RPG Audio / cloth1.ogg |
+| whoosh_1.wav | RPG Audio / knifeSlice2.ogg、RPG Audio / cloth2.ogg |
+| whoosh_2.wav | RPG Audio / knifeSlice.ogg、RPG Audio / cloth3.ogg |
+| whoosh_3.wav | RPG Audio / knifeSlice2.ogg、RPG Audio / clothBelt.ogg |
+| whoosh_4.wav | RPG Audio / knifeSlice.ogg、RPG Audio / cloth1.ogg |
+| whoosh_5.wav | RPG Audio / knifeSlice2.ogg、RPG Audio / cloth2.ogg |
+| hit_0.wav | Impact Sounds / impactPunch_medium_000.ogg、RPG Audio / knifeSlice.ogg、RPG Audio / chop.ogg、RPG Audio / cloth1.ogg |
+| hit_1.wav | Impact Sounds / impactPunch_medium_001.ogg、RPG Audio / knifeSlice2.ogg、RPG Audio / chop.ogg、RPG Audio / cloth2.ogg |
+| hit_2.wav | Impact Sounds / impactPunch_medium_002.ogg、RPG Audio / knifeSlice.ogg、RPG Audio / chop.ogg、RPG Audio / cloth3.ogg |
+| hit_3.wav | Impact Sounds / impactPunch_medium_003.ogg、RPG Audio / knifeSlice2.ogg、RPG Audio / chop.ogg、RPG Audio / clothBelt.ogg |
+| hit_4.wav | Impact Sounds / impactPunch_medium_004.ogg、RPG Audio / knifeSlice.ogg、RPG Audio / chop.ogg、RPG Audio / cloth1.ogg |
+| kill_0.wav | Impact Sounds / impactPunch_heavy_000.ogg、RPG Audio / knifeSlice.ogg、RPG Audio / chop.ogg、RPG Audio / dropLeather.ogg、Impact Sounds / impactPlate_medium_000.ogg、Impact Sounds / impactMetal_light_000.ogg |
+| kill_1.wav | Impact Sounds / impactPunch_heavy_001.ogg、RPG Audio / knifeSlice2.ogg、RPG Audio / chop.ogg、RPG Audio / dropLeather.ogg、Impact Sounds / impactPlate_medium_001.ogg、Impact Sounds / impactMetal_light_001.ogg |
+| kill_2.wav | Impact Sounds / impactPunch_heavy_002.ogg、RPG Audio / knifeSlice.ogg、RPG Audio / chop.ogg、RPG Audio / dropLeather.ogg、Impact Sounds / impactPlate_medium_002.ogg、Impact Sounds / impactMetal_light_002.ogg |
+| kill_3.wav | Impact Sounds / impactPunch_heavy_003.ogg、RPG Audio / knifeSlice2.ogg、RPG Audio / chop.ogg、RPG Audio / dropLeather.ogg、Impact Sounds / impactPlate_medium_003.ogg、Impact Sounds / impactMetal_light_003.ogg |
+| kill_4.wav | Impact Sounds / impactPunch_heavy_004.ogg、RPG Audio / knifeSlice.ogg、RPG Audio / chop.ogg、RPG Audio / dropLeather.ogg、Impact Sounds / impactPlate_medium_004.ogg、Impact Sounds / impactMetal_light_004.ogg |
+| clang_0.wav | Impact Sounds / impactMetal_light_000.ogg、RPG Audio / metalPot1.ogg、RPG Audio / knifeSlice.ogg、Impact Sounds / impactPlate_light_000.ogg |
+| clang_1.wav | Impact Sounds / impactMetal_light_001.ogg、RPG Audio / metalPot2.ogg、RPG Audio / knifeSlice2.ogg、Impact Sounds / impactPlate_light_001.ogg |
+| clang_2.wav | Impact Sounds / impactMetal_light_002.ogg、RPG Audio / metalPot3.ogg、RPG Audio / knifeSlice.ogg、Impact Sounds / impactPlate_light_002.ogg |
+| clang_3.wav | Impact Sounds / impactMetal_light_003.ogg、RPG Audio / metalPot1.ogg、RPG Audio / knifeSlice2.ogg、Impact Sounds / impactPlate_light_003.ogg |
+| clang_4.wav | Impact Sounds / impactMetal_light_004.ogg、RPG Audio / metalPot2.ogg、RPG Audio / knifeSlice.ogg、Impact Sounds / impactPlate_light_004.ogg |
+| clang_5.wav | Impact Sounds / impactMetal_light_000.ogg、RPG Audio / metalPot3.ogg、RPG Audio / knifeSlice2.ogg、Impact Sounds / impactPlate_light_000.ogg |
+| block_0.wav | Impact Sounds / impactWood_medium_000.ogg、Impact Sounds / impactPlank_medium_000.ogg、RPG Audio / chop.ogg、Impact Sounds / impactMetal_light_000.ogg |
+| block_1.wav | Impact Sounds / impactWood_medium_001.ogg、Impact Sounds / impactPlank_medium_001.ogg、RPG Audio / chop.ogg、Impact Sounds / impactMetal_light_001.ogg |
+| block_2.wav | Impact Sounds / impactWood_medium_002.ogg、Impact Sounds / impactPlank_medium_002.ogg、RPG Audio / chop.ogg、Impact Sounds / impactMetal_light_002.ogg |
+| block_3.wav | Impact Sounds / impactWood_medium_003.ogg、Impact Sounds / impactPlank_medium_003.ogg、RPG Audio / chop.ogg、Impact Sounds / impactMetal_light_003.ogg |
+| block_4.wav | Impact Sounds / impactWood_medium_004.ogg、Impact Sounds / impactPlank_medium_004.ogg、RPG Audio / chop.ogg、Impact Sounds / impactMetal_light_004.ogg |
 | shield_crack_0.wav | Impact Sounds / impactWood_heavy_000.ogg、Impact Sounds / impactPlank_medium_000.ogg、Impact Sounds / impactWood_light_000.ogg、Impact Sounds / impactWood_medium_000.ogg、RPG Audio / chop.ogg |
 | shield_crack_1.wav | Impact Sounds / impactWood_heavy_001.ogg、Impact Sounds / impactPlank_medium_001.ogg、Impact Sounds / impactWood_light_001.ogg、Impact Sounds / impactWood_medium_001.ogg、RPG Audio / chop.ogg |
 | shield_crack_2.wav | Impact Sounds / impactWood_heavy_002.ogg、Impact Sounds / impactPlank_medium_002.ogg、Impact Sounds / impactWood_light_002.ogg、Impact Sounds / impactWood_medium_002.ogg、RPG Audio / chop.ogg |
@@ -56,6 +62,10 @@
 | ground_slam_0.wav | Impact Sounds / impactSoft_heavy_000.ogg、Impact Sounds / impactMining_000.ogg、Impact Sounds / impactPunch_medium_000.ogg、RPG Audio / chop.ogg |
 | ground_slam_1.wav | Impact Sounds / impactSoft_heavy_001.ogg、Impact Sounds / impactMining_001.ogg、Impact Sounds / impactPunch_medium_001.ogg、RPG Audio / chop.ogg |
 | ground_slam_2.wav | Impact Sounds / impactSoft_heavy_002.ogg、Impact Sounds / impactMining_002.ogg、Impact Sounds / impactPunch_medium_002.ogg、RPG Audio / chop.ogg |
+| bow_0.wav | Impact Sounds / impactWood_light_000.ogg、RPG Audio / chop.ogg、RPG Audio / knifeSlice.ogg |
+| bow_1.wav | Impact Sounds / impactWood_light_001.ogg、RPG Audio / chop.ogg、RPG Audio / knifeSlice2.ogg |
+| bow_2.wav | Impact Sounds / impactWood_light_002.ogg、RPG Audio / chop.ogg、RPG Audio / knifeSlice.ogg |
+| bow_3.wav | Impact Sounds / impactWood_light_003.ogg、RPG Audio / chop.ogg、RPG Audio / knifeSlice2.ogg |
 | arrow_body_0.wav | Impact Sounds / impactPunch_medium_000.ogg、Impact Sounds / impactWood_light_000.ogg |
 | arrow_body_1.wav | Impact Sounds / impactPunch_medium_001.ogg、Impact Sounds / impactWood_light_001.ogg |
 | arrow_body_2.wav | Impact Sounds / impactPunch_medium_002.ogg、Impact Sounds / impactWood_light_002.ogg |
@@ -89,3 +99,5 @@
 | ui_click.wav | UI Audio / click1.ogg |
 | ui_hover.wav | UI Audio / rollover2.ogg |
 | ui_toggle.wav | UI Audio / switch2.ogg |
+| din.ogg | Impact Sounds / impactMetal_light_000.ogg、RPG Audio / metalPot1.ogg、RPG Audio / knifeSlice.ogg、Impact Sounds / impactPlate_light_000.ogg、Impact Sounds / impactMetal_light_001.ogg、RPG Audio / metalPot2.ogg、RPG Audio / knifeSlice2.ogg、Impact Sounds / impactPlate_light_001.ogg、Impact Sounds / impactMetal_light_002.ogg、RPG Audio / metalPot3.ogg、Impact Sounds / impactPlate_light_002.ogg、Impact Sounds / impactMetal_light_003.ogg、Impact Sounds / impactPlate_light_003.ogg、Impact Sounds / impactMetal_light_004.ogg、Impact Sounds / impactPlate_light_004.ogg、Impact Sounds / impactWood_medium_000.ogg、Impact Sounds / impactPlank_medium_000.ogg、RPG Audio / chop.ogg、Impact Sounds / impactWood_medium_001.ogg、Impact Sounds / impactPlank_medium_001.ogg、Impact Sounds / impactWood_medium_002.ogg、Impact Sounds / impactPlank_medium_002.ogg、Impact Sounds / impactWood_medium_003.ogg、Impact Sounds / impactPlank_medium_003.ogg、Impact Sounds / impactWood_medium_004.ogg、Impact Sounds / impactPlank_medium_004.ogg、Impact Sounds / impactPunch_medium_000.ogg、RPG Audio / cloth1.ogg、Impact Sounds / impactPunch_medium_001.ogg、RPG Audio / cloth2.ogg、Impact Sounds / impactPunch_medium_002.ogg、RPG Audio / cloth3.ogg、Impact Sounds / impactPunch_medium_003.ogg、RPG Audio / clothBelt.ogg、Impact Sounds / impactPunch_medium_004.ogg、Impact Sounds / impactPunch_heavy_000.ogg、RPG Audio / dropLeather.ogg、Impact Sounds / impactPlate_medium_000.ogg、Impact Sounds / impactPunch_heavy_001.ogg、Impact Sounds / impactPlate_medium_001.ogg、Impact Sounds / impactPunch_heavy_002.ogg、Impact Sounds / impactPlate_medium_002.ogg、Impact Sounds / impactPunch_heavy_003.ogg、Impact Sounds / impactPlate_medium_003.ogg、Impact Sounds / impactPunch_heavy_004.ogg、Impact Sounds / impactPlate_medium_004.ogg、Impact Sounds / impactSoft_heavy_000.ogg、Impact Sounds / impactPlate_heavy_000.ogg、Impact Sounds / impactSoft_heavy_001.ogg、Impact Sounds / impactPlate_heavy_001.ogg、Impact Sounds / impactSoft_heavy_002.ogg、Impact Sounds / impactPlate_heavy_002.ogg、Impact Sounds / impactSoft_heavy_003.ogg、Impact Sounds / impactPlate_heavy_003.ogg、Impact Sounds / impactSoft_heavy_004.ogg、Impact Sounds / impactPlate_heavy_004.ogg |
+| march.ogg | Impact Sounds / footstep_grass_000.ogg、RPG Audio / footstep00.ogg、Impact Sounds / footstep_grass_001.ogg、RPG Audio / footstep01.ogg、Impact Sounds / footstep_grass_002.ogg、RPG Audio / footstep02.ogg、Impact Sounds / footstep_grass_003.ogg、RPG Audio / footstep03.ogg、Impact Sounds / footstep_grass_004.ogg、RPG Audio / footstep04.ogg、Impact Sounds / impactPlate_light_000.ogg、Impact Sounds / impactPlate_light_001.ogg、Impact Sounds / impactPlate_light_002.ogg、Impact Sounds / impactPlate_light_003.ogg、Impact Sounds / impactPlate_light_004.ogg、RPG Audio / clothBelt.ogg |
