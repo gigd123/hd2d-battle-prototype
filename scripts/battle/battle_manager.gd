@@ -490,6 +490,7 @@ var _l_pierce := PackedFloat64Array()       # 穿甲：打到有盔甲的人時�
 var _l_mpierce := PackedFloat64Array()      # 近戰破甲：這把近戰武器打到有盔甲的人時，盔甲減傷 × (1 − 這個)（雙手斧的重擊）
 var _l_vs_charge := PackedFloat64Array()    # 近戰砍中正朝自己衝鋒的騎兵：傷害 × 這個（陌刀；1 = 沒有）
 var _l_charge_stop := PackedFloat64Array()  # 近戰砍中正朝自己衝鋒的騎兵：馬速剩這麼多（陌刀；1 = 不影響）
+var _l_move_spread := PackedFloat64Array()  # 騎射：全速時多出來的散布比例（騎兵＋弓才有；2026-12-23，CharacterStats.move_spread_extra）
 var _l_cav_pierce := PackedFloat64Array()   # 近戰打騎兵的破甲（長戟的槍尖；和 armor_pierce 取大的）
 var _l_spread := PackedFloat64Array()       # 散布（每公尺距離）
 var _l_ammo := PackedInt32Array()           # 彈藥數（0 = 不限）；丟了幾支記在 engage_t（遠程兵不用那個欄位）
@@ -697,7 +698,7 @@ func _build_loadout_tables() -> void:
 	_l_charge_shield.resize(n); _l_charge_break.resize(n)
 	_l_couch_dmg.resize(n); _l_couch_spd.resize(n); _l_couch_shield.resize(n); _l_couch_break.resize(n)
 	_l_range.resize(n); _l_shot_min.resize(n); _l_shot_max.resize(n); _l_shot_anim.resize(n); _l_pdmg.resize(n)
-	_l_mpierce.resize(n); _l_vs_charge.resize(n); _l_charge_stop.resize(n); _l_cav_pierce.resize(n)
+	_l_mpierce.resize(n); _l_vs_charge.resize(n); _l_charge_stop.resize(n); _l_cav_pierce.resize(n); _l_move_spread.resize(n)
 	_l_pierce.resize(n); _l_spread.resize(n); _l_ammo.resize(n); _l_spent.resize(n); _l_pshield.resize(n); _l_proj.resize(n)
 	_l_spd.resize(n); _l_tags.resize(n); _l_alt.resize(n)
 	_range_max = ARCHER_RANGE
@@ -770,6 +771,7 @@ func _build_loadout_tables() -> void:
 		_l_vs_charge[k] = float(d["vs_charge"])
 		_l_charge_stop[k] = float(d["charge_stop"])
 		_l_cav_pierce[k] = float(d["cav_pierce"])
+		_l_move_spread[k] = float(d["move_spread"])
 		_l_spread[k] = float(d["spread"])
 		_l_ammo[k] = int(d["ammo"])
 		_l_spent[k] = int(d["spent"])
@@ -3988,13 +3990,13 @@ func _native_decide_ready() -> bool:
 			ARCHER_STEPBACK_LEASH, SIDEARM_WINDUP, SIDEARM_RECOVER,
 			ARROW_SHIELD_DMG, BreakReact.NONE] + BREAK_STUN + BREAK_KNOCK + [ARMOR_PREF_BASE, Tag.ANTI_ARMOR, THROW_MIN_RANGE, Tag.THROW, Tag.JAVELIN, JAVELIN_THROW_RANGE,
 			Tag.HORSE_ARCHER, HA_KITE_FOOT, HA_KITE_CAV, HA_FLEE_TIME, HA_EDGE, HA_SHOT_H, HA_FLEE_ANGLE,
-			HA_ORBIT_DIST, HA_ORBIT_SPEED, HA_ORBIT_PULL, HA_ORBIT_TURN, 0.0, HA_SHIELDED_PEN, HA_FULL_HP, HA_WOUNDED_MIN]),
+			HA_ORBIT_DIST, HA_ORBIT_SPEED, HA_ORBIT_PULL, HA_ORBIT_TURN, 0.0, HA_SHIELDED_PEN, HA_FULL_HP, HA_WOUNDED_MIN, CharacterStats.HA_MOVE_REF]),
 		[PackedFloat64Array(U_WALK), PackedFloat64Array(U_RUN), PackedFloat64Array(U_SPACING), PackedFloat64Array(U_HEIGHT)],
 		[_l_reach, _l_dmg_min, _l_dmg_max, _l_cd_min, _l_cd_max, _l_cos_half, _l_max_t, _l_acc, _l_block, _l_arrow, _l_min_d,
 			_l_close, _l_backoff, _l_knock, _l_vs_cav, _l_g_arrow, _l_g_block, _l_g_charge, _l_armor, _l_side, _l_horse_armor,
 			_l_shield_dmg, _l_break_dmg, _l_break_react,
 			_l_range, _l_shot_min, _l_shot_max, _l_shot_anim, _l_pdmg, _l_pierce, _l_spread, _l_ammo, _l_spent, _l_pshield, _l_spd, _l_tags,
-			_l_mpierce, _l_vs_charge, _l_charge_stop, _l_cav_pierce])
+			_l_mpierce, _l_vs_charge, _l_charge_stop, _l_cav_pierce, _l_move_spread])
 	_dc_ready = 1
 	return true
 
@@ -5158,6 +5160,9 @@ func _fire_arrow(i: int, p: Vector3, tg: int, d: float, close := false) -> void:
 		aim_h = 1.8
 	var l := lo[i]
 	var spread := d * _l_spread[l] + (CLOSE_SHOT_SPREAD if close else 0.0)
+	if _l_move_spread[l] > 0.0:
+		# 騎射：邊跑邊射越快越散（目前速度 ÷ 騎兵基本跑速），騎射技能減少（2026-12-23）
+		spread *= 1.0 + _l_move_spread[l] * clampf(Vector2(vel[i].x, vel[i].z).length() / CharacterStats.HA_MOVE_REF, 0.0, 1.0)
 	var aim := tp + tvel * flight + Vector3(rng.randfn(0.0, spread), aim_h, rng.randfn(0.0, spread))
 	var v0 := (aim - start) / flight + Vector3(0, 0.5 * ARROW_GRAVITY * flight, 0)
 	var k := _arrow_next

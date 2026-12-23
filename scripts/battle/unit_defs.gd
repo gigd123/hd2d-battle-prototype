@@ -308,8 +308,12 @@ static func _flatten(c: Dictionary) -> Dictionary:
 	if dm != 1.0:
 		for k in ["dmg_min", "dmg_max", "couch_dmg", "couch_per_speed"]:
 			r[k] = float(r[k]) * dm
-	if float(c.get("pdmg_mult", 1.0)) != 1.0:
-		r["proj_dmg"] = float(r["proj_dmg"]) * float(c["pdmg_mult"])
+	# 騎射（2026-12-23）：騎兵＋弓 = 騎在馬上射，傷害吃騎射（pdmg_mult_mounted），邊跑邊射散布變大（move_spread）；其他配置照弓術
+	var ha := int(c["unit"]) == 2 and str(w["kind"]) == "bow"
+	r["move_spread"] = float(c.get("move_spread", CharacterStats.HA_MOVE_SPREAD)) if ha else 0.0
+	var pm := float(c.get("pdmg_mult_mounted", 1.0)) if ha else float(c.get("pdmg_mult", 1.0))
+	if pm != 1.0:
+		r["proj_dmg"] = float(r["proj_dmg"]) * pm
 	if float(c.get("shield_hp_mult", 1.0)) != 1.0:
 		r["shield_hp"] = float(r["shield_hp"]) * float(c["shield_hp_mult"])
 	r["spd_mult"] = float(c.get("spd_mult", 1.0))

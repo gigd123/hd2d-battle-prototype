@@ -174,7 +174,7 @@ private:
 	double k_jav_range = 18.0;         // 投矛兵投擲距離上限（常數 [84]，不吃高地射程）
 	// 騎射（2026-12-17，常數 [85..91]，GDScript 的 Tag.HORSE_ARCHER、HA_*）：標籤位元 0 = 舊版沒傳 → 沒有騎射
 	int tag_horse_archer = 0;
-	double k_ha_kite_foot = 18.0, k_ha_kite_cav = 28.0, k_ha_flee = 2.2, k_ha_edge = 24.0, k_ha_shot_h = 2.3, k_ha_flee_angle = 0.6;
+	double k_ha_kite_foot = 18.0, k_ha_kite_cav = 28.0, k_ha_flee = 2.2, k_ha_edge = 24.0, k_ha_shot_h = 2.3, k_ha_flee_angle = 0.6, k_ha_move_ref = 9.5;
 	// 騎射加強（2026-12-18，常數 [92..99]，GDScript HA_ORBIT_*、HA_SHIELDED_PEN、HA_FULL_HP、HA_WOUNDED_MIN）：
 	// 繞圈邊騎邊射、回身射、挑盾沒對著自己／受傷的人射、貼身拔劍不等放箭冷卻。[96] 保留不用。沒傳（舊版）= 停下放箭的舊行為
 	bool ha_v2 = false;
@@ -196,10 +196,12 @@ private:
 	inline int lr_tags(int l) const { return l_tags.empty() ? 0 : l_tags[l]; }
 	// 雙手武器重新定位（2026-12-14，loadout 第 36～38 個陣列，沒傳 = 沒有效果）：近戰破甲、砍中正朝自己衝鋒的騎兵的傷害倍率與馬速剩多少
 	std::vector<double> l_mpierce, l_vs_charge, l_charge_stop, l_cav_pierce;   // l_cav_pierce：loadout 第 39 個陣列
+	std::vector<double> l_move_spread;   // 騎射：全速時多出來的散布比例（loadout 第 40 個陣列，2026-12-23）
 	inline double lr_mpierce(int l) const { return l_mpierce.empty() ? 0.0 : l_mpierce[l]; }
 	inline double lr_vs_charge(int l) const { return l_vs_charge.empty() ? 1.0 : l_vs_charge[l]; }
 	inline double lr_charge_stop(int l) const { return l_charge_stop.empty() ? 1.0 : l_charge_stop[l]; }
 	inline double lr_cav_pierce(int l) const { return l_cav_pierce.empty() ? 0.0 : l_cav_pierce[l]; }
+	inline double lr_move_spread(int l) const { return l_move_spread.empty() ? 0.0 : l_move_spread[l]; }
 
 	// ---- 陣型完整性（set_formation，GDScript 的 BattleFormation 每 0.25 秒算一次後傳進來）----
 	// form_str[i]：盾牆步兵 = 盾牆強度（0～1，乘在盾牆加成上）；楔形騎兵 = 楔形強度（0～1）；其他人不用。

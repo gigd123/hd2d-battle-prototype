@@ -292,6 +292,8 @@ static func _focus_skills(troop: Dictionary) -> Array:
 		out.append("shield")
 	if bow:
 		out.append("archery")
+		if line == "cavalry":
+			out.append("horse_archery")     # 騎射兵：馬上吃騎射、下馬吃弓術（2026-12-23）
 	if thrown:
 		out.append("throwing")
 	return out
@@ -329,6 +331,10 @@ static func build_configs(base_all: Array) -> Array:
 				extra["dmg_mult"] = 1.0 + cs.power_bonus()
 			if cs.skill("archery") > 0:
 				extra["pdmg_mult"] = cs.bow_dmg_mult()
+			if str(t["line"]) == "cavalry":
+				# 騎射（2026-12-23 Leo）：騎在馬上的配置改吃騎射的傷害，邊跑邊射散布變大（UnitDefs 只套在騎兵＋弓的配置；落馬後照弓術）
+				extra["pdmg_mult_mounted"] = cs.bow_dmg_mult(true)
+				extra["move_spread"] = cs.move_spread_extra()
 			if cs.skill("throwing") > 0:
 				extra["pdmg_mult"] = cs.throw_dmg_mult()      # 投矛兵（只會有其中一種投射武器）
 			if cs.skill("shield") > 0:
