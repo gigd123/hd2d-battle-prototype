@@ -39,11 +39,14 @@ const FACTION := {
 		{"id": "b_light_cav", "name": "輕裝騎兵", "line": "cavalry", "tier": 2, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_LIGHT,
 			"horse": "light_horse", "tags": ["skirmish"], "upgrades": []},
 		{"id": "b_armored_cav", "name": "裝甲騎兵", "line": "cavalry", "tier": 2, "loadout": "lance", "armor": TroopTree.A_HEAVY,
-			"tags": ["avoid_spears"], "upgrades": []},
+			"tags": ["avoid_spears"], "upgrades": ["b_elite_cav"]},
+		# 騎兵線的最高階（Leo 2026-12-23，不做第 4 階）：盔甲刻意停在 55%，不搶 A 國騎士的位置；重型戰馬比一般戰馬慢一點
+		{"id": "b_elite_cav", "name": "帝國精銳重騎兵", "line": "cavalry", "tier": 3, "kit": {"lance": "lance_heavy", "weapon": "cav_sword", "shield": "cav_large"},
+			"armor": TroopTree.A_MED_HEAVY, "horse": "heavy_horse", "tags": ["avoid_spears"], "upgrades": []},
 	],
 	"army": [
 		["b_spearman", 12], ["b_heavy_spear", 8], ["b_halberd", 6], ["b_dao_shield", 10], ["b_heavy_dao", 6], ["b_modao", 6],
 		["b_strongbow", 14], ["b_crossbow", 10], ["b_heavy_xbow", 8],
-		["b_light_cav", 8], ["b_armored_cav", 12],
+		["b_light_cav", 8], ["b_armored_cav", 8], ["b_elite_cav", 4],
 	],
 }
