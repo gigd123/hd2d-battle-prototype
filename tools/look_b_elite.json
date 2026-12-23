@@ -1,0 +1,33 @@
+{
+ "version": 1,
+ "terrain": "plains",
+ "map_size": 160,
+ "seed": 3,
+ "player_side": -1,
+ "armies": [
+  [
+   {
+    "unit": 2,
+    "loadout": "tt:b:b_elite_cav",
+    "count": 20
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:b:b_armored_cav",
+    "count": 10
+   }
+  ],
+  [
+   {
+    "unit": 2,
+    "loadout": "tt:b:b_elite_cav",
+    "count": 20
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:b:b_heavy_spear",
+    "count": 20
+   }
+  ]
+ ]
+}

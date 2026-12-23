@@ -8,6 +8,8 @@ extends RefCounted
 
 const COAT := Color(0.45, 0.27, 0.16)
 const COAT_D := Color(0.27, 0.16, 0.11)
+const B_COAT := Color(0.20, 0.13, 0.10)      # 帝國精銳重騎兵的馬：深棗色
+const B_COAT_D := Color(0.12, 0.085, 0.075)
 const C := preload("res://tools/art_sample/sample_rigs.gd")
 
 ## 身體中心離地高度（縮放前）。鞍的位置要跟騎士的坐姿對得上，不要改
@@ -20,6 +22,7 @@ const L_LO := 0.57               # 腿下半截（到蹄底）
 ## w/h 身體粗細倍率；leg 腿的粗細倍率
 const KINDS := {
 	"horse": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
+	"horse_b_elite": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},    # 體型同一般戰馬，只換馬具
 	"reindeer": {"scale": 0.95, "neck": 52.0, "neck_len": 0.62, "head": 34.0, "head_s": 1.02, "w": 1.05, "h": 1.0, "leg": 1.0},
 	"snow_deer": {"scale": 1.08, "neck": 30.0, "neck_len": 0.80, "head": 32.0, "head_s": 1.10, "w": 1.16, "h": 1.16, "leg": 1.32},
 }
@@ -43,10 +46,15 @@ static func build(kind: String) -> Node3D:
 	for leg in [["FL", 0.15, 0.50], ["FR", -0.15, 0.50], ["HL", 0.15, -0.60], ["HR", -0.15, -0.60]]:
 		var hip := ProceduralRigs._joint(body, "Leg" + leg[0], Vector3(leg[1], HIP_Y, leg[2]))
 		ProceduralRigs._joint(hip, "Knee" + leg[0], Vector3(0, -L_UP, 0))
-	if kind == "horse":
-		_horse(root)
-	else:
-		_deer(root, kind == "snow_deer")
+	match kind:
+		"horse":
+			_horse_body(root, COAT, COAT_D, C.CREAM)
+			_horse_tack(root)
+		"horse_b_elite":
+			_horse_body(root, B_COAT, B_COAT_D, B_COAT_D)
+			_b_elite_tack(root)
+		_:
+			_deer(root, kind == "snow_deer")
 	ProceduralRigs._add_player(root, {
 		"idle": [_idle.bind(k), 1.6, true],
 		"trot": [_trot.bind(k), 0.7, true],
@@ -87,11 +95,19 @@ static func cloth(parent: Node3D, n: String, rings: Array, c: Color, y0 := 0.0, 
 		for i in range(1, 6):                        # 繞過背
 			var a := i / 5.0 * PI * 0.5
 			side.append(Vector2(w * cos(a), 0.06 + (top - 0.06) * sin(a)))
+		# 範圍以下的點收到輪廓在 y0 高度的位置（只改高度會多出一片往外凸的邊）
+		var low: Vector2 = side[0]
+		var y_low := lerpf(hem, top, y0)
+		for i in side.size() - 1:
+			if side[i].y <= y_low and side[i + 1].y > y_low:
+				low = (side[i] as Vector2).lerp(side[i + 1], inverse_lerp(side[i].y, side[i + 1].y, y_low))
 		var keep := []
 		for q: Vector2 in side:
 			var t := inverse_lerp(hem, top, q.y)
-			if t < y0 or t > y1:
-				q.y = lerpf(hem, top, clampf(t, y0, y1))
+			if t < y0:
+				q = low
+			elif t > y1:
+				q.y = lerpf(hem, top, y1)
 			keep.append(q)
 		var line := []
 		for q: Vector2 in keep:
@@ -138,9 +154,31 @@ static func _legs(root: Node3D, t: float, c: Color, lower: Color, sock: Color, h
 		C.cyl(knee, "Hoof" + ln, 0.062 * t * feather, 0.088 * t * feather, 0.10, Vector3(0, -L_LO + 0.05, 0.015), hoof)
 
 
-static func _horse(root: Node3D) -> void:
+## 馬本身：身體、脖子、頭、鬃毛、尾巴、腿（不含馬具）
+static func _horse_body(root: Node3D, coat: Color, coat_d: Color, sock: Color) -> void:
+	_torso(j(root, "Body"), 1.0, 1.0, coat)
+	var nl: float = KINDS["horse"]["neck_len"]
+	var neck := j(root, "Neck")
+	C.loft(neck, "NeckMesh", [[nl + 0.04, 0.075, 0.11, 0.02], [nl - 0.06, 0.095, 0.145, 0.0], [nl * 0.62, 0.115, 0.185, -0.03], [nl * 0.3, 0.145, 0.25, -0.03], [-0.02, 0.20, 0.33, -0.02], [-0.16, 0.20, 0.30, 0.0]], coat)
+	for m in 7:
+		var t := m / 6.0
+		C.ball(neck, "Mane%d" % m, Vector3(0.09, 0.21, 0.15), Vector3(0, lerpf(0.12, nl + 0.02, t), -0.03 - lerpf(0.29, 0.12, t)), C.DARK)
+	var head := j(root, "HeadJ")
+	tube(head, "HeadMesh", [[-0.13, 0.05, 0.06, 0.02], [-0.07, 0.095, 0.13, 0.0], [0.05, 0.110, 0.165, -0.02], [0.18, 0.100, 0.150, -0.02], [0.34, 0.075, 0.110, 0.0],
+		[0.48, 0.068, 0.092, 0.0]], coat)
+	tube(head, "Muzzle", [[0.44, 0.070, 0.092, 0.0], [0.54, 0.075, 0.090, -0.01], [0.61, 0.055, 0.065, -0.02], [0.63, 0.01, 0.01, -0.02]], coat_d)
+	for sx in [1.0, -1.0]:
+		C.ball(head, "Eye%d" % sx, Vector3(0.035, 0.055, 0.06), Vector3(0.102 * sx, 0.05, 0.10), C.DARK)
+		C.cyl(head, "Ear%d" % sx, 0.0, 0.042, 0.17, Vector3(0.07 * sx, 0.20, -0.06), coat_d, Vector3(-20, 0, -12 * sx))
+	var tail := j(root, "Tail")
+	for m in 6:
+		C.ball(tail, "TailMesh%d" % m, Vector3(0.13 - 0.010 * m, 0.24, 0.15 - 0.012 * m), Vector3(0, 0.04 + m * 0.13, 0.012 * m * m), C.DARK)
+	_legs(root, 1.0, coat, coat, sock, C.DARK, 1.1)
+
+
+## 一般戰馬的馬具：陣營色馬衣、鐵面甲
+static func _horse_tack(root: Node3D) -> void:
 	var body := j(root, "Body")
-	_torso(body, 1.0, 1.0, COAT)
 	# 馬衣：前胸與後臀長、中間（騎士的腿）短，露出肚子與腿的線條
 	var cl := [[-0.94, 0.06, 0.20, -0.02], [-0.90, 0.22, 0.32, -0.16], [-0.70, 0.335, 0.42, -0.24], [-0.40, 0.345, 0.41, -0.20], [-0.05, 0.345, 0.37, -0.12],
 		[0.25, 0.34, 0.39, -0.14], [0.50, 0.315, 0.42, -0.24], [0.72, 0.255, 0.38, -0.24], [0.84, 0.12, 0.24, -0.16], [0.87, 0.03, 0.12, -0.04]]
@@ -152,26 +190,51 @@ static func _horse(root: Node3D) -> void:
 	_saddle(body, C.LEATHER, C.GOLD, C.LEATHER_D)
 	var nl: float = KINDS["horse"]["neck_len"]
 	var neck := j(root, "Neck")
-	C.loft(neck, "NeckMesh", [[nl + 0.04, 0.075, 0.11, 0.02], [nl - 0.06, 0.095, 0.145, 0.0], [nl * 0.62, 0.115, 0.185, -0.03], [nl * 0.3, 0.145, 0.25, -0.03], [-0.02, 0.20, 0.33, -0.02], [-0.16, 0.20, 0.30, 0.0]], COAT)
 	C.loft(neck, "TeamNeckCloth", [[nl * 0.50, 0.140, 0.218, -0.03], [nl * 0.25, 0.170, 0.275, -0.03], [-0.02, 0.23, 0.355, -0.02], [-0.14, 0.25, 0.36, 0.0]], C.TEAM)
 	C.loft(neck, "NeckHem", [[nl * 0.55, 0.134, 0.210, -0.03], [nl * 0.48, 0.146, 0.225, -0.03]], C.CREAM)
-	for m in 7:
-		var t := m / 6.0
-		C.ball(neck, "Mane%d" % m, Vector3(0.09, 0.21, 0.15), Vector3(0, lerpf(0.12, nl + 0.02, t), -0.03 - lerpf(0.29, 0.12, t)), C.DARK)
 	var head := j(root, "HeadJ")
-	tube(head, "HeadMesh", [[-0.13, 0.05, 0.06, 0.02], [-0.07, 0.095, 0.13, 0.0], [0.05, 0.110, 0.165, -0.02], [0.18, 0.100, 0.150, -0.02], [0.34, 0.075, 0.110, 0.0],
-		[0.48, 0.068, 0.092, 0.0]], COAT)
-	tube(head, "Muzzle", [[0.44, 0.070, 0.092, 0.0], [0.54, 0.075, 0.090, -0.01], [0.61, 0.055, 0.065, -0.02], [0.63, 0.01, 0.01, -0.02]], COAT_D)
 	C.box(head, "MetalChanfron", Vector3(0.12, 0.035, 0.36), Vector3(0, 0.128, 0.20), C.STEEL, Vector3(12, 0, 0))
 	C.ball(head, "TeamHeadPlume", Vector3(0.08, 0.22, 0.13), Vector3(0, 0.25, -0.02), C.TEAM, Vector3(-35, 0, 0))
-	for sx in [1.0, -1.0]:
-		C.ball(head, "Eye%d" % sx, Vector3(0.035, 0.055, 0.06), Vector3(0.102 * sx, 0.05, 0.10), C.DARK)
-		C.cyl(head, "Ear%d" % sx, 0.0, 0.042, 0.17, Vector3(0.07 * sx, 0.20, -0.06), COAT_D, Vector3(-20, 0, -12 * sx))
 	tube(head, "Noseband", [[0.36, 0.080, 0.115, 0.0], [0.40, 0.078, 0.110, 0.0]], C.LEATHER_D)
-	var tail := j(root, "Tail")
-	for m in 6:
-		C.ball(tail, "TailMesh%d" % m, Vector3(0.13 - 0.010 * m, 0.24, 0.15 - 0.012 * m), Vector3(0, 0.04 + m * 0.13, 0.012 * m * m), C.DARK)
-	_legs(root, 1.0, COAT, COAT, C.CREAM, C.DARK, 1.1)
+
+
+## 帝國精銳重騎兵的馬具（Leo 2026-12-23）：一排排紅黑甲片的具裝、朱紅滾邊、青銅面甲。
+## 陣營色只有頭頂的纓與鞍後一塊布
+static func _b_elite_tack(root: Node3D) -> void:
+	var N := NationRigs
+	var body := j(root, "Body")
+	var cl := [[-0.94, 0.06, 0.20, -0.04], [-0.90, 0.22, 0.32, -0.22], [-0.70, 0.335, 0.42, -0.34], [-0.40, 0.345, 0.41, -0.30], [-0.05, 0.345, 0.37, -0.20],
+		[0.25, 0.34, 0.39, -0.22], [0.50, 0.315, 0.42, -0.36], [0.72, 0.255, 0.38, -0.36], [0.84, 0.12, 0.24, -0.26], [0.87, 0.03, 0.12, -0.08]]
+	# 由下往上一排排甲片，越下面越往外張
+	var rows := 6
+	for i in rows:
+		var out := 0.035 * (1.0 - float(i) / rows)
+		var nm := "MetalBard%d" % i
+		cloth(body, nm, cl.map(func(r): return [r[0] * (1.0 + out * 0.6), r[1] + out, r[2], r[3]]), N.B_IRON if i % 2 == 0 else N.B_RED_D, float(i) / rows, float(i + 1) / rows)
+		body.get_node(nm).set_meta("pattern", 8)
+	cloth(body, "BardHem", cl.map(func(r): return [r[0] * 1.03, r[1] + 0.045, r[2], r[3] - 0.05]), N.B_RED, 0.0, 0.13)
+	# 鞍後的陣營色布，蓋在馬臀上
+	var tc := [[-0.80, 0.375, 0.42, 0.04], [-0.70, 0.415, 0.445, -0.02], [-0.45, 0.425, 0.435, -0.02], [-0.36, 0.425, 0.425, -0.02]]
+	cloth(body, "TeamRumpCloth", tc, C.TEAM)
+	cloth(body, "RumpHem", tc.map(func(r): return [r[0], r[1] + 0.006, r[2], r[3] - 0.03]), N.B_BRONZE, 0.0, 0.16)
+	_saddle(body, C.LEATHER_D, N.B_BRONZE, N.B_RED_D)
+	var nl: float = KINDS["horse"]["neck_len"]
+	var neck := j(root, "Neck")
+	# 頸甲：從耳後一排排蓋到胸前
+	var prof := [[nl * 0.86, 0.125, 0.185, -0.02], [nl * 0.62, 0.140, 0.215, -0.03], [nl * 0.40, 0.160, 0.255, -0.03], [nl * 0.18, 0.190, 0.305, -0.03], [-0.04, 0.235, 0.36, -0.02], [-0.16, 0.255, 0.37, 0.0]]
+	for i in prof.size() - 1:
+		var b: Array = prof[i + 1].duplicate()
+		b[1] += 0.016
+		b[2] += 0.016
+		C.loft(neck, "MetalCrinet%d" % i, [prof[i], b], N.B_RED_D if i % 2 == 0 else N.B_IRON).set_meta("pattern", 2)
+	C.loft(neck, "CrinetHem", [[nl * 0.90, 0.128, 0.188, -0.02], [nl * 0.82, 0.136, 0.200, -0.02]], N.B_RED)
+	var head := j(root, "HeadJ")
+	# 面甲：蓋住額頭到鼻樑與兩頰，眼睛露出來
+	C.box(head, "MetalChanfron", Vector3(0.15, 0.04, 0.40), Vector3(0, 0.130, 0.19), N.B_BRONZE.darkened(0.15), Vector3(12, 0, 0))
+	for sx in [1.0, -1.0]:
+		C.box(head, "MetalChanfronSide%d" % sx, Vector3(0.03, 0.15, 0.24), Vector3(0.098 * sx, -0.02, 0.26), N.B_IRON_L, Vector3(0, -8 * sx, 0))
+	C.ball(head, "TeamHeadPlume", Vector3(0.10, 0.28, 0.15), Vector3(0, 0.28, -0.02), C.TEAM, Vector3(-30, 0, 0))
+	tube(head, "Noseband", [[0.38, 0.080, 0.115, 0.0], [0.42, 0.078, 0.110, 0.0]], N.B_RED)
 
 
 static func _saddle(body: Node3D, seat: Color, front: Color, back: Color) -> void:

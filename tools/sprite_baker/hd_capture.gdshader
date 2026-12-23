@@ -4,7 +4,7 @@ render_mode unshaded, cull_disabled;
 uniform vec4 albedo : source_color;
 uniform int mode = 0;             // 0 顏色、1 法線＋深度、2 遮罩（R 陣營色、G 金屬、B 遮擋物）
 uniform vec3 mask;
-uniform int pattern = 0;          // 材質花紋：0 無、1 布褶、2 甲片、3 鎖甲、4 板甲磨損、5 毛、6 皮革木紋、7 皮膚
+uniform int pattern = 0;          // 材質花紋：0 無、1 布褶、2 甲片、3 鎖甲、4 板甲磨損、5 毛、6 皮革木紋、7 皮膚、8 馬甲（沿前後方向排的甲片）
 varying vec3 v_obj;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -37,6 +37,10 @@ vec2 surface(vec3 o) {
 	if (pattern == 6) {
 		float h = hash(floor(vec2(around + o.y * 0.2, o.y) / vec2(0.05, 0.10)));
 		return vec2(h > 0.80 ? 1.12 : (h < 0.28 ? 0.80 : 1.0), 0.0);
+	}
+	if (pattern == 8) {
+		float u = fract(o.z / 0.10 + floor(o.y / 0.10) * 0.5);
+		return vec2(u < 0.34 ? 0.66 : (u > 0.70 ? 1.14 : 1.0), (u - 0.6) * 0.5);
 	}
 	return vec2(1.0, 0.0);
 }

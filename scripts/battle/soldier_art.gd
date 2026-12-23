@@ -370,10 +370,11 @@ func _compose_cavalry_hd(horse: BakedSpriteSet, knight: BakedSpriteSet, plan: Ar
 				var seat := knight.anchors.get_point("seat", col, p[1]) - knight.origin
 				at = Vector2i((saddle - seat).round())
 			var c: int = int(p[1]) * 8 + col
-			cell.append([knight, "body" if (knight.hd_cells(_body)[c] as Array).is_empty() else _body, c, at])
+			var own := _look != null and _look.has_layer("body") and not (_look.hd_cells("body")[c] as Array).is_empty()
+			cell.append([_look, "body", c, at] if own else [knight, "body" if (knight.hd_cells(_body)[c] as Array).is_empty() else _body, c, at])
 			if with_shield:
-				cell.append([knight, _shield_layer, c, at])
-			cell.append([knight, weapon, c, at])
+				cell.append([_look, "shield", c, at] if own and _look.has_layer("shield") else [knight, _shield_layer, c, at])
+			cell.append([_look, weapon, c, at] if own and _look.has_layer(weapon) else [knight, weapon, c, at])
 			# 面向鏡頭時，坐騎的頭與角在騎士前面
 			if p[0] >= 0 and horse.has_layer("front"):
 				cell.append([horse, "front", int(p[0]) * 8 + col, Vector2i.ZERO])
