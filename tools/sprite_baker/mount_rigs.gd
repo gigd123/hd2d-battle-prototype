@@ -21,7 +21,7 @@ const L_LO := 0.57               # 腿下半截（到蹄底）
 const KINDS := {
 	"horse": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
 	"reindeer": {"scale": 0.95, "neck": 52.0, "neck_len": 0.62, "head": 34.0, "head_s": 1.02, "w": 1.05, "h": 1.0, "leg": 1.0},
-	"snow_deer": {"scale": 1.08, "neck": 30.0, "neck_len": 0.84, "head": 32.0, "head_s": 0.92, "w": 0.90, "h": 0.90, "leg": 0.80},
+	"snow_deer": {"scale": 1.08, "neck": 30.0, "neck_len": 0.80, "head": 32.0, "head_s": 1.10, "w": 1.16, "h": 1.16, "leg": 1.32},
 }
 
 
@@ -201,12 +201,12 @@ static func _deer(root: Node3D, snow: bool) -> void:
 	if not snow:
 		C.ball(body, "SaddleFur", Vector3(0.56, 0.16, 0.20), Vector3(0, 0.42, -0.38), ruff)      # 鞍後捲起的毛毯
 	var nl: float = k["neck_len"]
-	var g := 0.80 if snow else 1.0
+	var g := 1.34 if snow else 1.0
 	var neck := j(root, "Neck")
 	C.loft(neck, "NeckMesh", [[nl + 0.04, 0.07 * g, 0.10 * g, 0.02], [nl - 0.06, 0.095 * g, 0.14 * g, 0.0], [nl * 0.5, 0.13 * g, 0.20 * g, -0.02], [nl * 0.2, 0.16 * g, 0.26 * g, -0.02], [-0.04, 0.20 * w, 0.31 * g, 0.0], [-0.16, 0.18 * w, 0.26 * g, 0.0]], coat)
-	# 脖子下的長毛：馴鹿一大圈垂到胸前，雪鹿細細一條
+	# 脖子下的長毛：馴鹿一大圈垂到胸前，雪鹿從喉嚨到胸口一片
 	if snow:
-		C.loft(neck, "Ruff", [[nl * 0.75, 0.05, 0.06, 0.08], [nl * 0.4, 0.09, 0.11, 0.12], [0.0, 0.12, 0.12, 0.17], [-0.12, 0.03, 0.03, 0.20]], ruff)
+		C.loft(neck, "Ruff", [[nl * 0.80, 0.06, 0.07, 0.09], [nl * 0.45, 0.13, 0.15, 0.17], [0.04, 0.17, 0.17, 0.27], [-0.12, 0.10, 0.10, 0.32], [-0.22, 0.02, 0.02, 0.32]], ruff)
 	else:
 		C.loft(neck, "Ruff", [[nl * 0.85, 0.08, 0.08, 0.10], [nl * 0.5, 0.15, 0.16, 0.14], [0.05, 0.20, 0.20, 0.22], [-0.14, 0.13, 0.13, 0.26], [-0.24, 0.02, 0.02, 0.26]], ruff)
 	var head := j(root, "HeadJ")
