@@ -19,10 +19,10 @@ const LOOKS := [
 	{"grass": "plains/grass", "dirt": "plains/dirt", "alt": "plains/dirt", "alt_mode": 0, "tint": Color(1, 1, 1), "steep": Vector2(0.10, 0.22),
 		"road": true, "cap": 0.0, "trees": {"round": 3}, "leaf": Color(1, 1, 1),
 		"plants": [["plains/tuft", 9000, 0.75, 0.75, 0.0], ["plains/flower", 1000, 0.75, 0.75, 0.0]], "motes": "dust",
-		# 傍晚前的斜陽：介於樣張的午後與黃昏之間，草地顏色自然、影子又夠長
-		"sun": Vector2(-34, 128), "sun_c": Color(1.0, 0.86, 0.66), "energy": 2.05, "amb_c": Color(0.63, 0.70, 0.95), "ambient": 0.60, "exposure": 1.0,
-		"fog": Color(0.84, 0.77, 0.72), "fog_d": 0.0020, "shaft": 0.0024,
-		"sky": [Color(0.34, 0.47, 0.72), Color(0.92, 0.82, 0.70), Color(0.62, 0.50, 0.42), Color(1.0, 0.95, 0.85), Color(0.74, 0.68, 0.74)], "cloud": 0.45},
+		# 上午的白天（Leo 2026-12-23：原本的斜陽像黃昏）：太陽較高、光接近白色，影子短一些但還看得出方向
+		"sun": Vector2(-52, 128), "sun_c": Color(1.0, 0.96, 0.88), "energy": 1.95, "amb_c": Color(0.68, 0.76, 0.95), "ambient": 0.62, "exposure": 1.0,
+		"fog": Color(0.78, 0.82, 0.86), "fog_d": 0.0018, "shaft": 0.0014,
+		"sky": [Color(0.27, 0.46, 0.76), Color(0.78, 0.85, 0.90), Color(0.55, 0.52, 0.46), Color(1.0, 0.99, 0.96), Color(0.72, 0.76, 0.83)], "cloud": 0.45},
 	# 丘陵：偏黃的高地草、比較多露岩，闊葉樹夾雜針葉樹
 	{"tint": Color(1.05, 0.98, 0.84), "steep": Vector2(0.085, 0.17), "trees": {"round": 2, "pine": 2}, "leaf": Color(1.0, 0.96, 0.86),
 		"plants": [["plains/tuft", 7000, 0.75, 0.75, 0.0], ["field/dry", 2200, 0.75, 0.75, 0.0], ["plains/flower", 700, 0.75, 0.75, 0.0]],
@@ -409,7 +409,7 @@ func _build_motes() -> void:
 ## 場景的復古感（0 = 原本的濃郁油畫；2026-12-23 Leo 的參考圖）：草木往橄欖褐、陰影加深、對比拉高、暗部偏冷亮部偏米黃、畫面四角壓暗。
 ## 不是單純褪色：褪色會灰濛濛，復古感來自深的陰影。人物做舊在 aged.gdshaderinc 的 hd_aged
 static var mood := 1.0
-const MOOD_TINT := Color(0.80, 0.70, 0.53)      # 草、葉乘上這個顏色
+const MOOD_TINT := Color(0.80, 0.67, 0.56)      # 草、葉乘上這個顏色
 const MOOD_DIRT := Color(0.74, 0.79, 0.80)      # 土路：少一點橘
 static var _grade: GradientTexture1D
 
@@ -422,7 +422,7 @@ static func mood_tint(c: Color) -> Color:
 static func _grade_texture(cold: bool) -> GradientTexture1D:
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.25, 0.6, 1.0])
-	var to := [Color(0.015, 0.02, 0.03), Color(0.225, 0.215, 0.215), Color(0.61, 0.575, 0.50), Color(1.0, 0.95, 0.84)]
+	var to := [Color(0.015, 0.02, 0.03), Color(0.215, 0.215, 0.22), Color(0.605, 0.59, 0.55), Color(1.0, 0.98, 0.92)]
 	if cold:
 		to[2] = Color(0.555, 0.585, 0.615)
 		to[3] = Color(0.93, 0.97, 1.0)
@@ -462,13 +462,13 @@ static func apply_light(env: Environment, sun: DirectionalLight3D, type: int, qu
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.ambient_light_color = amb if lit else amb.lerp(Color(0.85, 0.85, 0.85), 0.6)
-	env.ambient_light_energy = lk["ambient"] * (1.0 if lit else 1.25) * (0.86 if film else 1.0) * lerpf(1.0, 0.72, mood)
+	env.ambient_light_energy = lk["ambient"] * (1.0 if lit else 1.25) * (0.86 if film else 1.0) * lerpf(1.0, 0.78, mood)
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES if film else (Environment.TONE_MAPPER_FILMIC if lit else Environment.TONE_MAPPER_LINEAR)
-	env.tonemap_exposure = (1.12 if film else (1.1 if lit else 1.0)) * lk["exposure"] * lerpf(1.0, 0.88, mood)
+	env.tonemap_exposure = (1.12 if film else (1.1 if lit else 1.0)) * lk["exposure"] * lerpf(1.0, 0.90, mood)
 	env.tonemap_white = 4.0 if film else 2.2
 	env.adjustment_enabled = lit
 	env.adjustment_contrast = lerpf(1.12, 1.24, mood)
-	env.adjustment_saturation = lerpf(1.08, 0.90, mood)
+	env.adjustment_saturation = lerpf(1.08, 0.84, mood)
 	env.adjustment_color_correction = _grade_texture(lk["alt_mode"] == 2) if mood > 0.0 and lit else null
 	env.fog_enabled = postfx
 	env.fog_light_color = fog
