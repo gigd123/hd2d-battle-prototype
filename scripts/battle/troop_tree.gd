@@ -210,7 +210,8 @@ static func _build(id: String, fname: String, f: Dictionary) -> Dictionary:
 		else:
 			troops.erase(tid)
 	return {"id": id, "name": fname, "tier_rules": rules, "troops": troops, "order": kept,
-		"desc": str(f.get("desc", "")), "army": f.get("army", []), "terrain_speed": f.get("terrain_speed", {})}
+		"desc": str(f.get("desc", "")), "army": f.get("army", []), "terrain_speed": f.get("terrain_speed", {}),
+		"weapon_art": f.get("weapon_art", {})}
 
 
 ## 兵種的能力（階級規則＋兵種自己的覆寫）：
@@ -352,6 +353,8 @@ static func build_configs(base_all: Array) -> Array:
 				extra["look"] = t["look"]          # 專屬外型：落馬、盾破了也還是同一套
 			if not (fac["terrain_speed"] as Dictionary).is_empty():
 				extra["terrain_speed"] = fac["terrain_speed"]     # 地形移動倍率照兵種原屬國家（混編也一樣）
+			if not (fac["weapon_art"] as Dictionary).is_empty():
+				extra["weapon_art"] = fac["weapon_art"]           # 國家的兵器外觀（只管畫面）
 			if str(t["line"]) == "archer" and int(t["tier"]) >= AMMO_BAGS_TIER:
 				extra["ammo_bags"] = AMMO_BAGS_HIGH     # 只乘在箭、弩矢上（UnitDefs._flatten），投擲武器照樣一袋
 			var main: Dictionary

@@ -197,6 +197,37 @@ static func _slab(p: Node3D, n: String, outline: Array, c: Color, axis: String, 
 	p.add_child(mi)
 
 
+## B 國通用兵器（Leo 2026-12-23，只換外觀、數值照舊）：掛在通用士兵的右手，名字開頭 = 圖層（configs/hd_knight.json）。
+## hengdao 橫刀、ji 戟已進遊戲；changdao 長刀、zhanma 斬馬刀只是原型，還沒有圖層與兵種
+static func b_weapons(w: Node3D) -> void:
+	# 橫刀：窄直單面刃、小護手、環首
+	_cyl(w, "HengDao_Grip", 0.021, 0.022, 0.19, Vector3(0, -0.02, 0), B_RED_D)
+	_box(w, "HengDao_MetalGuard", Vector3(0.11, 0.035, 0.06), Vector3(0, 0.085, 0), B_BRONZE)
+	_ball(w, "HengDao_MetalRing", Vector3(0.09, 0.09, 0.04), Vector3(0, -0.145, 0), B_BRONZE)
+	_slab(w, "HengDao_MetalBlade", [[-0.032, 0.10], [0.034, 0.10], [0.034, 0.82], [-0.032, 0.92]], BLADE, "blade", 0.0, 0.012)
+	# 戟：直刺的槍尖，一側月牙刃、另一側短鉤，紅纓；桿長跟原本的長柄斧一樣
+	_cyl(w, "Ji_Haft", 0.025, 0.027, 2.05, Vector3(0, 0.525, 0), B_RED_D)
+	_cyl(w, "Ji_MetalButt", 0.034, 0.02, 0.12, Vector3(0, -0.54, 0), B_BRONZE)
+	_cyl(w, "Ji_MetalCollar", 0.04, 0.04, 0.10, Vector3(0, 1.36, 0), B_BRONZE)
+	for k in 3:
+		_ball(w, "Ji_Tassel", Vector3(0.15 - 0.02 * k, 0.12, 0.15 - 0.02 * k), Vector3(0, 1.28 - 0.07 * k, 0), B_RED)
+	_slab(w, "Ji_MetalTip", [[-0.03, 1.42], [0.03, 1.42], [0.058, 1.62], [0.0, 1.95], [-0.058, 1.62]], BLADE, "blade", 0.0, 0.02)
+	_box(w, "Ji_MetalArm", Vector3(0.20, 0.05, 0.035), Vector3(0.10, 1.50, 0), B_BRONZE)
+	for q in [[0.225, 1.655, -26.0], [0.255, 1.50, 0.0], [0.225, 1.345, 26.0]]:
+		_box(w, "Ji_MetalMoon", Vector3(0.075, 0.20, 0.025), Vector3(q[0], q[1], 0), BLADE, Vector3(0, 0, -q[2]))
+	_slab(w, "Ji_MetalHook", [[-0.02, 1.53], [-0.02, 1.47], [-0.17, 1.38], [-0.15, 1.46]], BLADE, "blade", 0.0, 0.016)
+	# 長刀（原型）：雙手長直刀，刀身比橫刀長一截、柄長
+	_cyl(w, "ChangDao_Grip", 0.022, 0.024, 0.42, Vector3(0, -0.10, 0), B_BLACK)
+	_cyl(w, "ChangDao_MetalGuard", 0.065, 0.065, 0.03, Vector3(0, 0.12, 0), B_BRONZE)
+	_ball(w, "ChangDao_MetalRing", Vector3(0.09, 0.09, 0.04), Vector3(0, -0.34, 0), B_BRONZE)
+	_slab(w, "ChangDao_MetalBlade", [[-0.032, 0.13], [0.036, 0.13], [0.040, 1.18], [-0.032, 1.32]], BLADE, "blade", 0.0, 0.013)
+	# 斬馬刀（原型）：寬厚長刃，越往前越寬，刀尖斜切；大環首
+	_cyl(w, "ZhanMa_Grip", 0.026, 0.028, 0.44, Vector3(0, -0.11, 0), B_RED_D)
+	_box(w, "ZhanMa_MetalGuard", Vector3(0.17, 0.05, 0.08), Vector3(0.01, 0.13, 0), B_BRONZE)
+	_ball(w, "ZhanMa_MetalRing", Vector3(0.13, 0.13, 0.05), Vector3(0, -0.38, 0), B_BRONZE)
+	_slab(w, "ZhanMa_MetalBlade", [[-0.045, 0.15], [0.055, 0.15], [0.085, 0.60], [0.105, 0.98], [0.02, 1.20], [-0.045, 1.24]], BLADE, "blade", 0.0, 0.017)
+
+
 static func _oval(hw: float, hh: float, z := 0.0, segs := 20) -> Array:
 	var out := []
 	for i in segs:

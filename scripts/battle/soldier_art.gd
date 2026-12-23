@@ -28,6 +28,7 @@ var _mask: Image                  # 陣營色遮罩（L8）
 var _tex_cache: Dictionary = {}
 var hd: HdAtlas = null            # 新美術的圖集（有的話 _rgba、_mask 不用）
 var _look: BakedSpriteSet = null  # 專屬外型（兵種的 look 欄位）：有烘的圖層用它的，沒有的用通用圖
+var _art_layer := ""              # 國家的兵器外觀（UnitDefs 的 art_layer）：通用武器圖層改畫這個；專屬外型自己有武器，不受影響
 var _body := "body"               # 新美術的身體圖層：body 全罩盔、body_foot 鐵帽、body_spear 圓盔、body_archer 兜帽
 
 static var _cache: Dictionary = {}
@@ -47,8 +48,9 @@ static func for_loadout(l: int) -> SoldierArt:
 	var mount := TroopDefs.mount_art(str(d.get("horse", ""))) if int(d["unit"]) == PlaceholderArt.Unit.CAVALRY else ""
 	var body := _body_layer(l, d) if GameConfig.hd_units() else ""
 	var look := str(d["look"]) if GameConfig.hd_units() else ""
+	var art_layer := str(d["art_layer"]) if GameConfig.hd_units() else ""
 	var key := "%d_%s_%s_%s_%s_%s_%s_%d_%s_%s" % [int(d["unit"]), d["layer"], str(d["shield"]), d.get("shield_layer", "shield"), d["anim"],
-		str(d["shot_anim"]) if ranged else "", mount, GameConfig.art_mode, body, look]
+		str(d["shot_anim"]) if ranged else "", mount, GameConfig.art_mode, body, look + "|" + art_layer]
 	if _cache.has(key):
 		return _cache[key]
 	var ut: int = d["unit"]
@@ -59,6 +61,7 @@ static func for_loadout(l: int) -> SoldierArt:
 	a._shield_layer = d.get("shield_layer", "shield")
 	a.atk_len = float(d["shot_anim"]) if ranged else 0.45
 	a._body = body
+	a._art_layer = art_layer
 	if look != "":
 		a._look = BakedSpriteSet.get_set("look_" + look, true)
 	if not a._try_baked(ut, d["layer"], d["shield"], d["anim"], str(d.get("horse", ""))):
@@ -341,6 +344,10 @@ func _compose_foot(bs: BakedSpriteSet, weapon: String, with_shield: bool, anim: 
 		actions["guard_run"] = actions["guard_walk"]
 
 
+func _generic_weapon(bs: BakedSpriteSet, weapon: String) -> String:
+	return _art_layer if _art_layer != "" and bs.has_layer(_art_layer) else weapon
+
+
 func _compose_foot_hd(bs: BakedSpriteSet, pick: Array, names: Array, weapon: String, with_shield: bool) -> void:
 	var parts: Array = []
 	for k in pick.size():
@@ -351,7 +358,7 @@ func _compose_foot_hd(bs: BakedSpriteSet, pick: Array, names: Array, weapon: Str
 		var use := [[_look, "body"] if own else [bs, _body if bs.hd_has(_body, pick[k]) else "body"]]
 		if with_shield:
 			use.append([_look, "shield"] if own and _look.has_layer("shield") else [bs, _shield_layer])
-		use.append([_look, weapon] if own and _look.has_layer(weapon) else [bs, weapon])
+		use.append([_look, weapon] if own and _look.has_layer(weapon) else [bs, _generic_weapon(bs, weapon)])
 		for c in n * 8:
 			parts.append(use.map(func(u): return [u[0], u[1], int(a["row"]) * 8 + c, Vector2i.ZERO]))
 	hd = HdAtlas.compose(parts, pixel_size)
@@ -360,6 +367,7 @@ func _compose_foot_hd(bs: BakedSpriteSet, pick: Array, names: Array, weapon: Str
 ## plan 每列 = [馬的列 或 -1, 騎士的列, 騎士倒地（不坐馬上）]，見 _compose_cavalry
 func _compose_cavalry_hd(horse: BakedSpriteSet, knight: BakedSpriteSet, plan: Array, weapon: String, with_shield: bool) -> void:
 	var parts: Array = []
+	var gw := _generic_weapon(knight, weapon)
 	for p in plan:
 		for col in 8:
 			var cell: Array = []
@@ -374,7 +382,7 @@ func _compose_cavalry_hd(horse: BakedSpriteSet, knight: BakedSpriteSet, plan: Ar
 			cell.append([_look, "body", c, at] if own else [knight, "body" if (knight.hd_cells(_body)[c] as Array).is_empty() else _body, c, at])
 			if with_shield:
 				cell.append([_look, "shield", c, at] if own and _look.has_layer("shield") else [knight, _shield_layer, c, at])
-			cell.append([_look, weapon, c, at] if own and _look.has_layer(weapon) else [knight, weapon, c, at])
+			cell.append([_look, weapon, c, at] if own and _look.has_layer(weapon) else [knight, gw, c, at])
 			# 面向鏡頭時，坐騎的頭與角在騎士前面
 			if p[0] >= 0 and horse.has_layer("front"):
 				cell.append([horse, "front", int(p[0]) * 8 + col, Vector2i.ZERO])
