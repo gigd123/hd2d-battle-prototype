@@ -32,9 +32,9 @@ const FACTION := {
 		{"id": "b_levy_archer", "name": "徵召弓手", "look": "b_levy_archer", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_NONE,
 			"upgrades": ["b_strongbow", "b_crossbow"]},
 		{"id": "b_strongbow", "name": "強弓手", "look": "b_strongbow", "line": "archer", "tier": 2, "kit": {"weapon": "bow_strong", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_LIGHT, "upgrades": []},
-		{"id": "b_crossbow", "name": "弩兵", "look": "b_crossbow", "line": "archer", "tier": 2, "kit": {"weapon": "crossbow", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_LIGHT_MED,
+		{"id": "b_crossbow", "name": "弩兵", "look": "b_crossbow", "line": "archer", "tier": 2, "kit": {"weapon": "crossbow_b", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_LIGHT_MED,
 			"tags": ["anti_armor"], "upgrades": ["b_heavy_xbow"]},
-		{"id": "b_heavy_xbow", "name": "重弩兵", "look": "b_heavy_xbow", "line": "archer", "tier": 3, "kit": {"weapon": "heavy_crossbow", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_MEDIUM,
+		{"id": "b_heavy_xbow", "name": "重弩兵", "look": "b_heavy_xbow", "line": "archer", "tier": 3, "kit": {"weapon": "heavy_crossbow_b", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_MEDIUM,
 			"tags": ["anti_armor"], "upgrades": []},
 		# --- 騎兵線（徵召兵起點）---
 		{"id": "b_levy_rider", "name": "徵召騎手", "look": "b_levy_rider", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_NONE,

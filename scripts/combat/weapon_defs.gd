@@ -188,10 +188,10 @@ const ALL := [
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
 		"troop": {"range": 46.0, "shot_cd_min": 4.6, "shot_cd_max": 5.6, "shot_anim": 3.8, "reload": true, "proj_dmg": 1.7, "pierce": 0.5,
 			"spread": 0.02, "ammo": 30, "proj_shield": 1.0, "proj": "bolt"}},
-	# 重弩：更重、更穿甲、上弦更久（B 國重弩兵）
+	# 重弩：更重、更穿甲、上弦更久（E 國重裝弩兵；B 國用自己的 heavy_crossbow_b）
 	{"id": "heavy_crossbow", "prof": "crossbow", "name": "重弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 52.0, "shot_cd_min": 7.0, "shot_cd_max": 8.4, "shot_anim": 5.8, "reload": true, "proj_dmg": 2.4, "pierce": 0.5,
+		"troop": {"range": 52.0, "shot_cd_min": 7.0, "shot_cd_max": 8.4, "shot_anim": 5.8, "reload": true, "proj_dmg": 2.6, "pierce": 0.5,
 			"spread": 0.022, "ammo": 30, "proj_shield": 1.4, "proj": "bolt"}},
 	# 投矛：射程短、很重、很傷盾，每人 5 支（一袋），丟完拔短劍變步兵（D 國投矛兵）。吃「弓」熟練度（投擲）
 	{"id": "javelin", "prof": "bow", "name": "投矛", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "javelin", "kind": "bow", "anim": "throw", "hands": 1,
@@ -291,12 +291,22 @@ const ALL := [
 	# 優質弩（E 精銳弩兵）、頂級鋼鐵重弩（E 皇家重弩兵）：單發更重、更穿甲；上弦時間跟同類一樣（Leo：裝填不必頂尖）
 	{"id": "crossbow_fine", "prof": "crossbow", "name": "優質弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 48.0, "shot_cd_min": 4.6, "shot_cd_max": 5.6, "shot_anim": 3.8, "reload": true, "proj_dmg": 1.75, "pierce": 0.5,
+		"troop": {"range": 48.0, "shot_cd_min": 4.6, "shot_cd_max": 5.6, "shot_anim": 3.8, "reload": true, "proj_dmg": 1.95, "pierce": 0.5,
 			"spread": 0.02, "ammo": 30, "proj_shield": 1.1, "proj": "bolt"}},
 	{"id": "steel_heavy_crossbow", "prof": "crossbow", "name": "頂級鋼鐵重弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 54.0, "shot_cd_min": 7.0, "shot_cd_max": 8.4, "shot_anim": 5.8, "reload": true, "proj_dmg": 2.6, "pierce": 0.6,
+		"troop": {"range": 54.0, "shot_cd_min": 7.0, "shot_cd_max": 8.4, "shot_anim": 5.8, "reload": true, "proj_dmg": 2.9, "pierce": 0.6,
 			"spread": 0.02, "ammo": 30, "proj_shield": 1.5, "proj": "bolt"}},
+	# ===== 2026-12-23 B 國的弩（Leo：B 的弩跟 A 不同，射速較快；E 高階兵的弩傷害更高、射速略慢於 B。名字先隨意，之後再改）=====
+	# 單發比同級的弩輕一點，上弦快約一成
+	{"id": "crossbow_b", "prof": "crossbow", "name": "東方弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
+		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
+		"troop": {"range": 46.0, "shot_cd_min": 4.0, "shot_cd_max": 5.0, "shot_anim": 3.3, "reload": true, "proj_dmg": 1.6, "pierce": 0.5,
+			"spread": 0.02, "ammo": 30, "proj_shield": 1.0, "proj": "bolt"}},
+	{"id": "heavy_crossbow_b", "prof": "crossbow", "name": "東方重弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
+		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
+		"troop": {"range": 52.0, "shot_cd_min": 6.1, "shot_cd_max": 7.3, "shot_anim": 5.0, "reload": true, "proj_dmg": 2.3, "pierce": 0.5,
+			"spread": 0.022, "ammo": 30, "proj_shield": 1.4, "proj": "bolt"}},
 ]
 static var _resolved: Array = []
 
