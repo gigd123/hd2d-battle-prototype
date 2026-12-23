@@ -21,6 +21,9 @@ var _town_id := ""
 var _town_key := ""                        # 名冊有變才重畫
 var _menu: Control = null
 var _confirm_new := false
+var _locked := false                       # 開著的視窗一定要選一個，不能按 Esc 關掉
+var _news: Label
+var _news_lines: Array[String] = []
 
 
 func _ready() -> void:
@@ -40,6 +43,12 @@ func _ready() -> void:
 	hint.add_theme_constant_override("outline_size", 5)
 	hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)
+	_news = _label(self, 15)
+	_news.add_theme_constant_override("outline_size", 6)
+	_news.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	_news.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)
+	_news.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_news.offset_bottom = -48
 	_toast = _label(self, 22)
 	_toast.add_theme_constant_override("outline_size", 8)
 	_toast.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
@@ -93,6 +102,13 @@ func toast(text: String, sec := 2.5) -> void:
 	_toast_t = sec
 
 
+## 左下角的消息（領主之間的戰況），留最近 5 則
+func add_news(text: String) -> void:
+	_news_lines.append(text)
+	_news_lines = _news_lines.slice(-5)
+	_news.text = "\n".join(_news_lines)
+
+
 # ---------------------------------------------------------------------------
 # 每幀更新
 # ---------------------------------------------------------------------------
@@ -137,8 +153,9 @@ func _refresh_tip() -> void:
 		for u in 3:
 			parts.append("%s %d" % [UNITS[u], by[u]])
 		var wd := WorldState.count(p, "w")
-		_tip_text.text = "%s（%s）\n%d 人%s：%s\n速度 %.1f" % [p["name"], _nation(p["nation"]), WorldState.count(p, "n"),
-			"＋傷兵 %d" % wd if wd > 0 else "", "、".join(parts), WorldState.speed(p)]
+		_tip_text.text = "%s（%s）\n%d 人%s：%s\n速度 %.1f%s" % [p["name"], _nation(p["nation"]), WorldState.count(p, "n"),
+			"＋傷兵 %d" % wd if wd > 0 else "", "、".join(parts), WorldState.speed(p),
+			"　交戰中" if p["fight"] != "" else ("　" + WorldLords.PLAN_NAMES[p["plan"]] if p["plan"] != "" else "")]
 	_tip.reset_size()
 	var lim := get_viewport().get_visible_rect().size - _tip.size
 	_tip.position = (at + Vector2(18, 18)).clamp(Vector2.ZERO, lim)
@@ -212,6 +229,7 @@ func close_menu() -> void:
 	if _menu:
 		_menu.queue_free()
 		_menu = null
+	_locked = false
 
 
 ## 蓋住畫面的視窗（選單、遭遇、戰報共用，開著時時間停住）。Esc 關掉
@@ -240,12 +258,13 @@ func _open_window(title: String) -> VBoxContainer:
 	return box
 
 
-## 追上敵軍：開戰、自動結算、離開
-func show_encounter(enemy: String) -> void:
+## 遇上敵軍：開戰、自動結算、離開。caught = 對方追上你，要離開可能有代價
+func show_encounter(enemy: String, caught := false) -> void:
 	var w: WorldState = view.world
 	var me := w.player()
 	var foe := w.party(enemy)
-	var box := _open_window("遭遇 %s" % foe["name"])
+	var box := _open_window(("%s 追上你了" if caught else "遭遇 %s") % foe["name"])
+	_locked = caught
 	var g := GridContainer.new()
 	g.columns = 5
 	g.add_theme_constant_override("h_separation", 26)
@@ -265,7 +284,14 @@ func show_encounter(enemy: String) -> void:
 			view.auto_fight(enemy), 420)
 	else:
 		_label(box, 16).text = "沒有能上場的士兵"
-	_button(box, "離開（Esc）", close_menu, 420)
+	var leave := func():
+		close_menu()
+		view.withdraw(enemy, caught)
+	if caught:
+		var fast: bool = WorldState.speed(me) > WorldState.speed(foe)
+		_button(box, "撤離（你比較快，不會有損失）" if fast else "撤離（對方比較快，會走散約一成的人）", leave, 420)
+	else:
+		_button(box, "離開", leave, 420)
 
 
 ## 戰報。lines 第一行是標題
@@ -277,6 +303,8 @@ func show_report(lines: Array[String]) -> void:
 
 
 func toggle_menu() -> void:
+	if _locked:
+		return
 	if _menu:
 		close_menu()
 		return

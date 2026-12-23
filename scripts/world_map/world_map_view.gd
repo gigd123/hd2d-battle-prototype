@@ -145,7 +145,16 @@ func _read_events() -> void:
 	var evs := world.events
 	world.events = []
 	for e in evs:
+		if e["kind"] == "news":
+			ui.add_news(world.date_text().get_slice("　", 0) + "　" + e["text"])
+			continue
 		if e["party"] != WorldDefs.PLAYER:
+			if e["kind"] == "meet" and not ui.menu_open():
+				# 被領主追上：停下來，跳出遭遇視窗
+				world.stop(WorldDefs.PLAYER)
+				waiting = false
+				_follow = true
+				ui.show_encounter(e["party"], true)
 			continue
 		match e["kind"]:
 			"arrive":
@@ -161,6 +170,8 @@ func _read_events() -> void:
 					ui.toast("與 %s 會合" % q["name"])
 				else:
 					ui.show_encounter(e["id"])
+			"busy":
+				ui.toast("%s 正在交戰，等他們打完" % world.party(e["id"])["name"])
 			"stop":
 				if e["id"] != "":
 					ui.toast("目標進了據點，停止追擊")
@@ -184,6 +195,13 @@ func fight(enemy: String) -> void:
 	b.can_save = _can_save
 	GameConfig.begin_world_battle(b)
 	get_tree().change_scene_to_file(BATTLE_SCENE)
+
+
+## 不打，離開。caught = 是對方追上來的
+func withdraw(enemy: String, caught: bool) -> void:
+	var lost := WorldBattle.withdraw(world, enemy, caught)
+	if caught:
+		ui.toast("對方追得上你，撤離時走散 %d 人" % lost if lost > 0 else "你跑得比較快，全身而退", 4.0)
 
 
 func auto_fight(enemy: String) -> void:
@@ -327,7 +345,13 @@ func _draw_parties() -> void:
 		n.visible = p["inside"] == ""
 		n.position = WorldMapArt.at3((_prev[p["id"]] as Vector2).lerp(p["pos"], k))
 		n.get_node("Flag").rotation.y = 0.18 * sin(_clock * 2.2 + n.position.x)
-		(n.get_node("Label") as Label3D).text = "%s  %d" % [p["name"], WorldState.count(p, "n")]
+		var tag := n.get_node("Label") as Label3D
+		if not tag.has_meta("y"):
+			tag.set_meta("y", tag.position.y)
+		# 交戰中兩支軍隊貼在一起：靠北（畫面上方）那支的名字抬高，並寫上「交戰中」，才不會疊在一起
+		var upper: bool = p["fight"] != "" and p["pos"].y <= world.party(p["fight"])["pos"].y
+		tag.position.y = float(tag.get_meta("y")) + (2.2 if upper else 0.0)
+		tag.text = "%s%s  %d" % ["交戰中\n" if upper else "", p["name"], WorldState.count(p, "n")]
 	var go: Dictionary = world.player()["go"]
 	_dest.visible = go["kind"] != ""
 	if _dest.visible:
@@ -364,6 +388,7 @@ func _shot(path: String) -> void:
 	get_viewport().get_texture().get_image().save_png(path.replace(".png", "_far.png"))
 	test_losses()
 	world.go_town(WorldDefs.PLAYER, "a_city")
+	world.player()["safe"] = 1 << 30          # 截圖路上不要被領主攔下
 	while world.player()["inside"] == "":
 		world.tick()
 		_read_events()

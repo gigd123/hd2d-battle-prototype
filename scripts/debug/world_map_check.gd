@@ -1,9 +1,11 @@
 extends Node
 ## 大地圖檢查（不開畫面）：
 ##   godot --headless --path . res://scenes/world_map_check.tscn
-## 檢查：走遍四個據點與四個角落、地形速度、進城補兵、傷兵恢復、追上軍隊、存檔讀檔後狀態相同且接著跑也相同。結尾 PASS／FAIL。
+##   後面加 -- travel、-- battles、-- lords 可以只跑一部分（三個可同時跑）
+## 檢查：走遍四個據點與四個角落、地形速度、進城補兵、傷兵恢復、追上軍隊、存檔讀檔後狀態相同且接著跑也相同、
+## 戰場接口的各種收場、領主自動跑 100 天。結尾 PASS／FAIL。
 
-const TMP := "user://world_map_check.json"
+var tmp_path := "user://world_map_check_%d.json" % OS.get_process_id()
 var ok := true
 
 
@@ -100,7 +102,104 @@ func _battles() -> void:
 	chk("戰敗後在最近的己方據點、時間往前走", w.player()["inside"] != "" and w.ticks - t0 >= WorldDefs.REST_HOURS / WorldState.TICK - 1)
 
 
+## 領主自己跑 100 天：沒有卡住、沒有一國被打光、人數不會憑空多出來；中途存讀檔後結果相同
+func _lords() -> void:
+	for run in 3:
+		var w := WorldState.new_game()
+		w.ticks = run * 1009                   # 起點不同，戰鬥的運氣就不同
+		w.go_town(WorldDefs.PLAYER, "a_city")
+		var wins := {"a": 0, "b": 0}
+		var still := {}
+		var last := {}
+		var worst := 0
+		var low := {"a": 999, "b": 999}
+		var good := true
+		var v: WorldState = null
+		for t in int(100 * 24 / WorldState.TICK):
+			w.tick()
+			if v != null:
+				v.tick()
+			elif t > 10000 and not w.fights.is_empty():     # 有人正在交戰時存檔
+				w.save_json(tmp_path)
+				v = WorldState.load_json(tmp_path)
+			for e in w.events:
+				if e["kind"] == "news" and " 擊敗 " in e["text"]:
+					for d in WorldDefs.PARTIES:
+						if (e["text"] as String).begins_with(d["name"]):
+							wins[d["nation"]] += 1
+			w.events.clear()
+			var tot := {"a": 0, "b": 0}
+			for p in w.parties:
+				if p["id"] == WorldDefs.PLAYER:
+					continue
+				tot[p["nation"]] += WorldState.count(p, "n")
+				good = good and _heads(p) <= WorldState.count(p, "cap") and p["pos"] == WorldDefs.clamp_to_map(p["pos"])
+				good = good and (p["fight"] == "" or w.party(p["fight"])["fight"] == p["id"])
+				var idle: bool = last.get(p["id"]) == p["pos"] and p["inside"] == "" and p["fight"] == ""
+				still[p["id"]] = int(still.get(p["id"], 0)) + 1 if idle else 0
+				worst = maxi(worst, still[p["id"]])
+				last[p["id"]] = p["pos"]
+			for n in tot:
+				low[n] = mini(low[n], tot[n])
+		chk("100 天第 %d 次：雙方都打得贏、都沒被打光" % (run + 1), wins["a"] >= 5 and wins["b"] >= 5 and low["a"] > 0 and low["b"] > 0,
+			"A 贏 %d、B 贏 %d，領主兵力最低 A %d B %d" % [wins["a"], wins["b"], low["a"], low["b"]])
+		chk("　沒有軍隊卡在野外", worst * WorldState.TICK <= 2.0, "最久停 %.1f 小時" % (worst * WorldState.TICK))
+		chk("　人數、位置、交戰對象沒有錯亂", good)
+		chk("　交戰中存讀檔，跑完仍相同", v != null and v.to_dict() == w.to_dict())
+	_caught()
+
+
+## 玩家站在路上會被追上；撤離的代價；撤離後一段時間不會再被追
+func _caught() -> void:
+	var w := WorldState.new_game()
+	var me := w.player()
+	me["pos"] = w.party("b_lord1")["pos"] + Vector2(-12, 0)
+	var by := ""
+	for i in 2000:
+		w.tick()
+		for e in w.events:
+			if e["kind"] == "meet" and e["id"] == WorldDefs.PLAYER and by == "":
+				by = e["party"]
+		w.events.clear()
+		if by != "":
+			break
+	chk("站在敵軍附近會被追上", by != "", by)
+	if by == "":
+		return
+	for r in me["troops"]:                 # 只剩步兵：一定比較慢
+		if int(r["unit"]) == 2:
+			r["n"] = 0
+	w.party(by)["pos"] = Vector2(80, 0)
+	me["pos"] = Vector2(0, 0)              # 河谷裡走得慢
+	var n0 := WorldState.count(me, "n")
+	var lost := WorldBattle.withdraw(w, by, true)
+	chk("對方比較快：撤離走散約一成", lost == roundi(n0 * WorldDefs.WITHDRAW_LOSS) and WorldState.count(me, "n") == n0 - lost, "%d／%d" % [lost, n0])
+	var again := false
+	for i in int(WorldDefs.SAFE_HOURS / WorldState.TICK) - 1:
+		w.tick()
+		for e in w.events:
+			again = again or (e["kind"] == "meet" and e["id"] == WorldDefs.PLAYER)
+		w.events.clear()
+	chk("撤離後 %d 小時內不會再被追上" % WorldDefs.SAFE_HOURS, not again)
+	me["pos"] = Vector2(-80, 60)
+	w.party(by)["pos"] = Vector2(0, 0)
+	chk("自己比較快：撤離沒有損失", WorldBattle.withdraw(w, by, true) == 0)
+
+
 func _ready() -> void:
+	var parts := OS.get_cmdline_user_args()
+	if parts.is_empty() or "travel" in parts:
+		_travels()
+	if parts.is_empty() or "battles" in parts:
+		_battles()
+	if parts.is_empty() or "lords" in parts:
+		_lords()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_path))
+	print("[world_map] ", "PASS" if ok else "FAIL")
+	get_tree().quit(0 if ok else 1)
+
+
+func _travels() -> void:
 	var w := WorldState.new_game()
 	var me := w.player()
 	chk("玩家開局 80 人", WorldState.count(me, "n") == 80 and w.parties.size() == 6)
@@ -155,8 +254,8 @@ func _ready() -> void:
 	me["troops"][0]["w"] += 3
 	for i in 137:
 		w.tick()
-	chk("存檔", w.save_json(TMP))
-	var v := WorldState.load_json(TMP)
+	chk("存檔", w.save_json(tmp_path))
+	var v := WorldState.load_json(tmp_path)
 	chk("讀檔後狀態相同", v != null and v.to_dict() == w.to_dict())
 	if v != null:
 		for i in 3000:
@@ -164,7 +263,3 @@ func _ready() -> void:
 			v.tick()
 		chk("讀檔後再跑 150 小時仍相同", v.to_dict() == w.to_dict() and w.player()["inside"] == "a_castle")
 	chk("壞檔回傳 null", WorldState.from_dict({"version": 1, "ticks": 0, "parties": []}) == null)
-	_battles()
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(TMP))
-	print("[world_map] ", "PASS" if ok else "FAIL")
-	get_tree().quit(0 if ok else 1)

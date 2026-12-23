@@ -29,14 +29,34 @@ const CAPTURED_BACK := 0.25                # 被俘時剩下的人有多少逃�
 const REST_HOURS := 72.0                   # 戰敗後休養幾小時（這段時間不補兵，傷兵照常恢復）
 const RETREAT_DIST := 12.0
 const CAPTURE_DAYS := Vector2i(3, 5)
+# --- 領主行動（WorldLords）---
+const LORD_THINK := 0.5                    # 每幾小時判斷一次
+const LORD_SIGHT := 26.0                   # 多遠會去追
+const LORD_FEAR_RANGE := 15.0              # 多近會怕
+const LORD_FEAR := 1.5                     # 對方兵力是自己幾倍以上就逃
+const LORD_DARE := 0.95                    # 自己兵力是對方幾倍以上才追
+const LORD_REFILL_AT := 0.5                # 剩不到編成的幾成就回去補兵
+const LORD_CHASE_HOURS := 18.0             # 追多久還追不上就放棄，並且同樣久不再追人
+const FIGHT_HOURS := 4.0                   # 領主對領主在地圖上打幾小時
+const SAFE_HOURS := 8.0                    # 玩家打完、撤離後多久不會被追
+const WITHDRAW_LOSS := 0.10                # 被比自己快的敵軍追上還要撤離時，走散多少人
+## 巡邏點：己方據點外圍、國境河岸，最後兩個深入對方境內
+const PATROL := {
+	"a": [Vector2(-80, 26), Vector2(-60, 4), Vector2(-42, -30), Vector2(-22, -8), Vector2(-18, 22), Vector2(-16, -52), Vector2(-4, 6), Vector2(20, 14), Vector2(30, -30)],
+	"b": [Vector2(80, 0), Vector2(62, -14), Vector2(44, 48), Vector2(26, -14), Vector2(22, 34), Vector2(26, -60), Vector2(12, 4), Vector2(-14, 14), Vector2(-24, -20)],
+}
+
 # --- 兵力比（我方 ÷ 敵方）與自動結算 ---
 const TIER_WORTH := [1.0, 1.2, 1.6, 2.1, 2.6]   # 第 1～5 階一個人抵幾個第 1 階
 const ODDS_EVEN := 0.8                     # 這個以上是均勢或優勢
 const ODDS_HOPELESS := 0.4                 # 低於這個不能坐鎮，直接戰敗
 const AUTO_PENALTY := 0.9                  # 坐鎮、自動結算時我方兵力打幾折
-const AUTO_LUCK := 0.12                    # 運氣：雙方兵力各上下浮動
-const AUTO_WIN_LOSS := 0.55                # 勢均力敵時勝方倒下的比例（照 100 對 100 實測約五成）
-const AUTO_LOSE_DEAD := 0.80               # 敗方倒下的比例，其餘逃走
+## 每國一個人的實戰表現（階級以外的裝備差別）。照 A、B 預設軍團電腦對打 96 場校正：80 對 80 時 A 贏約八成
+const NATION_WORTH := {"a": 1.13, "b": 1.0}
+const AUTO_LUCK := 0.08                    # 運氣：雙方兵力各上下浮動
+const AUTO_WIN_LOSS := 0.65                # 勢均力敵時勝方倒下的比例
+const AUTO_WIN_POW := 4.0                  # 兵力差越大勝方倒下越少：上面的數字 × (敗方÷勝方兵力) 的幾次方
+const AUTO_LOSE_DEAD := 0.85               # 敗方倒下的比例，其餘逃走
 # --- 被俘機率（打輸而且玩家倒下，或兵力懸殊時退出）---
 const CAPTURE_BASE := 0.55
 const CAPTURE_MOUNTED := 0.15              # 騎馬出戰時減多少
