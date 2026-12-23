@@ -257,8 +257,8 @@ static func _a_royal_tack(root: Node3D) -> void:
 	cloth(body, "CapHem", cl.map(func(r): return [r[0] * 1.012, r[1] + 0.018, r[2], r[3] - 0.03]), C.GOLD, 0.0, 0.09)
 	# 胸甲：兩排鐵片，蓋在馬衣外面
 	var pt := [[0.46, 0.355, 0.40, 0.02], [0.60, 0.325, 0.40, -0.02], [0.74, 0.270, 0.36, -0.04], [0.86, 0.150, 0.26, -0.02], [0.895, 0.04, 0.14, 0.02]]
-	cloth(body, "MetalPeytral", pt, N.STEEL)
-	cloth(body, "MetalPeytralHem", pt.map(func(r): return [r[0] * 1.01, r[1] + 0.014, r[2], r[3] - 0.03]), N.STEEL_D, 0.0, 0.22)
+	cloth(body, "MetalPeytral", pt, N.A_PLATE)
+	cloth(body, "MetalPeytralHem", pt.map(func(r): return [r[0] * 1.01, r[1] + 0.014, r[2], r[3] - 0.03]), N.A_PLATE_D, 0.0, 0.22)
 	# 鞍後的陣營色布
 	var tc := [[-0.80, 0.375, 0.43, 0.06], [-0.70, 0.415, 0.450, 0.0], [-0.45, 0.425, 0.440, 0.0], [-0.36, 0.425, 0.430, 0.0]]
 	cloth(body, "TeamRumpCloth", tc, C.TEAM)
@@ -272,13 +272,13 @@ static func _a_royal_tack(root: Node3D) -> void:
 		var b: Array = prof[i + 1].duplicate()
 		b[1] += 0.014
 		b[2] += 0.014
-		C.loft(neck, "MetalCrinet%d" % i, [prof[i], b], N.STEEL if i % 2 == 0 else N.STEEL_D).set_meta("pattern", 4)
+		C.loft(neck, "MetalCrinet%d" % i, [prof[i], b], N.A_PLATE if i % 2 == 0 else N.A_PLATE_D).set_meta("pattern", 4)
 	C.loft(neck, "NeckCloth", [[nl * 0.24, 0.182, 0.295, -0.03], [-0.04, 0.238, 0.362, -0.02], [-0.16, 0.258, 0.372, 0.0]], N.A_BLUE)
 	C.loft(neck, "NeckHem", [[nl * 0.23, 0.196, 0.310, -0.03], [nl * 0.17, 0.203, 0.320, -0.03]], C.GOLD)
 	var head := j(root, "HeadJ")
-	C.box(head, "MetalChanfron", Vector3(0.15, 0.04, 0.42), Vector3(0, 0.130, 0.19), N.STEEL, Vector3(12, 0, 0))
+	C.box(head, "MetalChanfron", Vector3(0.15, 0.04, 0.42), Vector3(0, 0.130, 0.19), N.A_PLATE, Vector3(12, 0, 0))
 	for sx in [1.0, -1.0]:
-		C.box(head, "MetalChanfronSide%d" % sx, Vector3(0.03, 0.16, 0.24), Vector3(0.098 * sx, -0.02, 0.26), N.STEEL_D, Vector3(0, -8 * sx, 0))
+		C.box(head, "MetalChanfronSide%d" % sx, Vector3(0.03, 0.16, 0.24), Vector3(0.098 * sx, -0.02, 0.26), N.A_PLATE_D, Vector3(0, -8 * sx, 0))
 	C.ball(head, "MetalRosette", Vector3(0.08, 0.05, 0.08), Vector3(0, 0.165, 0.12), C.GOLD)
 	C.ball(head, "TeamHeadPlume", Vector3(0.10, 0.28, 0.15), Vector3(0, 0.28, -0.02), C.TEAM, Vector3(-30, 0, 0))
 	tube(head, "Noseband", [[0.40, 0.080, 0.115, 0.0], [0.44, 0.078, 0.110, 0.0]], C.LEATHER_D)

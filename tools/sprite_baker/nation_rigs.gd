@@ -25,6 +25,8 @@ const GOLD := Color(0.88, 0.66, 0.24)
 # A 騎士王國：皇家深藍、象牙白、金
 const A_BLUE := Color(0.13, 0.24, 0.60)
 const A_IVORY := Color(0.92, 0.88, 0.76)
+const A_PLATE := Color(0.44, 0.47, 0.53)     # 重裝騎士的板甲與馬甲：比一般鐵色暗，陽光下才不會整身發白
+const A_PLATE_D := Color(0.31, 0.335, 0.39)
 # B 東方帝國：朱紅、暗紅、黑、青銅金
 const B_RED := Color(0.56, 0.09, 0.07)
 const B_RED_D := Color(0.30, 0.06, 0.07)
@@ -392,12 +394,12 @@ static func _a_heavy_knight(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
 	var head := _j(root, "Head")
-	_limbs(root, {"arm": STEEL_D, "arm_n": "MetalUpper", "fore": STEEL, "fore_n": "MetalBracer", "glove": STEEL_D, "thigh": STEEL_D, "shin": STEEL, "shin_n": "MetalGreave", "boot": STEEL_D, "w": 1.06})
+	_limbs(root, {"arm": A_PLATE_D, "arm_n": "MetalUpper", "fore": A_PLATE, "fore_n": "MetalBracer", "glove": A_PLATE_D, "thigh": A_PLATE_D, "shin": A_PLATE, "shin_n": "MetalGreave", "boot": A_PLATE_D, "w": 1.06})
 	# 胸甲：中間起稜、收腰，下接三排裙甲
-	_loft(spine, "MetalCuirass", [[0.50, 0.13, 0.12], [0.43, 0.215, 0.155], [0.27, 0.225, 0.20], [0.10, 0.18, 0.155], [-0.02, 0.195, 0.165]], STEEL)
+	_loft(spine, "MetalCuirass", [[0.50, 0.13, 0.12], [0.43, 0.215, 0.155], [0.27, 0.225, 0.20], [0.10, 0.18, 0.155], [-0.02, 0.195, 0.165]], A_PLATE)
 	_box(spine, "MetalKeel", Vector3(0.035, 0.32, 0.04), Vector3(0, 0.25, 0.192), BLADE, Vector3(-6, 0, 0))
 	_loft(spine, "MetalGilt", [[0.45, 0.212, 0.157], [0.41, 0.224, 0.170]], GOLD)
-	_lames(hips, "MetalFauld", [0.10, 0.195, 0.168], [-0.17, 0.262, 0.23], 3, STEEL, STEEL_D)
+	_lames(hips, "MetalFauld", [0.10, 0.195, 0.168], [-0.17, 0.262, 0.23], 3, A_PLATE, A_PLATE_D)
 	_loft(hips, "Skirt", [[0.0, 0.18, 0.155], [-0.27, 0.275, 0.243]], A_BLUE)
 	_loft(hips, "SkirtHem", [[-0.25, 0.275, 0.243], [-0.30, 0.283, 0.25]], GOLD)
 	_loft(hips, "Belt", [[0.12, 0.202, 0.172], [0.05, 0.207, 0.177]], LEATHER_D)
@@ -405,12 +407,12 @@ static func _a_heavy_knight(root: Node3D) -> void:
 	for s in ["L", "R"]:
 		var side := 1.0 if s == "L" else -1.0
 		var sh := _j(root, "Shoulder" + s)
-		_ball(sh, "MetalPauldron", Vector3(0.29, 0.23, 0.31), Vector3(0.02 * side, 0.04, 0), STEEL)
+		_ball(sh, "MetalPauldron", Vector3(0.29, 0.23, 0.31), Vector3(0.02 * side, 0.04, 0), A_PLATE)
 		_loft(sh, "MetalTrim", [[0.0, 0.140, 0.148], [-0.045, 0.142, 0.150]], GOLD)
-		_loft(sh, "MetalLame", [[-0.04, 0.122, 0.127], [-0.15, 0.108, 0.113]], STEEL_D)
-		_ball(_j(root, "Elbow" + s), "MetalElbow", Vector3(0.19, 0.15, 0.19), Vector3(0, 0.02, 0), STEEL)
-		_ball(_j(root, "Knee" + s), "MetalKnee", Vector3(0.21, 0.17, 0.21), Vector3(0, 0.01, 0.03), STEEL)
-		_loft(_j(root, "Leg" + s), "MetalCuisse", [[-0.12, 0.115, 0.12], [-0.40, 0.096, 0.10]], STEEL)
+		_loft(sh, "MetalLame", [[-0.04, 0.122, 0.127], [-0.15, 0.108, 0.113]], A_PLATE_D)
+		_ball(_j(root, "Elbow" + s), "MetalElbow", Vector3(0.19, 0.15, 0.19), Vector3(0, 0.02, 0), A_PLATE)
+		_ball(_j(root, "Knee" + s), "MetalKnee", Vector3(0.21, 0.17, 0.21), Vector3(0, 0.01, 0.03), A_PLATE)
+		_loft(_j(root, "Leg" + s), "MetalCuisse", [[-0.12, 0.115, 0.12], [-0.40, 0.096, 0.10]], A_PLATE)
 	# 短披風：深藍、中間一道象牙白、下緣金邊；識別帶在披風外面
 	var back := Vector2(1.9, TAU - 1.9)
 	_loft(spine, "Cape", [[0.47, 0.22, 0.15], [0.24, 0.27, 0.24, -0.02], [-0.10, 0.32, 0.30, -0.06]], A_BLUE, back, 16)
@@ -418,9 +420,9 @@ static func _a_heavy_knight(root: Node3D) -> void:
 	_loft(spine, "CapeEdge", [[-0.08, 0.325, 0.305, -0.06], [-0.14, 0.333, 0.313, -0.065]], GOLD, back, 16)
 	_box(spine, "TeamSash", Vector3(0.14, 0.32, 0.03), Vector3(0, 0.12, -0.30), TEAM, Vector3(9, 0, 0))
 	# 頭盔：尖頂、突出的尖嘴面罩、窺孔，高大的盔纓往後垂
-	_loft(head, "MetalSkull", [[0.45, 0.01, 0.01, -0.05], [0.37, 0.085, 0.095, -0.025], [0.25, 0.148, 0.156], [0.05, 0.152, 0.158], [-0.05, 0.128, 0.133]], STEEL)
-	_loft(head, "MetalGorget", [[0.03, 0.142, 0.147], [-0.05, 0.175, 0.16], [-0.10, 0.20, 0.17]], STEEL_D)
-	_cyl(head, "MetalSnout", 0.02, 0.122, 0.15, Vector3(0, 0.09, 0.185), STEEL, Vector3(100, 0, 0))
+	_loft(head, "MetalSkull", [[0.45, 0.01, 0.01, -0.05], [0.37, 0.085, 0.095, -0.025], [0.25, 0.148, 0.156], [0.05, 0.152, 0.158], [-0.05, 0.128, 0.133]], A_PLATE)
+	_loft(head, "MetalGorget", [[0.03, 0.142, 0.147], [-0.05, 0.175, 0.16], [-0.10, 0.20, 0.17]], A_PLATE_D)
+	_cyl(head, "MetalSnout", 0.02, 0.122, 0.15, Vector3(0, 0.09, 0.185), A_PLATE, Vector3(100, 0, 0))
 	_box(head, "Slit", Vector3(0.19, 0.035, 0.05), Vector3(0, 0.205, 0.140), DARK)
 	for y in [0.10, 0.05]:
 		_box(head, "Breath", Vector3(0.10, 0.018, 0.03), Vector3(0, y, 0.225), DARK)
