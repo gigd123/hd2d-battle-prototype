@@ -35,6 +35,8 @@ func _ready() -> void:
 	get_tree().paused = false
 	var args := OS.get_cmdline_user_args()
 	_can_save = not "--world-new" in args and DisplayServer.get_name() != "headless"
+	GameConfig.hd_scene = GameConfig.art_mode == GameConfig.ArtMode.HD
+	RenderingServer.directional_shadow_atlas_set_size(8192, true)      # 影子邊緣清楚，跟戰場一樣
 	_build_scene()
 	ui = WorldMapUi.new()
 	ui.view = self
@@ -63,7 +65,8 @@ func _set_world(w: WorldState) -> void:
 	_nodes.clear()
 	_prev.clear()
 	for p in world.parties:
-		var n := WorldMapArt.party(p)
+		var n := WorldMapParty.new()
+		n.setup(p)
 		add_child(n)
 		_nodes[p["id"]] = n
 		_prev[p["id"]] = p["pos"]
@@ -74,28 +77,12 @@ func _set_world(w: WorldState) -> void:
 
 func _build_scene() -> void:
 	add_child(WorldMapArt.ground())
-	add_child(WorldMapArt.trees())
+	add_child(WorldMapArt.scenery())
 	for s in WorldDefs.SETTLEMENTS:
 		var n := WorldMapArt.settlement(s)
 		n.position = WorldMapArt.at3(s["at"])
 		add_child(n)
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.13, 0.15, 0.17)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.66, 0.72, 0.90)
-	env.ambient_light_energy = 0.55
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-46, -38, 0)
-	sun.light_color = Color(1.0, 0.92, 0.78)
-	sun.light_energy = 1.25
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 220.0
-	add_child(sun)
+	_build_light()
 	_cam = Camera3D.new()
 	_cam.fov = 38.0
 	_cam.far = 500.0
@@ -112,6 +99,38 @@ func _build_scene() -> void:
 	_dest.material_override = m
 	_dest.visible = false
 	add_child(_dest)
+
+
+## 光影：跟戰場一樣的傍晚斜陽與復古色調（暗部深、亮部米黃、對比高、顏色收斂）
+func _build_light() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.05, 0.05, 0.05)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.63, 0.70, 0.95)
+	env.ambient_light_energy = 0.95
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_white = 4.0
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 0.76
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.25, 0.6, 1.0])
+	g.colors = PackedColorArray([Color(0.015, 0.02, 0.03), Color(0.235, 0.225, 0.225), Color(0.61, 0.58, 0.51), Color(1.0, 0.95, 0.84)])
+	var tex := GradientTexture1D.new()
+	tex.gradient = g
+	env.adjustment_color_correction = tex
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-40, -42, 0)
+	sun.light_color = Color(1.0, 0.86, 0.66)
+	sun.light_energy = 1.9
+	sun.shadow_enabled = true
+	sun.shadow_normal_bias = 1.0
+	sun.directional_shadow_max_distance = 220.0
+	add_child(sun)
 
 
 # ---------------------------------------------------------------------------
@@ -341,10 +360,12 @@ func ground_at(at: Vector2) -> Vector2:
 func _draw_parties() -> void:
 	var k := clampf(_acc / WorldState.TICK, 0.0, 1.0)
 	for p in world.parties:
-		var n: Node3D = _nodes[p["id"]]
+		var n: WorldMapParty = _nodes[p["id"]]
 		n.visible = p["inside"] == ""
 		n.position = WorldMapArt.at3((_prev[p["id"]] as Vector2).lerp(p["pos"], k))
-		n.get_node("Flag").rotation.y = 0.18 * sin(_clock * 2.2 + n.position.x)
+		if p["fight"] != "":
+			n.face_foe(p["pos"], world.party(p["fight"])["pos"])
+		n.animate(p, _prev[p["id"]], running(), _cam.global_basis, _clock)
 		var tag := n.get_node("Label") as Label3D
 		if not tag.has_meta("y"):
 			tag.set_meta("y", tag.position.y)
