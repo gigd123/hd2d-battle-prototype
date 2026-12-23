@@ -713,7 +713,7 @@ func _update_vignette(on: bool) -> void:
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://shaders/vignette.gdshader")
-		m.set_shader_parameter("strength", 0.55 * HdField.mood)
+		m.set_shader_parameter("strength", 0.42 * HdField.mood)
 		r.material = m
 		_vignette.add_child(r)
 		add_child(_vignette)

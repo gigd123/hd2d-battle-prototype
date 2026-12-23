@@ -482,9 +482,9 @@ static func apply_light(env: Environment, sun: DirectionalLight3D, type: int, qu
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.ambient_light_color = amb if lit else amb.lerp(Color(0.85, 0.85, 0.85), 0.6)
-	env.ambient_light_energy = lk["ambient"] * (1.0 if lit else 1.25) * (0.86 if film else 1.0) * lerpf(1.0, 0.78, mood)
+	env.ambient_light_energy = lk["ambient"] * (1.0 if lit else 1.25) * (0.86 if film else 1.0) * lerpf(1.0, 0.95, mood)
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES if film else (Environment.TONE_MAPPER_FILMIC if lit else Environment.TONE_MAPPER_LINEAR)
-	env.tonemap_exposure = (1.12 if film else (1.1 if lit else 1.0)) * lk["exposure"] * lerpf(1.0, 0.90 * lk.get("retro_exp", 1.0), mood)
+	env.tonemap_exposure = (1.12 if film else (1.1 if lit else 1.0)) * lk["exposure"] * lerpf(1.0, 1.06 * lk.get("retro_exp", 1.0), mood)
 	env.tonemap_white = 4.0 if film else 2.2
 	env.adjustment_enabled = lit
 	env.adjustment_contrast = lerpf(1.12, 1.24 if not lk.has("cold") else 1.12, mood)
