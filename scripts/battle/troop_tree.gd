@@ -83,6 +83,7 @@ const A_C_ELITE := {"head": "great_helm", "body": "brigandine", "hands": "gauntl
 const A_E1 := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "boots"}             # 29%（E 金屬輕甲）
 const A_E2 := {"head": "helmet", "body": "steel_mail", "hands": "gloves", "legs": "boots"}           # 49%（E 中重甲）
 const A_E3 := {"head": "helmet", "body": "steel_mail", "hands": "gauntlets", "legs": "greaves"}      # 59%（E 重甲）
+const A_E3_KNIGHT := {"head": "steel_great_helm", "body": "steel_mail", "hands": "steel_gauntlets", "legs": "steel_greaves"}  # 66%（E 鋼鐵騎士）
 const A_E4 := {"head": "helmet", "body": "plate", "hands": "steel_gauntlets", "legs": "greaves"}      # 70%（E 皇家鋼鐵衛士，比 D 精銳重裝 69% 多一點）
 const A_E5 := {"head": "steel_great_helm", "body": "steel_plate", "hands": "steel_gauntlets", "legs": "steel_greaves"}  # 79%（E 超重甲，上限 80%）
 
