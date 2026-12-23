@@ -1,0 +1,10 @@
+{
+  "extends": "hd_knight.json",
+  "name": "look_b_modao",
+  "source": "hd:b_modao",
+  "holdouts": [],
+  "layers": [
+    {"name": "body", "include": ["Body__*"], "team": ["*Team*"], "skip_actions": ["attack_*", "walk_attack_*", "heavy_b", "walk_heavy_b", "*ready*", "hurt", "parry", "walk_parry", "bow_*", "walk_bow", "ride_*", "xbow_shoot", "throw", "thrust", "walk_thrust", "block", "walk_block", "pavise_block", "walk_pavise_block"]},
+    {"name": "modao", "include": ["Modao_*"], "team": ["*Team*"], "skip_actions": ["attack_*", "walk_attack_*", "heavy_b", "walk_heavy_b", "*ready*", "hurt", "parry", "walk_parry", "bow_*", "walk_bow", "ride_*", "xbow_shoot", "throw", "thrust", "walk_thrust", "block", "walk_block", "pavise_block", "walk_pavise_block"], "occluded_by": ["body"]}
+  ]
+}
