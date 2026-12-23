@@ -131,6 +131,8 @@ var char_stats := {
 
 ## 電腦主將的人物技能與成長（t = 陣營）
 func lord_stats(t: int) -> CharacterStats:
+	if world_battle != null:
+		return world_battle.lord_stats[t]
 	return char_stats["lord_red" if t == 1 else "lord_blue"]
 ## 人物成長（2026-12-16）：玩家騎士、英雄在戰鬥中累積熟練度與經驗（--no-growth 關掉，比較用）
 var growth_enabled := true
@@ -143,6 +145,25 @@ var progress_save := true
 const PROGRESS_PATH := "user://character_progress.json"
 ## 從初始選單進入戰場（結算畫面才有「回選單」可用）
 var from_menu := false
+## 大地圖：正在打的這一場（null = 不是從大地圖打的）。回到大地圖時世界資料也從這裡接
+var world_battle: WorldBattle = null
+var _setup_before_world: BattleSetup = null
+
+
+## 從大地圖開戰：換上這一場的設定（測試平台原本的設定先收著）
+func begin_world_battle(b: WorldBattle) -> void:
+	if world_battle == null:
+		_setup_before_world = setup
+	world_battle = b
+	setup = b.setup
+	siege_mode = false
+	legacy_layout = false
+
+
+func end_world_battle() -> void:
+	if world_battle != null:
+		world_battle = null
+		setup = _setup_before_world
 const LAST_SETUP_PATH := "user://last_setup.json"
 
 

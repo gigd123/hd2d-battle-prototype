@@ -1,0 +1,324 @@
+class_name WorldState
+extends RefCounted
+## 大地圖的世界資料與時間推進。只有資料與規則，不碰畫面，所以可以存檔、也可以不開畫面直接跑測試。
+## 時間以固定的 TICK 一步一步推進（跟畫面幀率無關）：同一份存檔、同樣的命令，結果永遠一樣。
+##
+## 軍隊 = {"id", "name", "nation", "pos", "go", "inside", "troops", "refill", "heal"}
+##   go      要去哪：{"kind": "" 不動｜"point" 地點｜"town" 據點｜"party" 追軍隊, "at": Vector2, "id": String}
+##   inside  所在據點 id（"" = 在野外）
+##   troops  名冊，固定順序的列 [{"loadout", "unit", "cap" 編成人數, "n" 健康, "w" 傷兵}]。
+##           loadout 跟 BattleSetup.armies、BattleResult 用同一個 id；順序固定，因為開戰名單的順序會影響勝負
+##   rest    休整到第幾個 tick 為止（戰敗後；這之前不補兵、領主不出城）
+##   fight   正在跟哪支軍隊交戰（"" = 沒有；只有領主對領主，玩家的戰鬥在戰場打）
+##   safe    到第幾個 tick 為止不會被追（玩家打完、撤離之後）
+##   plan／since／skip／leg  領主行動用：在做什麼、從何時開始追、到何時不追人、巡邏第幾段
+##   refill／heal  補兵、療傷不到一人的零頭
+
+const TICK := 0.05                         # 小時
+const GRAIN := 0.000001                    # 零頭取到這個精度：JSON 讀回來會差最後一位
+const VERSION := 3
+const SAVE_PATH := "user://world_save.json"
+
+var ticks := 0
+var parties: Array = []
+## 正在交戰的領主：[{"a": id, "b": id, "until": tick}]
+var fights: Array = []
+## 這一步發生的事，畫面讀完自己清掉。不存檔：
+##   {"kind": "arrive"｜"meet"｜"busy"｜"stop", "party": id, "id": 對象 id}；meet 的 party 不是玩家時 = 玩家被追上
+##   {"kind": "news", "text": 發生什麼事}
+var events: Array = []
+
+
+static func new_game() -> WorldState:
+	var w := WorldState.new()
+	for d in WorldDefs.PARTIES:
+		var troops: Array = []
+		for r in TroopTree.army_rows(d["nation"], int(d["size"])):
+			troops.append({"loadout": r["loadout"], "unit": r["unit"], "cap": r["count"], "n": r["count"], "w": 0})
+		w.parties.append({"id": d["id"], "name": d["name"], "nation": d["nation"], "pos": d["at"],
+			"go": _no_go(), "inside": "", "troops": troops, "refill": 0.0, "heal": 0.0, "rest": 0,
+			"fight": "", "safe": 0, "plan": "", "since": 0, "skip": 0, "leg": 0})
+	return w
+
+
+static func _no_go() -> Dictionary:
+	return {"kind": "", "at": Vector2.ZERO, "id": ""}
+
+
+# ---------------------------------------------------------------------------
+# 查詢
+# ---------------------------------------------------------------------------
+func party(id: String) -> Dictionary:
+	for p in parties:
+		if p["id"] == id:
+			return p
+	return {}
+
+
+func player() -> Dictionary:
+	return party(WorldDefs.PLAYER)
+
+
+func hours() -> float:
+	return ticks * TICK
+
+
+## 開局是第 1 天早上 6 點
+func date_text() -> String:
+	var h := hours() + 6.0
+	return "第 %d 天　%02d:%02d" % [int(h / 24.0) + 1, int(h) % 24, int(h * 60.0) % 60]
+
+
+static func count(p: Dictionary, key: String) -> int:
+	var n := 0
+	for r in p["troops"]:
+		n += int(r[key])
+	return n
+
+
+## 健康的人裡，步兵、弓兵、騎兵各多少
+static func by_unit(p: Dictionary) -> Array[int]:
+	var out: Array[int] = [0, 0, 0]
+	for r in p["troops"]:
+		out[int(r["unit"])] += int(r["n"])
+	return out
+
+
+## 目前每小時走幾單位：人數（傷兵也要帶著走）、騎兵比例、腳下地形
+static func speed(p: Dictionary) -> float:
+	var n := count(p, "n") + count(p, "w")
+	var cav := float(by_unit(p)[2]) / maxf(n, 1)
+	return WorldDefs.BASE_SPEED * (1.0 - minf(n * WorldDefs.SIZE_SLOW, WorldDefs.SIZE_SLOW_MAX)) \
+		* (1.0 + WorldDefs.CAV_FAST * cav) * float(WorldDefs.TERRAIN_SPEED[WorldDefs.terrain_at(p["pos"])])
+
+
+# ---------------------------------------------------------------------------
+# 命令
+# ---------------------------------------------------------------------------
+func go_point(id: String, at: Vector2) -> void:
+	_go(id, "point", WorldDefs.clamp_to_map(at), "")
+
+
+func go_town(id: String, town: String) -> void:
+	_go(id, "town", WorldDefs.settlement(town)["at"], town)
+
+
+func go_party(id: String, target: String) -> void:
+	_go(id, "party", party(target)["pos"], target)
+
+
+func stop(id: String) -> void:
+	party(id)["go"] = _no_go()
+
+
+func _go(id: String, kind: String, at: Vector2, target: String) -> void:
+	var p := party(id)
+	if kind == "town" and p["inside"] == target:
+		return
+	p["inside"] = ""
+	p["go"] = {"kind": kind, "at": at, "id": target}
+
+
+# ---------------------------------------------------------------------------
+# 時間推進
+# ---------------------------------------------------------------------------
+func tick() -> void:
+	ticks += 1
+	var every := int(WorldDefs.LORD_THINK / TICK)
+	for k in parties.size():
+		var p: Dictionary = parties[k]
+		if p["id"] != WorldDefs.PLAYER and (ticks + k) % every == 0:
+			WorldLords.think(self, p)
+		_move(p)
+		_recover(p)
+	for f in fights.duplicate():
+		if ticks >= int(f["until"]):
+			_end_fight(f)
+
+
+# ---------------------------------------------------------------------------
+# 領主對領主：碰上後在原地打幾小時，時間到用 WorldBattle 的公式算結果
+# ---------------------------------------------------------------------------
+func _begin_fight(a: Dictionary, b: Dictionary) -> void:
+	for p in [a, b]:
+		p["go"] = _no_go()
+	a["fight"] = b["id"]
+	b["fight"] = a["id"]
+	fights.append({"a": a["id"], "b": b["id"], "until": ticks + int(WorldDefs.FIGHT_HOURS / TICK)})
+	events.append({"kind": "news", "text": "%s 與 %s 開戰" % [a["name"], b["name"]]})
+
+
+func _end_fight(f: Dictionary) -> void:
+	fights.erase(f)
+	var a := party(f["a"])
+	var b := party(f["b"])
+	a["fight"] = ""
+	b["fight"] = ""
+	var won := WorldBattle.settle_lords(a, b, hash([ticks, a["id"], b["id"]]))
+	var win := a if won else b
+	var lose := b if won else a
+	var t := fall_back(lose["id"], WorldDefs.REST_HOURS)
+	events.append({"kind": "news", "text": "%s 擊敗 %s，%s 退回%s" % [win["name"], lose["name"], lose["name"], t["name"]]})
+
+
+func pass_hours(h: float) -> void:
+	for i in int(h / TICK):
+		tick()
+
+
+func nearest_town(p: Dictionary) -> Dictionary:
+	var best := {}
+	for s in WorldDefs.SETTLEMENTS:
+		if s["nation"] == p["nation"] and (best.is_empty() or p["pos"].distance_to(s["at"]) < p["pos"].distance_to(best["at"])):
+			best = s
+	return best
+
+
+## 戰敗：直接回到最近的己方據點，休整 h 小時。回傳那個據點
+func fall_back(id: String, h: float) -> Dictionary:
+	var p := party(id)
+	var s := nearest_town(p)
+	p["go"] = _no_go()
+	p["pos"] = gate(s)
+	p["inside"] = s["id"]
+	p["rest"] = ticks + int(h / TICK)
+	return s
+
+
+## 撤退：往最近的己方據點退一段
+func step_back(id: String, dist: float) -> void:
+	var p := party(id)
+	p["pos"] = (p["pos"] as Vector2).move_toward(gate(nearest_town(p)), dist)
+
+
+## 據點的入口在南側：停在門口，出城時不會卡在城裡
+static func gate(s: Dictionary) -> Vector2:
+	return (s["at"] as Vector2) + Vector2(0, WorldDefs.CONTACT)
+
+
+func _move(p: Dictionary) -> void:
+	var go: Dictionary = p["go"]
+	if go["kind"] == "" or p["fight"] != "":
+		return
+	if go["kind"] == "party":
+		var q := party(go["id"])
+		if q.is_empty() or q["inside"] != "" or (ticks < int(q["safe"]) and p["id"] != WorldDefs.PLAYER):
+			# 目標不見了或躲進據點：停下來
+			p["go"] = _no_go()
+			events.append({"kind": "stop", "party": p["id"], "id": go["id"]})
+			return
+		go["at"] = q["pos"]
+	var reach := 0.0 if go["kind"] == "point" else WorldDefs.CONTACT
+	var step := speed(p) * TICK
+	var d: float = (p["pos"] as Vector2).distance_to(go["at"])
+	if d > reach + step:
+		p["pos"] = (p["pos"] as Vector2).move_toward(go["at"], step)
+		return
+	p["go"] = _no_go()
+	match go["kind"]:
+		"point":
+			p["pos"] = go["at"]
+			events.append({"kind": "stop", "party": p["id"], "id": ""})
+		"town":
+			p["pos"] = gate(WorldDefs.settlement(go["id"]))
+			if WorldDefs.settlement(go["id"])["nation"] == p["nation"]:
+				p["inside"] = go["id"]
+			events.append({"kind": "arrive", "party": p["id"], "id": go["id"]})
+		"party":
+			var q := party(go["id"])
+			if q["fight"] != "":
+				events.append({"kind": "busy", "party": p["id"], "id": q["id"]})
+			elif p["id"] == WorldDefs.PLAYER or q["id"] == WorldDefs.PLAYER:
+				events.append({"kind": "meet", "party": p["id"], "id": q["id"]})
+			elif q["nation"] != p["nation"]:
+				_begin_fight(p, q)
+
+
+## 傷兵恢復（到處都會，據點裡較快）與補兵（只有在己方據點裡）
+func _recover(p: Dictionary) -> void:
+	var town: bool = p["inside"] != ""
+	var w := count(p, "w")
+	if w > 0:
+		p["heal"] += w * (WorldDefs.HEAL_TOWN if town else WorldDefs.HEAL_FIELD) * TICK
+		p["heal"] = snappedf(p["heal"], GRAIN)
+		while p["heal"] >= 1.0 and w > 0:
+			p["heal"] -= 1.0
+			w -= 1
+			var r := _most(p, func(e): return int(e["w"]))
+			r["w"] -= 1
+			r["n"] += 1
+	else:
+		p["heal"] = 0.0
+	if town and missing(p) > 0 and ticks >= int(p["rest"]):
+		p["refill"] += WorldDefs.REFILL_PER_HOUR * TICK
+		p["refill"] = snappedf(p["refill"], GRAIN)
+		while p["refill"] >= 1.0 and missing(p) > 0:
+			p["refill"] -= 1.0
+			_most(p, func(e): return int(e["cap"]) - int(e["n"]) - int(e["w"]))["n"] += 1
+	else:
+		p["refill"] = 0.0
+
+
+## 離原本編成還缺幾人（傷兵會好，不算缺）
+static func missing(p: Dictionary) -> int:
+	return count(p, "cap") - count(p, "n") - count(p, "w")
+
+
+## 名冊裡 f 最大的那一列（一樣大取前面的）
+static func _most(p: Dictionary, f: Callable) -> Dictionary:
+	var best: Dictionary = p["troops"][0]
+	for r in p["troops"]:
+		if f.call(r) > f.call(best):
+			best = r
+	return best
+
+
+# ---------------------------------------------------------------------------
+# 存檔：JSON。位置與零頭用完整精度，讀回來接著跑要跟沒存過完全一樣
+# ---------------------------------------------------------------------------
+func to_dict() -> Dictionary:
+	var out: Array = []
+	for p in parties:
+		var d: Dictionary = p.duplicate(true)
+		d["pos"] = [p["pos"].x, p["pos"].y]
+		d["go"]["at"] = [p["go"]["at"].x, p["go"]["at"].y]
+		out.append(d)
+	return {"version": VERSION, "ticks": ticks, "parties": out, "fights": fights.duplicate(true)}
+
+
+## 格式不對（壞檔、版本不同、少了玩家）回傳 null
+static func from_dict(d: Dictionary) -> WorldState:
+	if int(d.get("version", 0)) != VERSION or not (d.get("parties") is Array):
+		return null
+	var w := WorldState.new()
+	w.ticks = int(d["ticks"])
+	for s in d["parties"]:
+		var p: Dictionary = s.duplicate(true)
+		p["pos"] = Vector2(s["pos"][0], s["pos"][1])
+		p["go"]["at"] = Vector2(s["go"]["at"][0], s["go"]["at"][1])
+		for k in ["rest", "safe", "since", "skip", "leg"]:
+			p[k] = int(p[k])
+		for k in ["heal", "refill"]:
+			p[k] = snappedf(p[k], GRAIN)
+		for r in p["troops"]:
+			for k in ["unit", "cap", "n", "w"]:
+				r[k] = int(r[k])          # JSON 的數字讀回來都是小數
+		w.parties.append(p)
+	for f in d["fights"]:
+		w.fights.append({"a": f["a"], "b": f["b"], "until": int(f["until"])})
+	return null if w.player().is_empty() else w
+
+
+func save_json(path: String) -> bool:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(to_dict(), "\t", true, true))
+	return true
+
+
+static func load_json(path: String) -> WorldState:
+	if not FileAccess.file_exists(path):
+		return null
+	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return from_dict(d) if d is Dictionary else null

@@ -625,7 +625,7 @@ func _push_event(ev: Array) -> void:
 
 func _player_state() -> String:
 	if player.dead:
-		return "倒地（數秒後重生）"
+		return ("倒地（數秒後重生）" if player.respawn_enabled else "倒地")
 	if player.down_t > 0.0:
 		return "落馬倒地"
 	var state := "騎馬" if player.mounted else "步行"

@@ -1,0 +1,126 @@
+class_name WorldDefs
+extends RefCounted
+## 最小大地圖的固定資料與數值（2026-12-23，原型）：地形區域、據點、開局的領主。全部是佔位名稱與暫定數值，改這裡就好。
+## 單位：地圖 1 單位只是抽象距離（一個據點到下一個約 60～90），時間用「小時」。
+
+const SIZE := Vector2(240, 160)            # 地圖範圍，中心在原點（x 往東、y 對應 3D 的 z 往南）
+const EDGE := 4.0                          # 離地圖邊緣至少這麼遠
+const PLAYER := "player"
+
+# --- 移動 ---
+const BASE_SPEED := 4.0                    # 每小時幾單位（小部隊、純步兵、平原）
+const SIZE_SLOW := 0.0015                  # 每多一人慢 0.15%，最多慢三成
+const SIZE_SLOW_MAX := 0.30
+const CAV_FAST := 0.30                     # 全騎兵時快三成，照比例算
+## 各地形的移動倍率，順序同 BattleTerrain.Type（平原、丘陵、森林、河谷、雪地）
+const TERRAIN_SPEED := [1.0, 0.75, 0.7, 0.6, 0.7]
+const CONTACT := 3.0                       # 兩支軍隊多近算碰上、多近算抵達據點
+
+# --- 補兵與傷兵 ---
+const REFILL_PER_HOUR := 2.0               # 在己方據點每小時補幾人（補到原本編成）
+const HEAL_FIELD := 1.0 / 72.0             # 傷兵每小時恢復的比例：野外平均 3 天
+const HEAL_TOWN := 1.0 / 24.0              # 據點裡平均 1 天
+
+# --- 戰後（WorldBattle）---
+const WOUNDED_SHARE := 0.30                # 倒下的士兵 3 成變傷兵、7 成陣亡（Leo 2026-12-23）
+const LOSER_BACK := 0.70                   # 敗方逃走、被打散的人有多少歸隊
+const RETREAT_BACK := 0.90                 # 撤退時還在場上的人有多少帶得走
+const CAPTURED_BACK := 0.25                # 被俘時剩下的人有多少逃回己方據點
+const REST_HOURS := 72.0                   # 戰敗後休養幾小時（這段時間不補兵，傷兵照常恢復）
+const RETREAT_DIST := 12.0
+const CAPTURE_DAYS := Vector2i(3, 5)
+# --- 領主行動（WorldLords）---
+const LORD_THINK := 0.5                    # 每幾小時判斷一次
+const LORD_SIGHT := 26.0                   # 多遠會去追
+const LORD_FEAR_RANGE := 15.0              # 多近會怕
+const LORD_FEAR := 1.5                     # 對方兵力是自己幾倍以上就逃
+const LORD_DARE := 0.95                    # 自己兵力是對方幾倍以上才追
+const LORD_REFILL_AT := 0.5                # 剩不到編成的幾成就回去補兵
+const LORD_CHASE_HOURS := 18.0             # 追多久還追不上就放棄，並且同樣久不再追人
+const FIGHT_HOURS := 4.0                   # 領主對領主在地圖上打幾小時
+const SAFE_HOURS := 8.0                    # 玩家打完、撤離後多久不會被追
+const WITHDRAW_LOSS := 0.10                # 被比自己快的敵軍追上還要撤離時，走散多少人
+## 巡邏點：己方據點外圍、國境河岸，最後兩個深入對方境內
+const PATROL := {
+	"a": [Vector2(-80, 26), Vector2(-60, 4), Vector2(-42, -30), Vector2(-22, -8), Vector2(-18, 22), Vector2(-16, -52), Vector2(-4, 6), Vector2(20, 14), Vector2(30, -30)],
+	"b": [Vector2(80, 0), Vector2(62, -14), Vector2(44, 48), Vector2(26, -14), Vector2(22, 34), Vector2(26, -60), Vector2(12, 4), Vector2(-14, 14), Vector2(-24, -20)],
+}
+
+# --- 兵力比（我方 ÷ 敵方）與自動結算 ---
+const TIER_WORTH := [1.0, 1.2, 1.6, 2.1, 2.6]   # 第 1～5 階一個人抵幾個第 1 階
+const ODDS_EVEN := 0.8                     # 這個以上是均勢或優勢
+const ODDS_HOPELESS := 0.4                 # 低於這個不能坐鎮，直接戰敗
+const AUTO_PENALTY := 0.9                  # 坐鎮、自動結算時我方兵力打幾折
+## 每國一個人的實戰表現（階級以外的裝備差別）。照 A、B 預設軍團電腦對打 96 場校正：80 對 80 時 A 贏約八成
+const NATION_WORTH := {"a": 1.13, "b": 1.0}
+const AUTO_LUCK := 0.08                    # 運氣：雙方兵力各上下浮動
+const AUTO_WIN_LOSS := 0.65                # 勢均力敵時勝方倒下的比例
+const AUTO_WIN_POW := 4.0                  # 兵力差越大勝方倒下越少：上面的數字 × (敗方÷勝方兵力) 的幾次方
+const AUTO_LOSE_DEAD := 0.85               # 敗方倒下的比例，其餘逃走
+# --- 被俘機率（打輸而且玩家倒下，或兵力懸殊時退出）---
+const CAPTURE_BASE := 0.55
+const CAPTURE_MOUNTED := 0.15              # 騎馬出戰時減多少
+const CAPTURE_CAV := 0.30                  # 剩下的人全是騎兵時減多少，照比例算
+
+const NATION_COLOR := {"a": Color(0.25, 0.45, 0.85), "b": Color(0.80, 0.24, 0.20)}
+
+## 地形區域：先比對河，再依序比對圓形區域，都不在就是平原。r = 半徑
+const RIVER := [Vector2(14, -80), Vector2(6, -52), Vector2(16, -26), Vector2(4, 0), Vector2(-8, 24), Vector2(4, 50), Vector2(-4, 80)]
+const RIVER_VALLEY := 9.0                  # 離河中線多近算河谷
+const RIVER_WATER := 2.6                   # 畫面上的水面半寬
+const REGIONS := [
+	{"type": BattleTerrain.Type.FOREST, "at": Vector2(-44, 34), "r": 21.0},
+	{"type": BattleTerrain.Type.FOREST, "at": Vector2(-28, 48), "r": 15.0},
+	{"type": BattleTerrain.Type.FOREST, "at": Vector2(44, -46), "r": 20.0},
+	{"type": BattleTerrain.Type.FOREST, "at": Vector2(66, -58), "r": 14.0},
+	{"type": BattleTerrain.Type.HILLS, "at": Vector2(-62, -48), "r": 24.0},
+	{"type": BattleTerrain.Type.HILLS, "at": Vector2(-36, -30), "r": 16.0},
+	{"type": BattleTerrain.Type.HILLS, "at": Vector2(58, 42), "r": 25.0},
+	{"type": BattleTerrain.Type.HILLS, "at": Vector2(34, 22), "r": 14.0},
+]
+
+const SETTLEMENTS := [
+	{"id": "a_city", "name": "白橡城", "kind": "city", "nation": "a", "at": Vector2(-88, 14)},
+	{"id": "a_castle", "name": "鷹崖堡", "kind": "castle", "nation": "a", "at": Vector2(-50, -42)},
+	{"id": "b_city", "name": "臨川城", "kind": "city", "nation": "b", "at": Vector2(90, -12)},
+	{"id": "b_castle", "name": "赤嶺關", "kind": "castle", "nation": "b", "at": Vector2(52, 38)},
+]
+
+## 開局的軍隊。第一筆是玩家。size = 編成人數，兵種比例用各國預設混合軍團
+const PARTIES := [
+	{"id": PLAYER, "name": "你", "nation": "a", "size": 80, "at": Vector2(-76, 20)},
+	{"id": "a_lord1", "name": "艾德蒙伯爵", "nation": "a", "size": 75, "at": Vector2(-96, 26)},
+	{"id": "a_lord2", "name": "海瑟男爵", "nation": "a", "size": 60, "at": Vector2(-42, -34)},
+	{"id": "b_lord1", "name": "衛長風", "nation": "b", "size": 100, "at": Vector2(80, -2)},
+	{"id": "b_lord2", "name": "沈嵐", "nation": "b", "size": 85, "at": Vector2(98, -24)},
+	{"id": "b_lord3", "name": "賀朔", "nation": "b", "size": 70, "at": Vector2(44, 46)},
+]
+
+
+static func settlement(id: String) -> Dictionary:
+	for s in SETTLEMENTS:
+		if s["id"] == id:
+			return s
+	return {}
+
+
+static func river_dist(p: Vector2) -> float:
+	var best := INF
+	for k in RIVER.size() - 1:
+		best = minf(best, p.distance_to(Geometry2D.get_closest_point_to_segment(p, RIVER[k], RIVER[k + 1])))
+	return best
+
+
+## 這個位置是哪種地形（BattleTerrain.Type）：決定移動速度，也決定在這裡開打時進哪種戰場
+static func terrain_at(p: Vector2) -> int:
+	if river_dist(p) <= RIVER_VALLEY:
+		return BattleTerrain.Type.RIVER
+	for r in REGIONS:
+		if p.distance_to(r["at"]) <= float(r["r"]):
+			return int(r["type"])
+	return BattleTerrain.Type.PLAINS
+
+
+static func clamp_to_map(p: Vector2) -> Vector2:
+	var h := SIZE * 0.5 - Vector2(EDGE, EDGE)
+	return p.clamp(-h, h)

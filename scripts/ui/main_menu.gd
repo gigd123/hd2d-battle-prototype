@@ -1,5 +1,5 @@
 extends Control
-## 初始選單：開始戰鬥／戰鬥設定／按鍵操作說明／測試功能／離開遊戲。
+## 初始選單：開始戰鬥／戰鬥設定／大地圖（試作）／按鍵操作說明／測試功能／離開遊戲。
 ## 「戰鬥設定」頁：設定地圖、雙方編成（兵種 × 武器配置 × 人數）、AI、玩家角色，然後開打。
 ## 全部只是在填 BattleSetup；按「開始戰鬥」時存成 user://last_setup.json，下次打開選單會記得。
 ## 以啟動參數直接指定戰場（--scenario、--setup、--siege、--per-side、--side、--screenshot）時跳過選單。
@@ -79,6 +79,7 @@ func _build_home() -> void:
 	box.add_child(sub)
 	box.add_child(Control.new())
 	for item in [["開始戰鬥", func(): _go_battle(true)], ["戰鬥設定", _show_settings],
+			["大地圖（試作）", func(): get_tree().change_scene_to_file("res://scenes/world_map.tscn")],
 			["按鍵操作說明", func(): _show_sub("help")], ["測試功能", func(): _show_sub("tests")],
 			["離開遊戲", func(): get_tree().quit()]]:
 		var b := Button.new()
