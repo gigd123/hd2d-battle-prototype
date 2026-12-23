@@ -1,0 +1,63 @@
+{
+ "version": 1,
+ "terrain": "plains",
+ "map_size": 160,
+ "seed": 3,
+ "player_side": -1,
+ "armies": [
+  [
+   {
+    "unit": 0,
+    "loadout": "tt:a:a_militia",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:a:a_spearman",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:a:a_swordsman",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:a:a_militia_archer",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:a:a_crossbow",
+    "count": 10
+   }
+  ],
+  [
+   {
+    "unit": 0,
+    "loadout": "tt:a:a_militia",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:a:a_spearman",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:a:a_swordsman",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:a:a_militia_archer",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:a:a_crossbow",
+    "count": 10
+   }
+  ]
+ ]
+}

@@ -8,15 +8,45 @@
   [
    {
     "unit": 2,
+    "loadout": "tt:a:a_squire",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:a:a_noble_cav",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:a:a_knight",
+    "count": 10
+   },
+   {
+    "unit": 2,
     "loadout": "tt:a:a_heavy_knight",
-    "count": 20
+    "count": 10
    }
   ],
   [
    {
     "unit": 2,
+    "loadout": "tt:a:a_squire",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:a:a_noble_cav",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:a:a_knight",
+    "count": 10
+   },
+   {
+    "unit": 2,
     "loadout": "tt:a:a_heavy_knight",
-    "count": 20
+    "count": 10
    }
   ]
  ]
