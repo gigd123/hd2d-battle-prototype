@@ -1,0 +1,143 @@
+{
+ "version": 1,
+ "terrain": "plains",
+ "map_size": 160,
+ "seed": 3,
+ "player_side": -1,
+ "armies": [
+  [
+   {
+    "unit": 0,
+    "loadout": "tt:e:e_levy",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:e:e_infantry",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:e:e_heavy_inf",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:e:e_royal_guard",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:e:e_xbow",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:e:e_elite_xbow",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:e:e_heavy_xbow",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:e:e_royal_xbow",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:e:e_light_cav",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:e:e_cav",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:e:e_knight",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:e:e_royal_knight",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:e:e_grand_knight",
+    "count": 10
+   }
+  ],
+  [
+   {
+    "unit": 0,
+    "loadout": "tt:e:e_levy",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:e:e_infantry",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:e:e_heavy_inf",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:e:e_royal_guard",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:e:e_xbow",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:e:e_elite_xbow",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:e:e_heavy_xbow",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:e:e_royal_xbow",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:e:e_light_cav",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:e:e_cav",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:e:e_knight",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:e:e_royal_knight",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:e:e_grand_knight",
+    "count": 10
+   }
+  ]
+ ]
+}

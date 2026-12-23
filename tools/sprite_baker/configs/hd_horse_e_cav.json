@@ -1,0 +1,5 @@
+{
+  "extends": "hd_horse.json",
+  "name": "horse_e_cav",
+  "source": "hd:horse_e_cav"
+}
