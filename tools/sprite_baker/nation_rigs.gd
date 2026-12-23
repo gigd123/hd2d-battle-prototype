@@ -44,12 +44,27 @@ const D_BONE := Color(0.84, 0.79, 0.66)
 const D_PELT := Color(0.33, 0.24, 0.17)
 const D_PELT_D := Color(0.21, 0.15, 0.11)
 const D_BEARD := Color(0.56, 0.28, 0.11)
-# E 鋼鐵王國：黑鐵、黑紫、冷銀、暗紫紅
-const E_IRON := Color(0.15, 0.12, 0.21)
-const E_IRON_L := Color(0.23, 0.19, 0.31)
-const E_IRON_D := Color(0.09, 0.08, 0.12)
-const E_PURPLE := Color(0.29, 0.06, 0.34)
-const E_SILVER := Color(0.52, 0.52, 0.62)
+# E 鋼鐵王國：黑灰鐵甲為主（Leo 2026-12-23 改，原本黑紫）、冷銀邊，暗紫紅只留在布料
+const E_IRON := Color(0.155, 0.16, 0.175)
+const E_IRON_L := Color(0.25, 0.255, 0.275)
+const E_IRON_D := Color(0.085, 0.085, 0.095)
+const E_PURPLE := Color(0.25, 0.09, 0.20)
+const E_SILVER := Color(0.47, 0.48, 0.50)
+
+## 體型（Leo 2026-12-23：原本太瘦長）：身體與四肢橫向、前後各放大幾倍，肩膀與髖部跟著外移；高度不變
+const BROAD := Vector3(1.24, 1.0, 1.18)
+const HEAD := Vector3(1.12, 1.04, 1.12)
+const DESAT := 0.22               # 國家色往灰色拉一點，看起來像舊布與舊鐵
+
+## 材質花紋（hd_capture.gdshader 的 pattern）：依零件名字決定，寫在前面的先比對
+const PATTERNS := [
+	["Team", 1], ["Eye", 0], ["Slit", 0], ["Breath", 0], ["Face", 7], ["Glove", 6],
+	["MetalScale", 2], ["MetalTasset", 2], ["MetalSleeve", 2], ["MetalNape", 2], ["MetalSkirt", 2], ["MetalPlates", 2],
+	["Mail", 3], ["Sleeve", 3], ["Fur", 5], ["CoatFur", 5], ["CapFur", 5], ["BootFur", 5], ["Cuff", 5], ["Lappet", 5], ["CapeHem", 5], ["Pelt", 5], ["Beard", 5], ["Hair", 5],
+	["Tabard", 1], ["Skirt", 1], ["Robe", 1], ["Coat", 1], ["Cape", 1], ["Tunic", 1], ["Scarf", 1], ["Thigh", 1], ["Upper", 1],
+	["Back", 6], ["Haft", 6], ["Belt", 6], ["Strap", 6], ["Pad", 6], ["Boot", 6], ["Shin", 6], ["Bracer", 6], ["Fore", 6], ["Wrap", 6],
+	["Metal", 4],
+]
 
 static var _k := 0
 
@@ -73,13 +88,42 @@ static func build(look: String) -> Node3D:
 			_e_royal_guard(root)
 		_:
 			push_error("沒有這套外型：" + look)
-	_j(root, "Head").scale = Vector3.ONE * 1.18        # 頭放大一點，縮成像素後盔形才看得清楚（跟其他士兵一樣）
+	_j(root, "Head").scale = HEAD
+	_broaden(root)
+	_dress(root)
 	for part in [["ShieldMount", "Shield__"], ["WeaponMount", "Weapon__"], ["", "Body__"]]:
 		var from: Node = root if part[0] == "" else _j(root, part[0])
 		for m in from.find_children("*", "MeshInstance3D", true, false):
 			if not String(m.name).contains("__"):
 				m.name = part[1] + String(m.name)
 	return root
+
+
+## 只放大零件，不縮放關節，手上的武器與盾才不會跟著變形
+static func _broaden(root: Node3D) -> void:
+	for jn in ["ShoulderL", "ShoulderR", "LegL", "LegR"]:
+		var jt := _j(root, jn)
+		jt.position *= BROAD
+		jt.set_meta("rest_pos", jt.position)
+	var head := _j(root, "Head")
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if head.is_ancestor_of(mi) or _j(root, "WeaponMount").is_ancestor_of(mi) or _j(root, "ShieldMount").is_ancestor_of(mi):
+			continue
+		mi.transform = Transform3D(Basis.from_scale(BROAD), Vector3.ZERO) * mi.transform
+
+
+static func _dress(root: Node3D) -> void:
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var nm := String(mi.name)
+		for p in PATTERNS:
+			if nm.contains(p[0]):
+				mi.set_meta("pattern", p[1])
+				break
+		if nm.contains("Team"):
+			continue
+		var c := (mi.mesh.surface_get_material(0) as BaseMaterial3D).albedo_color
+		var g := c.get_luminance()
+		mi.mesh.surface_set_material(0, ProceduralRigs._mat(c.lerp(Color(g, g, g), DESAT)))
 
 
 # ---------------------------------------------------------------------------
@@ -421,7 +465,7 @@ static func _d_heavy_sword(root: Node3D) -> void:
 
 
 # ---------------------------------------------------------------------------
-# E 皇家鋼鐵衛士：黑紫板甲、桶狀大盔、超大肩甲、方形重盾
+# E 皇家鋼鐵衛士：黑灰板甲、桶狀大盔、超大肩甲、方形重盾
 # ---------------------------------------------------------------------------
 static func _e_royal_guard(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
@@ -456,7 +500,7 @@ static func _e_royal_guard(root: Node3D) -> void:
 	for k in 4:
 		_box(head, "TeamCrest", Vector3(0.07, 0.10, 0.09), Vector3(0, 0.44 - 0.022 * k * k * 0.5, 0.09 - 0.085 * k), TEAM)
 	_sash(root, 0.27)
-	# 方形重盾：黑鐵、斜角、冷銀鉚邊、紫色山形
+	# 方形重盾：黑鐵、斜角、冷銀鉚邊、暗紫紅山形
 	var mt := _j(root, "ShieldMount")
 	var tower := [[-0.20, 0.46], [0.20, 0.46], [0.30, 0.36], [0.30, -0.50], [0.20, -0.60], [-0.20, -0.60], [-0.30, -0.50], [-0.30, 0.36]]
 	_slab(mt, "Back", _scaled(tower, 0.94), E_IRON_D, "shield", 0.015, 0.02)

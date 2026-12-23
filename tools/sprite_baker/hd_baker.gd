@@ -85,14 +85,15 @@ func _player(rig: Node3D) -> AnimationPlayer:
 
 
 ## mode：0 顏色、1 法線＋深度、2 遮罩
-func _material(c: Color, mode: int, team: bool, metal: bool, hold := false) -> ShaderMaterial:
-	var key := "%s_%d_%s_%s_%s" % [c.to_html(), mode, team, metal, hold]
+func _material(c: Color, mode: int, team: bool, metal: bool, hold := false, pattern := 0) -> ShaderMaterial:
+	var key := "%s_%d_%s_%s_%s_%d" % [c.to_html(), mode, team, metal, hold, pattern]
 	if not _mats.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = _shader
 		m.set_shader_parameter("albedo", c)
 		m.set_shader_parameter("mode", mode)
 		m.set_shader_parameter("mask", Vector3(1.0 if team else 0.0, 1.0 if metal else 0.0, 1.0 if hold else 0.0))
+		m.set_shader_parameter("pattern", pattern)
 		_mats[key] = m
 	return _mats[key]
 
@@ -160,7 +161,7 @@ func _bake(path: String) -> void:
 			if li < 0:
 				continue
 			var metal := String(mi.name).contains("Metal") or metals.has(c.to_html())
-			mi.material_override = _material(c, mode, _matches(mi.name, layers[li].get("team", [])), metal)
+			mi.material_override = _material(c, mode, _matches(mi.name, layers[li].get("team", [])), metal, false, int(mi.get_meta("pattern", 0)))
 			by_layer[li].append([mi, mi.material_override, _material(Color.MAGENTA, mode, false, false, true)])
 			for i in layers.size():        # copy：這些零件除了自己那層，另外再單獨烘一份
 				if _matches(mi.name, layers[i].get("copy", [])):
