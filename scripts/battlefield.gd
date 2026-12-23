@@ -129,6 +129,10 @@ func _ready() -> void:
 		steps.player = null if spectator else player
 		steps.voices = fx.voices
 		add_child(steps)
+		var crowd := BattleCrowd.new()
+		crowd.name = "Crowd"
+		crowd.battle = battle
+		add_child(crowd)
 
 	debug_draw = DebugDraw.new()
 	debug_draw.name = "DebugDraw"
