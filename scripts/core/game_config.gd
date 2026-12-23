@@ -322,9 +322,9 @@ func _parse_dev_args() -> void:
 			frames = int(a.get_slice("=", 1))
 		elif a.begins_with("--backend="):
 			soldier_backend = SoldierBackend.MULTIMESH if a.get_slice("=", 1) == "multimesh" else SoldierBackend.SPRITE3D
-		elif a.begins_with("--aged="):          # 開發用：裝備做舊的強度，逗號後面是場景
+		elif a.begins_with("--aged="):          # 開發用：裝備做舊的強度，逗號後面是場景的復古感
 			RenderingServer.global_shader_parameter_set("hd_aged", float(a.get_slice("=", 1).get_slice(",", 0)))
-			HdField.scene_aged = float(a.get_slice("=", 1).get_slice(",", 1)) if a.contains(",") else HdField.scene_aged
+			HdField.mood = float(a.get_slice("=", 1).get_slice(",", 1)) if a.contains(",") else HdField.mood
 		elif a == "--no-postfx":
 			postfx_enabled = false
 		elif a.begins_with("--scenario="):

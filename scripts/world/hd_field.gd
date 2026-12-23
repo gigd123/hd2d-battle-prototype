@@ -133,7 +133,8 @@ func _material(shader: String, textures: Dictionary, occluder := false) -> Shade
 
 func _build_ground() -> void:
 	_ground_mat = _material("hd_ground", {"t_grass": _look["grass"], "t_dirt": _look["dirt"], "t_rock": "plains/rock", "t_alt": _look["alt"]})
-	_ground_mat.set_shader_parameter("tint", _look["tint"])
+	_ground_mat.set_shader_parameter("tint", _look["tint"] if _look["alt_mode"] == 2 else mood_tint(_look["tint"]))
+	_ground_mat.set_shader_parameter("dirt_tint", Color.WHITE.lerp(MOOD_DIRT, mood))
 	_ground_mat.set_shader_parameter("steep", _look["steep"])
 	_ground_mat.set_shader_parameter("road_on", _look["road"])
 	_ground_mat.set_shader_parameter("alt_mode", _look["alt_mode"])
@@ -232,7 +233,7 @@ func _build_trees() -> void:
 		var tex: String = {"pine": "field/needle", "snow_pine": "field/needle_snow"}.get(kind, "plains/leaf")
 		if not leaves.has(tex):
 			leaves[tex] = _material("hd_leaf", {"tex": tex}, true)
-			leaves[tex].set_shader_parameter("tint", _look["leaf"])
+			leaves[tex].set_shader_parameter("tint", mood_tint(_look["leaf"]))
 			# 樹冠比舊圖濃密，玩家附近的淡化範圍放大一點才看得清楚自己
 			leaves[tex].set_shader_parameter("occl_radius", 2.0)
 			leaves[tex].set_shader_parameter("occl_strength", 0.86)
@@ -382,7 +383,7 @@ func _build_grass() -> void:
 		m.set_shader_parameter("shore_m", kind[4])
 		m.set_shader_parameter("siege", terrain.siege_layout)
 		if kind[0] == "plains/tuft":
-			m.set_shader_parameter("tint", _look["tint"] if _look["alt_mode"] == 0 else Color(0.80, 0.90, 0.82))
+			m.set_shader_parameter("tint", mood_tint(_look["tint"] if _look["alt_mode"] == 0 else Color(0.80, 0.90, 0.82)))
 		m.set_shader_parameter("area", GRASS_AREA)
 		_grass.append(m)
 		var q := QuadMesh.new()
@@ -405,8 +406,34 @@ func _build_motes() -> void:
 # ---------------------------------------------------------------------------
 # 光影（各場地的數字在 LOOKS）
 # ---------------------------------------------------------------------------
-## 場景褪色的強度（0 = 原本的濃郁油畫、1 = 最淡；2026-12-23）。人物做舊在 aged.gdshaderinc 的 hd_aged
-static var scene_aged := 0.7
+## 場景的復古感（0 = 原本的濃郁油畫；2026-12-23 Leo 的參考圖）：草木往橄欖褐、陰影加深、對比拉高、暗部偏冷亮部偏米黃、畫面四角壓暗。
+## 不是單純褪色：褪色會灰濛濛，復古感來自深的陰影。人物做舊在 aged.gdshaderinc 的 hd_aged
+static var mood := 1.0
+const MOOD_TINT := Color(0.80, 0.70, 0.53)      # 草、葉乘上這個顏色
+const MOOD_DIRT := Color(0.74, 0.79, 0.80)      # 土路：少一點橘
+static var _grade: GradientTexture1D
+
+
+static func mood_tint(c: Color) -> Color:
+	return c * Color.WHITE.lerp(MOOD_TINT, mood)
+
+
+## cold：雪地用冷的亮部，不然雪會變成沙漠
+static func _grade_texture(cold: bool) -> GradientTexture1D:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.25, 0.6, 1.0])
+	var to := [Color(0.015, 0.02, 0.03), Color(0.225, 0.215, 0.215), Color(0.61, 0.575, 0.50), Color(1.0, 0.95, 0.84)]
+	if cold:
+		to[2] = Color(0.555, 0.585, 0.615)
+		to[3] = Color(0.93, 0.97, 1.0)
+	var cols := PackedColorArray()
+	for i in 4:
+		var v: float = g.offsets[i]
+		cols.append(Color(v, v, v).lerp(to[i], mood))
+	g.colors = cols
+	_grade = GradientTexture1D.new()
+	_grade.gradient = g
+	return _grade
 
 
 ## 依場地與光影畫質設定燈光、色調、霧與後製；postfx = 後製特效開關
@@ -435,20 +462,21 @@ static func apply_light(env: Environment, sun: DirectionalLight3D, type: int, qu
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.ambient_light_color = amb if lit else amb.lerp(Color(0.85, 0.85, 0.85), 0.6)
-	env.ambient_light_energy = lk["ambient"] * (1.0 if lit else 1.25) * (0.86 if film else 1.0)
+	env.ambient_light_energy = lk["ambient"] * (1.0 if lit else 1.25) * (0.86 if film else 1.0) * lerpf(1.0, 0.72, mood)
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES if film else (Environment.TONE_MAPPER_FILMIC if lit else Environment.TONE_MAPPER_LINEAR)
-	env.tonemap_exposure = (1.12 if film else (1.1 if lit else 1.0)) * lk["exposure"]
+	env.tonemap_exposure = (1.12 if film else (1.1 if lit else 1.0)) * lk["exposure"] * lerpf(1.0, 0.88, mood)
 	env.tonemap_white = 4.0 if film else 2.2
 	env.adjustment_enabled = lit
-	env.adjustment_contrast = lerpf(1.12, 1.06, scene_aged)
-	env.adjustment_saturation = lerpf(1.08, 0.72, scene_aged)
+	env.adjustment_contrast = lerpf(1.12, 1.24, mood)
+	env.adjustment_saturation = lerpf(1.08, 0.90, mood)
+	env.adjustment_color_correction = _grade_texture(lk["alt_mode"] == 2) if mood > 0.0 and lit else null
 	env.fog_enabled = postfx
 	env.fog_light_color = fog
 	env.fog_light_energy = 0.8
 	env.fog_density = lk["fog_d"] * (1.0 if lit else 0.5)
 	env.fog_sky_affect = 0.15
 	env.glow_enabled = postfx and lit
-	env.glow_intensity = (0.9 if film else 0.45) * lerpf(1.0, 0.6, scene_aged)
+	env.glow_intensity = (0.9 if film else 0.45) * lerpf(1.0, 0.8, mood)
 	env.glow_bloom = 0.10 if film else 0.02
 	env.glow_hdr_threshold = 0.95
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
