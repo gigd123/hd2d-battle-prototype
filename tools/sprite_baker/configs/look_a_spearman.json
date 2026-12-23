@@ -1,0 +1,11 @@
+{
+  "extends": "hd_knight.json",
+  "name": "look_a_spearman",
+  "source": "hd:a_spearman",
+  "holdouts": [],
+  "layers": [
+    {"name": "body", "include": ["Body__*"], "team": ["*Team*"], "skip_actions": ["attack_*", "walk_attack_*", "heavy_*", "walk_heavy_*", "*ready*", "hurt", "parry", "walk_parry", "bow_*", "walk_bow", "ride_*", "xbow_shoot", "throw", "pavise_block", "walk_pavise_block"]},
+    {"name": "shield", "include": ["Shield__*"], "team": ["*Team*"], "skip_actions": ["attack_*", "walk_attack_*", "heavy_*", "walk_heavy_*", "*ready*", "hurt", "parry", "walk_parry", "bow_*", "walk_bow", "ride_*", "xbow_shoot", "throw", "pavise_block", "walk_pavise_block"], "occluded_by": ["body"]},
+    {"name": "spear", "include": ["Spear_*"], "team": ["*Team*"], "skip_actions": ["attack_*", "walk_attack_*", "heavy_*", "walk_heavy_*", "*ready*", "hurt", "parry", "walk_parry", "bow_*", "walk_bow", "ride_*", "xbow_shoot", "throw", "pavise_block", "walk_pavise_block"], "occluded_by": ["body", "shield"]}
+  ]
+}

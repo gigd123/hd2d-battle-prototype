@@ -12,8 +12,13 @@ const SETS := {
 	"a_knight": ["armor_plate_jupon", "helm_open_bascinet", "shield_heater_bend", "weapon_sword", "lance_blue"],
 	"a_heavy_knight": ["armor_full_plate", "helm_great_plume", "shield_quartered", "weapon_sword", "lance_painted"],
 	# 步兵線
+	"a_militia": ["armor_linen_tunic", "helm_hood", "shield_round_small"],
+	"a_spearman": ["armor_gambeson", "helm_skullcap", "shield_heater_plain"],
+	"a_swordsman": ["armor_mail_surcoat", "helm_kettle", "shield_kite_chevron", "weapon_sword"],
 	"a_heavy_inf": ["armor_plate_tabard", "helm_beaked", "shield_kite_cross", "weapon_sword"],
 	# 弓兵線
+	"a_militia_archer": ["armor_linen_tunic", "helm_felt_cap", "quiver_hip", "weapon_sword"],
+	"a_crossbow": ["armor_brigandine", "helm_skullcap", "quiver_bolts", "weapon_sword"],
 	"a_archer": ["armor_padded_jack", "helm_kettle", "weapon_sword"],
 }
 
@@ -358,3 +363,139 @@ static func lance_blue(root: Node3D) -> void:
 	_cyl(w, "Lance__MetalVamplate", 0.035, 0.105, 0.11, Vector3(0, 0.16, 0), A_PLATE)
 	for y in [0.55, 1.05, 1.55]:
 		_cyl(w, "Lance__MetalRing", 0.036, 0.036, 0.06, Vector3(0, y, 0), GOLD)
+
+
+## ---- 步兵線、弓兵線 1～2 階 ----
+
+const LINEN := Color(0.50, 0.44, 0.33)       # 沒染色的粗布
+const LINEN_D := Color(0.33, 0.28, 0.21)
+
+
+## 粗布短衣，沒有盔甲，只有深藍的領口與下襬滾邊（民兵）
+static func armor_linen_tunic(root: Node3D) -> void:
+	var hips := _j(root, "Hips")
+	var spine := _j(root, "Spine")
+	_limbs(root, {"arm": LINEN, "fore": LINEN_D, "glove": SKIN, "thigh": LINEN_D, "shin": Color(0.36, 0.31, 0.24), "boot": LEATHER_D, "w": 0.94})
+	_loft(spine, "Tunic", [[0.48, 0.12, 0.11], [0.41, 0.19, 0.14], [0.25, 0.190, 0.160], [0.0, 0.170, 0.146]], LINEN)
+	_loft(hips, "Skirt", [[0.08, 0.176, 0.152], [-0.12, 0.215, 0.188], [-0.26, 0.245, 0.215]], LINEN)
+	_loft(hips, "SkirtHem", [[-0.23, 0.243, 0.213], [-0.29, 0.254, 0.224]], A_BLUE)
+	_loft(spine, "Scarf", [[0.53, 0.13, 0.125], [0.47, 0.165, 0.145], [0.43, 0.19, 0.155]], A_BLUE)
+	_loft(hips, "Belt", [[0.10, 0.182, 0.158], [0.05, 0.186, 0.162]], LEATHER_D)
+	_box(hips, "Pad", Vector3(0.10, 0.12, 0.08), Vector3(0.19, -0.02, 0.07), LEATHER)
+	for s in ["L", "R"]:
+		for y in [-0.08, -0.20]:
+			_loft(_j(root, "Knee" + s), "Wrap", [[y, 0.092, 0.100], [y - 0.04, 0.090, 0.097]], LINEN)
+	_sash(root, 0.18)
+
+
+## 象牙白厚棉甲、直向車縫、藍色下襬（長槍兵）
+static func armor_gambeson(root: Node3D) -> void:
+	var hips := _j(root, "Hips")
+	var spine := _j(root, "Spine")
+	var c := A_IVORY.darkened(0.34)
+	_limbs(root, {"arm": c, "fore": LEATHER, "glove": LEATHER_D, "thigh": Color(0.30, 0.26, 0.21), "shin": LEATHER, "boot": LEATHER_D, "w": 1.02})
+	_loft(spine, "Tunic", [[0.50, 0.14, 0.13], [0.42, 0.21, 0.155], [0.25, 0.212, 0.178], [0.0, 0.188, 0.160]], c)
+	_loft(hips, "Skirt", [[0.08, 0.192, 0.165], [-0.12, 0.235, 0.205], [-0.28, 0.27, 0.238]], c)
+	_loft(hips, "SkirtHem", [[-0.24, 0.265, 0.233], [-0.34, 0.284, 0.250]], A_BLUE)
+	for x in [-0.13, -0.045, 0.045, 0.13]:
+		_box(spine, "Seam", Vector3(0.018, 0.36, 0.02), Vector3(x, 0.20, 0.172 - 1.6 * x * x), c.darkened(0.42), Vector3(-3, 0, 0))
+	_loft(hips, "Belt", [[0.11, 0.198, 0.171], [0.04, 0.204, 0.176]], LEATHER_D)
+	_box(hips, "MetalBuckle", Vector3(0.06, 0.06, 0.03), Vector3(0, 0.075, 0.180), STEEL_D)
+	_loft(spine, "Scarf", [[0.57, 0.12, 0.115], [0.50, 0.175, 0.15], [0.45, 0.205, 0.165]], A_BLUE)
+	_sash(root, 0.205)
+
+
+## 深藍布面甲（裡面一排排鐵片，外面看得到鉚釘）、鎖甲袖（弩兵）
+static func armor_brigandine(root: Node3D) -> void:
+	var hips := _j(root, "Hips")
+	var spine := _j(root, "Spine")
+	_limbs(root, {"arm": MAIL, "arm_n": "MailUpper", "fore": LEATHER, "glove": LEATHER_D, "thigh": Color(0.30, 0.26, 0.21), "shin": LEATHER_D, "boot": LEATHER_D, "w": 1.0})
+	_loft(spine, "Coat", [[0.49, 0.13, 0.12], [0.42, 0.208, 0.152], [0.25, 0.212, 0.180], [0.0, 0.188, 0.160]], A_BLUE)
+	_loft(hips, "Skirt", [[0.08, 0.192, 0.165], [-0.20, 0.250, 0.220]], A_BLUE)
+	for y in [0.36, 0.26, 0.16]:
+		for x in [-0.14, -0.05, 0.05, 0.14]:
+			_box(spine, "MetalRivet", Vector3(0.028, 0.028, 0.02), Vector3(x, y, 0.186 - 1.9 * x * x), GOLD)
+	_loft(hips, "MailSkirt", [[-0.10, 0.215, 0.188], [-0.30, 0.262, 0.232]], MAIL)
+	_loft(hips, "Belt", [[0.11, 0.198, 0.171], [0.04, 0.204, 0.176]], LEATHER_D)
+	_box(hips, "MetalBuckle", Vector3(0.06, 0.06, 0.03), Vector3(0, 0.075, 0.180), STEEL)
+	_sash(root, 0.205)
+
+
+## 布兜帽，額頭一圈陣營色布帶（民兵步兵）
+static func helm_hood(root: Node3D) -> void:
+	var head := _j(root, "Head")
+	_ball(head, "Face", Vector3(0.24, 0.29, 0.25), Vector3(0, 0.13, 0.01), SKIN)
+	_eyes(head)
+	_loft(head, "Cape", [[0.36, 0.01, 0.01, -0.06], [0.30, 0.10, 0.12, -0.03], [0.20, 0.150, 0.158, -0.02], [0.02, 0.150, 0.155, -0.02], [-0.07, 0.20, 0.17]], A_BLUE.darkened(0.15), Vector2(0.62, TAU - 0.62))
+	_loft(head, "Hair", [[0.27, 0.10, 0.10], [0.20, 0.132, 0.134]], LEATHER_D, Vector2(-0.9, 0.9))
+	_loft(head, "TeamBand", [[0.245, 0.143, 0.155, -0.015], [0.195, 0.155, 0.165, -0.015]], TEAM)
+	for k in 2:
+		_box(head, "TeamTail", Vector3(0.09, 0.13, 0.03), Vector3(0.02 * k, 0.16 - 0.11 * k, -0.20 - 0.02 * k), TEAM, Vector3(12, 0, 6))
+
+
+## 褐色氈帽、插一根陣營色羽毛（民兵弓箭手）
+static func helm_felt_cap(root: Node3D) -> void:
+	var head := _j(root, "Head")
+	_ball(head, "Face", Vector3(0.24, 0.29, 0.25), Vector3(0, 0.13, 0.01), SKIN)
+	_eyes(head)
+	_loft(head, "Hair", [[0.22, 0.138, 0.142], [0.06, 0.148, 0.148, -0.01], [0.0, 0.135, 0.13, -0.02]], LEATHER, Vector2(0.85, TAU - 0.85))
+	_loft(head, "Cape", [[0.37, 0.02, 0.03, -0.05], [0.33, 0.10, 0.12, -0.03], [0.24, 0.146, 0.156]], LEATHER_D)
+	_loft(head, "Cape", [[0.265, 0.150, 0.160], [0.215, 0.180, 0.200, 0.02]], LEATHER_D.lightened(0.08))
+	_loft(head, "TeamBand", [[0.285, 0.137, 0.150, -0.01], [0.245, 0.152, 0.163]], TEAM)
+	for k in 3:
+		_ball(head, "TeamPlume", Vector3(0.05, 0.13, 0.09), Vector3(-0.14, 0.32 + 0.045 * k, -0.03 - 0.075 * k), TEAM, Vector3(-40, 0, 0))
+
+
+## 鎖甲頭巾＋光滑的圓頂鐵盔，盔身一圈陣營色布帶（長槍兵、弩兵）
+static func helm_skullcap(root: Node3D) -> void:
+	var head := _j(root, "Head")
+	_ball(head, "Face", Vector3(0.24, 0.29, 0.25), Vector3(0, 0.13, 0.01), SKIN)
+	_eyes(head)
+	_loft(head, "Mail", [[0.20, 0.146, 0.152], [0.04, 0.153, 0.157, -0.01], [-0.06, 0.205, 0.175]], MAIL, Vector2(0.65, TAU - 0.65))
+	_loft(head, "MetalSkull", [[0.385, 0.02, 0.02], [0.355, 0.085, 0.09], [0.28, 0.142, 0.149], [0.19, 0.157, 0.164]], A_PLATE)
+	_loft(head, "TeamBand", [[0.250, 0.152, 0.159], [0.200, 0.162, 0.169]], TEAM)
+	for k in 2:
+		_box(head, "TeamTail", Vector3(0.09, 0.13, 0.03), Vector3(0.02 * k, 0.17 - 0.11 * k, -0.19 - 0.02 * k), TEAM, Vector3(12, 0, 6))
+
+
+## 小圓木盾：藍白對半、鐵盾臍（民兵步兵）
+static func shield_round_small(root: Node3D) -> void:
+	var mt := _j(root, "ShieldMount")
+	var o := _oval(0.26, 0.26)
+	_slab(mt, "Back", _scaled(o, 0.94), WOOD, "shield", 0.015, 0.02)
+	_slab(mt, "Rim", o, LEATHER_D, "shield", 0.03, 0.03)
+	_slab(mt, "Face", _scaled(o, 0.86), LINEN, "shield", 0.045, 0.03)
+	_box(mt, "Pale", Vector3(0.02, 0.14, 0.42), Vector3(0.070, 0, 0), A_BLUE)
+	_box(mt, "TeamBand", Vector3(0.025, 0.32, 0.09), Vector3(0.078, 0, 0.12), TEAM)
+	_slab(mt, "MetalBoss", _oval(0.07, 0.07), STEEL_D, "shield", 0.085, 0.05)
+
+
+## 長風箏盾：深藍底、象牙白人字紋、鐵邊（劍盾兵）
+static func shield_kite_chevron(root: Node3D) -> void:
+	var mt := _j(root, "ShieldMount")
+	var o := [[-0.25, 0.32], [0.0, 0.37], [0.25, 0.32], [0.27, 0.10], [0.20, -0.20], [0.0, -0.55], [-0.20, -0.20], [-0.27, 0.10]]
+	_slab(mt, "Back", _scaled(o, 0.94), WOOD, "shield", 0.015, 0.02)
+	_slab(mt, "MetalRim", o, STEEL_D, "shield", 0.03, 0.03)
+	_slab(mt, "Face", _scaled(o, 0.86), A_BLUE, "shield", 0.045, 0.03)
+	for s in [1.0, -1.0]:
+		_box(mt, "Chevron", Vector3(0.02, 0.27, 0.09), Vector3(0.074, 0.085 * s, -0.06), A_IVORY, Vector3(-42 * s, 0, 0))
+	_box(mt, "TeamChief", Vector3(0.025, 0.44, 0.11), Vector3(0.078, 0, 0.235), TEAM)
+
+
+## 右腰箭袋（民兵弓箭手）
+static func quiver_hip(root: Node3D) -> void:
+	_quiver(root, LEATHER_D, 0.44, LINEN)
+
+
+## 右腰短弩箭袋（弩兵）
+static func quiver_bolts(root: Node3D) -> void:
+	_quiver(root, LEATHER, 0.30, A_BLUE)
+
+
+static func _quiver(root: Node3D, c: Color, h: float, fletch: Color) -> void:
+	var q := ProceduralRigs._joint(_j(root, "Hips"), "QuiverA", Vector3(-0.27, -0.10, -0.06))
+	q.rotation_degrees = Vector3(-22, 0, -12)
+	_cyl(q, "Pad", 0.085, 0.06, h, Vector3.ZERO, c)
+	_cyl(q, "PadRim", 0.092, 0.092, 0.05, Vector3(0, h * 0.45, 0), LEATHER_D)
+	for k in 5:
+		_box(q, "Fletch", Vector3(0.032, 0.15, 0.032), Vector3(0.045 * cos(k * 1.3), h * 0.5 + 0.08, 0.045 * sin(k * 1.3)), fletch)
