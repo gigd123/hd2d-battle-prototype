@@ -321,14 +321,14 @@ static func helm_wolf_mask(root: Node3D) -> void:
 	# 眼睛比一般人高一點、大一點，狼吻壓到眉毛，臉只剩一條；膚色用曬黑的，才不會在黑毛裡白成一塊
 	_ball(head, "Face", Vector3(0.24, 0.29, 0.25), Vector3(0, 0.13, 0.01), TAN.darkened(0.12))
 	for s in [1.0, -1.0]:
-		_box(head, "Eye", Vector3(0.045, 0.045, 0.03), Vector3(0.058 * s, 0.180, 0.125), DARK)
+		_box(head, "Eye", Vector3(0.045, 0.045, 0.03), Vector3(0.060 * s, 0.168, 0.127), DARK)
 	_loft(head, "MetalMask", [[0.145, 0.150, 0.160], [0.09, 0.158, 0.200], [0.0, 0.155, 0.225], [-0.10, 0.160, 0.215]], Color(0.47, 0.50, 0.57), Vector2(-1.5, 1.5))
 	_loft(head, "MetalBrow", [[0.158, 0.150, 0.164], [0.126, 0.158, 0.192]], IRON_D, Vector2(-1.5, 1.5))
 	_box(head, "MetalRidge", Vector3(0.045, 0.17, 0.03), Vector3(0, 0.030, 0.218), STEEL)
 	for s in [1.0, -1.0]:
 		for y in [0.055, -0.005]:
 			_box(head, "Breath", Vector3(0.055, 0.022, 0.03), Vector3(0.075 * s, y, 0.196), DARK)
-	_wolf_head(head, WOLF_BLACK, WOLF_BLACK.darkened(0.35), 0.055, 0.07, 0.72)
+	_wolf_head(head, WOLF_BLACK, WOLF_BLACK.darkened(0.35), -0.03, 0.085, 0.48)
 
 
 # ---------------------------------------------------------------------------
