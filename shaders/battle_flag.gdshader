@@ -11,6 +11,7 @@ uniform float pitch_comp = 0.85;
 uniform float depth_pull = 0.6;      // 與 hd_unit 相同，旗才不會永遠在人的後面
 uniform bool lit = true;
 #include "res://shaders/upright.gdshaderinc"
+#include "res://shaders/aged.gdshaderinc"
 global uniform bool hd_lit;
 varying flat vec2 v_cell;            // (第幾格, 飄動相位)
 
@@ -38,6 +39,7 @@ void fragment() {
 	vec4 t = texelFetch(atlas, ivec2(q + vec2(v_cell.x * cell.x, 0.0)), 0);
 	if (t.a < 0.5) { discard; }
 	vec3 c = t.rgb * (k > 0.0 ? (cos(w) > 0.35 ? 1.1 : (cos(w) < -0.35 ? 0.82 : 0.97)) : 1.0);
+	if (lit) { c = aged(c, 9.0, q); }
 	if (lit && hd_lit) {
 		ALBEDO = c;
 		LIGHT_VERTEX = VERTEX + (VIEW_MATRIX * vec4(0.0, 0.25, 0.0, 0.0)).xyz + vec3(0.0, 0.0, 0.7);

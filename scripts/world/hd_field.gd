@@ -405,6 +405,10 @@ func _build_motes() -> void:
 # ---------------------------------------------------------------------------
 # 光影（各場地的數字在 LOOKS）
 # ---------------------------------------------------------------------------
+## 場景褪色的強度（0 = 原本的濃郁油畫、1 = 最淡；2026-12-23）。人物做舊在 aged.gdshaderinc 的 hd_aged
+static var scene_aged := 0.7
+
+
 ## 依場地與光影畫質設定燈光、色調、霧與後製；postfx = 後製特效開關
 static func apply_light(env: Environment, sun: DirectionalLight3D, type: int, quality: int, postfx: bool) -> void:
 	var lk := look(type)
@@ -436,15 +440,15 @@ static func apply_light(env: Environment, sun: DirectionalLight3D, type: int, qu
 	env.tonemap_exposure = (1.12 if film else (1.1 if lit else 1.0)) * lk["exposure"]
 	env.tonemap_white = 4.0 if film else 2.2
 	env.adjustment_enabled = lit
-	env.adjustment_contrast = 1.12
-	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = lerpf(1.12, 1.06, scene_aged)
+	env.adjustment_saturation = lerpf(1.08, 0.72, scene_aged)
 	env.fog_enabled = postfx
 	env.fog_light_color = fog
 	env.fog_light_energy = 0.8
 	env.fog_density = lk["fog_d"] * (1.0 if lit else 0.5)
 	env.fog_sky_affect = 0.15
 	env.glow_enabled = postfx and lit
-	env.glow_intensity = 0.9 if film else 0.45
+	env.glow_intensity = (0.9 if film else 0.45) * lerpf(1.0, 0.6, scene_aged)
 	env.glow_bloom = 0.10 if film else 0.02
 	env.glow_hdr_threshold = 0.95
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN

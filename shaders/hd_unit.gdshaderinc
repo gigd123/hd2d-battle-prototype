@@ -22,6 +22,7 @@ uniform float ground_slope = 0.0;
 const float BAKE_TAN = 0.57735;       // 烘焙俯角 30 度
 #include "res://shaders/ladder_pull.gdshaderinc"
 #include "res://shaders/upright.gdshaderinc"
+#include "res://shaders/aged.gdshaderinc"
 global uniform bool hd_lit;          // 光影畫質「簡潔」= false：不吃場景燈光
 
 varying vec3 v_team;
@@ -103,6 +104,7 @@ void fragment() {
 		discard;
 	}
 	vec3 c = (t.a < 0.9 ? t.rgb * v_team : t.rgb) * vec3(1.0, 0.97, 0.92);
+	c = aged(c, -v_px.y * pixel_size - (UNIT_FOOT).y, vec2(texel));
 	c *= 1.0 - v_fx.y * 0.45;
 #ifdef UNIT_MODULATE
 	c *= UNIT_MODULATE;

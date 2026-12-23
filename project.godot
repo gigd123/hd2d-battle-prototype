@@ -42,6 +42,10 @@ hd_lit={
 "type": "bool",
 "value": true
 }
+hd_aged={
+"type": "float",
+"value": 1.0
+}
 
 [rendering]
 
