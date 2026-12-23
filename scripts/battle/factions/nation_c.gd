@@ -48,7 +48,7 @@ const FACTION := {
 			"upgrades": ["c_heavy_inf"]},
 		{"id": "c_heavy_inf", "name": "雪國重步兵", "line": "infantry", "tier": 3, "mix": INF_T3, "armor": TroopTree.A_HEAVY,
 			"upgrades": ["c_elite_guard"]},
-		{"id": "c_elite_guard", "name": "雪國精銳衛士", "line": "infantry", "tier": 4, "kit": {"weapon": "sword_fine", "shield": "large_shield"}, "armor": TroopTree.A_C_ELITE,
+		{"id": "c_elite_guard", "name": "雪國精銳衛士", "look": "c_elite_guard", "line": "infantry", "tier": 4, "kit": {"weapon": "sword_fine", "shield": "large_shield"}, "armor": TroopTree.A_C_ELITE,
 			"upgrades": []},
 		# 特殊：雪熊戰士（一次升級；二、三階之間；雪地約等於三階）
 		{"id": "c_bear", "name": "雪熊戰士", "line": "infantry", "tier": 2, "mix": BEAR, "armor": TroopTree.A_MEDIUM,

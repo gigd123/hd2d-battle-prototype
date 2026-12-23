@@ -99,6 +99,9 @@ func _material(c: Color, mode: int, team: bool, metal: bool, hold := false) -> S
 
 func _bake(path: String) -> void:
 	var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if cfg.has("extends"):           # 沿用另一份設定（動作表、格子大小要跟 knight 一樣，遊戲才能混著合成），只換這份有寫的欄位
+		var base: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path.get_base_dir().path_join(cfg["extends"])))
+		cfg.merge(base)
 	var set_name: String = cfg["name"]
 	var fw := int(cfg["frame_size"][0])
 	var fh := int(cfg["frame_size"][1])

@@ -23,7 +23,7 @@ const FACTION := {
 		{"id": "b_halberd", "name": "長戟兵", "line": "infantry", "tier": 3, "kit": {"weapon": "axe_tl"}, "armor": TroopTree.A_MED_HEAVY, "upgrades": []},
 		{"id": "b_dao_shield", "name": "刀盾兵", "line": "infantry", "tier": 2, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": TroopTree.A_MEDIUM,
 			"upgrades": ["b_heavy_dao", "b_modao"]},
-		{"id": "b_heavy_dao", "name": "大盾刀兵", "line": "infantry", "tier": 3, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": TroopTree.A_HEAVY, "upgrades": []},
+		{"id": "b_heavy_dao", "name": "大盾刀兵", "look": "b_heavy_dao", "line": "infantry", "tier": 3, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": TroopTree.A_HEAVY, "upgrades": []},
 		{"id": "b_modao", "name": "陌刀兵", "line": "infantry", "tier": 3, "kit": {"weapon": "modao"}, "armor": TroopTree.A_MEDIUM, "upgrades": []},
 		# --- 遠程線（徵召兵起點）：近身一律拿刀＋小盾（Leo 2026-12-16）---
 		{"id": "b_levy_archer", "name": "徵召弓手", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_NONE,

@@ -333,6 +333,7 @@ static func _flatten(c: Dictionary) -> Dictionary:
 	if bool(r["reload"]):
 		r["shot_anim"] = float(r["shot_anim"]) * CharacterStats.prof_time_mult(float(r["prof"].get(CharacterStats.weapon_class(w), 0)))
 	r["horse"] = str(c.get("horse", td.get("horse", "")))
+	r["look"] = str(c.get("look", ""))       # 專屬外型（只管畫面）：art/hd/look_<名稱>/，沒有 = 照武器選通用外型
 	r["tree"] = c.get("tree", false)
 	r["faction"] = str(c.get("faction", ""))
 	r["troop"] = str(c.get("troop", ""))

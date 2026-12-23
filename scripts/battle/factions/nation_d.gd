@@ -71,7 +71,7 @@ const FACTION := {
 			"upgrades": ["d_sword_warrior"]},
 		{"id": "d_sword_warrior", "name": "劍盾戰士", "line": "infantry", "tier": 2, "kit": {"weapon": "sword", "shield": "inf_shield"}, "armor": TroopTree.A_MEDIUM,
 			"upgrades": ["d_heavy_sword", "d_berserker"]},
-		{"id": "d_heavy_sword", "name": "重裝劍盾兵", "line": "infantry", "tier": 3, "kit": {"weapon": "axe_hl", "shield": "large_shield"}, "armor": TroopTree.A_HEAVY,
+		{"id": "d_heavy_sword", "name": "重裝劍盾兵", "look": "d_heavy_sword", "line": "infantry", "tier": 3, "kit": {"weapon": "axe_hl", "shield": "large_shield"}, "armor": TroopTree.A_HEAVY,
 			"tags": ["shield_advance"], "upgrades": ["d_elite_heavy"]},
 		{"id": "d_elite_heavy", "name": "精銳重裝步兵", "line": "infantry", "tier": 4, "kit": {"weapon": "axe_hl", "shield": "large_shield"}, "armor": TroopTree.A_PLATE,
 			"tags": ["shield_advance"], "upgrades": []},

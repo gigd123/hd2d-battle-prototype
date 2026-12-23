@@ -27,6 +27,7 @@ var _rgba: Image                  # 合成後的圖集（RGBA）
 var _mask: Image                  # 陣營色遮罩（L8）
 var _tex_cache: Dictionary = {}
 var hd: HdAtlas = null            # 新美術的圖集（有的話 _rgba、_mask 不用）
+var _look: BakedSpriteSet = null  # 專屬外型（兵種的 look 欄位）：有烘的圖層用它的，沒有的用通用圖
 var _body := "body"               # 新美術的身體圖層：body 全罩盔、body_foot 鐵帽、body_spear 圓盔、body_archer 兜帽
 
 static var _cache: Dictionary = {}
@@ -45,8 +46,9 @@ static func for_loadout(l: int) -> SoldierArt:
 	# 坐騎的造型（馬／馴鹿／雪鹿，2026-12-19）也算在畫面長相裡
 	var mount := TroopDefs.mount_art(str(d.get("horse", ""))) if int(d["unit"]) == PlaceholderArt.Unit.CAVALRY else ""
 	var body := _body_layer(l, d) if GameConfig.hd_units() else ""
-	var key := "%d_%s_%s_%s_%s_%s_%s_%d_%s" % [int(d["unit"]), d["layer"], str(d["shield"]), d.get("shield_layer", "shield"), d["anim"],
-		str(d["shot_anim"]) if ranged else "", mount, GameConfig.art_mode, body]
+	var look := str(d["look"]) if GameConfig.hd_units() else ""
+	var key := "%d_%s_%s_%s_%s_%s_%s_%d_%s_%s" % [int(d["unit"]), d["layer"], str(d["shield"]), d.get("shield_layer", "shield"), d["anim"],
+		str(d["shot_anim"]) if ranged else "", mount, GameConfig.art_mode, body, look]
 	if _cache.has(key):
 		return _cache[key]
 	var ut: int = d["unit"]
@@ -57,6 +59,8 @@ static func for_loadout(l: int) -> SoldierArt:
 	a._shield_layer = d.get("shield_layer", "shield")
 	a.atk_len = float(d["shot_anim"]) if ranged else 0.45
 	a._body = body
+	if look != "":
+		a._look = BakedSpriteSet.get_set("look_" + look, true)
 	if not a._try_baked(ut, d["layer"], d["shield"], d["anim"], str(d.get("horse", ""))):
 		a.baked = false
 		a.frame = PlaceholderArt.unit_frame(pu)
@@ -65,7 +69,7 @@ static func for_loadout(l: int) -> SoldierArt:
 	return a
 
 
-## 新美術：這個配置穿哪一種（騎士、落馬的騎士 → 全罩盔；弓弩投矛 → 兜帽；長槍 → 圓盔；其他步兵 → 鐵帽）
+## 新美術的通用外型（兵種沒有 look 時）：這個配置穿哪一種（騎士、落馬的騎士 → 全罩盔；弓弩投矛 → 兜帽；長槍 → 圓盔；其他步兵 → 鐵帽）
 static func _body_layer(l: int, d: Dictionary) -> String:
 	match int(d["unit"]):
 		1:
@@ -343,12 +347,13 @@ func _compose_foot_hd(bs: BakedSpriteSet, pick: Array, names: Array, weapon: Str
 		var a: Dictionary = bs.actions[pick[k]]
 		var n := int(a["frames"])
 		actions[names[k]] = [parts.size() >> 3, n, float(a["fps"]), bool(a["loop"])]
-		var use := [_body if bs.hd_has(_body, pick[k]) else "body"]
+		var own := _look != null and _look.has_layer("body") and _look.hd_has("body", pick[k])
+		var use := [[_look, "body"] if own else [bs, _body if bs.hd_has(_body, pick[k]) else "body"]]
 		if with_shield:
-			use.append(_shield_layer)
-		use.append(weapon)
+			use.append([_look, "shield"] if own and _look.has_layer("shield") else [bs, _shield_layer])
+		use.append([_look, weapon] if own and _look.has_layer(weapon) else [bs, weapon])
 		for c in n * 8:
-			parts.append(use.map(func(ln): return [bs, ln, int(a["row"]) * 8 + c, Vector2i.ZERO]))
+			parts.append(use.map(func(u): return [u[0], u[1], int(a["row"]) * 8 + c, Vector2i.ZERO]))
 	hd = HdAtlas.compose(parts, pixel_size)
 
 

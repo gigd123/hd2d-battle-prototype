@@ -30,7 +30,7 @@ const FACTION := {
 			"upgrades": ["e_royal_guard"]},
 		# 皇家鋼鐵衛士：Leo 2026-12-16「跟 D 精銳重裝持平或略強」。量測（40v40 平原 8 場）：鋼鐵劍＋頂級大盾＋74% 是 8/8 勝、死 3 對 35，
 		# 鋼鐵劍的破甲是主因；改成優質單手劍＋鋼鐵大盾＋70%（比 D 的 69% 多一點）後 6/8 勝、死 16 對 25
-		{"id": "e_royal_guard", "name": "皇家鋼鐵衛士", "line": "infantry", "tier": 4, "kit": {"weapon": "sword_fine", "shield": "steel_large"}, "armor": TroopTree.A_E4,
+		{"id": "e_royal_guard", "name": "皇家鋼鐵衛士", "look": "e_royal_guard", "line": "infantry", "tier": 4, "kit": {"weapon": "sword_fine", "shield": "steel_large"}, "armor": TroopTree.A_E4,
 			"upgrades": []},
 		# --- 弩兵線：鋼鐵弩兵軍團（沒有盾；近身拿劍）---
 		{"id": "e_xbow", "name": "鋼鐵弩兵", "line": "archer", "tier": 1, "kit": {"weapon": "crossbow", "sidearm": "sword"}, "armor": TroopTree.A_E1,
