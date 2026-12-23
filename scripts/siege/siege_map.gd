@@ -59,6 +59,15 @@ const RAM_SPEED := 1.0         # 推槌人數足夠時的速度（m/s）
 const RAM_CREW_FULL := 6       # 這麼多人推就是全速
 const RAM_HIT_INTERVAL := 2.4
 const RAM_HIT_DMG := 100.0
+## 攻城槌頂棚（2026-12-22）：人字形屋頂，屋脊在車身中線、往兩側斜下到屋簷。箭飛的路徑由上往下穿過屋頂就插在上面（C++ 同一套）。
+## 屋簷半寬由 GameConfig.ram_roof 決定（離中線幾公尺；推槌兵站在離中線 RAM_HALF_W + 0.8 = 1.6 公尺）
+const RAM_ROOF_RIDGE := 2.9    # 屋脊高度（離地）
+const RAM_ROOF_EAVE_Y := 2.1   # 屋簷高度（離地，比士兵 1.8 公尺高）
+const RAM_ROOF_EAVE := 0.93    # 原本屋頂畫面的屋簷半寬
+## 城垛擋近戰（2026-12-22 Leo 守城提案第三步）：梯口保留女兒牆下半段的矮牆（LADDER_SILL_H，跟其他地方的女兒牆下半段一樣高），
+## 近戰出手從胸口（離地 STRIKE_H）到目標胸口的直線穿過女兒牆實心的部分就打不到（C++ 同一套）。GameConfig.crenel_block 關掉 = 舊版
+const LADDER_SILL_H := 0.55
+const STRIKE_H := 1.2
 
 enum Zone { OUT, IN, WALL, LADDER }
 
@@ -99,6 +108,7 @@ var _stone: StandardMaterial3D
 var _stone_dark: StandardMaterial3D
 var _wood: StandardMaterial3D
 var _wood_dark: StandardMaterial3D
+var _hd: HdSiege = null
 
 
 func build(p_terrain: BattleTerrain) -> void:
@@ -115,6 +125,16 @@ func build(p_terrain: BattleTerrain) -> void:
 	_build_keep()
 	_build_ram()
 	reset()
+
+
+## 切換新美術的外觀。只換畫面，配置與碰撞都不變
+func set_hd_look(on: bool) -> void:
+	if on and _hd == null:
+		_hd = HdSiege.new()
+		add_child(_hd)
+		_hd.setup(self)
+	if _hd:
+		_hd.show_look(on)
 
 
 func reset() -> void:
@@ -645,10 +665,68 @@ func blocks_arrow(p: Vector3, vx := 1.0) -> bool:
 		# 城垛：每 2 公尺有 0.8 公尺的缺口；梯頂整段缺口
 		var lk := nearest_ladder(p.z)
 		if absf(p.z - LADDER_Z[lk]) < LADDER_HALF + 0.1:
-			return false
+			return false    # 梯口（2026-12-22 加的矮牆只擋近戰，不擋箭：試過連箭一起擋，B 攻 D 城門 7/10 → 10/10 被破，先一次只改一項）
 		return y < WALL_H + 0.55 or fposmod(p.z, 2.0) > 0.8
 	if p.x > BASTION_X.x and p.x < TOWER_X1 and absf(p.z) > BASTION_Z.x and absf(p.z) < BASTION_Z.y and y < WALL_H + TOWER_H:
 		return true
+	return false
+
+
+## 攻城槌頂棚擋箭：p0 → p1 是箭這一步飛的路徑（C++ DecideRun::ram_roof_blocks 同一套）。
+## 由上往下穿過屋頂面 → 擋下；飛進車身（車架以上、屋頂以下、車身寬度內）→ 擋下。
+## 從側面低角度飛進屋簷底下的箭不擋（推槌兵站在那裡，照樣射得到）
+func ram_roof_blocks(p0: Vector3, p1: Vector3) -> bool:
+	var e := GameConfig.ram_roof
+	if e <= 0.0:
+		return false
+	var dx := absf(p1.x - ram_pos.x)
+	if dx > RAM_LEN * 0.5 + 0.15:
+		return false
+	var dz1 := absf(p1.z - ram_pos.z)
+	if dz1 > maxf(e, RAM_HALF_W):
+		return false
+	var slope := (RAM_ROOF_RIDGE - RAM_ROOF_EAVE_Y) / e
+	var y1 := p1.y - ram_pos.y
+	if dz1 < RAM_HALF_W and dx < RAM_LEN * 0.5 and y1 > 0.35 and y1 < RAM_ROOF_RIDGE - dz1 * slope:
+		return true
+	if dz1 > e:
+		return false
+	var y0 := p0.y - ram_pos.y
+	var dz0 := absf(p0.z - ram_pos.z)
+	return y1 <= RAM_ROOF_RIDGE - dz1 * slope and y0 > RAM_ROOF_RIDGE - dz0 * slope
+
+
+## 近戰出手被城垛擋住（C++ DecideRun::strike_blocked 同一套）：a 出手的人、b 目標（腳底位置）。
+## 胸口到胸口的直線在女兒牆厚度（x 在 WALL_X0～WALK_X0−0.1）裡取 5 點，碰到牆身、女兒牆下半段、城垛或梯口矮牆就擋住
+func strike_blocked(a: Vector3, b: Vector3) -> bool:
+	if not GameConfig.crenel_block:
+		return false
+	var x0 := WALL_X0
+	var x1 := WALK_X0 - 0.1
+	if (a.x < x0 and b.x < x0) or (a.x > x1 and b.x > x1):
+		return false
+	var dx := b.x - a.x
+	if absf(dx) < 0.001:
+		return false
+	var t0 := clampf((x0 - a.x) / dx, 0.0, 1.0)
+	var t1 := clampf((x1 - a.x) / dx, 0.0, 1.0)
+	if t0 > t1:
+		var tt := t0
+		t0 = t1
+		t1 = tt
+	for k in 5:
+		var t := lerpf(t0, t1, (float(k) + 0.5) / 5.0)
+		var p := a.lerp(b, t)
+		var y := p.y + STRIKE_H - base_y - WALL_H
+		if y < 0.0:
+			return true
+		var lk := nearest_ladder(p.z)
+		if absf(p.z - LADDER_Z[lk]) < LADDER_HALF + 0.1:
+			if y < LADDER_SILL_H:
+				return true
+			continue
+		if y < 0.55 or (y < PARAPET_H and fposmod(p.z, 2.0) > 0.8):
+			return true
 	return false
 
 
@@ -817,6 +895,10 @@ func _build_walls() -> void:
 		edges.append(Vector2(z0, lz - LADDER_HALF - 0.1))
 		z0 = lz + LADDER_HALF + 0.1
 	edges.append(Vector2(z0, zmax))
+	if GameConfig.crenel_block:
+		# 梯口的矮牆（2026-12-22）：只有畫面，沒有碰撞（玩家照樣爬得上來；士兵的移動不看碰撞）
+		for lz in cuts:
+			_box(Vector3(WALL_X0, top, lz - LADDER_HALF - 0.1), Vector3(WALK_X0 - 0.1, top + LADDER_SILL_H, lz + LADDER_HALF + 0.1), _stone, false)
 	for e in edges:
 		_box(Vector3(WALL_X0, top, e.x), Vector3(WALK_X0 - 0.1, top + 0.55, e.y), _stone)
 		var z := ceilf(e.x / 2.0) * 2.0 + 0.8
@@ -968,13 +1050,16 @@ func _build_ram() -> void:
 	for s in [-1.0, 1.0]:
 		for xx in [-RAM_LEN * 0.5 + 0.2, RAM_LEN * 0.5 - 0.35]:
 			_box(Vector3(xx, 0.55, s * RAM_HALF_W - 0.08), Vector3(xx + 0.15, 2.2, s * RAM_HALF_W + 0.08), _wood_dark, false, _ram_node)
+		# 屋頂（2026-12-22 改成人字形：以前兩片往中間斜下，是倒 V）。屋簷半寬跟擋箭判定一樣
+		var e := GameConfig.ram_roof if GameConfig.ram_roof > 0.0 else RAM_ROOF_EAVE
+		var drop := RAM_ROOF_RIDGE - RAM_ROOF_EAVE_Y
 		var roof := MeshInstance3D.new()
 		var rm := BoxMesh.new()
-		rm.size = Vector3(RAM_LEN + 0.3, 0.12, RAM_HALF_W * 1.5)
+		rm.size = Vector3(RAM_LEN + 0.3, 0.12, sqrt(e * e + drop * drop))
 		roof.mesh = rm
 		roof.material_override = _mat(Color(0.42, 0.32, 0.22))
-		roof.position = Vector3(0, 2.45, s * RAM_HALF_W * 0.62)
-		roof.rotation.x = -s * 0.75
+		roof.position = Vector3(0, RAM_ROOF_EAVE_Y + drop * 0.5, s * e * 0.5)
+		roof.rotation.x = s * atan2(drop, e)
 		_ram_node.add_child(roof)
 		for xx in [-RAM_LEN * 0.32, RAM_LEN * 0.32]:
 			var wheel := MeshInstance3D.new()

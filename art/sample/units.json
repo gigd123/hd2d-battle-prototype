@@ -1,0 +1,160 @@
+{
+ "archer": {
+  "acts": [
+   [
+    "idle",
+    0,
+    4
+   ],
+   [
+    "walk",
+    4,
+    6
+   ],
+   [
+    "bow_shoot",
+    10,
+    6
+   ],
+   [
+    "death",
+    16,
+    1
+   ]
+  ],
+  "below": 0.55,
+  "h": 2.75,
+  "rows": 17,
+  "w": 3.0
+ },
+ "banner": {
+  "acts": [
+   [
+    "idle",
+    0,
+    4
+   ],
+   [
+    "walk",
+    4,
+    6
+   ]
+  ],
+  "below": 0.55,
+  "h": 4.0,
+  "rows": 10,
+  "w": 4.5
+ },
+ "captain": {
+  "acts": [
+   [
+    "ride_idle_idle",
+    0,
+    4
+   ],
+   [
+    "ride_attack_a_idle",
+    4,
+    6
+   ],
+   [
+    "ride_idle_trot",
+    10,
+    6
+   ]
+  ],
+  "below": 1.0,
+  "h": 4.25,
+  "rows": 16,
+  "w": 4.5
+ },
+ "knight": {
+  "acts": [
+   [
+    "ride_idle_idle",
+    0,
+    4
+   ],
+   [
+    "ride_couch_gallop",
+    4,
+    6
+   ]
+  ],
+  "below": 1.0,
+  "h": 4.75,
+  "rows": 10,
+  "w": 6.0
+ },
+ "spear": {
+  "acts": [
+   [
+    "idle",
+    0,
+    4
+   ],
+   [
+    "walk",
+    4,
+    6
+   ],
+   [
+    "thrust",
+    10,
+    6
+   ],
+   [
+    "block",
+    16,
+    2
+   ],
+   [
+    "death",
+    18,
+    1
+   ]
+  ],
+  "below": 0.75,
+  "h": 3.25,
+  "rows": 19,
+  "w": 4.5
+ },
+ "sword": {
+  "acts": [
+   [
+    "idle",
+    0,
+    4
+   ],
+   [
+    "walk",
+    4,
+    6
+   ],
+   [
+    "attack_a",
+    10,
+    6
+   ],
+   [
+    "block",
+    16,
+    2
+   ],
+   [
+    "hurt",
+    18,
+    3
+   ],
+   [
+    "death",
+    21,
+    1
+   ]
+  ],
+  "below": 0.55,
+  "h": 2.75,
+  "rows": 22,
+  "w": 3.0
+ }
+}

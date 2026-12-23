@@ -393,6 +393,7 @@ func player_strike(pl) -> String:
 	if strike_cd[t] > 0.0:
 		return "猛擊冷卻中（%.1f 秒）" % strike_cd[t]
 	if not pl.can_start_slam():
+		pl.queue_slam()       # 揮擊中：記住，這一刀收招完立刻接（其他情況：倒地、上下馬、已經在放，忽略）
 		return ""
 	strike_cd[t] = maxf(STRIKE_CD, MIN_STRIKE_CD)
 	stat_strikes[t] += 1

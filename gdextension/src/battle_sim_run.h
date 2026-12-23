@@ -452,6 +452,8 @@ struct DecideRun {
 	Vector3 tower_route(const Vector3 &p, const Vector3 &goal, bool goal_on_wall);
 	Vector3 resolve_ladder(Vector3 p, int climb);
 	bool blocks_arrow(const Vector3 &p, double vx) const;
+	bool ram_roof_blocks(const Vector3 &p0, const Vector3 &p1) const;
+	bool strike_blocked(const Vector3 &a, const Vector3 &bb) const;
 	int target_zone(int tg) const;
 	int ladder_pref(int i) const;
 	bool bastion_shadow(double from_z, const Vector3 &to) const;
@@ -580,7 +582,7 @@ struct DecideRun {
 			Vector3 tp = target_pos(tg);
 			double reach_p = (double)b.l_reach[l] + 0.4 + (pl_mounted ? 0.9 : 0.0);
 			if ((double)Vector2(tp.x - p.x, tp.z - p.z).length() <= reach_p && (double)b._g_randf() < acc &&
-					(!siege || std::fabs((double)tp.y - (double)p.y) < 1.8)) {
+					(!siege || (std::fabs((double)tp.y - (double)p.y) < 1.8 && !strike_blocked(p, tp)))) {
 				double pd = b._g_range(b.l_dmg_min[l], b.l_dmg_max[l]);
 				if (tslot(i) >= 0) {
 					pd *= tr_dmg[tslot(i)];   // 主將強擊
@@ -610,7 +612,8 @@ struct DecideRun {
 						double dx = (double)pos[j].x - (double)p.x;
 						double dz = (double)pos[j].z - (double)p.z;
 						double d = std::sqrt(dx * dx + dz * dz);
-						if (d <= reach2 && (j == tg || d < 0.3 || (dx * face.x + dz * face.z) / d >= cos_half)) {
+						if (d <= reach2 && (j == tg || d < 0.3 || (dx * face.x + dz * face.z) / d >= cos_half) &&
+								!(siege && (lvl[i] == 2 || lvl[j] == 2) && strike_blocked(p, pos[j]))) {
 							cand.push_back(Cand{ (float)(j == tg ? -1.0 : d), (float)j });
 						}
 					}
@@ -1229,7 +1232,8 @@ struct DecideRun {
 
 	void step_arrow(int k, double delta, const Vector3 &g, bool pl_ok, const Vector3 &pl_center, double pl_r, int pl_team) {
 		Vector3 v = a_vel[k] + g * (real_t)delta;
-		Vector3 p = a_pos[k] + v * (real_t)delta;
+		Vector3 p0 = a_pos[k];
+		Vector3 p = p0 + v * (real_t)delta;
 		a_vel[k] = v;
 		a_pos[k] = p;
 		a_life[k] = (float)((double)a_life[k] - delta);
@@ -1248,6 +1252,14 @@ struct DecideRun {
 			if (src >= 0 && src < cnt && ((double)p.x > b.sg_walk_x0 || (double)p.y - sg_base_y < b.sg_wall_h)) {
 				arc_blocked[src] = (uint8_t)std::min((int)arc_blocked[src] + 1, 255);
 			}
+			a_state[k] = 2;
+			a_life[k] = (float)b.k_arrow_stuck;
+			ev(2, 0, 0, p);
+			return;
+		}
+		if (siege && ram_roof_blocks(p0, p)) {
+			// 插在攻城槌頂棚或車身上（2026-12-22）
+			counters[8 + a_team[k]] += 1;
 			a_state[k] = 2;
 			a_life[k] = (float)b.k_arrow_stuck;
 			ev(2, 0, 0, p);

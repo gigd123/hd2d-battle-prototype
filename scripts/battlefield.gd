@@ -35,7 +35,6 @@ func _ready() -> void:
 	seed(GameConfig.battle_seed)
 	# 電腦跟不上時最多一幀補 3 個物理步（預設 8）：寧可遊戲時間稍微變慢，也不要越補越卡的連鎖延遲
 	Engine.max_physics_steps_per_frame = 3
-	_build_environment()
 	terrain = BattleTerrain.new()
 	terrain.name = "Terrain"
 	terrain.seed_value = GameConfig.battle_seed
@@ -50,12 +49,16 @@ func _ready() -> void:
 			_show_side_picker()
 	add_child(terrain)
 	terrain.build()
-	_apply_terrain_environment()
+	_update_hd_scene()
+	# 比玩家、馬先接上：它們重建畫面時要已經知道這個場景用不用新美術
+	GameConfig.art_mode_changed.connect(_on_art_changed)
+	GameConfig.light_quality_changed.connect(apply_postfx)
 	if GameConfig.siege_mode:
 		siege_map = SiegeMap.new()
 		siege_map.name = "Siege"
 		add_child(siege_map)
 		siege_map.build(terrain)
+		siege_map.set_hd_look(GameConfig.hd_scene)
 
 	cam_rig = OrbitFollowCamera.new()
 	cam_rig.name = "CameraRig"
@@ -218,6 +221,7 @@ func run_test(id: String) -> bool:
 			return true
 		"soldier_backend":
 			GameConfig.soldier_backend = 1 - GameConfig.soldier_backend
+			GameConfig.art_mode_changed.emit()          # 新美術只支援 MultiMesh，玩家與馬的圖要跟著換
 			restart_battle()
 			hud.toast("士兵畫面後端：" + GameConfig.backend_name())
 		"postfx":
@@ -228,6 +232,11 @@ func run_test(id: String) -> bool:
 		"art":
 			GameConfig.toggle_art_mode()
 			restart_battle()
+		"light":
+			GameConfig.cycle_light_quality()
+		"archery_speed":
+			CharacterStats.archery_arrow_speed = not CharacterStats.archery_arrow_speed
+			hud.toast("弓術也加箭的飛行速度：%s" % ("開" if CharacterStats.archery_arrow_speed else "關"))
 		"reactions":
 			GameConfig.reactions_enabled = not GameConfig.reactions_enabled
 			_reload_scene()
@@ -653,9 +662,34 @@ func _on_player_died() -> void:
 	hud.toast("你陣亡了，改為觀戰（Esc 暫停）", 4.0)
 
 
+## 這個戰場要不要用新美術：美術選「新」。開場與切換美術時呼叫
+func _update_hd_scene() -> void:
+	GameConfig.hd_scene = GameConfig.art_mode == GameConfig.ArtMode.HD
+	terrain.set_hd_look(GameConfig.hd_scene)
+	if siege_map:
+		siege_map.set_hd_look(GameConfig.hd_scene)
+	# 新舊兩套光影的設定項目不同，整組重建才不會互相殘留
+	if world_env:
+		world_env.free()
+		sun.free()
+	_build_environment()
+	_apply_terrain_environment()
+	RenderingServer.directional_shadow_atlas_set_size(8192 if GameConfig.hd_scene else int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size")), true)
+	GameConfig.apply_light_quality()
+
+
+func _on_art_changed() -> void:
+	_update_hd_scene()
+	apply_postfx()
+
+
 func apply_postfx() -> void:
 	var on := GameConfig.postfx_enabled
 	var env := world_env.environment
+	if GameConfig.hd_scene:
+		HdField.apply_light(env, sun, terrain.terrain_type, GameConfig.light_quality, on)
+		cam_rig.apply_postfx(on)
+		return
 	env.glow_enabled = on
 	env.ssao_enabled = on
 	env.fog_enabled = on
@@ -699,6 +733,9 @@ func _build_environment() -> void:
 
 ## 依場地套用天空、霧與陽光
 func _apply_terrain_environment() -> void:
+	if GameConfig.hd_scene:
+		HdField.apply_light(world_env.environment, sun, terrain.terrain_type, GameConfig.light_quality, GameConfig.postfx_enabled)
+		return
 	var e := terrain.environment_settings()
 	var env := world_env.environment
 	var sky_mat := env.sky.sky_material as ShaderMaterial

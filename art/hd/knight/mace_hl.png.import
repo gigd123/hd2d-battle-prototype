@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://do642p6vbprrm"
+path="res://.godot/imported/mace_hl.png-dfd9ee7d8fb0fa677ce0d3078ec9920a.image"
+
+[deps]
+
+source_file="res://art/hd/knight/mace_hl.png"
+dest_files=["res://.godot/imported/mace_hl.png-dfd9ee7d8fb0fa677ce0d3078ec9920a.image"]
+
+[params]
+

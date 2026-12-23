@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://2ikkjdk5hh00"
+path="res://.godot/imported/javelin.png-2bdc62a527dc61c35e2e1101a8b6aafd.image"
+
+[deps]
+
+source_file="res://art/hd/knight/javelin.png"
+dest_files=["res://.godot/imported/javelin.png-2bdc62a527dc61c35e2e1101a8b6aafd.image"]
+
+[params]
+

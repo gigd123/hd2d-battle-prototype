@@ -545,6 +545,8 @@ var ds_proj := {}                       # --death-stats：投射物 [陣營:類�
 var _ds_last_shot := {}                 # --death-stats：士兵 → 最後一次射出／投出的時間
 var _ds_first_strike := {}              # --death-stats：士兵 → 第一次近戰出手的時間
 var _ds_wall_t := -1.0                  # --death-stats：攻方第一個人登上牆頂的時間
+## --death-stats 攻城槌：[頂棚擋下, 推槌兵被投射物命中, 其中被盾擋, 撞門次數, 抵達城門時間, 推槌兵全滅時間, 城門破時間]
+var ds_ram := [0, 0, 0, 0, -1.0, -1.0, -1.0]
 var ds_t_arrows := 0                    # 整場箭矢運算累計微秒（效能對照用）
 var _led_horse := {}                        # 自己下馬（玩家下令或電腦 AI）的騎兵 → [馬的血量, 生命換算係數]；馬由後方牽著，下令上馬時換回
 var n_vol_dismount := PackedInt32Array([0, 0])   # 自己下馬的人次（統計）
@@ -1651,6 +1653,11 @@ func _apply_command(cmd: Dictionary) -> void:
 			var order := int(cmd["order"])
 			var at: Vector3 = cmd["pos"]
 			var fwd: Vector3 = cmd["fwd"]
+			if siege != null and not sortie and order == Order.CHARGE and int(cmd["mask"]) == MASK_ALL \
+					and int(cmd["team"]) != siege_attacker and not ai_team[int(cmd["team"])]:
+				# 玩家是守方：對全軍下衝鋒 = 玩家決定出城追擊（2026-12-22 Leo：守方出城由玩家決定）
+				sortie = true
+				siege_event.emit("守軍出城追擊！")
 			if order == Order.HOLD or order == Order.MOVE or order == Order.FOLLOW:
 				_arrange(sel)
 			for s in sel:
@@ -3940,7 +3947,9 @@ func _native_siege_ready() -> bool:
 			SiegeMap.BASTION_Z.y, SiegeMap.RAM_LEN, SiegeMap.RAM_HALF_W, LADDER_DEAL_MULT, SIEGE_WALL_ARROW_MULT, LADDER_GAP,
 			Role.NORMAL, Role.RAM, Src.CHARGE, SiegeMap.Zone.OUT, SiegeMap.Zone.IN, SiegeMap.Zone.WALL, SiegeMap.Zone.LADDER,
 			LADDER_FALL_VX, LADDER_FALL_VY, LADDER_FALL_G,
-			SiegeMap.TOWER_H, SiegeMap.TOWER_X0, SiegeMap.TOWER_X1, SiegeMap.STAIR_RUN, SiegeMap.STAIR_Z1]),
+			SiegeMap.TOWER_H, SiegeMap.TOWER_X0, SiegeMap.TOWER_X1, SiegeMap.STAIR_RUN, SiegeMap.STAIR_Z1,
+			GameConfig.ram_roof, SiegeMap.RAM_ROOF_RIDGE, SiegeMap.RAM_ROOF_EAVE_Y,
+			1.0 if GameConfig.crenel_block else 0.0, SiegeMap.LADDER_SILL_H, SiegeMap.STRIKE_H]),
 		PackedFloat64Array(SiegeMap.LADDER_Z), PackedFloat64Array(SiegeMap.RAMP_Z))
 	_sg_ready = 1
 	return true
@@ -3984,6 +3993,8 @@ func _field_arrows(delta: float) -> void:
 		1.0 if immortal else 0.0, _grid_origin, cell_size, _grid_w, 1.0 if player != null else 0.0,
 		1.0 if siege != null else 0.0, siege.base_y if siege != null else 0.0, 1.0 if (siege != null and siege.gate_broken) else 0.0,
 		_track[0], _track[1], _tr_adm[0], _tr_adm[1]])
+	if siege != null:
+		params.append_array([siege.ram_pos.x, siege.ram_pos.y, siege.ram_pos.z])
 	var out: Array = native.arrow_pass(_decide_soa(), squad_alive, _arrow_arrays(), params, rng.state)
 	if chk:
 		var dbg0 := [dbg_arrow_hits.duplicate(), dbg_arrow_kills.duplicate(), dbg_wall_block.duplicate(), n_shield_blocks.duplicate()]
@@ -4950,7 +4961,7 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 	if tg == TARGET_PLAYER:
 		var tp := _target_pos(tg)
 		var reach_p := _l_reach[l] + 0.4 + (0.9 if player.mounted else 0.0)
-		if Vector2(tp.x - p.x, tp.z - p.z).length() <= reach_p and rng.randf() < acc and (siege == null or absf(tp.y - p.y) < 1.8):
+		if Vector2(tp.x - p.x, tp.z - p.z).length() <= reach_p and rng.randf() < acc and (siege == null or (absf(tp.y - p.y) < 1.8 and not siege.strike_blocked(p, tp))):
 			var pd := rng.randf_range(_l_dmg_min[l], _l_dmg_max[l])
 			if _tslot(i) >= 0:
 				pd *= _tr_dmg[_tslot(i)]       # 主將強擊（C++ 同）
@@ -4976,7 +4987,8 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 					var dx := pos[j].x - p.x
 					var dz := pos[j].z - p.z
 					var d := sqrt(dx * dx + dz * dz)
-					if d <= reach2 and (j == tg or d < 0.3 or (dx * face.x + dz * face.z) / d >= cos_half):
+					if d <= reach2 and (j == tg or d < 0.3 or (dx * face.x + dz * face.z) / d >= cos_half) \
+							and not (siege != null and (lvl[i] == 2 or lvl[j] == 2) and siege.strike_blocked(p, pos[j])):
 						# 主要目標排最前面
 						cand.append(Vector2(-1.0 if j == tg else d, j))
 				j = _cell_next[j]
@@ -5274,7 +5286,8 @@ func _update_arrows(delta: float) -> void:
 
 func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vector3, pl_r: float) -> void:
 	var v := arrow_vel[k] + g * delta
-	var p := arrow_pos[k] + v * delta
+	var p0 := arrow_pos[k]
+	var p := p0 + v * delta
 	arrow_vel[k] = v
 	arrow_pos[k] = p
 	arrow_life[k] -= delta
@@ -5291,6 +5304,15 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 		var src := arrow_src[k]
 		if src >= 0 and src < count and (p.x > SiegeMap.WALK_X0 or p.y - siege.base_y < SiegeMap.WALL_H):
 			arc_blocked[src] = mini(arc_blocked[src] + 1, 255)   # 女兒牆擋掉的不算（那是對牆頂的正常壓制）
+		arrow_state[k] = 2
+		arrow_life[k] = ARROW_STUCK_TIME
+		_fx_arrow_hit(p, false)
+		return
+	if siege != null and siege.ram_roof_blocks(p0, p):
+		# 插在攻城槌頂棚或車身上（2026-12-22）
+		dbg_wall_block[arrow_team[k]] += 1
+		if GameConfig.death_stats:
+			ds_ram[0] += 1
 		arrow_state[k] = 2
 		arrow_life[k] = ARROW_STUCK_TIME
 		_fx_arrow_hit(p, false)
@@ -5372,6 +5394,9 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 				_ev(9, hit, 0.0, flat)           # 小隊被箭射中 → 段末讓持盾的人舉盾（_flush_events）
 		if GameConfig.death_stats and arrow_dmg[k] <= 0.0:
 			_ds_proj_add(k, 1, 1 if shield_block else 0, ds_h0 - maxf(hp[hit], 0.0))
+			if lvl[hit] == 0 and squad_role[squad[hit]] == Role.RAM and not siege.gate_broken:
+				ds_ram[1] += 1
+				ds_ram[2] += 1 if shield_block else 0
 		arrow_state[k] = 0
 		_fx_arrow_hit(p, true)
 		return
@@ -5397,6 +5422,8 @@ func player_strike(j: int, dmg: float, knock: Vector3, from: Vector3, stop_slow 
 	if vs_charge != 1.0 and siege == null and utype[j] == UnitType.CAVALRY and horse_hp[j] > 0.0 and _cav_charging_at(j, from):
 		dmg *= vs_charge
 		dbg_pl_charge_cuts += 1
+	if siege != null and siege.strike_blocked(from, pos[j]):
+		return -1                 # 隔著城垛砍到牆上：跟被盾擋下一樣彈開（2026-12-22，跟士兵同一個判定）
 	var l0 := int(lo[j])          # 盾被打破時 lo 會換掉，統計記在原本的配置
 	var res := _player_strike(j, dmg, knock, from, sh)
 	if res >= 0 and cav_fast and state[j] != State.DEAD:
@@ -6757,7 +6784,22 @@ func _siege_step(delta: float) -> void:
 			var dz := pos[i].z - rp.z
 			if dx * dx + dz * dz < 10.0:
 				crew += 1
+	if GameConfig.death_stats:
+		if siege.ram_at_gate and ds_ram[4] < 0.0:
+			ds_ram[4] = snappedf(battle_time, 0.1)
+		if siege_started and crew == 0 and ds_ram[5] < 0.0 and not siege.gate_broken:
+			var any := false
+			for i in count:
+				if state[i] != State.DEAD and squad_role[squad[i]] == Role.RAM:
+					any = true
+					break
+			if not any:
+				ds_ram[5] = snappedf(battle_time, 0.1)
 	if siege.step_ram(delta, crew, siege_started):
+		if GameConfig.death_stats:
+			ds_ram[3] += 1
+			if siege.gate_broken:
+				ds_ram[6] = snappedf(battle_time, 0.1)
 		cavalry_impact.emit(siege.gate_point() + Vector3(0, 2.0, 0), 14.0)
 		if siege.gate_broken:
 			_on_gate_broken()
@@ -6934,13 +6976,24 @@ func _siege_army_tick(delta: float) -> void:
 		for s in squad_count:
 			if squad_team[s] == att and squad_order[s] != Order.CHARGE:
 				squad_order[s] = Order.CHARGE
-	# 攻方快打光了：守方出城追擊
-	if not sortie and siege_started and alive_count[att] <= maxi(12, alive_count[dfd]):
+	# 守方出城追擊（2026-12-22 Leo）：守方戰力（人數 × 品質，_team_power）明顯勝過攻方才出城。
+	# 玩家是守方而且還在場上 → 由玩家下令（AI 不自動出城）；玩家倒下 → 交給 AI。
+	# 以前是「攻方活人數不多於守方」：150 對 100 時攻方死 50 人就全軍出城，被城外完整的騎兵屠殺
+	if not sortie and siege_started and _sortie_ready(att, dfd):
 		sortie = true
 		siege_event.emit("守軍出城追擊！")
 		for s in squad_count:
 			if squad_team[s] == dfd:
 				squad_order[s] = Order.CHARGE
+
+
+const SORTIE_POWER := 1.5     # 守方戰力是攻方的幾倍才出城
+
+
+func _sortie_ready(att: int, dfd: int) -> bool:
+	if not ai_team[dfd] and player != null and not player.dead:
+		return false
+	return alive_count[att] == 0 or _team_power(dfd, MASK_ALL) >= SORTIE_POWER * _team_power(att, MASK_ALL)
 
 
 func _siege_stats_text() -> String:
@@ -7174,7 +7227,8 @@ func death_stats_json() -> String:
 			a[1] += 1
 		units[key] = a
 	return JSON.stringify({"dead": ds_rec, "proj": ds_proj, "gap": gaps, "units": units, "wall_t": _ds_wall_t,
-		"t_arrows_ms": ds_t_arrows / 1000.0, "time": battle_time})
+		"t_arrows_ms": ds_t_arrows / 1000.0, "time": battle_time,
+		"ram": ds_ram + ([siege.gate_hp, siege.ram_pos.x] if siege != null else [])})
 
 
 

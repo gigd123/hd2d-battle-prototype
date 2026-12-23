@@ -27,7 +27,7 @@ var showcase := false
 
 var _help: Label
 var _toast: Label
-var _crosshair: Label                 # 弓箭瞄準時的準心（拉滿變紅）
+var _crosshair: Control               # 弓箭瞄準時的準心：四條短線圍出箭可能落點的圈，越小越準（拉滿變紅）
 var _interact_lbl: Label              # 互動提示「按 F 上馬」（畫面中央偏下）
 var _hitmark: Label                   # 箭射中時準心外圍閃一下的 ✕（擊殺是紅色、比較大）
 var _hittext: Label                   # 準心下方的「命中 32」「擊殺！」
@@ -100,10 +100,11 @@ func _ready() -> void:
 	_cmd = _plain_label(15)
 	_cmd.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_cmd_panel.add_child(_cmd)
-	_crosshair = _make_label(Vector2.ZERO, 26)
-	_crosshair.text = "+"
-	_center(_crosshair, Vector2(40, 36), 0.0)
-	_crosshair.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_crosshair = Control.new()
+	_crosshair.set_anchors_preset(Control.PRESET_CENTER)
+	_crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_crosshair.draw.connect(_draw_crosshair)
+	add_child(_crosshair)
 	_hitmark = _make_label(Vector2.ZERO, 44)
 	_hitmark.text = "✕"
 	_center(_hitmark, Vector2(80, 64), 0.0)
@@ -385,6 +386,22 @@ func attach_news(view_team: int, spectator: bool) -> void:
 	bm.morale_event.connect(news.on_text_event)
 
 
+## 準心：中央一點＋上下左右四條短線，短線內緣到中央的距離 ＝ 散布角度換算成的畫面距離
+func _draw_crosshair() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if player == null or cam == null:
+		return
+	var half_h := get_viewport().get_visible_rect().size.y * 0.5
+	var r := half_h * tan(deg_to_rad(player.aim_spread())) / tan(deg_to_rad(cam.fov) * 0.5)
+	r = maxf(r, 4.0)
+	for pass_i in 2:      # 先畫黑底再畫白線，雪地也看得到
+		var col := Color(0, 0, 0, 0.6) if pass_i == 0 else Color.WHITE
+		var w := 5.0 if pass_i == 0 else 3.0
+		_crosshair.draw_circle(Vector2.ZERO, w * 0.75, col)
+		for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+			_crosshair.draw_line(d * (r - (1.0 if pass_i == 0 else 0.0)), d * (r + (17.0 if pass_i == 0 else 16.0)), col, w)
+
+
 ## 效能與除錯文字（左下角開啟時顯示；Esc「戰場資訊」頁也用這個）
 func debug_text() -> String:
 	var lines: Array[String] = []
@@ -423,6 +440,7 @@ func _process(delta: float) -> void:
 	if _crosshair.visible:
 		var pw := player.draw_power()
 		_crosshair.modulate = Color(1.0, 1.0 - 0.7 * pw, 1.0 - 0.7 * pw)
+		_crosshair.queue_redraw()
 	_debug.visible = GameConfig.hud_debug
 	if _debug.visible:
 		_debug.text = debug_text()

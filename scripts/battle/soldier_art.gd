@@ -26,6 +26,8 @@ var actions: Dictionary = {}
 var _rgba: Image                  # 合成後的圖集（RGBA）
 var _mask: Image                  # 陣營色遮罩（L8）
 var _tex_cache: Dictionary = {}
+var hd: HdAtlas = null            # 新美術的圖集（有的話 _rgba、_mask 不用）
+var _body := "body"               # 新美術的身體圖層：body 全罩盔、body_foot 鐵帽、body_spear 圓盔、body_archer 兜帽
 
 static var _cache: Dictionary = {}
 
@@ -42,8 +44,9 @@ static func for_loadout(l: int) -> SoldierArt:
 	var ranged: bool = int(d["unit"]) == 1 or (int(d["unit"]) == 2 and d["anim"] == "bow")
 	# 坐騎的造型（馬／馴鹿／雪鹿，2026-12-19）也算在畫面長相裡
 	var mount := TroopDefs.mount_art(str(d.get("horse", ""))) if int(d["unit"]) == PlaceholderArt.Unit.CAVALRY else ""
-	var key := "%d_%s_%s_%s_%s_%s_%s_%d" % [int(d["unit"]), d["layer"], str(d["shield"]), d.get("shield_layer", "shield"), d["anim"],
-		str(d["shot_anim"]) if ranged else "", mount, GameConfig.art_mode]
+	var body := _body_layer(l, d) if GameConfig.hd_units() else ""
+	var key := "%d_%s_%s_%s_%s_%s_%s_%d_%s" % [int(d["unit"]), d["layer"], str(d["shield"]), d.get("shield_layer", "shield"), d["anim"],
+		str(d["shot_anim"]) if ranged else "", mount, GameConfig.art_mode, body]
 	if _cache.has(key):
 		return _cache[key]
 	var ut: int = d["unit"]
@@ -53,12 +56,35 @@ static func for_loadout(l: int) -> SoldierArt:
 	a.unit = pu
 	a._shield_layer = d.get("shield_layer", "shield")
 	a.atk_len = float(d["shot_anim"]) if ranged else 0.45
+	a._body = body
 	if not a._try_baked(ut, d["layer"], d["shield"], d["anim"], str(d.get("horse", ""))):
 		a.baked = false
 		a.frame = PlaceholderArt.unit_frame(pu)
 		a.rows = PlaceholderArt.unit_rows(pu)
 	_cache[key] = a
 	return a
+
+
+## 新美術：這個配置穿哪一種（騎士、落馬的騎士 → 全罩盔；弓弩投矛 → 兜帽；長槍 → 圓盔；其他步兵 → 鐵帽）
+static func _body_layer(l: int, d: Dictionary) -> String:
+	match int(d["unit"]):
+		1:
+			return "body_archer"
+		PlaceholderArt.Unit.CAVALRY:
+			return "body_archer" if d["anim"] == "bow" else "body"
+	if _fallen.is_empty():
+		# 騎兵落馬後換成的步兵配置，以及它盾破掉後的配置
+		for k in UnitDefs.count():
+			var dis: int = UnitDefs.get_def(k)["dismount"]
+			if dis >= 0:
+				_fallen[dis] = true
+				_fallen[UnitDefs.get_def(dis)["broken"]] = true
+	if _fallen.has(l):
+		return "body"
+	return "body_spear" if d["anim"] == "thrust" else "body_foot"
+
+
+static var _fallen: Dictionary = {}
 
 
 # ---------------------------------------------------------------------------
@@ -277,6 +303,11 @@ func _compose_foot(bs: BakedSpriteSet, weapon: String, with_shield: bool, anim: 
 	for n in pick:
 		total += int(bs.actions[n]["frames"])
 	rows = total
+	if bs.hd:
+		_compose_foot_hd(bs, pick, names, weapon, with_shield)
+		if guard_ok:
+			actions["guard_run"] = actions["guard_walk"]
+		return
 	_rgba = Image.create_empty(frame.x * 8, frame.y * rows, false, Image.FORMAT_RGBA8)
 	_mask = Image.create_empty(frame.x * 8, frame.y * rows, false, Image.FORMAT_L8)
 	var body := _layer_image(bs, "body")
@@ -306,6 +337,46 @@ func _compose_foot(bs: BakedSpriteSet, weapon: String, with_shield: bool, anim: 
 		actions["guard_run"] = actions["guard_walk"]
 
 
+func _compose_foot_hd(bs: BakedSpriteSet, pick: Array, names: Array, weapon: String, with_shield: bool) -> void:
+	var parts: Array = []
+	for k in pick.size():
+		var a: Dictionary = bs.actions[pick[k]]
+		var n := int(a["frames"])
+		actions[names[k]] = [parts.size() >> 3, n, float(a["fps"]), bool(a["loop"])]
+		var use := [_body if bs.hd_has(_body, pick[k]) else "body"]
+		if with_shield:
+			use.append(_shield_layer)
+		use.append(weapon)
+		for c in n * 8:
+			parts.append(use.map(func(ln): return [bs, ln, int(a["row"]) * 8 + c, Vector2i.ZERO]))
+	hd = HdAtlas.compose(parts, pixel_size)
+
+
+## plan 每列 = [馬的列 或 -1, 騎士的列, 騎士倒地（不坐馬上）]，見 _compose_cavalry
+func _compose_cavalry_hd(horse: BakedSpriteSet, knight: BakedSpriteSet, plan: Array, weapon: String, with_shield: bool) -> void:
+	var parts: Array = []
+	for p in plan:
+		for col in 8:
+			var cell: Array = []
+			var at := Vector2i.ZERO
+			if p[0] >= 0:
+				cell.append([horse, "horse", int(p[0]) * 8 + col, Vector2i.ZERO])
+				var saddle := horse.anchors.get_point("saddle", col, p[0]) - horse.origin
+				var seat := knight.anchors.get_point("seat", col, p[1]) - knight.origin
+				at = Vector2i((saddle - seat).round())
+			var c: int = int(p[1]) * 8 + col
+			cell.append([knight, "body" if (knight.hd_cells(_body)[c] as Array).is_empty() else _body, c, at])
+			if with_shield:
+				cell.append([knight, _shield_layer, c, at])
+			cell.append([knight, weapon, c, at])
+			# 面向鏡頭時，坐騎的頭與角在騎士前面
+			if p[0] >= 0 and horse.has_layer("front"):
+				cell.append([horse, "front", int(p[0]) * 8 + col, Vector2i.ZERO])
+			parts.append(cell)
+	hd = HdAtlas.compose(parts, pixel_size)
+	hd.mount = true
+
+
 ## 武器蓋住的像素不換陣營色（用武器的透明度當遮罩，把一張全黑圖貼上去）
 var _black: Image
 func _clear_mask_under(src_img: Image, src: Rect2i, dst: Vector2i) -> void:
@@ -328,11 +399,15 @@ func _compose_cavalry(horse: BakedSpriteSet, knight: BakedSpriteSet, weapon: Str
 	# 每列 = [馬的列, 騎士的列 或 -1, 只畫騎士倒地]
 	var plan: Array = []
 	var gf := int(gallop["frames"])
-	actions["run"] = [0, gf, float(gallop["fps"]), true]
+	# 步伐速度跟著跑的速度：士兵的步伐相位每秒前進「速度 ÷ 4（奔馳）、÷ 3（小跑）」（soldier_renderer.gd、battle_sim.cpp），
+	# 換算成跟玩家的馬一樣每一步 GALLOP_STRIDE／TROT_STRIDE 公尺。以前用動作表的播放速度，奔馳時一秒跑 7～8 步，腳快到看不清
+	var run_fps := gf * 4.0 / Horse.GALLOP_STRIDE
+	var walk_fps := int(trot["frames"]) * 3.0 / Horse.TROT_STRIDE
+	actions["run"] = [0, gf, run_fps, true]
 	for f in gf:
 		plan.append([int(gallop["row"]) + f, int(r_idle["row"]) + (f % int(r_idle["frames"])), false])
 	var tf := int(trot["frames"])
-	actions["walk"] = [plan.size(), tf, float(trot["fps"]), true]
+	actions["walk"] = [plan.size(), tf, walk_fps, true]
 	for f in tf:
 		plan.append([int(trot["row"]) + f, int(r_idle["row"]) + (f % int(r_idle["frames"])), false])
 	# 攻擊兩種：移動中（馬繼續跑）與原地（馬站著），騎士動作一樣
@@ -355,17 +430,17 @@ func _compose_cavalry(horse: BakedSpriteSet, knight: BakedSpriteSet, weapon: Str
 	if with_shield and knight.has_layer(_shield_layer) and knight.has_action("ride_block"):
 		var r_blk: Dictionary = knight.actions["ride_block"]
 		var bf := int(r_blk["frames"])
-		for pair in [["guard", h_idle], ["guard_walk", trot], ["guard_run", gallop]]:
-			var hd: Dictionary = pair[1]
-			var n := int(hd["frames"])
-			actions[pair[0]] = [plan.size(), n, float(hd["fps"]), true]
+		for pair in [["guard", h_idle, float(h_idle["fps"])], ["guard_walk", trot, walk_fps], ["guard_run", gallop, run_fps]]:
+			var ha: Dictionary = pair[1]
+			var n := int(ha["frames"])
+			actions[pair[0]] = [plan.size(), n, float(pair[2]), true]
 			for f in n:
-				plan.append([int(hd["row"]) + f, int(r_blk["row"]) + (f % bf), false])
+				plan.append([int(ha["row"]) + f, int(r_blk["row"]) + (f % bf), false])
 	# 平舉騎槍衝刺（長槍類配置）：騎士用 ride_couch（槍夾在腋下放平），馬奔馳。走 couch_row()
 	if anim == "thrust" and knight.has_action("ride_couch"):
 		var rc: Dictionary = knight.actions["ride_couch"]
 		var cf := int(rc["frames"])
-		actions["couch"] = [plan.size(), gf, float(gallop["fps"]), true]
+		actions["couch"] = [plan.size(), gf, run_fps, true]
 		for f in gf:
 			plan.append([int(gallop["row"]) + f, int(rc["row"]) + (f % cf), false])
 	# 指揮官技能動作：騎士用 ride_warcry／ride_slam，馬站著（原地）或奔馳（邊走）
@@ -375,12 +450,15 @@ func _compose_cavalry(horse: BakedSpriteSet, knight: BakedSpriteSet, weapon: Str
 		var rs: Dictionary = knight.actions["ride_" + sk]
 		var n := int(rs["frames"])
 		for pair in [[sk, h_idle], ["walk_" + sk, gallop]]:
-			var hd: Dictionary = pair[1]
-			var hn := int(hd["frames"])
+			var ha: Dictionary = pair[1]
+			var hn := int(ha["frames"])
 			actions[pair[0]] = [plan.size(), n, float(rs["fps"]), false]
 			for f in n:
-				plan.append([int(hd["row"]) + (f % hn), int(rs["row"]) + f, false])
+				plan.append([int(ha["row"]) + (f % hn), int(rs["row"]) + f, false])
 	rows = plan.size()
+	if knight.hd and horse.hd:
+		_compose_cavalry_hd(horse, knight, plan, weapon, with_shield)
+		return
 	_rgba = Image.create_empty(frame.x * 8, frame.y * rows, false, Image.FORMAT_RGBA8)
 	_mask = Image.create_empty(frame.x * 8, frame.y * rows, false, Image.FORMAT_L8)
 	var h_img := _layer_image(horse, "horse")

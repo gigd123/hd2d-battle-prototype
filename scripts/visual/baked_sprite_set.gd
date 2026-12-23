@@ -7,8 +7,11 @@ extends RefCounted
 ## 也可以把烘焙結果拿去修圖後放回同一個位置，只要尺寸與排法不變，程式完全不用改。
 
 const ART_ROOT := "res://art/baked/"
+## 新美術（tools/sprite_baker/hd_baker 烘的）：每個圖層是裁掉空白後排緊的顏色圖＋法線圖＋每格位置表
+const HD_ROOT := "res://art/hd/"
 
 var set_name := ""
+var hd := false
 var dir := ""
 var frame_size := Vector2i(64, 64)
 var pixel_size := 0.045
@@ -31,16 +34,20 @@ var vframes := 1                  # Sprite3D 用的列數（＝ page_rows）
 static var _cache: Dictionary = {}
 var _tex_cache: Dictionary = {}
 var _img_cache: Dictionary = {}
+var _cells: Dictionary = {}
 
 
 ## 依名稱載入（res://art/baked/<name>/sprites.json）；不存在回傳 null，呼叫端改用佔位圖。
-static func get_set(name: String) -> BakedSpriteSet:
-	if _cache.has(name):
-		return _cache[name]
+## p_hd = 新美術那一套
+static func get_set(name: String, p_hd := false) -> BakedSpriteSet:
+	var key := ("hd/" if p_hd else "") + name
+	if _cache.has(key):
+		return _cache[key]
 	var s := BakedSpriteSet.new()
-	if not s._load(ART_ROOT + name):
+	s.hd = p_hd
+	if not s._load((HD_ROOT if p_hd else ART_ROOT) + name):
 		s = null
-	_cache[name] = s
+	_cache[key] = s
 	return s
 
 
@@ -62,7 +69,7 @@ func _load(p_dir: String) -> bool:
 	for L in meta["layers"]:
 		layers[L["name"]] = L
 		layer_order.append(L["name"])
-	page_rows = rows if rows * frame_size.y <= MAX_TEX_SIZE else maxi(1, MAX_TEX_SIZE / frame_size.y)
+	page_rows = rows if hd or rows * frame_size.y <= MAX_TEX_SIZE else maxi(1, MAX_TEX_SIZE / frame_size.y)
 	var pages := ceili(float(rows) / page_rows)
 	hframes = 8 * pages
 	vframes = page_rows
@@ -149,6 +156,30 @@ func texture(layer: String, tint := Color(0, 0, 0, 0)) -> Texture2D:
 	return tex
 
 
+## 新美術：某圖層的顏色圖（或法線圖）
+func hd_image(layer: String, normal := false) -> Image:
+	return _image(layer + ("_n.png" if normal else ".png"))
+
+
+## 新美術：某圖層每格的位置，索引 = 列 × 8 + 方向；沒有圖的格是空陣列
+func hd_cells(layer: String) -> Array:
+	if not _cells.has(layer):
+		_cells[layer] = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join(layer + ".json")))["cells"]
+	return _cells[layer]
+
+
+## 新美術：這個圖層有沒有烘某個動作（各種身體只烘用得到的動作）
+func hd_has(layer: String, action: String) -> bool:
+	return has_layer(layer) and has_action(action) and not (hd_cells(layer)[int(actions[action]["row"]) * 8] as Array).is_empty()
+
+
+## 新美術：玩家、坐騎用的單一圖層圖集
+func hd_atlas(layer: String) -> HdAtlas:
+	if not _tex_cache.has(layer + "|hd"):
+		_tex_cache[layer + "|hd"] = HdAtlas.from_layer(self, layer)
+	return _tex_cache[layer + "|hd"]
+
+
 ## 8 欄 × rows 列 → 分頁排法（見 MAX_TEX_SIZE）
 func _paged(src: Image) -> Image:
 	var w := frame_size.x * 8
@@ -165,7 +196,7 @@ func release_layer(layer: String) -> void:
 	for k in _tex_cache.keys():
 		if (k as String).begins_with(layer + "|"):
 			_tex_cache.erase(k)
-	if layers.has(layer):
+	if layers.has(layer) and not hd:
 		_img_cache.erase(layers[layer]["image"])
 
 
@@ -189,6 +220,8 @@ func _image(file: String) -> Image:
 			img.decompress()
 		if file.ends_with("_team.png"):
 			img.convert(Image.FORMAT_L8)
+		elif file.ends_with("_n.png"):
+			img.convert(Image.FORMAT_RGB8)
 		else:
 			img.convert(Image.FORMAT_RGBA8)
 	_img_cache[file] = img

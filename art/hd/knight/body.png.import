@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dmvqim46rxk8u"
+path="res://.godot/imported/body.png-cb2173e63e9f5ce229458ecaaa988e29.image"
+
+[deps]
+
+source_file="res://art/hd/knight/body.png"
+dest_files=["res://.godot/imported/body.png-cb2173e63e9f5ce229458ecaaa988e29.image"]
+
+[params]
+

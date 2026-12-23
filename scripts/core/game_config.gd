@@ -6,6 +6,8 @@ extends Node
 
 signal direction_mode_changed
 signal art_mode_changed
+## 光影畫質換了（人物的影子已經處理好；戰場收到後換燈光、霧、景深）
+signal light_quality_changed
 
 ## 方向模式：
 ## - DIR_8：8 張方向圖（S, SE, E, NE, N, NW, W, SW）
@@ -16,20 +18,35 @@ enum DirectionMode { DIR_8, DIR_8_MIRROR, DIR_4 }
 ## 士兵畫面後端（視覺代理的兩種實作）
 enum SoldierBackend { SPRITE3D, MULTIMESH }
 
-## 角色美術來源：預渲染（tools/sprite_baker 烘焙出的 art/baked/*）或程式佔位圖
-enum ArtMode { BAKED, PLACEHOLDER }
+## 美術來源：
+## - BAKED：舊畫面，預渲染圖（tools/sprite_baker 烘焙出的 art/baked/*）
+## - PLACEHOLDER：程式佔位圖
+## - HD：新美術（Leo 2026-12-22 選定：細像素＋濃郁油畫配色＋電影感光影；人物在 art/hd/*、場景見 HdField）。
+##   五種野戰場地與攻城戰都有
+enum ArtMode { BAKED, PLACEHOLDER, HD }
+
+## 新美術的光影畫質：簡潔（人物不吃光、沒有影子與泛光）、標準（光影、影子、淡淡的泛光）、電影感（再加環境遮蔽、體積霧、光點）
+enum LightQuality { SIMPLE, STANDARD, CINEMA }
+const LIGHT_NAMES := ["簡潔", "標準", "電影感"]
+const LIGHT_KEYS := ["simple", "standard", "cinema"]
+## 美術與光影的選擇記在這裡，下次開遊戲沿用
+const DISPLAY_PATH := "user://display.cfg"
 
 const MAX_DIRECTIONS := 8
 
 var direction_mode: int = DirectionMode.DIR_8
 ## 預設 MultiMesh（2026-12-01 本機 500v500：MultiMesh 235 FPS、Sprite3D 151 FPS）；測試功能選單或 --backend=sprite 切回 Sprite3D。
 var soldier_backend: int = SoldierBackend.MULTIMESH
-## 預設用預渲染圖；找不到 art/baked/ 的檔案時各角色會自動退回佔位圖。測試功能選單切換。
-var art_mode: int = ArtMode.BAKED
+## 預設用新美術；找不到圖檔時各角色會自動退回舊的預渲染圖、再退回佔位圖。測試功能選單或 --art=hd|baked|placeholder 切換。
+var art_mode: int = ArtMode.HD
+var light_quality: int = LightQuality.CINEMA
+## 目前這個戰場是不是新美術的場景（由戰場在建立場地時設定，見 battlefield.gd 的 _update_hd_scene）
+var hd_scene := false
 ## Billboard 方式：false = Y 軸（直立紙片，報告建議的起點）；true = 完全面向相機。
 ## 相機俯角大時，Y 軸 Billboard 在畫面邊緣會有透視傾斜；兩種都保留，測試功能選單切換比較。
 var full_billboard := false
-## 相機接近正上方俯視時（OrbitFollowCamera 設定），Y 軸紙片會變成一條線，暫時自動改成完全面向相機
+## 相機接近正上方俯視時（OrbitFollowCamera 設定），Y 軸紙片會變成一條線，暫時自動改成完全面向相機。
+## 只有舊圖需要；新美術的紙片會自己往鏡頭傾斜（shaders/upright.gdshaderinc）
 var auto_full_billboard := false
 ## 後製效果（景深、泛光、SSAO、霧）。壓力測試可關閉以比較。
 var postfx_enabled := true
@@ -52,6 +69,10 @@ var siege_side := -1
 var ladder_carry := true
 ## 攻城守方遠程優先射梯上、梯腳、扛梯的人（--no-arc-ladder：照舊射最近的，比較用）
 var siege_arc_ladder := true
+## 攻城槌頂棚屋簷半寬（離車身中線幾公尺；推槌兵站在 1.6 公尺）。--ram-roof=W；0 = 頂棚不擋箭（舊版，比較用）
+var ram_roof := 1.45
+## 城垛擋近戰＋梯口矮牆（2026-12-22）。--no-crenel-block：舊版（梯口整段沒有牆、近戰不看城垛）
+var crenel_block := true
 ## 攻城戰的編成（2026-12-13，從戰鬥設定選單來）：[攻方列, 守方列]，每列 {unit, loadout, count}；空 = 原本固定的 400／200 人
 var siege_armies: Array = []
 ## 野戰的戰鬥設定（初始選單填寫；直接開戰場時用預設值）。見 BattleSetup
@@ -115,6 +136,8 @@ func lord_stats(t: int) -> CharacterStats:
 var growth_enabled := true
 ## 配點頁：true = 自由加點（測試用，不用未分配點數）；false = 成長模式（只能用升級拿到的點數）
 var free_points := false
+## 弓的準心散布（2026-12-22）：關掉＝箭一律射向準心正中央（改版前，--no-aim-spread，比較用）
+var aim_spread_enabled := true
 ## 成長存檔 user://character_progress.json：有畫面時讀寫；headless 批次測試預設不讀不寫（--progress 強制打開、--no-progress 關掉）
 var progress_save := true
 const PROGRESS_PATH := "user://character_progress.json"
@@ -128,6 +151,8 @@ func _ready() -> void:
 	_parse_terrain_arg()
 	setup = BattleSetup.make_default()
 	setup.terrain_type = terrain_type
+	if DisplayServer.get_name() != "headless":
+		_load_display()
 	_parse_dev_args()
 	progress_save = DisplayServer.get_name() != "headless"
 	var uargs := OS.get_cmdline_user_args()
@@ -180,6 +205,8 @@ func save_progress() -> void:
 ##   --hero             玩家以英雄「孤鴻」（方天畫戟）出戰
 ##   --skills=run:5,power:10   玩家（騎士和英雄都套）的人物技能點數：run 跑速、riding 騎術、archery 弓術、physique 體魄、shield 盾防、power 強擊
 ##   --prof=one_hand:50        玩家的武器熟練度：one_hand、two_hand、polearm、bow、crossbow
+##   --no-aim-spread    關掉弓的準心散布（比較用）
+##   --no-archery-speed 弓術不加箭的飛行速度（比較用）
 ##   --no-growth        玩家不累積熟練度與經驗（比較用）
 ##   --progress／--no-progress   強制讀寫／不讀寫成長存檔 user://character_progress.json（headless 預設不讀寫）
 ##   --lord-skills=physique:10 電腦主將（兩方）的人物技能：體魄、強擊、弓術有作用
@@ -221,6 +248,10 @@ func _parse_setup_args() -> void:
 			stand_refill_enabled = false   # 堅守時後排不補位（比較用，與改版前逐值相同）
 		elif a == "--no-reactions":
 			reactions_enabled = false   # 關掉士兵自主反應（比較用，行為與改版前相同）
+		elif a == "--no-aim-spread":
+			aim_spread_enabled = false
+		elif a == "--no-archery-speed":
+			CharacterStats.archery_arrow_speed = false
 		elif a == "--no-horse-hp":
 			horse_hp_enabled = false    # 關掉馬匹獨立血量與落馬（比較用，與改版前逐值相同）
 		elif a == "--no-shield-hp":
@@ -309,6 +340,10 @@ func _parse_dev_args() -> void:
 			ladder_carry = false
 		elif a == "--no-arc-ladder":
 			siege_arc_ladder = false
+		elif a == "--no-crenel-block":
+			crenel_block = false
+		elif a.begins_with("--ram-roof="):
+			ram_roof = maxf(float(a.get_slice("=", 1)), 0.0)
 		elif a.begins_with("--siege-def-ammo="):
 			siege_def_ammo = maxi(int(a.get_slice("=", 1)), 1)
 		elif a.begins_with("--sim="):
@@ -318,7 +353,9 @@ func _parse_dev_args() -> void:
 			siege_mode = true
 			siege_side = 1 if a.get_slice("=", 1) == "defend" else 0
 		elif a.begins_with("--art="):
-			art_mode = ArtMode.PLACEHOLDER if a.get_slice("=", 1) == "placeholder" else ArtMode.BAKED
+			art_mode = {"placeholder": ArtMode.PLACEHOLDER, "hd": ArtMode.HD}.get(a.get_slice("=", 1), ArtMode.BAKED)
+		elif a.begins_with("--light="):
+			light_quality = maxi(LIGHT_KEYS.find(a.get_slice("=", 1)), 0)
 	if OS.get_cmdline_user_args().has("--metrics"):
 		add_child(load("res://scripts/debug/battle_metrics.gd").new())
 	for a in OS.get_cmdline_user_args():
@@ -377,18 +414,59 @@ func cycle_direction_mode() -> void:
 
 ## 目前美術模式下的預渲染圖集；佔位圖模式或檔案不存在時回傳 null
 func baked_set(set_name: String) -> BakedSpriteSet:
-	if art_mode != ArtMode.BAKED:
+	if art_mode == ArtMode.PLACEHOLDER:
 		return null
+	if hd_units():
+		var hd := BakedSpriteSet.get_set(set_name, true)
+		if hd:
+			return hd
 	return BakedSpriteSet.get_set(set_name)
 
 
 func toggle_art_mode() -> void:
-	art_mode = ArtMode.PLACEHOLDER if art_mode == ArtMode.BAKED else ArtMode.BAKED
+	art_mode = {ArtMode.HD: ArtMode.BAKED, ArtMode.BAKED: ArtMode.PLACEHOLDER}.get(art_mode, ArtMode.HD)
+	_save_display()
 	art_mode_changed.emit()
 
 
 func art_mode_name() -> String:
-	return "預渲染 3D 像素圖" if art_mode == ArtMode.BAKED else "程式佔位圖"
+	return {ArtMode.HD: "新", ArtMode.BAKED: "舊", ArtMode.PLACEHOLDER: "程式佔位圖"}[art_mode]
+
+
+## 人物要不要用新美術的圖：新美術的場景，而且士兵用 MultiMesh 畫（Sprite3D 後端只支援舊圖）
+func hd_units() -> bool:
+	return hd_scene and soldier_backend == SoldierBackend.MULTIMESH
+
+
+func cycle_light_quality() -> void:
+	light_quality = (light_quality + 1) % LIGHT_NAMES.size()
+	_save_display()
+	apply_light_quality()
+	light_quality_changed.emit()
+
+
+## 把光影畫質套到人物：吃不吃光（全域著色器參數）、要不要投影
+func apply_light_quality() -> void:
+	RenderingServer.global_shader_parameter_set("hd_lit", light_quality != LightQuality.SIMPLE)
+	get_tree().set_group("hd_caster", "cast_shadow", hd_shadow_setting())
+
+
+func hd_shadow_setting() -> int:
+	return GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if light_quality == LightQuality.SIMPLE else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+
+
+func _save_display() -> void:
+	var f := ConfigFile.new()
+	f.set_value("display", "art", art_mode)
+	f.set_value("display", "light", light_quality)
+	f.save(DISPLAY_PATH)
+
+
+func _load_display() -> void:
+	var f := ConfigFile.new()
+	if f.load(DISPLAY_PATH) == OK:
+		art_mode = clampi(int(f.get_value("display", "art", art_mode)), 0, ArtMode.size() - 1)
+		light_quality = clampi(int(f.get_value("display", "light", light_quality)), 0, LIGHT_NAMES.size() - 1)
 
 
 ## 目前相機下 Y 軸 Billboard 角色要拉高的倍率（腳底不動）
@@ -398,6 +476,23 @@ func billboard_stretch(cam: Camera3D) -> float:
 	var f := -cam.global_basis.z
 	var cos_p := Vector2(f.x, f.z).length()
 	return lerpf(1.0, 1.0 / maxf(cos_p, 0.5), pitch_compensation)
+
+
+## 新美術人物紙片的「上」方向（長度 = 拉高倍率）；跟 shaders/upright.gdshaderinc 的 upright_axis 同一套公式，要一起改
+func upright_axis(cam: Camera3D, foot: Vector3) -> Vector3:
+	if use_full_billboard():
+		return cam.global_basis.y
+	const MIN_A := 0.5
+	var rn := (foot - cam.global_position).normalized()
+	var p := (cam.global_basis.y - rn * cam.global_basis.y.dot(rn)).normalized()
+	var side := rn.cross(p)
+	var up := (Vector3.UP - side * side.y).normalized()
+	var a := up.dot(p)
+	var b := up.dot(rn)
+	if a < MIN_A:
+		b = signf(b) * sqrt(1.0 - MIN_A * MIN_A) * maxf(a, 0.0) / MIN_A
+		a = MIN_A
+	return (p * a + rn * b) * lerpf(1.0, 1.0 / a, pitch_compensation)
 
 
 func billboard_mode() -> BaseMaterial3D.BillboardMode:

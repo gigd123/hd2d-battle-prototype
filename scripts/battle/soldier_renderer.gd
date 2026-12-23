@@ -19,44 +19,40 @@ var _arts: Array[SoldierArt] = []
 
 func setup(bm: BattleManager) -> void:
 	_n = bm.count
-	_gone = PackedByteArray()
-	_culled = PackedByteArray()
-	_phase = PackedFloat32Array()
-	_last_now = 0.0
+	_reset_frame_state()
 	_arts.clear()
 	_arts.resize(UnitDefs.count())
 	for i in bm.count:
 		var l := bm.lo[i]
 		if _arts[l] == null:
 			_arts[l] = SoldierArt.for_loadout(l)
-	# 騎槍 ⇄ 近戰武器的騎士：另一把武器的圖集也先合成好（之後的落馬、破盾也會跟著合成）
-	for l in UnitDefs.count():
-		var al: int = UnitDefs.get_def(l)["alt"]
-		if _arts[l] != null and al >= 0 and _arts[al] == null:
-			_arts[al] = SoldierArt.for_loadout(al)
-	# 騎兵落馬後的步兵圖集先合成好（第一次落馬時才合成會卡一下）
-	if bm._horses_on:
-		for l in UnitDefs.count():
-			var dl: int = UnitDefs.get_def(l)["dismount"]
-			if _arts[l] != null and dl >= 0 and _arts[dl] == null:
-				_arts[dl] = SoldierArt.for_loadout(dl)
-	# 盾被打破後（同武器、沒有盾）的圖集也先合成好，連同它落馬後的那張
+	# 戰鬥中可能換成的配置，圖集都先合成好（第一次換時才合成會卡一下）：騎槍 ⇄ 近戰武器、落馬（下馬）、彈藥用完、盾破。
+	# 換過的還會再換（例：換劍的騎士盾破後落馬），所以一路找到沒有新的為止
+	var next: Array[String] = ["alt", "dismount", "spent"]
 	if bm._shields_on:
-		for l in UnitDefs.count():
-			var bl: int = UnitDefs.get_def(l)["broken"]
-			if _arts[l] != null and bl >= 0:
-				if _arts[bl] == null:
-					_arts[bl] = SoldierArt.for_loadout(bl)
-				var bdl: int = UnitDefs.get_def(bl)["dismount"]
-				if bm._horses_on and bdl >= 0 and _arts[bdl] == null:
-					_arts[bdl] = SoldierArt.for_loadout(bdl)
+		next.append("broken")
+	var todo := range(UnitDefs.count()).filter(func(l): return _arts[l] != null)
+	while not todo.is_empty():
+		var d := UnitDefs.get_def(todo.pop_back())
+		for key in next:
+			var to: int = d[key]
+			if to >= 0 and _arts[to] == null:
+				_arts[to] = SoldierArt.for_loadout(to)
+				todo.append(to)
 	_create(bm)
 	_setup_shadows(_n)
 	_setup_arrows()
 
 
-## 有士兵中途換了武器配置（騎兵落馬變步兵）：重新分配圖集。預設整個重建（MultiMesh 版很快、圖集有快取）；
-## Sprite3D 版只換那幾個人的圖（見 SpriteSoldierRenderer）
+func _reset_frame_state() -> void:
+	_gone = PackedByteArray()
+	_culled = PackedByteArray()
+	_phase = PackedFloat32Array()
+	_last_now = 0.0
+
+
+## 有士兵中途換了武器配置（落馬、盾破、換武器）：重新分配圖集。預設整個重建；
+## MultiMesh 版沿用網格與材質只重排，Sprite3D 版只換那幾個人的圖
 func relayout(bm: BattleManager) -> void:
 	setup(bm)
 
@@ -298,6 +294,12 @@ func _mount_group(art: String) -> MountGroup:
 	var g := MountGroup.new()
 	g.bs = bs
 	g.has_graze = bs.has_action("graze")
+	if bs.hd:
+		var hd_mat := bs.hd_atlas("horse").material("res://shaders/soldier_hd.gdshader")
+		var hd_quad := QuadMesh.new()
+		hd_quad.material = hd_mat
+		_finish_mount_group(g, art, hd_quad, hd_mat)
+		return g
 	# 陣營色遮罩編在透明度（0.75 = 乘陣營色），跟士兵 MultiMesh 同一個著色器
 	var img: Image = bs._image(bs.layers["horse"]["image"]).duplicate()
 	var mask: Image = bs._image(bs.layers["horse"]["team_mask"]) if bs.layers["horse"].has("team_mask") else null
@@ -319,6 +321,11 @@ func _mount_group(art: String) -> MountGroup:
 	mat.set_shader_parameter("alpha_team_mask", true)
 	mat.set_shader_parameter("pitch_comp", GameConfig.pitch_compensation)
 	quad.material = mat
+	_finish_mount_group(g, art, quad, mat)
+	return g
+
+
+func _finish_mount_group(g: MountGroup, art: String, quad: QuadMesh, mat: ShaderMaterial) -> void:
 	g.corpse_mat = mat
 	# 一建立就先把「全部藏起來」的緩衝區送出去：沒送的話實例都在地圖正中央 (0,0,0)，
 	# 著色器的看板只看位置不看縮放 → 空馬比馬屍先出現時，地圖中央會疊出一大團破圖（2026-12-07 修）
@@ -328,7 +335,6 @@ func _mount_group(art: String) -> MountGroup:
 	g.loose_buf = _hidden_buf(LooseHorses.MAX)
 	g.loose_mm = _make_mount_mm(quad, LooseHorses.MAX, g.loose_buf, "LooseHorses_" + art)
 	_mount_groups[art] = g
-	return g
 
 
 func _make_mount_mm(quad: QuadMesh, n: int, buf: PackedFloat32Array, node_name: String) -> MultiMesh:
@@ -343,6 +349,8 @@ func _make_mount_mm(quad: QuadMesh, n: int, buf: PackedFloat32Array, node_name: 
 	mi.name = node_name
 	mi.multimesh = mm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if GameConfig.hd_units():
+		HdAtlas.register_caster(mi)
 	mi.layers = 1 << (LayeredActorVisual.SPRITE_LAYER - 1)
 	mi.custom_aabb = AABB(Vector3(-400, -50, -400), Vector3(800, 150, 800))
 	add_child(mi)
@@ -520,6 +528,18 @@ func _setup_shadows(n: int) -> void:
 	_shadow_mm.transform_format = MultiMesh.TRANSFORM_3D
 	_shadow_mm.mesh = plane
 	_shadow_mm.instance_count = n
+	_shadow_buf = _blank_shadows(n)
+	if n > 0:
+		_shadow_mm.buffer = _shadow_buf
+	_shadow_mmi = MultiMeshInstance3D.new()
+	_shadow_mmi.name = "SoldierShadows"
+	_shadow_mmi.multimesh = _shadow_mm
+	_shadow_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shadow_mmi.custom_aabb = AABB(Vector3(-200, -50, -200), Vector3(400, 100, 400))
+	add_child(_shadow_mmi)
+
+
+static func _blank_shadows(n: int) -> PackedFloat32Array:
 	var buf := PackedFloat32Array()
 	buf.resize(n * 12)
 	for i in n:
@@ -528,12 +548,4 @@ func _setup_shadows(n: int) -> void:
 		buf[o + 5] = 1.0
 		buf[o + 10] = 1.0
 		buf[o + 7] = -10000.0
-	_shadow_buf = buf
-	if n > 0:
-		_shadow_mm.buffer = buf
-	_shadow_mmi = MultiMeshInstance3D.new()
-	_shadow_mmi.name = "SoldierShadows"
-	_shadow_mmi.multimesh = _shadow_mm
-	_shadow_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_shadow_mmi.custom_aabb = AABB(Vector3(-200, -50, -200), Vector3(400, 100, 400))
-	add_child(_shadow_mmi)
+	return buf

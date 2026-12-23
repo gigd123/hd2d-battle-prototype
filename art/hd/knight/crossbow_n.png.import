@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ckawabu72lv5o"
+path="res://.godot/imported/crossbow_n.png-9d799219606a8a3bffe7fc702ae617ca.image"
+
+[deps]
+
+source_file="res://art/hd/knight/crossbow_n.png"
+dest_files=["res://.godot/imported/crossbow_n.png-9d799219606a8a3bffe7fc702ae617ca.image"]
+
+[params]
+

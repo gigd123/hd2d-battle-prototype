@@ -1,0 +1,401 @@
+class_name MountRigs
+extends RefCounted
+## 新美術的坐騎（戰馬、馴鹿、雪鹿），2026-12-23 依真實比例重做：頭頸加長、腿加粗、胸與後臀有分量、布幔貼著身體。
+##
+## 關節名稱跟 ProceduralRigs.build_horse 相同（Body、Neck、HeadJ、LegFL、KneeFL…、Saddle）。
+## 站、小跑、奔馳是用「蹄子踩在地上哪裡」反算腿的角度（_leg），所以著地的蹄不會浮空也不會滑；
+## 倒地沿用原本的動作。要調體型改 KINDS，單位公尺。
+
+const COAT := Color(0.45, 0.27, 0.16)
+const COAT_D := Color(0.27, 0.16, 0.11)
+const C := preload("res://tools/art_sample/sample_rigs.gd")
+
+## 身體中心離地高度（縮放前）。鞍的位置要跟騎士的坐姿對得上，不要改
+const BODY_Y := 1.22
+const HIP_Y := -0.22             # 腿根在身體中心下方多少
+const L_UP := 0.46               # 腿上半截
+const L_LO := 0.57               # 腿下半截（到蹄底）
+
+## scale 整隻大小；neck/neck_len 脖子前傾角與長度；head 臉朝下的角度（0 = 水平往前）；head_s 頭的大小；
+## w/h 身體粗細倍率；leg 腿的粗細倍率
+const KINDS := {
+	"horse": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
+	"reindeer": {"scale": 0.95, "neck": 52.0, "neck_len": 0.62, "head": 34.0, "head_s": 1.02, "w": 1.05, "h": 1.0, "leg": 1.0},
+	"snow_deer": {"scale": 1.08, "neck": 30.0, "neck_len": 0.80, "head": 32.0, "head_s": 1.10, "w": 1.16, "h": 1.16, "leg": 1.32},
+}
+
+
+static func build(kind: String) -> Node3D:
+	var k: Dictionary = KINDS[kind]
+	var root := Node3D.new()
+	root.name = kind.to_pascal_case()
+	var rig := ProceduralRigs._joint(root, "Rig", Vector3.ZERO)
+	rig.scale = Vector3.ONE * float(k["scale"])
+	var body := ProceduralRigs._joint(rig, "Body", Vector3(0, BODY_Y, 0))
+	var neck := ProceduralRigs._joint(body, "Neck", Vector3(0, 0.13, 0.58))
+	neck.rotation_degrees.x = k["neck"]
+	var head := ProceduralRigs._joint(neck, "HeadJ", Vector3(0, float(k["neck_len"]), 0.0))
+	head.rotation_degrees.x = float(k["head"]) - float(k["neck"])
+	head.scale = Vector3.ONE * float(k["head_s"])
+	var tail := ProceduralRigs._joint(body, "Tail", Vector3(0, 0.20, -0.84))
+	tail.rotation_degrees.x = -155.0
+	ProceduralRigs._marker(body, "Saddle", Vector3(0, 0.42, 0.0))
+	for leg in [["FL", 0.15, 0.50], ["FR", -0.15, 0.50], ["HL", 0.15, -0.60], ["HR", -0.15, -0.60]]:
+		var hip := ProceduralRigs._joint(body, "Leg" + leg[0], Vector3(leg[1], HIP_Y, leg[2]))
+		ProceduralRigs._joint(hip, "Knee" + leg[0], Vector3(0, -L_UP, 0))
+	if kind == "horse":
+		_horse(root)
+	else:
+		_deer(root, kind == "snow_deer")
+	ProceduralRigs._add_player(root, {
+		"idle": [_idle.bind(k), 1.6, true],
+		"trot": [_trot.bind(k), 0.7, true],
+		"gallop": [_gallop.bind(k), 0.6, true],
+		"death": [_death.bind(k), 0.9, false],
+		"graze": [_graze.bind(k), 2.0, true],
+	})
+	return root
+
+
+# ---------------------------------------------------------------------------
+# 外觀
+# ---------------------------------------------------------------------------
+static func j(root: Node3D, n: String) -> Node3D:
+	return root.find_child(n, true, false) as Node3D
+
+
+## 沿前後方向的曲面：pts = [[z, 半寬, 半高, 中心高], ...]
+static func tube(parent: Node3D, n: String, pts: Array, c: Color) -> void:
+	C.loft(parent, n, pts.map(func(p): return [p[0], p[1], p[2], -p[3]]), c, Vector2(-PI, PI), 16, Vector3.ZERO, Vector3(90, 0, 0))
+
+
+## 披在身上的布：rings = [[z, 半寬, 背的高度, 下緣高度], ...]，兩側垂直垂下；trim = 下緣鑲邊的高度（0 = 不要）
+static func cloth(parent: Node3D, n: String, rings: Array, c: Color, y0 := 0.0, y1 := 1.0) -> void:
+	# 每圈由左下緣繞過背到右下緣；y0～y1 = 只做「下緣算起」的這一段高度比例（鑲邊用）
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0)
+	var prof := []
+	for r in rings:
+		var w: float = r[1]
+		var top: float = r[2]
+		var hem: float = r[3]
+		var side := []
+		for i in 5:                                  # 垂下的部分，越往下越外張
+			var t := i / 4.0
+			side.append(Vector2(w * (1.10 - 0.10 * t), lerpf(hem, 0.06, t)))
+		for i in range(1, 6):                        # 繞過背
+			var a := i / 5.0 * PI * 0.5
+			side.append(Vector2(w * cos(a), 0.06 + (top - 0.06) * sin(a)))
+		var keep := []
+		for q: Vector2 in side:
+			var t := inverse_lerp(hem, top, q.y)
+			if t < y0 or t > y1:
+				q.y = lerpf(hem, top, clampf(t, y0, y1))
+			keep.append(q)
+		var line := []
+		for q: Vector2 in keep:
+			line.append(Vector3(q.x, q.y, r[0]))
+		for i in range(keep.size() - 2, -1, -1):
+			line.append(Vector3(-keep[i].x, keep[i].y, r[0]))
+		prof.append(line)
+	for i in prof.size() - 1:
+		for m in (prof[i] as Array).size() - 1:
+			var a: Vector3 = prof[i][m]
+			var b: Vector3 = prof[i][m + 1]
+			var d: Vector3 = prof[i + 1][m]
+			var e: Vector3 = prof[i + 1][m + 1]
+			for v in [a, b, d, b, e, d]:
+				st.add_vertex(v)
+	st.index()
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = n
+	mi.mesh = st.commit()
+	mi.mesh.surface_set_material(0, ProceduralRigs._mat(c))
+	parent.add_child(mi)
+
+
+static func _torso(body: Node3D, w: float, h: float, c: Color) -> void:
+	tube(body, "Barrel", [[-0.92, 0.04 * w, 0.06, 0.12], [-0.87, 0.18 * w, 0.22 * h, 0.08], [-0.70, 0.29 * w, 0.34 * h, 0.04],
+		[-0.42, 0.30 * w, 0.34 * h, 0.03], [-0.05, 0.31 * w, 0.33 * h, 0.0], [0.28, 0.30 * w, 0.36 * h, -0.01], [0.54, 0.27 * w, 0.38 * h, 0.0],
+		[0.72, 0.21 * w, 0.31 * h, 0.02], [0.82, 0.05 * w, 0.10, 0.03]], c)
+
+
+static func _legs(root: Node3D, t: float, c: Color, lower: Color, sock: Color, hoof: Color, feather: float) -> void:
+	for ln: String in ["FL", "FR", "HL", "HR"]:
+		var hip := j(root, "Leg" + ln)
+		var knee := j(root, "Knee" + ln)
+		if ln.begins_with("H"):
+			C.ball(hip, "Haunch" + ln, Vector3(0.30, 0.62, 0.52) * Vector3(t, 1, 1), Vector3(-0.01 if ln == "HL" else 0.01, 0.06, 0.02), c)
+			C.loft(hip, "UpperLeg" + ln, [[0.0, 0.12 * t, 0.19 * t, 0.01], [-0.20, 0.095 * t, 0.14 * t], [-0.40, 0.062 * t, 0.080 * t], [-0.50, 0.055 * t, 0.070 * t, -0.01]], c)
+			C.ball(knee, "Hock" + ln, Vector3(0.12, 0.15, 0.17) * t, Vector3(0, 0.0, -0.02), c)
+		else:
+			C.loft(hip, "UpperLeg" + ln, [[0.10, 0.12 * t, 0.17 * t], [-0.12, 0.10 * t, 0.13 * t], [-0.38, 0.062 * t, 0.070 * t], [-0.50, 0.058 * t, 0.062 * t]], c)
+			C.ball(knee, "KneeCap" + ln, Vector3(0.13, 0.15, 0.14) * t, Vector3(0, 0.0, 0.01), c)
+		C.loft(knee, "Cannon" + ln, [[0.0, 0.056 * t, 0.062 * t], [-0.16, 0.046 * t, 0.052 * t], [-0.34, 0.048 * t, 0.056 * t], [-0.40, 0.060 * t, 0.068 * t], [-0.48, 0.050 * t, 0.056 * t]], lower)
+		C.loft(knee, "Sock" + ln, [[-0.27, 0.052 * t, 0.058 * t], [-0.40, 0.068 * t * feather, 0.078 * t * feather], [-0.49, 0.070 * t * feather, 0.080 * t * feather]], sock)
+		C.cyl(knee, "Hoof" + ln, 0.062 * t * feather, 0.088 * t * feather, 0.10, Vector3(0, -L_LO + 0.05, 0.015), hoof)
+
+
+static func _horse(root: Node3D) -> void:
+	var body := j(root, "Body")
+	_torso(body, 1.0, 1.0, COAT)
+	# 馬衣：前胸與後臀長、中間（騎士的腿）短，露出肚子與腿的線條
+	var cl := [[-0.94, 0.06, 0.20, -0.02], [-0.90, 0.22, 0.32, -0.16], [-0.70, 0.335, 0.42, -0.24], [-0.40, 0.345, 0.41, -0.20], [-0.05, 0.345, 0.37, -0.12],
+		[0.25, 0.34, 0.39, -0.14], [0.50, 0.315, 0.42, -0.24], [0.72, 0.255, 0.38, -0.24], [0.84, 0.12, 0.24, -0.16], [0.87, 0.03, 0.12, -0.04]]
+	cloth(body, "TeamCaparison", cl, C.TEAM)
+	cloth(body, "CapHem", cl.map(func(r): return [r[0] * 1.012, r[1] + 0.012, r[2], r[3] - 0.03]), C.CREAM, 0.0, 0.13)
+	for sx in [1.0, -1.0]:
+		C.box(body, "EmbV%d" % sx, Vector3(0.03, 0.26, 0.08), Vector3(0.35 * sx, 0.08, -0.55), C.CREAM)
+		C.box(body, "EmbH%d" % sx, Vector3(0.03, 0.08, 0.22), Vector3(0.35 * sx, 0.12, -0.55), C.CREAM)
+	_saddle(body, C.LEATHER, C.GOLD, C.LEATHER_D)
+	var nl: float = KINDS["horse"]["neck_len"]
+	var neck := j(root, "Neck")
+	C.loft(neck, "NeckMesh", [[nl + 0.04, 0.075, 0.11, 0.02], [nl - 0.06, 0.095, 0.145, 0.0], [nl * 0.62, 0.115, 0.185, -0.03], [nl * 0.3, 0.145, 0.25, -0.03], [-0.02, 0.20, 0.33, -0.02], [-0.16, 0.20, 0.30, 0.0]], COAT)
+	C.loft(neck, "TeamNeckCloth", [[nl * 0.50, 0.140, 0.218, -0.03], [nl * 0.25, 0.170, 0.275, -0.03], [-0.02, 0.23, 0.355, -0.02], [-0.14, 0.25, 0.36, 0.0]], C.TEAM)
+	C.loft(neck, "NeckHem", [[nl * 0.55, 0.134, 0.210, -0.03], [nl * 0.48, 0.146, 0.225, -0.03]], C.CREAM)
+	for m in 7:
+		var t := m / 6.0
+		C.ball(neck, "Mane%d" % m, Vector3(0.09, 0.21, 0.15), Vector3(0, lerpf(0.12, nl + 0.02, t), -0.03 - lerpf(0.29, 0.12, t)), C.DARK)
+	var head := j(root, "HeadJ")
+	tube(head, "HeadMesh", [[-0.13, 0.05, 0.06, 0.02], [-0.07, 0.095, 0.13, 0.0], [0.05, 0.110, 0.165, -0.02], [0.18, 0.100, 0.150, -0.02], [0.34, 0.075, 0.110, 0.0],
+		[0.48, 0.068, 0.092, 0.0]], COAT)
+	tube(head, "Muzzle", [[0.44, 0.070, 0.092, 0.0], [0.54, 0.075, 0.090, -0.01], [0.61, 0.055, 0.065, -0.02], [0.63, 0.01, 0.01, -0.02]], COAT_D)
+	C.box(head, "MetalChanfron", Vector3(0.12, 0.035, 0.36), Vector3(0, 0.128, 0.20), C.STEEL, Vector3(12, 0, 0))
+	C.ball(head, "TeamHeadPlume", Vector3(0.08, 0.22, 0.13), Vector3(0, 0.25, -0.02), C.TEAM, Vector3(-35, 0, 0))
+	for sx in [1.0, -1.0]:
+		C.ball(head, "Eye%d" % sx, Vector3(0.035, 0.055, 0.06), Vector3(0.102 * sx, 0.05, 0.10), C.DARK)
+		C.cyl(head, "Ear%d" % sx, 0.0, 0.042, 0.17, Vector3(0.07 * sx, 0.20, -0.06), COAT_D, Vector3(-20, 0, -12 * sx))
+	tube(head, "Noseband", [[0.36, 0.080, 0.115, 0.0], [0.40, 0.078, 0.110, 0.0]], C.LEATHER_D)
+	var tail := j(root, "Tail")
+	for m in 6:
+		C.ball(tail, "TailMesh%d" % m, Vector3(0.13 - 0.010 * m, 0.24, 0.15 - 0.012 * m), Vector3(0, 0.04 + m * 0.13, 0.012 * m * m), C.DARK)
+	_legs(root, 1.0, COAT, COAT, C.CREAM, C.DARK, 1.1)
+
+
+static func _saddle(body: Node3D, seat: Color, front: Color, back: Color) -> void:
+	C.box(body, "SaddleSeat", Vector3(0.38, 0.09, 0.50), Vector3(0, 0.40, 0.02), seat)
+	C.box(body, "MetalPommel" if front == C.GOLD else "Pommel", Vector3(0.22, 0.18, 0.07), Vector3(0, 0.48, 0.27), front)
+	C.box(body, "Cantle", Vector3(0.32, 0.20, 0.07), Vector3(0, 0.48, -0.24), back)
+
+
+static func _deer(root: Node3D, snow: bool) -> void:
+	var P := ProceduralRigs
+	var k: Dictionary = KINDS["snow_deer" if snow else "reindeer"]
+	var coat: Color = P.C_SD_COAT if snow else P.C_RD_COAT
+	var dark: Color = P.C_SD_DARK if snow else P.C_RD_DARK
+	var ruff: Color = P.C_SD_RUFF if snow else P.C_RD_RUFF
+	var antler: Color = P.C_SD_ANTLER if snow else P.C_RD_ANTLER
+	var tip: Color = P.C_SD_TIP if snow else antler
+	var w: float = k["w"]
+	var body := j(root, "Body")
+	_torso(body, w, k["h"], coat)
+	C.ball(body, "RumpPatch", Vector3(0.40 * w, 0.40, 0.20), Vector3(0, 0.10, -0.83), ruff)
+	C.ball(body, "Belly", Vector3(0.42 * w, 0.16, 1.0), Vector3(0, -0.29 * float(k["h"]), -0.05), ruff)
+	# 鞍布：馴鹿是毛皮滾邊、雪鹿是銀邊
+	var cl := [[-0.42, 0.335 * w, 0.40, -0.16], [-0.05, 0.345 * w, 0.37, -0.20], [0.34, 0.335 * w, 0.40, -0.16]]
+	cloth(body, "TeamSaddleCloth", cl, C.TEAM)
+	cloth(body, "ClothHem", cl.map(func(r): return [r[0] * 1.03, r[1] + 0.012, r[2], r[3] - 0.03]), P.C_SILVER if snow else ruff, 0.0, 0.15)
+	_saddle(body, C.LEATHER, C.LEATHER_D, C.LEATHER_D)
+	if not snow:
+		C.ball(body, "SaddleFur", Vector3(0.56, 0.16, 0.20), Vector3(0, 0.42, -0.38), ruff)      # 鞍後捲起的毛毯
+	var nl: float = k["neck_len"]
+	var g := 1.34 if snow else 1.0
+	var neck := j(root, "Neck")
+	C.loft(neck, "NeckMesh", [[nl + 0.04, 0.07 * g, 0.10 * g, 0.02], [nl - 0.06, 0.095 * g, 0.14 * g, 0.0], [nl * 0.5, 0.13 * g, 0.20 * g, -0.02], [nl * 0.2, 0.16 * g, 0.26 * g, -0.02], [-0.04, 0.20 * w, 0.31 * g, 0.0], [-0.16, 0.18 * w, 0.26 * g, 0.0]], coat)
+	# 脖子下的長毛：馴鹿一大圈垂到胸前，雪鹿從喉嚨到胸口一片
+	if snow:
+		C.loft(neck, "Ruff", [[nl * 0.80, 0.06, 0.07, 0.09], [nl * 0.45, 0.13, 0.15, 0.17], [0.04, 0.17, 0.17, 0.27], [-0.12, 0.10, 0.10, 0.32], [-0.22, 0.02, 0.02, 0.32]], ruff)
+	else:
+		C.loft(neck, "Ruff", [[nl * 0.85, 0.08, 0.08, 0.10], [nl * 0.5, 0.15, 0.16, 0.14], [0.05, 0.20, 0.20, 0.22], [-0.14, 0.13, 0.13, 0.26], [-0.24, 0.02, 0.02, 0.26]], ruff)
+	var head := j(root, "HeadJ")
+	# 鹿臉比馬短；馴鹿鼻子寬厚
+	var mz := 0.8 if snow else 1.12
+	tube(head, "HeadMesh", [[-0.13, 0.05, 0.06, 0.02], [-0.06, 0.095, 0.12, 0.0], [0.06, 0.105, 0.14, -0.01], [0.20, 0.085, 0.115, -0.01], [0.36, 0.066 * mz, 0.085 * mz, -0.01]], coat)
+	tube(head, "Muzzle", [[0.33, 0.068 * mz, 0.088 * mz, -0.01], [0.45, 0.070 * mz, 0.082 * mz, -0.015], [0.52, 0.05 * mz, 0.06 * mz, -0.02], [0.54, 0.01, 0.01, -0.02]], dark)
+	C.ball(head, "Nose", Vector3(0.09, 0.07, 0.06), Vector3(0, 0.03, 0.51), P.C_HOOF)
+	tube(head, "Noseband", [[0.27, 0.086, 0.112, -0.01], [0.31, 0.082, 0.106, -0.01]], C.LEATHER_D)
+	for sx in [1.0, -1.0]:
+		C.ball(head, "Eye%d" % sx, Vector3(0.035, 0.055, 0.06), Vector3(0.098 * sx, 0.04, 0.10), C.DARK)
+		C.ball(head, "Ear%d" % sx, Vector3(0.20, 0.08, 0.07), Vector3(0.17 * sx, 0.08, -0.06), coat, Vector3(0, 0, 25 * sx))
+	# 鹿角：底座抵銷頭的靜止傾角，之後用「身體方向」擺（+Y 上、+Z 前），動作時跟著頭動
+	var ar := P._joint(head, "AntlerRoot", Vector3(0, 0.10, -0.05))
+	ar.rotation_degrees = Vector3(-float(k["head"]), 0, 0)
+	if snow:
+		for sx in [1.0, -1.0]:
+			_palm_antler(ar, sx, antler, tip)
+	else:
+		var pts := [Vector3(0.05, 0, 0), Vector3(0.15, 0.20, -0.18), Vector3(0.26, 0.46, -0.26), Vector3(0.31, 0.72, -0.14), Vector3(0.25, 0.88, 0.06)]
+		var tines := [[2, Vector3(0.20, 0.56, 0.0)], [3, Vector3(0.42, 0.92, -0.12)], [3, Vector3(0.18, 0.94, -0.04)]]
+		P._antler(ar, 1.0, pts, tines, 0.048, antler, antler)
+		P._antler(ar, -1.0, pts, tines, 0.048, antler, antler)
+		P._seg(ar, "BrowTine", Vector3(0.05, 0.03, 0.0), Vector3(0.03, 0.14, 0.20), 0.035, 0.028, antler)
+		C.box(ar, "BrowShovel", Vector3(0.05, 0.15, 0.13), Vector3(0.02, 0.15, 0.26), antler, Vector3(30, 0, 0))
+	var tail := j(root, "Tail")
+	C.ball(tail, "TailMesh", Vector3(0.13, 0.24, 0.12), Vector3(0, 0.08, 0), ruff)
+	_legs(root, k["leg"], coat, dark, ruff if not snow else dark, P.C_STEEL_DARK if snow else P.C_HOOF, 1.0 if snow else 1.25)
+
+
+## 掌狀大角（2026-12-23 Leo 給的駝鹿參考圖）：主幹往外伸，接一片往外上方張開的寬扁角面，
+## 角面上緣一排短尖叉，主幹前方另有一小片往前的眉叉。座標是「身體方向」（+Y 上、+Z 前），side 正負 = 左右
+static func _palm_antler(ar: Node3D, side: float, c: Color, tip: Color) -> void:
+	var m := Vector3(side, 1, 1)
+	var id := "L" if side > 0.0 else "R"
+	var P := ProceduralRigs
+	var o := Vector3(0.36, 0.10, 0.02)
+	P._seg(ar, "Beam0" + id, Vector3(0.04, -0.02, 0) * m, Vector3(0.20, 0.03, 0.03) * m, 0.046, 0.041, c)
+	P._seg(ar, "Beam1" + id, Vector3(0.19, 0.03, 0.03) * m, o * m, 0.041, 0.044, c)
+	# 大角面：u = 往外上方，v = 往後、往內上方；寬面朝前，正面、斜前、側面都看得到角的形狀
+	var u := Vector3(0.70, 0.70, -0.08).normalized()
+	var v := Vector3(-0.55, 0.45, -0.70)
+	v = (v - u * v.dot(u)).normalized()
+	var rim := [Vector2(0.27, -0.19), Vector2(0.46, -0.19), Vector2(0.57, -0.08), Vector2(0.59, 0.07), Vector2(0.52, 0.20), Vector2(0.36, 0.28)]
+	_plate(ar, "Palm" + id, [Vector2(-0.06, -0.035), Vector2(0.11, -0.09)] + rim + [Vector2(0.18, 0.16), Vector2(-0.04, 0.04)], o, u, v, m, 0.07, c)
+	var dirs := [Vector2(0.5, -1.0), Vector2(0.9, -0.7), Vector2(1.0, -0.2), Vector2(1.0, 0.15), Vector2(0.9, 0.55), Vector2(0.45, 1.0)]
+	var lens := [0.28, 0.31, 0.33, 0.33, 0.31, 0.28]
+	for k in rim.size():
+		_tine(ar, "%s%d" % [id, k], rim[k], dirs[k], lens[k], o, u, v, m, c, tip)
+	# 眉叉：往前外方的小角面
+	var o2 := Vector3(0.22, 0.03, 0.05)
+	var u2 := Vector3(0.45, 0.30, 0.84).normalized()
+	var v2 := Vector3(0.80, 0.25, -0.50)
+	v2 = (v2 - u2 * v2.dot(u2)).normalized()
+	_plate(ar, "Brow" + id, [Vector2(-0.05, -0.05), Vector2(0.18, -0.10), Vector2(0.24, 0.0), Vector2(0.18, 0.12), Vector2(-0.04, 0.07)], o2, u2, v2, m, 0.06, c)
+	var brow := [[Vector2(0.18, -0.09), Vector2(1.0, -0.5)], [Vector2(0.23, 0.0), Vector2(1.0, 0.0)], [Vector2(0.18, 0.11), Vector2(1.0, 0.6)]]
+	for k in 3:
+		_tine(ar, "%sb%d" % [id, k], brow[k][0], brow[k][1], 0.24, o2, u2, v2, m, c, tip)
+
+
+static func _tine(ar: Node3D, n: String, at: Vector2, dir: Vector2, length: float, o: Vector3, u: Vector3, v: Vector3, m: Vector3, c: Color, tip: Color) -> void:
+	dir = dir.normalized()
+	var p := func(d: float) -> Vector3:
+		var q := at + dir * d
+		return (o + u * q.x + v * q.y) * m
+	ProceduralRigs._seg(ar, "Tine" + n, p.call(-0.04), p.call(length * 0.55), 0.058, 0.038, c)
+	ProceduralRigs._seg(ar, "TineTip" + n, p.call(length * 0.55), p.call(length), 0.038, 0.012, tip)
+
+
+## 平面多邊形擠出厚度：pts 在 (u, v) 平面上，o 是原點，m 是左右鏡像
+static func _plate(parent: Node3D, n: String, pts: Array, o: Vector3, u: Vector3, v: Vector3, m: Vector3, thick: float, c: Color) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var w := u.cross(v) * thick * 0.5
+	var at := func(q: Vector2, s: float) -> Vector3: return (o + u * q.x + v * q.y + w * s) * m
+	var tri := func(a: Vector3, b: Vector3, d: Vector3, out: Vector3) -> void:
+		st.set_normal(out)
+		for q in ([a, d, b] if (b - a).cross(d - a).dot(out) > 0.0 else [a, b, d]):      # Godot 正面 = 順時針
+			st.add_vertex(q)
+	var idx := Geometry2D.triangulate_polygon(PackedVector2Array(pts))
+	for s: float in [1.0, -1.0]:
+		for i in range(0, idx.size(), 3):
+			tri.call(at.call(pts[idx[i]], s), at.call(pts[idx[i + 1]], s), at.call(pts[idx[i + 2]], s), (w * s * m).normalized())
+	var mid := Vector2.ZERO
+	for q: Vector2 in pts:
+		mid += q / pts.size()
+	for i in pts.size():
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[(i + 1) % pts.size()]
+		var e := (b - a).orthogonal().normalized()
+		if e.dot((a + b) * 0.5 - mid) < 0.0:
+			e = -e
+		var out := ((u * e.x + v * e.y) * m).normalized()
+		tri.call(at.call(a, 1.0), at.call(b, 1.0), at.call(b, -1.0), out)
+		tri.call(at.call(a, 1.0), at.call(b, -1.0), at.call(a, -1.0), out)
+	var mi := MeshInstance3D.new()
+	mi.name = n
+	mi.mesh = st.commit()
+	mi.mesh.surface_set_material(0, ProceduralRigs._mat(c))
+	parent.add_child(mi)
+
+
+# ---------------------------------------------------------------------------
+# 動作
+# ---------------------------------------------------------------------------
+## 讓一隻腳的蹄底落在「腿根前方 dz、離地 lift」：反算大腿與膝蓋的角度。
+## pitch = 身體前傾角（度，正 = 頭往下）、by = 身體上下位移、hz = 腿根的前後位置
+static func _leg(out: Dictionary, ln: String, hz: float, dz: float, lift: float, pitch: float, by: float) -> void:
+	var pr := deg_to_rad(pitch)
+	var hip_y := BODY_Y + by + HIP_Y * cos(pr) - hz * sin(pr)
+	var hip_z := HIP_Y * sin(pr) + hz * cos(pr)
+	var tz := hz + dz - hip_z
+	var ty := maxf(hip_y - lift, 0.1)
+	var r := clampf(sqrt(tz * tz + ty * ty), 0.35, L_UP + L_LO - 0.002)
+	var aim := atan2(tz, ty)
+	var b := acos(clampf((L_UP * L_UP + r * r - L_LO * L_LO) / (2.0 * L_UP * r), -1.0, 1.0))
+	var g := acos(clampf((L_LO * L_LO + r * r - L_UP * L_UP) / (2.0 * L_LO * r), -1.0, 1.0))
+	var s := 1.0 if ln.begins_with("F") else -1.0        # 前膝往前彎、後腳飛節往後彎
+	out["Leg" + ln] = [Vector3(-rad_to_deg(aim + s * b) - pitch, 0, 0)]
+	out["Knee" + ln] = [Vector3(s * rad_to_deg(b + g), 0, 0)]
+
+
+## 一步的循環：ph 0～duty 踩地（蹄從 +reach 往後滑到 −reach，跟身體前進同速），其餘抬腳往前收
+static func _step(ph: float, duty: float, reach: float, height: float) -> Vector2:
+	ph = fposmod(ph, 1.0)
+	if ph < duty:
+		return Vector2(lerpf(reach, -reach, ph / duty), 0.0)
+	var s := (ph - duty) / (1.0 - duty)
+	return Vector2(lerpf(-reach, reach, smoothstep(0.0, 1.0, s)) + reach * 0.25 * sin(PI * s) * s, height * pow(sin(PI * pow(s, 0.85)), 0.9))
+
+
+const HZ := {"FL": 0.50, "FR": 0.50, "HL": -0.60, "HR": -0.60}
+
+
+static func _pose(k: Dictionary, pitch: float, by: float, neck: float, head: float, tail: float) -> Dictionary:
+	return {"Body": [Vector3(pitch, 0, 0), Vector3(0, by, 0)], "Neck": [Vector3(float(k["neck"]) + neck, 0, 0)],
+		"HeadJ": [Vector3(float(k["head"]) - float(k["neck"]) + head, 0, 0)], "Tail": [Vector3(tail, 0, 0)]}
+
+
+static func _idle(t: float, k: Dictionary) -> Dictionary:
+	var b := sin(t * TAU)
+	var p := _pose(k, 0.0, -0.012 * (0.5 + 0.5 * b), 3.0 * b, -2.0 * b, -155.0)
+	for ln in HZ:
+		_leg(p, ln, HZ[ln], {"FL": 0.03, "FR": -0.02, "HL": -0.08, "HR": 0.02}[ln], 0.0, 0.0, -0.012 * (0.5 + 0.5 * b))
+	return p
+
+
+## 小跑：對角的兩隻腳一起動
+static func _trot(t: float, k: Dictionary) -> Dictionary:
+	var by := -0.03 + 0.03 * cos(2.0 * (t - 0.42) * TAU)
+	var p := _pose(k, 0.0, by, 4.0 + 2.0 * cos(2.0 * t * TAU), -4.0, -145.0)
+	for e in [["FL", 0.0], ["HR", 0.02], ["FR", 0.5], ["HL", 0.52]]:
+		var f := _step(t - float(e[1]), 0.36, 0.42, 0.24 if (e[0] as String).begins_with("F") else 0.17)
+		_leg(p, e[0], HZ[e[0]], f.x, f.y, 0.0, by)
+	return p
+
+
+## 奔馳：後腳先後著地、前腳先後著地，最後四腳收在身體下騰空；後腳踩地時頭略抬、前腳踩地時頭略低
+static func _gallop(t: float, k: Dictionary) -> Dictionary:
+	var pitch := 4.0 * sin((t - 0.30) * TAU)
+	var by := -0.05 + 0.05 * cos((t - 0.84) * TAU)
+	var p := _pose(k, pitch, by, 12.0 - 6.0 * sin((t - 0.15) * TAU), -12.0 + 3.0 * sin(t * TAU), -122.0 + 8.0 * sin(t * TAU))
+	for e in [["HL", 0.0, 0.10], ["HR", 0.11, 0.10], ["FL", 0.32, 0.04], ["FR", 0.44, 0.04]]:
+		var front := (e[0] as String).begins_with("F")
+		var f := _step(t - float(e[1]), 0.25, 0.52, 0.42 if front else 0.34)
+		_leg(p, e[0], HZ[e[0]], f.x + float(e[2]), f.y, pitch, by)
+	return p
+
+
+## 低頭吃草：嘴碰到地面附近，尾巴慢慢甩
+static func _graze(t: float, k: Dictionary) -> Dictionary:
+	var b := sin(t * TAU)
+	var p := _idle(0.0, k)
+	p["Body"] = [Vector3(5, 0, 0), Vector3(0, -0.04, 0)]
+	p["Neck"] = [Vector3(128 + 3.0 * b, 0, 0)]
+	p["HeadJ"] = [Vector3(-62 - 4.0 * b, 0, 0)]
+	p["Tail"] = [Vector3(-155, 12.0 * b, 0)]
+	for ln in HZ:
+		_leg(p, ln, HZ[ln], {"FL": 0.22, "FR": -0.12, "HL": -0.08, "HR": 0.02}[ln], 0.0, 5.0, -0.04)
+	return p
+
+
+## 倒地沿用原本的關鍵姿勢，頭的角度換成這副骨架的基準
+static func _death(t: float, k: Dictionary) -> Dictionary:
+	var p := ProceduralRigs._horse_death(t)
+	var h: Vector3 = p["HeadJ"][0]
+	h.x += float(k["head"]) - float(k["neck"]) - 62.0 * (1.0 - t) - 18.0 * t
+	p["HeadJ"] = [h]
+	var n: Vector3 = p["Neck"][0]
+	n.x += float(k["neck"]) - 38.0
+	p["Neck"] = [n]
+	return p

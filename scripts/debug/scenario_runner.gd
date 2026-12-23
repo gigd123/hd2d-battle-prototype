@@ -124,6 +124,30 @@ func setup(scenario: String) -> void:
 			for k in 6:
 				steps.append([8.0 + k * 4.0, "shot", "deer_%02d_battle" % (4 + k)])
 			steps.append([32.5, "quit", ""])
+		"mount_look":
+			# 坐騎比例與步伐對照（2026-12-23）：配 --setup=res://tools/mount_look.json。
+			# 三種坐騎 × 四種俯角 × 四個方向，馬站著（0）或停在奔馳的一格（--mount-frame=1～8）各拍一張
+			steps = []
+			var mt := 0.3
+			var mkinds := PackedStringArray(["warhorse", "reindeer", "snow_deer"])
+			for a in OS.get_cmdline_user_args():
+				if a.begins_with("--mount-kind="):          # 只拍其中一種
+					mkinds = [a.get_slice("=", 1)]
+			for mk in mkinds:
+				steps.append([mt, "horse_kind", mk])
+				for mp in ["8", "20", "35", "55"]:
+					for mh in ["2.36", "0.79", "1.57", "3.14"]:
+						steps.append([mt + 0.05, "horse_pose", "%s,%s" % [mh, mp]])
+						steps.append([mt + 0.45, "shot", "%s_p%s_h%s" % [mk, mp, mh]])
+						mt += 0.5
+			steps.append([mt + 0.2, "quit", ""])
+		"cav_low":
+			# 騎兵衝鋒時從斜後、斜前低角度拍（看前腳有沒有踩在地上）：配 --setup=res://tools/cav_vs_sword.json
+			steps = []
+			for k in 6:
+				steps.append([2.0 + k, "cav_cam", ["0.785", "2.356", "3.14"][k % 3]])
+				steps.append([2.6 + k, "shot", "cavlow_%d" % k])
+			steps.append([9.0, "quit", ""])
 		"ram_block":
 			# 騎馬從側面、步行從正前方各朝攻城槌衝一次（用 --siege=attack 啟動）：應該被車身擋住，不能穿過去
 			steps = [[0.1, "mount_at", "-37,9,0"], [0.2, "yaw", "0"], [0.3, "hold", "move_forward"]]
@@ -345,6 +369,11 @@ func setup(scenario: String) -> void:
 			# --bot=casual|active|expert（一般／積極／高手：出手間隔、找敵距離、會不會先挑落單或正在跟別人打的敵人、低血退後）
 			# --gb-weapon=sword|greatsword|spear|axe_ts|bow（--hero 用方天畫戟）。玩家陣亡會重生
 			steps = [[0.3, "gbstart", ""], [900.0, "quit", ""]]
+		"aim_view_shots":
+			# 弓的準心（2026-12-22）：拉弓不放，剛開始／收縮中／收緊／手痠散開各截一張，再切第一人稱截一張。弓術用 --skills=archery:N
+			steps = [[0.2, "isolate", ""], [0.25, "weapon", str(WeaponDefs.index_of("bow"))], [0.3, "playercam", "-1.5708,6.5,8"],
+				[0.5, "hold", "attack"], [0.75, "shot", "a0_start"], [1.1, "shot", "a1_shrink"], [2.0, "shot", "a2_steady"], [6.5, "shot", "a3_tired"],
+				[6.6, "release", "attack"], [7.8, "hold", "aim_view"], [7.95, "release", "aim_view"], [8.1, "hold", "attack"], [9.6, "shot", "a4_first_person"], [9.8, "quit", ""]]
 		"skills_test":
 			# 人物技能點數與武器熟練度（2026-12-08）：直接改 GameConfig.char_stats 檢查每項效果、上限、切換英雄、0 點跟原本一樣
 			steps = [[0.05, "isolate", ""], [0.3, "skillstest", ""], [1.0, "quit", ""]]
@@ -822,6 +851,21 @@ func _skills_test() -> void:
 	st.set_skill("archery", 10)
 	chk.call("弓術 10：傷害 ×1.3", st.bow_dmg_mult(), 1.3)
 	chk.call("弓術 10：箭速 ×1.25", st.arrow_speed_mult(), 1.25)
+	chk.call("弓術 10：準心 0.72 秒收緊", st.aim_time(), 0.72)
+	chk.call("弓術 10：穩住 4 秒", st.aim_hold(), 4.0)
+	chk.call("弓術 10：0.72 秒時散布最小", st.aim_spread_deg(0.72), CharacterStats.AIM_SPREAD_MIN)
+	chk.call("弓術 10：4.6 秒時還穩住", st.aim_spread_deg(4.6), CharacterStats.AIM_SPREAD_MIN)
+	st.set_skill("archery", 0)
+	chk.call("弓術 0：剛拉弓散布最大", st.aim_spread_deg(0.0), CharacterStats.AIM_SPREAD_MAX)
+	chk.call("弓術 0：0.6 秒收到一半", st.aim_spread_deg(0.6), 2.15)
+	chk.call("弓術 0：2.7 秒前穩住", st.aim_spread_deg(2.69), CharacterStats.AIM_SPREAD_MIN)
+	chk.call("弓術 0：4.2 秒後手痠散開", st.aim_spread_deg(4.3), CharacterStats.AIM_SPREAD_TIRED)
+	var fwd := Vector3(0.6, -0.2, -0.7).normalized()
+	var worst := 0.0
+	for k in 2000:
+		worst = maxf(worst, rad_to_deg(fwd.angle_to(pl._spread_dir(fwd, 3.0))))
+	chk.call("2000 支箭都在準心圈內（最大偏角接近 3 度）", 1.0 if worst <= 3.001 and worst > 2.8 else 0.0, 1.0)
+	st.set_skill("archery", 10)
 	st.set_prof("one_hand", 100)
 	chk.call("單手熟練 100：劍蓄力 0.16 × 0.8（玩家每點 0.2%）", pl._wt(), 0.128)
 	chk.call("單手熟練 100：劍收招 0.20 × 0.8", pl._rt(), 0.16)
@@ -1220,6 +1264,16 @@ func _run(step: Array) -> void:
 			rig.pitch_deg = 26.0
 			var hud: BattleHUD = bf.get("hud")
 			hud.showcase = true
+		"cav_cam":
+			# 鏡頭放低，對準藍軍第一個騎兵；參數 = 鏡頭在他面向的哪個角度（0 = 正前方）
+			var ccbm: BattleManager = get_tree().current_scene.get("battle")
+			for j in ccbm.count:
+				if ccbm.team[j] == 0 and ccbm.utype[j] == BattleManager.UnitType.CAVALRY and ccbm.state[j] != BattleManager.State.DEAD:
+					var fc: Vector3 = ccbm.facing[j]
+					var at: Vector3 = ccbm.pos[j] + ccbm.vel[j] * 0.6
+					_run([0.0, "overview_at", "%f,%f,13,%f" % [at.x, at.z, atan2(fc.x, fc.z) + float(arg)]])
+					(get_tree().current_scene.get("cam_rig") as OrbitFollowCamera).pitch_deg = 9.0
+					break
 		"queuestat":
 			var qbm: BattleManager = get_tree().current_scene.get("battle")
 			if arg == "sum":
@@ -1359,6 +1413,26 @@ func _run(step: Array) -> void:
 			lrbm.loose.spawn(lrpl.global_position + Vector3(1.2, 0, 0), Vector3.ZERO, Vector3.FORWARD, lrpl.team, 80.0, true, arg)
 			var lk := lrbm.loose.nearest(lrpl.global_position, -1, 3.0)
 			print("[scenario] 騎走空馬 %s：%s" % [arg, str(lrpl.call("_take_loose_horse", lk))])
+		"horse_kind":
+			# 玩家騎上指定種類的坐騎（空字串＝原本的戰馬）
+			var kpl: PlayerController = get_tree().current_scene.get("player")
+			if not kpl.mounted:
+				kpl.mount_instant()
+			kpl.horse.kind = "" if arg == "warhorse" else arg
+		"horse_pose":
+			# 參數：馬頭方向（鏡頭在 +Z 往 -Z 看）,鏡頭俯角。馬停在原地，畫面停在奔馳的一格
+			var hpl: PlayerController = get_tree().current_scene.get("player")
+			var ha := arg.split(",")
+			hpl.horse.set_physics_process(false)
+			hpl.horse.heading = float(ha[0])
+			var hfr := 0
+			for a in OS.get_cmdline_user_args():
+				if a.begins_with("--mount-frame="):
+					hfr = int(a.get_slice("=", 1))
+			hpl.horse.speed = hpl.horse.gallop_speed if hfr > 0 else 0.0
+			hpl.horse.set("_galloping", hfr > 0)
+			hpl.horse.set("_step_phase", (hfr - 0.5) / 8.0)
+			_run([0.0, "playercam", "0,12,%s" % ha[1]])
 		"loosepark":
 			# 玩家左前方停一排空的坐騎（己方、安靜站著）：戰馬、馴鹿、雪鹿，看造型差別
 			var pbm: BattleManager = get_tree().current_scene.get("battle")

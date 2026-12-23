@@ -66,30 +66,14 @@ var _noise := FastNoiseLite.new()
 ## 會遮住玩家的物體（樹、岩石）的材質：每幀由戰場更新 occl_target，玩家附近的部分會以點陣淡化成半透明
 var occluder_materials: Array[ShaderMaterial] = []
 
-const OCCLUSION_GLSL := """
-uniform vec3 occl_target = vec3(0.0, -1000.0, 0.0);
-uniform float occl_radius = 1.5;     // 以玩家為中心的淡化半徑（公尺，換算成畫面大小）
-uniform float occl_strength = 0.75;  // 最多挖掉幾成像素
-float bayer4(vec2 p) {
-	ivec2 i = ivec2(mod(p, 4.0));
-	int idx = i.x + i.y * 4;
-	float m[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
-	return (m[idx] + 0.5) / 16.0;
-}
-// 物體在玩家前方（比玩家靠近鏡頭）且在畫面上蓋住玩家時，用點陣挖洞（不用半透明排序，效能穩定）
-bool occluded(vec3 view_pos, mat4 view, vec2 fragcoord) {
-	vec3 t = (view * vec4(occl_target, 1.0)).xyz;
-	if (t.z > -0.5 || -view_pos.z > -t.z - 0.4) {
-		return false;
-	}
-	vec2 a = view_pos.xy / -view_pos.z;
-	vec2 b = t.xy / -t.z;
-	float r = occl_radius / -t.z;
-	float fade = 1.0 - smoothstep(r * 0.6, r, length(a - b));
-	return fade * occl_strength > bayer4(fragcoord);
-}
-"""
+const OCCLUSION_GLSL := "#include \"res://shaders/occlusion.gdshaderinc\"\n"
 var _grove := FastNoiseLite.new()
+## 畫面節點（新美術 HdField 換外觀用）
+var ground_node: MeshInstance3D
+var trees_node: MultiMeshInstance3D
+var water_node: MeshInstance3D
+var rock_nodes: Array[MeshInstance3D] = []
+var _hd: HdField = null
 
 
 static func type_from_key(key: String) -> int:
@@ -124,6 +108,11 @@ func build() -> void:
 	_build_obstacles()
 	_build_trees()
 	_build_obstacle_grid()
+
+
+## 樹叢分布（約 -1..1，越大樹越密）
+func grove_at(x: float, z: float) -> float:
+	return _grove.get_noise_2d(x, z)
 
 
 func half_extent() -> float:
@@ -342,6 +331,7 @@ func _build_mesh() -> void:
 	mat.roughness = 0.95
 	var mi := MeshInstance3D.new()
 	mi.name = "TerrainMesh"
+	ground_node = mi
 	mi.mesh = mesh
 	mi.material_override = mat
 	add_child(mi)
@@ -374,6 +364,7 @@ func _build_water() -> void:
 	mat.metallic_specular = 0.8
 	var mi := MeshInstance3D.new()
 	mi.name = "Water"
+	water_node = mi
 	mi.mesh = plane
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -422,6 +413,7 @@ func _add_box(p: Vector3, size: Vector3, rot_y: float, mat: Material) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = mat
+	rock_nodes.append(mi)
 	body.add_child(mi)
 	var shape := BoxShape3D.new()
 	shape.size = size
@@ -554,11 +546,22 @@ void fragment() {
 		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(sc, sc, sc)), positions[i]))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "Trees"
+	trees_node = mmi
 	mmi.multimesh = mm
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Billboard 在著色器裡旋轉，引擎算不到真正範圍
 	mmi.custom_aabb = AABB(Vector3(-_half, -20, -_half), Vector3(size_m, 60, size_m))
 	add_child(mmi)
+
+
+## 切換新美術的場景外觀。只換畫面，高度、障礙、碰撞都不變
+func set_hd_look(on: bool) -> void:
+	if on and _hd == null:
+		_hd = HdField.new()
+		add_child(_hd)
+		_hd.setup(self)
+	if _hd:
+		_hd.show_look(on)
 
 
 ## 遮擋淡化的目標（玩家身體中心）；沒有玩家時傳很低的位置關閉

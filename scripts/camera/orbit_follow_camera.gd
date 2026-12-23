@@ -43,6 +43,7 @@ var shake := 0.0
 var _shake_t := 0.0
 var _focus := Vector3.ZERO
 var _attrs: CameraAttributesPractical
+var _dof := true
 
 
 func _ready() -> void:
@@ -60,9 +61,12 @@ func _ready() -> void:
 
 
 func apply_postfx(enabled: bool) -> void:
+	var hd_dof := HdField.dof_amount(GameConfig.light_quality)
+	enabled = enabled and (not GameConfig.hd_scene or hd_dof > 0.0)
+	_dof = enabled
 	_attrs.dof_blur_far_enabled = enabled
 	_attrs.dof_blur_near_enabled = enabled
-	_attrs.dof_blur_amount = 0.05
+	_attrs.dof_blur_amount = hd_dof if GameConfig.hd_scene else 0.05
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -104,8 +108,10 @@ func _process(delta: float) -> void:
 	# 俯角低於 low_orbit_deg：鏡頭位置停在低角度，多出來的角度用來「抬頭」，不會鑽進地面
 	var pitch := deg_to_rad(maxf(pitch_deg, low_orbit_deg))
 	var look_up := deg_to_rad(maxf(0.0, low_orbit_deg - pitch_deg))
-	# 接近正上方時角色改成完全面向相機（有遲滯，避免在門檻附近來回切換）
-	if GameConfig.auto_full_billboard:
+	# 接近正上方時舊圖的角色改成完全面向相機（有遲滯，避免在門檻附近來回切換）
+	if GameConfig.hd_units():
+		GameConfig.auto_full_billboard = false
+	elif GameConfig.auto_full_billboard:
 		GameConfig.auto_full_billboard = pitch_deg > 68.0
 	else:
 		GameConfig.auto_full_billboard = pitch_deg > 72.0
@@ -132,7 +138,7 @@ func _process(delta: float) -> void:
 	_attrs.dof_blur_far_transition = distance * 1.5
 	_attrs.dof_blur_near_distance = maxf(distance * 0.45, 1.0)
 	_attrs.dof_blur_near_transition = distance * 0.3
-	_attrs.dof_blur_near_enabled = GameConfig.postfx_enabled and _aim_k < 0.5
+	_attrs.dof_blur_near_enabled = _dof and _aim_k < 0.5
 
 
 ## 第一人稱：鏡頭放在頭的位置，方向直接用 yaw / 俯角（俯角負值 = 抬頭）
