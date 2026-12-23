@@ -59,8 +59,10 @@ const FACTION := {
 			"horse": "steel_horse", "skills": {"riding": 6}, "tags": ["avoid_spears"], "upgrades": []},
 	],
 	# 預設混合軍團：騎兵比例高、全軍精銳（兵少要靠選單的人數表現）
+	# Leo 2026-12-23：E 領主少，75 人要能打平或小贏別國 100 人 → 鋼鐵步兵 12 → 8、皇家鋼鐵衛士 6 → 10。
+	# 量測（75 對 100，五種地形換邊 30 場）勝場 改前 → 改後：對 A 10 → 20、對 D 7 → 14
 	"army": [
-		["e_infantry", 12], ["e_heavy_inf", 10], ["e_royal_guard", 6],
+		["e_infantry", 8], ["e_heavy_inf", 10], ["e_royal_guard", 10],
 		["e_elite_xbow", 10], ["e_heavy_xbow", 8], ["e_royal_xbow", 4],
 		["e_cav", 6], ["e_knight", 8], ["e_royal_knight", 6], ["e_grand_knight", 4],
 	],
