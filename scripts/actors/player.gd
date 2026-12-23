@@ -123,6 +123,7 @@ const SLAM_MOVE := 0.35               # 出招中步行速度倍率
 const SKILL_ANIM_LEN := {&"warcry": 1.2, &"slam": SLAM_RAISE + SLAM_ANIM}
 var _slam_t := -1.0                   # 猛擊出招經過秒數（-1 = 沒有在放）
 var _slam_done := false
+var _slam_queued := false             # 出招中按了猛擊：這一刀收招完立刻接（優先於預約的下一刀）
 var _skill_anim := &""
 var _skill_anim_left := 0.0
 var dead := false
@@ -746,6 +747,7 @@ func _horse_killed() -> void:
 	down_t = KNOCKDOWN_TIME
 	blocking = false
 	attack_phase = AttackPhase.NONE
+	_slam_queued = false
 	_swing_t = -1.0
 	_attack_buffered = false
 	draw_t = -1.0
@@ -765,6 +767,7 @@ func _die() -> void:
 	blocking = false
 	_respawn_timer = 4.0
 	attack_phase = AttackPhase.NONE
+	_slam_queued = false
 	_swing_t = -1.0
 	died.emit()
 
@@ -792,11 +795,29 @@ func can_start_slam() -> bool:
 	return not dead and down_t <= 0.0 and _mount_t < 0.0 and attack_phase == AttackPhase.NONE and draw_t < 0.0 and _slam_t < 0.0 and not is_bow()
 
 
+## 正在揮擊（蓄力～收招）時按猛擊：先記住，收招完由 _physics_process 接著放。不打斷、不加快這一刀；
+## 這一刀被敵人打斷時馬上接（受擊本來就不擋猛擊）；倒地、陣亡才取消
+func queue_slam() -> void:
+	if not dead and down_t <= 0.0 and _mount_t < 0.0 and attack_phase != AttackPhase.NONE and not is_bow():
+		_slam_queued = true
+
+
+func _try_queued_slam() -> void:
+	if not _slam_queued or attack_phase != AttackPhase.NONE:
+		return
+	_slam_queued = false
+	var sk = battle.get("skills") if battle != null else null
+	if sk != null:
+		sk.player_strike(self)
+
+
 func is_slamming() -> bool:
 	return _slam_t >= 0.0
 
 
 func start_slam() -> void:
+	_slam_queued = false
+	_attack_buffered = false
 	_slam_t = 0.0
 	_slam_done = false
 	blocking = false
@@ -922,6 +943,7 @@ func _physics_process(delta: float) -> void:
 		_move_on_foot(dir, input, jump, delta)
 
 	_update_attack(delta)
+	_try_queued_slam()
 	_update_couch(delta)
 	_store_pos()
 
@@ -1241,7 +1263,7 @@ func _update_attack(delta: float) -> void:
 			if attack_timer <= 0.0:
 				attack_phase = AttackPhase.NONE
 				_swing_dir = -_swing_dir
-				if _attack_buffered:
+				if _attack_buffered and not _slam_queued:
 					_begin_attack()
 
 
