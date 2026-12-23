@@ -4,6 +4,7 @@ extends RefCounted
 ## 每格只存有圖的部分，所以圖比整格排列小很多，畫的面積也小。
 
 const WIDTH := 2048
+const NORMAL_FORMAT := Image.FORMAT_RGB565      # 法線只分幾階用，不需要 8 位元
 const MAX_LAYERS := 5            # 零件疊圖：一格最多疊幾個零件（馬、身體、盾、武器、馬頭）
 const MAX_SLOTS := 6             # 零件疊圖：一種兵最多用幾組圖集（shaders/hd_unit.gdshaderinc 的 atlas0～5）
 
@@ -15,12 +16,39 @@ var pixel_size := 0.03125
 var mount := false               # 圖裡有坐騎：著色器依鏡頭俯角修正馬身前後的高低差（hd_unit.gdshaderinc 的 mount_lean）
 
 
+## 還沒讀圖的圖層圖集：[HdAtlas, BakedSpriteSet, 圖層]。第一次要用貼圖時（material）一次讀完，
+## 解壓縮交給所有 CPU 核心同時做（一張一張解，五國 70 種兵要十幾秒，2026-12-23）
+static var _pending: Array = []
+const LOAD_BATCH := 24                      # 一批幾個圖層：解開的圖很佔記憶體，傳到顯示卡就放掉
+
+
+static func load_pending() -> void:
+	while not _pending.is_empty():
+		var batch := _pending.slice(0, LOAD_BATCH)
+		_pending = _pending.slice(LOAD_BATCH)
+		var out: Array = []
+		out.resize(batch.size() * 2)
+		var job := func(i: int) -> void:
+			var b: Array = batch[i >> 1]
+			out[i] = (b[1] as BakedSpriteSet).decode_hd(b[2], i & 1 == 1)
+		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, out.size(), -1, true, "讀士兵圖"))
+		for i in batch.size():
+			var a: HdAtlas = batch[i][0]
+			var bs: BakedSpriteSet = batch[i][1]
+			# 解不開（匯入格式跟預期不同）就走引擎一般的讀法
+			var col: Image = out[i * 2] if out[i * 2] != null else bs.hd_image(batch[i][2])
+			var nrm: Image = out[i * 2 + 1] if out[i * 2 + 1] != null else bs.hd_image(batch[i][2], true)
+			a._set_images(col, nrm)
+			bs.drop_hd_image(batch[i][2])
+
+
 ## 直接用某個圖層烘好的圖（玩家、坐騎：一個圖層一個節點）
 static func from_layer(bs: BakedSpriteSet, layer: String) -> HdAtlas:
 	var a := HdAtlas.new()
 	a.pixel_size = bs.pixel_size
 	a.mount = layer in ["horse", "front"]
-	a._finish(bs.hd_image(layer), bs.hd_image(layer, true), bs.hd_cells(layer))
+	a._set_rects(bs.hd_cells(layer))
+	_pending.append([a, bs, layer])
 	return a
 
 
@@ -116,15 +144,20 @@ static func compose(parts: Array, pixel: float) -> HdAtlas:
 			nrm.blit_rect_mask(bs.hd_image(e[1], true), img, src, dst)
 	var a := HdAtlas.new()
 	a.pixel_size = pixel
-	a._finish(col, nrm, cells)
+	a._set_images(col, nrm)
+	a._set_rects(cells)
 	return a
 
 
-func _finish(col: Image, nrm: Image, cells: Array) -> void:
+func _set_images(col: Image, nrm: Image) -> void:
 	color = ImageTexture.create_from_image(col)
-	var small := nrm.duplicate() as Image
-	small.convert(Image.FORMAT_RGB565)          # 法線只分幾階用，不需要 8 位元
-	normal = ImageTexture.create_from_image(small)
+	if nrm.get_format() != NORMAL_FORMAT:
+		nrm = nrm.duplicate() as Image
+		nrm.convert(NORMAL_FORMAT)
+	normal = ImageTexture.create_from_image(nrm)
+
+
+func _set_rects(cells: Array) -> void:
 	var rows := cells.size() >> 3
 	var d := PackedFloat32Array()
 	d.resize(rows * 64)
@@ -136,6 +169,7 @@ func _finish(col: Image, nrm: Image, cells: Array) -> void:
 
 
 func material(shader: String) -> ShaderMaterial:
+	load_pending()
 	var m := ShaderMaterial.new()
 	if layers.is_empty():
 		m.shader = load(shader)

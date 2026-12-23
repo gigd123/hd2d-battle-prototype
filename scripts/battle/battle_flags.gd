@@ -5,7 +5,8 @@ extends Node3D
 ##    開戰時那一方 NO_FLAG_MAX 人以內不出旗手。
 ## 2. 電腦主將：比較大的旗。
 ##    旗面 = 國家底色（TroopTree 國家檔的 flag）＋領主家徽（crests.py）＋陣營色的邊。
-## 3. 按住 Tab（show_markers）：每個人頭上顯示敵我標記，平常不顯示、不計算。
+## 3. 敵我標記（show_markers，Tab）：點一下＝一直開著／關掉（GameConfig.markers_on，下次開遊戲沿用），按住＝暫時顯示；
+##    關著的時候不顯示、不計算。
 ## 亂數自己一份，不動戰鬥的亂數；沒有畫面（headless）時 BattleManager 不建立這個節點。
 
 const NO_FLAG_MAX := 20
@@ -37,6 +38,8 @@ var _mark_mm: MultiMesh
 var _mark_mmi: MultiMeshInstance3D
 var _mark_mat: ShaderMaterial
 var _mark_buf := PackedFloat32Array()
+const TAP := 0.25                      # 按不到這麼久放開 = 點一下（秒，實際時間）
+var _press_ms := -1
 var _always := OS.get_cmdline_user_args().has("--markers")     # 開發用：一直顯示敵我標記（截圖）
 
 
@@ -234,7 +237,13 @@ func render(cam: Camera3D) -> void:
 	var fr := [bm.interp_fraction(0), bm.interp_fraction(1)]
 	if _mm != null:
 		_render_flags(cam, fr)
-	var on := _always or Input.is_action_pressed("show_markers")
+	if Input.is_action_just_pressed("show_markers"):
+		_press_ms = Time.get_ticks_msec()
+	elif _press_ms >= 0 and not Input.is_action_pressed("show_markers"):
+		if Time.get_ticks_msec() - _press_ms < TAP * 1000.0:
+			GameConfig.toggle_markers()
+		_press_ms = -1
+	var on := _always or GameConfig.markers_on or Input.is_action_pressed("show_markers")
 	if on:
 		_render_marks(fr)
 	if _mark_mmi != null:

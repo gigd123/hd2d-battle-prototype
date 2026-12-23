@@ -23,6 +23,7 @@ func _create(bm: BattleManager) -> void:
 	_mmis.clear()
 	_mms.clear()
 	_mats.clear()
+	HdAtlas.load_pending()
 	var counts := _assign_slots(bm)
 	_fill_instances(bm, counts)
 	var shader: Shader = load("res://shaders/soldier_billboard.gdshader")

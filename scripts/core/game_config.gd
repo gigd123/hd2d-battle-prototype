@@ -43,6 +43,8 @@ var light_quality: int = LightQuality.CINEMA
 ## 新美術的士兵怎麼畫：true = 零件疊圖（身體、盾、武器、馬各存一份，畫的時候疊起來，省顯示卡記憶體）；
 ## false = 每種兵、每種狀態先合成一張（舊做法）。測試功能選單或 --units=layers|compose 切換，不影響戰鬥
 var unit_layers := true
+## 敵我標記一直開著（Tab 點一下切換，見 BattleFlags）
+var markers_on := false
 ## 目前這個戰場是不是新美術的場景（由戰場在建立場地時設定，見 battlefield.gd 的 _update_hd_scene）
 var hd_scene := false
 ## Billboard 方式：false = Y 軸（直立紙片，報告建議的起點）；true = 完全面向相機。
@@ -473,6 +475,11 @@ func hd_units() -> bool:
 	return hd_scene and soldier_backend == SoldierBackend.MULTIMESH
 
 
+func toggle_markers() -> void:
+	markers_on = not markers_on
+	_save_display()
+
+
 func toggle_unit_layers() -> void:
 	unit_layers = not unit_layers
 	_save_display()
@@ -500,6 +507,7 @@ func _save_display() -> void:
 	f.set_value("display", "art", art_mode)
 	f.set_value("display", "light", light_quality)
 	f.set_value("display", "unit_layers", unit_layers)
+	f.set_value("display", "markers", markers_on)
 	f.save(DISPLAY_PATH)
 
 
@@ -508,6 +516,7 @@ func _load_display() -> void:
 	if f.load(DISPLAY_PATH) == OK:
 		art_mode = clampi(int(f.get_value("display", "art", art_mode)), 0, ArtMode.size() - 1)
 		unit_layers = bool(f.get_value("display", "unit_layers", unit_layers))
+		markers_on = bool(f.get_value("display", "markers", markers_on))
 		light_quality = clampi(int(f.get_value("display", "light", light_quality)), 0, LIGHT_NAMES.size() - 1)
 
 

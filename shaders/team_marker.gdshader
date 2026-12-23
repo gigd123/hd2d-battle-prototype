@@ -1,11 +1,11 @@
 shader_type spatial;
-// 按住 Tab 的敵我標記（BattleFlags）：我方 = 倒三角形、敵方 = 菱形，顏色之外形狀也不同。
+// 敵我標記（BattleFlags）：我方 = 倒三角形、敵方 = 菱形，顏色之外形狀也不同。
 // COLOR = (陣營色, 1 = 敵方)；INSTANCE_CUSTOM.x = 離地幾公尺。遠的時候維持最小的畫面大小。
 render_mode unshaded, skip_vertex_transform, cull_disabled, shadows_disabled;
 uniform bool full_billboard = false;
 uniform float pitch_comp = 0.85;
-uniform float size_m = 0.36;
-uniform float min_angle = 0.011;     // 每公尺距離至少多大
+uniform float size_m = 0.25;
+uniform float min_angle = 0.0075;     // 每公尺距離至少多大
 #include "res://shaders/upright.gdshaderinc"
 varying flat float v_enemy;
 
