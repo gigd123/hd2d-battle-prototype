@@ -12,8 +12,8 @@ const SETS := {
 	"e_royal_guard": ["armor_guard_plate", "helm_bucket", "shield_tower", "weapon_broadsword"],
 	# 弩兵線（沒有盾）
 	"e_xbow": ["armor_quilted_vest", "helm_grey_coif", "quiver_bolts", "weapon_iron_sword"],
-	"e_elite_xbow": ["armor_breast_coat", "helm_steel_hat", "quiver_bolts", "weapon_xbow_dark", "weapon_iron_sword"],
-	"e_heavy_xbow": ["armor_xbow_plate", "helm_visor_up", "quiver_bolts", "weapon_xbow_steel", "weapon_iron_sword"],
+	"e_elite_xbow": ["armor_breast_jack", "helm_iron_cap", "quiver_bolts", "weapon_xbow_dark", "weapon_iron_sword"],
+	"e_heavy_xbow": ["armor_xbow_plate", "helm_gorget_hat", "quiver_bolts", "weapon_xbow_steel", "weapon_iron_sword"],
 	"e_royal_xbow": ["armor_xbow_royal", "helm_beak_sallet", "quiver_bolts", "weapon_xbow_royal", "weapon_steel_sword"],
 	# 騎兵線（五階）
 	"e_light_cav": ["armor_rider_mail", "helm_iron_cap", "shield_cav_round", "weapon_iron_sword", "lance_ash"],
@@ -176,7 +176,7 @@ static func armor_guard_plate(root: Node3D) -> void:
 	_sash(root, 0.27)
 
 
-## 圓鐵帽、灰布頭巾，帽圈是陣營色（鋼鐵徵召兵、鋼鐵輕騎兵）
+## 圓鐵帽、灰布頭巾，帽圈是陣營色（鋼鐵徵召兵、精銳弩兵、鋼鐵輕騎兵）
 static func helm_iron_cap(root: Node3D) -> void:
 	var head := _head_face(root)
 	_loft(head, "Scarf", [[0.20, 0.146, 0.152], [0.03, 0.152, 0.156, -0.01], [-0.07, 0.205, 0.175]], E_PAD_D, Vector2(0.65, TAU - 0.65))
@@ -185,7 +185,7 @@ static func helm_iron_cap(root: Node3D) -> void:
 	_team_tail(head, 0.17, -0.19)
 
 
-## 寬沿鋼盔：帽頂起稜、帽沿往下斜，露出半張臉，鎖甲護頸（鋼鐵步兵、精銳弩兵）
+## 寬沿鋼盔：帽頂起稜、帽沿往下斜，露出半張臉，鎖甲護頸（鋼鐵步兵）
 static func helm_steel_hat(root: Node3D) -> void:
 	var head := _head_face(root)
 	_loft(head, "Mail", [[0.20, 0.146, 0.152], [0.04, 0.155, 0.158, -0.01], [-0.08, 0.215, 0.18]], E_MAIL, Vector2(0.60, TAU - 0.60))
@@ -328,32 +328,35 @@ static func armor_quilted_vest(root: Node3D) -> void:
 	_sash(root, 0.20)
 
 
-## 長到膝蓋的灰外套，外罩胸甲、鎖甲袖（精銳弩兵）
-static func armor_breast_coat(root: Node3D) -> void:
+## 灰棉衣外面一塊小胸甲，手臂和腿都沒有甲（精銳弩兵）
+static func armor_breast_jack(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
-	_limbs(root, {"arm": E_MAIL, "arm_n": "MailUpper", "fore": E_HIDE, "glove": E_HIDE, "thigh": E_PAD_D, "shin": E_HIDE, "boot": E_HIDE, "w": 1.0})
-	_loft(spine, "Mail", [[0.50, 0.13, 0.12], [0.43, 0.208, 0.150], [0.0, 0.178, 0.153]], E_MAIL)
-	_loft(spine, "MetalBreast", [[0.41, 0.170, 0.148], [0.27, 0.212, 0.194], [0.10, 0.186, 0.165], [0.05, 0.190, 0.168]], E_STEEL)
-	_loft(hips, "Coat", [[0.08, 0.192, 0.165], [-0.18, 0.245, 0.215], [-0.48, 0.300, 0.265]], E_PAD_D, Vector2(0.32, TAU - 0.32), 18)
-	_loft(hips, "CoatEdge", [[-0.45, 0.300, 0.265], [-0.51, 0.310, 0.275]], E_PAD, Vector2(0.32, TAU - 0.32), 18)
-	_box(spine, "Strap", Vector3(0.05, 0.50, 0.39), Vector3(0, 0.19, 0), E_HIDE, Vector3(0, 0, 34))
-	_belt(root, 0.200, 0.173)
-	_sash(root, 0.215)
+	_limbs(root, {"arm": E_PAD, "fore": E_HIDE, "glove": E_HIDE, "thigh": E_PAD_D, "shin": E_HIDE, "boot": E_HIDE, "w": 0.98})
+	_loft(spine, "Tunic", [[0.50, 0.13, 0.12], [0.42, 0.202, 0.148], [0.25, 0.204, 0.172], [0.0, 0.180, 0.154]], E_PAD)
+	_loft(spine, "MetalBreast", [[0.38, 0.150, 0.150], [0.27, 0.196, 0.192], [0.12, 0.180, 0.170], [0.08, 0.176, 0.166]], E_STEEL_D, Vector2(-1.3, 1.3))
+	for s in [1.0, -1.0]:
+		_box(spine, "Strap", Vector3(0.04, 0.20, 0.03), Vector3(0.10 * s, 0.42, 0.118), E_HIDE, Vector3(-36, 0, 10 * s))
+	_loft(hips, "Skirt", [[0.08, 0.186, 0.160], [-0.12, 0.226, 0.197], [-0.25, 0.252, 0.222]], E_PAD)
+	_loft(hips, "SkirtHem", [[-0.22, 0.250, 0.220], [-0.28, 0.260, 0.230]], E_PAD_D)
+	_belt(root, 0.193, 0.166)
+	_sash(root, 0.205)
 
 
-## 胸甲、裙甲、小肩甲，手肘以下只有皮護腕，方便上弦（重裝弩兵）
+## 胸甲、三排裙甲、大肩甲，底下鎖子甲和一件長到小腿的黑外套；手肘以下只有皮護腕，方便上弦（重裝弩兵）
 static func armor_xbow_plate(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
-	_limbs(root, {"arm": E_MAIL, "arm_n": "MailUpper", "fore": E_HIDE, "glove": E_HIDE, "thigh": E_MAIL, "shin": E_STEEL_D, "shin_n": "MetalGreave", "boot": E_HIDE, "w": 1.06})
-	_loft(spine, "MetalCuirass", [[0.50, 0.135, 0.125], [0.43, 0.215, 0.155], [0.27, 0.225, 0.200], [0.09, 0.190, 0.165], [0.0, 0.200, 0.172]], E_STEEL_D)
-	_box(spine, "MetalKeel", Vector3(0.03, 0.30, 0.03), Vector3(0, 0.25, 0.192), E_SILVER, Vector3(-5, 0, 0))
-	_lames(hips, "MetalFauld", [0.10, 0.205, 0.176], [-0.14, 0.258, 0.228], 3, E_STEEL, E_STEEL_D)
-	_loft(hips, "MailSkirt", [[0.0, 0.195, 0.168], [-0.38, 0.280, 0.248]], E_MAIL)
-	_belt(root, 0.212, 0.183)
-	_joints(root, 0.95, E_STEEL, E_STEEL_D, 2, Color(0, 0, 0, 0), false)
-	_sash(root, 0.235)
+	_limbs(root, {"arm": E_MAIL, "arm_n": "MailUpper", "fore": E_HIDE, "glove": E_HIDE, "thigh": E_MAIL, "shin": E_STEEL_D, "shin_n": "MetalGreave", "boot": E_HIDE, "w": 1.09})
+	_loft(spine, "MetalCuirass", [[0.50, 0.135, 0.125], [0.43, 0.222, 0.160], [0.27, 0.232, 0.206], [0.09, 0.194, 0.168], [0.0, 0.204, 0.175]], E_STEEL)
+	_box(spine, "MetalKeel", Vector3(0.03, 0.30, 0.03), Vector3(0, 0.25, 0.198), E_SILVER, Vector3(-5, 0, 0))
+	_lames(hips, "MetalFauld", [0.10, 0.210, 0.180], [-0.15, 0.266, 0.236], 3, E_STEEL, E_STEEL_D)
+	_loft(hips, "MailSkirt", [[0.0, 0.195, 0.168], [-0.28, 0.272, 0.240]], E_MAIL)
+	_loft(hips, "Coat", [[-0.05, 0.20, 0.17], [-0.26, 0.262, 0.230], [-0.52, 0.312, 0.277]], E_CLOTH, Vector2(0.36, TAU - 0.36), 18)
+	_loft(hips, "CoatEdge", [[-0.49, 0.312, 0.277], [-0.55, 0.322, 0.287]], E_PAD, Vector2(0.36, TAU - 0.36), 18)
+	_belt(root, 0.217, 0.188)
+	_joints(root, 1.12, E_STEEL, E_STEEL_D, 3, Color(0, 0, 0, 0), false)
+	_sash(root, 0.24)
 
 
 ## 整身黑板甲、四片下垂的寬肩甲、冷銀鑲邊、短破披風（皇家重弩兵）
@@ -383,16 +386,13 @@ static func helm_grey_coif(root: Node3D) -> void:
 	_team_tail(head, 0.19, -0.17)
 
 
-## 面罩掀到額頭上的鋼盔，瞄準時露出臉（重裝弩兵）
-static func helm_visor_up(root: Node3D) -> void:
-	var head := _head_face(root)
-	_dome(head, 0.215, 0.395, 0.155, 0.162, E_STEEL, 0.02)
-	_loft(head, "MetalSides", [[0.225, 0.153, 0.160], [0.04, 0.157, 0.163], [-0.05, 0.150, 0.155]], E_STEEL_D, Vector2(0.62, TAU - 0.62))
-	_loft(head, "MetalGorget", [[-0.01, 0.145, 0.155], [-0.09, 0.200, 0.175]], E_STEEL_D)
-	_loft(head, "MetalVisor", [[0.40, 0.095, 0.150, 0.04], [0.31, 0.162, 0.215, 0.04], [0.235, 0.168, 0.200, 0.02]], E_STEEL_D, Vector2(-1.25, 1.25), 10)
-	_box(head, "Slit", Vector3(0.18, 0.025, 0.03), Vector3(0, 0.315, 0.240), DARK)
-	_loft(head, "TeamBand", [[0.245, 0.158, 0.165], [0.200, 0.163, 0.170]], TEAM, Vector2(1.2, TAU - 1.2))
-	_team_tail(head, 0.18, -0.18)
+## 寬沿鋼盔鑲冷銀邊，下巴和脖子包在鐵護喉裡，只露出眼睛一帶（重裝弩兵）
+static func helm_gorget_hat(root: Node3D) -> void:
+	helm_steel_hat(root)
+	var head := _j(root, "Head")
+	_loft(head, "MetalBrimRim", [[0.190, 0.234, 0.241], [0.164, 0.244, 0.251]], E_SILVER)
+	_loft(head, "MetalGorget", [[0.085, 0.158, 0.172], [-0.02, 0.172, 0.180], [-0.10, 0.225, 0.200]], E_STEEL_D)
+	_loft(head, "MetalGorgetRim", [[0.095, 0.160, 0.174], [0.070, 0.163, 0.177]], E_SILVER)
 
 
 ## 尖頭全罩盔：前面起稜、一條橫窺縫、冷銀邊（皇家重弩兵）
