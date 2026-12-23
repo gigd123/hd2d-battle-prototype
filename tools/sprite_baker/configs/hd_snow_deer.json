@@ -1,10 +1,10 @@
 {
   "name": "snow_deer",
   "source": "hd:snow_deer",
-  "frame_size": [304, 272],
+  "frame_size": [320, 288],
   "pixel_size": 0.03125,
   "pitch_deg": 30,
-  "bottom_margin": 84,
+  "bottom_margin": 92,
   "anchors": {"saddle": "Saddle"},
   "layers": [
     {"name": "horse", "include": ["*"], "team": ["*Team*"]},
