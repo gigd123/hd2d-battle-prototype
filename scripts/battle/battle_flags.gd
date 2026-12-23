@@ -66,6 +66,8 @@ func _pick_bearers() -> void:
 		var t := bm.squad_team[s]
 		if men[t] <= NO_FLAG_MAX or members[s].is_empty():
 			continue
+		if bm.parade != null and s > 0 and bm.parade.groups[s]["fac"] == bm.parade.groups[s - 1]["fac"]:
+			continue                         # 閱兵場：一國一支旗就好，不擋住人
 		var ranked: Array = []
 		for i in members[s]:
 			if i != _lord(t):

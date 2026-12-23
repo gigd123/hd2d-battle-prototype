@@ -84,6 +84,10 @@ func type_name() -> String:
 	return TYPE_NAMES[terrain_type]
 
 
+## 兵種閱兵場：不放岩石，樹只在地圖外圍，地面只留一點起伏
+var clear_field := false
+
+
 func build() -> void:
 	samples = int(size_m / cell) + 1
 	_half = size_m * 0.5
@@ -231,7 +235,7 @@ func _height_at(x: float, z: float) -> float:
 		return h
 	match terrain_type:
 		Type.PLAINS:
-			h = n * 2.2 * lerpf(0.4, 1.0, smoothstep(0.2, 0.8, r))
+			h = n * (0.5 if clear_field else 2.2 * lerpf(0.4, 1.0, smoothstep(0.2, 0.8, r)))
 		Type.HILLS:
 			h = n * 9.0 * lerpf(0.4, 1.0, smoothstep(0.15, 0.8, r))
 			# 敵軍陣地的山脊（東側），我方要仰攻（座標以 160 m 地圖為準，依 _k 等比放大）
@@ -394,6 +398,8 @@ void fragment() {
 		spots = [Vector2(-8, 14), Vector2(20, 18), Vector2(-4, -30)]
 	elif terrain_type == Type.SNOW or terrain_type == Type.HILLS:
 		spots.append_array([Vector2(28, -22), Vector2(34, 10), Vector2(-40, -18)])
+	if clear_field:
+		spots = []
 	for s0 in spots:
 		var s: Vector2 = s0 * _k
 		var r := rng.randf_range(1.0, 2.0)
@@ -453,6 +459,8 @@ func _build_trees() -> void:
 		if Vector2(x, z).length() < 45.0 * _k or water_depth(x, z) > 0.0:
 			continue
 		if siege_layout and x > -4.0:
+			continue
+		if clear_field and maxf(absf(x), absf(z)) < _half * 0.8:
 			continue
 		decor.append(Vector3(x, get_height(x, z) - 0.2, z))
 
