@@ -1,0 +1,163 @@
+{
+ "version": 1,
+ "terrain": "plains",
+ "map_size": 160,
+ "seed": 3,
+ "player_side": -1,
+ "armies": [
+  [
+   {
+    "unit": 0,
+    "loadout": "tt:b:b_levy",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:b:b_spearman",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:b:b_heavy_spear",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:b:b_halberd",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:b:b_dao_shield",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:b:b_heavy_dao",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:b:b_modao",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:b:b_levy_archer",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:b:b_strongbow",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:b:b_crossbow",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:b:b_heavy_xbow",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:b:b_levy_rider",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:b:b_light_cav",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:b:b_armored_cav",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:b:b_elite_cav",
+    "count": 10
+   }
+  ],
+  [
+   {
+    "unit": 0,
+    "loadout": "tt:b:b_levy",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:b:b_spearman",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:b:b_heavy_spear",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:b:b_halberd",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:b:b_dao_shield",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:b:b_heavy_dao",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:b:b_modao",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:b:b_levy_archer",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:b:b_strongbow",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:b:b_crossbow",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:b:b_heavy_xbow",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:b:b_levy_rider",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:b:b_light_cav",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:b:b_armored_cav",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:b:b_elite_cav",
+    "count": 10
+   }
+  ]
+ ]
+}

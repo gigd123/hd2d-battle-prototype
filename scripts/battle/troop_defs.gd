@@ -40,6 +40,10 @@ const HORSES := {
 	"heavy_horse": {"name": "重型戰馬", "hp": 110.0, "armor_reduce": 0.25, "speed": 0.95},
 	# B 帝國精銳重騎兵的重型戰馬（2026-12-23）：數值跟 heavy_horse 一模一樣（要改兩匹一起改），只換紅黑馬甲的圖；馬屍、空馬、玩家騎走也是這套
 	"heavy_horse_b": {"name": "重型戰馬", "hp": 110.0, "armor_reduce": 0.25, "speed": 0.95, "art": "horse_b_elite"},
+	# B 其他騎兵的馬（2026-12-23）：數值跟 light_horse、light_horse、warhorse 一模一樣（要改一起改），只換毛色與馬具的圖
+	"light_horse_b_levy": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12, "art": "horse_b_levy"},
+	"light_horse_b": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12, "art": "horse_b_light"},
+	"warhorse_b": {"name": "戰馬", "hp": 90.0, "armor_reduce": 0.0, "art": "horse_b_armored"},
 	"royal_horse": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0},
 	# A 輕騎線的馬（2026-12-23）：數值跟 light_horse 一模一樣（要改一起改），只換毛色與馬具的圖
 	"light_horse_a_militia": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12, "art": "horse_a_militia"},

@@ -12,7 +12,15 @@ const SETS := {
 	"b_dao_shield": ["armor_hide_lamellar", "helm_leather_dome", "shield_round_red", "weapon_hengdao"],
 	"b_heavy_dao": ["armor_shanwen", "helm_dome_tassel", "shield_long_red", "weapon_shoudao"],
 	"b_modao": ["armor_buren_half", "helm_high_plume"],
+	# 弓弩線
+	"b_levy_archer": ["armor_hemp_coat", "helm_bamboo_hat", "quiver_hip", "shield_rattan", "weapon_hengdao"],
+	"b_strongbow": ["armor_archer_robe", "helm_futou", "quiver_hip", "shield_lacquer", "weapon_hengdao"],
+	"b_crossbow": ["armor_short_lamellar", "helm_iron_hat", "quiver_bolts", "shield_lacquer", "weapon_hengdao"],
+	"b_heavy_xbow": ["armor_xbow_heavy", "helm_buren", "quiver_bolts", "shield_lacquer", "weapon_hengdao"],
 	# 騎兵線
+	"b_levy_rider": ["armor_hemp_coat", "helm_leather_dome", "shield_rattan", "weapon_hengdao_cav"],
+	"b_light_cav": ["armor_rider_vest", "helm_iron_pot", "shield_lacquer", "weapon_hengdao_cav"],
+	"b_armored_cav": ["armor_mingguang_plain", "helm_dome_tassel", "shield_oval_black", "lance_shuo"],
 	"b_elite_cav": ["armor_mingguang", "helm_phoenix", "shield_oval_cav", "weapon_hengdao_cav", "lance_shuo"],
 }
 
@@ -473,9 +481,10 @@ static func weapon_spear_bronze(root: Node3D) -> void:
 ## 從通用兵器裡只留一種（橫刀、戟：模型在 NationRigs.b_weapons）
 static func _shared_weapon(root: Node3D, prefix: String) -> void:
 	var w := _j(root, "WeaponMount")
+	var before := w.get_children()          # 弩也掛在這隻手，不能一起刪掉
 	b_weapons(w)
-	for m in w.find_children("*", "MeshInstance3D", true, false):
-		if not String(m.name).begins_with(prefix):
+	for m in w.get_children():
+		if not before.has(m) and not String(m.name).begins_with(prefix):
 			w.remove_child(m)
 			m.free()
 
@@ -486,3 +495,145 @@ static func weapon_hengdao(root: Node3D) -> void:
 
 static func weapon_ji(root: Node3D) -> void:
 	_shared_weapon(root, "Ji_")
+
+
+# ---------------------------------------------------------------------------
+# 弓弩線
+# ---------------------------------------------------------------------------
+## 朱紅圓領袍、右肩一片皮披膊、寬皮腰封（強弓手）
+static func armor_archer_robe(root: Node3D) -> void:
+	var hips := _j(root, "Hips")
+	var spine := _j(root, "Spine")
+	_limbs(root, {"arm": B_RED, "fore": HIDE, "glove": LEATHER_D, "thigh": B_BLACK, "shin": B_BLACK, "boot": B_BLACK, "w": 0.97})
+	_loft(spine, "Robe", [[0.50, 0.11, 0.105], [0.41, 0.19, 0.145], [0.24, 0.198, 0.168], [0.0, 0.176, 0.152]], B_RED)
+	_loft(spine, "Scarf", [[0.53, 0.10, 0.095], [0.47, 0.135, 0.12]], B_BLACK)
+	_loft(spine, "Pad", [[0.13, 0.194, 0.168], [-0.02, 0.188, 0.162]], HIDE_L)
+	_box(spine, "Strap", Vector3(0.05, 0.50, 0.02), Vector3(0.0, 0.27, 0.166), HIDE, Vector3(-3, 0, 34))
+	_loft(hips, "Belt", [[0.13, 0.196, 0.168], [0.05, 0.200, 0.172]], B_BLACK)
+	_cyl(hips, "MetalBuckle", 0.045, 0.05, 0.03, Vector3(0, 0.085, 0.178), B_BRONZE, Vector3(90, 0, 0))
+	_loft(hips, "Skirt", [[0.06, 0.176, 0.152], [-0.44, 0.272, 0.238]], B_RED)
+	_loft(hips, "SkirtHem", [[-0.40, 0.268, 0.234], [-0.46, 0.278, 0.244]], B_BRONZE.darkened(0.2))
+	_lames(_j(root, "ShoulderR"), "Pad", [0.09, 0.10, 0.11], [-0.16, 0.122, 0.132], 3, HIDE_L, HIDE)
+	_sash(root, 0.20)
+
+
+## 全身鐵札甲配黑戰袍、兩肩披膊、腰間寬紅布（重弩兵）
+static func armor_xbow_heavy(root: Node3D) -> void:
+	var hips := _j(root, "Hips")
+	var spine := _j(root, "Spine")
+	_limbs(root, {"arm": B_BLACK, "fore": B_BLACK, "glove": LEATHER_D, "thigh": B_BLACK, "shin": B_IRON, "shin_n": "MetalGreave", "boot": B_BLACK, "w": 1.03})
+	_lames(spine, "MetalScale", [0.46, 0.175, 0.138], [0.02, 0.205, 0.170], 6, B_RED_D, BUREN)
+	for s in [1.0, -1.0]:
+		_box(spine, "Strap", Vector3(0.05, 0.20, 0.03), Vector3(0.10 * s, 0.44, 0.125), B_BRONZE, Vector3(-34, 0, 0))
+	_loft(hips, "Belt", [[0.16, 0.214, 0.178], [0.02, 0.222, 0.186]], B_RED)
+	_loft(hips, "Robe", [[0.04, 0.18, 0.155], [-0.48, 0.272, 0.238]], B_BLACK)
+	_loft(hips, "RobeHem", [[-0.44, 0.272, 0.238], [-0.51, 0.282, 0.247]], B_RED)
+	for arc in [Vector2(0.36, PI - 0.32), Vector2(PI + 0.32, TAU - 0.36)]:
+		_lames(hips, "MetalTasset", [0.02, 0.210, 0.178], [-0.26, 0.258, 0.226], 4, B_RED_D, BUREN, arc)
+	for s in ["L", "R"]:
+		_lames(_j(root, "Shoulder" + s), "MetalSleeve", [0.10, 0.10, 0.11], [-0.20, 0.13, 0.14], 4, B_RED_D, BUREN)
+	_loft(_j(root, "Neck"), "Scarf", [[0.10, 0.11, 0.11], [0.02, 0.17, 0.15], [-0.06, 0.19, 0.16]], B_RED)
+	_sash(root, 0.22)
+
+
+## 尖頂竹笠，下面繫布帶（徵召弓手）
+static func helm_bamboo_hat(root: Node3D) -> void:
+	var head := _face(root)
+	var bamboo := Color(0.50, 0.40, 0.22)
+	_loft(head, "Hair", [[0.22, 0.136, 0.140], [0.08, 0.142, 0.142, -0.01], [0.03, 0.12, 0.12, -0.02]], DARK, Vector2(1.0, TAU - 1.0))
+	_loft(head, "Hat", [[0.42, 0.01, 0.01], [0.35, 0.11, 0.112], [0.24, 0.265, 0.270]], bamboo)
+	_loft(head, "HatRim", [[0.250, 0.258, 0.263], [0.222, 0.275, 0.280]], bamboo.darkened(0.35))
+	_loft(head, "TeamBand", [[0.355, 0.108, 0.110], [0.305, 0.180, 0.183]], TEAM)
+
+
+## 黑紗幞頭：方頂、腦後兩條垂帶（強弓手）
+static func helm_futou(root: Node3D) -> void:
+	var head := _face(root)
+	_box(head, "Beard", Vector3(0.09, 0.05, 0.04), Vector3(0, 0.02, 0.115), DARK)
+	_loft(head, "Hair", [[0.20, 0.136, 0.140], [0.08, 0.142, 0.142, -0.01], [0.03, 0.12, 0.12, -0.02]], DARK, Vector2(1.1, TAU - 1.1))
+	_loft(head, "Wrap", [[0.31, 0.11, 0.115], [0.27, 0.142, 0.147], [0.19, 0.150, 0.155]], B_BLACK)
+	_ball(head, "Wrap", Vector3(0.20, 0.15, 0.15), Vector3(0, 0.34, -0.045), B_BLACK)
+	_loft(head, "TeamBand", [[0.240, 0.152, 0.157], [0.195, 0.156, 0.161]], TEAM)
+	for s in [1.0, -1.0]:
+		_box(head, "Wrap", Vector3(0.05, 0.22, 0.02), Vector3(0.05 * s, 0.10, -0.19), B_BLACK, Vector3(10, 0, 8 * s))
+
+
+## 鐵笠盔：寬簷，簷下皮護頸（弩兵）
+static func helm_iron_hat(root: Node3D) -> void:
+	var head := _face(root)
+	_loft(head, "Pad", [[0.20, 0.150, 0.155], [-0.03, 0.175, 0.170, -0.01]], HIDE, Vector2(1.0, TAU - 1.0))
+	_loft(head, "MetalDome", [[0.40, 0.02, 0.02], [0.37, 0.08, 0.085], [0.29, 0.135, 0.140], [0.24, 0.148, 0.153]], B_IRON)
+	_loft(head, "MetalBrim", [[0.250, 0.146, 0.151], [0.205, 0.235, 0.242]], BUREN)
+	_loft(head, "TeamBand", [[0.300, 0.136, 0.141], [0.248, 0.154, 0.159]], TEAM)
+	_ball(head, "Tassel", Vector3(0.09, 0.09, 0.09), Vector3(0, 0.43, 0), B_RED)
+
+
+## 小圓漆盾：黑漆底、朱紅圈、青銅盾臍（弓弩手、輕裝騎兵）
+static func shield_lacquer(root: Node3D) -> void:
+	var mt := _j(root, "ShieldMount")
+	_slab(mt, "Back", _oval(0.25, 0.25), WOOD, "shield", 0.015, 0.02)
+	_slab(mt, "Rim", _oval(0.27, 0.27), B_RED, "shield", 0.03, 0.03)
+	_slab(mt, "Face", _oval(0.23, 0.23), B_BLACK, "shield", 0.045, 0.03)
+	_slab(mt, "Ring", _oval(0.13, 0.13), B_RED, "shield", 0.070, 0.01)
+	_slab(mt, "MetalBoss", _oval(0.08, 0.08), B_BRONZE, "shield", 0.080, 0.04)
+	_box(mt, "TeamBand", Vector3(0.025, 0.28, 0.08), Vector3(0.075, 0, 0.145), TEAM)
+
+
+## 右腰箭袋、短弩箭袋
+static func quiver_hip(root: Node3D) -> void:
+	_quiver(root, B_BLACK, 0.44, B_RED)
+
+
+static func quiver_bolts(root: Node3D) -> void:
+	_quiver(root, HIDE, 0.30, HEMP)
+
+
+# ---------------------------------------------------------------------------
+# 騎兵線
+# ---------------------------------------------------------------------------
+## 朱紅短袍套黑皮背心、短肩巾、高筒馬靴（輕裝騎兵）
+static func armor_rider_vest(root: Node3D) -> void:
+	var hips := _j(root, "Hips")
+	var spine := _j(root, "Spine")
+	_limbs(root, {"arm": B_RED, "fore": B_BLACK, "glove": LEATHER_D, "thigh": HEMP_D, "shin": B_BLACK, "boot": B_BLACK, "w": 0.97})
+	_loft(spine, "Pad", [[0.47, 0.13, 0.12], [0.41, 0.195, 0.147], [0.25, 0.202, 0.170], [0.0, 0.180, 0.154]], B_BLACK)
+	for y in [0.33, 0.22, 0.11]:
+		_loft(spine, "Lace", [[y, 0.204, 0.172], [y - 0.025, 0.204, 0.172]], B_BRONZE.darkened(0.25))
+	_loft(hips, "Skirt", [[0.06, 0.174, 0.150], [-0.26, 0.248, 0.218]], B_RED)
+	_loft(hips, "SkirtHem", [[-0.23, 0.244, 0.214], [-0.28, 0.253, 0.223]], B_BLACK)
+	_loft(hips, "Belt", [[0.11, 0.188, 0.162], [0.04, 0.194, 0.167]], HIDE_L)
+	_loft(spine, "Scarf", [[0.56, 0.12, 0.115], [0.49, 0.18, 0.15], [0.42, 0.225, 0.178]], B_RED)
+	_sash(root, 0.20)
+
+
+## 素面明光甲：黑鐵札甲、胸前兩面青銅圓護、分片腿裙，沒有披風（裝甲騎兵）
+static func armor_mingguang_plain(root: Node3D) -> void:
+	var hips := _j(root, "Hips")
+	var spine := _j(root, "Spine")
+	_limbs(root, {"arm": B_BLACK, "fore": B_IRON, "fore_n": "MetalBracer", "glove": LEATHER_D, "thigh": B_BLACK, "shin": B_IRON, "shin_n": "MetalGreave", "boot": B_BLACK, "w": 1.04})
+	_lames(spine, "MetalScale", [0.46, 0.178, 0.135], [0.02, 0.208, 0.168], 6, B_IRON, BUREN)
+	for s in [1.0, -1.0]:
+		_cyl(spine, "MetalMirror", 0.080, 0.090, 0.03, Vector3(0.100 * s, 0.30, 0.176), B_BRONZE.darkened(0.15), Vector3(84, 0, 0))
+		_box(spine, "Strap", Vector3(0.045, 0.20, 0.03), Vector3(0.10 * s, 0.45, 0.125), B_RED_D, Vector3(-34, 0, 0))
+	_loft(hips, "Belt", [[0.13, 0.218, 0.180], [0.03, 0.225, 0.188]], B_RED_D)
+	_loft(hips, "Robe", [[0.04, 0.185, 0.16], [-0.28, 0.260, 0.226]], B_RED_D)
+	for arc in [Vector2(0.42, PI - 0.36), Vector2(PI + 0.36, TAU - 0.42)]:
+		_lames(hips, "MetalTasset", [0.03, 0.210, 0.178], [-0.18, 0.254, 0.221], 3, B_IRON, BUREN, arc)
+	for s in ["L", "R"]:
+		_lames(_j(root, "Leg" + s), "MetalTasset", [-0.04, 0.120, 0.140], [-0.38, 0.130, 0.158], 4, B_IRON, BUREN)
+		_lames(_j(root, "Shoulder" + s), "MetalSleeve", [0.10, 0.108, 0.118], [-0.20, 0.135, 0.145], 4, B_IRON, BUREN)
+	_loft(_j(root, "Neck"), "Scarf", [[0.10, 0.11, 0.11], [0.02, 0.18, 0.155], [-0.06, 0.20, 0.165]], B_RED)
+	_sash(root, 0.215)
+
+
+## 東方騎兵盾，黑底紅圈、鐵邊（裝甲騎兵）
+static func shield_oval_black(root: Node3D) -> void:
+	var mt := _j(root, "ShieldMount")
+	var oval := _oval(0.29, 0.37, -0.04)
+	_slab(mt, "Back", _scaled(oval, 0.94), WOOD, "shield", 0.015, 0.02)
+	_slab(mt, "MetalRim", oval, B_IRON_L, "shield", 0.03, 0.04)
+	_slab(mt, "Face", _scaled(oval, 0.87), B_BLACK, "shield", 0.045, 0.04)
+	_slab(mt, "Ring", _oval(0.155, 0.185, -0.04), B_RED, "shield", 0.080, 0.01)
+	_slab(mt, "RingIn", _oval(0.115, 0.145, -0.04), B_BLACK, "shield", 0.092, 0.005)
+	_slab(mt, "MetalBoss", _oval(0.065, 0.065, -0.04), B_IRON_L, "shield", 0.098, 0.04)
+	_box(mt, "TeamBand", Vector3(0.025, 0.34, 0.10), Vector3(0.080, 0, 0.20), TEAM)

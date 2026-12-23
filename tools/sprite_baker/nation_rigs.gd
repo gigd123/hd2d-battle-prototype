@@ -6,11 +6,11 @@ extends RefCounted
 ## 顏色要比想要的暗一截：戰場的陽光會把受光面提亮約一半，朱紅會變橘、暗紫會變粉紅。
 ## 在遊戲裡一公尺只有 32 像素，花紋要粗：甲片一排至少 6 公分，徽章只用大塊形狀。
 
-const LOOKS := ["a_militia_rider", "a_light_cav", "a_militia", "a_spearman", "a_swordsman", "a_heavy_inf", "a_militia_archer", "a_crossbow", "a_archer", "a_squire", "a_noble_cav", "a_knight", "a_heavy_knight", "b_levy", "b_spearman", "b_heavy_spear", "b_halberd", "b_dao_shield", "b_modao", "b_heavy_dao", "b_elite_cav", "c_elite_guard", "d_heavy_sword", "e_royal_guard"]
+const LOOKS := ["a_militia_rider", "a_light_cav", "a_militia", "a_spearman", "a_swordsman", "a_heavy_inf", "a_militia_archer", "a_crossbow", "a_archer", "a_squire", "a_noble_cav", "a_knight", "a_heavy_knight", "b_levy_archer", "b_strongbow", "b_crossbow", "b_heavy_xbow", "b_levy_rider", "b_light_cav", "b_armored_cav", "b_levy", "b_spearman", "b_heavy_spear", "b_halberd", "b_dao_shield", "b_modao", "b_heavy_dao", "b_elite_cav", "c_elite_guard", "d_heavy_sword", "e_royal_guard"]
 
 ## 沿用通用兵器的模型（弓、雙手劍、錘、斧等）：保留哪些名字開頭的零件，設定檔的圖層用同一個開頭
 const CAV_KEEP := ["GSword_", "AxeHL_", "MaceHS_"]
-const KEEP := {"b_modao": ["Modao_"], "a_militia": ["Spear_"], "a_spearman": ["Spear_"], "a_militia_archer": ["Bow_"], "a_crossbow": ["Xbow_"], "a_archer": ["Bow_"], "a_squire": CAV_KEEP, "a_noble_cav": CAV_KEEP, "a_knight": CAV_KEEP, "a_heavy_knight": CAV_KEEP}
+const KEEP := {"b_modao": ["Modao_"], "b_levy_archer": ["Bow_"], "b_strongbow": ["Bow_"], "b_crossbow": ["Xbow_"], "b_heavy_xbow": ["Xbow_"], "a_militia": ["Spear_"], "a_spearman": ["Spear_"], "a_militia_archer": ["Bow_"], "a_crossbow": ["Xbow_"], "a_archer": ["Bow_"], "a_squire": CAV_KEEP, "a_noble_cav": CAV_KEEP, "a_knight": CAV_KEEP, "a_heavy_knight": CAV_KEEP}
 ## 已經拆成零件的國家：外型名稱開頭 → 零件檔（檔案裡的 SETS 寫每個兵種穿哪幾件）
 const PARTS := {"a_": "res://tools/sprite_baker/nation_parts_a.gd", "b_": "res://tools/sprite_baker/nation_parts_b.gd"}
 
@@ -287,6 +287,16 @@ static func _limbs(root: Node3D, o: Dictionary) -> void:
 static func _sash(root: Node3D, r: float) -> void:
 	var hips := _j(root, "Hips")
 	_box(hips, "TeamSash", Vector3(0.13, 0.30, 0.03), Vector3(0.05, -0.10, -r - 0.035), TEAM, Vector3(8, 0, 5))
+
+
+## 掛在右腰的箭袋（各國共用）
+static func _quiver(root: Node3D, c: Color, h: float, fletch: Color) -> void:
+	var q := ProceduralRigs._joint(_j(root, "Hips"), "QuiverA", Vector3(-0.27, -0.10, -0.06))
+	q.rotation_degrees = Vector3(-22, 0, -12)
+	_cyl(q, "Pad", 0.085, 0.06, h, Vector3.ZERO, c)
+	_cyl(q, "PadRim", 0.092, 0.092, 0.05, Vector3(0, h * 0.45, 0), LEATHER_D)
+	for k in 5:
+		_box(q, "Fletch", Vector3(0.032, 0.15, 0.032), Vector3(0.045 * cos(k * 1.3), h * 0.5 + 0.08, 0.045 * sin(k * 1.3)), fletch)
 
 
 # ---------------------------------------------------------------------------
