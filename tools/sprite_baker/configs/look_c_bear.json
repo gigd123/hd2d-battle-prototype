@@ -1,0 +1,13 @@
+{
+  "extends": "hd_knight.json",
+  "name": "look_c_bear",
+  "source": "hd:c_bear",
+  "holdouts": [],
+  "layers": [
+    {"name": "body", "include": ["Body__*"], "team": ["*Team*"], "skip_actions": ["*ready*", "hurt", "parry", "walk_parry", "bow_*", "walk_bow", "ride_*", "xbow_shoot", "throw", "pavise_block", "walk_pavise_block", "attack_b", "walk_attack_b", "heavy_b", "walk_heavy_b", "thrust", "walk_thrust"]},
+    {"name": "shield", "include": ["Shield__*"], "team": ["*Team*"], "skip_actions": ["*ready*", "hurt", "parry", "walk_parry", "bow_*", "walk_bow", "ride_*", "xbow_shoot", "throw", "pavise_block", "walk_pavise_block", "attack_b", "walk_attack_b", "heavy_b", "walk_heavy_b", "thrust", "walk_thrust", "heavy_a", "walk_heavy_a"], "occluded_by": ["body"]},
+    {"name": "axe_hl", "include": ["AxeHL_*"], "team": ["*Team*"], "skip_actions": ["*ready*", "hurt", "parry", "walk_parry", "bow_*", "walk_bow", "ride_*", "xbow_shoot", "throw", "pavise_block", "walk_pavise_block", "attack_b", "walk_attack_b", "heavy_b", "walk_heavy_b", "thrust", "walk_thrust", "heavy_a", "walk_heavy_a"], "occluded_by": ["body", "shield"]},
+    {"name": "axe_ts", "include": ["AxeTS_*"], "team": ["*Team*"], "skip_actions": ["*ready*", "hurt", "parry", "walk_parry", "bow_*", "walk_bow", "ride_*", "xbow_shoot", "throw", "pavise_block", "walk_pavise_block", "attack_b", "walk_attack_b", "heavy_b", "walk_heavy_b", "attack_a", "walk_attack_a", "thrust", "walk_thrust", "block", "walk_block"], "occluded_by": ["body"]},
+    {"name": "mace_ts", "include": ["MaceTS_*"], "team": ["*Team*"], "skip_actions": ["*ready*", "hurt", "parry", "walk_parry", "bow_*", "walk_bow", "ride_*", "xbow_shoot", "throw", "pavise_block", "walk_pavise_block", "attack_b", "walk_attack_b", "heavy_b", "walk_heavy_b", "attack_a", "walk_attack_a", "thrust", "walk_thrust", "block", "walk_block"], "occluded_by": ["body"]}
+  ]
+}

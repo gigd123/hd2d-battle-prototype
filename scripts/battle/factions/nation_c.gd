@@ -43,16 +43,16 @@ const FACTION := {
 	"terrain_speed": {"snow": {"foot": 0.95, "cav": 0.9}},
 	"add": [
 		# --- 步兵線（民兵起點）---
-		{"id": "c_militia", "name": "民兵步兵", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_LIGHT,
+		{"id": "c_militia", "name": "民兵步兵", "look": "c_militia", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_LIGHT,
 			"upgrades": ["c_infantry", "c_bear"]},
-		{"id": "c_infantry", "name": "雪國步兵", "line": "infantry", "tier": 2, "mix": INF_T2, "armor": TroopTree.A_MEDIUM,
+		{"id": "c_infantry", "name": "雪國步兵", "look": "c_infantry", "line": "infantry", "tier": 2, "mix": INF_T2, "armor": TroopTree.A_MEDIUM,
 			"upgrades": ["c_heavy_inf"]},
-		{"id": "c_heavy_inf", "name": "雪國重步兵", "line": "infantry", "tier": 3, "mix": INF_T3, "armor": TroopTree.A_HEAVY,
+		{"id": "c_heavy_inf", "name": "雪國重步兵", "look": "c_heavy_inf", "line": "infantry", "tier": 3, "mix": INF_T3, "armor": TroopTree.A_HEAVY,
 			"upgrades": ["c_elite_guard"]},
 		{"id": "c_elite_guard", "name": "雪國精銳衛士", "look": "c_elite_guard", "line": "infantry", "tier": 4, "kit": {"weapon": "sword_fine", "shield": "large_shield"}, "armor": TroopTree.A_C_ELITE,
 			"upgrades": []},
 		# 特殊：雪熊戰士（一次升級；二、三階之間；雪地約等於三階）
-		{"id": "c_bear", "name": "雪熊戰士", "line": "infantry", "tier": 2, "mix": BEAR, "armor": TroopTree.A_MEDIUM,
+		{"id": "c_bear", "name": "雪熊戰士", "look": "c_bear", "line": "infantry", "tier": 2, "mix": BEAR, "armor": TroopTree.A_MEDIUM,
 			"prof_level": 45, "skills": {"power": 4, "run": 4},
 			"snow": {"move": 1.22, "atk": 0.77}, "tags": ["aggressive"], "origin": "民兵步兵升一次（特殊兵種，沒有更高階）", "upgrades": []},
 		# --- 弓兵線（民兵起點）：近身拿短刀（民兵）／短柄斧 ---
