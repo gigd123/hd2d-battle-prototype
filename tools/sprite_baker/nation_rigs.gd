@@ -352,7 +352,7 @@ static func _b_heavy_dao(root: Node3D) -> void:
 
 # ---------------------------------------------------------------------------
 # B 帝國精銳重騎兵：明光甲（胸前兩面大圓護）、鳳翅盔、短披風、東方騎兵盾、馬槊與橫刀。坐騎見 MountRigs 的 horse_b_elite。
-# 騎馬與落馬用同一套，所以戰袍只到大腿，腿甲掛在大腿上跟著腿動
+# 騎馬與落馬用同一套，所以戰袍只到大腿，長腿裙左右分開、掛在腿上跟著腿動
 # ---------------------------------------------------------------------------
 static func _b_elite_cav(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
@@ -369,14 +369,20 @@ static func _b_elite_cav(root: Node3D) -> void:
 	_loft(hips, "Belt", [[0.13, 0.22, 0.182], [0.03, 0.228, 0.19]], B_RED)
 	_cyl(hips, "MetalBuckle", 0.070, 0.076, 0.035, Vector3(0, 0.085, 0.20), B_BRONZE, Vector3(90, 0, 0))
 	_loft(hips, "Robe", [[0.04, 0.185, 0.16], [-0.30, 0.265, 0.23]], B_RED)
-	_loft(hips, "RobeHem", [[-0.27, 0.262, 0.227], [-0.33, 0.275, 0.24]], B_BRONZE)
-	for arc in [Vector2(0.30, PI - 0.25), Vector2(PI + 0.25, TAU - 0.30)]:
-		_lames(hips, "MetalTasset", [0.03, 0.212, 0.18], [-0.22, 0.262, 0.228], 3, B_IRON, B_RED_D, arc)
+	for arc in [Vector2(0.42, PI - 0.36), Vector2(PI + 0.36, TAU - 0.42)]:
+		_lames(hips, "MetalTasset", [0.03, 0.212, 0.18], [-0.16, 0.255, 0.222], 2, B_IRON_L, B_IRON, arc)
 	for s in ["L", "R"]:
 		var leg := _j(root, "Leg" + s)
-		_lames(leg, "MetalTasset", [-0.06, 0.125, 0.13], [-0.38, 0.118, 0.125], 4, B_RED_D, B_IRON)
-		_loft(leg, "TassetHem", [[-0.37, 0.132, 0.138], [-0.42, 0.134, 0.14]], B_RED)
-		_ball(_j(root, "Knee" + s), "MetalKnee", Vector3(0.17, 0.14, 0.18), Vector3(0, 0.0, 0.04), B_BRONZE)
+		# 腿裙（Leo 2026-12-23）：左右兩片分開，蓋過膝蓋到小腿上段。上半掛在大腿、下半掛在小腿，騎馬時跟著腿彎
+		var knee := _j(root, "Knee" + s)
+		var out := 1.0 if s == "L" else -1.0
+		_lames(leg, "MetalTasset", [-0.04, 0.122, 0.142], [-0.40, 0.132, 0.162], 4, B_IRON_L, B_IRON)
+		_lames(knee, "MetalTasset", [0.05, 0.132, 0.162], [-0.13, 0.140, 0.176], 2, B_IRON_L, B_IRON)
+		# 每片前後的內側邊鑲朱紅寬邊，看得出中間是開的；下緣青銅邊
+		for z in [1.0, -1.0]:
+			_box(leg, "TassetEdge", Vector3(0.075, 0.38, 0.03), Vector3(-0.085 * out, -0.22, 0.128 * z), B_RED, Vector3(-3 * z, -28 * out * z, 0))
+			_box(knee, "TassetEdge", Vector3(0.075, 0.19, 0.03), Vector3(-0.090 * out, -0.035, 0.142 * z), B_RED, Vector3(-3 * z, -28 * out * z, 0))
+		_loft(knee, "TassetHem", [[-0.11, 0.152, 0.188], [-0.165, 0.156, 0.192]], B_BRONZE)
 		var sh := _j(root, "Shoulder" + s)
 		_ball(sh, "MetalCap", Vector3(0.27, 0.20, 0.29), Vector3(0, 0.05, 0), B_BRONZE)
 		_lames(sh, "MetalSleeve", [0.02, 0.125, 0.135], [-0.22, 0.14, 0.15], 3, B_IRON_L, B_RED_D)
