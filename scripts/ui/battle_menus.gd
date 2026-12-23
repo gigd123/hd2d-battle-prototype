@@ -45,7 +45,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Esc：子頁面（按鍵說明、測試功能）回到暫停選單，其他直接關掉
 func back() -> void:
 	if _kind == "stats":
-		_show_tests_page()
+		_leave_stats_page()
 	elif _kind == "troops":
 		_show_results_page()
 	elif _kind == "help" or _kind == "tests" or _kind == "info":
@@ -58,7 +58,7 @@ func back() -> void:
 # 暫停選單（Esc）：繼續戰鬥／按鍵操作說明／測試功能／重新開始戰鬥／返回初始選單
 # 選單開著時滑鼠放開、遊戲暫停
 # ---------------------------------------------------------------------------
-const PAUSE_KINDS := ["pause", "help", "tests", "info", "stats"]
+const PAUSE_KINDS := ["pause", "help", "tests", "info", "stats", "downed", "leave"]
 
 
 func toggle_pause() -> void:
@@ -67,10 +67,14 @@ func toggle_pause() -> void:
 		return
 	if _panel:
 		return
+	_pause()
+	_show_pause_page()
+
+
+func _pause() -> void:
 	_was_captured = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = true
-	_show_pause_page()
 
 
 func _clear_panel() -> void:
@@ -86,9 +90,18 @@ func _show_pause_page() -> void:
 	_add_button(box, "繼續戰鬥", close)
 	_add_button(box, "按鍵操作說明", _show_help_page)
 	_add_button(box, "戰場資訊（效能、除錯）", _show_info_page)
-	_add_button(box, "測試功能", _show_tests_page)
-	_add_button(box, "重新開始戰鬥", _restart)
-	_add_button(box, "返回初始選單", _to_menu)
+	if GameConfig.world_battle != null:
+		# 從大地圖打的：不能重打、不能切換戰場，只能撤離
+		_add_button(box, "人物技能點數與武器熟練度", _show_stats_page)
+		if battle.winner == -1:
+			_add_button(box, "退出戰場", _show_leave_page)
+		else:
+			_add_button(box, "回到大地圖", _to_world)
+		_add_button(box, "回初始選單" + ("（這場不算，回到開戰前）" if battle.winner == -1 else ""), _to_menu)
+	else:
+		_add_button(box, "測試功能", _show_tests_page)
+		_add_button(box, "重新開始戰鬥", _restart)
+		_add_button(box, "返回初始選單", _to_menu)
 	var hint := Label.new()
 	hint.text = "按 Esc 或「繼續戰鬥」回到戰場"
 	hint.add_theme_font_size_override("font_size", 14)
@@ -261,7 +274,75 @@ func _show_stats_page() -> void:
 				st.skills = sug.skills.duplicate()
 				st.prof = sug.prof.duplicate()
 				changed.call(), 260)
-	_add_button(hb, "返回測試功能（Esc）", _show_tests_page, 260)
+	_add_button(hb, "返回（Esc）", _leave_stats_page, 260)
+
+
+func _leave_stats_page() -> void:
+	if GameConfig.world_battle != null:
+		_show_pause_page()
+	else:
+		_show_tests_page()
+
+
+# ---------------------------------------------------------------------------
+# 大地圖的戰鬥：玩家倒下時的選擇、退出戰場（規則在 WorldBattle）
+# ---------------------------------------------------------------------------
+func show_downed() -> void:
+	_pause()
+	_clear_panel()
+	_kind = "downed"
+	var box := _make_panel("你倒下了", 520)
+	_situation(box)
+	_add_button(box, "讓部隊繼續作戰（電腦指揮，Esc 可以再選退出）", func():
+		battle.ai_team[player.team] = true     # 玩家不能下令了：交給電腦指揮官，不然部隊只會守著最後的命令
+		close())
+	_add_button(box, "退出戰場", _show_leave_page)
+
+
+## 雙方剩餘人數與局勢。回傳目前的戰況
+func _situation(box: Control) -> BattleResult:
+	var res := BattleResult.capture(battle)
+	var l := Label.new()
+	l.text = "我方剩 %d 人　敵方剩 %d 人　目前%s" % [res.total(0, "alive"), res.total(1, "alive"),
+		WorldBattle.odds_text(WorldBattle.ratio(res))]
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 18)
+	box.add_child(l)
+	return res
+
+
+func _show_leave_page() -> void:
+	_clear_panel()
+	_kind = "leave"
+	var wb := GameConfig.world_battle
+	var box := _make_panel("退出戰場", 560)
+	var res := _situation(box)
+	var k := WorldBattle.ratio(res)
+	var note := Label.new()
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.modulate = Color(1, 1, 1, 0.75)
+	box.add_child(note)
+	if k < WorldDefs.ODDS_HOPELESS:
+		note.text = "兵力差太多，退出就是戰敗：可能逃回己方據點，也可能被俘（約 %d%%）。" % roundi(wb.capture_chance(res) * 100.0)
+		_add_button(box, "認輸退出", func(): _leave(wb.give_up.bind(res)))
+	else:
+		note.text = "坐鎮指揮：依雙方剩下的兵力直接算出結果，會比讓部隊打完稍差" \
+			+ ("；打輸可能被俘。" if player != null and player.dead else "。") + "\n撤退：損失一成還在場上的人，不會被俘。"
+		_add_button(box, "坐鎮指揮，直接算完", func(): _leave(wb.command.bind(res)))
+		_add_button(box, "撤退", func(): _leave(wb.retreat.bind(res)))
+	_add_button(box, "回到戰場（Esc）", close)
+
+
+func _leave(end: Callable) -> void:
+	end.call()
+	# 還沒分出勝負就離場：人物成長照這場的結果結算（分出勝負的由 Battlefield 結算）
+	(get_parent() as Battlefield)._end_growth(0 if GameConfig.world_battle.won() else 1)
+	_to_world()
+
+
+func _to_world() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/world_map.tscn")
 
 
 # ---------------------------------------------------------------------------
@@ -324,8 +405,11 @@ func _show_results_page() -> void:
 	row.add_theme_constant_override("separation", 12)
 	box.add_child(row)
 	_add_button(row, "各兵種傷亡", _show_troops_page, 150)
-	_add_button(row, "再打一場", _restart, 150)
-	_add_button(row, "回到初始選單", _to_menu, 150)
+	if GameConfig.world_battle != null:
+		_add_button(row, "回到大地圖", _to_world, 150)
+	else:
+		_add_button(row, "再打一場", _restart, 150)
+		_add_button(row, "回到初始選單", _to_menu, 150)
 	var copy_btn := _add_button(row, "複製結果", func(): pass, 150)
 	copy_btn.pressed.connect(func():
 		DisplayServer.clipboard_set(_results_text)
@@ -555,6 +639,7 @@ func _restart() -> void:
 
 func _to_menu() -> void:
 	get_tree().paused = false
+	GameConfig.end_world_battle()
 	GameConfig.save_progress()
 	GameConfig.siege_mode = false
 	GameConfig.siege_side = -1

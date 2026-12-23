@@ -207,9 +207,11 @@
 | M | 騎兵下馬／上馬：選取的部隊有人騎著馬就全隊下馬（馬牽到後方，不算馬死），都下馬了就上馬（城牆、雲梯上不能上馬）。野戰、攻城都能用 |
 | Esc | 選單（遊戲暫停、滑鼠釋放）：繼續戰鬥／按鍵操作說明／測試功能／重新開始戰鬥／返回初始選單 |
 
-大地圖（2026-12-23，第 2 步：地圖與移動）：初始選單「大地圖（試作）」。A、B 兩國各一城一堡、6 支軍隊，左鍵點地面移動、點己方據點進城補兵、點軍隊追上去；時間只在移動或等待時流動。離開、進城時自動存檔（`user://world_save.json`）。其他領主還不會動、追上敵軍還不會開戰。
+大地圖（2026-12-23，第 2 步：地圖與移動）：初始選單「大地圖（試作）」。A、B 兩國各一城一堡、6 支軍隊，左鍵點地面移動、點己方據點進城補兵、點軍隊追上去；時間只在移動或等待時流動。離開、進城時自動存檔（`user://world_save.json`）。其他領主還不會自己行動。
+- 遭遇與回寫（第 3 步，`world_battle.gd`）：追上敵軍可以開戰、自動結算或離開。開戰用名冊的健康人數與腳下地形，玩家的武器、騎馬沿用「戰鬥設定」上次的選擇。倒下的士兵 7 成陣亡、3 成受傷；敗方逃散的 7 成歸隊，退回最近的己方據點休整 3 天。
+- 玩家倒下時可以讓部隊繼續打（交給電腦指揮）或退出戰場；沒倒下也能從 Esc 選「退出戰場」。兵力比（人數 × 階級）0.4 以上可以坐鎮（公式算完）或撤退，低於 0.4 直接戰敗，可能被俘。分出勝負的那一刻就寫回名冊並存檔；戰鬥中途離開遊戲會回到開戰前。
 - `scripts/world_map/world_defs.gd` 固定資料與數值（地形區域、據點、開局軍隊、速度、補兵）；`world_state.gd` 世界資料與規則（固定時間步、不碰畫面、可存檔）；`world_map_view.gd`、`world_map_ui.gd`、`world_map_art.gd` 只管畫面與操作。
-- 檢查：`godot --headless --path . -s res://scripts/debug/world_map_check.gd`。截圖：`godot --path . res://scenes/world_map.tscn -- --world-new --world-shot=檔案.png`。
+- 檢查：`godot --headless --path . res://scenes/world_map_check.tscn`。截圖：`godot --path . res://scenes/world_map.tscn -- --world-new --world-shot=檔案.png`。
 
 各兵種傷亡（2026-12-23，大地圖第 1 步）：結算畫面按「各兵種傷亡」看雙方每個兵種的開場、陣亡、逃離、存活；「複製結果」也有。資料來自 `scripts/battle/battle_result.gd` 的 `BattleResult.capture(battle)`（只讀），兵種照編成列的配置 id 記，落馬、盾破、彈藥用完、每人隨機配武器都算原本的兵種。`--print-results` 會多印一行 `[battle-result] {json}`。
 

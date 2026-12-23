@@ -8,10 +8,12 @@ extends RefCounted
 ##   inside  所在據點 id（"" = 在野外）
 ##   troops  名冊，固定順序的列 [{"loadout", "unit", "cap" 編成人數, "n" 健康, "w" 傷兵}]。
 ##           loadout 跟 BattleSetup.armies、BattleResult 用同一個 id；順序固定，因為開戰名單的順序會影響勝負
+##   rest    休整到第幾個 tick 為止（戰敗後；這之前不補兵、領主不出城）
 ##   refill／heal  補兵、療傷不到一人的零頭
 
 const TICK := 0.05                         # 小時
-const VERSION := 1
+const VERSION := 2
+const SAVE_PATH := "user://world_save.json"
 
 var ticks := 0
 var parties: Array = []
@@ -26,7 +28,7 @@ static func new_game() -> WorldState:
 		for r in TroopTree.army_rows(d["nation"], int(d["size"])):
 			troops.append({"loadout": r["loadout"], "unit": r["unit"], "cap": r["count"], "n": r["count"], "w": 0})
 		w.parties.append({"id": d["id"], "name": d["name"], "nation": d["nation"], "pos": d["at"],
-			"go": _no_go(), "inside": "", "troops": troops, "refill": 0.0, "heal": 0.0})
+			"go": _no_go(), "inside": "", "troops": troops, "refill": 0.0, "heal": 0.0, "rest": 0})
 	return w
 
 
@@ -116,6 +118,51 @@ func tick() -> void:
 	for p in parties:
 		_move(p)
 		_recover(p)
+		_back_to_post(p)
+
+
+## 領主戰敗後在據點休整、補滿了就回開局的位置（第 4 步做領主行動時換掉）
+func _back_to_post(p: Dictionary) -> void:
+	if p["id"] == WorldDefs.PLAYER or p["inside"] == "" or ticks < int(p["rest"]) or missing(p) > 0 or count(p, "w") > 0:
+		return
+	for d in WorldDefs.PARTIES:
+		if d["id"] == p["id"]:
+			go_point(p["id"], d["at"])
+
+
+func pass_hours(h: float) -> void:
+	for i in int(h / TICK):
+		tick()
+
+
+func nearest_town(p: Dictionary) -> Dictionary:
+	var best := {}
+	for s in WorldDefs.SETTLEMENTS:
+		if s["nation"] == p["nation"] and (best.is_empty() or p["pos"].distance_to(s["at"]) < p["pos"].distance_to(best["at"])):
+			best = s
+	return best
+
+
+## 戰敗：直接回到最近的己方據點，休整 h 小時。回傳那個據點
+func fall_back(id: String, h: float) -> Dictionary:
+	var p := party(id)
+	var s := nearest_town(p)
+	p["go"] = _no_go()
+	p["pos"] = gate(s)
+	p["inside"] = s["id"]
+	p["rest"] = ticks + int(h / TICK)
+	return s
+
+
+## 撤退：往最近的己方據點退一段
+func step_back(id: String, dist: float) -> void:
+	var p := party(id)
+	p["pos"] = (p["pos"] as Vector2).move_toward(gate(nearest_town(p)), dist)
+
+
+## 據點的入口在南側：停在門口，出城時不會卡在城裡
+static func gate(s: Dictionary) -> Vector2:
+	return (s["at"] as Vector2) + Vector2(0, WorldDefs.CONTACT)
 
 
 func _move(p: Dictionary) -> void:
@@ -142,8 +189,7 @@ func _move(p: Dictionary) -> void:
 			p["pos"] = go["at"]
 			events.append({"kind": "stop", "party": p["id"], "id": ""})
 		"town":
-			# 據點的入口在南側，停在門口，出城時不會卡在城裡
-			p["pos"] = (go["at"] as Vector2) + Vector2(0, WorldDefs.CONTACT)
+			p["pos"] = gate(WorldDefs.settlement(go["id"]))
 			if WorldDefs.settlement(go["id"])["nation"] == p["nation"]:
 				p["inside"] = go["id"]
 			events.append({"kind": "arrive", "party": p["id"], "id": go["id"]})
@@ -165,7 +211,7 @@ func _recover(p: Dictionary) -> void:
 			r["n"] += 1
 	else:
 		p["heal"] = 0.0
-	if town and missing(p) > 0:
+	if town and missing(p) > 0 and ticks >= int(p["rest"]):
 		p["refill"] += WorldDefs.REFILL_PER_HOUR * TICK
 		while p["refill"] >= 1.0 and missing(p) > 0:
 			p["refill"] -= 1.0
@@ -211,6 +257,7 @@ static func from_dict(d: Dictionary) -> WorldState:
 		var p: Dictionary = s.duplicate(true)
 		p["pos"] = Vector2(s["pos"][0], s["pos"][1])
 		p["go"]["at"] = Vector2(s["go"]["at"][0], s["go"]["at"][1])
+		p["rest"] = int(p["rest"])
 		for r in p["troops"]:
 			for k in ["unit", "cap", "n", "w"]:
 				r[k] = int(r[k])          # JSON 的數字讀回來都是小數

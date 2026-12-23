@@ -594,6 +594,9 @@ func _on_hit_landed(hits: int, dmg: float) -> void:
 
 func _on_battle_finished(winner: int) -> void:
 	var grow_msg := _end_growth(winner)
+	if GameConfig.world_battle != null:
+		# 大地圖：分出勝負的這一刻就把傷亡寫回名冊並存檔（之後戰場上還會繼續打，不算）
+		GameConfig.world_battle.finish(BattleResult.capture(battle))
 	if hud:
 		hud.toast(battle.winner_text(winner) + "！" + grow_msg, 3.0)
 	# 批次測試用：--print-results 在分出勝負時把結算文字印到主控台後結束
@@ -657,10 +660,17 @@ func _maybe_results_shot() -> void:
 
 ## 玩家陣亡且不重生：改成觀戰鏡頭，看到分出勝負
 func _on_player_died() -> void:
-	if player.respawn_enabled or cam_rig.spectating:
+	if player.respawn_enabled:
+		return
+	if GameConfig.world_battle != null:
+		# 等倒地動作演完再問；選單暫停時計時器也跟著停
+		get_tree().create_timer(1.5, false).timeout.connect(func():
+			if battle.winner == -1 and is_instance_valid(menus) and not menus.is_open():
+				menus.show_downed())
+	if cam_rig.spectating:
 		return
 	cam_rig.toggle_spectate(battle_center())
-	hud.toast("你陣亡了，改為觀戰（Esc 暫停）", 4.0)
+	hud.toast("你重傷倒下了" if GameConfig.world_battle != null else "你陣亡了，改為觀戰（Esc 暫停）", 4.0)
 
 
 ## 這個戰場要不要用新美術：美術選「新」。開場與切換美術時呼叫
