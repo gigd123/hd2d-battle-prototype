@@ -13,6 +13,8 @@ const FACTION := {
 	# 地形移動倍率（2026-12-18 Leo：國家 × 地形表，依兵種原屬國家；沒寫的地形照地形預設；雪地特殊兵種另算，見兵種的 snow）。
 	# 鍵 = 地形（plains、hills、forest、river、snow），值 = 取代地形本身的地面倍率：foot 步兵、弓兵，cav 騎兵。目前只填雪地
 	"terrain_speed": {"snow": {"foot": 0.85, "cav": 0.78}},
+	# 兵器外觀（Leo 2026-12-23，只換畫面、數值照舊）：武器 id → 新美術圖層（tools/sprite_baker/nation_rigs.gd 的 b_weapons）
+	"weapon_art": {"dao": "hengdao", "cav_sword": "hengdao", "sword": "hengdao", "axe_tl": "ji"},
 	"add": [
 		# --- 步兵線（徵召兵起點）---
 		{"id": "b_levy", "name": "徵召步兵", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_NONE,

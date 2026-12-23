@@ -38,6 +38,7 @@ static func soldier() -> Node3D:
 		var src := SampleRigs.soldier(LOOKS[prefix])
 		_move(src, src, root, prefix)
 		src.free()
+	NationRigs.b_weapons(root.find_child("WeaponMount", true, false) as Node3D)
 	(root.find_child("Head", true, false) as Node3D).scale = Vector3.ONE * 1.18
 	return root
 

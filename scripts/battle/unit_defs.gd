@@ -40,6 +40,7 @@ extends RefCounted
 ##   charge_shield / charge_break           騎兵衝撞撞在盾上的破盾能力（WeaponDefs 的同名欄位）
 ##   couch_dmg / couch_per_speed / couch_shield / couch_break   平舉騎槍衝刺（WeaponDefs 的同名欄位；couch_dmg 0 = 不會）
 ##   shield_layer  畫面用哪個盾的圖層（"shield" 一般圓盾、"pavise" 方盾）
+##   art_layer     新美術畫哪個武器圖層（國家檔的 weapon_art，例如 B 國的刀畫橫刀）；"" = 照 layer
 ##   weapon_id / shield_id / sidearm_id / armor   組成這個配置的裝備（沒有副武器是 ""；armor 是四部位的字典）
 ##   prof          熟練度（五類，0～100；只加快出手）。手寫配置 = 兵種表 TroopDefs 的 prof（目前全 0）；升級樹的兵種看階級
 ##   hp_mult       生命倍率（升級樹的體魄；手寫配置 1.0）
@@ -338,6 +339,7 @@ static func _flatten(c: Dictionary) -> Dictionary:
 		r["shot_anim"] = float(r["shot_anim"]) * CharacterStats.prof_time_mult(float(r["prof"].get(CharacterStats.weapon_class(w), 0)))
 	r["horse"] = str(c.get("horse", td.get("horse", "")))
 	r["look"] = str(c.get("look", ""))       # 專屬外型（只管畫面）：art/hd/look_<名稱>/，沒有 = 照武器選通用外型
+	r["art_layer"] = str(c.get("weapon_art", {}).get(c["weapon"], ""))   # 國家的兵器外觀（只管畫面）：新美術改畫這個圖層，"" = 照 layer
 	r["tree"] = c.get("tree", false)
 	r["faction"] = str(c.get("faction", ""))
 	r["troop"] = str(c.get("troop", ""))
