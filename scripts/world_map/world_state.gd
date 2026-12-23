@@ -9,15 +9,23 @@ extends RefCounted
 ##   troops  名冊，固定順序的列 [{"loadout", "unit", "cap" 編成人數, "n" 健康, "w" 傷兵}]。
 ##           loadout 跟 BattleSetup.armies、BattleResult 用同一個 id；順序固定，因為開戰名單的順序會影響勝負
 ##   rest    休整到第幾個 tick 為止（戰敗後；這之前不補兵、領主不出城）
+##   fight   正在跟哪支軍隊交戰（"" = 沒有；只有領主對領主，玩家的戰鬥在戰場打）
+##   safe    到第幾個 tick 為止不會被追（玩家打完、撤離之後）
+##   plan／since／skip／leg  領主行動用：在做什麼、從何時開始追、到何時不追人、巡邏第幾段
 ##   refill／heal  補兵、療傷不到一人的零頭
 
 const TICK := 0.05                         # 小時
-const VERSION := 2
+const GRAIN := 0.000001                    # 零頭取到這個精度：JSON 讀回來會差最後一位
+const VERSION := 3
 const SAVE_PATH := "user://world_save.json"
 
 var ticks := 0
 var parties: Array = []
-## 這一步發生的事，畫面讀完自己清掉：[{"kind": "arrive"｜"meet"｜"stop", "party": id, "id": 對象 id}]。不存檔
+## 正在交戰的領主：[{"a": id, "b": id, "until": tick}]
+var fights: Array = []
+## 這一步發生的事，畫面讀完自己清掉。不存檔：
+##   {"kind": "arrive"｜"meet"｜"busy"｜"stop", "party": id, "id": 對象 id}；meet 的 party 不是玩家時 = 玩家被追上
+##   {"kind": "news", "text": 發生什麼事}
 var events: Array = []
 
 
@@ -28,7 +36,8 @@ static func new_game() -> WorldState:
 		for r in TroopTree.army_rows(d["nation"], int(d["size"])):
 			troops.append({"loadout": r["loadout"], "unit": r["unit"], "cap": r["count"], "n": r["count"], "w": 0})
 		w.parties.append({"id": d["id"], "name": d["name"], "nation": d["nation"], "pos": d["at"],
-			"go": _no_go(), "inside": "", "troops": troops, "refill": 0.0, "heal": 0.0, "rest": 0})
+			"go": _no_go(), "inside": "", "troops": troops, "refill": 0.0, "heal": 0.0, "rest": 0,
+			"fight": "", "safe": 0, "plan": "", "since": 0, "skip": 0, "leg": 0})
 	return w
 
 
@@ -115,19 +124,41 @@ func _go(id: String, kind: String, at: Vector2, target: String) -> void:
 # ---------------------------------------------------------------------------
 func tick() -> void:
 	ticks += 1
-	for p in parties:
+	var every := int(WorldDefs.LORD_THINK / TICK)
+	for k in parties.size():
+		var p: Dictionary = parties[k]
+		if p["id"] != WorldDefs.PLAYER and (ticks + k) % every == 0:
+			WorldLords.think(self, p)
 		_move(p)
 		_recover(p)
-		_back_to_post(p)
+	for f in fights.duplicate():
+		if ticks >= int(f["until"]):
+			_end_fight(f)
 
 
-## 領主戰敗後在據點休整、補滿了就回開局的位置（第 4 步做領主行動時換掉）
-func _back_to_post(p: Dictionary) -> void:
-	if p["id"] == WorldDefs.PLAYER or p["inside"] == "" or ticks < int(p["rest"]) or missing(p) > 0 or count(p, "w") > 0:
-		return
-	for d in WorldDefs.PARTIES:
-		if d["id"] == p["id"]:
-			go_point(p["id"], d["at"])
+# ---------------------------------------------------------------------------
+# 領主對領主：碰上後在原地打幾小時，時間到用 WorldBattle 的公式算結果
+# ---------------------------------------------------------------------------
+func _begin_fight(a: Dictionary, b: Dictionary) -> void:
+	for p in [a, b]:
+		p["go"] = _no_go()
+	a["fight"] = b["id"]
+	b["fight"] = a["id"]
+	fights.append({"a": a["id"], "b": b["id"], "until": ticks + int(WorldDefs.FIGHT_HOURS / TICK)})
+	events.append({"kind": "news", "text": "%s 與 %s 開戰" % [a["name"], b["name"]]})
+
+
+func _end_fight(f: Dictionary) -> void:
+	fights.erase(f)
+	var a := party(f["a"])
+	var b := party(f["b"])
+	a["fight"] = ""
+	b["fight"] = ""
+	var won := WorldBattle.settle_lords(a, b, hash([ticks, a["id"], b["id"]]))
+	var win := a if won else b
+	var lose := b if won else a
+	var t := fall_back(lose["id"], WorldDefs.REST_HOURS)
+	events.append({"kind": "news", "text": "%s 擊敗 %s，%s 退回%s" % [win["name"], lose["name"], lose["name"], t["name"]]})
 
 
 func pass_hours(h: float) -> void:
@@ -167,11 +198,11 @@ static func gate(s: Dictionary) -> Vector2:
 
 func _move(p: Dictionary) -> void:
 	var go: Dictionary = p["go"]
-	if go["kind"] == "":
+	if go["kind"] == "" or p["fight"] != "":
 		return
 	if go["kind"] == "party":
 		var q := party(go["id"])
-		if q.is_empty() or q["inside"] != "":
+		if q.is_empty() or q["inside"] != "" or (ticks < int(q["safe"]) and p["id"] != WorldDefs.PLAYER):
 			# 目標不見了或躲進據點：停下來
 			p["go"] = _no_go()
 			events.append({"kind": "stop", "party": p["id"], "id": go["id"]})
@@ -194,7 +225,13 @@ func _move(p: Dictionary) -> void:
 				p["inside"] = go["id"]
 			events.append({"kind": "arrive", "party": p["id"], "id": go["id"]})
 		"party":
-			events.append({"kind": "meet", "party": p["id"], "id": go["id"]})
+			var q := party(go["id"])
+			if q["fight"] != "":
+				events.append({"kind": "busy", "party": p["id"], "id": q["id"]})
+			elif p["id"] == WorldDefs.PLAYER or q["id"] == WorldDefs.PLAYER:
+				events.append({"kind": "meet", "party": p["id"], "id": q["id"]})
+			elif q["nation"] != p["nation"]:
+				_begin_fight(p, q)
 
 
 ## 傷兵恢復（到處都會，據點裡較快）與補兵（只有在己方據點裡）
@@ -203,6 +240,7 @@ func _recover(p: Dictionary) -> void:
 	var w := count(p, "w")
 	if w > 0:
 		p["heal"] += w * (WorldDefs.HEAL_TOWN if town else WorldDefs.HEAL_FIELD) * TICK
+		p["heal"] = snappedf(p["heal"], GRAIN)
 		while p["heal"] >= 1.0 and w > 0:
 			p["heal"] -= 1.0
 			w -= 1
@@ -213,6 +251,7 @@ func _recover(p: Dictionary) -> void:
 		p["heal"] = 0.0
 	if town and missing(p) > 0 and ticks >= int(p["rest"]):
 		p["refill"] += WorldDefs.REFILL_PER_HOUR * TICK
+		p["refill"] = snappedf(p["refill"], GRAIN)
 		while p["refill"] >= 1.0 and missing(p) > 0:
 			p["refill"] -= 1.0
 			_most(p, func(e): return int(e["cap"]) - int(e["n"]) - int(e["w"]))["n"] += 1
@@ -244,7 +283,7 @@ func to_dict() -> Dictionary:
 		d["pos"] = [p["pos"].x, p["pos"].y]
 		d["go"]["at"] = [p["go"]["at"].x, p["go"]["at"].y]
 		out.append(d)
-	return {"version": VERSION, "ticks": ticks, "parties": out}
+	return {"version": VERSION, "ticks": ticks, "parties": out, "fights": fights.duplicate(true)}
 
 
 ## 格式不對（壞檔、版本不同、少了玩家）回傳 null
@@ -257,11 +296,16 @@ static func from_dict(d: Dictionary) -> WorldState:
 		var p: Dictionary = s.duplicate(true)
 		p["pos"] = Vector2(s["pos"][0], s["pos"][1])
 		p["go"]["at"] = Vector2(s["go"]["at"][0], s["go"]["at"][1])
-		p["rest"] = int(p["rest"])
+		for k in ["rest", "safe", "since", "skip", "leg"]:
+			p[k] = int(p[k])
+		for k in ["heal", "refill"]:
+			p[k] = snappedf(p[k], GRAIN)
 		for r in p["troops"]:
 			for k in ["unit", "cap", "n", "w"]:
 				r[k] = int(r[k])          # JSON 的數字讀回來都是小數
 		w.parties.append(p)
+	for f in d["fights"]:
+		w.fights.append({"a": f["a"], "b": f["b"], "until": int(f["until"])})
 	return null if w.player().is_empty() else w
 
 

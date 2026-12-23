@@ -155,9 +155,12 @@ static func crest_for(faction_id: String, t: int) -> int:
 
 
 static func _paint(img: Image, x0: int, key: Array, crests: Image) -> void:
-	var t: int = key[0]
-	var big: bool = key[2]
-	var fl: Dictionary = TroopTree.faction(key[1]).get("flag", {})
+	paint_flag(img, x0, key[1], EDGE[key[0]], crest_for(key[1], key[0]), key[2], crests)
+
+
+## 畫一面旗到 img 的第 x0 欄起（大小 CELL）：國家底色＋家徽 crest＋edge 色的邊。大地圖的軍隊旗也用這個
+static func paint_flag(img: Image, x0: int, faction_id: String, edge: Color, crest: int, big: bool, crests: Image) -> void:
+	var fl: Dictionary = TroopTree.faction(faction_id).get("flag", {})
 	if fl.is_empty():
 		fl = GENERIC_FLAG
 	var n := 21 if big else 13
@@ -168,13 +171,13 @@ static func _paint(img: Image, x0: int, key: Array, crests: Image) -> void:
 	img.fill_rect(Rect2i(px, top - 2, 2, CELL.y - top + 1), wood)
 	img.fill_rect(Rect2i(px, top - 3, 2, 3), Color(0.86, 0.66, 0.26) if big else Color(0.62, 0.65, 0.70))
 	var c0 := Vector2i(px + 2, top)
-	img.fill_rect(Rect2i(c0, size), EDGE[t])
+	img.fill_rect(Rect2i(c0, size), edge)
 	var b := 3 if big else 2
 	# 底色與邊之間隔一條暗線：紅底紅邊（B 國當紅軍）也看得出有邊
 	img.fill_rect(Rect2i(c0 + Vector2i(0, b), size - Vector2i(b, b * 2)), Color(0.07, 0.06, 0.09))
 	img.fill_rect(Rect2i(c0 + Vector2i(0, b + 1), size - Vector2i(b + 1, b * 2 + 2)), fl["base"])
 	var at := c0 + Vector2i((size.x - b - n) / 2, (size.y - n) / 2)
-	var src := Vector2i(crest_for(key[1], t) * 21, 13 if big else 0)
+	var src := Vector2i(crest * 21, 13 if big else 0)
 	for y in n:
 		for x in n:
 			if crests.get_pixel(src.x + x, src.y + y).a > 0.5:

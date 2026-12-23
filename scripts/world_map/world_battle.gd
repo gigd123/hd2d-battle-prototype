@@ -64,9 +64,15 @@ static func _rows(p: Dictionary) -> Array:
 # ---------------------------------------------------------------------------
 # 兵力與自動結算
 # ---------------------------------------------------------------------------
+static var _worth_of := {}                 # 兵種 id → 一個人抵幾個第 1 階；領主一直在算兵力，記下來不重查
+
+
 static func _worth(loadout: String) -> float:
-	var tier := int(UnitDefs.get_def(UnitDefs.index_of(loadout)).get("tier", 1))
-	return WorldDefs.TIER_WORTH[clampi(tier, 1, WorldDefs.TIER_WORTH.size()) - 1]
+	if not _worth_of.has(loadout):
+		var tier := int(UnitDefs.get_def(UnitDefs.index_of(loadout)).get("tier", 1))
+		_worth_of[loadout] = WorldDefs.TIER_WORTH[clampi(tier, 1, WorldDefs.TIER_WORTH.size()) - 1] \
+			* float(WorldDefs.NATION_WORTH.get(loadout.get_slice(":", 1), 1.0))
+	return _worth_of[loadout]
 
 
 ## 兵力＝人數 × 兵種階級。rows 是 BattleResult.sides 的格式，算還在場上的人
@@ -74,6 +80,13 @@ static func strength(rows: Array) -> float:
 	var s := 0.0
 	for e in rows:
 		s += int(e["alive"]) * _worth(e["loadout"])
+	return s
+
+
+static func party_strength(p: Dictionary) -> float:
+	var s := 0.0
+	for r in p["troops"]:
+		s += int(r["n"]) * _worth(r["loadout"])
 	return s
 
 
@@ -87,21 +100,33 @@ static func fresh_rows(p: Dictionary) -> Array:
 
 
 static func odds_text(ratio: float) -> String:
-	return "優勢" if ratio >= 1.25 else ("均勢" if ratio >= WorldDefs.ODDS_EVEN else ("劣勢" if ratio >= WorldDefs.ODDS_HOPELESS else "慘敗"))
+	for r in [[1.15, "優勢"], [0.93, "均勢"], [WorldDefs.ODDS_EVEN, "略居下風"], [WorldDefs.ODDS_HOPELESS, "劣勢"]]:
+		if ratio >= float(r[0]):
+			return r[1]
+	return "慘敗"
 
 
 ## 用公式把場上剩下的人打完（直接改 sides 的 alive／dead／fled），回傳勝方。
 ## 玩家那一方打 AUTO_PENALTY 折：坐鎮、自動結算要比親自打稍差。同一個 seed 結果相同（重讀存檔也不會變）
-static func resolve(sides: Array, seed_value: int) -> int:
+static func resolve(sides: Array, seed_value: int, penalty := WorldDefs.AUTO_PENALTY) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var p := [strength(sides[0]) * WorldDefs.AUTO_PENALTY * rng.randf_range(1.0 - WorldDefs.AUTO_LUCK, 1.0 + WorldDefs.AUTO_LUCK),
+	var p := [strength(sides[0]) * penalty * rng.randf_range(1.0 - WorldDefs.AUTO_LUCK, 1.0 + WorldDefs.AUTO_LUCK),
 		strength(sides[1]) * rng.randf_range(1.0 - WorldDefs.AUTO_LUCK, 1.0 + WorldDefs.AUTO_LUCK)]
 	var win := 0 if p[0] >= p[1] else 1
 	var k: float = p[1 - win] / maxf(p[win], 0.001)
-	_lose_share(sides[win], WorldDefs.AUTO_WIN_LOSS * pow(k, 1.5), 0.0)
+	_lose_share(sides[win], WorldDefs.AUTO_WIN_LOSS * pow(k, WorldDefs.AUTO_WIN_POW), 0.0)
 	_lose_share(sides[1 - win], WorldDefs.AUTO_LOSE_DEAD, 1.0 - WorldDefs.AUTO_LOSE_DEAD)
 	return win
+
+
+## 領主對領主：算完直接寫回兩邊名冊，回傳 a 有沒有贏。敗方退回據點由 WorldState 處理
+static func settle_lords(a: Dictionary, b: Dictionary, seed_value: int) -> bool:
+	var sides := [fresh_rows(a), fresh_rows(b)]
+	var win := resolve(sides, seed_value, 1.0)
+	_settle(a, sides[0], 1.0 if win == 0 else WorldDefs.LOSER_BACK, 1.0)
+	_settle(b, sides[1], 1.0 if win == 1 else WorldDefs.LOSER_BACK, 1.0)
+	return win == 0
 
 
 static func _lose_share(rows: Array, dead: float, fled: float) -> void:
@@ -226,6 +251,7 @@ func _close(how: End, res: BattleResult) -> void:
 			report.append(_settle(foe, res.sides[1], 1.0, 1.0))
 			world.step_back(WorldDefs.PLAYER, WorldDefs.RETREAT_DIST)
 			report.append("你帶著剩下的人脫離戰場")
+	me["safe"] = world.ticks + int(WorldDefs.SAFE_HOURS / WorldState.TICK)
 	if can_save:
 		world.save_json(WorldState.SAVE_PATH)
 
@@ -253,3 +279,20 @@ static func _settle(p: Dictionary, rows: Array, fled_back: float, alive_back: fl
 			lost += int(e["fled"]) - f + int(e["alive"]) - a
 			break
 	return "%s：陣亡 %d、受傷 %d%s，剩 %d 人" % [p["name"], dead, hurt, "、走散 %d" % lost if lost > 0 else "", WorldState.count(p, "n")]
+
+
+## 被敵軍追上時不打、直接撤離：跑得比較快就全身而退，不然走散一些人。回傳走散幾人
+static func withdraw(w: WorldState, enemy: String, caught: bool) -> int:
+	var me := w.player()
+	var lost := 0
+	if caught and WorldState.speed(me) <= WorldState.speed(w.party(enemy)):
+		var carry := [0.5]
+		for r in me["troops"]:
+			var k := _part(r["n"], WorldDefs.WITHDRAW_LOSS, carry)
+			r["n"] -= k
+			lost += k
+	if caught:
+		w.step_back(WorldDefs.PLAYER, WorldDefs.RETREAT_DIST)
+	me["go"] = WorldState._no_go()
+	me["safe"] = w.ticks + int(WorldDefs.SAFE_HOURS / WorldState.TICK)
+	return lost
