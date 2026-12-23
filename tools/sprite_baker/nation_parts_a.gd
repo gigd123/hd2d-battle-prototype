@@ -12,7 +12,7 @@ const SETS := {
 	"a_knight": ["armor_plate_jupon", "helm_open_bascinet", "shield_heater_bend", "weapon_sword", "lance_blue"],
 	"a_heavy_knight": ["armor_full_plate", "helm_great_plume", "shield_quartered", "weapon_sword", "lance_painted"],
 	# 輕騎線
-	"a_militia_rider": ["armor_linen_tunic", "helm_hood", "shield_round_small", "weapon_sword"],
+	"a_militia_rider": ["armor_linen_tunic", "helm_leather_cap", "shield_round_small", "weapon_sword"],
 	"a_light_cav": ["armor_leather_jerkin", "helm_skullcap", "shield_heater_plain", "weapon_sword"],
 	# 步兵線
 	"a_militia": ["armor_linen_tunic", "helm_hood", "shield_round_small"],
@@ -521,3 +521,17 @@ static func armor_leather_jerkin(root: Node3D) -> void:
 	for s in ["L", "R"]:
 		_loft(_j(root, "Knee" + s), "BootTop", [[0.05, 0.100, 0.107], [-0.03, 0.105, 0.112]], LEATHER)
 	_sash(root, 0.20)
+
+
+## 四片縫的皮帽，帽緣翻邊、兩側護耳，帽圈是陣營色（民兵騎手）
+static func helm_leather_cap(root: Node3D) -> void:
+	var head := _j(root, "Head")
+	var hide := Color(0.33, 0.20, 0.11)
+	_ball(head, "Face", Vector3(0.24, 0.29, 0.25), Vector3(0, 0.13, 0.01), SKIN)
+	_eyes(head)
+	_loft(head, "Hair", [[0.22, 0.138, 0.142], [0.09, 0.142, 0.142, -0.01], [0.04, 0.12, 0.12, -0.02]], LEATHER_D, Vector2(1.3, TAU - 1.3))
+	_loft(head, "Hat", [[0.365, 0.03, 0.03], [0.345, 0.095, 0.10], [0.27, 0.142, 0.148], [0.21, 0.150, 0.156]], hide)
+	_box(head, "HatSeam", Vector3(0.022, 0.03, 0.22), Vector3(0, 0.352, 0), hide.darkened(0.4))
+	_loft(head, "TeamBand", [[0.235, 0.155, 0.162], [0.195, 0.160, 0.167]], TEAM)
+	for s in [-1.0, 1.0]:
+		_box(head, "HatEar", Vector3(0.03, 0.15, 0.10), Vector3(0.140 * s, 0.13, 0.0), hide.darkened(0.15), Vector3(0, 0, 6 * s))
