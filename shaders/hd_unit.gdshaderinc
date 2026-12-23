@@ -8,8 +8,25 @@
 #endif
 render_mode skip_vertex_transform, cull_disabled;
 
+#ifdef UNIT_LAYERS
+// 零件疊圖：每個零件一組圖。rects 每格 6 點：第 0 點 = 整格的 (左上角 x, y, 寬, 高)，
+// 第 1～5 點 = 由前往後的零件 (圖集位置 − 格內位移 x, y, 格內 x ＋ 寬 × 512 ＋ 第幾組圖 × 262144, 格內 y ＋ 高 × 512)，寬 0 = 沒有
+uniform sampler2D atlas0 : source_color, filter_nearest;
+uniform sampler2D normals0 : filter_nearest;
+uniform sampler2D atlas1 : source_color, filter_nearest;
+uniform sampler2D normals1 : filter_nearest;
+uniform sampler2D atlas2 : source_color, filter_nearest;
+uniform sampler2D normals2 : filter_nearest;
+uniform sampler2D atlas3 : source_color, filter_nearest;
+uniform sampler2D normals3 : filter_nearest;
+uniform sampler2D atlas4 : source_color, filter_nearest;
+uniform sampler2D normals4 : filter_nearest;
+uniform sampler2D atlas5 : source_color, filter_nearest;
+uniform sampler2D normals5 : filter_nearest;
+#else
 uniform sampler2D atlas : source_color, filter_nearest;
 uniform sampler2D normals : filter_nearest;
+#endif
 uniform sampler2D rects : filter_nearest;
 uniform float pixel_size = 0.03125;
 uniform bool full_billboard = false;
@@ -28,6 +45,45 @@ global uniform bool hd_lit;          // 光影畫質「簡潔」= false：不吃
 varying vec3 v_team;
 varying vec2 v_fx;                   // 閃白、變暗
 varying vec2 v_px;                   // 相對腳底原點的像素座標（y 往下）
+#ifdef UNIT_LAYERS
+varying flat vec4 v_l1;
+varying flat vec4 v_l2;
+varying flat vec4 v_l3;
+varying flat vec4 v_l4;
+varying flat vec4 v_l5;
+
+vec4 fetch_color(int slot, ivec2 p) {
+	if (slot == 0) return texelFetch(atlas0, p, 0);
+	if (slot == 1) return texelFetch(atlas1, p, 0);
+	if (slot == 2) return texelFetch(atlas2, p, 0);
+	if (slot == 3) return texelFetch(atlas3, p, 0);
+	if (slot == 4) return texelFetch(atlas4, p, 0);
+	return texelFetch(atlas5, p, 0);
+}
+
+vec4 fetch_normal(int slot, ivec2 p) {
+	if (slot == 0) return texelFetch(normals0, p, 0);
+	if (slot == 1) return texelFetch(normals1, p, 0);
+	if (slot == 2) return texelFetch(normals2, p, 0);
+	if (slot == 3) return texelFetch(normals3, p, 0);
+	if (slot == 4) return texelFetch(normals4, p, 0);
+	return texelFetch(normals5, p, 0);
+}
+
+// 這個零件在格內 p 的位置有沒有圖；有的話給顏色、圖集座標、第幾組圖
+bool layer_hit(vec4 l, ivec2 p, out vec4 color, out ivec2 texel, out int slot) {
+	int a = int(l.z);
+	int b = int(l.w);
+	ivec2 d = p - ivec2(a & 511, b & 511);
+	if (d.x < 0 || d.y < 0 || d.x >= ((a >> 9) & 511) || d.y >= (b >> 9)) {
+		return false;
+	}
+	slot = a >> 18;
+	texel = ivec2(l.xy) + p;
+	color = fetch_color(slot, texel);
+	return color.a >= 0.5;
+}
+#endif
 varying flat vec4 v_rect;            // 這一格在圖集上的位置
 varying flat vec2 v_off;             // 這一格左上角的像素座標
 varying flat float v_lean;           // 往圖的右邊每移 1 像素，要多抬高幾像素
@@ -50,10 +106,22 @@ float mount_lean(int col, float depth_rise) {
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	int f = int(UNIT_FRAME + 0.5);
+#ifdef UNIT_LAYERS
+	ivec2 cell = ivec2((f % 8) * 6, f / 8);
+	vec4 r = texelFetch(rects, cell, 0);
+	v_off = r.xy;
+	r.xy = vec2(0.0);
+	v_l1 = texelFetch(rects, cell + ivec2(1, 0), 0);
+	v_l2 = texelFetch(rects, cell + ivec2(2, 0), 0);
+	v_l3 = texelFetch(rects, cell + ivec2(3, 0), 0);
+	v_l4 = texelFetch(rects, cell + ivec2(4, 0), 0);
+	v_l5 = texelFetch(rects, cell + ivec2(5, 0), 0);
+#else
 	ivec2 cell = ivec2((f % 8) * 2, f / 8);
 	vec4 r = texelFetch(rects, cell, 0);
-	v_rect = r;
 	v_off = texelFetch(rects, cell + ivec2(1, 0), 0).xy;
+#endif
+	v_rect = r;
 	v_lean = 0.0;
 	vec2 px = v_off + UV * r.zw;
 	bool shadow = distance(MAIN_CAM_INV_VIEW_MATRIX[2].xyz, INV_VIEW_MATRIX[2].xyz) > 0.001;
@@ -99,17 +167,31 @@ void fragment() {
 		discard;
 	}
 	ivec2 texel = ivec2(v_rect.xy + clamp(q, vec2(0.0), v_rect.zw - 0.5));
+#ifdef UNIT_LAYERS
+	ivec2 p = texel;
+	vec4 t;
+	int slot;
+	if (!layer_hit(v_l1, p, t, texel, slot) && !layer_hit(v_l2, p, t, texel, slot) && !layer_hit(v_l3, p, t, texel, slot)
+			&& !layer_hit(v_l4, p, t, texel, slot) && !layer_hit(v_l5, p, t, texel, slot)) {
+		discard;
+	}
+#else
 	vec4 t = texelFetch(atlas, texel, 0);
 	if (t.a < 0.5) {
 		discard;
 	}
+#endif
 	vec3 c = (t.a < 0.9 ? t.rgb * v_team : t.rgb) * vec3(1.0, 0.97, 0.92);
 	c = aged(c, -v_px.y * pixel_size - (UNIT_FOOT).y, vec2(texel));
 	c *= 1.0 - v_fx.y * 0.45;
 #ifdef UNIT_MODULATE
 	c *= UNIT_MODULATE;
 #endif
+#ifdef UNIT_LAYERS
+	vec3 n = fetch_normal(slot, texel).rgb;
+#else
 	vec3 n = texelFetch(normals, texel, 0).rgb;
+#endif
 	if (hd_lit) {
 		ALBEDO = c;
 		vec2 xy = n.rg * 2.0 - 1.0;

@@ -49,8 +49,8 @@ static func for_loadout(l: int) -> SoldierArt:
 	var body := _body_layer(l, d) if GameConfig.hd_units() else ""
 	var look := str(d["look"]) if GameConfig.hd_units() else ""
 	var art_layer := str(d["art_layer"]) if GameConfig.hd_units() else ""
-	var key := "%d_%s_%s_%s_%s_%s_%s_%d_%s_%s" % [int(d["unit"]), d["layer"], str(d["shield"]), d.get("shield_layer", "shield"), d["anim"],
-		str(d["shot_anim"]) if ranged else "", mount, GameConfig.art_mode, body, look + "|" + art_layer]
+	var key := "%d_%s_%s_%s_%s_%s_%s_%s_%s_%s" % [int(d["unit"]), d["layer"], str(d["shield"]), d.get("shield_layer", "shield"), d["anim"],
+		str(d["shot_anim"]) if ranged else "", mount, ("%d%s" % [GameConfig.art_mode, "L" if GameConfig.unit_layers else ""]), body, look + "|" + art_layer]
 	if _cache.has(key):
 		return _cache[key]
 	var ut: int = d["unit"]
@@ -344,6 +344,21 @@ func _compose_foot(bs: BakedSpriteSet, weapon: String, with_shield: bool, anim: 
 		actions["guard_run"] = actions["guard_walk"]
 
 
+## 零件疊圖（預設）或先合成一張（舊做法，測試功能選單可切換比較）
+func _build_hd(parts: Array) -> HdAtlas:
+	var a: HdAtlas = HdAtlas.layered(parts, pixel_size) if GameConfig.unit_layers else null
+	return a if a else HdAtlas.compose(parts, pixel_size)
+
+
+## 放掉這場用不到的兵種圖（keep = 這場要用的；大地圖等別處還拿著的也不會放掉）
+static func release_unused(keep: Array[SoldierArt]) -> void:
+	for k in _cache.keys():
+		var a: SoldierArt = _cache[k]
+		if a.get_reference_count() <= 2 and not keep.has(a):      # 2 = 快取＋上面的區域變數
+			_cache.erase(k)
+	BakedSpriteSet.release_unused()
+
+
 func _generic_weapon(bs: BakedSpriteSet, weapon: String) -> String:
 	return _art_layer if _art_layer != "" and bs.has_layer(_art_layer) else weapon
 
@@ -361,7 +376,7 @@ func _compose_foot_hd(bs: BakedSpriteSet, pick: Array, names: Array, weapon: Str
 		use.append([_look, weapon] if own and _look.has_layer(weapon) else [bs, _generic_weapon(bs, weapon)])
 		for c in n * 8:
 			parts.append(use.map(func(u): return [u[0], u[1], int(a["row"]) * 8 + c, Vector2i.ZERO]))
-	hd = HdAtlas.compose(parts, pixel_size)
+	hd = _build_hd(parts)
 
 
 ## plan 每列 = [馬的列 或 -1, 騎士的列, 騎士倒地（不坐馬上）]，見 _compose_cavalry
@@ -387,7 +402,7 @@ func _compose_cavalry_hd(horse: BakedSpriteSet, knight: BakedSpriteSet, plan: Ar
 			if p[0] >= 0 and horse.has_layer("front"):
 				cell.append([horse, "front", int(p[0]) * 8 + col, Vector2i.ZERO])
 			parts.append(cell)
-	hd = HdAtlas.compose(parts, pixel_size)
+	hd = _build_hd(parts)
 	hd.mount = true
 
 

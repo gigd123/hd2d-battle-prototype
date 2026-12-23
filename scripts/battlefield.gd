@@ -234,6 +234,9 @@ func run_test(id: String) -> bool:
 			restart_battle()
 		"light":
 			GameConfig.cycle_light_quality()
+		"unit_layers":
+			GameConfig.toggle_unit_layers()
+			restart_battle()
 		"archery_speed":
 			CharacterStats.archery_arrow_speed = not CharacterStats.archery_arrow_speed
 			hud.toast("弓術也加箭的飛行速度：%s" % ("開" if CharacterStats.archery_arrow_speed else "關"))

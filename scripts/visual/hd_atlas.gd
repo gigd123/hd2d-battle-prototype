@@ -4,10 +4,13 @@ extends RefCounted
 ## 每格只存有圖的部分，所以圖比整格排列小很多，畫的面積也小。
 
 const WIDTH := 2048
+const MAX_LAYERS := 5            # 零件疊圖：一格最多疊幾個零件（馬、身體、盾、武器、馬頭）
+const MAX_SLOTS := 6             # 零件疊圖：一種兵最多用幾組圖集（shaders/hd_unit.gdshaderinc 的 atlas0～5）
 
 var color: Texture2D
 var normal: Texture2D
 var rects: Texture2D
+var layers: Array[HdAtlas] = []  # 零件疊圖用到的各圖層圖集（有的話 color、normal 不用）
 var pixel_size := 0.03125
 var mount := false               # 圖裡有坐騎：著色器依鏡頭俯角修正馬身前後的高低差（hd_unit.gdshaderinc 的 mount_lean）
 
@@ -18,6 +21,51 @@ static func from_layer(bs: BakedSpriteSet, layer: String) -> HdAtlas:
 	a.pixel_size = bs.pixel_size
 	a.mount = layer in ["horse", "front"]
 	a._finish(bs.hd_image(layer), bs.hd_image(layer, true), bs.hd_cells(layer))
+	return a
+
+
+## 零件疊圖：不合成新圖，只記每格由哪些圖層疊起來，圖層的圖集大家共用（同一把劍、同一匹馬只存一份）。
+## parts 格式同 compose。用到的圖集超過 MAX_SLOTS 種時回傳 null，呼叫端改用 compose
+static func layered(parts: Array, pixel: float) -> HdAtlas:
+	var a := HdAtlas.new()
+	a.pixel_size = pixel
+	var slots := {}
+	var d := PackedFloat32Array()
+	d.resize(parts.size() * (MAX_LAYERS + 1) * 4)
+	for i in parts.size():
+		var list: Array = []                # [第幾組, 圖集 x, y, 寬, 高, 位置 x, y]，由後往前
+		var u := Rect2i()
+		for e: Array in parts[i]:
+			var bs: BakedSpriteSet = e[0]
+			var c: Array = bs.hd_cells(e[1])[e[2]]
+			if c.is_empty():
+				continue
+			var key := bs.dir + "|" + str(e[1])
+			if not slots.has(key):
+				if slots.size() == MAX_SLOTS:
+					return null
+				slots[key] = slots.size()
+				a.layers.append(bs.hd_atlas(e[1]))
+			var r := Rect2i(int(c[4]) + e[3].x, int(c[5]) + e[3].y, int(c[2]), int(c[3]))
+			u = u.merge(r) if u.has_area() else r
+			list.append([slots[key], int(c[0]), int(c[1]), r])
+		var o := i * (MAX_LAYERS + 1) * 4
+		d[o] = u.position.x
+		d[o + 1] = u.position.y
+		d[o + 2] = u.size.x
+		d[o + 3] = u.size.y
+		if list.size() > MAX_LAYERS or u.size.x > 511 or u.size.y > 511:
+			return null
+		list.reverse()                       # 著色器由前往後找，找到就停
+		for k in list.size():
+			var r: Rect2i = list[k][3]
+			var at := r.position - u.position
+			var q := o + (k + 1) * 4
+			d[q] = list[k][1] - at.x
+			d[q + 1] = list[k][2] - at.y
+			d[q + 2] = at.x + r.size.x * 512 + list[k][0] * 262144
+			d[q + 3] = at.y + r.size.y * 512
+	a.rects = ImageTexture.create_from_image(Image.create_from_data(8 * (MAX_LAYERS + 1), parts.size() >> 3, false, Image.FORMAT_RGBAF, d.to_byte_array()))
 	return a
 
 
@@ -89,9 +137,15 @@ func _finish(col: Image, nrm: Image, cells: Array) -> void:
 
 func material(shader: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load(shader)
-	m.set_shader_parameter("atlas", color)
-	m.set_shader_parameter("normals", normal)
+	if layers.is_empty():
+		m.shader = load(shader)
+		m.set_shader_parameter("atlas", color)
+		m.set_shader_parameter("normals", normal)
+	else:
+		m.shader = load("res://shaders/soldier_layers.gdshader")
+		for k in layers.size():
+			m.set_shader_parameter("atlas%d" % k, layers[k].color)
+			m.set_shader_parameter("normals%d" % k, layers[k].normal)
 	m.set_shader_parameter("rects", rects)
 	m.set_shader_parameter("pixel_size", pixel_size)
 	m.set_shader_parameter("pitch_comp", GameConfig.pitch_compensation)

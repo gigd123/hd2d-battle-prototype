@@ -172,7 +172,7 @@ func _run() -> void:
 	out.append("技能頁按 Esc 回到：%s" % bf.menus._kind)
 	GameConfig.char_stats["knight"] = CharacterStats.from_profile("knight")
 	pl.refresh_stats()
-	for id in ["directions", "debug_draw", "postfx", "billboard", "hero", "soldier_backend", "art"]:
+	for id in ["directions", "debug_draw", "postfx", "billboard", "hero", "soldier_backend", "unit_layers", "art"]:
 		bf.run_test(id)
 		await _wait(0.2)
 	out.append("測試功能（方向數、除錯、後製、看板、英雄、士兵畫面、美術）：英雄=%s 方向=%s 畫面=%s" % [pl.hero, GameConfig.direction_mode_name(), GameConfig.backend_name()])
