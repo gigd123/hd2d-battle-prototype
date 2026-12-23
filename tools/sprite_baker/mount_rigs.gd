@@ -300,7 +300,7 @@ static func _horse_tack(root: Node3D) -> void:
 
 
 ## 帝國精銳重騎兵的馬具（Leo 2026-12-23）：一排排紅黑甲片的具裝、朱紅滾邊、青銅面甲。
-## 陣營色只有頭頂的纓與鞍後一塊布
+## 陣營色只有頭頂的纓與馬鞍底下的鞍布
 static func _b_elite_tack(root: Node3D) -> void:
 	var N := NationRigs
 	var body := j(root, "Body")
@@ -314,10 +314,7 @@ static func _b_elite_tack(root: Node3D) -> void:
 		cloth(body, nm, cl.map(func(r): return [r[0] * (1.0 + out * 0.6), r[1] + out, r[2], r[3]]), N.B_IRON if i % 2 == 0 else N.B_RED_D, float(i) / rows, float(i + 1) / rows)
 		body.get_node(nm).set_meta("pattern", 8)
 	cloth(body, "BardHem", cl.map(func(r): return [r[0] * 1.03, r[1] + 0.045, r[2], r[3] - 0.05]), N.B_RED, 0.0, 0.13)
-	# 鞍後的陣營色布，蓋在馬臀上
-	var tc := [[-0.80, 0.375, 0.42, 0.04], [-0.70, 0.415, 0.445, -0.02], [-0.45, 0.425, 0.435, -0.02], [-0.36, 0.425, 0.425, -0.02]]
-	cloth(body, "TeamRumpCloth", tc, C.TEAM)
-	cloth(body, "RumpHem", tc.map(func(r): return [r[0], r[1] + 0.006, r[2], r[3] - 0.03]), N.B_BRONZE, 0.0, 0.16)
+	_team_saddle_cloth(body, N.B_BRONZE, -0.04, 0.392)
 	_saddle(body, C.LEATHER_D, N.B_BRONZE, N.B_RED_D)
 	var nl: float = KINDS["horse"]["neck_len"]
 	var neck := j(root, "Neck")
@@ -338,11 +335,12 @@ static func _b_elite_tack(root: Node3D) -> void:
 	tube(head, "Noseband", [[0.38, 0.080, 0.115, 0.0], [0.42, 0.078, 0.110, 0.0]], N.B_RED)
 
 
-## 鞍後的陣營色布，A 國每一階共用
-static func _a_rump(body: Node3D, hem: Color, low: float) -> void:
-	var tc := [[-0.80, 0.375, 0.43, low + 0.06], [-0.70, 0.415, 0.450, low], [-0.45, 0.425, 0.440, low], [-0.36, 0.425, 0.430, low]]
-	cloth(body, "TeamRumpCloth", tc, C.TEAM)
-	cloth(body, "RumpHem", tc.map(func(r): return [r[0], r[1] + 0.006, r[2], r[3] - 0.03]), hem, 0.0, 0.16)
+## 馬鞍底下的陣營色鞍布，A～D 國共用（Leo 2026-12-23：原本鋪在馬臀上，太突兀，改到馬鞍位置）。
+## hem 滾邊顏色、low 下緣高度、w 半寬（要比底下的馬衣或馬甲寬一點，才不會被蓋住）
+static func _team_saddle_cloth(body: Node3D, hem: Color, low: float, w := 0.362) -> void:
+	var tc := [[-0.44, w - 0.004, 0.425, low], [-0.05, w, 0.400, low], [0.36, w - 0.004, 0.415, low]]
+	cloth(body, "TeamSaddleCloth", tc, C.TEAM)
+	cloth(body, "SaddleClothHem", tc.map(func(r): return [r[0] * 1.02, r[1] + 0.008, r[2], r[3] - 0.03]), hem, 0.0, 0.15)
 
 
 static func _bridle(root: Node3D) -> void:
@@ -370,7 +368,7 @@ static func _b_light_tack(root: Node3D) -> void:
 	var pad := [[-0.36, 0.345, 0.40, -0.14], [-0.05, 0.350, 0.385, -0.14], [0.28, 0.345, 0.395, -0.14]]
 	cloth(body, "SaddleCloth", pad, N.B_RED)
 	cloth(body, "SaddleHem", pad.map(func(r): return [r[0], r[1] + 0.008, r[2], r[3] - 0.03]), N.B_BLACK, 0.0, 0.16)
-	_a_rump(body, N.B_BLACK, 0.24)
+	_team_saddle_cloth(body, N.B_BLACK, 0.0)
 	_saddle(body, C.LEATHER_D, N.B_RED_D, N.B_RED_D)
 	_bridle(root)
 	C.ball(j(root, "Neck"), "Tassel", Vector3(0.12, 0.20, 0.12), Vector3(0, 0.0, 0.33), N.B_RED)
@@ -384,7 +382,7 @@ static func _b_armored_tack(root: Node3D) -> void:
 		[0.25, 0.34, 0.39, -0.16], [0.50, 0.315, 0.42, -0.26], [0.72, 0.255, 0.38, -0.26], [0.84, 0.12, 0.24, -0.18], [0.87, 0.03, 0.12, -0.04]]
 	cloth(body, "Caparison", cl, N.B_RED_D)
 	cloth(body, "CapHem", cl.map(func(r): return [r[0] * 1.012, r[1] + 0.012, r[2], r[3] - 0.03]), N.B_BRONZE.darkened(0.15), 0.0, 0.13)
-	_a_rump(body, N.B_BRONZE.darkened(0.15), 0.06)
+	_team_saddle_cloth(body, N.B_BRONZE.darkened(0.15), -0.04)
 	_saddle(body, C.LEATHER_D, N.B_BRONZE, N.B_RED_D)
 	_bridle(root)
 	var head := j(root, "HeadJ")
@@ -418,8 +416,8 @@ static func _c_cav_tack(root: Node3D) -> void:
 	var pad := [[-0.40, 0.340, 0.40, -0.18], [-0.05, 0.345, 0.380, -0.18], [0.32, 0.340, 0.390, -0.18]]
 	cloth(body, "SaddleCloth", pad, N.C_ICE_D)
 	cloth(body, "SaddleHem", pad.map(func(r): return [r[0], r[1] + 0.008, r[2], r[3] - 0.03]), Color(0.47, 0.46, 0.44), 0.0, 0.15)
+	_team_saddle_cloth(body, C.LEATHER_D, -0.05, 0.343)
 	_c_fur_pad(body, Color(0.40, 0.35, 0.30), 0.10)
-	_a_rump(body, C.LEATHER_D, 0.22)
 	_saddle(body, C.LEATHER, C.LEATHER_D, C.LEATHER_D)
 	_bridle(root)
 
@@ -443,7 +441,7 @@ static func _c_knight_tack(root: Node3D) -> void:
 	var N := NationRigs
 	var body := j(root, "Body")
 	_c_bard(root, Color(0.17, 0.19, 0.24), Color(0.27, 0.30, 0.36), 5, N.C_FUR_D)
-	_a_rump(body, N.C_FUR_D, 0.06)
+	_team_saddle_cloth(body, N.C_FUR_D, -0.04, 0.392)
 	_saddle(body, C.LEATHER_D, C.LEATHER, C.LEATHER)
 	_bridle(root)
 	var nl: float = KINDS["horse"]["neck_len"]
@@ -456,7 +454,7 @@ static func _c_noble_tack(root: Node3D) -> void:
 	var N := NationRigs
 	var body := j(root, "Body")
 	_c_bard(root, N.C_ICE_D, Color(0.33, 0.38, 0.46), 5, N.C_FUR)
-	_a_rump(body, N.C_FUR, 0.04)
+	_team_saddle_cloth(body, N.C_FUR, -0.04, 0.392)
 	_saddle(body, C.LEATHER_D, N.C_SILVER, N.C_ICE_D)
 	_bridle(root)
 	var nl: float = KINDS["horse"]["neck_len"]
@@ -484,8 +482,8 @@ static func _d_light_tack(root: Node3D) -> void:
 	var pad := [[-0.40, 0.340, 0.40, -0.18], [-0.05, 0.345, 0.380, -0.18], [0.32, 0.340, 0.390, -0.18]]
 	cloth(body, "SaddleCloth", pad, N.D_RED)
 	cloth(body, "SaddleHem", pad.map(func(r): return [r[0], r[1] + 0.008, r[2], r[3] - 0.03]), N.D_OCHRE.darkened(0.2), 0.0, 0.17)
+	_team_saddle_cloth(body, C.LEATHER_D, -0.05, 0.343)
 	_c_fur_pad(body, N.D_PELT, 0.10)
-	_a_rump(body, C.LEATHER_D, 0.22)
 	_saddle(body, C.LEATHER, C.LEATHER_D, C.LEATHER_D)
 	_bridle(root)
 	var neck := j(root, "Neck")
@@ -651,14 +649,14 @@ static func _a_militia_tack(root: Node3D) -> void:
 	_bridle(root)
 
 
-## A 國輕騎兵的馬具：短的深藍鞍墊、前後尖角，鞍後一小塊陣營色布
+## A 國輕騎兵的馬具：短的深藍鞍墊、前後尖角，上面一塊陣營色鞍布
 static func _a_light_tack(root: Node3D) -> void:
 	var N := NationRigs
 	var body := j(root, "Body")
 	var pad := [[-0.40, 0.345, 0.41, -0.16], [-0.16, 0.350, 0.39, -0.04], [0.10, 0.350, 0.385, -0.04], [0.28, 0.345, 0.395, -0.12]]
 	cloth(body, "SaddleCloth", pad, N.A_BLUE)
 	cloth(body, "SaddleHem", pad.map(func(r): return [r[0], r[1] + 0.008, r[2], r[3] - 0.03]), N.A_IVORY, 0.0, 0.14)
-	_a_rump(body, C.LEATHER_D, 0.24)
+	_team_saddle_cloth(body, C.LEATHER_D, 0.04)
 	_saddle(body, C.LEATHER, C.LEATHER_D, C.LEATHER_D)
 	_bridle(root)
 
@@ -670,7 +668,7 @@ static func _a_squire_tack(root: Node3D) -> void:
 	var pad := [[-0.34, 0.345, 0.40, -0.10], [-0.05, 0.350, 0.385, -0.14], [0.26, 0.345, 0.395, -0.10]]
 	cloth(body, "SaddleCloth", pad, N.A_BLUE)
 	cloth(body, "SaddleHem", pad.map(func(r): return [r[0], r[1] + 0.008, r[2], r[3] - 0.03]), N.A_IVORY.darkened(0.15), 0.0, 0.14)
-	_a_rump(body, C.LEATHER_D, 0.18)
+	_team_saddle_cloth(body, C.LEATHER_D, 0.0)
 	_saddle(body, C.LEATHER, C.LEATHER_D, C.LEATHER_D)
 	var neck := j(root, "Neck")
 	C.loft(neck, "BreastStrap", [[0.10, 0.195, 0.315, -0.03], [0.04, 0.215, 0.335, -0.02]], C.LEATHER_D)
@@ -687,7 +685,7 @@ static func _a_noble_tack(root: Node3D) -> void:
 		[0.25, 0.34, 0.39, -0.14], [0.50, 0.315, 0.42, -0.24], [0.72, 0.255, 0.38, -0.24], [0.84, 0.12, 0.24, -0.16], [0.87, 0.03, 0.12, -0.04]]
 	cloth(body, "Caparison", cl, N.A_BLUE)
 	cloth(body, "CapHem", cl.map(func(r): return [r[0] * 1.012, r[1] + 0.012, r[2], r[3] - 0.03]), N.A_IVORY, 0.0, 0.13)
-	_a_rump(body, N.A_IVORY, 0.10)
+	_team_saddle_cloth(body, N.A_IVORY, -0.02)
 	_saddle(body, C.LEATHER, C.LEATHER_D, C.LEATHER_D)
 	var nl: float = KINDS["horse"]["neck_len"]
 	var neck := j(root, "Neck")
@@ -708,7 +706,7 @@ static func _a_knight_tack(root: Node3D) -> void:
 	cloth(body, "CaparisonRear", cl.slice(0, 5), N.A_BLUE)
 	cloth(body, "CaparisonFront", cl.slice(4), N.A_IVORY)
 	cloth(body, "CapHem", cl.map(func(r): return [r[0] * 1.012, r[1] + 0.016, r[2], r[3] - 0.03]), C.GOLD, 0.0, 0.10)
-	_a_rump(body, C.GOLD, 0.04)
+	_team_saddle_cloth(body, C.GOLD, -0.04, 0.364)
 	_saddle(body, C.LEATHER, C.GOLD, C.LEATHER_D)
 	var nl: float = KINDS["horse"]["neck_len"]
 	var neck := j(root, "Neck")
@@ -721,7 +719,7 @@ static func _a_knight_tack(root: Node3D) -> void:
 
 
 ## A 國重裝騎士的馬具（2026-12-23）：藍白長馬衣、金邊，胸前、頸背與馬臉是磨亮的鐵甲。
-## 陣營色只有頭頂的纓與鞍後一塊布
+## 陣營色只有頭頂的纓與馬鞍底下的鞍布
 static func _a_royal_tack(root: Node3D) -> void:
 	var N := NationRigs
 	var body := j(root, "Body")
@@ -736,10 +734,7 @@ static func _a_royal_tack(root: Node3D) -> void:
 	var pt := [[0.46, 0.355, 0.40, 0.02], [0.60, 0.325, 0.40, -0.02], [0.74, 0.270, 0.36, -0.04], [0.86, 0.150, 0.26, -0.02], [0.895, 0.04, 0.14, 0.02]]
 	cloth(body, "MetalPeytral", pt, N.A_PLATE)
 	cloth(body, "MetalPeytralHem", pt.map(func(r): return [r[0] * 1.01, r[1] + 0.014, r[2], r[3] - 0.03]), N.A_PLATE_D, 0.0, 0.22)
-	# 鞍後的陣營色布
-	var tc := [[-0.80, 0.375, 0.43, 0.06], [-0.70, 0.415, 0.450, 0.0], [-0.45, 0.425, 0.440, 0.0], [-0.36, 0.425, 0.430, 0.0]]
-	cloth(body, "TeamRumpCloth", tc, C.TEAM)
-	cloth(body, "RumpHem", tc.map(func(r): return [r[0], r[1] + 0.006, r[2], r[3] - 0.03]), C.GOLD, 0.0, 0.16)
+	_team_saddle_cloth(body, C.GOLD, -0.04, 0.366)
 	_saddle(body, C.LEATHER, C.GOLD, C.LEATHER_D)
 	var nl: float = KINDS["horse"]["neck_len"]
 	var neck := j(root, "Neck")
