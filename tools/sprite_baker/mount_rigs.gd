@@ -25,6 +25,10 @@ const D_PONY := Color(0.27, 0.22, 0.18)      # D 國部族騎手的馬：黑褐
 const D_PONY_D := Color(0.12, 0.10, 0.09)
 const D_CHESTNUT := Color(0.44, 0.22, 0.11)  # D 國輕騎兵的馬：紅栗色
 const D_CHESTNUT_D := Color(0.50, 0.38, 0.22)
+const E_GREY := Color(0.33, 0.33, 0.35)      # E 國輕騎兵的馬：鐵灰
+const E_GREY_D := Color(0.16, 0.16, 0.18)
+const E_BLACK_L := Color(0.16, 0.155, 0.165)  # E 國騎兵、騎士的馬：黑
+const E_BLACK := Color(0.10, 0.10, 0.11)     # E 國最高兩階的馬：純黑
 const A_COAT := Color(0.30, 0.28, 0.27)      # A 國重裝騎士的馬：深灰
 const A_COAT_D := Color(0.17, 0.16, 0.16)
 const C := preload("res://tools/art_sample/sample_rigs.gd")
@@ -49,6 +53,11 @@ const KINDS := {
 	"horse_c_noble": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
 	"horse_d_tribal": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
 	"horse_d_light": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
+	"horse_e_light": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
+	"horse_e_cav": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
+	"horse_e_knight": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
+	"horse_e_royal": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
+	"horse_e_grand": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
 	"horse_a_militia": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
 	"horse_a_light": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
 	"horse_a_squire": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
@@ -112,6 +121,21 @@ static func build(kind: String) -> Node3D:
 		"horse_d_light":
 			_horse_body(root, D_CHESTNUT, D_CHESTNUT_D, C.CREAM)
 			_d_light_tack(root)
+		"horse_e_light":
+			_horse_body(root, E_GREY, E_GREY_D, E_GREY_D)
+			_e_light_tack(root)
+		"horse_e_cav":
+			_horse_body(root, E_BLACK_L, E_BLACK, C.CREAM)
+			_e_cav_tack(root)
+		"horse_e_knight":
+			_horse_body(root, E_BLACK_L, E_BLACK, E_BLACK)
+			_e_knight_tack(root)
+		"horse_e_royal":
+			_horse_body(root, E_BLACK, C.DARK, C.DARK)
+			_e_royal_tack(root)
+		"horse_e_grand":
+			_horse_body(root, E_BLACK, C.DARK, C.DARK)
+			_e_grand_tack(root)
 		"horse_a_militia":
 			_horse_body(root, DUN, DUN_D, DUN_D)
 			_a_militia_tack(root)
@@ -467,6 +491,158 @@ static func _d_light_tack(root: Node3D) -> void:
 	var neck := j(root, "Neck")
 	for k in 5:
 		C.ball(neck, "Fang%d" % k, Vector3(0.045, 0.12, 0.045), Vector3(0.08 * (k - 2), -0.02 + 0.015 * absi(k - 2), 0.33 - 0.02 * absi(k - 2)), N.D_BONE)
+
+
+## E 國輕騎兵的馬具：一塊灰布鞍墊、黑皮具
+static func _e_light_tack(root: Node3D) -> void:
+	var N := NationRigs
+	var body := j(root, "Body")
+	var pad := [[-0.36, 0.340, 0.40, -0.10], [-0.05, 0.345, 0.380, -0.10], [0.28, 0.340, 0.390, -0.10]]
+	cloth(body, "SaddleCloth", pad, Color(0.265, 0.285, 0.325))
+	cloth(body, "SaddleHem", pad.map(func(r): return [r[0], r[1] + 0.008, r[2], r[3] - 0.03]), N.E_CLOTH, 0.0, 0.16)
+	_a_rump(body, N.E_CLOTH, 0.24)
+	_saddle(body, C.LEATHER_D, N.E_IRON_L, C.LEATHER_D)
+	_bridle(root)
+
+
+## E 國騎兵的馬具：深灰長馬衣、淺灰滾邊，額頭一塊小鐵片，沒有鐵甲（馬沒有減傷）
+static func _e_cav_tack(root: Node3D) -> void:
+	var N := NationRigs
+	var body := j(root, "Body")
+	var cl := [[-0.94, 0.06, 0.20, -0.02], [-0.90, 0.22, 0.32, -0.18], [-0.70, 0.335, 0.42, -0.26], [-0.40, 0.345, 0.41, -0.22], [-0.05, 0.345, 0.37, -0.14],
+		[0.25, 0.34, 0.39, -0.16], [0.50, 0.315, 0.42, -0.26], [0.72, 0.255, 0.38, -0.26], [0.84, 0.12, 0.24, -0.18], [0.87, 0.03, 0.12, -0.04]]
+	cloth(body, "Caparison", cl, N.E_CLOTH)
+	cloth(body, "CapHem", cl.map(func(r): return [r[0] * 1.012, r[1] + 0.014, r[2], r[3] - 0.03]), Color(0.265, 0.285, 0.325), 0.0, 0.12)
+	_a_rump(body, N.E_IRON_L, 0.10)
+	_saddle(body, C.LEATHER_D, N.E_IRON_L, C.LEATHER_D)
+	_bridle(root)
+	C.box(j(root, "HeadJ"), "MetalChanfron", Vector3(0.11, 0.035, 0.26), Vector3(0, 0.135, 0.15), N.E_SILVER, Vector3(12, 0, 0))
+
+
+## E 國馬甲的輪廓。low = 前胸與後臀的下緣再往下多少（騎士的腿那段只加一點，才看得到腿）
+static func _e_bard_rings(low: float) -> Array:
+	return [[-0.94, 0.06, 0.20, -0.04 - low], [-0.90, 0.22, 0.32, -0.20 - low], [-0.70, 0.340, 0.42, -0.30 - low], [-0.40, 0.348, 0.41, -0.26 - low], [-0.05, 0.345, 0.37, -0.17 - low * 0.35],
+		[0.25, 0.343, 0.39, -0.20 - low * 0.45], [0.50, 0.320, 0.42, -0.32 - low], [0.72, 0.260, 0.38, -0.32 - low], [0.84, 0.13, 0.24, -0.24 - low], [0.87, 0.03, 0.12, -0.08 - low * 0.5]]
+
+
+## 一排排往外張的鐵板馬甲：rows 排數，c1／c2 兩色交錯，hem 下緣滾邊
+static func _e_bard(root: Node3D, c1: Color, c2: Color, rows: int, low: float, hem: Color) -> void:
+	var body := j(root, "Body")
+	var cl := _e_bard_rings(low)
+	for i in rows:
+		var out := 0.050 * (1.0 - float(i) / rows)
+		cloth(body, "MetalBard%d" % i, cl.map(func(r): return [r[0] * (1.0 + out * 0.6), r[1] + out, r[2], r[3]]), c1 if i % 2 == 0 else c2, float(i) / rows, float(i + 1) / rows)
+		body.get_node("MetalBard%d" % i).set_meta("pattern", 4)
+	cloth(body, "MetalBardHem", cl.map(func(r): return [r[0] * 1.032, r[1] + 0.058, r[2], r[3] - 0.04]), hem, 0.0, 0.09)
+
+
+## 輪廓在某個前後位置的那一圈（_e_plates 切塊用）
+static func _ring_at(cl: Array, z: float) -> Array:
+	for i in cl.size() - 1:
+		if z <= cl[i + 1][0]:
+			var t := clampf(inverse_lerp(cl[i][0], cl[i + 1][0], z), 0.0, 1.0)
+			return range(4).map(func(k): return lerpf(cl[i][k], cl[i + 1][k], t))
+	return cl[-1]
+
+
+## 一塊一塊的方形厚板，上下排錯開、上排壓住下排，板縫透出底下的黑色（鋼鐵大騎士的馬，照概念圖的層疊板甲）
+static func _e_plates(root: Node3D, c1: Color, c2: Color, under: Color, rows: int, low: float, hem: Color) -> void:
+	var body := j(root, "Body")
+	var cl := _e_bard_rings(low)
+	cloth(body, "MetalUnder", cl.map(func(r): return [r[0], r[1] + 0.02, r[2], r[3]]), under)
+	var size := 0.26
+	for i in rows:
+		var z := -0.94 - (size * 0.5 if i % 2 == 1 else 0.0)
+		var n := 0
+		while z < 0.86:
+			var za := maxf(z + 0.018, -0.935)
+			var zb := minf(z + size - 0.018, 0.865)
+			z += size
+			n += 1
+			if zb - za < 0.05:
+				continue
+			# 每塊板下緣往外翹，上緣收進上一排底下
+			var out := 0.040 + 0.055 * (1.0 - float(i) / rows)
+			var ring := [za, (za + zb) * 0.5, zb].map(func(q): return _ring_at(cl, q)).map(func(r): return [r[0] * 1.03, r[1] + out, r[2] + 0.01, r[3]])
+			var nm := "MetalPlateB%d_%d" % [i, n]
+			cloth(body, nm, ring, c1 if (n + i) % 2 == 0 else c2, (i + 0.10) / rows, (i + 1.0) / rows)
+			body.get_node(nm).set_meta("pattern", 4)
+			if i == 0:
+				cloth(body, "MetalPlateHem%d" % n, ring.map(func(r): return [r[0], r[1] + 0.010, r[2], r[3] - 0.02]), hem, 0.0, 0.10)
+
+
+## 頸甲：從耳後一排排蓋到胸前。to = 蓋到第幾排
+static func _e_crinet(root: Node3D, c1: Color, c2: Color, to: int, edge := Color(0, 0, 0, 0)) -> void:
+	var nl: float = KINDS["horse"]["neck_len"]
+	var neck := j(root, "Neck")
+	var prof := [[nl * 0.90, 0.125, 0.185, -0.02], [nl * 0.68, 0.138, 0.212, -0.03], [nl * 0.46, 0.156, 0.248, -0.03], [nl * 0.22, 0.186, 0.300, -0.03], [-0.02, 0.232, 0.357, -0.02], [-0.16, 0.258, 0.372, 0.0]]
+	for i in to:
+		var b: Array = prof[i + 1].duplicate()
+		b[1] += 0.020
+		b[2] += 0.020
+		C.loft(neck, "MetalCrinet%d" % i, [prof[i], b], c1 if i % 2 == 0 else c2).set_meta("pattern", 4)
+		if edge.a > 0.0:
+			C.loft(neck, "MetalCrinetEdge%d" % i, [[b[0] + 0.03, b[1] + 0.002, b[2] + 0.002, b[3]], [b[0] - 0.01, b[1] + 0.008, b[2] + 0.008, b[3]]], edge)
+
+
+## 馬面甲：額頭到鼻樑一塊，兩頰各一片
+static func _e_chanfron(root: Node3D, c: Color, side: Color) -> Node3D:
+	var head := j(root, "HeadJ")
+	C.box(head, "MetalChanfron", Vector3(0.15, 0.04, 0.42), Vector3(0, 0.130, 0.19), c, Vector3(12, 0, 0))
+	for sx in [1.0, -1.0]:
+		C.box(head, "MetalChanfronSide%d" % sx, Vector3(0.03, 0.16, 0.24), Vector3(0.098 * sx, -0.02, 0.26), side, Vector3(0, -8 * sx, 0))
+	tube(head, "Noseband", [[0.40, 0.080, 0.115, 0.0], [0.44, 0.078, 0.110, 0.0]], C.LEATHER_D)
+	return head
+
+
+## E 國騎士的馬具：胸前與脖子是鐵灰板甲，後半身深灰布（重型戰馬）
+static func _e_knight_tack(root: Node3D) -> void:
+	var N := NationRigs
+	var steel := Color(0.285, 0.32, 0.385)
+	var steel_d := Color(0.18, 0.205, 0.255)
+	var body := j(root, "Body")
+	var cl := [[-0.94, 0.06, 0.20, -0.06], [-0.90, 0.22, 0.32, -0.28], [-0.70, 0.340, 0.42, -0.36], [-0.40, 0.348, 0.41, -0.32], [-0.05, 0.345, 0.37, -0.17],
+		[0.25, 0.343, 0.39, -0.20], [0.50, 0.322, 0.42, -0.34], [0.72, 0.262, 0.38, -0.34], [0.84, 0.13, 0.24, -0.26], [0.87, 0.03, 0.12, -0.08]]
+	cloth(body, "Caparison", cl, N.E_CLOTH)
+	cloth(body, "CapHem", cl.map(func(r): return [r[0] * 1.012, r[1] + 0.016, r[2], r[3] - 0.03]), steel, 0.0, 0.10)
+	var pt := [[0.40, 0.360, 0.40, -0.10], [0.58, 0.338, 0.40, -0.16], [0.74, 0.280, 0.36, -0.18], [0.86, 0.160, 0.26, -0.12], [0.90, 0.04, 0.14, -0.02]]
+	cloth(body, "MetalPeytral", pt, steel)
+	cloth(body, "MetalPeytralHem", pt.map(func(r): return [r[0] * 1.01, r[1] + 0.014, r[2], r[3] - 0.03]), steel_d, 0.0, 0.30)
+	_a_rump(body, steel, 0.04)
+	_saddle(body, C.LEATHER_D, N.E_IRON_L, C.LEATHER_D)
+	_e_crinet(root, steel, steel_d, 5)
+	_e_chanfron(root, steel, steel_d)
+
+
+## E 國皇家騎士的馬具：全身黑鐵板馬甲、冷銀下緣、面甲頂一撮纓（優質重型戰馬）
+static func _e_royal_tack(root: Node3D) -> void:
+	var N := NationRigs
+	_e_bard(root, N.E_IRON, N.E_IRON_L, 4, 0.06, N.E_SILVER)
+	var body := j(root, "Body")
+	_a_rump(body, N.E_SILVER, 0.06)
+	_saddle(body, C.LEATHER_D, N.E_SILVER, N.E_IRON_L)
+	_e_crinet(root, N.E_IRON_L, N.E_IRON, 5)
+	var head := _e_chanfron(root, N.E_SILVER, N.E_IRON_L)
+	C.ball(head, "TeamHeadPlume", Vector3(0.09, 0.24, 0.14), Vector3(0, 0.27, -0.02), C.TEAM, Vector3(-32, 0, 0))
+
+
+## E 國鋼鐵大騎士的馬具：一塊塊厚板錯開層疊、最下排鑲銀邊，下緣垂到膝蓋，底下露出破黑布，面甲額頭一根尖角（鋼鐵披甲戰馬）
+static func _e_grand_tack(root: Node3D) -> void:
+	var N := NationRigs
+	var body := j(root, "Body")
+	# 破布：前後各幾條，長短不一，從板甲底下垂出來
+	var z := [-0.82, -0.66, -0.50, -0.34, 0.40, 0.54, 0.68]
+	for i in z.size():
+		for sx in [1.0, -1.0]:
+			C.box(body, "TornCloth%d%d" % [i, sx], Vector3(0.02, 0.22 + 0.07 * ((i * 2 + int(sx > 0)) % 3), 0.13), Vector3((0.40 - 0.10 * float(absf(z[i]) > 0.6)) * sx, -0.52, z[i]), N.E_IRON_D, Vector3(0, 0, 5 * sx))
+	_e_plates(root, N.E_IRON_L, N.E_IRON, N.E_IRON_D, 4, 0.18, N.E_SILVER)
+	_a_rump(body, N.E_SILVER, 0.06)
+	_saddle(body, C.LEATHER_D, N.E_SILVER, N.E_IRON_L)
+	_e_crinet(root, N.E_IRON, N.E_IRON_L, 5, N.E_IRON_D)
+	var head := _e_chanfron(root, N.E_IRON_L, N.E_IRON)
+	C.box(head, "MetalChanfronRidge", Vector3(0.04, 0.05, 0.40), Vector3(0, 0.150, 0.19), N.E_SILVER, Vector3(12, 0, 0))
+	C.cyl(head, "MetalHorn", 0.0, 0.045, 0.24, Vector3(0, 0.27, 0.12), N.E_SILVER, Vector3(35, 0, 0))
+	C.ball(head, "TeamHeadPlume", Vector3(0.11, 0.30, 0.16), Vector3(0, 0.29, -0.06), C.TEAM, Vector3(-32, 0, 0))
 
 
 ## A 國民兵騎手的馬具：粗布墊、舊皮鞍，鞍後捲一條陣營色毯子

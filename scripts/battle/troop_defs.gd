@@ -62,8 +62,13 @@ const HORSES := {
 	# D 騎兵線的馬（2026-12-23）：數值跟 light_horse 一模一樣（要改一起改），只換毛色與馬具的圖
 	"light_horse_d_tribal": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12, "art": "horse_d_tribal"},
 	"light_horse_d": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12, "art": "horse_d_light"},
+	# E 騎兵線前四階的馬（2026-12-23）：數值跟 light_horse、warhorse、heavy_horse、royal_horse 一模一樣（要改一起改），只換毛色與馬具的圖
+	"light_horse_e": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12, "art": "horse_e_light"},
+	"warhorse_e": {"name": "戰馬", "hp": 90.0, "armor_reduce": 0.0, "art": "horse_e_cav"},
+	"heavy_horse_e": {"name": "重型戰馬", "hp": 110.0, "armor_reduce": 0.25, "speed": 0.95, "art": "horse_e_knight"},
+	"royal_horse_e": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_e_royal"},
 	# 2026-12-16 E 鋼鐵大騎士：超重型披甲戰馬。Leo：速度、機動跟 A 國重裝騎士（優質重型戰馬）一樣，靠鍛造品質而不是用速度換防禦
-	"steel_horse": {"name": "鋼鐵披甲戰馬", "hp": 140.0, "armor_reduce": 0.38, "speed": 1.0},
+	"steel_horse": {"name": "鋼鐵披甲戰馬", "hp": 140.0, "armor_reduce": 0.38, "speed": 1.0, "art": "horse_e_grand"},
 	# 2026-12-17 C 雪國的鹿（Leo：雪鹿體積與碰撞略大於馴鹿和一般馬、血量高一點、基礎速度快於馴鹿但慢於馬）。
 	# radius = 碰撞半徑（沒寫 = 騎兵 0.75）
 	# art = 畫面用哪套預渲染圖（art/baked/<art>；沒寫 = "horse"）。2026-12-19 Leo：雪鹿、馴鹿要跟馬不一樣的造型

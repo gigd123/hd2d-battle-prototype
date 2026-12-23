@@ -22,11 +22,11 @@ const FACTION := {
 	"terrain_speed": {"snow": {"foot": 0.8, "cav": 0.75}},
 	"add": [
 		# --- 步兵線：鋼鐵軍團 ---
-		{"id": "e_levy", "name": "鋼鐵徵召兵", "line": "infantry", "tier": 1, "kit": {"weapon": "sword", "shield": "inf_shield"}, "armor": TroopTree.A_E1,
+		{"id": "e_levy", "name": "鋼鐵徵召兵", "look": "e_levy", "line": "infantry", "tier": 1, "kit": {"weapon": "sword", "shield": "inf_shield"}, "armor": TroopTree.A_E1,
 			"upgrades": ["e_infantry"]},
-		{"id": "e_infantry", "name": "鋼鐵步兵", "line": "infantry", "tier": 2, "kit": {"weapon": "sword_fine", "shield": "steel_shield"}, "armor": TroopTree.A_E2,
+		{"id": "e_infantry", "name": "鋼鐵步兵", "look": "e_infantry", "line": "infantry", "tier": 2, "kit": {"weapon": "sword_fine", "shield": "steel_shield"}, "armor": TroopTree.A_E2,
 			"upgrades": ["e_heavy_inf"]},
-		{"id": "e_heavy_inf", "name": "鋼鐵重步兵", "line": "infantry", "tier": 3, "armor": TroopTree.A_E3,
+		{"id": "e_heavy_inf", "name": "鋼鐵重步兵", "look": "e_heavy_inf", "line": "infantry", "tier": 3, "armor": TroopTree.A_E3,
 			"mix": [{"weapon": "steel_sword", "shield": "steel_large", "w": 1}, {"weapon": "steel_axe", "shield": "steel_large", "w": 1}],
 			"upgrades": ["e_royal_guard"]},
 		# 皇家鋼鐵衛士：Leo 2026-12-16「跟 D 精銳重裝持平或略強」。量測（40v40 平原 8 場）：鋼鐵劍＋頂級大盾＋74% 是 8/8 勝、死 3 對 35，
@@ -34,29 +34,29 @@ const FACTION := {
 		{"id": "e_royal_guard", "name": "皇家鋼鐵衛士", "look": "e_royal_guard", "line": "infantry", "tier": 4, "kit": {"weapon": "sword_fine", "shield": "steel_large"}, "armor": TroopTree.A_E4,
 			"upgrades": []},
 		# --- 弩兵線：鋼鐵弩兵軍團（沒有盾；近身拿劍）---
-		{"id": "e_xbow", "name": "鋼鐵弩兵", "line": "archer", "tier": 1, "kit": {"weapon": "crossbow", "sidearm": "sword"}, "armor": TroopTree.A_E1,
+		{"id": "e_xbow", "name": "鋼鐵弩兵", "look": "e_xbow", "line": "archer", "tier": 1, "kit": {"weapon": "crossbow", "sidearm": "sword"}, "armor": TroopTree.A_E1,
 			"tags": ["anti_armor"], "upgrades": ["e_elite_xbow"]},
-		{"id": "e_elite_xbow", "name": "精銳弩兵", "line": "archer", "tier": 2, "kit": {"weapon": "crossbow_fine", "sidearm": "sword_fine"}, "armor": TroopTree.A_E2,
+		{"id": "e_elite_xbow", "name": "精銳弩兵", "look": "e_elite_xbow", "line": "archer", "tier": 2, "kit": {"weapon": "crossbow_fine", "sidearm": "sword_fine"}, "armor": TroopTree.A_E2,
 			"prof": {"crossbow": 30}, "tags": ["anti_armor"], "upgrades": ["e_heavy_xbow"]},
-		{"id": "e_heavy_xbow", "name": "重裝弩兵", "line": "archer", "tier": 3, "kit": {"weapon": "heavy_crossbow", "sidearm": "sword_fine"}, "armor": TroopTree.A_HEAVY,
+		{"id": "e_heavy_xbow", "name": "重裝弩兵", "look": "e_heavy_xbow", "line": "archer", "tier": 3, "kit": {"weapon": "heavy_crossbow", "sidearm": "sword_fine"}, "armor": TroopTree.A_HEAVY,
 			"prof": {"crossbow": 30}, "tags": ["anti_armor"], "upgrades": ["e_royal_xbow"]},
-		{"id": "e_royal_xbow", "name": "皇家重弩兵", "line": "archer", "tier": 4, "kit": {"weapon": "steel_heavy_crossbow", "sidearm": "steel_sword"}, "armor": TroopTree.A_E3,
+		{"id": "e_royal_xbow", "name": "皇家重弩兵", "look": "e_royal_xbow", "line": "archer", "tier": 4, "kit": {"weapon": "steel_heavy_crossbow", "sidearm": "steel_sword"}, "armor": TroopTree.A_E3,
 			"prof": {"crossbow": 30}, "tags": ["anti_armor"], "upgrades": []},
 		# --- 騎兵線：鋼鐵騎士團（五階）---
-		{"id": "e_light_cav", "name": "鋼鐵輕騎兵", "line": "cavalry", "tier": 1, "kit": {"lance": "lance", "weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_E1,
-			"horse": "light_horse", "upgrades": ["e_cav"]},
-		{"id": "e_cav", "name": "鋼鐵騎兵", "line": "cavalry", "tier": 2, "kit": {"lance": "lance", "weapon": "cav_sword", "shield": "cav_shield"}, "armor": TroopTree.A_E2,
-			"upgrades": ["e_knight"]},
+		{"id": "e_light_cav", "name": "鋼鐵輕騎兵", "look": "e_light_cav", "line": "cavalry", "tier": 1, "kit": {"lance": "lance", "weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_E1,
+			"horse": "light_horse_e", "upgrades": ["e_cav"]},
+		{"id": "e_cav", "name": "鋼鐵騎兵", "look": "e_cav", "line": "cavalry", "tier": 2, "kit": {"lance": "lance", "weapon": "cav_sword", "shield": "cav_shield"}, "armor": TroopTree.A_E2,
+			"horse": "warhorse_e", "upgrades": ["e_knight"]},
 		# 鋼鐵騎士：Leo 2026-12-23「持平或小贏 A 國騎士」（E 領主少，要常常以少打多）→ 盔甲 59% → 66%。
 		# 量測（40v40 平原 20 場）對 A 騎士：59% 贏 5、64% 贏 9、66% 贏 12、69% 贏 16
-		{"id": "e_knight", "name": "鋼鐵騎士", "line": "cavalry", "tier": 3, "kit": {"lance": "lance_heavy", "weapon": "cav_sword", "shield": "cav_large"}, "armor": TroopTree.A_E3_KNIGHT,
-			"horse": "heavy_horse", "tags": ["avoid_spears"], "upgrades": ["e_royal_knight"]},
+		{"id": "e_knight", "name": "鋼鐵騎士", "look": "e_knight", "line": "cavalry", "tier": 3, "kit": {"lance": "lance_heavy", "weapon": "cav_sword", "shield": "cav_large"}, "armor": TroopTree.A_E3_KNIGHT,
+			"horse": "heavy_horse_e", "tags": ["avoid_spears"], "upgrades": ["e_royal_knight"]},
 		# 皇家鋼鐵騎士：Leo 2026-12-16「第 4 階騎兵跟 A 國第 4 階差不多」→ 裝備等於 A 重裝騎士最好的那組（72%、精製騎槍、騎兵劍、精製騎兵盾）。
 		# 量測（40v40 平原 8 場）：試過鋼鐵騎兵長劍＋74% 是 8/8 勝、E 死 2.8 對 A 死 22.4，差太多；這組 5/6 勝、死 7.7 對 17.3
 		# （E 還是略強：每人都帶騎槍和盾，A 是每人隨機，有雙手劍沒盾的）
-		{"id": "e_royal_knight", "name": "皇家鋼鐵騎士", "line": "cavalry", "tier": 4, "kit": {"lance": "lance_fine", "weapon": "cav_sword", "shield": "cav_fine"}, "armor": TroopTree.A_ROYAL,
-			"horse": "royal_horse", "tags": ["avoid_spears"], "upgrades": ["e_grand_knight"]},
-		{"id": "e_grand_knight", "name": "鋼鐵大騎士", "line": "cavalry", "tier": 5, "kit": {"lance": "steel_lance", "weapon": "cav_steel_master", "shield": "cav_steel"}, "armor": TroopTree.A_E5,
+		{"id": "e_royal_knight", "name": "皇家鋼鐵騎士", "look": "e_royal_knight", "line": "cavalry", "tier": 4, "kit": {"lance": "lance_fine", "weapon": "cav_sword", "shield": "cav_fine"}, "armor": TroopTree.A_ROYAL,
+			"horse": "royal_horse_e", "tags": ["avoid_spears"], "upgrades": ["e_grand_knight"]},
+		{"id": "e_grand_knight", "name": "鋼鐵大騎士", "look": "e_grand_knight", "line": "cavalry", "tier": 5, "kit": {"lance": "steel_lance", "weapon": "cav_steel_master", "shield": "cav_steel"}, "armor": TroopTree.A_E5,
 			"horse": "steel_horse", "skills": {"riding": 6}, "tags": ["avoid_spears"], "upgrades": []},
 	],
 	# 預設混合軍團：騎兵比例高、全軍精銳（兵少要靠選單的人數表現）
