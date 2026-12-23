@@ -182,10 +182,12 @@ const ALL := [
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
 		"troop": {"range": 46.0, "proj_dmg": 1.25, "pierce": 0.1, "ammo": 25}},
 	# 弩：射得遠、準、一發重而且穿甲，但上弦很慢。吃「弩」熟練度（Leo：弩不吃技能只吃熟練度）
+	# 2026-12-23 Leo：第 2 階弩兵打重甲要比強弓痛、比強弓準，不必射贏強弓手 → 傷害 1.6→1.7、穿甲 0.35→0.5、散布 0.025→0.02
+	# （優質弩的穿甲、散布跟著調，不讓它比普通弩差）
 	{"id": "crossbow", "prof": "crossbow", "name": "弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 46.0, "shot_cd_min": 4.6, "shot_cd_max": 5.6, "shot_anim": 3.8, "reload": true, "proj_dmg": 1.6, "pierce": 0.35,
-			"spread": 0.025, "ammo": 30, "proj_shield": 1.0, "proj": "bolt"}},
+		"troop": {"range": 46.0, "shot_cd_min": 4.6, "shot_cd_max": 5.6, "shot_anim": 3.8, "reload": true, "proj_dmg": 1.7, "pierce": 0.5,
+			"spread": 0.02, "ammo": 30, "proj_shield": 1.0, "proj": "bolt"}},
 	# 重弩：更重、更穿甲、上弦更久（B 國重弩兵）
 	{"id": "heavy_crossbow", "prof": "crossbow", "name": "重弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
@@ -289,8 +291,8 @@ const ALL := [
 	# 優質弩（E 精銳弩兵）、頂級鋼鐵重弩（E 皇家重弩兵）：單發更重、更穿甲；上弦時間跟同類一樣（Leo：裝填不必頂尖）
 	{"id": "crossbow_fine", "prof": "crossbow", "name": "優質弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 48.0, "shot_cd_min": 4.6, "shot_cd_max": 5.6, "shot_anim": 3.8, "reload": true, "proj_dmg": 1.75, "pierce": 0.4,
-			"spread": 0.022, "ammo": 30, "proj_shield": 1.1, "proj": "bolt"}},
+		"troop": {"range": 48.0, "shot_cd_min": 4.6, "shot_cd_max": 5.6, "shot_anim": 3.8, "reload": true, "proj_dmg": 1.75, "pierce": 0.5,
+			"spread": 0.02, "ammo": 30, "proj_shield": 1.1, "proj": "bolt"}},
 	{"id": "steel_heavy_crossbow", "prof": "crossbow", "name": "頂級鋼鐵重弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
 		"troop": {"range": 54.0, "shot_cd_min": 7.0, "shot_cd_max": 8.4, "shot_anim": 5.8, "reload": true, "proj_dmg": 2.6, "pierce": 0.6,
