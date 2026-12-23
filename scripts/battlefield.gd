@@ -599,6 +599,7 @@ func _on_battle_finished(winner: int) -> void:
 	# 批次測試用：--print-results 在分出勝負時把結算文字印到主控台後結束
 	if "--print-results" in OS.get_cmdline_user_args():
 		print(menus.results_text())
+		print("[battle-result] " + JSON.stringify(BattleResult.capture(battle).to_dict()))
 		if GameConfig.death_stats:
 			print("[death-stats] " + battle.death_stats_json())
 		get_tree().quit()

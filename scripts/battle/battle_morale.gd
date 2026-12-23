@@ -594,6 +594,7 @@ func _flee(j: int) -> void:
 	bm.squad_alive[bm.squad[j]] -= 1
 	bm.alive_count[t] -= 1
 	stat_fled[t * 4 + bm.ut0[j]] += 1
+	bm.fled[j] = 1
 
 
 # ---------------------------------------------------------------------------

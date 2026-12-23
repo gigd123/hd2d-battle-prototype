@@ -46,6 +46,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func back() -> void:
 	if _kind == "stats":
 		_show_tests_page()
+	elif _kind == "troops":
+		_show_results_page()
 	elif _kind == "help" or _kind == "tests" or _kind == "info":
 		_show_pause_page()
 	else:
@@ -268,12 +270,15 @@ func _show_stats_page() -> void:
 func show_results() -> void:
 	if _kind in PAUSE_KINDS:
 		close()
-	if _panel:
-		_panel.queue_free()
-	_kind = "results"
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_results_text = results_text()
 	_append_csv()
+	_show_results_page()
+
+
+func _show_results_page() -> void:
+	_clear_panel()
+	_kind = "results"
 	var box := _make_panel(battle.winner_text(battle.winner), 720)
 	var sub := Label.new()
 	sub.text = "戰鬥時間 %s%s" % [_fmt_time(battle.battle_time), "（時間到，以剩餘人數判定）" if _time_up() else ""]
@@ -318,6 +323,7 @@ func show_results() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 12)
 	box.add_child(row)
+	_add_button(row, "各兵種傷亡", _show_troops_page, 150)
 	_add_button(row, "再打一場", _restart, 150)
 	_add_button(row, "回到初始選單", _to_menu, 150)
 	var copy_btn := _add_button(row, "複製結果", func(): pass, 150)
@@ -332,6 +338,38 @@ func show_results() -> void:
 	path.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	path.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	box.add_child(path)
+
+
+## 各兵種傷亡：雙方各一張表（從結算畫面打開）
+func _show_troops_page() -> void:
+	_clear_panel()
+	_kind = "troops"
+	var res := BattleResult.capture(battle)
+	var box := _make_panel("各兵種傷亡", 1000)
+	# 左右並排：一國最多十多個兵種，上下疊會超出畫面
+	var pair := HBoxContainer.new()
+	pair.alignment = BoxContainer.ALIGNMENT_CENTER
+	pair.add_theme_constant_override("separation", 48)
+	box.add_child(pair)
+	for t in 2:
+		if (res.sides[t] as Array).is_empty():
+			continue
+		var g := GridContainer.new()
+		g.columns = 5
+		g.add_theme_constant_override("h_separation", 20)
+		g.add_theme_constant_override("v_separation", 4)
+		g.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		for h in [BattleSetup.SIDE_NAMES[t], "開場", "陣亡", "逃離", "存活"]:
+			g.add_child(_cell(h, true))
+		for e in res.sides[t]:
+			g.add_child(_cell(e["name"], false))
+			for k in ["start", "dead", "fled", "alive"]:
+				g.add_child(_cell(str(e[k]), false))
+		g.add_child(_cell("合計", true))
+		for k in ["start", "dead", "fled", "alive"]:
+			g.add_child(_cell(str(res.total(t, k)), true))
+		pair.add_child(g)
+	_add_button(box, "返回結算（Esc）", _show_results_page)
 
 
 func _time_up() -> bool:
@@ -437,6 +475,7 @@ func results_text() -> String:
 		var rf := battle.stat_fled(1, ut)
 		lines.append("%s　藍 %d→%d（陣亡 %d%s）　紅 %d→%d（陣亡 %d%s）" % [BattleManager.U_NAMES[ut], b.x, b.x - b.y - bf, b.y,
 			"、逃離 %d" % bf if bf > 0 else "", r.x, r.x - r.y - rf, r.y, "、逃離 %d" % rf if rf > 0 else ""])
+	lines.append_array(BattleResult.capture(battle).troop_lines())
 	lines.append(_kill_source_line())
 	if battle.morale != null:
 		lines.append(battle.morale.summary_line())

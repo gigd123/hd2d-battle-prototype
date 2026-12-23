@@ -539,6 +539,8 @@ var n_dismount_dead := PackedInt32Array([0, 0])
 var loose: LooseHorses = null
 var _lo_mount := {}                         # 落馬的士兵 → 原本騎馬時的配置（重新上馬時換回來）
 var _mix_n := {}                            # 每人隨機配武器：每方每種兵種已經發到第幾個（UnitDefs 的 mix 表）
+var lo_troop := PackedInt32Array()      # 編成列的配置＝兵種（每人隨機配武器之前；戰果 BattleResult 用）
+var fled := PackedByteArray()           # 1 = 潰散逃離戰場（state 也是 DEAD，但不是陣亡；戰果用）
 var lo_spawn := PackedInt32Array()      # 開戰時的配置（換成落馬、破盾、丟完的配置後還是記原本的兵種；統計用）
 var _hit_from := -1                     # 最近一次傷害是誰打的（士兵編號，-1 = 玩家或其他）；只有 GDScript 版記，--death-stats 用
 var ds_rec := []                        # --death-stats：每個陣亡者 [陣營, 兵種, 位置, 階段, 死因, 兇手兵種, 時間]
@@ -1018,6 +1020,8 @@ func _reset_arrows() -> void:
 
 func _clear() -> void:
 	lo_spawn = PackedInt32Array()
+	lo_troop = PackedInt32Array()
+	fled = PackedByteArray()
 	_hit_from = -1
 	ds_rec = []
 	ds_proj = {}
@@ -1243,6 +1247,8 @@ func _add_soldier(t: int, sq: int, k: int) -> void:
 	utype.append(ut)
 	# 同一個兵種每人隨機配武器（UnitDefs 的 mix）：依比重交錯的表輪流拿（不用亂數，不影響戰鬥的亂數序列）
 	var l0 := squad_lo[sq]
+	lo_troop.append(l0)
+	fled.append(0)
 	var mx: PackedInt32Array = UnitDefs.get_def(l0)["mix"]
 	if not mx.is_empty():
 		var key := t * 100000 + l0
