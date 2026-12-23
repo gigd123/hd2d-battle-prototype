@@ -6,14 +6,17 @@ extends RefCounted
 ## 顏色要比想要的暗一截：戰場的陽光會把受光面提亮約一半，朱紅會變橘、暗紫會變粉紅。
 ## 在遊戲裡一公尺只有 32 像素，花紋要粗：甲片一排至少 6 公分，徽章只用大塊形狀。
 
-const LOOKS := ["a_militia_rider", "a_light_cav", "a_militia", "a_spearman", "a_swordsman", "a_heavy_inf", "a_militia_archer", "a_crossbow", "a_archer", "a_squire", "a_noble_cav", "a_knight", "a_heavy_knight", "b_levy_archer", "b_strongbow", "b_crossbow", "b_heavy_xbow", "b_levy_rider", "b_light_cav", "b_armored_cav", "b_levy", "b_spearman", "b_heavy_spear", "b_halberd", "b_dao_shield", "b_modao", "b_heavy_dao", "b_elite_cav", "c_militia", "c_infantry", "c_heavy_inf", "c_elite_guard", "c_bear", "c_militia_archer", "c_archer", "c_strongbow", "c_royal_bow", "c_ranger", "c_light_cav", "c_cav", "c_knight", "c_noble_knight", "c_reindeer_scout", "c_snow_deer", "d_heavy_sword", "e_royal_guard"]
+const LOOKS := ["a_militia_rider", "a_light_cav", "a_militia", "a_spearman", "a_swordsman", "a_heavy_inf", "a_militia_archer", "a_crossbow", "a_archer", "a_squire", "a_noble_cav", "a_knight", "a_heavy_knight", "b_levy_archer", "b_strongbow", "b_crossbow", "b_heavy_xbow", "b_levy_rider", "b_light_cav", "b_armored_cav", "b_levy", "b_spearman", "b_heavy_spear", "b_halberd", "b_dao_shield", "b_modao", "b_heavy_dao", "b_elite_cav", "c_militia", "c_infantry", "c_heavy_inf", "c_elite_guard", "c_bear", "c_militia_archer", "c_archer", "c_strongbow", "c_royal_bow", "c_ranger", "c_light_cav", "c_cav", "c_knight", "c_noble_knight", "c_reindeer_scout", "c_snow_deer", "d_tribal", "d_sword_warrior", "d_heavy_sword", "d_elite_heavy", "d_berserker", "d_elite_berserker", "d_skirmisher", "d_javelin", "d_heavy_javelin", "d_archer", "d_elite_archer", "d_tribal_rider", "d_light_cav", "e_royal_guard"]
 
 ## 沿用通用兵器的模型（弓、雙手劍、錘、斧等）：保留哪些名字開頭的零件，設定檔的圖層用同一個開頭
 const CAV_KEEP := ["GSword_", "AxeHL_", "MaceHS_"]
 const C_BOW_KEEP := ["Bow_", "AxeHS_"]
-const KEEP := {"c_militia_archer": ["Bow_"], "c_archer": C_BOW_KEEP, "c_strongbow": C_BOW_KEEP, "c_royal_bow": C_BOW_KEEP, "c_ranger": C_BOW_KEEP, "c_reindeer_scout": ["Bow_"], "c_snow_deer": ["Bow_"], "c_heavy_inf": ["AxeHL_"], "c_bear": ["AxeTS_", "MaceTS_", "AxeHL_"], "b_modao": ["Modao_"], "b_levy_archer": ["Bow_"], "b_strongbow": ["Bow_"], "b_crossbow": ["Xbow_"], "b_heavy_xbow": ["Xbow_"], "a_militia": ["Spear_"], "a_spearman": ["Spear_"], "a_militia_archer": ["Bow_"], "a_crossbow": ["Xbow_"], "a_archer": ["Bow_"], "a_squire": CAV_KEEP, "a_noble_cav": CAV_KEEP, "a_knight": CAV_KEEP, "a_heavy_knight": CAV_KEEP}
+const D_SIDE_KEEP := ["AxeHS_", "AxeHL_", "AxeTS_", "GSword_"]      # D 國遠程兵的副武器每人不同
+const D_JAV_KEEP := D_SIDE_KEEP + ["Jav_"]
+const D_BOW_KEEP := D_SIDE_KEEP + ["Bow_"]
+const KEEP := {"d_berserker": ["AxeTS_", "MaceTL_", "GSword_"], "d_elite_berserker": ["MaceTL_", "GSword_"], "d_skirmisher": D_JAV_KEEP, "d_javelin": D_JAV_KEEP, "d_heavy_javelin": D_JAV_KEEP, "d_archer": D_BOW_KEEP, "d_elite_archer": D_BOW_KEEP, "c_militia_archer": ["Bow_"], "c_archer": C_BOW_KEEP, "c_strongbow": C_BOW_KEEP, "c_royal_bow": C_BOW_KEEP, "c_ranger": C_BOW_KEEP, "c_reindeer_scout": ["Bow_"], "c_snow_deer": ["Bow_"], "c_heavy_inf": ["AxeHL_"], "c_bear": ["AxeTS_", "MaceTS_", "AxeHL_"], "b_modao": ["Modao_"], "b_levy_archer": ["Bow_"], "b_strongbow": ["Bow_"], "b_crossbow": ["Xbow_"], "b_heavy_xbow": ["Xbow_"], "a_militia": ["Spear_"], "a_spearman": ["Spear_"], "a_militia_archer": ["Bow_"], "a_crossbow": ["Xbow_"], "a_archer": ["Bow_"], "a_squire": CAV_KEEP, "a_noble_cav": CAV_KEEP, "a_knight": CAV_KEEP, "a_heavy_knight": CAV_KEEP}
 ## 已經拆成零件的國家：外型名稱開頭 → 零件檔（檔案裡的 SETS 寫每個兵種穿哪幾件）
-const PARTS := {"a_": "res://tools/sprite_baker/nation_parts_a.gd", "b_": "res://tools/sprite_baker/nation_parts_b.gd", "c_": "res://tools/sprite_baker/nation_parts_c.gd"}
+const PARTS := {"a_": "res://tools/sprite_baker/nation_parts_a.gd", "b_": "res://tools/sprite_baker/nation_parts_b.gd", "c_": "res://tools/sprite_baker/nation_parts_c.gd", "d_": "res://tools/sprite_baker/nation_parts_d.gd"}
 
 const TEAM := Color(0.92, 0.92, 0.92)
 const SKIN := Color(0.90, 0.68, 0.52)
@@ -107,8 +110,6 @@ static func build(look: String) -> Node3D:
 ## 還沒拆成零件的外型：一套一個函式
 static func _build_single(look: String, root: Node3D) -> void:
 	match look:
-		"d_heavy_sword":
-			_d_heavy_sword(root)
 		"e_royal_guard":
 			_e_royal_guard(root)
 		_:
@@ -296,66 +297,6 @@ static func _quiver(root: Node3D, c: Color, h: float, fletch: Color) -> void:
 	_cyl(q, "PadRim", 0.092, 0.092, 0.05, Vector3(0, h * 0.45, 0), LEATHER_D)
 	for k in 5:
 		_box(q, "Fletch", Vector3(0.032, 0.15, 0.032), Vector3(0.045 * cos(k * 1.3), h * 0.5 + 0.08, 0.045 * sin(k * 1.3)), fletch)
-
-
-# ---------------------------------------------------------------------------
-# D 重裝劍盾兵：寬厚、光膀子、單肩獸皮、眼罩圓盔、大鬍子、紅圓盾、戰斧
-# ---------------------------------------------------------------------------
-static func _d_heavy_sword(root: Node3D) -> void:
-	var hips := _j(root, "Hips")
-	var spine := _j(root, "Spine")
-	var head := _j(root, "Head")
-	_limbs(root, {"arm": SKIN, "fore": LEATHER, "glove": SKIN, "thigh": LEATHER_D, "shin": D_BONE, "boot": LEATHER_D, "w": 1.14})
-	_loft(spine, "Mail", [[0.49, 0.11, 0.10], [0.43, 0.24, 0.15], [0.24, 0.25, 0.18], [0.0, 0.22, 0.175]], D_IRON)
-	_lames(spine, "MetalPlates", [0.34, 0.235, 0.175], [0.06, 0.225, 0.18], 3, STEEL_D, D_IRON)
-	# 斜背皮帶
-	_box(spine, "Strap", Vector3(0.07, 0.62, 0.40), Vector3(0, 0.21, 0), LEATHER, Vector3(0, 0, 34))
-	_loft(hips, "Belt", [[0.13, 0.235, 0.195], [0.02, 0.24, 0.20]], LEATHER)
-	_ball(hips, "MetalBuckle", Vector3(0.12, 0.12, 0.05), Vector3(0, 0.075, 0.195), D_OCHRE)
-	_loft(hips, "Tunic", [[0.04, 0.20, 0.17], [-0.40, 0.29, 0.255]], D_RED)
-	_loft(hips, "TunicHem", [[-0.36, 0.285, 0.25], [-0.42, 0.298, 0.262]], D_OCHRE)
-	_loft(hips, "MailSkirt", [[0.03, 0.222, 0.19], [-0.25, 0.27, 0.235]], D_IRON)
-	for s in ["L", "R"]:
-		# 綁腿
-		for y in [-0.10, -0.22]:
-			_loft(_j(root, "Knee" + s), "Wrap", [[y, 0.105, 0.115], [y - 0.045, 0.10, 0.11]], LEATHER)
-		_loft(_j(root, "Shoulder" + s), "Sleeve", [[0.05, 0.08, 0.08], [0.0, 0.115, 0.115], [-0.13, 0.11, 0.11]], D_IRON)
-	# 左右不對稱：右肩皮甲、左肩一大塊獸皮（垂到胸前與背後）
-	var shr := _j(root, "ShoulderR")
-	_ball(shr, "Pad", Vector3(0.27, 0.20, 0.28), Vector3(-0.01, 0.03, 0), LEATHER)
-	_loft(shr, "MetalPadRim", [[-0.03, 0.138, 0.142], [-0.07, 0.138, 0.142]], D_OCHRE)
-	for q in [[0.27, 0.45, 0.0, 0.30], [0.20, 0.50, 0.10, 0.22], [0.20, 0.50, -0.11, 0.24], [0.31, 0.36, 0.08, 0.20], [0.31, 0.35, -0.09, 0.22], [0.15, 0.40, 0.17, 0.17], [0.15, 0.36, -0.19, 0.24], [0.12, 0.22, -0.21, 0.22], [0.10, 0.09, -0.22, 0.17]]:
-		_ball(spine, "Pelt", Vector3(q[3], q[3] * 0.85, q[3]), Vector3(q[0], q[1], q[2]), D_PELT if _k % 2 == 0 else D_PELT_D)
-	# 頭
-	_ball(head, "Face", Vector3(0.24, 0.29, 0.25), Vector3(0, 0.13, 0.01), SKIN)
-	_loft(head, "Hair", [[0.18, 0.145, 0.15, -0.01], [-0.06, 0.17, 0.16, -0.02]], D_BEARD, Vector2(1.0, TAU - 1.0))
-	_ball(head, "Beard", Vector3(0.24, 0.24, 0.16), Vector3(0, -0.02, 0.10), D_BEARD)
-	_ball(head, "BeardTip", Vector3(0.13, 0.20, 0.11), Vector3(0, -0.13, 0.13), D_BEARD)
-	_loft(head, "MetalSkull", [[0.40, 0.02, 0.02], [0.37, 0.085, 0.09], [0.28, 0.15, 0.155], [0.18, 0.163, 0.168]], STEEL_D)
-	_loft(head, "MetalBand", [[0.23, 0.167, 0.172], [0.175, 0.17, 0.176]], D_OCHRE)
-	_box(head, "MetalSpectacle", Vector3(0.23, 0.10, 0.03), Vector3(0, 0.135, 0.145), STEEL_D)
-	for s in [1.0, -1.0]:
-		_box(head, "EyeHole", Vector3(0.065, 0.045, 0.02), Vector3(0.058 * s, 0.135, 0.158), DARK)
-	# 盔後綁的識別布條
-	_loft(head, "TeamWrap", [[0.285, 0.153, 0.158], [0.235, 0.17, 0.175]], TEAM)
-	for k in 3:
-		_box(head, "TeamTail", Vector3(0.10, 0.13, 0.03), Vector3(0.02 * k, 0.20 - 0.11 * k, -0.19 - 0.025 * k), TEAM, Vector3(14, 0, 6))
-	_sash(root, 0.23)
-	# 紅圓盾：四分紅與骨白、鐵盾臍
-	var mt := _j(root, "ShieldMount")
-	_slab(mt, "Back", _scaled(_oval(0.37, 0.37, -0.02), 0.94), WOOD, "shield", 0.015, 0.02)
-	_slab(mt, "MetalRim", _oval(0.37, 0.37, -0.02), D_IRON, "shield", 0.03, 0.04)
-	_slab(mt, "Face", _oval(0.325, 0.325, -0.02), D_RED, "shield", 0.045, 0.04)
-	for r in [45.0, -45.0]:
-		_box(mt, "Cross", Vector3(0.02, 0.10, 0.60), Vector3(0.082, 0, -0.02), D_BONE, Vector3(r, 0, 0))
-	_box(mt, "TeamBand", Vector3(0.025, 0.36, 0.11), Vector3(0.088, 0, 0.20), TEAM)
-	_slab(mt, "MetalBoss", _oval(0.09, 0.09, -0.02), STEEL_D, "shield", 0.095, 0.06)
-	# 鬍鬚斧：刃往下勾
-	var w := _j(root, "WeaponMount")
-	_cyl(w, "Haft", 0.022, 0.024, 0.98, Vector3(0, 0.38, 0), WOOD)
-	_cyl(w, "Wrap", 0.03, 0.03, 0.14, Vector3(0, -0.02, 0), LEATHER_D)
-	_box(w, "MetalCheek", Vector3(0.09, 0.10, 0.05), Vector3(0.02, 0.78, 0), D_IRON)
-	_slab(w, "MetalBlade", [[0.02, 0.83], [0.12, 0.85], [0.22, 0.91], [0.25, 0.75], [0.21, 0.58], [0.13, 0.62], [0.09, 0.72], [0.02, 0.73]], BLADE, "blade", 0.0, 0.016)
 
 
 # ---------------------------------------------------------------------------

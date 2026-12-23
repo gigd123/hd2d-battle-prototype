@@ -1,0 +1,143 @@
+{
+ "version": 1,
+ "terrain": "plains",
+ "map_size": 160,
+ "seed": 3,
+ "player_side": -1,
+ "armies": [
+  [
+   {
+    "unit": 0,
+    "loadout": "tt:d:d_tribal",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:d:d_sword_warrior",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:d:d_heavy_sword",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:d:d_elite_heavy",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:d:d_berserker",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:d:d_elite_berserker",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:d:d_skirmisher",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:d:d_javelin",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:d:d_heavy_javelin",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:d:d_archer",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:d:d_elite_archer",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:d:d_tribal_rider",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:d:d_light_cav",
+    "count": 10
+   }
+  ],
+  [
+   {
+    "unit": 0,
+    "loadout": "tt:d:d_tribal",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:d:d_sword_warrior",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:d:d_heavy_sword",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:d:d_elite_heavy",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:d:d_berserker",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:d:d_elite_berserker",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:d:d_skirmisher",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:d:d_javelin",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:d:d_heavy_javelin",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:d:d_archer",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:d:d_elite_archer",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:d:d_tribal_rider",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:d:d_light_cav",
+    "count": 10
+   }
+  ]
+ ]
+}
