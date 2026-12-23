@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "terrain": "plains",
+ "map_size": 160,
+ "seed": 3,
+ "player_side": -1,
+ "armies": [
+  [
+   {
+    "unit": 2,
+    "loadout": "tt:a:a_heavy_knight",
+    "count": 20
+   }
+  ],
+  [
+   {
+    "unit": 2,
+    "loadout": "tt:a:a_heavy_knight",
+    "count": 20
+   }
+  ]
+ ]
+}

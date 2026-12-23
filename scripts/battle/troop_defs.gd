@@ -41,6 +41,8 @@ const HORSES := {
 	# B 帝國精銳重騎兵的重型戰馬（2026-12-23）：數值跟 heavy_horse 一模一樣（要改兩匹一起改），只換紅黑馬甲的圖；馬屍、空馬、玩家騎走也是這套
 	"heavy_horse_b": {"name": "重型戰馬", "hp": 110.0, "armor_reduce": 0.25, "speed": 0.95, "art": "horse_b_elite"},
 	"royal_horse": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0},
+	# A 重裝騎士的馬（2026-12-23）：數值跟 royal_horse 一模一樣（要改兩匹一起改），只換藍白馬衣與鐵甲的圖
+	"royal_horse_a": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_a_royal"},
 	# 2026-12-16 E 鋼鐵大騎士：超重型披甲戰馬。Leo：速度、機動跟 A 國重裝騎士（優質重型戰馬）一樣，靠鍛造品質而不是用速度換防禦
 	"steel_horse": {"name": "鋼鐵披甲戰馬", "hp": 140.0, "armor_reduce": 0.38, "speed": 1.0},
 	# 2026-12-17 C 雪國的鹿（Leo：雪鹿體積與碰撞略大於馴鹿和一般馬、血量高一點、基礎速度快於馴鹿但慢於馬）。

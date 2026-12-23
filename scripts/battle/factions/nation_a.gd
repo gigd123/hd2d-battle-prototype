@@ -76,8 +76,8 @@ const FACTION := {
 			"tags": ["avoid_spears"], "upgrades": ["a_knight"]},
 		{"id": "a_knight", "name": "騎士", "line": "cavalry", "tier": 3, "mix": MIX_T3, "armor": TroopTree.A_PLATE,
 			"horse": "heavy_horse", "tags": ["avoid_spears"], "upgrades": ["a_heavy_knight"]},
-		{"id": "a_heavy_knight", "name": "重裝騎士", "line": "cavalry", "tier": 4, "mix": MIX_T4, "armor": TroopTree.A_ROYAL,
-			"horse": "royal_horse", "tags": ["avoid_spears"], "upgrades": []},
+		{"id": "a_heavy_knight", "name": "重裝騎士", "look": "a_heavy_knight", "line": "cavalry", "tier": 4, "mix": MIX_T4, "armor": TroopTree.A_ROYAL,
+			"horse": "royal_horse_a", "tags": ["avoid_spears"], "upgrades": []},
 	],
 	# 預設混合軍團（測試選單「套用」時依比例分人數；玩家之後可以自己改各列人數）
 	"army": [
