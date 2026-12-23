@@ -18,6 +18,7 @@ signal trampled(point: Vector3, speed: float, killed: bool)   # 玩家騎馬撞�
 signal arrow_fired(point: Vector3)
 signal arrow_hit(point: Vector3, on_unit: bool)
 signal cavalry_impact(point: Vector3, speed: float)            # 騎兵衝撞敵兵
+signal gate_struck(point: Vector3, broken: bool)               # 攻城槌撞到城門（broken = 這一下撞破了）
 signal shield_broken(point: Vector3, react: int)               # 士兵的盾被打破（react：BreakReact，只給畫面／音效）
 signal siege_event(text: String)                               # 攻城戰的戰況提示（城門被攻破等）
 signal squad_morale_event(kind: StringName, squad: int)          # 某隊潰散（&"rout"）或重新集結（&"rally"）：只給畫面通知用
@@ -6784,7 +6785,7 @@ func _siege_step(delta: float) -> void:
 			ds_ram[3] += 1
 			if siege.gate_broken:
 				ds_ram[6] = snappedf(battle_time, 0.1)
-		cavalry_impact.emit(siege.gate_point() + Vector3(0, 2.0, 0), 14.0)
+		gate_struck.emit(siege.gate_point() + Vector3(0, 2.0, 0), siege.gate_broken)
 		if siege.gate_broken:
 			_on_gate_broken()
 

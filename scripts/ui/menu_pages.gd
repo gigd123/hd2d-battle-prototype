@@ -47,6 +47,37 @@ static func build_controls(parent: Control) -> void:
 	parent.add_child(note)
 
 
+## 音量設定：拉動時馬上生效，放開時存檔並放一聲試聽
+static func build_sound(parent: Control) -> void:
+	for bus in SoundSettings.BUSES:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		parent.add_child(row)
+		var l := Label.new()
+		l.text = SoundSettings.BUS_LABELS[bus]
+		l.custom_minimum_size = Vector2(100, 0)
+		row.add_child(l)
+		var s := HSlider.new()
+		s.max_value = 100.0
+		s.step = 5.0
+		s.value = SoundSettings.volume(bus) * 100.0
+		s.custom_minimum_size = Vector2(260, 32)
+		s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(s)
+		var pct := Label.new()
+		pct.text = "%d%%" % int(s.value)
+		pct.custom_minimum_size = Vector2(56, 0)
+		pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(pct)
+		s.value_changed.connect(func(v: float) -> void:
+			SoundSettings.set_volume(bus, v / 100.0)
+			pct.text = "%d%%" % int(v))
+		s.drag_ended.connect(func(_changed: bool) -> void:
+			SoundSettings.save()
+			SoundSettings.preview(bus))
+		s.tree_exiting.connect(SoundSettings.save)     # 用鍵盤或點軌道調的也要記住
+
+
 ## 測試功能按鈕。bf = 戰場（初始選單時是 null，只列全域設定與攻城戰入口）。
 ## after(reloaded) 在每次點選後呼叫：reloaded = true 表示場景要切換了，選單應該關掉；否則重建頁面更新文字。
 static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> void:

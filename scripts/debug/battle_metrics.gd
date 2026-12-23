@@ -194,6 +194,7 @@ func _physics_process(delta: float) -> void:
 		bm.dbg_hit_log_on = true
 		bm.soldier_struck.connect(_on_contact)
 		bm.cavalry_impact.connect(func(_p, _s): _on_contact(Vector3.ZERO, true))
+		bm.gate_struck.connect(func(_p, _b): _on_contact(Vector3.ZERO, true))
 		bm.battle_finished.connect(_on_finished)
 		for i in bm.count:
 			if bm.utype[i] == BattleManager.UnitType.ARCHER:

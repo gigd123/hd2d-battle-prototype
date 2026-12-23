@@ -24,6 +24,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 GameConfig="*res://scripts/core/game_config.gd"
+SoundSettings="*res://scripts/audio/sound_settings.gd"
 
 [display]
 
