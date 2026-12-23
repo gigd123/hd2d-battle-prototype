@@ -208,25 +208,80 @@ func menu_open() -> bool:
 	return _menu != null
 
 
-func toggle_menu() -> void:
+func close_menu() -> void:
 	if _menu:
 		_menu.queue_free()
 		_menu = null
-		return
-	_confirm_new = false
+
+
+## 蓋住畫面的視窗（選單、遭遇、戰報共用，開著時時間停住）。Esc 關掉
+func _open_window(title: String) -> VBoxContainer:
+	close_menu()
 	_menu = ColorRect.new()
 	(_menu as ColorRect).color = Color(0, 0, 0, 0.5)
 	add_child(_menu)
-	_menu.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center := CenterContainer.new()
 	_menu.add_child(center)
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var pc := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.09, 0.10, 0.13, 0.96)
+	sb.set_corner_radius_all(8)
+	sb.set_content_margin_all(24)
+	pc.add_theme_stylebox_override("panel", sb)
+	center.add_child(pc)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
-	center.add_child(box)
+	pc.add_child(box)
 	var t := _label(box, 30)
-	t.text = "大地圖（試作）"
+	t.text = title
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return box
+
+
+## 追上敵軍：開戰、自動結算、離開
+func show_encounter(enemy: String) -> void:
+	var w: WorldState = view.world
+	var me := w.player()
+	var foe := w.party(enemy)
+	var box := _open_window("遭遇 %s" % foe["name"])
+	var g := GridContainer.new()
+	g.columns = 5
+	g.add_theme_constant_override("h_separation", 26)
+	box.add_child(g)
+	for h in ["", "合計", "步兵", "弓兵", "騎兵"]:
+		_label(g, 18).text = h
+	for p in [me, foe]:
+		var by := WorldState.by_unit(p)
+		for v in [p["name"], str(WorldState.count(p, "n")), str(by[0]), str(by[1]), str(by[2])]:
+			_label(g, 18).text = v
+	var k := WorldBattle.strength(WorldBattle.fresh_rows(me)) / maxf(WorldBattle.strength(WorldBattle.fresh_rows(foe)), 0.001)
+	_label(box, 16).text = "地形：%s　兵力評估：%s" % [BattleTerrain.TYPE_NAMES[WorldDefs.terrain_at(me["pos"])], WorldBattle.odds_text(k)]
+	if WorldState.count(me, "n") > 0:
+		_button(box, "開戰", func(): view.fight(enemy), 420)
+		_button(box, "自動結算（不進戰場，結果會比親自打稍差）", func():
+			close_menu()
+			view.auto_fight(enemy), 420)
+	else:
+		_label(box, 16).text = "沒有能上場的士兵"
+	_button(box, "離開（Esc）", close_menu, 420)
+
+
+## 戰報。lines 第一行是標題
+func show_report(lines: Array[String]) -> void:
+	var box := _open_window(lines[0])
+	for l in lines.slice(1):
+		_label(box, 18).text = l
+	_button(box, "繼續（Esc）", close_menu, 420)
+
+
+func toggle_menu() -> void:
+	if _menu:
+		close_menu()
+		return
+	_confirm_new = false
+	var box := _open_window("大地圖（試作）")
 	_button(box, "繼續（Esc）", toggle_menu, 340)
 	_button(box, "存檔", func():
 		toast("已存檔" if view.save() else "存檔失敗")

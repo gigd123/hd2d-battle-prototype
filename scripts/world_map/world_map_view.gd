@@ -1,11 +1,12 @@
 extends Node3D
-## 大地圖畫面（最小原型第 2 步）：顯示世界、滑鼠點擊移動、鏡頭、時間。規則都在 WorldState，這裡只下命令與畫圖。
+## 大地圖畫面（最小原型第 2 步）：顯示世界、滑鼠點擊移動、鏡頭、時間。規則都在 WorldState 與 WorldBattle，這裡只下命令與畫圖。
 ## 時間只在玩家移動中或按「等待」時流動，停下就暫停。
 ##
 ## 開發用啟動參數（直接開 res://scenes/world_map.tscn 時）：
 ##   --world-shot=檔案.png   走一小段後截圖並結束　　--world-new   不讀存檔、也不寫存檔
 
-const SAVE_PATH := "user://world_save.json"
+const SAVE_PATH := WorldState.SAVE_PATH
+const BATTLE_SCENE := "res://scenes/battlefield.tscn"
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 const HOURS_PER_SEC := 1.0                 # 一倍速時，現實 1 秒 = 遊戲幾小時
 const SPEEDS := [1, 2, 4]
@@ -38,9 +39,16 @@ func _ready() -> void:
 	ui = WorldMapUi.new()
 	ui.view = self
 	add_child(ui)
-	var saved := WorldState.load_json(SAVE_PATH) if _can_save else null
-	_set_world(saved if saved else WorldState.new_game())
-	ui.toast("讀取上次的進度" if saved else "點地面移動，點據點進城，點軍隊追上去", 4.0)
+	var b: WorldBattle = GameConfig.world_battle
+	GameConfig.end_world_battle()
+	if b != null and b.done:
+		_can_save = b.can_save
+		_set_world(b.world)
+		ui.show_report(b.report)
+	else:
+		var saved := WorldState.load_json(SAVE_PATH) if _can_save else null
+		_set_world(saved if saved else WorldState.new_game())
+		ui.toast("讀取上次的進度" if saved else "點地面移動，點據點進城，點敵軍追上去開戰", 4.0)
 	for a in args:
 		if a.begins_with("--world-shot="):
 			_shot(a.get_slice("=", 1))
@@ -152,7 +160,7 @@ func _read_events() -> void:
 				if q["nation"] == world.player()["nation"]:
 					ui.toast("與 %s 會合" % q["name"])
 				else:
-					ui.toast("追上敵軍 %s（開戰是下一步的內容）" % q["name"], 4.0)
+					ui.show_encounter(e["id"])
 			"stop":
 				if e["id"] != "":
 					ui.toast("目標進了據點，停止追擊")
@@ -167,6 +175,23 @@ func toggle_wait() -> void:
 		waiting = false
 	else:
 		waiting = not waiting
+
+
+## 開戰：先存檔（戰鬥途中離開就回到這裡），再進戰場
+func fight(enemy: String) -> void:
+	save()
+	var b := WorldBattle.create(world, enemy)
+	b.can_save = _can_save
+	GameConfig.begin_world_battle(b)
+	get_tree().change_scene_to_file(BATTLE_SCENE)
+
+
+func auto_fight(enemy: String) -> void:
+	var b := WorldBattle.create(world, enemy)
+	b.can_save = _can_save
+	b.auto_resolve()
+	_set_world(world)
+	ui.show_report(b.report)
 
 
 func leave_town() -> void:

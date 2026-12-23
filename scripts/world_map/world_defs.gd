@@ -21,6 +21,27 @@ const REFILL_PER_HOUR := 2.0               # 在己方據點每小時補幾人�
 const HEAL_FIELD := 1.0 / 72.0             # 傷兵每小時恢復的比例：野外平均 3 天
 const HEAL_TOWN := 1.0 / 24.0              # 據點裡平均 1 天
 
+# --- 戰後（WorldBattle）---
+const WOUNDED_SHARE := 0.30                # 倒下的士兵 3 成變傷兵、7 成陣亡（Leo 2026-12-23）
+const LOSER_BACK := 0.70                   # 敗方逃走、被打散的人有多少歸隊
+const RETREAT_BACK := 0.90                 # 撤退時還在場上的人有多少帶得走
+const CAPTURED_BACK := 0.25                # 被俘時剩下的人有多少逃回己方據點
+const REST_HOURS := 72.0                   # 戰敗後休養幾小時（這段時間不補兵，傷兵照常恢復）
+const RETREAT_DIST := 12.0
+const CAPTURE_DAYS := Vector2i(3, 5)
+# --- 兵力比（我方 ÷ 敵方）與自動結算 ---
+const TIER_WORTH := [1.0, 1.2, 1.6, 2.1, 2.6]   # 第 1～5 階一個人抵幾個第 1 階
+const ODDS_EVEN := 0.8                     # 這個以上是均勢或優勢
+const ODDS_HOPELESS := 0.4                 # 低於這個不能坐鎮，直接戰敗
+const AUTO_PENALTY := 0.9                  # 坐鎮、自動結算時我方兵力打幾折
+const AUTO_LUCK := 0.12                    # 運氣：雙方兵力各上下浮動
+const AUTO_WIN_LOSS := 0.55                # 勢均力敵時勝方倒下的比例（照 100 對 100 實測約五成）
+const AUTO_LOSE_DEAD := 0.80               # 敗方倒下的比例，其餘逃走
+# --- 被俘機率（打輸而且玩家倒下，或兵力懸殊時退出）---
+const CAPTURE_BASE := 0.55
+const CAPTURE_MOUNTED := 0.15              # 騎馬出戰時減多少
+const CAPTURE_CAV := 0.30                  # 剩下的人全是騎兵時減多少，照比例算
+
 const NATION_COLOR := {"a": Color(0.25, 0.45, 0.85), "b": Color(0.80, 0.24, 0.20)}
 
 ## 地形區域：先比對河，再依序比對圓形區域，都不在就是平原。r = 半徑
