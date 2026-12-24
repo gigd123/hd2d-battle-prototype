@@ -218,6 +218,14 @@
 - 蠻族四個文化群（2026-12-24）：`style_steppe.gd` 蒼原遊牧、`style_oasis.gd` 赤日綠洲、`style_darkwood.gd` 黑林鐵騎、`style_ridge.gd` 裂海山嶺；`city`＝城鎮（蒼原是草原集會地）、`castle`＝部族寨、`village`＝營地。蠻族專用零件（氈帳、布棚、圓頂、岩台、牲畜）在 `tribal_parts.gd`。還沒放上大地圖，等世界地圖定案。
 - 18 部落共用所屬文化群的模型，只換旗：`SettlementModels.make("steppe", "castle", "cangying")`。旗色在 `tribe_flags.gd`，圖騰由 `tools/sprite_baker/tribe_totems.py` 產生。看全部的旗用 `--style=tribes`；`--style=steppe --map` 借現有據點的位置臨時擺在大地圖上拍三張。
 
+據點實景（2026-12-24，A 國第一版）：可以走進去的城鎮（主街＋市集廣場）、城堡（內院，可走上北面城牆）、村莊（一條土路加幾間房）。從「測試功能 → 走進騎士王國城鎮／城堡／村莊」進入，Esc 可以換一座、換時段。目前只有走動、騎馬與外觀，不能出手；室內、買賣、任務、街道戰還沒做（店門口已留位置並標名字）。跟大地圖上的小模型（`scripts/world_map/settlements/`）是兩套東西。
+- 場景是 `scenes/settlement.tscn`（`scripts/settlement/town_scene.gd`），沒有 BattleManager；地形、光影、草木沿用戰場的 `BattleTerrain`／`HdField`。程式進場用 `TownScene.enter(get_tree(), "a_town")`，之後大地圖的進城按鈕也呼叫它。
+- 格局是資料：`scripts/settlement/layouts/*.gd`，座標直接用平面圖的像素，欄位說明在 `town_layouts.gd` 檔頭。加一座城：加一個格局檔、在 `TownLayouts.FILES` 登記，選單就會出現。
+- 建築零件：`town_parts_a.gd`（A 國的房子、城牆、城門、主堡、攤位、水井、圍籬…），底層拼裝在 `town_kit.gd`。其他國家另寫一份零件，在 `TownBuilder.PARTS` 登記。
+- 居民（`town_folk.gd`）暫時借用 A 國兵種的圖。
+- 材質 `art/hd/town/` 由 `python3 tools/sprite_baker/town_textures.py` 產生（全部原創）。擋在鏡頭與玩家之間的牆與屋頂會變成網點透明（`shaders/town_build.gdshader`）。
+- 檢查：`godot --headless --fixed-fps 60 --path . res://scenes/town_check.tscn`（後面加 `-- a_town` 只跑一座）：真的操作玩家從入口走到每個地點。截圖：`godot --path . res://scenes/settlement.tscn -- --town=a_town --town-shot=x,y,z --screenshot=檔案.png --screenshot-cam=距離,俯角,水平角`。
+
 大地圖（2026-12-23，第 4 步：領主行動）：領主每半小時判斷一次（`scripts/world_map/world_lords.gd`）：附近有強很多的敵軍就逃回據點 → 兵力低於一半就回去補滿 → 附近有打得贏的敵軍就追（18 小時追不上就放棄）→ 都沒有就在己方據點、國境與對方境內巡邏。領主碰上敵方領主會在地圖上打 4 小時，再用公式算結果，敗方退回最近的據點休整 3 天；戰況列在左下角。領主也會追玩家，追上時跳出「開戰／自動結算／撤離」，撤離時跑得比較慢會走散約一成的人；打完或撤離後 8 小時內不會再被追。玩家還不能加入別人的戰鬥。自動結算公式（`WorldBattle.resolve`）照 A、B 預設軍團電腦對打的結果校正（80 對 80、95、110、65，四種地形），數值都在 `world_defs.gd`。檢查可以分開跑：`godot --headless --path . res://scenes/world_map_check.tscn -- lords`（另有 `travel`、`battles`，不加就全部）。
 
 大地圖（2026-12-23，第 2 步：地圖與移動）：初始選單「大地圖（試作）」。A、B 兩國各一城一堡、6 支軍隊，左鍵點地面移動、點己方據點進城補兵、點軍隊追上去；時間只在移動或等待時流動。離開、進城時自動存檔（`user://world_save.json`）。

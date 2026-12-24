@@ -44,6 +44,7 @@ var _shake_t := 0.0
 var _focus := Vector3.ZERO
 var _attrs: CameraAttributesPractical
 var _dof := true
+var far_clear := 12.0        # 目標後面多少公尺內不模糊（城鎮要看得清街尾的房子，設大一點）
 
 
 func _ready() -> void:
@@ -134,7 +135,7 @@ func _process(delta: float) -> void:
 	if look_up > 0.0:
 		camera.rotate_object_local(Vector3.RIGHT, look_up)
 	# 景深焦點跟著距離走（移軸感：焦點外的前景與遠景模糊）
-	_attrs.dof_blur_far_distance = distance + 12.0
+	_attrs.dof_blur_far_distance = distance + far_clear
 	_attrs.dof_blur_far_transition = distance * 1.5
 	_attrs.dof_blur_near_distance = maxf(distance * 0.45, 1.0)
 	_attrs.dof_blur_near_transition = distance * 0.3

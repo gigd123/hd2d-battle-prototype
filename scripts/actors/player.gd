@@ -90,6 +90,8 @@ var tint := PLAYER_TINT
 var weapon_set: Array[int] = []
 ## 陣亡後 4 秒在出生點重生；關掉的話陣亡就一直倒著（戰場改成觀戰）
 var respawn_enabled := true
+## 在城鎮、城堡、村莊裡走動（TownScene）：不能出手、舉盾、換武器
+var peaceful := false
 ## 戰後統計
 var dmg_dealt := 0.0
 var dmg_taken := 0.0
@@ -918,7 +920,7 @@ func _physics_process(delta: float) -> void:
 		if not it.is_empty():
 			(it["act"] as Callable).call()
 
-	if attack_phase == AttackPhase.NONE and draw_t < 0.0:
+	if attack_phase == AttackPhase.NONE and draw_t < 0.0 and not peaceful:
 		if Input.is_action_just_pressed("switch_weapon"):
 			_switch_weapon(1)
 	if Input.is_action_just_pressed("aim_view"):
@@ -927,7 +929,9 @@ func _physics_process(delta: float) -> void:
 		wdef = HeroDefs.weapon()       # 沒在出手時回到橫掃招式（格擋、提示都看它）
 		_combo_idle += delta
 
-	if is_bow():
+	if peaceful:
+		blocking = false
+	elif is_bow():
 		blocking = false
 		_update_bow(delta)
 	else:

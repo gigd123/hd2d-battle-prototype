@@ -24,9 +24,9 @@ G={'swing':['attack_a','walk_attack_a','ride_attack_a'],'thrust':['thrust','walk
 W={'sword':('swing','Weapon__*'),'dagger':('swing','Weapon__*'),'spear':('thrust','Spear__*'),'pike':('thrust','Spear__*'),'lance':('thrust','Lance__*'),'bow':('bow','Bow_*'),'crossbow':('xbow','Xbow_*'),
    'mace_hl':('swing','MaceHL_*'),'mace_hs':('swing','MaceHS_*'),'axe_hl':('swing','AxeHL_*'),'axe_hs':('swing','AxeHS_*'),'glaive':('heavy','Weapon__*'),'javelin':('throw','Jav_*')}
 OUT={'pike':'spear','lance':'spear','dagger':'sword'}
-def look(n,ws,shield=None,horse=None):
-    """ws 武器；shield None/'block'/'pavise'"""
-    used={W[w][0] for w in ws}|({shield} if shield else set())
+def look(n,ws,shield=None,horse=None,extra=()):
+    """ws 武器；shield None/'block'/'pavise'；extra 身體與盾另外要的動作（G 的鍵，例如近戰兵帶投矛＝'throw'：出手時手上不拿劍）"""
+    used={W[w][0] for w in ws}|({shield} if shield else set())|set(extra)
     base=ALWAYS+(RIDEX if horse else ['ride_*'])
     f=lambda gs:[a for g in G if g not in gs for a in G[g] if horse or not a.startswith('ride_')]
     if horse and 'bow' in used: base=base+['bow_shoot']          # 落馬後不拿弓
@@ -88,6 +88,18 @@ T = {
         ('f_iron_horn', ['mace_hl', 'mace_hs', 'lance'], 'block', 'horse_f_iron_horn'),
     ],
     'm': [  # 裂海山嶺
+        ('m_militia', ['sword'], 'block'),
+        ('m_light_inf', ['axe_hs'], 'block'),
+        ('m_assault', ['sword'], 'block', None, ['throw']),
+        ('m_serpent', ['sword']),
+        ('m_spearman', ['spear'], 'block'),
+        ('m_pass_guard', ['spear'], 'block'),
+        ('m_xbow', ['crossbow', 'sword']),
+        ('m_light_xbow', ['crossbow', 'sword'], 'block'),
+        ('m_patrol_xbow', ['crossbow', 'sword'], 'block'),
+        ('m_falcon', ['crossbow', 'sword'], 'block'),
+        ('m_scout', ['sword'], 'block', 'horse_m_scout'),
+        ('m_trade_cav', ['sword'], 'block', 'horse_m_trade'),
     ],
 }
 
@@ -96,7 +108,7 @@ if __name__ == '__main__':
     jobs = []
     for t in T[sys.argv[1]]:
         jobs += look(*t)
-        if len(t) > 3:
+        if len(t) > 3 and t[3]:
             jobs.append('hd_%s horse,front' % t[3])
     jobs.sort(key=lambda s: (not s.startswith('hd_'), ' body' not in s))
     print('\n'.join(jobs))
