@@ -162,6 +162,7 @@ func _build_ground() -> void:
 		# 城內鋪石、城門前與牆腳踩成泥地（範圍見 siege_ground.gdshaderinc）
 		_ground_mat.set_shader_parameter("t_alt", texture("siege/cobble"))
 		_ground_mat.set_shader_parameter("siege", true)
+		_ground_mat.set_shader_parameter("siege_at", terrain.siege_at)
 	if terrain.water_node:
 		_ground_mat.set_shader_parameter("t_bed", texture("field/bed"))
 		_ground_mat.set_shader_parameter("water_level", terrain.water_level)
@@ -402,6 +403,7 @@ func _build_grass() -> void:
 		m.set_shader_parameter("road_on", _look["road"])
 		m.set_shader_parameter("shore_m", kind[4])
 		m.set_shader_parameter("siege", terrain.siege_layout)
+		m.set_shader_parameter("siege_at", terrain.siege_at)
 		if kind[0] == "plains/tuft":
 			m.set_shader_parameter("tint", mood_tint(_look["tint"] if _look["alt_mode"] == 0 else Color(0.80, 0.90, 0.82)))
 		m.set_shader_parameter("area", GRASS_AREA)

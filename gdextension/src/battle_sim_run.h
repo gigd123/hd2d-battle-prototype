@@ -938,8 +938,8 @@ struct DecideRun {
 			// 塔頂往下射：箭從塔樓朝目標那一面的外側出發（GDScript 同）
 			if ((double)tp.x < b.sg_bastion_x0) {
 				start.x = (real_t)(b.sg_bastion_x0 - 0.2);
-			} else if (std::fabs((double)tp.z) < b.sg_bastion_z0) {
-				start.z = (real_t)(signd((double)p.z) * (b.sg_bastion_z0 - 0.2));
+			} else if (std::fabs((double)tp.z - b.sg_gate_z) < b.sg_bastion_z0) {
+				start.z = (real_t)(b.sg_gate_z + signd((double)p.z - b.sg_gate_z) * (b.sg_bastion_z0 - 0.2));
 			}
 		} else if (siege && lvl[i] == 1 && (double)p.x < b.sg_wall_x1 && (double)tp.x < b.sg_wall_x0) {
 			// 牆頂弓兵探出城垛往下射：箭從女兒牆外側出發，射得到牆腳

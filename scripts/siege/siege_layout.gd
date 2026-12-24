@@ -1,0 +1,180 @@
+class_name SiegeLayout
+extends RefCounted
+## 一座城的攻城配置：城牆、城門、雲梯、坡道、塔樓、守軍與攻方站位。SiegeMap（碰撞、士兵查詢）、BattleManager（佈陣、AI）、
+## C++ BattleSim（siege_setup）、HdSiege（外觀）、士兵著色器全部讀這一份，不再各自寫死。
+## 規則（爬梯速度、扛梯、攻城槌、城垛擋近戰……）不分城，仍是 SiegeMap 的常數。
+##
+## 資料放在哪裡
+##   proto（現有的攻城測試場）：scripts/siege/layouts/proto.gd 的 const LAYOUT。
+##   可走動的據點：寫在同一個格局檔裡（scripts/settlement/layouts/*.gd 的 LAYOUT），多一個 "siege" 欄位，走動和攻城共用一份。
+##
+## "siege" 欄位
+##   faces     可以被攻打的城牆面，一面一份字典。目前只打第一面，其他面先留著，不讀
+##   moat      護城河（保留欄位，還沒做）
+##   engines   投石機、攻城塔（保留欄位，還沒做）
+##
+## 每一面的座標是「攻城座標」（公尺）：攻方在西（−X）、城內在東，城牆沿 Z。欄位說明見下面各變數，沒寫的用預設值。
+## 據點的城門可以朝任何方向：plan_gate（城門在平面圖上的像素）＋ plan_out（從城門往城外的方向）決定這一面在據點世界裡的位置，
+## to_town()／from_town() 在兩種座標之間換算。
+
+const PROTO := "proto"
+const MAX_LADDERS := 4      # 士兵著色器一次最多吃 4 道（ladder_pull.gdshaderinc）；C++ 上限 8
+
+# --- 城牆 ---
+var wall_x0 := 8.0          # 城牆外側面
+var wall_x1 := 12.0         # 城牆內側面
+var walk_x0 := 8.7          # 女兒牆內側（牆頂可站的最外側）
+var wall_h := 6.5           # 牆頂高度（相對地面基準）
+var wall_z := 82.0          # 城牆往南北各延伸到哪裡
+var end_towers: Array[float] = [-46.0, 46.0]   # 牆面上的角樓（純佈景）的 z
+# --- 城門與兩側塔樓（z 都是離城門中線的距離）---
+var gate_z := 0.0           # 城門中線
+var gate_half := 2.5        # 城門半寬
+var gate_tunnel_h := 4.9    # 城門洞高度
+var gate_hp := 3200.0
+var bastion_x := Vector2(5.4, 8.0)     # 城門兩側外凸塔樓（地面障礙）的 x 範圍
+var bastion_z := Vector2(3.0, 6.6)     # 塔樓離城門中線的範圍
+var tower_h := 2.6          # 塔頂比牆頂高多少
+var tower_x0 := 5.9         # 塔頂可站的 x 範圍
+var tower_x1 := 10.2
+var stair_run := 4.2        # 牆頂到塔頂的樓梯水平長度
+var stair_z1 := 10.8        # 樓梯口（最低那一端）離城門中線 = bastion_z.y + stair_run
+# --- 雲梯與城內坡道 ---
+var ladder_z: Array[float] = [-30.0, -14.0, 18.0]
+var ladder_run := 3.4       # 雲梯水平長度（梯腳 x = wall_x0 − ladder_run）
+var ramp_z: Array[float] = [-24.0, 9.0]        # 城內登城坡道（從牆頂往東下到地面）
+var ramp_run := 9.0
+var ramp_half := 1.5
+# --- 城內 ---
+var keep := true            # 主堡（佈景＋障礙，位置固定在 x 48～60）
+var inner_x := 30.0         # 攻方進城後往哪裡打：x，z 限制在城門中線 ± inner_half
+var inner_half := 20.0
+# --- 守方站位 ---
+var def_archers: Array = ["gate", "tower-", "tower+", -38.0, -22.0, 26.0, 34.0, -48.0, 46.0]
+	# 遠程隊依序上哪裡："gate" 城門正上方、"tower-"／"tower+" 兩座塔頂、數字 = 牆頂的 z；隊數多於位置就從頭再排
+var tower_spot := Vector2(7.9, 3.5)            # 塔頂小隊的 x、離城門中線多遠
+var gate_guard := Vector2(16.5, 3.4)           # 城門守衛兩隊的 x、離城門中線多遠
+var reserve_x := 27.0       # 城內預備隊：第一排的 x，每排往東 reserve_dx
+var reserve_dx := 6.0
+var reserve_z: Array[float] = [-14.0, 0.0, 14.0]
+var gate_block: Array[Vector2] = [Vector2(15.5, -3.6), Vector2(15.5, 3.6), Vector2(19.0, -6.5), Vector2(19.0, 0.0),
+	Vector2(19.0, 6.5), Vector2(22.5, -3.6), Vector2(22.5, 3.6)]   # 城門破了以後堵門的位置：x、離城門中線多遠
+var def_player := Vector2(10.0, -9.0)          # 玩家當守方的起點（牆頂）
+var def_horse := Vector2(22.0, -9.0)           # 玩家當守方時的馬（城內）
+# --- 攻方站位 ---
+var ram_x := -36.0          # 攻城槌起點
+var att_ladder_x := -24.0   # 爬梯步兵第一排
+var att_archer_x := -19.0
+var att_archer_z: Array[float] = [-47.0, -40.0, -22.0, -6.0, 6.0, 29.0, 37.0, 45.0, -56.0, 53.0]
+var att_cavalry_x := -52.0
+var att_cavalry_z: Array[float] = [-12.0, 12.0, -40.0, 40.0, -26.0, 26.0]
+var att_player := Vector2(-50.0, 6.0)
+# --- 在據點世界裡的位置（proto 不用）---
+var plan_gate := Vector2.ZERO
+var plan_out := Vector2.ZERO
+
+var id := PROTO
+var moat := {}              # 保留：護城河
+var engines: Array = []     # 保留：投石機、攻城塔
+var _gate_world := Vector3.ZERO     # plan_gate 換成據點世界座標
+
+
+## 讀一座城的攻城配置；沒有 "siege" 欄位（或沒有這座城）回傳 null
+static func of(p_id: String) -> SiegeLayout:
+	var d := {}
+	if p_id == PROTO:
+		d = (load("res://scripts/siege/layouts/proto.gd") as GDScript).get_script_constant_map()["LAYOUT"]
+	elif TownLayouts.FILES.has(p_id):
+		d = TownLayouts.layout(p_id)
+	return from_layout(d)
+
+
+static func from_layout(d: Dictionary) -> SiegeLayout:
+	var s: Dictionary = d.get("siege", {})
+	var faces: Array = s.get("faces", [])
+	if faces.is_empty():
+		return null
+	var l := SiegeLayout.new()
+	l.id = str(d.get("id", ""))
+	l.moat = s.get("moat", {})
+	l.engines = s.get("engines", [])
+	var face: Dictionary = faces[0]
+	for k: String in face:
+		var cur: Variant = l.get(k)
+		if cur == null:
+			push_error("攻城配置 %s：不認得的欄位 %s" % [l.id, k])
+		elif cur is Array:
+			(cur as Array).assign(face[k])
+		else:
+			l.set(k, face[k])
+	if l.plan_out != Vector2.ZERO:
+		l._gate_world = TownLayouts.at(d, l.plan_gate)
+	return l
+
+
+## 檢查配置合不合理，回傳問題清單（空的 = 沒問題）
+func problems() -> Array[String]:
+	var out: Array[String] = []
+	if not (wall_x0 < walk_x0 and walk_x0 < wall_x1):
+		out.append("城牆前後順序不對（要 wall_x0 < walk_x0 < wall_x1）")
+	if ladder_z.is_empty() or ladder_z.size() > MAX_LADDERS:
+		out.append("雲梯要 1～%d 道" % MAX_LADDERS)
+	if ramp_z.is_empty():
+		out.append("至少要一條登城坡道")
+	if absf(bastion_z.y + stair_run - stair_z1) > 0.001:
+		out.append("stair_z1 要等於 bastion_z.y + stair_run")
+	if gate_half > bastion_z.x or gate_tunnel_h >= wall_h:
+		out.append("城門比塔樓間距寬，或門洞比城牆高")
+	for z in ladder_z:
+		if absf(z - gate_z) < stair_z1:
+			out.append("雲梯 z = %.1f 撞到城門塔樓或樓梯" % z)
+	for z in ramp_z:
+		if absf(z - gate_z) < gate_half + ramp_half:
+			out.append("坡道 z = %.1f 擋住城門" % z)
+	if not moat.is_empty() or not engines.is_empty():
+		out.append("護城河、投石機、攻城塔還沒做，先不要填")
+	return out
+
+
+## 城牆厚度中線：在這以西的地面是城外、以東是城內
+func mid_x() -> float:
+	return (wall_x0 + wall_x1) * 0.5
+
+
+## 梯腳（攻方爬梯的起點，地面）的 x
+func ladder_foot_x() -> float:
+	return wall_x0 - ladder_run
+
+
+## 守方第 k 隊遠程的位置
+func archer_spot(k: int) -> Vector3:
+	var s: Variant = def_archers[k % def_archers.size()]
+	match str(s):
+		"gate":
+			return Vector3(walk_x0 + 0.7, 0, gate_z)
+		"tower-":
+			return Vector3(tower_spot.x, 0, gate_z - tower_spot.y)
+		"tower+":
+			return Vector3(tower_spot.x, 0, gate_z + tower_spot.y)
+	return Vector3(walk_x0 + 0.7, 0, float(s))
+
+
+## 城內第 k 隊預備隊的位置
+func reserve_spot(k: int) -> Vector3:
+	return Vector3(reserve_x + (k / reserve_z.size()) * reserve_dx, 0, gate_z + reserve_z[k % reserve_z.size()])
+
+
+## 攻城座標 → 據點世界座標（只轉水平位置，y 不變）
+func to_town(p: Vector3) -> Vector3:
+	var d := -plan_out.normalized()
+	var u := p.x - wall_x0
+	var w := p.z - gate_z
+	return Vector3(_gate_world.x + d.x * u - d.y * w, p.y, _gate_world.z + d.y * u + d.x * w)
+
+
+## 據點世界座標 → 攻城座標
+func from_town(p: Vector3) -> Vector3:
+	var d := -plan_out.normalized()
+	var u := p.x - _gate_world.x
+	var w := p.z - _gate_world.z
+	return Vector3(wall_x0 + d.x * u + d.y * w, p.y, gate_z - d.y * u + d.x * w)
