@@ -928,7 +928,7 @@ static func head_c_signe(root: Node3D) -> void:
 # ---------------------------------------------------------------------------
 # D 重步兵王國
 # ---------------------------------------------------------------------------
-## 大酋長烏洛克（三十出頭、最壯）：鉚釘鐵片皮甲、赤膊粗臂、灰褐毛肩、破邊的暗紅披風
+## 國王烏洛克（三十出頭、最壯）：鉚釘鐵片皮甲、赤膊粗臂、灰褐毛肩、破邊的暗紅披風
 static func armor_d_chief(root: Node3D) -> void:
 	var fur := Color(0.29, 0.225, 0.165)
 	_northern(root, {"body": NationPartsD.IRON_D.lightened(0.05), "body2": LEATHER_D, "tunic": LEATHER, "hem": fur, "trim": D_IRON, "arm": FACE, "arm_n": "FaceArm", "fore": LEATHER_D, "glove": FACE, "thigh": LEATHER_D, "shin": NationPartsD.IRON_D, "shin_n": "MetalGreave", "w": 1.32, "low": -0.42, "wide": 1.16})

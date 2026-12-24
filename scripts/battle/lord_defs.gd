@@ -31,7 +31,7 @@ const LORDS := [
 	{"id": "c_herold", "fac": "c", "name": "赫洛德", "title": "部落領袖", "troop": "c_elite_guard", "kit": {"weapon": "axe_hl", "shield": "large_shield"}},
 	{"id": "c_signe", "fac": "c", "name": "西格妮", "title": "領主", "troop": "c_elite_guard", "kit": 0},
 	# D 重步兵王國
-	{"id": "d_chief", "fac": "d", "name": "烏洛克", "title": "大酋長", "troop": "d_elite_berserker", "kit": 0},
+	{"id": "d_chief", "fac": "d", "name": "烏洛克", "title": "國王", "troop": "d_elite_berserker", "kit": 0},
 	{"id": "d_ragn", "fac": "d", "name": "拉格恩", "title": "酋長", "troop": "d_clan_rider", "kit": 0},
 	{"id": "d_branka", "fac": "d", "name": "布蘭卡", "title": "酋長", "troop": "d_berserker", "kit": 3},
 	{"id": "d_gorm", "fac": "d", "name": "戈爾姆", "title": "酋長", "troop": "d_elite_heavy", "kit": 0},
