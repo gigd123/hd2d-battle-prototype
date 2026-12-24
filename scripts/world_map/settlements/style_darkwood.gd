@@ -51,7 +51,7 @@ static func city(k: K) -> void:
 	k.at()
 	for p in [Vector2(-7.4, 1.6), Vector2(-7.7, -0.6), Vector2(-6.8, -4.4), Vector2(7.4, -1.6), Vector2(7.6, 1.8), Vector2(6.4, -4.8), Vector2(2.4, -6.3), Vector2(-3.0, -6.2)]:
 		k.pine(p, k.rng.randf_range(1.6, 2.3), PINE)
-	k.flag(Vector3(0, 3.35, -2.2), 1.0)
+	k.flag(Vector3(0, 2.8, -2.2), 1.0)
 	k.flag(Vector3(-0.95, 2.3, 5.0), 0.7)
 
 
@@ -80,7 +80,7 @@ static func castle(k: K) -> void:
 	k.at()
 	for p in [Vector2(-4.7, 0.6), Vector2(-4.8, -1.6), Vector2(4.8, -0.6), Vector2(4.9, 1.4), Vector2(1.4, -4.4)]:
 		k.pine(p, k.rng.randf_range(1.6, 2.1), PINE)
-	k.flag(Vector3(0.35, 3.7, -1.55), 1.05)
+	k.flag(Vector3(0.35, 3.15, -1.55), 1.05)
 	k.flag(Vector3(-1.05, 2.8, 3.4), 0.7)
 
 

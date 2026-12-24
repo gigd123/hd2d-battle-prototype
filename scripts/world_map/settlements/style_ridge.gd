@@ -5,9 +5,9 @@ extends RefCounted
 
 const K := preload("res://scripts/world_map/settlements/settlement_kit.gd")
 const P := preload("res://scripts/world_map/settlements/tribal_parts.gd")
-const ROCK_C := Color(0.50, 0.48, 0.44)
-const STONE_C := Color(0.58, 0.56, 0.51)
-const STONE_D := Color(0.48, 0.46, 0.42)
+const ROCK_C := Color(0.43, 0.42, 0.40)
+const STONE_C := Color(0.46, 0.45, 0.42)
+const STONE_D := Color(0.37, 0.36, 0.34)
 const ROOF := Color(0.42, 0.35, 0.28)
 const ROOF_G := Color(0.38, 0.37, 0.35)
 const ROOF_D := Color(0.33, 0.26, 0.22)
@@ -26,7 +26,7 @@ static func city(k: K) -> void:
 	P.crag(k, low, 0.45, ROCK_C, K.PLASTER, EARTH, 0.55)
 	P.crag(k, mid, 1.45, ROCK_C, K.PLASTER, EARTH.lerp(MOSS, 0.4), 0.3, 0.2)
 	P.crag(k, top, 2.5, ROCK_C, K.PLASTER, EARTH.lerp(MOSS, 0.6), 0.3, 1.2)
-	for q in [[-4.6, -4.7, 1.5, 6.2], [-2.6, -5.3, 1.2, 4.7], [-5.9, -2.6, 1.0, 3.7], [3.9, -4.9, 1.1, 3.9]]:
+	for q in [[-4.7, -4.6, 1.9, 5.4], [-2.6, -5.2, 1.6, 4.3], [-5.7, -2.5, 1.4, 3.5], [0.2, -5.6, 1.5, 3.4], [3.7, -5.0, 1.7, 3.9], [5.3, -3.4, 1.3, 2.7]]:
 		P.peak(k, Vector2(q[0], q[1]), q[2], q[3], ROCK_C)
 	# 城牆沿下城外緣
 	var line := [Vector2(-5.7, 1.4), Vector2(-4.9, 3.7), Vector2(-2.0, 4.85), Vector2(-0.7, 4.95), Vector2(0.7, 4.95), Vector2(2.2, 4.85), Vector2(5.0, 3.5), Vector2(5.8, 0.9)]
@@ -75,9 +75,10 @@ static func castle(k: K) -> void:
 	P.crag(k, base, 0.5, ROCK_C, K.PLASTER, EARTH, 0.6)
 	var up := [Vector2(-3.0, -0.1), Vector2(-0.4, 0.3), Vector2(2.6, 0.0), Vector2(3.1, -2.9), Vector2(-3.0, -3.1)]
 	P.crag(k, up, 2.1, ROCK_C, K.PAVE, STONE_D, 0.25, 0.2)
-	P.peak(k, Vector2(-1.9, -3.1), 1.35, 6.4, ROCK_C)
-	P.peak(k, Vector2(-3.3, -1.9), 1.0, 4.2, ROCK_C)
-	P.peak(k, Vector2(0.6, -3.7), 1.0, 4.3, ROCK_C)
+	P.peak(k, Vector2(-2.0, -3.0), 1.65, 5.6, ROCK_C)
+	P.peak(k, Vector2(-3.4, -1.8), 1.3, 3.7, ROCK_C)
+	P.peak(k, Vector2(0.6, -3.7), 1.5, 4.0, ROCK_C)
+	P.peak(k, Vector2(3.0, -3.0), 1.3, 3.1, ROCK_C)
 	var line := [Vector2(-3.5, 0.5), Vector2(-3.05, 2.65), Vector2(-0.75, 3.55), Vector2(0.75, 3.55), Vector2(3.1, 2.65), Vector2(3.6, 0.3)]
 	k.at(Vector3(0, 0.5, 0))
 	for i in 5:
@@ -132,8 +133,8 @@ static func village(k: K) -> void:
 	P.crag(k, mid, 1.1, ROCK_C, K.PLASTER, EARTH.lerp(MOSS, 0.45), 0.25, 0.1)
 	var top := [Vector2(-4.0, -1.8), Vector2(-1.5, -1.5), Vector2(-0.9, -3.8), Vector2(-3.7, -4.1)]
 	P.crag(k, top, 2.2, ROCK_C, K.PLASTER, EARTH.lerp(MOSS, 0.6), 0.25, 0.9)
-	P.peak(k, Vector2(0.4, -3.7), 1.1, 3.4, ROCK_C)
-	P.peak(k, Vector2(2.4, -3.8), 1.0, 2.6, ROCK_C)
+	P.peak(k, Vector2(0.4, -3.8), 1.4, 3.1, ROCK_C)
+	P.peak(k, Vector2(2.5, -3.7), 1.4, 2.4, ROCK_C)
 	k.at(Vector3(-2.5, 2.2, -2.7))
 	P.lookout(k, 0.85, 1.35, 0.0, TIMBER)
 	k.at()

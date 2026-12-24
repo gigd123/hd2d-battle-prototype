@@ -69,10 +69,9 @@ def bow(d):                          # 雙弦弓
     d.polygon(u(9.8, 4.2, 12, 6, 9.8, 7.8), fill=255)
 
 
-def moon(d):                         # 新月（橫躺）＋一顆星點
-    d.ellipse(u(0.6, 1, 11.4, 11.8), fill=255)
-    d.ellipse(u(1.9, -1.4, 10.1, 7.6), fill=0)
-    d.polygon(u(6, 1.6, 7.5, 3.6, 6, 5.6, 4.5, 3.6), fill=255)
+def moon(d):                         # 新月（橫躺）
+    d.ellipse(u(0.4, 0, 11.6, 11.2), fill=255)
+    d.ellipse(u(2.0, -3.2, 10.0, 6.4), fill=0)
 
 
 def lion(d):                         # 獅首
@@ -151,11 +150,11 @@ def falcon(d):                       # 俯衝的隼
     d.polygon(u(12, 11.6, 8.2, 9.8, 6.2, 7.4, 1.6, 8.4, 0, 7.2, 3.8, 5, 0.6, 1.2, 1.4, 0, 6, 3, 7, 0.2, 8.4, 0.6, 8.8, 5.2, 10.6, 7.8), fill=255)
 
 
-def snakes(d):                       # 雙蛇：背對背昂首，尾巴交叉
+def snakes(d):                       # 雙蛇：並排昂首、頭朝外，身體各彎兩道
     for s in (-1, 1):
         q = lambda x: 6 + s * x
-        line(d, (q(-3.2), 11.2, q(0.4), 9.6, q(4.4), 8.4, q(4.6), 6.4, q(1.4), 5.2, q(1.5), 2.6, q(3), 1.4), 1.3)
-        d.polygon(u(q(1.8), 0.4, q(4.2), 0, q(6), 1.8, q(4), 3.2, q(2.2), 2.6), fill=255)
+        line(d, (q(2.0), 1.4, q(1.2), 3.4, q(3.9), 5.4, q(4.2), 7.0, q(1.4), 8.6, q(1.5), 10.2, q(5.6), 11.2), 1.35)
+        d.polygon(u(q(1.4), 0.6, q(3.6), 0, q(5.6), 1.8, q(3.6), 2.8, q(1.6), 2.4), fill=255)
 
 
 TOTEM = [eagle, sun, horse, antelope, bow, moon, lion, star8, storm, sun_shield, horned, wolf, blades, hoof, goat, tide, falcon, snakes]

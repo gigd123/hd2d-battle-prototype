@@ -320,16 +320,16 @@ static func crag(k: K, poly: Array, h: float, c: Color, top_kind := 0, top_c := 
 	k.face(poly.map(func(v): return Vector3(v.x, h, v.y)), top_kind, top_c, Vector3(mid2.x, h - 1.0, mid2.y))
 
 
-## 岩峰：底 r、高 h，頂上收尖
+## 岩峰：底 r、高 h，粗壯不規則；幾座靠在一起才像山
 static func peak(k: K, p: Vector2, r: float, h: float, c: Color) -> void:
 	var rows: Array = []
-	var off := Vector2(k.rng.randf_range(-0.2, 0.2), -0.1) * r
+	var off := Vector2(k.rng.randf_range(-0.35, 0.35), -0.1) * r
 	for s in 5:
 		var t := s / 4.0
 		var row: Array = []
 		for i in 8:
-			var v := Vector2.from_angle(TAU * i / 8.0) * r * (1.0 - pow(t, 1.4) * 0.80) * k.rng.randf_range(0.82, 1.15) + off * t
-			row.append(Vector3(p.x + v.x, -1.2 + (h + 1.2) * t + (k.rng.randf_range(-0.22, 0.22) * h * 0.3 if s in [1, 2, 3, 4] else 0.0), p.y + v.y))
+			var v := Vector2.from_angle(TAU * i / 8.0) * r * (1.0 - t * t * 0.62) * k.rng.randf_range(0.74, 1.2) + off * t
+			row.append(Vector3(p.x + v.x, -1.2 + (h + 1.2) * t + (k.rng.randf_range(-0.14, 0.14) * h if s in [1, 2, 3] else 0.0), p.y + v.y))
 		rows.append(row)
 	for s in 4:
 		for i in 8:
@@ -338,7 +338,7 @@ static func peak(k: K, p: Vector2, r: float, h: float, c: Color) -> void:
 			var shade := c.darkened(k.rng.randf_range(0.0, 0.26))
 			k.face([rows[s][i], rows[s][j], rows[s + 1][j]], K.ROCK, shade, inside)
 			k.face([rows[s][i], rows[s + 1][j], rows[s + 1][i]], K.ROCK, shade.darkened(0.08), inside)
-	var tip := Vector3(p.x + off.x, h * 1.04, p.y + off.y)
+	var tip := Vector3(p.x + off.x * 1.6, h * 1.14, p.y + off.y)
 	for i in 8:
 		k.face([rows[4][i], rows[4][(i + 1) % 8], tip], K.ROCK, c.lightened(0.05), tip - Vector3(0, 2, 0))
 
