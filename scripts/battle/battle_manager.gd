@@ -590,6 +590,8 @@ var formation: BattleFormation = null
 var skills: BattleSkills = null
 ## 英雄戰鬥風格（scripts/battle/battle_hero_ai.gd）：有任一方主將設了風格才建立；null = 跟改版前完全一樣
 var hero_ai: BattleHeroAI = null
+## 戰象玩法（battle_elephants.gd）：場上有戰象的野戰才建立，沒有就是 null、戰鬥結果跟以前逐值相同
+var elephants: BattleElephants = null
 var ai_mode := [BattleSetup.AiMode.HOLD, BattleSetup.AiMode.NORMAL]
 var _ai_charged := [false, false]
 var _ai_stood := [false, false]       # 堅守模式：已經下過堅守命令
@@ -1010,6 +1012,9 @@ func spawn_from_setup(st: BattleSetup) -> void:
 	if st.formation and siege == null:
 		formation = BattleFormation.new(self)
 		formation.start()
+	if siege == null and BattleElephants.any(self):
+		elephants = BattleElephants.new(self)
+		elephants.start()
 	if renderer:
 		renderer.setup(self)
 
@@ -1082,6 +1087,7 @@ func _clear() -> void:
 	morale = null
 	skills = null
 	hero_ai = null
+	elephants = null
 	lord_growth = null
 	_track = PackedInt32Array([-1, -1])
 	_tr_cd = PackedFloat64Array([1.0, 1.0])
@@ -1827,6 +1833,8 @@ func _physics_process(delta: float) -> void:
 		var th := Time.get_ticks_usec()
 		if hero_ai != null:
 			hero_ai.pre_decide(delta)
+		if elephants != null:
+			elephants.pre_decide(delta)
 		th = Time.get_ticks_usec() - th
 		_field_decide(sd)
 		if hero_ai != null:
@@ -1835,8 +1843,12 @@ func _physics_process(delta: float) -> void:
 			th += Time.get_ticks_usec() - th2
 			_hero_acc += th
 			_hero_max = maxi(_hero_max, th)
+		if elephants != null:
+			elephants.post_decide()
 		t2 = Time.get_ticks_usec()
 		_field_move_pass(sd)
+		if elephants != null:
+			elephants.after_move(delta)
 		t_mvpass = Time.get_ticks_usec() - t2
 		if _couch_on and _couch_any:
 			_couch_pass(delta)
@@ -2167,6 +2179,13 @@ func _any_gap_below(a: Array[int], b: Array[int], r: float) -> bool:
 ## 電腦指揮官的騎兵：攔敵騎、打落單弓兵、等步兵接敵後繞側翼
 func _ai_cavalry(t: int) -> void:
 	var mine := _select(t, MASK_CAV)
+	if elephants != null:
+		# 戰象不繞側翼、不攔騎兵：跟步兵一起推進，步兵衝鋒就從正面踩進去
+		for s in mine.duplicate():
+			if elephants.is_elephant_squad(s):
+				mine.erase(s)
+				if _ai_phase[t] >= 2 and squad_order[s] != Order.CHARGE:
+					squad_order[s] = Order.CHARGE
 	if mine.is_empty():
 		return
 	var e_foot := _select(1 - t, MASK_INF)
@@ -2174,6 +2193,11 @@ func _ai_cavalry(t: int) -> void:
 	var e_cav := _select(1 - t, MASK_CAV)
 	var my_arc := _select(t, MASK_ARC)
 	var my_foot := _select(t, MASK_INF)
+	if elephants != null:
+		# 騎兵不去攔戰象（騎兵撞象很吃虧）；敵軍只剩戰象時才打
+		var others := e_cav.filter(func(s: int) -> bool: return not elephants.is_elephant_squad(s))
+		if not (e_foot.is_empty() and e_arc.is_empty() and others.is_empty()):
+			e_cav.assign(others)
 	if e_foot.is_empty() and e_arc.is_empty() and e_cav.is_empty():
 		return
 	# 敵軍的正面方向與陣線寬度（以敵步兵＋弓兵；都沒有就用全軍）
@@ -5642,6 +5666,8 @@ func _dismount(i: int) -> void:
 	_dismounted_dirty = true
 	if state[i] != State.DEAD:
 		cavalry_impact.emit(pos[i] + Vector3(0, 0.6, 0), 4.0)
+	if elephants != null:
+		elephants.on_down(i)
 	_squad_check_dismounted(squad[i], nl)
 
 
@@ -6660,9 +6686,15 @@ func _spawn_siege_armies(attacker: int, armies: Array) -> void:
 	# ---- 攻方 ----
 	var plan: Array = []          # [type, anchor, role, ladder/offset, order, zone, loadout, 人數]
 	var inf: Array = ga[0]
+	# 攻方沒有步兵（蒼原遊牧這種純騎兵部落，2026-12-24 Leo）：全員下馬，照步兵的位置推攻城槌、扛雲梯，拿近戰武器打
+	var on_foot: bool = inf.is_empty() and not ga[2].is_empty()
+	var foot_ut: int = UnitType.CAVALRY if on_foot else UnitType.INFANTRY
+	if on_foot:
+		inf = ga[2]
+		ga[2] = []
 	for k in inf.size():
 		if k < 2:
-			plan.append([UnitType.INFANTRY, siege.ram_pos, Role.RAM, k * 10, Order.CHARGE, SiegeMap.Zone.OUT, inf[k][0], inf[k][1]])
+			plan.append([foot_ut, siege.ram_pos, Role.RAM, k * 10, Order.CHARGE, SiegeMap.Zone.OUT, inf[k][0], inf[k][1]])
 			continue
 		var kk := k - 2
 		var lk := kk % ladders.size()
@@ -6670,7 +6702,7 @@ func _spawn_siege_armies(attacker: int, armies: Array) -> void:
 		var col := j % 2
 		var row := j / 2
 		var lz: float = ladders[lk]
-		plan.append([UnitType.INFANTRY, Vector3(-24.0 - row * 5.5, 0, lz + (col - 0.5) * 7.5), Role.NORMAL, lk, Order.HOLD, SiegeMap.Zone.OUT, inf[k][0], inf[k][1]])
+		plan.append([foot_ut, Vector3(-24.0 - row * 5.5, 0, lz + (col - 0.5) * 7.5), Role.NORMAL, lk, Order.HOLD, SiegeMap.Zone.OUT, inf[k][0], inf[k][1]])
 	var arc_z := [-47.0, -40.0, -22.0, -6.0, 6.0, 29.0, 37.0, 45.0, -56.0, 53.0]
 	var arc: Array = ga[1]
 	for k in arc.size():
@@ -6681,6 +6713,15 @@ func _spawn_siege_armies(attacker: int, armies: Array) -> void:
 	for k in cav.size():
 		plan.append([UnitType.CAVALRY, Vector3(-52.0 - (k / cav_z.size()) * 6.0, 0, cav_z[k % cav_z.size()]), Role.RESERVE, -1, Order.HOLD, SiegeMap.Zone.OUT, cav[k][0], cav[k][1]])
 	_siege_place(attacker, fwd_a, plan)
+	if on_foot:
+		for sq in squad_count:
+			squad_dismount(sq, false)
+		for i in count:
+			var p := slot_position(squad[i], slot[i])      # 下馬後隊形間距變小，直接站到步兵的位置
+			p.y = _floor_y(0, p)
+			pos[i] = p
+			prev_pos[i] = p
+			stun[i] = 0.0
 	# ---- 守方 ----
 	plan.clear()
 	var wall_x := SiegeMap.WALK_X0 + 0.7
@@ -6762,6 +6803,8 @@ func _siege_groups(rows: Array) -> Array:
 		var n := int(r["count"])
 		var u := clampi(int(r["unit"]), 0, 2)
 		var l := UnitDefs.resolve(str(r["loadout"]), u)
+		if BattleElephants.is_elephant_lo(l):
+			continue          # 戰象不參加攻城戰（城門、坡道、雲梯都過不去）
 		while n > 0:
 			var m := mini(n, squad_size)
 			groups[u].append([l, m])
@@ -7086,6 +7129,17 @@ func hero_line() -> String:
 		var s := hero_ai.summary_line(t)
 		if s != "":
 			parts.append(s)
+	return "　".join(parts)
+
+
+## 戰後結算：戰象（沒有戰象是空字串）
+func elephant_line() -> String:
+	if elephants == null:
+		return ""
+	var parts: Array[String] = []
+	for t in 2:
+		if elephants.st_n[t] > 0:
+			parts.append("%s戰象 %s" % [BattleSetup.SIDE_NAMES[t], elephants.summary_line(t)])
 	return "　".join(parts)
 
 

@@ -35,7 +35,7 @@ func _init() -> void:
 			var t: Dictionary = fac["troops"][tid]
 			var unit := int(TroopTree.LINES[t["line"]])
 			var w: float = 4.0 * float(TroopDefs.get_def(unit)["spacing"])
-			var big := float(TroopDefs.HORSES.get(t.get("horse", ""), {}).get("radius", 0.0)) > 1.2      # 戰象：只站一頭
+			var big := bool(TroopDefs.HORSES.get(t.get("horse", ""), {}).get("elephant", false))      # 戰象：只站一頭
 			if big:
 				w *= 0.5
 			groups.append({"fac": fac["id"], "troop": tid, "unit": unit,

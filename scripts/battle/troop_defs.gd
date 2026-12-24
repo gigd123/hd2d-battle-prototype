@@ -84,8 +84,9 @@ const HORSES := {
 	"barded_horse_o": {"name": "披甲戰馬", "hp": 110.0, "armor_reduce": 0.25, "art": "horse_o_scale"},
 	"royal_horse_o": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_o_iron"},
 	# sit = 頭頂標記與小隊旗要再高幾倍（騎馬 = 1）；no_mount = 沒人騎時不能被別人騎走（象頸上還有駕象人）
-	# 戰象（2026-12-24）：先用騎兵的規則，數值是草案起始值。大體型踩踏、受驚、長槍截停等專屬玩法還沒做，所以不在預設軍團裡
-	"war_elephant": {"name": "戰象", "hp": 1200.0, "armor_reduce": 0.3, "speed": 0.6, "radius": 1.5, "sit": 2.8, "no_mount": true, "art": "elephant_o"},
+	# 戰象（2026-12-24）：elephant = 用戰象玩法（battle_elephants.gd：踩踏、受驚、長槍擋下、間距），只在野戰。
+	# radius 不能照畫面的體型放大：士兵的攻擊距離是量到對方中心，超過 1.3 左右拿劍的步兵就砍不到象了
+	"war_elephant": {"name": "戰象", "hp": 1200.0, "armor_reduce": 0.3, "speed": 0.6, "radius": 1.2, "elephant": true, "sit": 2.8, "no_mount": true, "art": "elephant_o"},
 	# 黑林鐵騎：
 	"light_horse_f": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12, "art": "horse_f_rider"},
 	"warhorse_f": {"name": "戰馬", "hp": 90.0, "armor_reduce": 0.0, "art": "horse_f_armored"},

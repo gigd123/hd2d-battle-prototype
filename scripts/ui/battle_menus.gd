@@ -385,6 +385,8 @@ func _show_results_page() -> void:
 		src.text += "\n" + battle.skills.summary_line()
 	if battle.hero_line() != "":
 		src.text += "\n" + battle.hero_line()
+	if battle.elephant_line() != "":
+		src.text += "\n" + battle.elephant_line()
 	if battle.spear_set_line() != "":
 		src.text += "\n" + battle.spear_set_line()
 	if battle.reaction_line() != "":
@@ -578,6 +580,8 @@ func results_text() -> String:
 		lines.append(battle.skills.summary_line())
 	if battle.hero_line() != "":
 		lines.append(battle.hero_line())
+	if battle.elephant_line() != "":
+		lines.append(battle.elephant_line())
 	if battle.spear_set_line() != "":
 		lines.append(battle.spear_set_line())
 	if battle.reaction_line() != "":
