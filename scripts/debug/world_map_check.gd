@@ -433,13 +433,21 @@ func _travels() -> void:
 	chk("進城補回原本編成，沒有超過", same, "%.0f 小時" % ((w.ticks - t0) * WorldState.TICK))
 	# 追軍隊
 	w.events.clear()
+	var prey := w.party("b_lord1")             # 前面過了幾千小時，他可能剛打輸在城裡補兵：補滿、放到野外、不追人
+	for r in prey["troops"]:
+		r["n"] = r["cap"]
+		r["w"] = 0
+	prey["inside"] = ""
+	prey["rest"] = 0
+	prey["skip"] = w.ticks + int(200.0 / WorldState.TICK)
+	var from: Vector2 = prey["pos"]
 	w.go_party("b_lord1", "b_lord2")
 	w.go_party(WorldDefs.PLAYER, "b_lord1")
 	_travel(w)
 	var met := false
 	for e in w.events:
 		met = met or (e["kind"] == "meet" and e["party"] == WorldDefs.PLAYER and e["id"] == "b_lord1")
-	chk("追上移動中的軍隊", met and me["pos"].distance_to(w.party("b_lord1")["pos"]) <= WorldDefs.CONTACT + 0.5)
+	chk("追上移動中的軍隊", met and prey["pos"] != from and me["pos"].distance_to(prey["pos"]) <= WorldDefs.CONTACT + 0.5)
 	# 存讀檔：走到一半、有傷兵時存
 	w.go_town(WorldDefs.PLAYER, "a_castle")
 	me["troops"][0]["n"] -= 3

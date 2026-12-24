@@ -274,7 +274,7 @@ B 國長城派系領主專屬的兩種第 4 階精兵，資料在 `factions/nati
 - 山、海、大河、湖、長城過不去，軍隊會自己繞路；大河走三座橋，長城北段兩個關口（北關城、北關堡各守一個）、南段一個（南關），支流可以涉水（河谷速度）。C 國只有西南山口（接 B）與東南寬廣平地（接 A、D、E），E 國只有西、東北兩個谷口。M 看全圖；Esc 可以換到別國首都出發；停下時滑鼠指著據點會顯示走過去要幾天。
 - 資料由草圖烘焙：`python3 tools/world_map/bake_five_nations.py`（需要 numpy、pillow、scipy、scikit-image）讀 `tools/world_map/sketch.png`，輸出到 `art/world/`。河、湖、海岸、國界取自草圖顏色；山、入口、橋、長城、據點、道路、森林是腳本最上面的座標表，改格局就改那裡再重跑。加據點就加進 `SITES`，附近的小山丘會自動讓開。草圖沒畫的小山丘與小樹林由固定種子撒在平地上，D 國境內特別密、丘比較高。道路目前拿掉（`DRAW_ROADS`，改成 True 重跑會畫回來）。
 - 領主（`WorldDefs.FIVE_LORDS`，名字、駐地、人數暫定）：規則跟 A、B 原型同一套（逃、補兵、追、巡邏），巡邏點從駐地算（`WorldLords._beat`），據點搬家不用改。駐守的領主在駐地外圍兩圈巡邏，每四段回駐地待 12 小時，中間那段看國王作風（`WorldDefs.STANCE`）：A、D 會去最近的敵國據點外面騷擾，B、C 只有機動領主去，E 不去、也不追出國境；`field` 的機動領主輪流去各國邊境；`keep` 的（B、C、E 國王，守長城的）不出國境。隔著山、河、牆看不到對方，不會追。五國目前互相敵對，停戰、結盟以後改 `WorldDefs.hostile`。滑鼠指著據點看得到城主，全圖按「改看領主現在的位置」。
-- 五國之間的自動結算：兵力 × 相剋倍率（`WorldDefs.MATCHUP`，每兩國、每種地形一個數字），照 496 場電腦對打校正（2026-12-25）；換兵種數值後要重量。
+- 五國之間的自動結算：兵力 × 相剋倍率（`WorldDefs.MATCHUP`，每兩國、每種地形一個數字），照 496 場電腦對打校正，併入穿隙爆擊與鈍器破甲後再打 200 場確認（2026-12-25）；換兵種數值後要重量。
 - `world_grid.gd` 讀烘焙資料、判斷過不過得去、找路；`world_map_land.gd` 是畫面（山、樹、長城、橋）；換地圖用 `WorldDefs.use(WorldDefs.FIVE)`，規則、介面、軍隊與 A、B 原型共用。
 - 截圖：`godot --path . res://scenes/world_map.tscn -- --world-new --world-map=five_nations --world-look=x,y,遠近 --world-shot=檔案.png`（加 `--world-overview` 拍全圖）。加 `--world-lords` 拍領主位置，`--world-hours=幾小時` 先讓世界走一段。檢查：`world_map_check.tscn -- five`、`-- five_lords`。
 
