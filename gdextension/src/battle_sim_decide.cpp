@@ -200,6 +200,8 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 	} else {
 		tag_horse_archer = 0;
 	}
+	k_near_r = p_consts.size() > 102 ? c[101] : 0.0;
+	k_near_cav_slow = p_consts.size() > 102 ? c[102] : 0.0;
 	if (p_consts.size() > 78) {
 		k_arrow_shield_dmg = c[69];
 		br_none = (int)c[70];

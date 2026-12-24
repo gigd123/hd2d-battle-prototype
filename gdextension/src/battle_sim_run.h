@@ -296,6 +296,37 @@ struct DecideRun {
 		return best;
 	}
 
+	// GDScript _near_threat：遠程兵身邊最近的敵人（士兵或玩家，不看圍攻人數）
+	int near_threat(int i, const Vector3 &p, int my_team) {
+		int best = NO_TARGET;
+		double best_d = b.k_near_r * b.k_near_r;
+		const int rc = (int)std::ceil(b.k_near_r / cell_size);
+		const int c0x = cell_x(p.x);
+		const int c0z = cell_x(p.z);
+		for (int cz = std::max(c0z - rc, 0); cz < std::min(c0z + rc + 1, grid_w); cz++) {
+			for (int cx = std::max(c0x - rc, 0); cx < std::min(c0x + rc + 1, grid_w); cx++) {
+				int j = cell_head[cz * grid_w + cx];
+				while (j != -1) {
+					if (team[j] != my_team && state[j] != b.st_dead_dc) {
+						double d = (double)p.distance_squared_to(pos[j]);
+						if (d < best_d && (!siege || (std::fabs((double)pos[j].y - (double)p.y) <= 1.7 && siege_can_target(i, j)))) {
+							best_d = d;
+							best = j;
+						}
+					}
+					j = cell_next[j];
+				}
+			}
+		}
+		if (my_team != pl_team_for_target && pl_targetable) {
+			if ((double)p.distance_squared_to(pl_pos) < best_d &&
+					(!siege || (std::fabs((double)pl_pos.y - (double)p.y) <= 1.7 && siege_can_target_player(i)))) {
+				best = TARGET_PLAYER;
+			}
+		}
+		return best;
+	}
+
 	int find_enemy(int i, const Vector3 &p, int my_team, double radius) {
 		int best = NO_TARGET;
 		double best_d = radius * radius;
@@ -411,6 +442,12 @@ struct DecideRun {
 			}
 			if (pd < radius && pd < cur_d && player_att_n < b.k_max_attackers_player && (!siege || siege_can_target_player(i))) {
 				tg = TARGET_PLAYER;
+			}
+		}
+		if (b.k_near_r > 0.0 && (utype[i] == b.ut_arc || b.is_ha(lo[i]))) {
+			int nt = near_threat(i, p, my_team);
+			if (nt != NO_TARGET) {
+				tg = nt;                 // 遠程兵：貼身的敵人優先
 			}
 		}
 		if (order == b.or_rout) {
@@ -965,7 +1002,13 @@ struct DecideRun {
 		}
 		bool mounted = (tg >= 0 && utype[tg] == b.ut_cav) || (tg == TARGET_PLAYER && pl_mounted);
 		if (side_out[i] == 0) {
-			if (d < (mounted ? b.k_point_blank : b.k_side_draw)) {
+			bool near_draw = !mounted;
+			if (mounted && b.k_near_r > 0.0) {
+				// 騎兵幾乎停下來（停在旁邊砍人）：跟步行的敵人一樣早拔
+				const Vector3 tv = tg >= 0 ? vel[tg] : pl_vel;
+				near_draw = (double)Vector2(tv.x, tv.z).length() < b.k_near_cav_slow;
+			}
+			if (d < (near_draw ? b.k_side_draw : b.k_point_blank)) {
 				side_out[i] = 1;
 				atk_cooldown[i] = (float)maxd((double)atk_cooldown[i], b.k_side_switch);
 				atk_anim[i] = 0.0f;

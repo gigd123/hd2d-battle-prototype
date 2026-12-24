@@ -130,6 +130,11 @@ const SIDEARM_DRAW := 3.0
 const SIDEARM_SHEATHE := 7.0
 const SIDEARM_SHEATHE_CAV := 3.5
 const SIDEARM_SWITCH := 0.6
+## 近身威脅優先（2026-12-24）：遠程兵（弓、弩、投矛、騎射）身邊 NEAR_THREAT 公尺內有敵人（含玩家）就一律以最近的那個為目標，
+## 不管「圍攻人數已滿」、指定攻擊的敵隊、守城優先射梯子等偏好。以前遠處 4 個弓兵瞄準玩家就佔滿名額，
+## 被玩家貼身的弓兵選不到玩家，繼續射遠處、白白挨打。--no-near-threat 關掉（比較用）。
+const NEAR_THREAT := 4.5
+const NEAR_CAV_SLOW := 3.0          # 騎兵／騎馬的玩家慢到這個速度（m/s）以下 = 停在旁邊砍人：跟步行的敵人一樣 SIDEARM_DRAW 內就拔副武器
 const SIDEARM_SIEGE_DY := 1.7       # 攻城戰：高度差超過這個不拔副武器（砍不到，C++ 寫死同值）
 ## 弓兵近身自保（2026-12-06）：
 ## - 拉開距離：步行的敵人逼近到 ARCHER_MIN_RANGE 內、但沒有人正衝著自己來（沒人把自己當目標）→ 先往後退開，回到射程再放箭；
@@ -386,6 +391,7 @@ var lvl := PackedByteArray()            # 攻城戰：所在層（0 地面、1 �
 var lo := PackedInt32Array()            # 武器配置（UnitDefs 的編號），也是士兵圖集的編號
 var guard := PackedVector3Array()       # 舉盾：x、z = 舉盾方向（水平單位向量），y = Guard 種類；(0,0,0) = 沒舉。由 _guard_tick 依小隊狀態寫入
 var guard_list := PackedInt32Array()    # 目前 guard 不是 0 的士兵（畫面只畫這些人的盾）
+var _near_r := NEAR_THREAT              # 近身威脅優先的半徑（0 = 關掉，--no-near-threat／--no-reactions）；建配置表時設定
 var side_out := PackedByteArray()       # 弓兵：1 = 收起弓、拿著副武器（短刀）；見 SIDEARM_*
 var horse_hp := PackedFloat32Array()    # 馬的血量（> 0 = 騎在活馬上；0 = 沒有馬或馬死了）。騎士先死時馬的血留著（之後 Phase 5 空馬用）
 var ut0 := PackedByteArray()            # 開場時的兵種（落馬的騎兵陣亡、逃跑時仍算騎兵）
@@ -684,6 +690,7 @@ func setup(p_terrain: BattleTerrain, p_player: PlayerController) -> void:
 
 
 func _build_loadout_tables() -> void:
+	_near_r = NEAR_THREAT if (GameConfig.reactions_enabled and GameConfig.near_threat_enabled) else 0.0
 	var n := UnitDefs.count()
 	# Packed 陣列是值型別，要逐一 resize（放進陣列迴圈 resize 的是複本）
 	_l_reach.resize(n); _l_dmg_min.resize(n); _l_dmg_max.resize(n); _l_cd_min.resize(n); _l_cd_max.resize(n)
@@ -3228,6 +3235,7 @@ func _on_arrow_incoming(j: int, flight: float, from: Vector3) -> void:
 
 ## 士兵自主反應：弓兵換副武器（只在野戰、配置有副武器的弓兵、沒被打暈時每步呼叫）。回傳這一步是否拿著副武器。
 ## 拔刀：目標是步行的敵人且在 SIDEARM_DRAW 內，或騎兵／騎馬的玩家且在 ARCHER_POINT_BLANK 內。
+## 騎兵幾乎停下來（NEAR_CAV_SLOW）時跟步行的敵人一樣早拔。
 ## 收刀：沒有目標，或目標退到 SIDEARM_SHEATHE（騎兵 SIDEARM_SHEATHE_CAV）外。換武器的 SIDEARM_SWITCH 秒內不能出手。
 func _sidearm_switch(i: int, p: Vector3, tg: int) -> bool:
 	if tg == NO_TARGET:
@@ -3241,7 +3249,11 @@ func _sidearm_switch(i: int, p: Vector3, tg: int) -> bool:
 		d = INF                          # 攻城戰：目標在別層（梯子下段、城下）砍不到，照舊用弓
 	var mounted := (tg >= 0 and utype[tg] == UnitType.CAVALRY) or (tg == TARGET_PLAYER and player.mounted)
 	if side_out[i] == 0:
-		if d < (ARCHER_POINT_BLANK if mounted else SIDEARM_DRAW):
+		var near_draw := not mounted
+		if mounted and _near_r > 0.0:
+			var tv := vel[tg] if tg >= 0 else player.move_velocity()
+			near_draw = Vector2(tv.x, tv.z).length() < NEAR_CAV_SLOW
+		if d < (SIDEARM_DRAW if near_draw else ARCHER_POINT_BLANK):
 			side_out[i] = 1
 			atk_cooldown[i] = maxf(atk_cooldown[i], SIDEARM_SWITCH)
 			atk_anim[i] = 0.0
@@ -3345,6 +3357,10 @@ func _think(i: int) -> void:
 			cur_d = p.distance_to(pos[tg])
 		if pd < radius and pd < cur_d and _player_att_n < max_attackers_player and (siege == null or _siege_can_target_player(i)):
 			tg = TARGET_PLAYER
+	if _near_r > 0.0 and (utype[i] == UnitType.ARCHER or (_l_tags[lo[i]] & Tag.HORSE_ARCHER) != 0):
+		var nt := _near_threat(i, p, my_team)
+		if nt != NO_TARGET:
+			tg = nt                      # 遠程兵：貼身的敵人優先（見 NEAR_THREAT）
 	if order == Order.ROUT:
 		tg = NO_TARGET                 # 潰散：不找目標、不出手，只顧著跑
 	if tg != target[i]:
@@ -3358,6 +3374,30 @@ func _think(i: int) -> void:
 	var near_player := player != null and p.distance_squared_to(player.global_position) < 400.0
 	var engaged := tg != NO_TARGET and _target_pos(tg).distance_squared_to(p) < 64.0
 	think_timer[i] = (think_near if (engaged or near_player) else think_far) * rng.randf_range(0.8, 1.2)
+
+
+## 遠程兵身邊 _near_r 公尺內最近的敵人（士兵或玩家，不看圍攻人數）；沒有就回傳 NO_TARGET（C++ near_threat 同一套）
+func _near_threat(i: int, p: Vector3, my_team: int) -> int:
+	var best := NO_TARGET
+	var best_d := _near_r * _near_r
+	var r_cells := int(ceil(_near_r / cell_size))
+	var c0x := clampi(int((p.x - _grid_origin) / cell_size), 0, _grid_w - 1)
+	var c0z := clampi(int((p.z - _grid_origin) / cell_size), 0, _grid_w - 1)
+	for cz in range(maxi(c0z - r_cells, 0), mini(c0z + r_cells + 1, _grid_w)):
+		for cx in range(maxi(c0x - r_cells, 0), mini(c0x + r_cells + 1, _grid_w)):
+			var j := _cell_head[cz * _grid_w + cx]
+			while j != -1:
+				if team[j] != my_team and state[j] != State.DEAD:
+					var d := p.distance_squared_to(pos[j])
+					if d < best_d and (siege == null or (absf(pos[j].y - p.y) <= SIDEARM_SIEGE_DY and _siege_can_target(i, j))):
+						best_d = d
+						best = j
+				j = _cell_next[j]
+	if my_team != player_team() and player != null and player.is_targetable():
+		var pp := player.global_position
+		if p.distance_squared_to(pp) < best_d and (siege == null or (absf(pp.y - p.y) <= SIDEARM_SIEGE_DY and _siege_can_target_player(i))):
+			best = TARGET_PLAYER
+	return best
 
 
 func _find_enemy(i: int, p: Vector3, my_team: int, radius: float) -> int:
@@ -4029,7 +4069,8 @@ func _native_decide_ready() -> bool:
 			ARCHER_STEPBACK_LEASH, SIDEARM_WINDUP, SIDEARM_RECOVER,
 			ARROW_SHIELD_DMG, BreakReact.NONE] + BREAK_STUN + BREAK_KNOCK + [ARMOR_PREF_BASE, Tag.ANTI_ARMOR, THROW_MIN_RANGE, Tag.THROW, Tag.JAVELIN, JAVELIN_THROW_RANGE,
 			Tag.HORSE_ARCHER, HA_KITE_FOOT, HA_KITE_CAV, HA_FLEE_TIME, HA_EDGE, HA_SHOT_H, HA_FLEE_ANGLE,
-			HA_ORBIT_DIST, HA_ORBIT_SPEED, HA_ORBIT_PULL, HA_ORBIT_TURN, 0.0, HA_SHIELDED_PEN, HA_FULL_HP, HA_WOUNDED_MIN, CharacterStats.HA_MOVE_REF]),
+			HA_ORBIT_DIST, HA_ORBIT_SPEED, HA_ORBIT_PULL, HA_ORBIT_TURN, 0.0, HA_SHIELDED_PEN, HA_FULL_HP, HA_WOUNDED_MIN, CharacterStats.HA_MOVE_REF,
+			_near_r, NEAR_CAV_SLOW]),
 		[PackedFloat64Array(U_WALK), PackedFloat64Array(U_RUN), PackedFloat64Array(U_SPACING), PackedFloat64Array(U_HEIGHT)],
 		[_l_reach, _l_dmg_min, _l_dmg_max, _l_cd_min, _l_cd_max, _l_cos_half, _l_max_t, _l_acc, _l_block, _l_arrow, _l_min_d,
 			_l_close, _l_backoff, _l_knock, _l_vs_cav, _l_g_arrow, _l_g_block, _l_g_charge, _l_armor, _l_side, _l_horse_armor,
