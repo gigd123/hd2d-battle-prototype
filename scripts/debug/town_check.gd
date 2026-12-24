@@ -162,9 +162,12 @@ func _check(id: String) -> void:
 	chk(nm + " 馬站得下", _open(hs))
 	var hp := _flood(hs)
 	chk(nm + " 騎馬走得開", hp.size() * STEP * STEP > 1500.0, "%d 平方公尺" % int(hp.size() * STEP * STEP))
-	if id == "a_castle":
-		town.player.global_position = town.at(Vector2(745, 155))
-		var up := await _walk([town.at(Vector2(752, 140)), town.at(Vector2(838, 140)), town.at(Vector2(838, 126)), town.at(Vector2(640, 126))])
+	if town.lay.has("wall_walk"):
+		var way: Array[Vector3] = []
+		for p: Vector2 in town.lay["wall_walk"]:
+			way.append(town.at(p))
+		town.player.global_position = way.pop_front()
+		var up := await _walk(way)
 		chk(nm + " 走得上城牆", up and town.player.global_position.y > 5.0, "高度 %.1f" % town.player.global_position.y)
 	town.queue_free()
 	await get_tree().process_frame

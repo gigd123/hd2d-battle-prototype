@@ -6,10 +6,11 @@ extends RefCounted
 ## 各國零件（TownPartsA…）只呼叫這裡的函式，不直接碰頂點。座標：建築自己的座標，地面 y = 0，正面朝 +Z。
 
 ## 材質編號 = 這個清單的順序。名稱是 art/hd/ 底下的貼圖；ROOFS 是會長苔的屋頂；WEATHER 是會發潮、有雨痕的牆
-const LAYERS := ["town/ashlar", "town/rubble", "town/plaster", "town/timber", "town/plank", "town/slate", "town/shake", "town/thatch",
-	"town/pave", "town/hay", "town/cloth", "town/soil", "plains/rock", "town/decor_window", "town/decor_door", "town/decor_sign", "town/decor_crop"]
-enum L { ASHLAR, RUBBLE, PLASTER, WOOD, PLANK, SLATE, SHAKE, THATCH, PAVE, HAY, CLOTH, SOIL, ROCK, WINDOW, DOOR, SIGN, CROP }
-const WEATHER := [L.ASHLAR, L.RUBBLE, L.PLASTER]
+const LAYERS := ["town/ashlar", "town/rubble", "town/plaster", "town/timber", "town/plank", "town/slate", "town/shake", "town/thatch", "town/tile",
+	"town/pave", "town/hay", "town/cloth", "town/soil", "plains/rock", "town/decor_window", "town/decor_door", "town/decor_sign", "town/decor_crop",
+	"town/brick", "town/redwall", "town/water", "town/decor_east"]
+enum L { ASHLAR, RUBBLE, PLASTER, WOOD, PLANK, SLATE, SHAKE, THATCH, TILE, PAVE, HAY, CLOTH, SOIL, ROCK, WINDOW, DOOR, SIGN, CROP, BRICK, REDWALL, WATER, EAST }
+const WEATHER := [L.ASHLAR, L.RUBBLE, L.PLASTER, L.BRICK, L.REDWALL]
 ## 牆上小圖在貼圖裡的位置（像素，32 像素 = 1 公尺）；跟 tools/sprite_baker/town_textures.py 對應
 const DECOR := {
 	"window": [L.WINDOW, Rect2(0, 0, 30, 38)], "shutters": [L.WINDOW, Rect2(32, 0, 62, 38)], "small": [L.WINDOW, Rect2(96, 0, 22, 24)],
@@ -19,6 +20,8 @@ const DECOR := {
 	"sword": [L.SIGN, Rect2(0, 0, 28, 28)], "shield": [L.SIGN, Rect2(32, 0, 28, 28)], "mug": [L.SIGN, Rect2(64, 0, 28, 28)],
 	"horseshoe": [L.SIGN, Rect2(96, 0, 28, 28)], "wheat": [L.SIGN, Rect2(0, 32, 28, 28)], "target": [L.SIGN, Rect2(32, 32, 32, 32)],
 	"clock": [L.SIGN, Rect2(66, 32, 40, 40)], "crest": [L.SIGN, Rect2(0, 76, 30, 36)], "goods": [L.SIGN, Rect2(34, 76, 64, 24)],
+	"lattice": [L.EAST, Rect2(0, 0, 44, 34)], "bars": [L.EAST, Rect2(48, 0, 36, 30)], "plaque": [L.EAST, Rect2(88, 0, 38, 20)],
+	"red_door": [L.EAST, Rect2(0, 38, 64, 76)], "farm_door": [L.EAST, Rect2(68, 38, 40, 66)],
 }
 const DARK := Color(0.80, 0.76, 0.74)        # 深色木樑
 const IRON := Color(0.42, 0.42, 0.47)
@@ -34,6 +37,7 @@ var _uv := PackedVector2Array()
 var _uv2 := PackedVector2Array()
 var _cols: Array = []                        # [形狀, 位置, 碰撞層]
 var rng := RandomNumberGenerator.new()
+var extra: Array[Node3D] = []                # 會動的附件（水車輪子），commit 時掛上去
 
 
 static func material() -> ShaderMaterial:
@@ -50,7 +54,7 @@ static func material() -> ShaderMaterial:
 		_material.shader = load("res://shaders/town_build.gdshader")
 		_material.set_shader_parameter("tex", arr)
 		_material.set_shader_parameter("roof_from", L.SLATE)
-		_material.set_shader_parameter("roof_to", L.THATCH + 1)
+		_material.set_shader_parameter("roof_to", L.TILE + 1)
 		_material.set_shader_parameter("occl_radius", 3.0)
 		_material.set_shader_parameter("occl_strength", 1.0)
 	return _material
@@ -270,32 +274,55 @@ func crop_row(row: int, a: Vector3, b: Vector3, off: float, tint := Color.WHITE)
 				[Vector2(off, bot - 0.01), Vector2(off + ln, bot - 0.01), Vector2(off + ln, top + 0.01), Vector2(off, top + 0.01)], tint)
 
 
-## 開了尖拱門洞的牆塊：寬 w、高 h、厚 d（z 從 −d/2 到 d/2），門洞寬 ow、直牆高 spring、拱頂高 apex
-func arch_wall(layer: int, w: float, h: float, d: float, ow: float, spring: float, apex: float, tint := Color.WHITE) -> void:
+## 上窄下寬的方塊（斜牆、墩台）：底面 lo0～hi0（x, z）在 y0，頂面 lo1～hi1 在 y1；solid = 加碰撞
+func frustum(layer: int, lo0: Vector2, hi0: Vector2, y0: float, lo1: Vector2, hi1: Vector2, y1: float, tint := Color.WHITE, solid := true, skip := "") -> void:
+	var a := [Vector3(lo0.x, y0, hi0.y), Vector3(hi0.x, y0, hi0.y), Vector3(hi0.x, y0, lo0.y), Vector3(lo0.x, y0, lo0.y)]
+	var b := [Vector3(lo1.x, y1, hi1.y), Vector3(hi1.x, y1, hi1.y), Vector3(hi1.x, y1, lo1.y), Vector3(lo1.x, y1, lo1.y)]
+	const NAMES := ["+z", "+x", "-z", "-x"]
+	for i in 4:
+		if skip.contains(NAMES[i]):
+			continue
+		var j := (i + 1) % 4
+		var out: Vector3 = [Vector3.BACK, Vector3.RIGHT, Vector3.FORWARD, Vector3.LEFT][i]
+		var n := (a[j] - a[i] as Vector3).cross(b[i] - a[i] as Vector3).normalized()
+		if n.dot(out) < 0.0:
+			n = -n
+		var ax := 0 if i % 2 == 0 else 2
+		quad(layer, [a[i], a[j], b[j], b[i]], n, [Vector2(a[i][ax], -y0), Vector2(a[j][ax], -y0), Vector2(b[j][ax], -y1), Vector2(b[i][ax], -y1)], tint)
+	quad(layer, b, Vector3.UP, [Vector2(b[0].x, b[0].z), Vector2(b[1].x, b[1].z), Vector2(b[2].x, b[2].z), Vector2(b[3].x, b[3].z)], tint)
+	if solid:
+		col_hull(PackedVector3Array(a + b))
+
+
+## 開了尖拱門洞的牆塊（batter = 前後兩面往上收進多少，d 是底部厚度）：寬 w、高 h、厚 d（z 從 −d/2 到 d/2），門洞寬 ow、直牆高 spring、拱頂高 apex
+func arch_wall(layer: int, w: float, h: float, d: float, ow: float, spring: float, apex: float, tint := Color.WHITE, batter := 0.0) -> void:
 	var hw := w * 0.5
 	var ho := ow * 0.5
 	var hd := d * 0.5
+	var zy := func(y: float) -> float: return hd - batter * y / h
 	for s: float in [-1.0, 1.0]:
-		box(layer, Vector3(minf(s * ho, s * hw), 0, -hd), Vector3(maxf(s * ho, s * hw), h, hd), tint, -1, "-y")
+		frustum(layer, Vector2(minf(s * ho, s * hw), -hd), Vector2(maxf(s * ho, s * hw), hd), 0.0, Vector2(minf(s * ho, s * hw), -hd + batter), Vector2(maxf(s * ho, s * hw), hd - batter), h, tint)
 		const SEG := 7
 		var prev := Vector2(ho, spring)
 		for i in range(1, SEG + 1):
 			var t := float(i) / SEG
 			var cur := Vector2(ho * (1.0 - pow(t, 1.7)), spring + (apex - spring) * sin(t * PI * 0.5))
-			for z: float in [-hd, hd]:
-				quad(layer, [Vector3(s * prev.x, prev.y, z), Vector3(s * cur.x, cur.y, z), Vector3(s * cur.x, h, z), Vector3(s * prev.x, h, z)], Vector3(0, 0, signf(z)),
+			for z: float in [-1.0, 1.0]:
+				var za: float = z * zy.call(prev.y)
+				var zb: float = z * zy.call(cur.y)
+				var zt: float = z * zy.call(h)
+				quad(layer, [Vector3(s * prev.x, prev.y, za), Vector3(s * cur.x, cur.y, zb), Vector3(s * cur.x, h, zt), Vector3(s * prev.x, h, zt)], Vector3(0, batter / h, z),
 					[Vector2(s * prev.x, -prev.y), Vector2(s * cur.x, -cur.y), Vector2(s * cur.x, -h), Vector2(s * prev.x, -h)], tint)
 				# 拱圈石
 				var o := Vector3(0, 0, signf(z) * 0.07)
 				var e := Vector2(cur.y - prev.y, prev.x - cur.x).normalized() * 0.42
-				quad(L.ASHLAR, [Vector3(s * prev.x, prev.y, z) + o, Vector3(s * cur.x, cur.y, z) + o, Vector3(s * (cur.x + e.x), cur.y + e.y, z) + o, Vector3(s * (prev.x + e.x), prev.y + e.y, z) + o],
+				quad(L.ASHLAR, [Vector3(s * prev.x, prev.y, za) + o, Vector3(s * cur.x, cur.y, zb) + o, Vector3(s * (cur.x + e.x), cur.y + e.y, zb) + o, Vector3(s * (prev.x + e.x), prev.y + e.y, za) + o],
 					Vector3(0, 0, signf(z)), [Vector2(i, 0), Vector2(i + 1, 0), Vector2(i + 1, 0.42), Vector2(i, 0.42)], Color(1.12, 1.10, 1.06))
 			var n := Vector3(-s * (cur.y - prev.y), -(prev.x - cur.x), 0)
-			quad(layer, [Vector3(s * prev.x, prev.y, -hd), Vector3(s * cur.x, cur.y, -hd), Vector3(s * cur.x, cur.y, hd), Vector3(s * prev.x, prev.y, hd)], n,
+			quad(layer, [Vector3(s * prev.x, prev.y, -zy.call(prev.y)), Vector3(s * cur.x, cur.y, -zy.call(cur.y)), Vector3(s * cur.x, cur.y, zy.call(cur.y)), Vector3(s * prev.x, prev.y, zy.call(prev.y))], n,
 				[Vector2(-hd, prev.y), Vector2(-hd, cur.y), Vector2(hd, cur.y), Vector2(hd, prev.y)], tint * 0.8)
 			prev = cur
-		col_box(Vector3(minf(s * ho, s * hw), 0, -hd), Vector3(maxf(s * ho, s * hw), h, hd))
-	box(layer, Vector3(-ho, h - 0.02, -hd), Vector3(ho, h, hd), tint, -1, "-y-x+x-z+z")
+	box(layer, Vector3(-ho, h - 0.02, -hd + batter), Vector3(ho, h, hd - batter), tint, -1, "-y-x+x-z+z")
 	col_box(Vector3(-ho, apex, -hd), Vector3(ho, h, hd))
 
 
@@ -334,6 +361,13 @@ func col_ramp(lo: Vector3, hi: Vector3) -> void:
 	_cols.append([s, xf, false])
 
 
+## 任意凸多面體
+func col_hull(pts: PackedVector3Array) -> void:
+	var s := ConvexPolygonShape3D.new()
+	s.points = pts
+	_cols.append([s, xf, false])
+
+
 const HORSE_LAYER := 1 << 4                 # 只有馬會撞的碰撞層
 
 
@@ -367,4 +401,6 @@ func commit(name := "Part") -> Node3D:
 		cs.shape = c[0]
 		cs.transform = c[1]
 		bodies[c[2]].add_child(cs)
+	for e in extra:
+		root.add_child(e)
 	return root

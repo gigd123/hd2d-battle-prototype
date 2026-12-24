@@ -23,6 +23,10 @@ PAL = {
     "soil": ["33271e", "46362a", "5a4635", "6e5742", "846b52", "9c8266"],
     "hay": ["6e5628", "8c7034", "a88a44", "c2a456", "d8bf70", "ecd88e"],
     "plank": ["2e2622", "443832", "5a4b41", "705f52", "887666", "a3917e"],
+    "tile": ["1f2226", "30343a", "434950", "565d64", "6b7278", "858b8e"],
+    "brick": ["45433f", "65615b", "837e76", "9b968c", "b0aba0", "c6c0b4"],
+    "redwall": ["4e241c", "743529", "8f4334", "a05040", "b06250", "c07c68"],
+    "water": ["1c3438", "28484c", "36605f", "467674", "64948c", "a4c4b4"],
     "cloth": ["8f8468", "aa9e80", "c2b798", "d4caac", "e2dac0", "efe9d6"],
 }
 
@@ -332,4 +336,61 @@ for k in range(8):                                      # 豆架
         y = r4.integers(0, 44); x = cx + r4.normal(0, 3.4)
         c = GR[int(r4.integers(0, 4))]; put(x, 119 - y, c); put(x + 1, 119 - y, c); put(x, 118 - y, c)
 Image.fromarray(sh).save(OUT / "decor_crop.png")
+
+# ---------------------------------------------------------------------------
+# B 國（東方）：筒瓦、青磚、朱紅牆、水面、格子窗與大門。自己的亂數，不動上面的圖
+# ---------------------------------------------------------------------------
+rb = np.random.default_rng(77)
+# 筒瓦：一條條順著坡往下（每條 8 像素），每 11 像素左右疊一片
+s = np.zeros((N, N)); prof = [0, 2, 3, 4, 4, 3, 2, 1]
+for c in range(N // 8):
+    off = int(rb.integers(0, 3)); tone = rb.random(12)
+    for y in range(N):
+        r, m = (y + off) * 12 // N % 12, (y + off) % N * 12 % N // 12
+        for x in range(8):
+            v = prof[x] + (tone[r] > .8) - (tone[r] < .2)
+            s[y, c * 8 + x] = 0 if x == 0 else (v - 2 if m == 0 else v)
+save("tile", "tile", s)
+v, gap, top, bot = bricks(rb, 18, 8, .06); f = fbm(rb, N, 6)
+s = 2 + (v > .5) + (v > .86) - (v < .16) + (f > .78) - (f < .2) + top * (v > .6)
+save("brick", "brick", np.where(gap, 1, s))
+# 朱紅抹灰的城牆：幾處剝落露出磚
+v, gap, top, bot = bricks(rb, 16, 7, .06); f = fbm(rb, N, 5, 4)
+s = 2 + (f > .5) + (f > .74) - (f < .26) + 0.0
+bare = f < .20
+save("redwall", "redwall", np.where(bare, np.where(gap, 0, 1 + (v > .5)), s))
+f = fbm(rb, N, 5); s = 1 + (f > .4) + (f > .62) + 0.0
+for _ in range(60):
+    x, y = rb.integers(0, N, 2); s[y, np.arange(x, x + rb.integers(3, 9)) % N] = rb.choice([3, 4, 5], p=[.6, .3, .1])
+save("water", "water", s)
+
+RD, R1, R2, PA = (74, 26, 22), (122, 42, 34), (152, 60, 46), (196, 182, 148)
+im, d = sheet()
+# 0: 朱紅格子窗 44×34
+d.rectangle((0, 0, 43, 33), fill=R1, outline=RD); d.rectangle((3, 3, 40, 30), fill=PA)
+for x in range(6, 40, 5): d.line((x, 3, x, 30), fill=RD)
+for y in range(7, 30, 6): d.line((3, y, 40, y), fill=RD)
+d.line((21, 0, 21, 33), fill=R1); d.line((22, 0, 22, 33), fill=RD); d.line((1, 1, 42, 1), fill=R2)
+# 1: 直櫺木窗 36×30（農舍、營房）
+d.rectangle((48, 0, 83, 29), fill=W1, outline=W0); d.rectangle((51, 3, 80, 26), fill=G0)
+for x in range(53, 80, 4): d.rectangle((x, 3, x + 1, 26), fill=W2)
+d.rectangle((48, 26, 83, 29), fill=W2, outline=W0)
+# 2: 匾額 38×20
+d.rectangle((88, 0, 125, 19), fill=GD, outline=RD); d.rectangle((91, 3, 122, 16), fill=(30, 40, 58))
+for x in (95, 104, 113): d.line((x, 6, x + 5, 6), fill=GO); d.line((x + 1, 9, x + 4, 9), fill=GO); d.line((x, 12, x + 5, 12), fill=GO)
+# 3: 朱紅雙開大門 64×76，金色門釘
+d.rectangle((0, 38, 63, 113), fill=RD, outline=(40, 16, 14)); d.rectangle((4, 42, 30, 113), fill=R1); d.rectangle((33, 42, 59, 113), fill=R1)
+for x0 in (4, 33):
+    d.line((x0, 42, x0, 113), fill=R2)
+    for x in range(x0 + 4, x0 + 25, 6):
+        for y in (50, 60, 90, 100): d.rectangle((x, y, x + 1, y + 1), fill=GO)
+d.ellipse((24, 72, 29, 78), outline=GO); d.ellipse((34, 72, 39, 78), outline=GO)
+# 4: 農舍雙扇板門 40×66
+d.rectangle((68, 38, 107, 103), fill=W1, outline=W0)
+for x0 in (71, 88):
+    d.rectangle((x0, 42, x0 + 16, 103), fill=W2)
+    for x in range(x0, x0 + 17, 4): d.line((x, 42, x, 103), fill=W0)
+    for y in (52, 90): d.line((x0, y, x0 + 16, y), fill=W3)
+d.line((87, 42, 87, 103), fill=W0)
+im.save(OUT / "decor_east.png")
 print("ok")
