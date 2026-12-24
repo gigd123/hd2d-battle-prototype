@@ -1023,8 +1023,7 @@ func spawn_from_setup(st: BattleSetup) -> void:
 	if siege == null and BattleElephants.any(self):
 		elephants = BattleElephants.new(self)
 		elephants.start()
-	if BattleWeaponSets.any(self):
-		weapon_sets = BattleWeaponSets.new(self)
+	_start_weapon_sets()
 	if renderer:
 		renderer.setup(self)
 
@@ -6768,6 +6767,7 @@ func _spawn_siege_armies(attacker: int, armies: Array) -> void:
 	_siege_start_counts = PackedInt32Array([alive_count[0], alive_count[1]])
 	_siege_ladders_init()
 	_siege_def_ammo()
+	_start_weapon_sets()
 	if renderer:
 		renderer.setup(self)
 
@@ -7145,6 +7145,11 @@ func elephant_line() -> String:
 
 
 ## 戰後結算：換武器的兵種（沒有是空字串）
+func _start_weapon_sets() -> void:
+	if BattleWeaponSets.any(self):
+		weapon_sets = BattleWeaponSets.new(self)
+
+
 func weapon_sets_line() -> String:
 	if weapon_sets == null:
 		return ""

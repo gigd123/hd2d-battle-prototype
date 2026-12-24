@@ -44,6 +44,7 @@ var _main := PackedInt32Array()
 var _bow := PackedInt32Array()
 var _close := PackedInt32Array()
 var _men := PackedInt32Array()        # 帶好幾種武器的士兵
+var _foot_ut := {}                    # 步兵 → 原本的類型（守城的步兵是 SWORDSMAN），拿弩時暫時換成弓兵
 var _seen := 0                        # 看過幾個士兵（援軍加進來時接著看）
 var _next := {}                       # 士兵 → 下次判斷的時間
 var _shots := {}                      # 士兵 → 已經射掉幾支
@@ -97,6 +98,7 @@ func tick() -> void:
 		if r != Role.BOW and _drawn.has(i):
 			_shots[i] = _ammo(_bow[bm.lo[i]])      # 箭射完，戰鬥程式已經換成主武器
 			_drawn.erase(i)
+			_restore_ut(i)
 		elif r == Role.BOW:
 			if not _drawn.has(i):
 				# 落馬又上馬：戰鬥程式換回落馬那一刻的配置，箭數不能重算
@@ -246,7 +248,8 @@ func _take_bow(i: int) -> void:
 	_drawn[i] = int(_shots.get(i, 0))
 	bm.engage_t[i] = float(_drawn[i])
 	bm.atk_cooldown[i] = wait
-	if bm.utype[i] == BattleManager.UnitType.INFANTRY:
+	if bm.utype[i] != BattleManager.UnitType.CAVALRY:
+		_foot_ut[i] = bm.utype[i]
 		bm.utype[i] = BattleManager.UnitType.ARCHER
 	n_bow[bm.team[i]] += 1
 
@@ -277,8 +280,7 @@ func _swap(i: int, l: int) -> void:
 	if _role[bm.lo[i]] == Role.BOW:
 		_drawn.erase(i)
 		bm.engage_t[i] = 0.0
-		if bm.utype[i] == BattleManager.UnitType.ARCHER:
-			bm.utype[i] = BattleManager.UnitType.INFANTRY
+		_restore_ut(i)
 	if _role[l] == Role.MAIN:
 		n_main[bm.team[i]] += 1
 	bm.lo[i] = l
@@ -287,6 +289,12 @@ func _swap(i: int, l: int) -> void:
 	bm.atk_cooldown[i] = SWITCH
 	bm.atk_anim[i] = 0.0
 	bm._dismounted_dirty = true          # 畫面重新分配士兵圖集
+
+
+func _restore_ut(i: int) -> void:
+	if _foot_ut.has(i):
+		bm.utype[i] = _foot_ut[i]
+		_foot_ut.erase(i)
 
 
 func metrics() -> Dictionary:
