@@ -43,7 +43,8 @@ public:
 	// 之後 9 個動作各 4 個數字（起始列、幀數、每秒幀數、是否循環）：idle、walk、run、attack、walk_attack、death、
 	// guard、guard_walk、guard_run（舉盾：畫士兵原本的盾舉在身前）
 	// [39]（2026-12-13）出手動作秒數（攻擊進度 = 1 − atk_anim ÷ 這個；弓 0.6、近戰 0.45、弩含上弦比較長）
-	enum { ANIM_HEAD = 3, ANIM_STRIDE = 40, ACT_IDLE = 0, ACT_WALK, ACT_RUN, ACT_ATTACK, ACT_WALK_ATTACK, ACT_DEATH,
+	// [40..43]（2026-12-24）騎兵邊跑邊出手的馬腳：奔馳幀數、fps、小跑幀數、fps（奔馳幀數 0 = 沒有）；見 soldier_art.gd 的 legs
+	enum { ANIM_HEAD = 3, ANIM_STRIDE = 44, ACT_IDLE = 0, ACT_WALK, ACT_RUN, ACT_ATTACK, ACT_WALK_ATTACK, ACT_DEATH,
 		ACT_GUARD, ACT_GUARD_WALK, ACT_GUARD_RUN };
 	// 每個士兵在 MultiMesh 緩衝區佔的浮點數：12（transform）+ 4（color）+ 4（custom）
 	enum { STRIDE = 20, SHADOW_STRIDE = 12, ARROW_STRIDE = 12 };

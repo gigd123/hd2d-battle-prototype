@@ -205,11 +205,12 @@ func _ready() -> void:
 	var gk := UnitDefs.get_def(UnitDefs.index_of("tt:e:e_grand_knight"))
 	chk("E 鋼鐵大騎士：第 5 階、盔甲 79%、鋼鐵披甲戰馬", int(gk["tier"]) == 5 and is_equal_approx(gk["armor_reduce"], 0.79) and gk["horse"] == "steel_horse",
 		"%d %.2f %s" % [gk["tier"], gk["armor_reduce"], gk["horse"]])
-	chk("E 鋼鐵大騎士速度跟 A 重裝騎士一樣（馬速 × 騎術）",
-		is_equal_approx(float(TroopDefs.HORSES[gk["horse"]].get("speed", 1.0)) * float(gk["spd_mult"]), float(TroopDefs.HORSES[royal["horse"]].get("speed", 1.0)) * float(royal["spd_mult"]))
-		and int(gk["skills"]["riding"]) == int(royal["skills"]["riding"]), "%.3f %.3f" % [gk["spd_mult"], royal["spd_mult"]])
+	# 2026-12-24 Leo：大騎士的技能、熟練度不能輸給低一階的騎兵，騎術 6 → 8，所以比 A 重裝騎士快一點點
+	var gs := float(TroopDefs.HORSES[gk["horse"]].get("speed", 1.0)) * float(gk["spd_mult"])
+	var rs := float(TroopDefs.HORSES[royal["horse"]].get("speed", 1.0)) * float(royal["spd_mult"])
+	chk("E 鋼鐵大騎士速度跟 A 重裝騎士差不多（馬速 × 騎術，快不超過 3%）", gs >= rs and gs <= rs * 1.03, "%.3f %.3f" % [gs, rs])
 	var ex4 := UnitDefs.get_def(UnitDefs.index_of("tt:e:e_royal_xbow"))
-	chk("E 皇家重弩兵：弩熟練度壓在 30（裝填不必頂尖）、沒有盾", int(ex4["prof"]["crossbow"]) == 30 and not ex4["shield"], str(ex4["prof"]))
+	chk("E 皇家重弩兵：弩熟練度照階級 80、沒有盾", int(ex4["prof"]["crossbow"]) == 80 and not ex4["shield"], str(ex4["prof"]))
 	for nid in ["a", "b", "d", "c", "e"]:
 		print(TroopTree.dump(nid))
 

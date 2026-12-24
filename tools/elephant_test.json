@@ -1,0 +1,61 @@
+{
+	"version": 1,
+	"terrain": "plains",
+	"map_size": 160,
+	"seed": 1,
+	"random_seed": false,
+	"armies": [
+		[
+			{
+				"unit": 0,
+				"loadout": "tt:o:o_spearman",
+				"count": 10
+			},
+			{
+				"unit": 0,
+				"loadout": "tt:o:o_pavise",
+				"count": 10
+			},
+			{
+				"unit": 1,
+				"loadout": "tt:o:o_xbow",
+				"count": 10
+			},
+			{
+				"unit": 2,
+				"loadout": "tt:o:o_elephant",
+				"count": 3
+			}
+		],
+		[
+			{
+				"unit": 0,
+				"loadout": "tt:a:a_spearman",
+				"count": 20
+			},
+			{
+				"unit": 1,
+				"loadout": "tt:a:a_archer",
+				"count": 10
+			},
+			{
+				"unit": 2,
+				"loadout": "tt:a:a_knight",
+				"count": 10
+			}
+		]
+	],
+	"ai_mode": [
+		0,
+		0
+	],
+	"player_side": -1,
+	"player_mounted": false,
+	"player_weapons": [
+		"sword"
+	],
+	"player_counts": false,
+	"player_respawn": false,
+	"time_limit": 0,
+	"morale": true
+}

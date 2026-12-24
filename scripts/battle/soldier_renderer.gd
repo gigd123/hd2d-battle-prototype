@@ -166,7 +166,14 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 				kind = SoldierArt.Kind.GUARD_RUN if kind == SoldierArt.Kind.RUN else SoldierArt.Kind.GUARD_WALK
 		elif guarding:
 			kind = SoldierArt.Kind.GUARD
-		var row := art.row_for(kind, t, progress, spd)
+		var row: int
+		if kind == SoldierArt.Kind.WALK_ATTACK and art.baked and int(art.legs[0]) > 0:
+			spd = bm.vel[i].length()
+			var fast := spd > 7.0
+			_phase[i] += anim_dt * maxf(0.6, spd / (4.0 if fast else 3.0))
+			row = art.ride_attack_row(progress, _phase[i], fast)
+		else:
+			row = art.row_for(kind, t, progress, spd)
 		# 平舉騎槍衝刺中的騎兵：槍夾在腋下放平（身體朝著衝的方向）
 		if has_couch and not dead and anim <= 0.0 and couch_map.has(i):
 			var cr := art.couch_row(t)
