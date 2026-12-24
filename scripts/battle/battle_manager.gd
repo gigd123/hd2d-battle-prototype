@@ -588,6 +588,8 @@ var stat_dead := PackedInt32Array()
 var stat_kill_src := PackedInt32Array()
 ## 每一方的 AI 指揮官設定（BattleSetup.AiMode）；ai_team[t] = false 表示由玩家指揮
 var ai_team := [false, true]
+## 在沒有城牆的據點裡打（村莊戰）才有：佈陣與電腦指揮（BattleTownAI）、繞房子（TownNav）；其他戰鬥是 null
+var town: BattleTownAI = null
 ## 士氣與潰散（scripts/battle/battle_morale.gd）：只在用戰鬥設定開的野戰、而且設定有開時才有，否則是 null
 var morale: BattleMorale = null
 ## 陣型完整性（scripts/battle/battle_formation.gd）：只在用戰鬥設定開的野戰、而且設定有開時才有，否則是 null
@@ -996,6 +998,10 @@ func spawn_from_setup(st: BattleSetup) -> void:
 				max_depth = maxf(max_depth, depth)
 				var anchor := Vector3(sign_x * (deploy_gap * 0.5 + depth), 0, clampf(lateral, -lim, lim))
 				anchor.x = clampf(anchor.x, -lim, lim)
+				if town != null:
+					var at := town.place(t, u, k)
+					anchor = at[0]
+					fwd = at[1]
 				var sq := _add_squad(t, anchor, fwd, u, int(list[k][0]))
 				for m in int(list[k][1]):
 					_add_soldier(t, sq, m)
@@ -1023,6 +1029,8 @@ func spawn_from_setup(st: BattleSetup) -> void:
 	if siege == null and BattleElephants.any(self):
 		elephants = BattleElephants.new(self)
 		elephants.start()
+	if town != null:
+		town.start()
 	_start_weapon_sets()
 	if renderer:
 		renderer.setup(self)
@@ -1777,6 +1785,10 @@ func _march(delta: float) -> void:
 			squad_anchor[s] = g
 			squad_order[s] = Order.HOLD
 			continue
+		if town != null:
+			# 據點裡：集結點沿著路繞過房子
+			to = town.nav.march(s, Vector2(a.x, a.z), Vector2(g.x, g.z)) - Vector2(a.x, a.z)
+			d = maxf(to.length(), 0.01)
 		var step := minf(d, spd * delta)
 		squad_anchor[s] = Vector3(a.x + to.x / d * step, 0, a.z + to.y / d * step)
 
@@ -1800,6 +1812,8 @@ func _physics_process(delta: float) -> void:
 	_sim_phase = (_sim_phase + 1) % sim_div
 	var sd := delta * sim_div
 
+	if town != null:
+		town.nav.begin_step()
 	_rebuild_grid()
 	var t1 := Time.get_ticks_usec()
 
@@ -1855,6 +1869,8 @@ func _physics_process(delta: float) -> void:
 			_hero_max = maxi(_hero_max, th)
 		if elephants != null:
 			elephants.post_decide()
+		if town != null:
+			town.nav.steer(self)
 		t2 = Time.get_ticks_usec()
 		_field_move_pass(sd)
 		if elephants != null:
@@ -1903,6 +1919,11 @@ func _physics_process(delta: float) -> void:
 				print("[perf] 英雄風格 AI 每物理步平均 %.3f ms　最重的一步 %.2f ms" % [_hero_acc / 120000.0, _hero_max / 1000.0])
 				_hero_acc = 0
 				_hero_max = 0
+			if town != null:
+				print("[perf] 找路 每物理步平均 %.3f ms　最重的一步 %.2f ms　查路 %d 次" % [town.nav.stat_us / 120000.0, town.nav.stat_max / 1000.0, town.nav.stat_paths])
+				town.nav.stat_us = 0
+				town.nav.stat_max = 0
+				town.nav.stat_paths = 0
 			if siege == null:
 				print("[perf] 電腦指揮官 每物理步平均 %.3f ms　最重的一步 %.2f ms" % [_ai_acc / 120000.0, _ai_max / 1000.0])
 				_ai_acc = 0
@@ -1994,6 +2015,9 @@ func _cell_of(x: float, z: float) -> int:
 
 
 func _army_tick(delta: float) -> void:
+	if town != null:
+		town.tick(delta)
+		return
 	# 新版電腦指揮官：兩方錯開半個週期各算各的（500 對 500 時一次約 1 ms，不要擠在同一個物理步）
 	for t in 2:
 		if _ai_new(t):
@@ -3734,7 +3758,7 @@ func _move_and_fight(delta: float) -> void:
 						face = _ha_flee_dir(p, face)
 						disengage_t[i] = HA_FLEE_TIME
 						desired = face * run
-					elif d > archer_range_l(lo[i], p.y - tp.y):
+					elif d > archer_range_l(lo[i], p.y - tp.y) or _arc_walled(i):
 						# 射程外：行進、保持陣型照小隊命令走；衝鋒、攻擊、自由行動往敵人騎
 						if squad_order[squad[i]] == Order.MOVE or (squad_keep[squad[i]] != 0 and squad_order[squad[i]] != Order.CHARGE):
 							use_slot = true
@@ -5145,7 +5169,9 @@ func _armor_pierce_mult(pierce: float, hit: int) -> float:
 ## 攻城、已衝鋒的弓兵：連續 3 支箭都插在城牆或塔樓上，代表隔著建築射不到，改成走近（必要時走導航點）
 ## 以前最後剩幾個弓兵隔著塔樓對射，一直射不中，拖到時間結束
 func _arc_walled(i: int) -> bool:
-	return siege != null and arc_blocked[i] >= 3 and squad_order[squad[i]] == Order.CHARGE
+	if siege == null:
+		return arc_blocked[i] == 255          # 據點裡中間隔著房子（TownNav 設定；野戰永遠是 0）
+	return arc_blocked[i] >= 3 and squad_order[squad[i]] == Order.CHARGE
 
 
 ## 弓兵被騎兵近身時要退去的位置（最近的己方步兵隊中心）；不用退（不是騎兵、附近沒步兵、已在步兵隊裡、

@@ -470,7 +470,7 @@ func _show_troops_page() -> void:
 
 
 func _time_up() -> bool:
-	return battle.time_limit > 0.0 and battle.alive_count[0] > 0 and battle.alive_count[1] > 0
+	return battle.time_limit > 0.0 and battle.battle_time >= battle.time_limit and battle.alive_count[0] > 0 and battle.alive_count[1] > 0
 
 
 func _unit_types() -> Array[int]:

@@ -67,10 +67,10 @@ const SIEGE_LOOK := {"energy": 1.62, "ambient": 0.84, "amb_c": Color(0.74, 0.76,
 
 static func look(type: int) -> Dictionary:
 	var lk := (LOOKS[type] as Dictionary).merged(LOOKS[0])
-	if GameConfig.siege_mode:
+	if GameConfig.siege_walls():
 		lk = SIEGE_LOOK.merged(lk)
 	var tm: Dictionary = (TIMES[time_of_day] as Dictionary).duplicate()
-	if GameConfig.siege_mode:
+	if GameConfig.siege_walls():
 		tm.erase("sun")                  # 攻城戰的太陽要留在城外，城牆正面才受光
 	return tm.merged(lk)
 

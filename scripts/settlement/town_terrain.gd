@@ -5,6 +5,9 @@ extends BattleTerrain
 
 const PAINT_PX := 3                      # 一公尺幾個像素
 const CH := {"dirt": 0, "pave": 1, "soil": 2, "straw": 3}
+## 沒寫寬深的零件，擋住士兵的圓半徑（公尺；沒列的 = 1）
+const RADIUS := {"well": 1.3, "trough": 1.2, "table": 1.0, "cart": 1.4, "forge": 1.6, "haystack": 1.5, "bales": 1.0,
+	"woodpile": 1.2, "clutter": 0.9, "rack": 0.9, "dummy": 0.4, "target": 0.6, "flagpole": 0.3}
 
 var lay: Dictionary
 var paint: PackedByteArray               # RGBA
@@ -104,6 +107,39 @@ func stream_dist(x: float, z: float) -> float:
 
 func _build_obstacles() -> void:
 	pass
+
+
+## 建築與道具登記成士兵會避開的圓形障礙（打仗的據點用；走動版不登記，玩家碰的是模型的碰撞）
+func _part_obstacles(parts: Array) -> void:
+	for p: Array in parts:
+		var o: Dictionary = p[4]
+		if o.has("along_wall"):
+			continue                       # 貼著城牆的樓梯，城牆已經擋住
+		var c := TownLayouts.at(lay, Vector2(p[1], p[2]))
+		if p[0] == "tower" or p[0] == "gate":
+			var r := float(o["r"])
+			var side := Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(TownLayouts.turn(lay, p[3]))) * (float(o.get("gap", 0.0)) * 0.5 + r)
+			if p[0] == "tower":
+				obstacles.append(Vector3(c.x, c.z, r * 1.08))
+			else:
+				_line(c - side, c + side, r * 1.05)
+		elif o.has("w") and o.has("d"):
+			var w: float = o["w"]
+			var d: float = o["d"]
+			var along := Vector3.RIGHT if w >= d else Vector3.BACK
+			var half := along.rotated(Vector3.UP, deg_to_rad(TownLayouts.turn(lay, p[3]))) * absf(w - d) * 0.5
+			_line(c - half, c + half, minf(w, d) * 0.54)
+		else:
+			obstacles.append(Vector3(c.x, c.z, float(RADIUS.get(p[0], 1.0))))
+
+
+## 沿 a→b 排一列互相重疊的圓；x 小於 min_x 的不放
+func _line(a: Vector3, b: Vector3, r: float, min_x := -INF) -> void:
+	var n := maxi(ceili(a.distance_to(b) / (r * 0.7)), 1)
+	for i in n + 1:
+		var p := a.lerp(b, float(i) / n)
+		if p.x >= min_x:
+			obstacles.append(Vector3(p.x, p.z, r))
 
 
 ## 這裡能不能自動種樹（攻城版要把城前的戰場清空）
@@ -236,6 +272,12 @@ func _fill(kind: String, pts: PackedVector2Array, v: float) -> void:
 func painted(x: float, z: float) -> int:
 	var i := (clampi(int((z + _half) * PAINT_PX), 0, _paint_n - 1) * _paint_n + clampi(int((x + _half) * PAINT_PX), 0, _paint_n - 1)) * 4
 	return maxi(maxi(paint[i], paint[i + 1]), maxi(paint[i + 2], paint[i + 3]))
+
+
+## 走在路上嗎（泥路或鋪石；找路用，走路比穿過田地便宜）
+func on_road(x: float, z: float) -> bool:
+	var i := (clampi(int((z + _half) * PAINT_PX), 0, _paint_n - 1) * _paint_n + clampi(int((x + _half) * PAINT_PX), 0, _paint_n - 1)) * 4
+	return maxi(paint[i], paint[i + 1]) > 120
 
 
 func paint_texture() -> ImageTexture:
