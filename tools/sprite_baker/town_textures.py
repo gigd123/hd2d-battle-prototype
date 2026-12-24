@@ -1,0 +1,335 @@
+#!/usr/bin/env python3
+"""產生城鎮、城堡、村莊實景（scripts/settlement）用的貼圖，輸出到 art/hd/town/。全部原創、程式生成。
+
+跟戰場同一個規格：每公尺 32 像素、一張 128×128 鋪 4 公尺、每種材質只用少數幾階顏色。
+decor_*.png 是貼在牆上的小圖（窗、門、招牌、作物），透明底；每一格的位置寫在 town_kit.gd 的 DECOR，兩邊要一起改。
+用法：python3 tools/sprite_baker/town_textures.py，之後開編輯器（或 --headless --import）匯入。
+"""
+from pathlib import Path
+import numpy as np
+from PIL import Image, ImageDraw
+
+OUT = Path(__file__).resolve().parents[2] / "art" / "hd" / "town"
+PX = 32
+N = PX * 4
+PAL = {
+    "slate": ["2b3340", "3a4656", "4a5a6e", "5b6d82", "6f8196", "8e9dab"],
+    "thatch": ["3e3222", "584830", "74603e", "8c754c", "a28a5c", "bca674"],
+    "timber": ["261f1b", "3a2f28", "4e4036", "625246", "786658", "8e7c6c"],
+    "mud": ["3e3026", "544234", "685242", "7a6250", "8c7460", "a48c74"],
+    "plaster": ["8c8068", "a89c80", "bfb395", "d0c6aa", "ddd4bb", "e9e2cd"],
+    "stone": ["4a4644", "68635e", "827d75", "989389", "aca79b", "c2bdb0"],
+    "pave": ["48433d", "655f57", "7c766b", "908a7e", "a39d90", "b6b1a4"],
+    "soil": ["33271e", "46362a", "5a4635", "6e5742", "846b52", "9c8266"],
+    "hay": ["6e5628", "8c7034", "a88a44", "c2a456", "d8bf70", "ecd88e"],
+    "plank": ["2e2622", "443832", "5a4b41", "705f52", "887666", "a3917e"],
+    "cloth": ["8f8468", "aa9e80", "c2b798", "d4caac", "e2dac0", "efe9d6"],
+}
+
+
+def hexes(name):
+    return np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in PAL[name]], np.uint8)
+
+
+def noise(rng, n, cells):
+    g = rng.random((cells, cells))
+    t = np.arange(n) * cells / n
+    i = t.astype(int); f = t - i; f = f * f * (3 - 2 * f)
+    a, b = g[i][:, i], g[i][:, (i + 1) % cells]
+    c, d = g[(i + 1) % cells][:, i], g[(i + 1) % cells][:, (i + 1) % cells]
+    fx, fy = f[None, :], f[:, None]
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
+
+
+def fbm(rng, n, cells, octs=3):
+    v = sum(noise(rng, n, min(n, cells * 2 ** o)) * 0.5 ** o for o in range(octs))
+    return (v - v.min()) / (v.max() - v.min())
+
+
+def save(name, pal, shade):
+    OUT.mkdir(parents=True, exist_ok=True)
+    rgb = hexes(pal)[np.clip(shade, 0, 5).astype(int)]
+    Image.fromarray(np.dstack([rgb, np.full(shade.shape, 255, np.uint8)])).save(OUT / f"{name}.png")
+
+
+def shingles(rng, rows, per, jitter=0):
+    """往下疊的瓦片：每片自己的深淺，上緣是上一排的影子，下緣亮邊"""
+    s = np.zeros((N, N)); ys = np.round(np.linspace(0, N, rows + 1)).astype(int)
+    for k in range(rows):
+        y0, y1 = ys[k], ys[k + 1]
+        edge = np.linspace(0, N, per + 1)[:-1] + N / per / 2 * (k % 2) + rng.uniform(-jitter, jitter, per)
+        xs = np.round(edge).astype(int)
+        for q in range(per):
+            x1 = xs[q + 1] if q + 1 < per else xs[0] + N
+            c = np.arange(xs[q], x1) % N
+            v = 2 + (rng.random() > .55) - (rng.random() > .72) + (rng.random() > .92)
+            low = rng.integers(0, 2)
+            s[y0:y1, c] = v; s[y0:y0 + 1 + (rng.random() > .5), c] = 0
+            s[y1 - 1 - low, c] = v + 1; s[y0 + 1:y1, c[0]] = max(v - 2, 0)
+    return s
+
+
+def bricks(rng, rows, per, jitter):
+    val = np.zeros((N, N)); gap = np.zeros((N, N), bool); top = gap.copy(); bot = gap.copy()
+    ys = np.round(np.linspace(0, N, rows + 1)).astype(int)
+    for r in range(rows):
+        base = np.linspace(0, N, per + 1)[:-1] + (N / per / 2 if r % 2 else 0)
+        xs = np.sort(np.round(base + rng.uniform(-jitter, jitter, per) * N / per).astype(int) % N)
+        for k in range(per):
+            x0, x1 = xs[k], xs[(k + 1) % per]
+            c = np.arange(x0, x1 if x1 > x0 else x1 + N) % N
+            y0, y1 = ys[r], ys[r + 1]
+            val[y0:y1, c] = rng.random()
+            gap[y0, c] = True; gap[y0:y1, c[0]] = True
+            top[y0 + 1, c[1:]] = True; bot[y1 - 1, c[1:]] = True
+    return val, gap, top & ~gap, bot & ~gap
+
+
+rng = np.random.default_rng(41)
+save("slate", "slate", shingles(rng, 14, 11, 2))
+save("shake", "plank", shingles(rng, 7, 13, 3))
+
+# 茅草：順著坡往下的草桿，每隔一段一層
+s = 2 + (fbm(rng, N, 6) > .6) - (fbm(rng, N, 6) < .3) + 0.0
+for _ in range(1500):
+    x, y = rng.integers(0, N, 2); h = rng.integers(5, 15)
+    s[np.arange(y, y + h) % N, x] = rng.choice([1, 1, 3, 4, 5], p=[.3, .15, .3, .2, .05])
+for y in (0, 43, 86):
+    for x in range(N):
+        d = int(rng.integers(0, 4)); s[(y + d) % N, x] = 0; s[(y + d + 1) % N, x] = 1
+save("thatch", "thatch", s)
+
+# 灰泥：大片平，幾處斑駁、裂紋
+f = fbm(rng, N, 5, 4); s = 3 + (f > .66) - (f < .30) - (f < .14) + 0.0
+for _ in range(7):
+    x, y = rng.integers(0, N, 2)
+    for _ in range(rng.integers(8, 22)):
+        s[y % N, x % N] = 1; y += 1; x += rng.integers(-1, 2)
+save("plaster", "plaster", s)
+
+# 毛石牆（民房一樓、矮牆）與大塊琢石（領主大廳、主堡、城牆）
+for name, rows, per, jit in (("rubble", 13, 9, .3), ("ashlar", 8, 5, .14)):
+    v, gap, top, bot = bricks(rng, rows, per, jit); f = fbm(rng, N, 7)
+    s = 2 + (v > .55) + (v > .88) - (v < .14) + (f > .8) - (f < .18) + top * 1 - bot * 1
+    save(name, "stone", np.where(gap, 1 if name == "ashlar" else 0, s))
+
+# 木樑：借戰場木頭的紋路，換成灰褐色
+a = np.asarray(Image.open(OUT.parent / "plains" / "wood.png").convert("L").resize((N, N), Image.NEAREST)).astype(float)
+save("timber", "timber", np.digitize(a, np.percentile(a, [4, 20, 50, 80, 96])))
+
+# 踩實的泥土：大塊深淺很接近，散一點小石子和踩痕
+f = fbm(rng, N, 4, 4); s = 2 + (f > .56) - (f < .24) + 0.0
+for _ in range(110):
+    x, y = rng.integers(0, N, 2); w = rng.integers(2, 6)
+    s[y, np.arange(x, x + w) % N] = 1
+for _ in range(70):
+    x, y = rng.integers(0, N, 2); w = rng.integers(1, 4); c = np.arange(x, x + w) % N
+    s[y, c] = 5 if w > 1 else 4; s[(y + 1) % N, c] = 0 if w > 2 else 1
+save("mud", "mud", s)
+
+# 鋪石街道：圓角的石塊
+yy, xx = np.mgrid[0:N, 0:N]; pts = []
+for r in range(12):
+    for c in range(11):
+        pts.append((((c + .5 * (r % 2) + rng.uniform(-.16, .16)) * N / 11) % N, (r + .5 + rng.uniform(-.14, .14)) * N / 12))
+pts = np.array(pts)
+dx = np.abs(xx[..., None] - pts[:, 0]); dx = np.minimum(dx, N - dx)
+dy = yy[..., None] - pts[:, 1]; dyw = np.where(np.abs(dy) > N / 2, dy - np.sign(dy) * N, dy)
+dist = np.hypot(dx, dyw * 1.1); o = np.argsort(dist, axis=2)
+d0 = np.take_along_axis(dist, o[..., :1], 2)[..., 0]; d1 = np.take_along_axis(dist, o[..., 1:2], 2)[..., 0]
+who = o[..., 0]; tone = rng.random(len(pts))[who]; oy = np.take_along_axis(dyw, o[..., :1], 2)[..., 0]
+s = 2 + (tone > .5) + (tone > .85) - (tone < .15) + (oy < -2.6) - (oy > 3.2)
+save("pave", "pave", np.where(d1 - d0 < 1.5, 0 + (tone > .6), s))
+
+# 犁過的田：一條一條的壟（沿 x）
+f = fbm(rng, N, 7); ridge = np.sin(yy / N * 2 * np.pi * 5 + (f - .5) * 1.6)
+s = 2 + (ridge > .25) + (ridge > .8) - (ridge < -.45) - (ridge < -.85) + 0.0
+s[rng.random((N, N)) > .965] = 4
+save("soil", "soil", s)
+
+s = 2 + (fbm(rng, N, 6) > .55) - (fbm(rng, N, 6) < .3) + 0.0
+for _ in range(1400):
+    x, y = rng.integers(0, N, 2); w = rng.integers(3, 9); sl = rng.integers(-1, 2)
+    for k in range(w):
+        s[(y + (k * sl) // 3) % N, (x + k) % N] = rng.choice([1, 3, 4, 5], p=[.3, .3, .3, .1])
+save("hay", "hay", s)
+
+# 風化的木板（直向走，牆板、門板用）
+s = np.zeros((N, N)); xs = np.round(np.linspace(0, N, 15)).astype(int)
+for k in range(14):
+    x0, x1 = xs[k], xs[k + 1]; s[:, x0:x1] = 2 + (rng.random() > .5) - (rng.random() > .8)
+    g = noise(rng, N, 8)[:, x0:x1]; s[:, x0:x1] += (g > .7) * 1 - (g < .25) * 1
+    s[:, x0] = 0; s[:, x0 + 1] += 1; y = rng.integers(0, N); s[y, x0:x1] = 0
+save("plank", "plank", s)
+f = fbm(rng, N, 4); s = 3 + (f > .6) - (f < .35) + 0.0
+s[(xx % 4 == 0) & (yy % 2 == 0)] -= 1
+save("cloth", "cloth", s)
+
+# ---------------------------------------------------------------------------
+# 貼在牆上的小圖
+# ---------------------------------------------------------------------------
+W0, W1, W2, W3 = (38, 28, 24), (66, 50, 40), (92, 72, 56), (122, 98, 76)
+G0, G1, G2 = (24, 30, 40), (44, 58, 74), (86, 108, 124)
+S0, S1, S2, S3 = (78, 74, 70), (120, 115, 106), (156, 151, 140), (192, 187, 174)
+I0, I1 = (30, 30, 36), (74, 76, 86)
+
+
+def sheet():
+    im = Image.new("RGBA", (N, N), (0, 0, 0, 0)); return im, ImageDraw.Draw(im)
+
+
+def lattice(d, x0, y0, x1, y1):
+    d.rectangle((x0, y0, x1, y1), fill=G1)
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if (x + y) % 6 == 0 or (x - y) % 6 == 0:
+                d.point((x, y), fill=I0)
+            elif (x * 3 + y * 5) % 23 < 3 or (y - y0) < 4 and (x - x0) < 5:
+                d.point((x, y), fill=G2)
+
+
+def leafs(d, x0, y0, x1, y1):       # 一扇木板窗／門板
+    d.rectangle((x0, y0, x1, y1), fill=W2)
+    for x in range(x0, x1 + 1, 4):
+        d.line((x, y0, x, y1), fill=W1)
+    d.line((x0, y0, x1, y0), fill=W3); d.rectangle((x0, y0, x1, y1), outline=W0)
+    for y in (y0 + 4, y1 - 4):
+        d.line((x0 + 1, y, x1 - 1, y), fill=I1)
+
+
+im, d = sheet()
+# 0: 木框格子窗 30×38
+d.rectangle((0, 0, 29, 37), fill=W1, outline=W0); lattice(d, 3, 3, 26, 33); d.line((14, 3, 14, 33), fill=W1); d.line((15, 3, 15, 33), fill=W0)
+d.line((3, 17, 26, 17), fill=W1); d.rectangle((0, 34, 29, 37), fill=W2, outline=W0)
+# 1: 有百葉的窗 62×38
+for a, b in ((32, 46), (79, 93)):
+    leafs(d, a, 2, b, 36)
+d.rectangle((47, 0, 78, 37), fill=W1, outline=W0); lattice(d, 50, 3, 75, 33); d.line((62, 3, 62, 33), fill=W1); d.rectangle((47, 34, 78, 37), fill=W2, outline=W0)
+# 2: 小窗 22×24
+d.rectangle((96, 0, 117, 23), fill=W1, outline=W0); d.rectangle((99, 3, 114, 20), fill=G0); d.line((106, 3, 106, 20), fill=W1); d.line((99, 11, 114, 11), fill=W1)
+
+
+def pointed(d, x0, y0, x1, y1, fill):       # 尖拱形
+    w = x1 - x0; cx = (x0 + x1) / 2; h = w * .95
+    for y in range(y0, y1 + 1):
+        t = min(1.0, (y - y0) / h); half = w / 2 * np.sqrt(max(0.0, 1 - (1 - t) ** 1.7))
+        d.line((round(cx - half), y, round(cx + half), y), fill=fill)
+
+
+# 3: 石框雙尖拱窗 40×58（大廳、主堡）
+pointed(d, 0, 42, 39, 99, S0); pointed(d, 1, 43, 38, 98, S3); pointed(d, 4, 47, 35, 95, S1)
+for a in (6, 21):
+    pointed(d, a, 54, a + 12, 94, G0); pointed(d, a + 1, 56, a + 11, 94, G1)
+    for y in range(58, 94):
+        for x in range(a + 1, a + 12):
+            if (x + y) % 5 == 0 or (x - y) % 5 == 0:
+                d.point((x, y), fill=I0)
+d.ellipse((17, 49, 22, 54), fill=G1, outline=S0); d.rectangle((0, 96, 39, 99), fill=S3, outline=S0)
+# 4: 箭孔 14×40
+d.rectangle((44, 42, 57, 81), fill=S2, outline=S0); d.rectangle((49, 46, 52, 77), fill=I0); d.rectangle((46, 58, 55, 60), fill=I0)
+# 5: 石框小窗 26×34
+d.rectangle((60, 42, 85, 75), fill=S3, outline=S0); d.rectangle((64, 46, 81, 71), fill=G0); lattice(d, 65, 47, 80, 70); d.line((72, 46, 72, 71), fill=S2)
+# 6: 爬藤 40×60（牆面綠意）
+r2 = np.random.default_rng(9)
+for _ in range(170):
+    y = int(r2.integers(42, 102)); half = 5 + (y - 42) * .24; x = 107 + r2.normal(0, half * .5)
+    c = [(34, 58, 38), (52, 82, 46), (78, 108, 56), (104, 128, 66)][int(r2.integers(0, 4))]
+    if 88 <= x < 125:
+        d.rectangle((int(x), y, int(x) + 2, y + 1), fill=c)
+im.save(OUT / "decor_window.png")
+
+im, d = sheet()
+
+
+def studs(d, xs, ys):
+    for x in xs:
+        for y in ys:
+            d.point((x, y), fill=I1); d.point((x + 1, y), fill=I0)
+
+
+# 0: 木門 40×68
+d.rectangle((0, 0, 39, 67), fill=W1, outline=W0); d.rectangle((4, 4, 35, 67), fill=W2)
+for x in range(4, 36, 5):
+    d.line((x, 4, x, 67), fill=W0); d.line((x + 1, 4, x + 1, 67), fill=W3)
+for y in (14, 50):
+    d.rectangle((4, y, 30, y + 3), fill=I0); d.line((4, y, 30, y), fill=I1)
+d.ellipse((29, 34, 33, 38), outline=I0, fill=I1); d.line((4, 4, 35, 4), fill=W0)
+# 1: 尖拱雙開大門 78×96（大廳、主堡）
+pointed(d, 44, 0, 121, 95, S0); pointed(d, 45, 1, 120, 95, S3); pointed(d, 49, 6, 116, 95, S1); pointed(d, 53, 11, 112, 95, W0); pointed(d, 54, 12, 111, 95, W2)
+px = im.load()
+for y in range(12, 96):
+    for x in range(54, 112):
+        if px[x, y][:3] == W2:
+            if (x - 54) % 6 == 0: px[x, y] = W1 + (255,)
+            elif (x - 54) % 6 == 1: px[x, y] = W3 + (255,)
+            if x in (82, 83): px[x, y] = I0 + (255,)
+            if y in (40, 41, 42, 74, 75, 76): px[x, y] = (I1 if y in (40, 74) else I0) + (255,)
+studs(d, range(58, 110, 7), (41, 75)); d.ellipse((76, 56, 80, 61), outline=I1); d.ellipse((86, 56, 90, 61), outline=I1)
+im.save(OUT / "decor_door.png")
+
+im, d = sheet()
+GO, GD = (206, 164, 76), (142, 104, 44)
+
+
+def board(x, y):
+    d.rectangle((x, y, x + 27, y + 27), fill=W2, outline=W0); d.rectangle((x + 2, y + 2, x + 25, y + 25), outline=W1)
+
+
+# 招牌 28×28：0 劍（武器店）1 盾（防具店）2 酒杯（酒館）3 馬蹄鐵（馬商）4 麥穗（市集／雜貨）
+board(0, 0); d.line((7, 20, 20, 7), fill=S3, width=2); d.line((6, 15, 12, 21), fill=GO, width=2); d.point((5, 22), fill=GD)
+board(32, 0); d.polygon([(38, 6), (53, 6), (53, 14), (46, 22), (38, 14)], fill=(52, 84, 142), outline=GO); d.line((46, 7, 46, 20), fill=GO)
+board(64, 0); d.rectangle((71, 8, 81, 21), fill=GO, outline=GD); d.rectangle((71, 6, 81, 9), fill=S3); d.arc((79, 10, 87, 18), -90, 90, fill=GO, width=2)
+board(96, 0); d.arc((102, 6, 117, 23), 130, 50, fill=S3, width=3)
+board(0, 32); d.line((13, 38, 13, 54), fill=GD)
+for k in range(5):
+    d.line((13, 40 + k * 3, 8, 37 + k * 3), fill=GO, width=2); d.line((13, 40 + k * 3, 18, 37 + k * 3), fill=GO, width=2)
+# 5: 靶 32×32
+for r, c in ((15, W1), (14, (214, 204, 178)), (11, (160, 58, 46)), (8, (214, 204, 178)), (5, (160, 58, 46)), (2, GO)):
+    d.ellipse((48 - r, 48 - r, 47 + r, 47 + r), fill=c)
+# 6: 鐘面 40×40
+d.ellipse((66, 32, 105, 71), fill=S0); d.ellipse((68, 34, 103, 69), fill=(224, 216, 194), outline=GD)
+for k in range(12):
+    a = k * np.pi / 6; d.point((85.5 + np.sin(a) * 14, 51.5 - np.cos(a) * 14), fill=I0); d.point((85.5 + np.sin(a) * 13, 51.5 - np.cos(a) * 13), fill=I0)
+d.line((85, 51, 85, 40), fill=I0, width=2); d.line((85, 51, 93, 56), fill=I0, width=2)
+# 7: 盾徽 30×36（原創：藍底金色三道麥穗紋）
+d.polygon([(0, 76), (29, 76), (29, 94), (15, 111), (0, 94)], fill=(44, 72, 128), outline=GO); d.line((3, 90, 14, 81, 26, 90), fill=GO, width=2); d.line((3, 97, 14, 88, 26, 97), fill=GO, width=2)
+# 8: 掛著的蔬果攤貨 60×24：一格一格不同顏色
+r3 = np.random.default_rng(4)
+for k, (a, b) in enumerate((((150, 48, 40), (196, 84, 58)), ((188, 140, 54), (224, 184, 92)), ((74, 108, 52), (118, 150, 74)), ((164, 96, 48), (206, 140, 78)))):
+    x0 = 34 + k * 16; d.rectangle((x0, 76, x0 + 15, 99), fill=W1)
+    for y in range(78, 98, 4):
+        for x in range(x0 + 1, x0 + 14, 4):
+            d.rectangle((x, y, x + 3, y + 3), fill=a); d.rectangle((x + 1, y, x + 2, y + 1), fill=b)
+    d.rectangle((x0, 76, x0 + 15, 99), outline=W0)
+im.save(OUT / "decor_sign.png")
+
+# 作物：三排，各 128 寬可左右接：0 菜（高 20）、1 麥（高 40）、2 高的豆架（高 48）
+sh = np.zeros((N, N, 4), np.uint8); r4 = np.random.default_rng(12)
+GR = [(36, 62, 38), (54, 88, 46), (82, 116, 56), (120, 146, 74)]
+WH = [(86, 64, 32), (122, 94, 44), (156, 124, 60), (186, 156, 88)]
+
+
+def put(x, y, c):
+    if 0 <= y < N: sh[y, int(x) % N] = c + (255,)
+
+
+for k in range(9):                                      # 菜：一團一團
+    cx = k * N / 9 + 7
+    for _ in range(90):
+        a, r = r4.random() * np.pi, r4.random() ** .5
+        x, y = cx + np.cos(a) * r * 6.5, 19 - np.sin(a) * r * 14 * r4.uniform(.7, 1)
+        c = GR[min(3, int((19 - y) / 5 + r4.random() * 1.3))]
+        put(x, int(y), c); put(x + 1, int(y), c)
+for _ in range(330):                                    # 麥
+    x, h, l = r4.random() * N, r4.integers(24, 39), r4.uniform(-.12, .12)
+    for j in range(h):
+        put(x + l * j, 63 - j, WH[0 if j < 6 else (1 if j < h - 9 else 2 + (j % 3 == 0))])
+        if j > h - 9: put(x + l * j + 1, 63 - j, WH[2])
+for k in range(8):                                      # 豆架
+    cx = k * 16 + 8
+    for j in range(46): put(cx, 119 - j, W2)
+    for _ in range(85):
+        y = r4.integers(0, 44); x = cx + r4.normal(0, 3.4)
+        c = GR[int(r4.integers(0, 4))]; put(x, 119 - y, c); put(x + 1, 119 - y, c); put(x, 118 - y, c)
+Image.fromarray(sh).save(OUT / "decor_crop.png")
+print("ok")
