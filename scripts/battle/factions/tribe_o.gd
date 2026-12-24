@@ -7,7 +7,7 @@ const FACTION := {
 	"name": "赤日綠洲",
 	"desc": "綠洲城邦的混合軍團：方盾陣掩護弓弩，鱗甲騎兵從側翼突擊。",
 	"own_tree": true,
-	"flag": {"base": Color(0.50, 0.17, 0.09), "ink": Color(0.94, 0.78, 0.42), "shape": "triangle", "crests": [3, 11]},
+	"flag": {"base": Color(0.50, 0.17, 0.09), "ink": Color(0.94, 0.78, 0.42), "shape": "triangle", "crests": [3, 4]},
 	"add": [
 		# --- 步兵線 ---
 		{"id": "o_militia", "name": "綠洲民兵", "look": "o_militia", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_NONE,
