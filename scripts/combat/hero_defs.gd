@@ -21,11 +21,12 @@ const HERO := {
 	"walk_speed": 5.0,
 	"run_speed": 8.8,
 	"weapon": {
-		"id": "guhong_zhan", "name": "孤鴻斬", "prof": "polearm", "layer": "guhong_zhan", "kind": "swing", "anim": "heavy", "hands": 2,
+		"id": "guhong_zhan", "name": "孤鴻斬", "prof": "two_hand", "layer": "guhong_zhan", "kind": "swing", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.7, "block_angle_deg": 65.0,
-		# 孤鴻斬＝雙手重型斬馬刀（2026-12-24 換掉方天畫戟，只換外型；數值、熟練度類別照舊）
+		# 孤鴻斬＝雙手重型斬馬刀（2026-12-24 換掉方天畫戟）。Leo 同意攻擊距離照刀長縮短、
+		# 熟練度改雙手：橫掃 2.9 → 2.3（騎馬 3.3 → 2.7）、突刺 3.3 → 2.6（3.7 → 3.0）；傷害、速度、人數照舊
 		# 大範圍橫掃：掃過 220°、一次最多 7 人、擊退強；太貼身使不開（傷害打折）
-		"reach_foot": 2.9, "reach_mounted": 3.3, "damage": 34.0, "speed_damage": 3.6,
+		"reach_foot": 2.3, "reach_mounted": 2.7, "damage": 34.0, "speed_damage": 3.6,
 		"windup": 0.26, "swing": 0.24, "recover": 0.32, "arc_deg": 220.0, "max_targets": 7,
 		"knockback": 1.7, "min_dist": 0.9, "close_mult": 0.6, "attack_move": 0.45,
 		# 破盾：橫掃算重型揮斬兵器（中高、像大劍）；突刺跟長槍一樣普通
@@ -33,7 +34,7 @@ const HERO := {
 		"combo": ["swing", "swing", "thrust"],
 		# 突刺：出手快、刺得遠、最多穿 2 人，不會像長槍那樣貼身卡住
 		"thrust": {
-			"kind": "thrust", "anim": "thrust", "reach_foot": 3.3, "reach_mounted": 3.7,
+			"kind": "thrust", "anim": "thrust", "reach_foot": 2.6, "reach_mounted": 3.0,
 			"damage": 30.0, "speed_damage": 4.5, "windup": 0.16, "swing": 0.14, "recover": 0.26,
 			"max_targets": 2, "knockback": 1.2, "min_dist": 0.0, "close_mult": 1.0, "stuck": false,
 			"shield_dmg": 1.0, "break_dmg": 0.2, "break_react": "light",

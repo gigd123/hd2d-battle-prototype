@@ -907,7 +907,7 @@ func _skills_test() -> void:
 	GameConfig.char_stats["hero"].set_skill("physique", 5)
 	pl.refresh_stats()
 	chk.call("英雄體魄 5：480", pl.max_hp, 480.0)
-	chk.call("孤鴻斬算長桿", 1.0 if CharacterStats.weapon_class(pl.wdef) == "polearm" else 0.0, 1.0)
+	chk.call("孤鴻斬算雙手", 1.0 if CharacterStats.weapon_class(pl.wdef) == "two_hand" else 0.0, 1.0)
 	pl.set_hero(false)
 	chk.call("切回騎士：350", pl.max_hp, 350.0)
 	# 歸零
