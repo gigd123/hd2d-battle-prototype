@@ -68,7 +68,7 @@ static func _chase(w: WorldState, p: Dictionary) -> bool:
 		return false
 	var best := {}
 	for q in _enemies(w, p, WorldDefs.LORD_SIGHT):
-		if WorldBattle.odds(p, q) < WorldDefs.LORD_DARE:
+		if WorldBattle.odds(p, q) < WorldDefs.LORD_DARE or not _may_chase(p, q):
 			continue
 		if best.is_empty() or p["pos"].distance_to(q["pos"]) < p["pos"].distance_to(best["pos"]):
 			best = q
@@ -80,6 +80,11 @@ static func _chase(w: WorldState, p: Dictionary) -> bool:
 		p["plan"] = "chase"
 		w.go_party(p["id"], best["id"])
 	return true
+
+
+## 不追出國境的國家：只打踏進自己國境的敵軍
+static func _may_chase(p: Dictionary, q: Dictionary) -> bool:
+	return WorldDefs.grid == null or WorldDefs.STANCE[p["nation"]]["out"] or WorldDefs.grid.nation_at(q["pos"]) == p["nation"]
 
 
 ## 下一個巡邏點：同國的領主錯開，不會擠在一起
@@ -130,11 +135,11 @@ static func warm(w: WorldState) -> bool:
 static var _raids := {}                    # 領主 id → 去騷擾的敵國據點外面
 
 
-## 走過去最近的幾座敵國據點外面：機動的多去幾座，駐守的只去最近的，keep 的不去
+## 走過去最近的幾座敵國據點外面：幾座看國王的作風（STANCE），keep 的不去
 static func _raid(p: Dictionary) -> Array:
 	if not _raids.has(p["id"]):
 		var d := WorldDefs.party_def(p["id"])
-		_raids[p["id"]] = [] if d.get("keep", false) else _raid_points(d, WorldDefs.RAID_FIELD if d.get("field", false) else WorldDefs.RAID_GUARD)
+		_raids[p["id"]] = [] if d.get("keep", false) else _raid_points(d, int(WorldDefs.STANCE[d["nation"]]["field" if d.get("field", false) else "guard"]))
 	return _raids[p["id"]]
 
 

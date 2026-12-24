@@ -112,16 +112,22 @@ const AB_PARTIES := [
 
 # --- 五國地圖的領主（WorldLords）---
 const BEAT_RINGS := [22.0, 38.0]           # 駐守的領主在駐地外圍多遠巡邏
-const RAID_FIELD := 4                      # 機動領主輪流去幾座最近的敵國據點外面
-const RAID_GUARD := 2                      # 駐守的領主偶爾去幾座
+## 各國國王的作風（Leo 2026-12-25：A、D 積極擴張，B、C 偏穩固國內，E 不輕易開戰）
+##   field／guard  機動、駐守的領主各會去騷擾幾座最近的敵國據點（0 = 不去）
+##   out           會不會追到國境外；false = 只打踏進自己國境的敵軍
+const STANCE := {
+	"a": {"field": 4, "guard": 2, "out": true}, "d": {"field": 4, "guard": 2, "out": true},
+	"b": {"field": 2, "guard": 0, "out": true}, "c": {"field": 2, "guard": 0, "out": true},
+	"e": {"field": 0, "guard": 0, "out": false},
+}
 const HOME_SHARE := 4                      # 每幾段巡邏回駐地一次，中間那段去騷擾敵國
 const HOME_HOURS := 12.0                   # 回駐地待幾小時
 
 ## 五國世界地圖的領主（2026-12-24，名字、駐地、人數全部暫定）。army = 用國家檔 lord_armies 的哪一份編成，不寫就是國家預設軍團
-## seat = 駐守哪座據點；field = 不守據點、去各國邊境的機動部隊；keep = 只在自己國境內巡邏（國王、守長城的）
+## seat = 駐守哪座據點；field = 不守據點、去各國邊境的機動部隊；keep = 只在自己國境內巡邏（B、C、E 的國王，守長城的）
 ## E 國刻意只有兩位（以少打多，國王兼管西谷口）
 const FIVE_LORDS := [
-	{"name": "國王 奧德里克", "nation": "a", "size": 110, "seat": "a_capital", "keep": true},
+	{"name": "國王 奧德里克", "nation": "a", "size": 110, "seat": "a_capital"},
 	{"name": "葛蘭特伯爵", "nation": "a", "size": 80, "seat": "a_capital", "field": true},
 	{"name": "艾德蒙伯爵", "nation": "a", "size": 90, "seat": "a_town"},
 	{"name": "海瑟男爵", "nation": "a", "size": 70, "seat": "a_castle_bridge"},
@@ -133,17 +139,17 @@ const FIVE_LORDS := [
 	{"name": "沈嵐", "nation": "b", "size": 85, "seat": "b_wall_castle", "army": "b:wall", "keep": true},          # 長城派系
 	{"name": "曹令則", "nation": "b", "size": 80, "seat": "b_wall_south", "keep": true},         # 皇帝親信
 	{"name": "衛長風", "nation": "b", "size": 90, "seat": "b_castle_lake"},
-	{"name": "女王 伊爾瓦", "nation": "c", "size": 110, "seat": "c_capital", "keep": true},
+	{"name": "國王 伊瓦爾", "nation": "c", "size": 110, "seat": "c_capital", "keep": true},
 	{"name": "哈康", "nation": "c", "size": 90, "seat": "c_capital", "field": true},
 	{"name": "托倫", "nation": "c", "size": 90, "seat": "c_castle_west"},
 	{"name": "西格妮", "nation": "c", "size": 90, "seat": "c_castle_east"},
-	{"name": "大酋長 烏洛克", "nation": "d", "size": 100, "seat": "d_capital", "keep": true},
+	{"name": "國王 烏洛克", "nation": "d", "size": 100, "seat": "d_capital"},
 	{"name": "拉格恩", "nation": "d", "size": 80, "seat": "d_capital", "field": true},
 	{"name": "布蘭卡", "nation": "d", "size": 75, "seat": "d_castle_north"},
 	{"name": "戈爾姆", "nation": "d", "size": 75, "seat": "d_castle_west"},
 	{"name": "希爾達", "nation": "d", "size": 70, "seat": "d_castle_south"},
 	{"name": "國王 奧托卡", "nation": "e", "size": 90, "seat": "e_capital", "also": "e_castle", "keep": true},
-	{"name": "瑪蒂爾德女伯爵", "nation": "e", "size": 75, "seat": "e_town"},
+	{"name": "瑪蒂爾德女伯爵", "nation": "e", "size": 75, "seat": "e_town", "keep": true},
 ]
 
 
