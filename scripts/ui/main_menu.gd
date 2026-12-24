@@ -81,7 +81,7 @@ func _build_home() -> void:
 	box.add_child(sub)
 	box.add_child(Control.new())
 	for item in [["開始戰鬥", func(): _go_battle(true)], ["戰鬥設定", _show_settings],
-			["大地圖（試作）", func(): get_tree().change_scene_to_file("res://scenes/world_map.tscn")],
+			["大地圖（試作）", func(): _go_map(WorldDefs.AB)], ["五國世界地圖（試走）", func(): _go_map(WorldDefs.FIVE)],
 			["按鍵操作說明", func(): _show_sub("help")], ["音量設定", func(): _show_sub("sound")], ["測試功能", func(): _show_sub("tests")],
 			["離開遊戲", func(): get_tree().quit()]]:
 		var b := Button.new()
@@ -90,6 +90,11 @@ func _build_home() -> void:
 		b.add_theme_font_size_override("font_size", 22)
 		b.pressed.connect(item[1])
 		box.add_child(b)
+
+
+func _go_map(id: String) -> void:
+	WorldDefs.use(id)
+	get_tree().change_scene_to_file("res://scenes/world_map.tscn")
 
 
 func _show_home() -> void:

@@ -75,7 +75,7 @@ func _play_on(bus: StringName, name: StringName) -> void:
 	_ui_i = (_ui_i + 1) % _ui.size()
 	p.bus = bus
 	p.stream = s
-	p.play()
+	SoundBank.start(p)
 
 
 ## 所有按鈕自動接上按鍵聲，各個選單不用各自處理

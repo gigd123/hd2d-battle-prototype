@@ -5,6 +5,7 @@ extends RefCounted
 ##
 ## 軍隊 = {"id", "name", "nation", "pos", "go", "inside", "troops", "refill", "heal"}
 ##   go      要去哪：{"kind": "" 不動｜"point" 地點｜"town" 據點｜"party" 追軍隊, "at": Vector2, "id": String}
+##           有烘焙地圖時多一個 "path"：繞路的轉折點，最後一點是終點
 ##   inside  所在據點 id（"" = 在野外）
 ##   troops  名冊，固定順序的列 [{"loadout", "unit", "cap" 編成人數, "n" 健康, "w" 傷兵}]。
 ##           loadout 跟 BattleSetup.armies、BattleResult 用同一個 id；順序固定，因為開戰名單的順序會影響勝負
@@ -17,7 +18,7 @@ extends RefCounted
 const TICK := 0.05                         # 小時
 const GRAIN := 0.000001                    # 零頭取到這個精度：JSON 讀回來會差最後一位
 const VERSION := 3
-const SAVE_PATH := "user://world_save.json"
+const SAVE_PATH := "user://world_save.json"            # A、B 原型；其他地圖各有一份，見 save_path()
 
 var ticks := 0
 var parties: Array = []
@@ -29,9 +30,13 @@ var fights: Array = []
 var events: Array = []
 
 
+static func save_path() -> String:
+	return SAVE_PATH if WorldDefs.map == WorldDefs.AB else "user://world_save_%s.json" % WorldDefs.map
+
+
 static func new_game() -> WorldState:
 	var w := WorldState.new()
-	for d in WorldDefs.PARTIES:
+	for d in WorldDefs.parties:
 		var troops: Array = []
 		for r in TroopTree.army_rows(d["nation"], int(d["size"])):
 			troops.append({"loadout": r["loadout"], "unit": r["unit"], "cap": r["count"], "n": r["count"], "w": 0})
@@ -95,28 +100,47 @@ static func speed(p: Dictionary) -> float:
 # ---------------------------------------------------------------------------
 # 命令
 # ---------------------------------------------------------------------------
-func go_point(id: String, at: Vector2) -> void:
-	_go(id, "point", WorldDefs.clamp_to_map(at), "")
+## 三個都回傳走不走得到（只有烘焙的地圖會走不到）；走不到就維持原本的命令
+func go_point(id: String, at: Vector2) -> bool:
+	return _go(id, "point", WorldDefs.clamp_to_map(at), "")
 
 
-func go_town(id: String, town: String) -> void:
-	_go(id, "town", WorldDefs.settlement(town)["at"], town)
+func go_town(id: String, town: String) -> bool:
+	return _go(id, "town", WorldDefs.settlement(town)["at"], town)
 
 
-func go_party(id: String, target: String) -> void:
-	_go(id, "party", party(target)["pos"], target)
+func go_party(id: String, target: String) -> bool:
+	return _go(id, "party", party(target)["pos"], target)
 
 
 func stop(id: String) -> void:
 	party(id)["go"] = _no_go()
 
 
-func _go(id: String, kind: String, at: Vector2, target: String) -> void:
+func _go(id: String, kind: String, at: Vector2, target: String) -> bool:
 	var p := party(id)
 	if kind == "town" and p["inside"] == target:
-		return
+		return true
+	var go := {"kind": kind, "at": at, "id": target}
+	if WorldDefs.grid:
+		# 據點走到門口；其他走到最近的、過得去的地方
+		go["path"] = WorldDefs.grid.find_path(p["pos"], gate(WorldDefs.settlement(target)) if kind == "town" else at)
+		if go["path"].is_empty():
+			return false
+		if kind == "point":
+			go["at"] = go["path"][-1]
 	p["inside"] = ""
-	p["go"] = {"kind": kind, "at": at, "id": target}
+	p["go"] = go
+	return true
+
+
+## 照現在的路線走完還要幾小時（站著、在 A、B 原型地圖上是 0）
+static func hours_left(p: Dictionary) -> float:
+	return path_hours(p, p["go"]["path"]) if p["go"].has("path") else 0.0
+
+
+static func path_hours(p: Dictionary, path: PackedVector2Array) -> float:
+	return WorldDefs.grid.path_cost(p["pos"], path) / (speed(p) / float(WorldDefs.TERRAIN_SPEED[WorldDefs.terrain_at(p["pos"])]))
 
 
 # ---------------------------------------------------------------------------
@@ -168,7 +192,7 @@ func pass_hours(h: float) -> void:
 
 func nearest_town(p: Dictionary) -> Dictionary:
 	var best := {}
-	for s in WorldDefs.SETTLEMENTS:
+	for s in WorldDefs.settlements:
 		if s["nation"] == p["nation"] and (best.is_empty() or p["pos"].distance_to(s["at"]) < p["pos"].distance_to(best["at"])):
 			best = s
 	return best
@@ -188,7 +212,11 @@ func fall_back(id: String, h: float) -> Dictionary:
 ## 撤退：往最近的己方據點退一段
 func step_back(id: String, dist: float) -> void:
 	var p := party(id)
-	p["pos"] = (p["pos"] as Vector2).move_toward(gate(nearest_town(p)), dist)
+	var to := (p["pos"] as Vector2).move_toward(gate(nearest_town(p)), dist)
+	if WorldDefs.grid:                         # 直線退會退到山裡或水裡：改成旁邊走得到的地方，沒有就不動
+		var free := WorldDefs.grid.open_near(to)
+		to = p["pos"] if free == Vector2.INF else free
+	p["pos"] = to
 
 
 ## 據點的入口在南側：停在門口，出城時不會卡在城裡
@@ -210,8 +238,10 @@ func _move(p: Dictionary) -> void:
 		go["at"] = q["pos"]
 	var reach: float = {"point": 0.0, "town": WorldDefs.TOWN_REACH}.get(go["kind"], WorldDefs.CONTACT)
 	var step := speed(p) * TICK
-	var d: float = (p["pos"] as Vector2).distance_to(go["at"])
-	if d > reach + step:
+	if go.has("path"):
+		if _follow_path(p, reach, step):
+			return
+	elif (p["pos"] as Vector2).distance_to(go["at"]) > reach + step:
 		p["pos"] = (p["pos"] as Vector2).move_toward(go["at"], step)
 		return
 	p["go"] = _no_go()
@@ -232,6 +262,28 @@ func _move(p: Dictionary) -> void:
 				events.append({"kind": "meet", "party": p["id"], "id": q["id"]})
 			elif q["nation"] != p["nation"]:
 				_begin_fight(p, q)
+
+
+## 沿繞路的轉折點走一步。回傳 false = 已經到了
+func _follow_path(p: Dictionary, reach: float, step: float) -> bool:
+	var go: Dictionary = p["go"]
+	var path: PackedVector2Array = go["path"]
+	if go["kind"] == "party" and path[-1].distance_to(go["at"]) > WorldDefs.CONTACT * 0.5:
+		var again := WorldDefs.grid.find_path(p["pos"], go["at"])      # 目標走遠了：重新找路
+		if not again.is_empty():
+			path = again
+	if path.size() == 1 and (p["pos"] as Vector2).distance_to(path[0]) <= (reach if go["kind"] == "party" else 0.0) + step:
+		return false
+	var left := step
+	while left > 0.0:
+		var d: float = (p["pos"] as Vector2).distance_to(path[0])
+		p["pos"] = (p["pos"] as Vector2).move_toward(path[0], left)
+		left -= d
+		if left <= 0.0 or path.size() == 1:
+			break
+		path.remove_at(0)
+	go["path"] = path
+	return true
 
 
 ## 傷兵恢復（到處都會，據點裡較快）與補兵（只有在己方據點裡）
@@ -282,13 +334,16 @@ func to_dict() -> Dictionary:
 		var d: Dictionary = p.duplicate(true)
 		d["pos"] = [p["pos"].x, p["pos"].y]
 		d["go"]["at"] = [p["go"]["at"].x, p["go"]["at"].y]
+		if d["go"].has("path"):
+			d["go"]["path"] = Array(p["go"]["path"]).map(func(q): return [q.x, q.y])
 		out.append(d)
-	return {"version": VERSION, "ticks": ticks, "parties": out, "fights": fights.duplicate(true)}
+	return {"version": VERSION, "map": WorldDefs.map, "ticks": ticks, "parties": out, "fights": fights.duplicate(true)}
 
 
-## 格式不對（壞檔、版本不同、少了玩家）回傳 null
+## 格式不對（壞檔、版本不同、別張地圖的、少了玩家）回傳 null
 static func from_dict(d: Dictionary) -> WorldState:
-	if int(d.get("version", 0)) != VERSION or not (d.get("parties") is Array):
+	if int(d.get("version", 0)) != VERSION or not (d.get("parties") is Array) \
+			or d.get("map", WorldDefs.AB) != WorldDefs.map:
 		return null
 	var w := WorldState.new()
 	w.ticks = int(d["ticks"])
@@ -296,6 +351,8 @@ static func from_dict(d: Dictionary) -> WorldState:
 		var p: Dictionary = s.duplicate(true)
 		p["pos"] = Vector2(s["pos"][0], s["pos"][1])
 		p["go"]["at"] = Vector2(s["go"]["at"][0], s["go"]["at"][1])
+		if p["go"].has("path"):
+			p["go"]["path"] = PackedVector2Array(s["go"]["path"].map(WorldGrid.vec))
 		for k in ["rest", "safe", "since", "skip", "leg"]:
 			p[k] = int(p[k])
 		for k in ["heal", "refill"]:

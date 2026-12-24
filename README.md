@@ -257,7 +257,13 @@ B 國長城派系領主專屬的兩種第 4 階精兵，資料在 `factions/nati
 - 材質 `art/hd/town/` 由 `python3 tools/sprite_baker/town_textures.py` 產生（全部原創）。擋在鏡頭與玩家之間的牆與屋頂會變成網點透明（`shaders/town_build.gdshader`）。
 - 檢查：`godot --headless --fixed-fps 60 --path . res://scenes/town_check.tscn`（後面加 `-- a_town` 只跑一座）：真的操作玩家從入口走到每個地點。截圖：`godot --path . res://scenes/settlement.tscn -- --town=a_town --town-shot=x,y,z --screenshot=檔案.png --screenshot-cam=距離,俯角,水平角`。
 
-大地圖（2026-12-23，第 4 步：領主行動）：領主每半小時判斷一次（`scripts/world_map/world_lords.gd`）：附近有強很多的敵軍就逃回據點 → 兵力低於一半就回去補滿 → 附近有打得贏的敵軍就追（18 小時追不上就放棄）→ 都沒有就在己方據點、國境與對方境內巡邏。領主碰上敵方領主會在地圖上打 4 小時，再用公式算結果，敗方退回最近的據點休整 3 天；戰況列在左下角。領主也會追玩家，追上時跳出「開戰／自動結算／撤離」，撤離時跑得比較慢會走散約一成的人；打完或撤離後 8 小時內不會再被追。玩家還不能加入別人的戰鬥。自動結算公式（`WorldBattle.resolve`）照 A、B 預設軍團電腦對打的結果校正（80 對 80、95、110、65，四種地形），數值都在 `world_defs.gd`。檢查可以分開跑：`godot --headless --path . res://scenes/world_map_check.tscn -- lords`（另有 `travel`、`battles`，不加就全部）。
+五國世界地圖（2026-12-24，試走版）：初始選單「五國世界地圖（試走）」。照 Leo 的草圖做成可以走的大地圖，用來看格局、試首都之間的距離；目前只有玩家一支軍隊，沒有領主與戰鬥，也只有五個首都、E 國兩座谷口據點與 B 國長城北段的北關城、北關堡。「大地圖（試作）」的 A、B 原型照舊，存檔分開（`user://world_save_five_nations.json`）。
+- 山、海、大河、湖、長城過不去，軍隊會自己繞路；大河走三座橋，長城北段兩個關口（北關城、北關堡各守一個）、南段一個（南關），支流可以涉水（河谷速度）。C 國只有西南山口（接 B）與東南寬廣平地（接 A、D、E），E 國只有西、東北兩個谷口。M 看全圖；Esc 可以換到別國首都出發；停下時滑鼠指著據點會顯示走過去要幾天。
+- 資料由草圖烘焙：`python3 tools/world_map/bake_five_nations.py`（需要 numpy、pillow、scipy、scikit-image）讀 `tools/world_map/sketch.png`，輸出到 `art/world/`。河、湖、海岸、國界取自草圖顏色；山、入口、橋、長城、據點、道路、森林是腳本最上面的座標表，改格局就改那裡再重跑。草圖沒畫的小山丘與小樹林由固定種子撒在平地上，D 國境內特別密、丘比較高。道路目前拿掉（`DRAW_ROADS`，改成 True 重跑會畫回來）。
+- `world_grid.gd` 讀烘焙資料、判斷過不過得去、找路；`world_map_land.gd` 是畫面（山、樹、長城、橋）；換地圖用 `WorldDefs.use(WorldDefs.FIVE)`，規則、介面、軍隊與 A、B 原型共用。
+- 截圖：`godot --path . res://scenes/world_map.tscn -- --world-new --world-map=five_nations --world-look=x,y,遠近 --world-shot=檔案.png`（加 `--world-overview` 拍全圖）。檢查：`world_map_check.tscn -- five`。
+
+大地圖（2026-12-23，第 4 步：領主行動）：領主每半小時判斷一次（`scripts/world_map/world_lords.gd`）：附近有強很多的敵軍就逃回據點 → 兵力低於一半就回去補滿 → 附近有打得贏的敵軍就追（18 小時追不上就放棄）→ 都沒有就在己方據點、國境與對方境內巡邏。領主碰上敵方領主會在地圖上打 4 小時，再用公式算結果，敗方退回最近的據點休整 3 天；戰況列在左下角。領主也會追玩家，追上時跳出「開戰／自動結算／撤離」，撤離時跑得比較慢會走散約一成的人；打完或撤離後 8 小時內不會再被追。玩家還不能加入別人的戰鬥。自動結算公式（`WorldBattle.resolve`）照 A、B 預設軍團電腦對打的結果校正（80 對 80、95、110、65，四種地形），數值都在 `world_defs.gd`。檢查可以分開跑：`godot --headless --path . res://scenes/world_map_check.tscn -- lords`（另有 `travel`、`battles`、`five`，不加就全部）。
 
 大地圖（2026-12-23，第 2 步：地圖與移動）：初始選單「大地圖（試作）」。A、B 兩國各一城一堡、6 支軍隊，左鍵點地面移動、點己方據點進城補兵、點軍隊追上去；時間只在移動或等待時流動。離開、進城時自動存檔（`user://world_save.json`）。
 - 遭遇與回寫（第 3 步，`world_battle.gd`）：追上敵軍可以開戰、自動結算或離開。開戰用名冊的健康人數與腳下地形，玩家的武器、騎馬沿用「戰鬥設定」上次的選擇。倒下的士兵 7 成陣亡、3 成受傷；敗方逃散的 7 成歸隊，退回最近的己方據點休整 3 天。
@@ -637,6 +643,7 @@ D 國重裝劍盾兵、精銳重裝步兵帶這個標籤。攻城時當攻方，
 - `BattleCrowd`：大軍底噪，混戰聲 `din`、步兵行軍聲 `march`、馬群聲 `cavalry` 三段循環音，兩軍剛接觸時吶喊一次 `roar`（由上面的音效灑成，見 `build_sfx.py` 的 `LOOPS`），音量依附近交戰、移動的人數與距離變化。
 - 音量：初始選單或 Esc →「音量設定」（主音量、戰鬥音效、介面音效），記在 `user://audio.cfg`。所有按鈕自動有按鍵聲（`SoundSettings`）。
 - 檢查：`godot --headless --path . res://scenes/sound_check.tscn`。
+- 沒有畫面的執行（`--headless`：批次測試、檢查）不真的播放：Godot 4.7.2 的混音執行緒偶爾會讀到剛釋放的記憶體而當掉（godotengine/godot#124217，批次測試約 1/100 場）。新的音效一律用 `SoundBank.start()` 開始播，不要直接呼叫 `play()`。
 
 ### 試玩回饋修正（第二輪）
 - **玩家受擊反應**：閃紅、0.32 秒硬直（移動變慢、蓄力會被打斷）、往攻擊來源反方向擊退、短暫停頓、鏡頭震動、受傷音效、畫面邊緣泛紅、紅色傷害數字。數值在 `player.gd` 的 `hurt_*`。

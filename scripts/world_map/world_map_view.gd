@@ -3,9 +3,9 @@ extends Node3D
 ## 時間只在玩家移動中或按「等待」時流動，停下就暫停。
 ##
 ## 開發用啟動參數（直接開 res://scenes/world_map.tscn 時）：
+##   --world-map=five_nations  開五國世界地圖　　--world-look=x,y,遠近  只移鏡頭（搭配 --world-shot，拍一張就結束；加 --world-overview 拍全圖）
 ##   --world-shot=檔案.png   走一小段後截圖並結束　　--world-new   不讀存檔、也不寫存檔
 
-const SAVE_PATH := WorldState.SAVE_PATH
 const BATTLE_SCENE := "res://scenes/battlefield.tscn"
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 const HOURS_PER_SEC := 1.0                 # 一倍速時，現實 1 秒 = 遊戲幾小時
@@ -13,6 +13,8 @@ const SPEEDS := [1, 2, 4]
 const PITCH := WorldMapArt.PITCH
 const PICK_PX := 42.0                      # 滑鼠離軍隊、據點多近（畫面像素）算點到
 const PAN_SPEED := 55.0
+const FAR := 130.0                          # 鏡頭最遠
+const FAR_WIDE := 240.0                    # 五國地圖
 
 var world: WorldState
 var ui: WorldMapUi
@@ -34,6 +36,9 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = false
 	var args := OS.get_cmdline_user_args()
+	for a in args:
+		if a.begins_with("--world-map="):
+			WorldDefs.use(a.get_slice("=", 1))
 	_can_save = not "--world-new" in args and DisplayServer.get_name() != "headless"
 	GameConfig.hd_scene = GameConfig.art_mode == GameConfig.ArtMode.HD
 	RenderingServer.directional_shadow_atlas_set_size(8192, true)      # 影子邊緣清楚，跟戰場一樣
@@ -48,12 +53,12 @@ func _ready() -> void:
 		_set_world(b.world)
 		ui.show_report(b.report)
 	else:
-		var saved := WorldState.load_json(SAVE_PATH) if _can_save else null
+		var saved := WorldState.load_json(WorldState.save_path()) if _can_save else null
 		_set_world(saved if saved else WorldState.new_game())
-		ui.toast("讀取上次的進度" if saved else "點地面移動，點據點進城，點敵軍追上去開戰", 4.0)
+		ui.toast("讀取上次的進度" if saved else ("點地面移動，會自己繞路；M 看全圖，Esc 可以換出發的首都" if WorldDefs.grid else "點地面移動，點據點進城，點敵軍追上去開戰"), 4.0)
 	for a in args:
 		if a.begins_with("--world-shot="):
-			_shot(a.get_slice("=", 1))
+			_shot(a.get_slice("=", 1), args)
 
 
 func _set_world(w: WorldState) -> void:
@@ -76,16 +81,19 @@ func _set_world(w: WorldState) -> void:
 
 
 func _build_scene() -> void:
-	add_child(WorldMapArt.ground())
-	add_child(WorldMapArt.scenery())
-	for s in WorldDefs.SETTLEMENTS:
+	if WorldDefs.grid:
+		WorldMapLand.build(self)
+	else:
+		add_child(WorldMapArt.ground())
+		add_child(WorldMapArt.scenery())
+		for s in WorldMapArt.VILLAGES:
+			add_child(WorldMapArt.village(s))
+	for s in WorldDefs.settlements:
 		add_child(WorldMapArt.settlement(s))
-	for s in WorldMapArt.VILLAGES:
-		add_child(WorldMapArt.village(s))
 	WorldMapArt.light(self)
 	_cam = Camera3D.new()
 	_cam.fov = 38.0
-	_cam.far = 500.0
+	_cam.far = 700.0 if WorldDefs.grid else 500.0
 	add_child(_cam)
 	_cam.make_current()
 	var ring := TorusMesh.new()
@@ -150,7 +158,7 @@ func _read_events() -> void:
 					ui.show_town(e["id"])
 					save()
 				else:
-					ui.toast("%s 是敵方據點，進不去（攻城之後才做）" % s["name"])
+					ui.toast("抵達%s（別國據點，進城與攻城之後才做）" % s["name"] if WorldDefs.grid else "%s 是敵方據點，進不去（攻城之後才做）" % s["name"])
 			"meet":
 				var q := world.party(e["id"])
 				if q["nation"] == world.player()["nation"]:
@@ -211,14 +219,23 @@ func new_game() -> void:
 
 
 func save() -> bool:
-	return _can_save and world.save_json(SAVE_PATH)
+	return _can_save and world.save_json(WorldState.save_path())
 
 
 func load_save() -> bool:
-	var w := WorldState.load_json(SAVE_PATH) if _can_save else null
+	var w := WorldState.load_json(WorldState.save_path()) if _can_save else null
 	if w:
 		_set_world(w)
 	return w != null
+
+
+## 測試用：直接搬到某座據點門口，好試走不同的路
+func start_from(town: String) -> void:
+	var p := world.player()
+	world.stop(WorldDefs.PLAYER)
+	p["inside"] = ""
+	p["pos"] = WorldState.gate(WorldDefs.settlement(town))
+	_set_world(world)
 
 
 ## 測試用：隨便少掉一些人，好試補兵與傷兵恢復（倒下的 7 成陣亡、3 成受傷）
@@ -244,12 +261,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("menu"):
 		ui.toggle_menu()
 		return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_M:
+		ui.toggle_overview()
+		return
 	if ui.menu_open():
 		return
 	if event is InputEventMouseButton and event.pressed:
 		match event.button_index:
 			MOUSE_BUTTON_WHEEL_UP: _dist = maxf(_dist - 6.0, 30.0)
-			MOUSE_BUTTON_WHEEL_DOWN: _dist = minf(_dist + 6.0, 130.0)
+			MOUSE_BUTTON_WHEEL_DOWN: _dist = minf(_dist + 6.0, FAR_WIDE if WorldDefs.grid else FAR)
 			MOUSE_BUTTON_LEFT: _click(event.position)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
@@ -264,7 +284,9 @@ func _click(at: Vector2) -> void:
 		var p := ground_at(at)
 		if p == Vector2.INF:
 			return
-		world.go_point(WorldDefs.PLAYER, p)
+		if not world.go_point(WorldDefs.PLAYER, p):
+			ui.toast("那裡走不到（山、海、大河、長城）")
+			return
 	elif hit["kind"] == "town":
 		if world.player()["inside"] == hit["id"]:
 			return
@@ -294,7 +316,7 @@ func pick(at: Vector2) -> Dictionary:
 			best = {"kind": "party", "id": p["id"]}
 	if not best.is_empty():
 		return best
-	for s in WorldDefs.SETTLEMENTS:
+	for s in WorldDefs.settlements:
 		# 整座據點都點得到：半徑用畫面上實際看到的大小（跟視窗大小、鏡頭遠近無關）
 		var mid := WorldMapArt.at3(s["at"], 2.0)
 		if _cam.is_position_behind(mid):
@@ -315,7 +337,7 @@ func ground_at(at: Vector2) -> Vector2:
 	var d := _cam.project_ray_normal(at)
 	if d.y > -0.05:
 		return Vector2.INF
-	var t := (o.y - WorldMapArt.HILL_H * 1.5) / -d.y
+	var t := (o.y - (WorldGrid.H_MAX if WorldDefs.grid else WorldMapArt.HILL_H * 1.5)) / -d.y
 	for i in 200:
 		var q := o + d * t
 		if q.y <= WorldMapArt.height(Vector2(q.x, q.z)):
@@ -323,7 +345,7 @@ func ground_at(at: Vector2) -> Vector2:
 		t += 0.25
 	var g := o + d * t
 	var p := Vector2(g.x, g.z)
-	return p if Rect2(-WorldDefs.SIZE * 0.5, WorldDefs.SIZE).has_point(p) else Vector2.INF
+	return p if Rect2(-WorldDefs.size * 0.5, WorldDefs.size).has_point(p) else Vector2.INF
 
 
 # ---------------------------------------------------------------------------
@@ -367,7 +389,25 @@ func _move_camera(delta: float) -> void:
 	_cam.look_at(to)
 
 
-func _shot(path: String) -> void:
+## 鏡頭看向地圖上的某一點（全圖點一下）
+func look(p: Vector2) -> void:
+	_follow = false
+	_focus = WorldDefs.clamp_to_map(p)
+
+
+func _shot(path: String, args: PackedStringArray) -> void:
+	for a in args:
+		if a.begins_with("--world-look="):
+			var v := a.get_slice("=", 1).split_floats(",")
+			look(Vector2(v[0], v[1]))
+			_dist = v[2]
+			if "--world-overview" in args:
+				ui.toggle_overview()
+			for i in 30:                          # 剛開畫面就結束，引擎偶爾會卡在關閉
+				await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png(path)
+			get_tree().quit()
+			return
 	world.go_point(WorldDefs.PLAYER, Vector2(-50, 8))
 	for i in 40:
 		await get_tree().process_frame
