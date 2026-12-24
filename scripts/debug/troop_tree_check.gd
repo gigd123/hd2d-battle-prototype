@@ -211,6 +211,31 @@ func _ready() -> void:
 	chk("E 鋼鐵大騎士速度跟 A 重裝騎士差不多（馬速 × 騎術，快不超過 3%）", gs >= rs and gs <= rs * 1.03, "%.3f %.3f" % [gs, rs])
 	var ex4 := UnitDefs.get_def(UnitDefs.index_of("tt:e:e_royal_xbow"))
 	chk("E 皇家重弩兵：弩熟練度照階級 80、沒有盾", int(ex4["prof"]["crossbow"]) == 80 and not ex4["shield"], str(ex4["prof"]))
+	# 鴻翼背嵬：三種拿法互相指得到、只在領主編成裡
+	for t in [["b_hongyi_guard", 0, "shenbi_xbow", "dao_fine"], ["b_hongyi_rider", 2, "cav_hard_bow", ""]]:
+		var m := UnitDefs.index_of("tt:b:" + t[0])
+		var d := UnitDefs.get_def(m)
+		var bw := UnitDefs.get_def(int(d["ws_bow"]))
+		chk("%s：主武器、弓弩配置互相指得到，箭最多 10 支" % d["name"], d["ws_role"] == "main" and bw["ws_role"] == "bow" and int(bw["ws_main"]) == m
+			and bw["weapon_id"] == t[2] and int(bw["ammo"]) <= 10 and int(d["unit"]) == t[1], "%s %d 支" % [bw["weapon_id"], bw["ammo"]])
+		if t[3] != "":
+			var cl := UnitDefs.get_def(int(d["ws_close"]))
+			chk("%s：貼身配置是短刀加盾，主武器沒有盾" % d["name"], cl["ws_role"] == "close" and cl["weapon_id"] == t[3] and cl["shield"] and not d["shield"] and int(cl["ws_main"]) == m)
+		chk("%s：不在 B 國預設軍團" % d["name"], not TroopTree.army_rows("b", 100).any(func(r: Dictionary) -> bool: return r["loadout"] == "tt:b:" + t[0]))
+	for q in [["b:guhong", 40], ["b:wall", 12]]:
+		var n := 0
+		var all := 0
+		for r: Dictionary in TroopTree.army_rows(q[0], 100):
+			all += int(r["count"])
+			if String(r["loadout"]).contains("hongyi"):
+				n += int(r["count"])
+		chk("領主編成 %s：100 人裡背嵬 %d 人" % q, all == 100 and n == q[1], "%d／%d" % [n, all])
+	var gu := 0
+	var gh := 0
+	for r: Dictionary in TroopTree.army_rows("b:guhong", TroopTree.army_size("b:guhong")):
+		gu += int(r["count"])
+		gh += int(r["count"]) if String(r["loadout"]).contains("hongyi") else 0
+	chk("孤鴻的軍團預設 85 人、背嵬 34 人，其他編成 100 人", gu == 85 and gh == 34 and TroopTree.army_size("b") == 100 and TroopTree.army_size("b:wall") == 100, "%d／%d" % [gh, gu])
 	for nid in ["a", "b", "d", "c", "e"]:
 		print(TroopTree.dump(nid))
 

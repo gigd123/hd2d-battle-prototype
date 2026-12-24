@@ -598,6 +598,8 @@ var skills: BattleSkills = null
 var hero_ai: BattleHeroAI = null
 ## 戰象玩法（battle_elephants.gd）：場上有戰象的野戰才建立，沒有就是 null、戰鬥結果跟以前逐值相同
 var elephants: BattleElephants = null
+## 帶好幾種武器、依戰況自己換的兵種（battle_weapon_sets.gd）：場上有才建立
+var weapon_sets: BattleWeaponSets = null
 var ai_mode := [BattleSetup.AiMode.HOLD, BattleSetup.AiMode.NORMAL]
 var _ai_charged := [false, false]
 var _ai_stood := [false, false]       # 堅守模式：已經下過堅守命令
@@ -1021,6 +1023,7 @@ func spawn_from_setup(st: BattleSetup) -> void:
 	if siege == null and BattleElephants.any(self):
 		elephants = BattleElephants.new(self)
 		elephants.start()
+	_start_weapon_sets()
 	if renderer:
 		renderer.setup(self)
 
@@ -1095,6 +1098,7 @@ func _clear() -> void:
 	skills = null
 	hero_ai = null
 	elephants = null
+	weapon_sets = null
 	lord_growth = null
 	_track = PackedInt32Array([-1, -1])
 	_tr_cd = PackedFloat64Array([1.0, 1.0])
@@ -1865,6 +1869,8 @@ func _physics_process(delta: float) -> void:
 		# 攻城戰（第 4 步，有 C++ 引擎就用 C++ 版）：攻擊名額、個人決策、行動、出手、放箭，每個士兵決策完立刻移動
 		t2 = Time.get_ticks_usec()
 		_siege_soldiers(sd)
+	if weapon_sets != null:
+		weapon_sets.tick()
 	var t3 := Time.get_ticks_usec()
 	_field_arrows(delta)
 	if loose != null:
@@ -6761,6 +6767,7 @@ func _spawn_siege_armies(attacker: int, armies: Array) -> void:
 	_siege_start_counts = PackedInt32Array([alive_count[0], alive_count[1]])
 	_siege_ladders_init()
 	_siege_def_ammo()
+	_start_weapon_sets()
 	if renderer:
 		renderer.setup(self)
 
@@ -7134,6 +7141,22 @@ func elephant_line() -> String:
 	for t in 2:
 		if elephants.st_n[t] > 0:
 			parts.append("%s戰象 %s" % [BattleSetup.SIDE_NAMES[t], elephants.summary_line(t)])
+	return "　".join(parts)
+
+
+## 戰後結算：換武器的兵種（沒有是空字串）
+func _start_weapon_sets() -> void:
+	if BattleWeaponSets.any(self):
+		weapon_sets = BattleWeaponSets.new(self)
+
+
+func weapon_sets_line() -> String:
+	if weapon_sets == null:
+		return ""
+	var parts: Array[String] = []
+	for t in 2:
+		if weapon_sets.n_bow[t] + weapon_sets.n_close[t] > 0:
+			parts.append("%s鴻翼背嵬 %s" % [BattleSetup.SIDE_NAMES[t], weapon_sets.summary_line(t)])
 	return "　".join(parts)
 
 

@@ -28,6 +28,7 @@ var _formation_chk: CheckBox
 var _cmd_opts: Array = [null, null]
 var _style_opts: Array = [null, null]
 var _nation_opts: Array = [null, null]   # 每方 [OptionButton, 國家 id 陣列]
+var _army_pick := ["", ""]               # 每方選的是哪個編成：國家 id，或領主的編成（"b:guhong"）
 var _mode_opt: OptionButton
 var _col_titles: Array[Label] = [null, null]   # 兩方編成欄的標題（攻城戰改成攻方／守方）
 var _home: Control                     # 首頁（五個按鈕）
@@ -270,11 +271,17 @@ func _build() -> void:
 			nopt.add_item(f["name"])
 			nopt.set_item_tooltip(nopt.item_count - 1, f["desc"])
 			nids.append(f["id"])
+			for a in TroopTree.lord_armies(f["id"]):
+				nopt.add_item(a["name"])
+				nopt.set_item_tooltip(nopt.item_count - 1, a["desc"])
+				nids.append(a["id"])
+		var nspin := SpinBox.new()
 		nopt.item_selected.connect(func(i):
-			setup.nation[side] = nids[i]
+			_army_pick[side] = nids[i]
+			nspin.value = TroopTree.army_size(nids[i])
+			setup.nation[side] = str(nids[i]).get_slice(":", 0)
 			_refresh_army(side))
 		nrow.add_child(nopt)
-		var nspin := SpinBox.new()
 		nspin.min_value = 1
 		nspin.max_value = 1000
 		nspin.value = 100
@@ -285,7 +292,7 @@ func _build() -> void:
 		napply.tooltip_text = "依該國預設比例分配人數，覆蓋目前編成"
 		napply.pressed.connect(func():
 			if setup.nation[side] != "":
-				setup.apply_nation(side, setup.nation[side], int(nspin.value))
+				setup.apply_nation(side, _picked(side), int(nspin.value))
 				_refresh_army(side))
 		nrow.add_child(napply)
 		col.add_child(nrow)
@@ -446,8 +453,14 @@ func _refresh_all() -> void:
 		_ai_opts[side].select(setup.ai_mode[side])
 		_cmd_opts[side].select(setup.commander[side])
 		_style_opts[side].select(HeroStyles.index_of(setup.hero_style[side]))
-		_nation_opts[side][0].select(maxi(_nation_opts[side][1].find(setup.nation[side]), 0))
+		_nation_opts[side][0].select(maxi(_nation_opts[side][1].find(_picked(side)), 0))
 		_refresh_army(side)
+
+
+## 國家清單選到的那一項；設定被換成別的國家（讀檔、範本）就回到那國的預設軍團
+func _picked(side: int) -> String:
+	var nat: String = setup.nation[side]
+	return _army_pick[side] if str(_army_pick[side]).get_slice(":", 0) == nat else nat
 
 
 func _refresh_army(side: int) -> void:
