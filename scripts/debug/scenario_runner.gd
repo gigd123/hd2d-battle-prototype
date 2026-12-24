@@ -373,6 +373,10 @@ func setup(scenario: String) -> void:
 			# --bot=casual|active|expert（一般／積極／高手：出手間隔、找敵距離、會不會先挑落單或正在跟別人打的敵人、低血退後）
 			# --gb-weapon=sword|greatsword|spear|axe_ts|bow（--hero 用孤鴻斬）。玩家陣亡會重生
 			steps = [[0.3, "gbstart", ""], [900.0, "quit", ""]]
+		"near_archers":
+			# 玩家衝進敵方遠程兵裡（2026-12-24）：--na-mode=foot（步行砍）|stand（步行站著挨打）|ride（騎馬停在旁邊）|pass（騎馬來回穿過）。
+			# 印出離玩家 3 公尺內的遠程兵：以玩家為目標、拿出副武器、還在射別人 各佔幾成，和玩家每秒受到的傷害
+			steps = [[0.4, "nearstart", ""], [40.0, "nearreport", ""], [40.1, "quit", ""]]
 		"aim_view_shots":
 			# 弓的準心（2026-12-22）：拉弓不放，剛開始／收縮中／收緊／手痠散開各截一張，再切第一人稱截一張。弓術用 --skills=archery:N
 			steps = [[0.2, "isolate", ""], [0.25, "weapon", str(WeaponDefs.index_of("bow"))], [0.3, "playercam", "-1.5708,6.5,8"],
@@ -1194,6 +1198,8 @@ func _physics_process(delta: float) -> void:
 		_foot_stop_step(delta)
 	if _aimbot:
 		_update_aimbot()
+	if _na_mode != "":
+		_na_step(delta)
 	if _gb_on:
 		_gb_step(delta)
 	if _op_active:
@@ -1556,6 +1562,10 @@ func _run(step: Array) -> void:
 			_fs_phase = 0
 		"shieldtest":
 			_shield_test()
+		"nearstart":
+			_na_start()
+		"nearreport":
+			_na_report()
 		"gbstart":
 			_gb_start()
 		"skillstest":
@@ -1843,6 +1853,109 @@ func _print_growth() -> void:
 		var gs: CharacterStats = GameConfig.char_stats[k]
 		if not gs.battle.is_empty() and not gs.battle["counts"].is_empty():
 			print("[growth] %s %s" % [k, gs.battle_summary()])
+
+
+# ---------------------------------------------------------------------------
+# near_archers：玩家貼身時遠程兵的反應（量測用）
+# ---------------------------------------------------------------------------
+var _na_mode := ""
+var _na_n := 0              # 取樣：每個物理步 × 3 公尺內的遠程兵
+var _na_on_me := 0
+var _na_drawn := 0
+var _na_far := 0            # 目標在 6 公尺外（還在射遠處）
+var _na_dmg := 0.0
+var _na_hp0 := 0.0
+var _na_time := 0.0         # 身邊有遠程兵的時間
+var _na_kills0 := 0
+var _na_dir := 1.0
+
+
+func _na_start() -> void:
+	_na_mode = "foot"
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--na-mode="):
+			_na_mode = a.get_slice("=", 1)
+	var bm: BattleManager = get_tree().current_scene.get("battle")
+	var pl: PlayerController = get_tree().current_scene.get("player")
+	if _na_mode in ["foot", "stand"]:
+		_gb_start()
+		_gb_on = _na_mode == "foot"
+	else:
+		pl.mount_instant()
+	pl.max_hp = 100000.0
+	pl.hp = pl.max_hp
+	_na_hp0 = pl.hp
+	_na_kills0 = bm.alive_count[1]
+	_na_place(bm, pl)
+
+
+## 把玩家放到紅軍遠程兵中央
+func _na_place(bm: BattleManager, pl: PlayerController) -> void:
+	var c := Vector3.ZERO
+	var n := 0
+	for i in bm.count:
+		if bm.team[i] != pl.team and bm.state[i] != BattleManager.State.DEAD:
+			c += bm.pos[i]
+			n += 1
+	if n == 0:
+		return
+	var at := bm.pos[_na_nearest(bm, pl, c / n)] + Vector3(-1.8, 0.1, 0)
+	if pl.mounted and pl.horse:
+		pl.horse.global_position = at
+	pl.global_position = at
+
+
+func _na_nearest(bm: BattleManager, pl: PlayerController, at: Vector3) -> int:
+	var best := 0
+	var bd := INF
+	for i in bm.count:
+		if bm.team[i] != pl.team and bm.state[i] != BattleManager.State.DEAD and bm.pos[i].distance_squared_to(at) < bd:
+			bd = bm.pos[i].distance_squared_to(at)
+			best = i
+	return best
+
+
+func _na_step(delta: float) -> void:
+	var bm: BattleManager = get_tree().current_scene.get("battle")
+	var pl: PlayerController = get_tree().current_scene.get("player")
+	if pl.mounted and pl.horse:
+		pl.horse.hp = 100000.0
+		if _na_mode == "pass":
+			var rig: OrbitFollowCamera = get_tree().current_scene.get("cam_rig")
+			var tf := bm.pos[_na_nearest(bm, pl, pl.global_position)] - pl.global_position
+			if Vector2(tf.x, tf.z).length() > 18.0:
+				rig.yaw = lerp_angle(rig.yaw, atan2(-tf.x, -tf.z), 0.2)
+			Input.action_press("move_forward")
+	var near := 0
+	for i in bm.count:
+		if bm.team[i] == pl.team or bm.state[i] == BattleManager.State.DEAD or bm._l_side[bm.lo[i]] != 1:
+			continue
+		var d := Vector2(bm.pos[i].x - pl.global_position.x, bm.pos[i].z - pl.global_position.z).length()
+		if d > 3.0:
+			continue
+		near += 1
+		_na_n += 1
+		var tg := bm.target[i]
+		if tg == BattleManager.TARGET_PLAYER:
+			_na_on_me += 1
+		elif tg >= 0 and bm.pos[tg].distance_to(bm.pos[i]) > 6.0:
+			_na_far += 1
+		if bm.side_out[i] == 1:
+			_na_drawn += 1
+	if near > 0:
+		_na_time += delta
+	elif _na_mode in ["stand", "ride"] and _t > 1.0:
+		_na_place(bm, pl)         # 身邊沒人了：移到下一個
+	_na_dmg += maxf(_na_hp0 - pl.hp, 0.0)
+	_na_hp0 = pl.hp
+
+
+func _na_report() -> void:
+	var bm: BattleManager = get_tree().current_scene.get("battle")
+	var n := maxf(_na_n, 1)
+	print("NEAR %s" % JSON.stringify({"mode": _na_mode, "on_me": snappedf(_na_on_me / n, 0.001), "drawn": snappedf(_na_drawn / n, 0.001),
+		"far": snappedf(_na_far / n, 0.001), "near_avg": snappedf(_na_n / maxf(_na_time * 60.0, 1), 0.01), "dps": snappedf(_na_dmg / 39.6, 0.01),
+		"red_lost": _na_kills0 - bm.alive_count[1]}))
 
 
 # ---------------------------------------------------------------------------

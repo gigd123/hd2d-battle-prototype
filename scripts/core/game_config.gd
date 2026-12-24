@@ -117,6 +117,8 @@ var spear_set_enabled := true
 var stand_refill_enabled := true
 ## 士兵自主反應：看到箭飛來先舉盾、弓兵近身換短刀（--no-reactions 關掉，比較用：關掉時行為和改版前相同）
 var reactions_enabled := true
+## 遠程兵近身威脅優先：貼身的敵人（含玩家）一定當目標、馬停在旁邊也早點拔副武器（--no-near-threat 關掉，比較用）
+var near_threat_enabled := true
 ## 馬匹獨立血量與落馬（--no-horse-hp 關掉，比較用：關掉時和改版前逐值相同；攻城戰一律沒有）
 var horse_hp_enabled := true
 ## 落馬的騎兵重新騎上己方空馬（--no-remount 關掉，比較用：關掉時戰鬥結果和沒有空馬時逐值相同）
@@ -227,6 +229,7 @@ func save_progress() -> void:
 ##   --no-spear-set     關掉長槍迎擊（比較用）
 ##   --no-stand-refill  堅守時前排倒下後排不往前補位（比較用）
 ##   --no-reactions     關掉士兵自主反應（比較用）
+##   --no-near-threat   關掉遠程兵近身威脅優先（比較用）
 ##   --no-horse-hp      關掉馬匹獨立血量與落馬（比較用）
 ##   --no-remount       落馬騎兵不會重新騎上空馬（比較用）
 ##   --no-shield-hp     關掉盾牌耐久與破盾（比較用）
@@ -274,6 +277,8 @@ func _parse_setup_args() -> void:
 			spear_set_enabled = false   # 關掉長槍迎擊（比較用，與改版前逐值相同）
 		elif a == "--no-stand-refill":
 			stand_refill_enabled = false   # 堅守時後排不補位（比較用，與改版前逐值相同）
+		elif a == "--no-near-threat":
+			near_threat_enabled = false
 		elif a == "--no-reactions":
 			reactions_enabled = false   # 關掉士兵自主反應（比較用，行為與改版前相同）
 		elif a == "--no-aim-spread":

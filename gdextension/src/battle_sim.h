@@ -175,6 +175,7 @@ private:
 	// 騎射（2026-12-17，常數 [85..91]，GDScript 的 Tag.HORSE_ARCHER、HA_*）：標籤位元 0 = 舊版沒傳 → 沒有騎射
 	int tag_horse_archer = 0;
 	double k_ha_kite_foot = 18.0, k_ha_kite_cav = 28.0, k_ha_flee = 2.2, k_ha_edge = 24.0, k_ha_shot_h = 2.3, k_ha_flee_angle = 0.6, k_ha_move_ref = 9.5;
+	double k_near_r = 0.0, k_near_cav_slow = 0.0;   // 遠程兵近身威脅優先（GDScript NEAR_THREAT、NEAR_CAV_SLOW；0 = 關掉）
 	// 騎射加強（2026-12-18，常數 [92..99]，GDScript HA_ORBIT_*、HA_SHIELDED_PEN、HA_FULL_HP、HA_WOUNDED_MIN）：
 	// 繞圈邊騎邊射、回身射、挑盾沒對著自己／受傷的人射、貼身拔劍不等放箭冷卻。[96] 保留不用。沒傳（舊版）= 停下放箭的舊行為
 	bool ha_v2 = false;
