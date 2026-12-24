@@ -19,23 +19,27 @@ const LORDS := [
 	{"id": "a_hesser", "fac": "a", "name": "海瑟", "title": "男爵", "troop": "a_heavy_knight", "kit": 4, "horse": "royal_horse_a_hesser"},
 	{"id": "a_reynard", "fac": "a", "name": "雷納德", "title": "男爵", "troop": "a_heavy_knight", "kit": 0, "horse": "royal_horse_a_reynard"},
 	{"id": "a_corwin", "fac": "a", "name": "柯文", "title": "男爵", "troop": "a_heavy_knight", "kit": 5, "horse": "royal_horse_a_corwin"},
+	{"id": "a_isabel", "fac": "a", "name": "伊莎貝爾", "title": "女子爵", "troop": "a_heavy_knight", "kit": 0, "horse": "royal_horse_a_isabel"},
 	# B 東方帝國
 	{"id": "b_emperor", "fac": "b", "name": "陸承衍", "title": "皇帝", "troop": "b_elite_cav", "kit": 0, "horse": "heavy_horse_b_emperor"},
 	{"id": "b_heshuo", "fac": "b", "name": "賀朔", "title": "將軍", "troop": "b_elite_cav", "kit": 0},
 	{"id": "b_shenlan", "fac": "b", "name": "沈嵐", "title": "將軍", "troop": "b_hongyi_rider", "kit": 0},
 	{"id": "b_cao", "fac": "b", "name": "曹令則", "title": "節度使", "troop": "b_heavy_dao", "kit": 0},
 	{"id": "b_wei", "fac": "b", "name": "衛長風", "title": "將軍", "troop": "b_modao", "kit": 0},
+	{"id": "b_shi", "fac": "b", "name": "石崇山", "title": "將軍", "troop": "b_heavy_spear", "kit": 0},
 	# C 雪國
 	{"id": "c_king", "fac": "c", "name": "伊瓦爾", "title": "國王", "troop": "c_noble_knight", "kit": {"weapon": "horse_bow_fine", "sidearm": "cav_greatsword"}, "horse": "heavy_horse_c_king"},
 	{"id": "c_haakon", "fac": "c", "name": "哈康", "title": "領主", "troop": "c_noble_knight", "kit": 0},
 	{"id": "c_herold", "fac": "c", "name": "赫洛德", "title": "部落領袖", "troop": "c_elite_guard", "kit": {"weapon": "axe_hl", "shield": "large_shield"}},
 	{"id": "c_signe", "fac": "c", "name": "西格妮", "title": "領主", "troop": "c_elite_guard", "kit": 0},
+	{"id": "c_elin", "fac": "c", "name": "艾琳", "title": "部落領主", "troop": "c_snow_deer", "kit": 0},
 	# D 重步兵王國
 	{"id": "d_chief", "fac": "d", "name": "烏洛克", "title": "國王", "troop": "d_elite_berserker", "kit": 0},
 	{"id": "d_ragn", "fac": "d", "name": "拉格恩", "title": "酋長", "troop": "d_clan_rider", "kit": 0},
 	{"id": "d_branka", "fac": "d", "name": "布蘭卡", "title": "酋長", "troop": "d_berserker", "kit": 3},
 	{"id": "d_gorm", "fac": "d", "name": "戈爾姆", "title": "酋長", "troop": "d_elite_heavy", "kit": 0},
 	{"id": "d_sigrid", "fac": "d", "name": "希格麗德", "title": "酋長", "troop": "d_elite_heavy", "kit": {"weapon": "sword_fine", "shield": "large_shield"}},
+	{"id": "d_harvar", "fac": "d", "name": "哈爾瓦", "title": "酋長", "troop": "d_elite_archer", "kit": 2},
 	# E 鋼鐵王國
 	{"id": "e_king", "fac": "e", "name": "奧托卡", "title": "國王", "troop": "e_grand_knight", "kit": {"weapon": "cav_steel_master", "shield": "cav_steel"}, "horse": "steel_horse_king"},
 	{"id": "e_matilda", "fac": "e", "name": "瑪蒂爾德", "title": "女伯爵", "troop": "e_royal_knight", "kit": 0},

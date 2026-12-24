@@ -294,7 +294,7 @@ func _check_lords() -> void:
 		if UnitDefs.resolve(cid, int(UnitDefs.get_def(UnitDefs.index_of(cid))["unit"])) != UnitDefs.index_of(cid) \
 				or Array(UnitDefs.tree_options_for(int(UnitDefs.get_def(UnitDefs.index_of(cid))["unit"]))).has(UnitDefs.index_of(cid)):
 			bad.append("%s 要能指定、但不在兵種選單" % cid)
-	chk("22 位領主只換外觀，數值跟底子兵種相同", LordDefs.LORDS.size() == 22 and bad.is_empty(), "、".join(bad.slice(0, 12)))
+	chk("%d 位領主只換外觀，數值跟底子兵種相同" % LordDefs.LORDS.size(), bad.is_empty(), "、".join(bad.slice(0, 12)))
 	chk("領主的外型、每種武器與坐騎的圖都有", no_art.is_empty(), "、".join(no_art))
 
 

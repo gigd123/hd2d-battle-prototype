@@ -39,7 +39,7 @@ static func make_setup(w: WorldState, enemy: String) -> BattleSetup:
 	s.map_size = 0
 	s.random_seed = false
 	s.seed_value = absi(hash([w.ticks, enemy])) % 100000
-	s.armies = [_rows(me), _rows(foe)]
+	s.armies = [_rows(me), _with_lord(foe, _rows(foe))]
 	s.nation = [me["nation"], foe["nation"]]
 	s.ai_mode = [BattleSetup.AiMode.NORMAL, BattleSetup.AiMode.NORMAL]
 	s.player_side = 0
@@ -62,12 +62,75 @@ static func _rows(p: Dictionary) -> Array:
 
 
 # ---------------------------------------------------------------------------
+# 領主本人上戰場：從名冊借一個位置，總人數不變；打完併回那一列
+# ---------------------------------------------------------------------------
+## 這支軍隊的領主在戰場上的配置（LordDefs），沒有外型的 = ""
+static func lord_loadout(p: Dictionary) -> String:
+	var look: String = WorldDefs.party_def(p["id"]).get("look", "")
+	return LordDefs.config_id(look) if look != "" else ""
+
+
+## 領主佔名冊哪一列的位置：自己的底子兵種，沒有這種兵就最高階的一列。沒有人 = ""
+static func _lord_seat(p: Dictionary) -> String:
+	var own := _base(lord_loadout(p))
+	var best := ""
+	for r in p["troops"]:
+		if int(r["n"]) <= 0:
+			continue
+		if r["loadout"] == own:
+			return own
+		if best == "" or _worth(r["loadout"]) > _worth(best):
+			best = r["loadout"]
+	return best
+
+
+static func _with_lord(p: Dictionary, rows: Array) -> Array:
+	var ld := lord_loadout(p)
+	var seat := _lord_seat(p) if ld != "" else ""
+	if seat == "":
+		return rows
+	for r in rows:
+		if r["loadout"] == seat:
+			r["count"] = int(r["count"]) - 1
+	rows = rows.filter(func(r): return int(r["count"]) > 0)
+	rows.push_front({"unit": int(UnitDefs.get_def(UnitDefs.index_of(ld))["unit"]), "loadout": ld, "count": 1})
+	return rows
+
+
+## 戰果裡領主那一列併回他佔的位置（名冊只有兵種）
+static func _fold_lord(p: Dictionary, rows: Array) -> void:
+	var ld := lord_loadout(p)
+	for e in rows:
+		if ld == "" or e["loadout"] != ld:
+			continue
+		var seat := _lord_seat(p)
+		for o in rows:
+			if o["loadout"] == seat:
+				for k in ["start", "dead", "fled", "alive"]:
+					o[k] = int(o[k]) + int(e[k])
+				rows.erase(e)
+				return
+		e["loadout"] = seat                # 那一列只有他一個人
+		return
+
+
+## 領主的配置 → 底子兵種的配置；其他原樣
+static func _base(loadout: String) -> String:
+	if LordDefs.is_lord(loadout):
+		for l in LordDefs.LORDS:
+			if LordDefs.config_id(l["id"]) == loadout:
+				return TroopTree.config_id(l["fac"], l["troop"])
+	return loadout
+
+
+# ---------------------------------------------------------------------------
 # 兵力與自動結算
 # ---------------------------------------------------------------------------
 static var _worth_of := {}                 # 兵種 id → 一個人抵幾個第 1 階；領主一直在算兵力，記下來不重查
 
 
 static func _worth(loadout: String) -> float:
+	loadout = _base(loadout)
 	if not _worth_of.has(loadout):
 		var tier := int(UnitDefs.get_def(UnitDefs.index_of(loadout)).get("tier", 1))
 		_worth_of[loadout] = WorldDefs.TIER_WORTH[clampi(tier, 1, WorldDefs.TIER_WORTH.size()) - 1] \
@@ -241,6 +304,7 @@ func _close(how: End, res: BattleResult) -> void:
 	end = how
 	var me := world.player()
 	var foe := world.party(enemy_id)
+	_fold_lord(foe, res.sides[1])
 	me["go"] = WorldState._no_go()
 	var title: String = {End.WIN: "勝利", End.LOSE: "戰敗", End.RETREAT: "撤退", End.CAPTURED: "戰敗被俘"}[end]
 	report = ["%s：對 %s" % [title, foe["name"]]]
