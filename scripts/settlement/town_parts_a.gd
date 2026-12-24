@@ -732,6 +732,30 @@ static func wall_stairs(k: TownKit, o: Dictionary) -> void:
 	k.col_box(Vector3(-ln * 0.5 - 0.6, 0, -w * 0.5), Vector3(-ln * 0.5, 3, w * 0.5), true)
 
 
+## 高台的擋土牆、大石階、橋、岩壁：形狀沿用 B、D 國的，換成石塊（A、C、E 國模組用）
+static func terrace(k: TownKit, o: Dictionary) -> void:
+	_as_stone(k, {L.BRICK: L.RUBBLE}, TownPartsB.terrace, o)
+
+
+static func stairs(k: TownKit, o: Dictionary) -> void:
+	_as_stone(k, {L.BRICK: L.RUBBLE}, TownPartsB.stairs, o)
+
+
+static func bridge(k: TownKit, o: Dictionary) -> void:
+	_as_stone(k, {L.PLANK: L.PAVE, L.WOOD: L.ASHLAR}, TownPartsB.bridge, o)
+
+
+static func cliff(k: TownKit, o: Dictionary) -> void:
+	TownPartsD.cliff(k, o)
+
+
+static func _as_stone(k: TownKit, swap: Dictionary, fn: Callable, o: Dictionary) -> void:
+	var old := k.remap
+	k.remap = old.merged(swap, true)
+	fn.call(k, o)
+	k.remap = old
+
+
 # ---------------------------------------------------------------------------
 # 街上的東西
 # ---------------------------------------------------------------------------

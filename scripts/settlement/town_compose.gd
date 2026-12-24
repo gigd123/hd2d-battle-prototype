@@ -1,0 +1,468 @@
+class_name TownCompose
+extends RefCounted
+## 拼裝器：把一份短配方（recipes/*.gd 的 const RECIPE）展開成跟手寫格局一樣的 LAYOUT 字典（欄位見 town_layouts.gd）。
+## 走動（TownScene）、攻城（SiegeLayout）、檢查都只看展開後的格局，所以兩邊一定是同一座城。
+##
+## 配方座標：公尺，x 往東、y 往南；正面（城門、被攻打的那面牆）朝南。
+##   id／name／kind（城鎮、城堡、村莊）／nation；style 換用別國的零件外觀（不寫 = nation）；note 選單上的一句話
+##   ring      城牆轉角，順時針：第一點 = 正面牆的西端，最後一點 = 正面牆的東端（兩點的 y 要一樣）。村莊不寫
+##   gate      正面城門的 x
+##   towers    {轉角編號: 選項}：選項蓋掉預設角塔；null = 這個角不放塔
+##   mid_towers  [[第幾段牆, 0～1]]：牆段中間加塔；side_gates 同格式，加一座關著的門
+##   crags     第幾段牆改用岩壁（城背靠山）
+##   stairs    [第幾段牆, 0～1]：上城牆的樓梯（不寫 = 不能上牆）
+##   streets   [種類, 寬, 點]；種類 "main" = 該國主街鋪面，其他同 paint（dirt、pave…）
+##   ground    城內泥地的濃度（0 = 整片草地）
+##   bailey    高台：{"poly", "h", "stairs": [第幾條邊, 0～1, 寬]}，多邊形順時針；邊緣自動放擋土牆或岩壁
+##   wall_rows [第幾段牆, 門口離牆多遠, row 的選項]：沿著城牆內側排一排房子，門朝城內
+##   mods      模組：[名稱, x, y, 轉幾度, 選項]，見 town_modules.gd
+##   siege     攻城面要改的欄位（見 siege_layout.gd）；不寫的由 _siege() 依牆長、牆高算。設 false = 不能攻打
+##   ladders   雲梯幾道（1～4）；yard 城門內空地的深度（公尺，預設 34，裡面不擺房子）
+##   其他（map、sun、mound、bumps、stream、forest、trees、terraces、people…）原樣放進格局
+
+const PASS := ["map", "sun", "mound", "bumps", "stream", "forest", "terraces", "dirt_tint", "grass_tint", "note"]
+
+var id := ""
+var kind := ""
+var nation := "a"
+var style := "a"
+var snow := false
+var rng := RandomNumberGenerator.new()
+var lay := {}
+var feet: Array = []                      # 佔地：[名稱, 中心, 半寬向量, 半深向量]，檢查重疊用
+var _org := Vector2.ZERO                  # 目前模組的原點與轉角
+var _deg := 0.0
+
+
+static func expand(r: Dictionary) -> Dictionary:
+	var c := TownCompose.new()
+	c._run(r)
+	return c.lay
+
+
+func _run(r: Dictionary) -> void:
+	id = r["id"]
+	kind = r["kind"]
+	nation = r["nation"]
+	style = r.get("style", nation)
+	snow = TownStyle.S[style].get("snow", false)
+	rng.seed = hash(id)
+	lay = {"id": id, "name": r["name"], "kind": kind, "nation": nation, "parts": style, "scale": 1.0, "center": Vector2.ZERO, "map": 240, "sun": -40.0,
+		"wall_h": r.get("wall_h", st("wall_h")), "recipe": true, "walls": [], "parts_list": [], "fences": [], "trees": [], "paint": [], "places": [], "people": [], "horses": [],
+		"forest": {"count": 200, "keep_out": 18.0}, "feet": feet}
+	if snow:
+		lay["snow"] = true
+	for k in ["dirt_tint", "grass_tint"]:
+		if TownStyle.S[style].has(k):
+			lay[k] = TownStyle.S[style][k]
+	for k: String in PASS:
+		if r.has(k):
+			lay[k] = r[k]
+	if r.has("ring"):
+		_ground(r)
+	for s: Array in r.get("streets", []):
+		lay["paint"].append([st("street") if s[0] == "main" else s[0], "line", s[1], s[2]])
+	if r.has("ring"):
+		_ring(r)
+	if r.has("bailey"):
+		_bailey(r["bailey"])
+	for w: Array in r.get("wall_rows", []):
+		var a: Vector2 = r["ring"][w[0]]
+		var b: Vector2 = r["ring"][int(w[0]) + 1]
+		var n := _inward(a, b)
+		var o: Dictionary = (w[2] as Dictionary).duplicate()
+		o["ln"] = o.get("ln", a.distance_to(b) - 16.0)
+		_org = a.lerp(b, float(o.get("t", 0.5))) + n * float(w[1])
+		_deg = _deg_of(n)
+		TownModules.add(self, "row", o)
+	for m: Array in r["mods"]:
+		_org = Vector2(m[1], m[2])
+		_deg = float(m[3])
+		if not TownModules.has(m[0]):
+			push_error("%s：沒有「%s」這個模組" % [id, m[0]])
+			continue
+		TownModules.add(self, m[0], m[4] if m.size() > 4 else {})
+	_org = Vector2.ZERO
+	_deg = 0.0
+	for t: Array in r.get("trees", []):
+		lay["trees"].append(t)
+	lay["people"].append_array(r.get("people", []))
+	lay["places"].append_array(r.get("places", []))
+	if r.has("ring"):
+		if not (r.get("siege", {}) is bool):
+			lay["siege"] = {"faces": [_siege(r)]}
+	else:
+		lay["spawn"] = r["spawn"]
+		lay["face"] = r.get("face", Vector2(0, -1))
+		lay["horse"] = (r["spawn"] as Vector2) + Vector2(4, 1)
+
+
+# ---------------------------------------------------------------------------
+# 給模組用的
+# ---------------------------------------------------------------------------
+func st(key: String) -> Variant:
+	return TownStyle.of(style, key, kind)
+
+
+## 模組座標 → 配方座標
+func pt(p: Vector2) -> Vector2:
+	return _org + dir(p)
+
+
+## 只轉方向
+func dir(p: Vector2) -> Vector2:
+	var a := deg_to_rad(_deg)
+	return Vector2(cos(a) * p.x + sin(a) * p.y, -sin(a) * p.x + cos(a) * p.y)
+
+
+func part(pid: String, x: float, y: float, deg: float, o: Dictionary) -> void:
+	var p := pt(Vector2(x, y))
+	lay["parts_list"].append([pid, p.x, p.y, _deg + deg, o])
+
+
+func foot(nm: String, x: float, y: float, w: float, d: float) -> void:
+	feet.append([nm, pt(Vector2(x, y)), dir(Vector2(w * 0.5, 0)), dir(Vector2(0, d * 0.5))])
+
+
+func ground(k: String, pts: Array, v := 1.0) -> void:
+	lay["paint"].append([k, "poly", pts.map(func(p: Vector2) -> Vector2: return pt(p)), v])
+
+
+func fence(k: String, pts: Array) -> void:
+	lay["fences"].append([k, pts.map(func(p: Vector2) -> Vector2: return pt(p))])
+
+
+func tree(x: float, y: float, s: float) -> void:
+	var p := pt(Vector2(x, y))
+	lay["trees"].append([p.x, p.y, s])
+
+
+func horse(x: float, y: float, deg: float, set := "") -> void:
+	var p := pt(Vector2(x, y))
+	lay["horses"].append([p.x, p.y, _deg + deg] if set == "" else [p.x, p.y, _deg + deg, set])
+
+
+## 地點名稱；同名的第二個起加編號，免得兩間店分不出來
+func place(nm: String, x: float, y: float, note: String) -> void:
+	var p := pt(Vector2(x, y))
+	var n := 1
+	for e: Array in lay["places"]:
+		if e[0] == nm or (e[0] as String).trim_suffix(str(n)) == nm:
+			n += 1
+	lay["places"].append([nm if n == 1 else nm + str(n), p.x, p.y, note])
+
+
+func person(k: String, pts: Array, face := Vector2.ZERO) -> void:
+	var e := [k, pts.map(func(p: Vector2) -> Vector2: return pt(p))]
+	if face != Vector2.ZERO:
+		e.append(dir(face))
+	lay["people"].append(e)
+
+
+## 該國的旗：B、D、E 用布旗，A、C 用旗桿
+func flag() -> String:
+	return "banner" if style in ["b", "d", "e"] else "flagpole"
+
+
+# ---------------------------------------------------------------------------
+# 城牆一圈
+# ---------------------------------------------------------------------------
+func _ground(r: Dictionary) -> void:
+	var v: float = r.get("ground", 0.72)
+	if v > 0.0:
+		lay["paint"].append(["dirt", "poly", (r["ring"] as Array).duplicate(), v])
+
+
+## 往城內的方向（順時針走，城內在右手邊；y 往下，所以右手邊 = 順時針轉 90 度）
+static func _inward(a: Vector2, b: Vector2) -> Vector2:
+	var d := (b - a).normalized()
+	return Vector2(-d.y, d.x)
+
+
+## 零件的 +Z 對著方向 n 時要轉幾度
+static func _deg_of(n: Vector2) -> float:
+	return rad_to_deg(atan2(n.x, n.y))
+
+
+func _wall_opt() -> Dictionary:
+	var o: Dictionary = (st("wall_town") if kind == "城鎮" and st("wall_town") != null else st("wall")).duplicate()
+	if style != "d" and style != "e":
+		o["t"] = st("t")
+	return o
+
+
+func _ring(r: Dictionary) -> void:
+	var ring: Array = r["ring"]
+	var n := ring.size()
+	var gx: float = r.get("gate", 0.0)
+	var fy: float = (ring[0] as Vector2).y
+	var gh: float = st("gate_half")
+	var towers: Dictionary = r.get("towers", {})
+	var bast: Variant = st("bastion")
+	# 轉角的塔（E 國的主要轉角是八角角台）
+	var trim: Array[float] = []
+	for i in n:
+		var p: Vector2 = ring[i]
+		if towers.has(i) and towers[i] == null:
+			trim.append(0.0)
+			continue
+		if bast != null and not (towers.has(i) and (towers[i] as Dictionary).has("r")):
+			var a := (ring[posmod(i - 1, n)] as Vector2 - p).normalized()
+			var b := (ring[(i + 1) % n] as Vector2 - p).normalized()
+			var half := rad_to_deg(absf(a.angle_to(b))) * 0.5
+			var br: float = bast
+			lay["parts_list"].append(["bastion", p.x, p.y, 0, {"r": br, "h": lay["wall_h"], "open": [_deg_of((a + b).normalized()), half + 12.0], "w": br * 2.0, "d": br * 2.0}])
+			trim.append(br * 0.92)
+			continue
+		var o: Dictionary = (st("tower") as Dictionary).duplicate()
+		o.merge(towers.get(i, {}), true)
+		var deg := 0.0
+		if o.get("shape", "square") == "square" or style in ["b", "d"]:
+			var q: Vector2 = ring[(i + 1) % n] if i < n - 1 else ring[i - 1]
+			deg = wrapf(_deg_of(_inward(p, q)), -45.0, 45.0)
+		lay["parts_list"].append(["tower", p.x, p.y, deg, o])
+		trim.append(float(o["r"]) * (0.55 if style in ["b", "d"] else 0.75))
+	# 其他三面
+	for i in n - 1:
+		var a: Vector2 = ring[i]
+		var b: Vector2 = ring[i + 1]
+		if i in r.get("crags", []):
+			_crag_line(a, b, trim[i], trim[i + 1])
+			continue
+		var stops: Array = [[trim[i] / a.distance_to(b), 0.0]]       # [位置, 半寬]：塔與門把牆切開
+		for g: Array in r.get("side_gates", []):
+			if int(g[0]) == i:
+				var p := a.lerp(b, g[1])
+				var o: Dictionary = (st("gate") as Dictionary).duplicate()
+				o["closed"] = true
+				o["wall_h"] = lay["wall_h"]
+				lay["parts_list"].append(["gate", p.x, p.y, _deg_of(_inward(a, b)), o])
+				lay["places"].append(["側門", p.x + _inward(a, b).x * 6.0, p.y + _inward(a, b).y * 6.0, "目前關著"])
+				stops.append([float(g[1]), gh - 0.6])
+		for t: Array in r.get("mid_towers", []):
+			if int(t[0]) == i:
+				var p := a.lerp(b, t[1])
+				var o: Dictionary = (st("tower2") as Dictionary).duplicate()
+				lay["parts_list"].append(["tower", p.x, p.y, wrapf(_deg_of(_inward(a, b)), -45.0, 45.0), o])
+				stops.append([float(t[1]), float(o["r"]) * 0.7])
+		stops.append([1.0 - trim[i + 1] / a.distance_to(b), 0.0])
+		stops.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0])
+		var ln := a.distance_to(b)
+		var up: Array = r.get("stairs", [])
+		for j in stops.size() - 1:
+			var t0: float = stops[j][0] + stops[j][1] / ln
+			var t1: float = stops[j + 1][0] - stops[j + 1][1] / ln
+			if (t1 - t0) * ln < 0.8:
+				continue
+			var o := _wall_opt()
+			if not up.is_empty() and int(up[0]) == i and up[1] > t0 and up[1] < t1:
+				_stairs(a.lerp(b, t0), a.lerp(b, t1), a.lerp(b, up[1]), o)
+			elif style == "e":
+				o["rail"] = true
+			lay["walls"].append([a.lerp(b, t0), a.lerp(b, t1), o])
+	# 正面：由東往西走（城內在右手邊），中間留給城門
+	var e := Vector2(ring[n - 1].x - trim[n - 1], fy)
+	var w := Vector2(ring[0].x + trim[0], fy)
+	lay["walls"].append([e, Vector2(gx + gh - 0.6, fy), _wall_opt()])
+	lay["walls"].append([Vector2(gx - gh + 0.6, fy), w, _wall_opt()])
+	var g: Dictionary = (st("gate") as Dictionary).duplicate()
+	g["wall_h"] = lay["wall_h"]
+	lay["parts_list"].append(["gate", gx, fy, 180, g])
+	lay["spawn"] = Vector2(gx, fy + 13.0)
+	lay["face"] = Vector2(0, -1)
+	lay["horse"] = Vector2(gx + 4.0, fy + 15.0)
+	lay["places"].append(["城門", gx, fy + 7.5, "出口：之後接大地圖"])
+	for s: float in [-1.0, 1.0]:
+		lay["people"].append(["guard", [Vector2(gx + s * 4.4, fy + 7.6)], Vector2(0, 1)])
+	# 城門到地圖邊的路
+	var edge := float(lay["map"]) * 0.5
+	lay["paint"].append(["dirt", "line", 8.0, [Vector2(gx, fy - 6.0), Vector2(gx, fy + 22.0), Vector2(gx - 8.0, fy + 48.0), Vector2(gx - 14.0, edge + 4.0)]])
+	lay["paint"].append(["pave" if st("street") == "pave" else "dirt", "line", 7.0, [Vector2(gx, fy + 5.0), Vector2(gx, fy - 8.0)]])
+
+
+## 上城牆的樓梯：靠著 a→b 這段牆的城內側，中心在 p
+func _stairs(a: Vector2, b: Vector2, p: Vector2, o: Dictionary) -> void:
+	const LN := 8.6
+	const W := 1.9
+	var n := _inward(a, b)
+	var d := (b - a).normalized()
+	var off := (1.6 if style == "e" else (1.35 if style == "d" else float(o["t"]) * 0.5)) + W * 0.5
+	var c := p + n * off
+	lay["parts_list"].append(["wall_stairs", c.x, c.y, _deg_of(n), {"ln": LN, "w": W}])
+	# 走道內側加欄杆，樓梯頂那裡留缺口
+	var top := (p - (a + b) * 0.5).dot(d) + LN * 0.5
+	o["rail"] = true
+	o["inner"] = 0.0
+	o["rail_gap"] = Vector2(top - 1.6, top + 2.3)
+	var foot_p := c - d * (LN * 0.5 + 1.0)
+	lay["wall_walk"] = [foot_p + n * 2.2, foot_p, c + d * (LN * 0.5 + 0.25), p + d * (LN * 0.5 + 0.25), p - d * 1.5]
+	lay["places"].append(["城牆走道", p.x, p.y, ""])
+
+
+## 這一段不砌牆，靠岩壁擋（稜角岩柱或圓岩，高低錯開兩排）
+func _crag_line(a: Vector2, b: Vector2, ta: float, tb: float) -> void:
+	var d := (b - a).normalized()
+	var p := a + d * ta
+	var ln := a.distance_to(b) - ta - tb
+	var n := maxi(ceili(ln / 14.0), 1)
+	var inw := _inward(a, b)
+	for i in n:
+		var c := p + d * (i + 0.5) * ln / n
+		var o := {"ln": ln / n + 0.8, "h": rng.randf_range(8.5, 11.5), "stakes": false, "w": ln / n + 0.8, "d": 3.0}
+		lay["parts_list"].append(["crag" if style == "e" else "cliff", c.x, c.y, _deg_of(inw), o])
+		c -= inw * 3.4
+		var o2: Dictionary = o.duplicate()
+		o2["h"] = float(o["h"]) + rng.randf_range(2.5, 5.0)
+		lay["parts_list"].append(["crag" if style == "e" else "cliff", c.x, c.y, _deg_of(inw), o2])
+
+
+## 高台：地形抬高，每條邊放擋土牆（B 國石欄杆）或岩壁（D 國），一條邊開大石階
+func _bailey(b: Dictionary) -> void:
+	var poly: Array = b["poly"]
+	var h: float = b["h"]
+	if not lay.has("terraces"):
+		lay["terraces"] = []
+	lay["terraces"].append([poly, h])
+	var retain: String = st("retain")
+	var sd: Array = b["stairs"]
+	for i in poly.size():
+		var p: Vector2 = poly[i]
+		var q: Vector2 = poly[(i + 1) % poly.size()]
+		var out := -_inward(p, q)
+		var d := (q - p).normalized()
+		var spans := [[0.0, p.distance_to(q)]]
+		if int(sd[0]) == i:
+			var c: float = float(sd[1]) * p.distance_to(q)
+			var hw: float = float(sd[2]) * 0.5 + 0.35
+			spans = [[0.0, c - hw], [c + hw, p.distance_to(q)]]
+			var at := p + d * c + out * 0.9
+			var run := h * 2.6
+			lay["parts_list"].append(["stairs", at.x, at.y, _deg_of(out), {"w": sd[2], "h": h, "run": run, "y": 0.0, "stone": true}])
+			feet.append(["大石階", at + out * run * 0.5, d * float(sd[2]) * 0.5, out * run * 0.5])
+			lay["paint"].append([st("street"), "line", sd[2], [p + d * c - out * 5.0, at]])
+		for s: Array in spans:
+			var ln: float = s[1] - s[0]
+			if ln > 0.4:
+				var m: Vector2 = p + d * (s[0] + ln * 0.5) + out * 0.9
+				lay["parts_list"].append([retain, m.x, m.y, _deg_of(out), {"ln": ln, "h": h, "y": 0.0, "w": ln, "d": 1.6}])
+
+
+# ---------------------------------------------------------------------------
+# 攻城面：依正面牆的長度、城門位置與牆高算
+# ---------------------------------------------------------------------------
+func _siege(r: Dictionary) -> Dictionary:
+	var ring: Array = r["ring"]
+	var gx: float = r.get("gate", 0.0)
+	var fy: float = ring[0].y
+	var wh: float = lay["wall_h"]
+	var ends := [float(ring[0].x) - gx, float(ring[ring.size() - 1].x) - gx]      # 正面牆兩端離城門多遠（角塔中心）
+	var bast: Variant = st("bastion")
+	var tr: float = bast if bast != null else st("tower")["r"]
+	var lo: float = ends[0] + tr * 0.9
+	var hi: float = ends[1] - tr * 0.9
+	var f := {"plan_gate": Vector2(gx, fy + float(st("t")) * 0.5), "plan_out": Vector2(0, 1), "wall_style": "b_red" if style == "b" and r["kind"] == "城鎮" else style,
+		"wall_h": wh, "wall_ends": Vector2(lo, hi), "end_towers": [], "ladder_run": wh * 0.52, "tower_h": 2.8, "keep": false,
+		"gate_tunnel_h": minf(4.9, wh - 1.4)}
+	# 雲梯：分給左右兩段（依長度），每段平均排開
+	const NEAR := 13.0                    # 離城門中線至少這麼遠（塔樓樓梯口外）
+	var n: int = r.get("ladders", 3)
+	var left := maxf(-lo - NEAR - 3.0, 0.0)
+	var right := maxf(hi - NEAR - 3.0, 0.0)
+	var nl := clampi(roundi(n * left / maxf(left + right, 0.1)), 0 if left < 1.0 else mini(1, n - 1), n)
+	var ladders: Array = []
+	for i in nl:
+		ladders.append(snappedf(-NEAR - left * (nl - i - 0.5) / nl, 0.1))
+	for i in n - nl:
+		ladders.append(snappedf(NEAR + right * (i + 0.5) / (n - nl), 0.1))
+	f["ladder_z"] = ladders
+	# 坡道：左右各一條，貼著城門樓梯外側；太短的那邊不放
+	var ramps: Array = []
+	if left > 2.0:
+		ramps.append(-13.5)
+	if right > 2.0:
+		ramps.append(13.5)
+	f["ramp_z"] = ramps
+	# 弓兵：城門、兩塔，再來是雲梯旁邊的牆段
+	var arch: Array = ["gate", "tower-", "tower+"]
+	for z: float in ladders:
+		for s: float in [-4.5, 4.5]:
+			if z + s > lo + 2.0 and z + s < hi - 2.0 and absf(z + s) > 12.0:
+				arch.append(z + s)
+	f["def_archers"] = arch
+	var yd: float = r.get("yard", 34.0)
+	f["inner_x"] = 8.0 + yd * 0.75
+	f["inner_half"] = 13.0
+	f["reserve_x"] = 24.0
+	f["reserve_z"] = [-9.0, 0.0, 9.0]
+	f["yard"] = [Vector2(yd - 4.0, -5), Vector2(yd - 4.0, 5), Vector2(yd - 1.0, -11), Vector2(yd - 1.0, 11), Vector2(yd + 2.0, -5), Vector2(yd + 2.0, 5)]
+	f["def_player"] = Vector2(10.0, -14.0 if left > 2.0 else 14.0)
+	f["def_horse"] = Vector2(26.0, -6.0)
+	f["clear"] = [Rect2(11.0, -18.0, yd - 1.0, 36.0)]
+	var az: Array = []
+	for z in [-37.0, -25.0, -13.0, -6.0, 6.0, 13.0, 25.0, 37.0, -45.0, 45.0]:
+		az.append(clampf(z, lo - 8.0, hi + 8.0))
+	f["att_archer_z"] = az
+	# 城兩側的岩脊：從城最寬的地方往外、往前彎，擋住繞到城後的路
+	var half := float(lay["map"]) * 0.5 + 2.0
+	var far := {-1.0: Vector2(INF, 0), 1.0: Vector2(-INF, 0)}
+	for p: Vector2 in ring:
+		if p.x < far[-1.0].x:
+			far[-1.0] = p
+		if p.x > far[1.0].x:
+			far[1.0] = p
+	var fl: Array = []
+	for s: float in [-1.0, 1.0]:
+		if s in r.get("no_flank", []):
+			continue
+		var q: Vector2 = far[s]
+		var x := 8.0 + fy - q.y                    # 配方座標 → 攻城座標：x = 8 +（正面牆 y − y）、z = x − 城門
+		var z := q.x - gx + s * (tr + 2.0)
+		fl.append([Vector2(x, z), Vector2(minf(x, 14.0), z + s * 18.0), Vector2(minf(x, 14.0), s * half + 0.0 if absf(z) + 20.0 < half else z + s * 24.0)])
+	f["flanks"] = fl
+	f.merge(r.get("siege", {}), true)
+	return f
+
+
+# ---------------------------------------------------------------------------
+# 檢查
+# ---------------------------------------------------------------------------
+## 展開後的格局有沒有房子疊在一起、伸出城牆、擋住城門內的空地；空的 = 沒問題
+static func problems(l: Dictionary, r: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var fs: Array = l["feet"]
+	for i in fs.size():
+		for j in range(i + 1, fs.size()):
+			if _overlap(fs[i], fs[j], 0.25):
+				out.append("%s（%.0f, %.0f）和 %s（%.0f, %.0f）疊在一起" % [fs[i][0], fs[i][1].x, fs[i][1].y, fs[j][0], fs[j][1].x, fs[j][1].y])
+	if r.has("ring"):
+		var poly := PackedVector2Array(r["ring"])
+		var gx: float = r.get("gate", 0.0)
+		var fy: float = poly[0].y
+		var yd: float = r.get("yard", 34.0)
+		var yard := ["城門內空地", Vector2(gx, fy - yd * 0.5), Vector2(13.0, 0), Vector2(0, yd * 0.5)]
+		for f: Array in fs:
+			var inside := 0
+			for s: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				var p: Vector2 = f[1] + f[2] * s.x + f[3] * s.y
+				if Geometry2D.is_point_in_polygon(p, poly):
+					inside += 1
+					for i in poly.size():
+						if p.distance_to(Geometry2D.get_closest_point_to_segment(p, poly[i], poly[(i + 1) % poly.size()])) < 1.6 and not f[0] in ["岩壁"]:
+							out.append("%s（%.0f, %.0f）插進城牆" % [f[0], f[1].x, f[1].y])
+							break
+			if inside > 0 and inside < 4:
+				out.append("%s（%.0f, %.0f）跨在城牆上" % [f[0], f[1].x, f[1].y])
+			if l.has("siege") and _overlap(f, yard, 0.0):
+				out.append("%s（%.0f, %.0f）擋在城門內的空地" % [f[0], f[1].x, f[1].y])
+	return out
+
+
+## 兩個（可能轉過的）矩形有沒有重疊超過 eps 公尺
+static func _overlap(a: Array, b: Array, eps: float) -> bool:
+	for ax: Vector2 in [a[2], a[3], b[2], b[3]]:
+		var u := ax.normalized()
+		var ra := absf((a[2] as Vector2).dot(u)) + absf((a[3] as Vector2).dot(u))
+		var rb := absf((b[2] as Vector2).dot(u)) + absf((b[3] as Vector2).dot(u))
+		if absf((a[1] as Vector2 - b[1] as Vector2).dot(u)) > ra + rb - eps:
+			return false
+	return true

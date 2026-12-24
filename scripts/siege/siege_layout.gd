@@ -82,13 +82,16 @@ var clear: Array = []       # Rect2（攻城座標 x、z）：守軍先清空的
 var flanks: Array = []      # 每條一串 Vector2：城兩側的岩脊，擋住繞到城後的路
 var wall_tex := "siege/wall"        # 正面城牆的貼圖與顏色（跟城裡其他牆一致）
 var wall_tint := Color.WHITE
+var wall_style := ""                # 正面城牆的國家外觀（"a"～"e"、"b_red"，SiegeFront.S）；空的 = 通用石牆。只換外觀，尺寸與碰撞不變
 
 var moat := {}              # 保留：護城河
 var engines: Array = []     # 保留：投石機、攻城塔
 var _gate_world := Vector3.ZERO     # plan_gate 換成據點世界座標
 var _town := {}             # 據點的格局檔（proto 是空的）
 
-const KEEP_PARTS := ["gate", "tower", "keep", "hall", "house", "stable", "well", "wall_stairs"]     # clear 範圍裡也照擺的零件
+const KEEP_PARTS := ["gate", "tower", "keep", "hall", "house", "stable", "well", "wall_stairs",
+	"shop", "court", "farm", "workshop", "furnace", "granary", "barn", "shed", "terrace", "stairs", "cliff", "crag",
+	"bastion", "bridge", "mill", "pond"]     # clear 範圍裡也照擺的零件
 
 
 ## 讀一座城的攻城配置；沒有 "siege" 欄位（或沒有這座城）回傳 null

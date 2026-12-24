@@ -128,7 +128,7 @@ func _build_trees() -> void:
 		tries += 1
 		var x := rng.randf_range(-_half + 6, _half - 6)
 		var z := rng.randf_range(-_half + 6, _half - 6)
-		if core_dist(x, z) < float(f["keep_out"]) or painted(x, z) > 40 or (not _stream.is_empty() and stream_dist(x, z) < 6.0) or _grove.get_noise_2d(x, z) < -0.05 or not _tree_ok(x, z):
+		if core_dist(x, z) < float(f["keep_out"]) or painted(x, z) > 40 or (not _stream.is_empty() and stream_dist(x, z) < maxf(6.0, float(lay["stream"]["w"]) * 0.5 + 2.0)) or _grove.get_noise_2d(x, z) < -0.05 or not _tree_ok(x, z):
 			continue
 		pos.append(Vector3(x, get_height(x, z) - 0.2, z))
 		sizes.append(rng.randf_range(0.9, 1.35))

@@ -16,11 +16,24 @@ extends RefCounted
 ##   snow      true = 雪地（地面、光、樹、牆頭積雪）
 
 const FILES := ["a_town", "a_castle", "a_village", "b_town", "b_castle", "b_village",
-	"c_town", "c_castle", "c_village", "d_town", "d_castle", "d_village", "e_town", "e_castle", "e_village"]
+	"c_town", "c_castle", "c_village", "d_town", "d_castle", "d_village", "e_town", "e_castle", "e_village"] + RECIPES
+## 用模組拼的據點：recipes/〔編號〕.gd 的 const RECIPE，由 TownCompose 展開成同樣的格局
+const RECIPES := ["a_castle_bridge", "b_castle_lake", "c_castle_west", "d_castle_west", "e_castle_gorge",
+	"b_wall_town", "a_town_river", "d_town_hill", "a_village_cross", "c_village_pond", "e_village_mine"]
+
+static var _made := {}               # 展開過的配方
 
 
 static func layout(id: String) -> Dictionary:
+	if id in RECIPES:
+		if not _made.has(id):
+			_made[id] = TownCompose.expand(recipe(id))
+		return _made[id]
 	return (load("res://scripts/settlement/layouts/%s.gd" % id) as GDScript).get_script_constant_map()["LAYOUT"]
+
+
+static func recipe(id: String) -> Dictionary:
+	return (load("res://scripts/settlement/recipes/%s.gd" % id) as GDScript).get_script_constant_map()["RECIPE"]
 
 
 ## 平面圖座標 → 世界座標（y = 0）
