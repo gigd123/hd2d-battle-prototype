@@ -126,23 +126,25 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 			TroopParade.enter(parent.get_tree())
 			after.call(true))
 		# 初始選單：直接進攻城戰（場地、英雄等在「戰鬥設定」裡選）
-		add.call("攻城戰（攻方 400 人）", func():
-			GameConfig.siege_mode = true
-			GameConfig.siege_side = 0
-			after.call(true)
-			parent.get_tree().change_scene_to_file("res://scenes/battlefield.tscn"))
-		add.call("攻城戰（守方 200 人）", func():
-			GameConfig.siege_mode = true
-			GameConfig.siege_side = 1
-			after.call(true)
-			parent.get_tree().change_scene_to_file("res://scenes/battlefield.tscn"))
+		for c: Array in SiegeLayout.choices():
+			for side in 2:
+				add.call("%s：%s" % [c[1], "攻方 400 人" if side == 0 else "守方 200 人"], func():
+					GameConfig.siege_mode = true
+					GameConfig.siege_id = c[0]
+					GameConfig.siege_side = side
+					after.call(true)
+					parent.get_tree().change_scene_to_file("res://scenes/battlefield.tscn"))
 		return
 	if bf.player and not bf.spectator:
 		add.call("英雄「孤鴻」（孤鴻斬）：%s" % _on_off(bf.player.hero), run.bind("hero"))
 	add.call("離開閱兵場" if bf.parade else "兵種閱兵場（各國所有兵種）", run.bind("parade"))
 	add.call("下一個場地（目前：%s）" % bf.terrain.type_name(), run.bind("next_terrain"))
 	add.call("隨機場地", run.bind("random_terrain"))
-	add.call("切換到野戰" if bf.siege_map else "切換到攻城戰", run.bind("siege"))
+	if bf.siege_map:
+		add.call("切換到野戰", run.bind("siege"))
+	for c: Array in SiegeLayout.choices():
+		if bf.siege_map == null or bf.siege_lay.id != c[0]:
+			add.call("攻城戰：%s" % c[1], run.bind("siege:" + str(c[0])))
 	if bf.siege_map:
 		add.call("攻城戰換邊（目前：%s）" % ("攻方" if GameConfig.siege_side == 0 else "守方"), run.bind("siege_side"))
 	add.call("重開戰鬥", run.bind("restart"))

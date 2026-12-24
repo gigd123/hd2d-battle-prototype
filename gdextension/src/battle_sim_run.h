@@ -503,6 +503,9 @@ struct DecideRun {
 	bool arc_walled(int i) const;
 	void build_ladder_queue();
 	bool ladder_foot_busy(double z) const;
+	bool ladder_open(const Vector3 &p) const;
+	Vector3 tower_detour(const Vector3 &p, const Vector3 &goal) const;
+	Vector3 waypoint_raw(int level, const Vector3 &p, Vector3 goal, int goal_zone, int p_ladder_pref, bool no_ladder);
 	double ladder_ahead_limit(int i) const;
 	bool ladder_top_blocked(int i, const Vector3 &p) const;
 	void siege_one(int i, double delta);
