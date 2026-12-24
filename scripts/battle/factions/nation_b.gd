@@ -73,7 +73,8 @@ const FACTION := {
 	],
 	# 領主自己的編成（選單的國家清單另外列出來；代號 "b:guhong"）。背嵬軍佔比：孤鴻 40%，長城派系其他領主 12%
 	"lord_armies": [
-		{"id": "guhong", "name": "孤鴻的軍團", "army": [
+		# size：別國帶 100 人時他帶幾人。Leo 2026-12-24：精兵多，帶 85 人（對 E 國 74 人：100 人全勝、85 人 14 勝 2 敗、80 人 6 勝 10 敗）
+		{"id": "guhong", "name": "孤鴻的軍團", "size": 85, "army": [
 			["b_hongyi_guard", 26], ["b_hongyi_rider", 14],
 			["b_heavy_spear", 12], ["b_heavy_dao", 12], ["b_modao", 6], ["b_strongbow", 14], ["b_heavy_xbow", 8], ["b_light_cav", 4], ["b_armored_cav", 4]]},
 		{"id": "wall", "name": "長城領主的軍團", "army": [

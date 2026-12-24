@@ -230,6 +230,12 @@ func _ready() -> void:
 			if String(r["loadout"]).contains("hongyi"):
 				n += int(r["count"])
 		chk("領主編成 %s：100 人裡背嵬 %d 人" % q, all == 100 and n == q[1], "%d／%d" % [n, all])
+	var gu := 0
+	var gh := 0
+	for r: Dictionary in TroopTree.army_rows("b:guhong", TroopTree.army_size("b:guhong")):
+		gu += int(r["count"])
+		gh += int(r["count"]) if String(r["loadout"]).contains("hongyi") else 0
+	chk("孤鴻的軍團預設 85 人、背嵬 34 人，其他編成 100 人", gu == 85 and gh == 34 and TroopTree.army_size("b") == 100 and TroopTree.army_size("b:wall") == 100, "%d／%d" % [gh, gu])
 	for nid in ["a", "b", "d", "c", "e"]:
 		print(TroopTree.dump(nid))
 

@@ -724,11 +724,19 @@ static func nations() -> Array:
 	return out
 
 
-## 領主自己的編成（國家檔的 lord_armies）：[{id: "國家:編成", name, desc}]，id 可以直接給 army_rows
+## 領主自己的編成（國家檔的 lord_armies）：[{id: "國家:編成", name, desc, size}]，id 可以直接給 army_rows
 static func lord_armies(fac_id: String) -> Array:
 	var fac := faction(fac_id)
 	return fac.get("lord_armies", []).map(func(a: Dictionary) -> Dictionary:
-		return {"id": "%s:%s" % [fac_id, a["id"]], "name": "%s：%s" % [fac["name"], a["name"]], "desc": fac["desc"]})
+		return {"id": "%s:%s" % [fac_id, a["id"]], "name": "%s：%s" % [fac["name"], a["name"]], "desc": fac["desc"], "size": int(a.get("size", 100))})
+
+
+## 編成預設帶幾人：國家與大部分領主 100，領主編成可以自己寫 size（孤鴻 85）
+static func army_size(id: String) -> int:
+	for a in lord_armies(id.get_slice(":", 0)):
+		if a["id"] == id:
+			return a["size"]
+	return 100
 
 
 ## 國家的預設混合軍團，依比例分配 total 人（最大餘數法，合計剛好 total；比例 0 的不出現）。

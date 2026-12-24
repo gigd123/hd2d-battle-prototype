@@ -275,12 +275,13 @@ func _build() -> void:
 				nopt.add_item(a["name"])
 				nopt.set_item_tooltip(nopt.item_count - 1, a["desc"])
 				nids.append(a["id"])
+		var nspin := SpinBox.new()
 		nopt.item_selected.connect(func(i):
 			_army_pick[side] = nids[i]
+			nspin.value = TroopTree.army_size(nids[i])
 			setup.nation[side] = str(nids[i]).get_slice(":", 0)
 			_refresh_army(side))
 		nrow.add_child(nopt)
-		var nspin := SpinBox.new()
 		nspin.min_value = 1
 		nspin.max_value = 1000
 		nspin.value = 100
