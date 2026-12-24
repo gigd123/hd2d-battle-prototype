@@ -70,6 +70,8 @@ const KINDS := {
 
 
 static func build(kind: String) -> Node3D:
+	if kind == "elephant_o":
+		return ElephantRig.build()
 	var k: Dictionary = KINDS.get(kind, KINDS["horse"])      # 蠻族的馬（TribeTacks）體型同一般戰馬
 	var root := Node3D.new()
 	root.name = kind.to_pascal_case()

@@ -33,7 +33,7 @@ var _cell_of := PackedInt32Array()
 var _buf := PackedFloat32Array()
 var _mm: MultiMesh
 var _mat: ShaderMaterial
-var _mount := PackedByteArray()         # 配置編號 → 1 = 騎馬
+var _mount := PackedFloat32Array()      # 配置編號 → 1 = 騎馬（戰象更高，HORSES 的 sit）
 var _mark_mm: MultiMesh
 var _mark_mmi: MultiMeshInstance3D
 var _mark_mat: ShaderMaterial
@@ -48,7 +48,7 @@ func setup(p_bm: BattleManager) -> void:
 	name = "BattleFlags"
 	_rng.seed = hash(GameConfig.battle_seed) ^ 0x666c6167
 	for l in UnitDefs.count():
-		_mount.append(1 if int(UnitDefs.get_def(l)["unit"]) == BattleManager.UnitType.CAVALRY else 0)
+		_mount.append(float(TroopDefs.HORSES.get(UnitDefs.get_def(l)["horse"], {}).get("sit", 1.0)) if int(UnitDefs.get_def(l)["unit"]) == BattleManager.UnitType.CAVALRY else 0.0)
 	_pick_bearers()
 	_build_flags()
 

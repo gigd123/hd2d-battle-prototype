@@ -14,6 +14,9 @@ var rects: Texture2D
 var layers: Array[HdAtlas] = []  # 零件疊圖用到的各圖層圖集（有的話 color、normal 不用）
 var pixel_size := 0.03125
 var mount := false               # 圖裡有坐騎：著色器依鏡頭俯角修正馬身前後的高低差（hd_unit.gdshaderinc 的 mount_lean）
+var set_name := ""              # 坐騎是哪一套圖（看要不要用 PULL）
+## 體型特別大的坐騎：整張圖往鏡頭多拉近幾公尺（著色器的 depth_pull，一般 0.6），前腳才不會插進地面
+const PULL := {"elephant_o": 2.2}
 
 
 ## 還沒讀圖的圖層圖集：[HdAtlas, BakedSpriteSet, 圖層]。第一次要用貼圖時（material）一次讀完，
@@ -47,6 +50,7 @@ static func from_layer(bs: BakedSpriteSet, layer: String) -> HdAtlas:
 	var a := HdAtlas.new()
 	a.pixel_size = bs.pixel_size
 	a.mount = layer in ["horse", "front"]
+	a.set_name = bs.set_name
 	a._set_rects(bs.hd_cells(layer))
 	_pending.append([a, bs, layer])
 	return a
@@ -184,6 +188,8 @@ func material(shader: String) -> ShaderMaterial:
 	m.set_shader_parameter("pixel_size", pixel_size)
 	m.set_shader_parameter("pitch_comp", GameConfig.pitch_compensation)
 	m.set_shader_parameter("mount", mount)
+	if PULL.has(set_name):
+		m.set_shader_parameter("depth_pull", PULL[set_name])
 	if GameConfig.siege_mode:
 		m.set_shader_parameter("depth_pull", 0.25)      # 拉太近會畫到女兒牆、城垛前面
 	return m

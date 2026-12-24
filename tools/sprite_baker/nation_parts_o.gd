@@ -20,10 +20,12 @@ const SETS := {
 	"o_scimitar_cav": ["armor_rider_leather", "helm_turban_tail", "shield_cav_rust", "weapon_scimitar_fine"],
 	"o_scale_cav": ["armor_rider_scale", "helm_turban_mail", "shield_cav_boss", "lance_sash"],
 	"o_iron_cav": ["armor_sun_iron", "helm_sun_iron", "shield_cav_sun", "lance_sun"],
+	# 戰象塔座前方的弓手（象、駕象人、長矛手在 ElephantRig）
+	"o_elephant": ["armor_dune_vest", "helm_turban_mail", "quiver_dune", "weapon_scimitar"],
 }
 ## 沿用通用兵器的兵種 → 保留哪些名字開頭的零件
 const KEEP_PARTS := {
-	"o_archer": ["Bow_"], "o_dune_archer": ["Bow_"], "o_xbow": ["Xbow_"], "o_pavise_xbow": ["Xbow_"],
+	"o_archer": ["Bow_"], "o_dune_archer": ["Bow_"], "o_elephant": ["Bow_"], "o_xbow": ["Xbow_"], "o_pavise_xbow": ["Xbow_"],
 	"o_scale_cav": ["MaceHL_", "MaceHS_"], "o_iron_cav": ["MaceHL_", "MaceHS_"],
 }
 
@@ -64,6 +66,7 @@ static func _neck_wrap(spine: Node3D, c: Color, w := 1.0) -> void:
 ## 頭巾：一圈一圈纏起來，兩色交錯；top 高度
 static func _turban(head: Node3D, c1: Color, c2: Color, top := 0.40) -> void:
 	_loft(head, "Pad", [[top + 0.02, 0.02, 0.02], [top - 0.02, 0.09, 0.095], [0.28, 0.145, 0.150]], c2)
+	_ball(head, "Coat", Vector3(0.29, 0.15, 0.30), Vector3(0, top - 0.035, 0), c2)
 	var y := 0.20
 	for k in 3:
 		var r: float = [0.182, 0.190, 0.158][k]

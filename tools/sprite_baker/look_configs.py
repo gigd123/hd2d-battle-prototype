@@ -40,8 +40,11 @@ def look(n,ws,shield=None,horse=None):
         L.append({'name':OUT.get(w,w),'include':[inc],'team':['*Team*'],'skip_actions':base+f(keep),'occluded_by':['body']+(['shield'] if shield and g not in('bow','xbow','heavy') else [])})
     for l in L: l['skip_actions']=list(dict.fromkeys(l['skip_actions']))
     dump({'extends':'hd_knight.json','name':'look_'+n,'source':'hd:'+n,'holdouts':[{'source':'hd:'+horse,'anim':'idle','time':0.0,'align':['Seat','Saddle'],'actions':['ride_*']}] if horse else [],'layers':L},D+f'look_{n}.json')
-    if horse: dump({'extends':'hd_horse.json','name':horse,'source':'hd:'+horse},D+f'hd_{horse}.json')
+    if horse: dump({'extends':'hd_horse.json','name':horse,'source':'hd:'+horse,**MOUNT.get(horse,{})},D+f'hd_{horse}.json')
     return [f"look_{n} {l['name']}" for l in L]
+# 體型不同的坐騎：幀大小與「正面時擋在騎士前面」的零件（象連駕象人一起）
+MOUNT={'elephant_o':{'frame_size':[256,256],'bottom_margin':64,'layers':[{'name':'horse','include':['*'],'team':['*Team*']},
+    {'name':'front','copy':['HeadMesh*','Trunk*','Tusk*','Eye*','Ear*','MetalChanfron*','TeamHeadPlume*','Mahout*'],'team':['*Team*'],'occluded_by':['horse'],'columns':[0,1,7],'skip_actions':['death','graze']}]}}
 # (外型, [武器圖層], 盾 None／'block'／'pavise'（方盾）, 馬)；武器圖層對到哪些零件見 W
 T = {
     'n': [  # 蒼原遊牧
@@ -68,6 +71,7 @@ T = {
         ('o_scimitar_cav', ['sword'], 'block', 'horse_o_scimitar'),
         ('o_scale_cav', ['mace_hl', 'mace_hs', 'lance'], 'block', 'horse_o_scale'),
         ('o_iron_cav', ['mace_hl', 'mace_hs', 'lance'], 'block', 'horse_o_iron'),
+        ('o_elephant', ['bow', 'sword'], None, 'elephant_o'),
     ],
     'f': [  # 黑林鐵騎
         ('f_militia', ['spear'], 'block'),
