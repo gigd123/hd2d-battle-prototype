@@ -37,8 +37,8 @@ const ROPE := Color(0.62, 0.52, 0.34)         # 麻繩：身上最亮的一條�
 const GOAT := Color(0.56, 0.54, 0.48)         # 山羊皮
 const GOAT_D := Color(0.36, 0.34, 0.30)
 const HAIR := Color(0.17, 0.12, 0.09)
-const MOSS := Color(0.145, 0.165, 0.125)      # 蛇影刺客：近黑的苔綠
-const MOSS_D := Color(0.085, 0.095, 0.08)
+const MOSS := Color(0.225, 0.250, 0.190)      # 蛇影刺客：深苔綠
+const MOSS_D := Color(0.135, 0.150, 0.118)
 const FEATHER := Color(0.47, 0.49, 0.51)      # 灰隼：淺灰羽毛、深灰羽尖
 const FEATHER_D := Color(0.23, 0.24, 0.27)
 
@@ -99,14 +99,22 @@ static func _boots(root: Node3D, wrap: Color, cuff: Color) -> void:
 		_loft(knee, "Boot", [[0.0, 0.105, 0.115], [-0.07, 0.112, 0.122]], cuff)
 
 
-## 兜帽：前緣往前罩住額頭，尖角往後倒；face = 開口半角（越小露越少）
+## 兜帽：前緣往前罩住額頭，圓頂、尖角往後垂；陣營色放在脖子上（繞在額頭會看成頭盔）；face = 開口半角（越小露越少）
 static func _cowl(head: Node3D, c: Color, edge: Color, face := 0.80, peak := 0.0) -> void:
-	_loft(head, "Cape", [[0.455, 0.004, 0.004, -0.165], [0.435, 0.050, 0.058, -0.115], [0.375, 0.112, 0.128, -0.045], [0.29, 0.155, 0.168, -0.012], [0.225, 0.165, 0.175 + peak * 0.4]], c)
+	_loft(head, "Cape", [[0.405, 0.012, 0.004, -0.175], [0.402, 0.072, 0.050, -0.120], [0.365, 0.122, 0.128, -0.050], [0.29, 0.155, 0.168, -0.012], [0.225, 0.165, 0.175 + peak * 0.4]], c)
 	_loft(head, "Cape", [[0.23, 0.165, 0.172], [0.08, 0.176, 0.172, -0.01], [-0.07, 0.195, 0.175, -0.02]], c, Vector2(face, TAU - face))
 	_loft(head, "CapeRim", [[0.268, 0.160, 0.172 + peak * 0.5], [0.225, 0.171, 0.184 + peak]], edge, Vector2(-1.5, 1.5))
 
 
-## 兜帽或帽子外面一圈陣營色布帶，腦後兩條尾巴
+## 兜帽兵的陣營色：脖子一圈布巾，背後垂兩條尾巴
+static func _team_scarf(root: Node3D) -> void:
+	var spine := _j(root, "Spine")
+	_loft(spine, "TeamScarf", [[0.560, 0.150, 0.160], [0.520, 0.200, 0.180], [0.480, 0.200, 0.172]], TEAM)
+	for k in 2:
+		_box(spine, "TeamTail", Vector3(0.095, 0.17, 0.03), Vector3(0.03 + 0.05 * k, 0.43 - 0.13 * k, -0.225 - 0.012 * k), TEAM, Vector3(7, 0, 8))
+
+
+## 帽子外面一圈陣營色布帶，腦後兩條尾巴
 static func _team_band(head: Node3D, y: float, rx: float, rz: float) -> void:
 	_loft(head, "TeamBand", [[y + 0.022, rx, rz, -0.008], [y - 0.022, rx + 0.008, rz + 0.008, -0.008]], TEAM)
 	for k in 2:
@@ -177,7 +185,7 @@ static func armor_raider(root: Node3D) -> void:
 	_sash(root, 0.215)
 
 
-## 近黑苔綠的貼身布衣、交叉皮帶、破碎下襬、皮護膝（蛇影刺客）
+## 深苔綠的貼身布衣、交叉皮帶、破碎下襬、皮護膝（蛇影刺客）
 static func armor_shadow(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -214,7 +222,7 @@ static func helm_knit_cap(root: Node3D) -> void:
 static func helm_short_hood(root: Node3D) -> void:
 	var head := _man(root, true)
 	_cowl(head, STONE, STONE_D)
-	_team_band(head, 0.315, 0.153, 0.182)
+	_team_scarf(root)
 	_capelet(_j(root, "Spine"), Vector2(0.300, 0.205), 0.34, STONE, STONE_D)
 
 
@@ -239,10 +247,10 @@ static func helm_shadow_hood(root: Node3D) -> void:
 	var head := _man(root)
 	_cowl(head, MOSS, MOSS_D, 0.66, 0.030)
 	_loft(head, "Scarf", [[0.095, 0.138, 0.148], [0.02, 0.150, 0.158], [-0.07, 0.15, 0.15]], MOSS.lightened(0.07))
-	_loft(head, "TeamBand", [[0.330, 0.150, 0.178, -0.014], [0.292, 0.162, 0.184, -0.014]], TEAM)
+	_team_scarf(root)
 	var spine := _j(root, "Spine")
 	_capelet(spine, Vector2(0.278, 0.190), 0.37, MOSS, MOSS_D, false)
-	_loft(spine, "Scarf", [[0.57, 0.12, 0.125], [0.50, 0.195, 0.175], [0.43, 0.175, 0.165]], MOSS.lightened(0.07))
+	_loft(spine, "Scarf", [[0.50, 0.20, 0.175], [0.455, 0.225, 0.190], [0.40, 0.200, 0.175]], MOSS.lightened(0.07))
 
 
 ## 編柳小圓盾、皮邊（山民、山嶺弩兵）
@@ -560,7 +568,7 @@ static func helm_leather_hood(root: Node3D) -> void:
 	var head := _man(root)
 	_cowl(head, HIDE_L, HIDE_D)
 	_box(head, "Strap", Vector3(0.02, 0.02, 0.22), Vector3(0, 0.392, -0.02), HIDE_D, Vector3(12, 0, 0))
-	_team_band(head, 0.315, 0.153, 0.182)
+	_team_scarf(root)
 
 
 ## 灰綠兜帽、裡面一頂鐵帽、蒙住下巴的圍巾（巡山弩手）
@@ -569,7 +577,7 @@ static func helm_patrol_hood(root: Node3D) -> void:
 	_cowl(head, SAGE, SAGE_D, 0.80, 0.015)
 	_loft(head, "MetalBrow", [[0.262, 0.158, 0.186], [0.215, 0.168, 0.202]], IRON, Vector2(-0.95, 0.95))
 	_loft(head, "Scarf", [[0.065, 0.142, 0.150], [0.0, 0.152, 0.158], [-0.07, 0.15, 0.15]], HIDE_L)
-	_team_band(head, 0.320, 0.153, 0.182)
+	_team_scarf(root)
 
 
 ## 灰隼兜帽：前緣一塊往下勾的鐵喙、頭側羽毛往後掃（灰隼弩手）
@@ -582,7 +590,7 @@ static func helm_falcon(root: Node3D) -> void:
 	for m in [1.0, -1.0]:
 		for k in 3:
 			_ball(head, "Cape", Vector3(0.035, 0.085, 0.24 - 0.03 * k), Vector3(0.150 * m, 0.262 - 0.060 * k, -0.075 - 0.02 * k), [FEATHER.lightened(0.2), FEATHER_D, FEATHER][k], Vector3(10 - 8 * k, 14 * m, 0))
-	_team_band(head, 0.318, 0.153, 0.182)
+	_team_scarf(root)
 
 
 ## 掛在右腰的短矢袋
