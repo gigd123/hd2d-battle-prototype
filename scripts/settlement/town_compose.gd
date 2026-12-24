@@ -18,9 +18,11 @@ extends RefCounted
 ##   wards     城裡、城外的另一圈牆（雙重城牆、甕城、內城）：{"pts": 順時針的點, "loop": 是否圍成一圈, "gates": [[第幾段, 0～1, 是否關著, 名稱]],
 ##             "towers": {編號: 選項或 null}, "h": 牆高, "climb": 沿著山坡往上爬}。只有正面那道牆能攻打，這些在攻城戰是背景
 ##   waters    海、湖：{"poly", "depth", "soft": 岸邊緩坡幾公尺, "ice": 結冰（走得上去）}；water_y 水面高度（海崖上的城寫負很多）
+##   open      這幾段不築牆（靠湖、靠海的那一面）；wood 這幾段改成木柵（C 國森林堡）
+##   woods     密林：[多邊形…]，裡面每 6～7 公尺一棵樹，自動避開房子與路
 ##   hill      true = 只有城牆裡是高地（mound），城外的莊園、田在坡下
 ##   slopes    城外的山：[{"dir": 往哪邊變高, "from", "to": 沿那個方向幾公尺開始、到頂, "h": 多高, "fade": Vector2（城南 y 從哪到哪變平）}]，不會蓋進城牆裡
-##   scarps    懸崖邊：[[點…], 崖高]，順時針走（崖外在左手邊），擋住不讓人掉下去
+##   scarps    懸崖邊：[[點…], 崖高, 崖頂的高度（不寫 = 0）]，順時針走（崖外在左手邊），擋住不讓人掉下去
 ##   wall_rows [第幾段牆, 門口離牆多遠, row 的選項]：沿著城牆內側排一排房子，門朝城內
 ##   mods      模組：[名稱, x, y, 轉幾度, 選項]，見 town_modules.gd
 ##   siege     攻城面要改的欄位（見 siege_layout.gd）；不寫的由 _siege() 依牆長、牆高算。設 false = 不能攻打
@@ -81,9 +83,12 @@ func _run(r: Dictionary) -> void:
 	for w: Dictionary in r.get("wards", []):
 		_ward(w)
 	for s: Array in r.get("scarps", []):
-		_scarp(s[0], s[1])
+		_scarp(s[0], s[1], s[2] if s.size() > 2 else 0.0)
 	for w: Dictionary in r.get("waters", []):
 		if w.get("ice", false):
+			# 冰面底下塗成泥地，草才不會從冰裡長出來（往內縮，岸邊照樣是雪）
+			for q in Geometry2D.offset_polygon(PackedVector2Array(w["poly"]), -2.0):
+				lay["paint"].append(["dirt", "poly", Array(q)])
 			lay["parts_list"].append(["ice", 0.0, 0.0, 0.0, {"poly": w["poly"], "y": -float(w["depth"]) + 0.04}])
 	for w: Array in r.get("wall_rows", []):
 		var a: Vector2 = r["ring"][w[0]]
@@ -105,6 +110,8 @@ func _run(r: Dictionary) -> void:
 	_deg = 0.0
 	for t: Array in r.get("trees", []):
 		lay["trees"].append(t)
+	for w: Array in r.get("woods", []):
+		_wood(w)
 	lay["people"].append_array(r.get("people", []))
 	lay["places"].append_array(r.get("places", []))
 	if r.has("ring"):
@@ -225,6 +232,10 @@ func _ring(r: Dictionary) -> void:
 		if towers.has(i) and towers[i] == null:
 			trim.append(0.0)
 			continue
+		if towers.has(i) and (towers[i] as Dictionary).get("part", "") == "watch":
+			lay["parts_list"].append(["watch", p.x, p.y, 0, {"n": 3, "r": 2.6, "w": 5.2, "d": 5.2}])
+			trim.append(2.2)
+			continue
 		if bast != null and not (towers.has(i) and (towers[i] as Dictionary).has("r")):
 			var a := (ring[posmod(i - 1, n)] as Vector2 - p).normalized()
 			var b := (ring[(i + 1) % n] as Vector2 - p).normalized()
@@ -247,6 +258,8 @@ func _ring(r: Dictionary) -> void:
 		var b: Vector2 = ring[i + 1]
 		if i in r.get("crags", []):
 			_crag_line(a, b, trim[i], trim[i + 1])
+			continue
+		if i in r.get("open", []):
 			continue
 		var stops: Array = [[trim[i] / a.distance_to(b), 0.0]]       # [位置, 半寬]：塔與門把牆切開
 		for g: Array in r.get("side_gates", []):
@@ -280,6 +293,8 @@ func _ring(r: Dictionary) -> void:
 				_stairs(a.lerp(b, t0), a.lerp(b, t1), a.lerp(b, up[1]), o)
 			elif style == "e":
 				o["rail"] = true
+			if i in r.get("wood", []):
+				o["palisade"] = true
 			lay["walls"].append([a.lerp(b, t0), a.lerp(b, t1), o])
 	# 正面：由東往西走（城內在右手邊），中間留給城門
 	var e := Vector2(ring[n - 1].x - trim[n - 1], fy)
@@ -432,8 +447,38 @@ func _ward(w: Dictionary) -> void:
 			feet.append(["內牆", a.lerp(b, (t0 + t1) * 0.5), (b - a) * (t1 - t0) * 0.5, inw * 1.5])
 
 
+## 密林：格子上隨機錯開種樹，避開建築佔地與路
+func _wood(poly: Array) -> void:
+	const STEP := 6.6
+	var box := Rect2(poly[0], Vector2.ZERO)
+	for p: Vector2 in poly:
+		box = box.expand(p)
+	var y := box.position.y
+	while y < box.end.y:
+		var x := box.position.x
+		while x < box.end.x:
+			var p := Vector2(x + rng.randf_range(-2.4, 2.4), y + rng.randf_range(-2.4, 2.4))
+			x += STEP
+			if not Geometry2D.is_point_in_polygon(p, PackedVector2Array(poly)):
+				continue
+			var spot := ["樹", p, Vector2(2.0, 0), Vector2(0, 2.0)]
+			if feet.any(func(f: Array) -> bool: return _overlap(f, spot, 0.0)):
+				continue
+			if (lay["paint"] as Array).any(func(e: Array) -> bool: return e[1] == "line" and _near_line(p, e[3], float(e[2]) * 0.5 + 1.6)):
+				continue
+			lay["trees"].append([p.x, p.y, rng.randf_range(0.95, 1.4)])
+		y += STEP
+
+
+static func _near_line(p: Vector2, pts: Array, r: float) -> bool:
+	for i in pts.size() - 1:
+		if p.distance_to(Geometry2D.get_closest_point_to_segment(p, pts[i], pts[i + 1])) < r:
+			return true
+	return false
+
+
 ## 懸崖邊緣：崖面朝外、往下 h 公尺，頂上一排矮石與木欄
-func _scarp(pts: Array, h: float) -> void:
+func _scarp(pts: Array, h: float, top: float) -> void:
 	for i in pts.size() - 1:
 		var a: Vector2 = pts[i]
 		var b: Vector2 = pts[i + 1]
@@ -442,8 +487,8 @@ func _scarp(pts: Array, h: float) -> void:
 		for j in n:
 			var c := a.lerp(b, (j + 0.5) / n)
 			var ln := a.distance_to(b) / n
-			lay["parts_list"].append(["cliff", c.x, c.y, _deg_of(out), {"ln": ln + 0.8, "h": h, "y": -h, "stakes": false, "w": ln + 0.8, "d": 2.4, "edge": true}])
-			lay["parts_list"].append(["cliff", c.x + out.x * 2.2, c.y + out.y * 2.2, _deg_of(out), {"ln": ln + 0.8, "h": h * rng.randf_range(0.45, 0.7), "y": -h, "stakes": false, "w": ln + 0.8, "d": 2.4}])
+			lay["parts_list"].append(["cliff", c.x, c.y, _deg_of(out), {"ln": ln + 0.8, "h": h, "y": top - h, "stakes": false, "w": ln + 0.8, "d": 2.4, "edge": true}])
+			lay["parts_list"].append(["cliff", c.x + out.x * 2.2, c.y + out.y * 2.2, _deg_of(out), {"ln": ln + 0.8, "h": h * rng.randf_range(0.45, 0.7), "y": top - h, "stakes": false, "w": ln + 0.8, "d": 2.4}])
 
 
 # ---------------------------------------------------------------------------

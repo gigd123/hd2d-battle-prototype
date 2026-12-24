@@ -17,7 +17,7 @@ static func add(c: TownCompose, id: String, o: Dictionary) -> void:
 static func has(id: String) -> bool:
 	return id in ["row", "house", "shop", "lord", "keep", "barracks", "stable", "smithy", "barn", "farmstead", "market", "training", "supply", "field", "pen", "green", "pond", "orchard",
 		"tower", "bridge", "crag", "dock", "mill", "part",
-		"office", "plaza", "windmill", "manor", "tents", "shipyard", "harbor", "fishery", "graveyard", "lumber", "hunters", "beacon", "mine", "armoury"]
+		"office", "plaza", "windmill", "manor", "tents", "shipyard", "harbor", "fishery", "graveyard", "lumber", "hunters", "beacon", "mine", "armoury", "watch"]
 
 
 # ---------------------------------------------------------------------------
@@ -293,8 +293,11 @@ static func pen(c: TownCompose, o: Dictionary) -> void:
 	c.fence("rail", [Vector2(-1.6, hd), Vector2(-hw, hd), Vector2(-hw, -hd), Vector2(hw, -hd), Vector2(hw, hd), Vector2(1.6, hd)])
 	var ks: Array = o.get("kinds", ["sheep", "sheep", "goat", "pig"])
 	if c.snow:
-		for i in 3:
-			c.horse(-hw + 3.0 + i * (w - 6.0) / 2.0, -1.0 + i % 2 * 2.0, i * 70, "reindeer")
+		# n 頭馴鹿，排成兩列再隨機錯開
+		var n: int = o.get("n", 3)
+		var cols := ceili(n * 0.5)
+		for i in n:
+			c.horse(-hw + 2.4 + (i / 2 + 0.5) * (w - 4.8) / cols + c.rng.randf_range(-0.6, 0.6), (-0.5 if i % 2 == 0 else 0.6) * (hd - 2.4) + 0.4, i * 70, "reindeer")
 	else:
 		for i in ks.size():
 			c.part("animal", -hw + 2.0 + i * (w - 4.0) / maxf(ks.size() - 1, 1), -hd + 2.4 + (i % 2) * (d - 5.4), i * 65, {"kind": ks[i]})
@@ -357,7 +360,8 @@ static func crag(c: TownCompose, o: Dictionary) -> void:
 
 static func dock(c: TownCompose, o: Dictionary) -> void:
 	c.part("dock", 0, 0, 0, {"ln": o.get("ln", 7.0), "w": 2.8, "y": 0.0})
-	c.part("boat", 3.2, 4.4, 10, {"y": -0.35})
+	if not o.get("bare", false):
+		c.part("boat", 3.2, 4.4, 10, {"y": -0.35})
 	c.part("fishrack", -4.4, -2.2, 0, {})
 	c.place("碼頭", 0, -1.2, "")
 
@@ -578,3 +582,11 @@ static func armoury(c: TownCompose, _o: Dictionary) -> void:
 	c.part("clutter", w * 0.5 + 1.6, 0.4, 0, {"n": 4})
 	c.person("guard", [Vector2(-1.7, 2.6)], FACE)
 	c.place("軍械庫", 1.7, 3.0, "")
+
+
+## 木造多層瞭望塔（林子裡、城外的哨站）
+static func watch(c: TownCompose, o: Dictionary) -> void:
+	c.part("watch", 0, 0, 0, {"n": o.get("n", 3), "r": 2.2, "w": 4.6, "d": 4.6})
+	c.foot("瞭望塔", 0, 0, 4.6, 4.6)
+	c.person("archer", [Vector2(2.6, 3.4)], FACE)
+	c.place("瞭望塔", 0, 4.4, "")

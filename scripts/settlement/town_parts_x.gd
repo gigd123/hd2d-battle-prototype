@@ -4,7 +4,7 @@ extends RefCounted
 ## 冰面、獸皮架。寫法同 TownPartsA：函式 (k, o)、地面 y = 0、正面朝 +Z；各國的石頭色、材質替換由呼叫端的 build 先設好。
 
 const L := TownKit.L
-const OWN := ["windmill", "longship", "slipway", "cog", "crane", "breakwater", "beacon", "graves", "monument", "tent", "icehole", "sawpit", "ice", "hides"]
+const OWN := ["windmill", "longship", "slipway", "cog", "crane", "breakwater", "beacon", "graves", "monument", "tent", "icehole", "sawpit", "ice", "hides", "watch"]
 const LOG := Color(0.66, 0.54, 0.44)
 const PLANKS := Color(0.86, 0.78, 0.70)
 const CANVAS := [Color(0.80, 0.74, 0.62), Color(0.70, 0.64, 0.54), Color(0.74, 0.70, 0.64)]
@@ -81,6 +81,42 @@ static func hides(k: TownKit, _o: Dictionary) -> void:
 			k.quad(L.CLOTH, [Vector3(-0.62, 0.5, -0.06 + z * 0.02), Vector3(0.62, 0.5, -0.06 + z * 0.02), Vector3(0.52, 1.9, -0.26 + z * 0.02), Vector3(-0.52, 1.9, -0.26 + z * 0.02)], Vector3(0, 0, z), [Vector2(0, 0), Vector2(1.2, 0), Vector2(1.2, 1.4), Vector2(0, 1.4)], c)
 		k.pop()
 	k.col_box(Vector3(-3.1, 0, -0.4), Vector3(3.1, 2.0, 0.3))
+
+
+## 木造瞭望塔：n 層，一層比一層窄，每層一圈欄杆平台，最上面木瓦頂；r 底層半寬
+static func watch(k: TownKit, o: Dictionary) -> void:
+	var n: int = o.get("n", 3)
+	var r: float = o.get("r", 2.4)
+	const H := 3.3
+	k.box(L.RUBBLE, Vector3(-r - 0.25, -1.0, -r - 0.25), Vector3(r + 0.25, 0.9, r + 0.25), k.stone)
+	for i in n:
+		var a := r * (1.0 - 0.13 * i)
+		var b := r * (1.0 - 0.13 * (i + 1))
+		var y := 0.9 + i * H
+		k.frustum(L.PLANK, Vector2(-a, -a), Vector2(a, a), y, Vector2(-b, -b), Vector2(b, b), y + H, PLANKS * (0.78 - 0.05 * (i % 2)), false)
+		for q in 4:
+			k.push_at(Vector3.ZERO, q * 90.0)
+			k.beam(Vector3(-a, y, a), Vector3(-b, y + H, b), 0.26, 0.26, LOG * 0.8)
+			k.beam(Vector3(-a, y + 0.1, a + 0.03), Vector3(b, y + H, b + 0.03), 0.12, 0.14, LOG * 0.9)
+			k.decor("small", Vector3(0, y + H * 0.62, lerpf(a, b, 0.62) + 0.02))
+			k.pop()
+		# 平台與欄杆
+		var e := b + 0.75
+		k.box(L.PLANK, Vector3(-e, y + H - 0.08, -e), Vector3(e, y + H + 0.06, e), PLANKS * 0.9, 0)
+		for q in 4:
+			k.push_at(Vector3(0, y + H, 0), q * 90.0)
+			for x in 4:
+				k.beam(Vector3(-e + 0.1 + x * (e * 2.0 - 0.2) / 3.0, 0, e - 0.1), Vector3(-e + 0.1 + x * (e * 2.0 - 0.2) / 3.0, 0.95, e - 0.1), 0.1, 0.1, LOG)
+			k.beam(Vector3(-e, 0.92, e - 0.1), Vector3(e, 0.92, e - 0.1), 0.1, 0.1, LOG)
+			k.box(L.PLANK, Vector3(-e, 0.15, e - 0.14), Vector3(e, 0.62, e - 0.08), PLANKS * 0.7, 0)
+			k.pop()
+	var t := r * (1.0 - 0.13 * n) + 0.55
+	var top := 0.9 + n * H
+	for s: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			k.beam(Vector3(s * (t - 0.35), top, z * (t - 0.35)), Vector3(s * (t - 0.35), top + 2.1, z * (t - 0.35)), 0.18, 0.18, LOG)
+	k.hip(L.SHAKE, t * 2.0 + 0.5, t * 2.0 + 0.5, top + 2.1, 1.9)
+	k.col_box(Vector3(-r, 0, -r), Vector3(r, top + 1.0, r))
 
 
 # ---------------------------------------------------------------------------
@@ -265,6 +301,7 @@ static func breakwater(k: TownKit, o: Dictionary) -> void:
 	var hl := ln * 0.5
 	k.frustum(L.RUBBLE, Vector2(-hl, -3.4), Vector2(hl, 3.4), -2.6, Vector2(-hl, -1.9), Vector2(hl, 1.9), h, k.stone * 0.9)
 	k.box(L.PAVE, Vector3(-hl, h, -1.6), Vector3(hl, h + 0.06, 1.6), Color(0.86, 0.85, 0.84))
+	k.col_box(Vector3(-hl, -2.6, -2.6), Vector3(hl, h, 2.6))
 	var n := roundi(ln / 1.5)
 	for i in n:
 		for s: float in [-1.0, 1.0]:
