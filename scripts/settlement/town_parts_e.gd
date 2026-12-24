@@ -1,7 +1,7 @@
 class_name TownPartsE
 extends RefCounted
 ## E 國（鋼鐵王國）的建築零件：深灰琢石的低矮厚牆與八角角台、鐵皮屋頂的石屋、四角塔主堡、
-## 紅磚熔爐與鍛造廠房、礦坑口、礦車與軌道。照 Leo 2026-12-24 的概念圖。寫法同 TownPartsA；OWN 沒列的零件沿用 A。
+## 紅磚熔爐與鍛造廠房、礦坑口、木板道與小木礦車。照 Leo 2026-12-24 的概念圖。寫法同 TownPartsA；OWN 沒列的零件沿用 A。
 
 const L := TownKit.L
 const OWN := ["wall", "bastion", "tower", "gate", "house", "workshop", "furnace", "hall", "keep", "crag", "mine", "track", "minecart", "coal", "hoist", "fence", "rock", "logs", "banner"]
@@ -461,7 +461,8 @@ static func mine(k: TownKit, o: Dictionary) -> void:
 	k.col_box(Vector3(-2.4, 4.05, -0.7), Vector3(2.4, h, 2.2))
 
 
-## 軌道：pts = 零件座標的折線（公尺），貼地
+## 木板道：兩排木板鋪在地上，中間留一道縫給礦車的導釘走（鐵軌要到 18 世紀才有，Leo 2026-12-24 問過）。
+## pts = 零件座標的折線（公尺）
 static func track(k: TownKit, o: Dictionary) -> void:
 	var pts: Array = o["pts"]
 	for n in 2:
@@ -471,44 +472,44 @@ static func track(k: TownKit, o: Dictionary) -> void:
 			c.append((pts[i] as Vector2).lerp(pts[i + 1], 0.75))
 		c.append(pts[-1])
 		pts = c
-	var left := 0.0
 	for i in pts.size() - 1:
 		var a: Vector2 = pts[i]
 		var b: Vector2 = pts[i + 1]
 		var u := (b - a).normalized()
 		var v := Vector2(-u.y, u.x)
-		for s: float in [-0.5, 0.5]:
-			var p := a + v * s - u * 0.03
-			var q := b + v * s + u * 0.03
-			k.beam(Vector3(p.x, 0.14, p.y), Vector3(q.x, 0.14, q.y), 0.08, 0.10, Color(0.62, 0.58, 0.56), L.ROCK)
-		var t := left
-		while t < a.distance_to(b):
-			var m := a + u * t
-			var x := m - v * 0.82
-			var y := m + v * 0.82
-			k.beam(Vector3(x.x, 0.05, x.y), Vector3(y.x, 0.05, y.y), 0.22, 0.10, WOOD * k.rng.randf_range(0.62, 0.86))
-			t += 0.7
-		left = t - a.distance_to(b)
+		# 長的切成一塊塊 2 公尺左右的板子，顏色、位置都差一點
+		var m := maxi(roundi(a.distance_to(b) / 2.0), 1)
+		for j in m:
+			var c := a.lerp(b, float(j) / m)
+			var d := a.lerp(b, float(j + 1) / m)
+			for s: float in [-0.34, 0.34]:
+				var e := v * (s + k.rng.randf_range(-0.03, 0.03))
+				var p := c + e
+				var q := d + e
+				k.beam(Vector3(p.x, 0.06, p.y), Vector3(q.x, 0.06, q.y), 0.42, 0.12, WOOD * k.rng.randf_range(0.66, 0.92))
+			# 板子底下的墊木只露出兩端
+			k.beam(Vector3(c.x - v.x * 0.72, 0.0, c.y - v.y * 0.72), Vector3(c.x + v.x * 0.72, 0.0, c.y + v.y * 0.72), 0.16, 0.12, WOOD * 0.56)
 
 
-## 礦車：木斗、鐵框、四個輪子；load = coal／""
+## 小木礦車：長方木箱、四個實心木輪、後面一根推桿；load = coal／""
 static func minecart(k: TownKit, o: Dictionary) -> void:
-	k.frustum(L.PLANK, Vector2(-0.55, -0.85), Vector2(0.55, 0.85), 0.5, Vector2(-0.75, -1.1), Vector2(0.75, 1.1), 1.35, WOOD * 0.8, false)
-	for z: float in [-1.05, 0.0, 1.05]:
+	k.box(L.PLANK, Vector3(-0.42, 0.34, -0.85), Vector3(0.42, 1.0, 0.85), WOOD * 0.82, 2, "+y")
+	for z: float in [-0.7, 0.7]:
 		for s: float in [-1.0, 1.0]:
-			k.beam(Vector3(s * 0.56, 0.5, z * 0.82), Vector3(s * 0.78, 1.38, z), 0.09, 0.05, TownKit.IRON, L.ROCK)
-	for s: float in [-1.0, 1.0]:
-		k.beam(Vector3(s * 0.77, 1.36, -1.12), Vector3(s * 0.77, 1.36, 1.12), 0.08, 0.10, TownKit.IRON, L.ROCK)
-		k.beam(Vector3(-0.77, 1.36, s * 1.12), Vector3(0.77, 1.36, s * 1.12), 0.08, 0.10, TownKit.IRON, L.ROCK)
-		for z: float in [-0.55, 0.55]:
-			k.push(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(s * 0.5 + 0.05, 0.36, z)))
-			k.cyl(L.ROCK, Vector3.ZERO, 0.24, 0.24, 0.1, 9, TownKit.IRON)
+			k.box(L.WOOD, Vector3(s * 0.45 - 0.05, 0.28, z - 0.07), Vector3(s * 0.45 + 0.05, 1.06, z + 0.07), WOOD * 0.62, 1)
+			k.push(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(s * 0.38 + 0.05, 0.31, z * 0.72)))
+			k.cyl(L.WOOD, Vector3.ZERO, 0.19, 0.19, 0.1, 10, WOOD * 0.7)
 			k.pop()
-	k.box(L.ROCK, Vector3(-0.72, 1.3, -1.05), Vector3(0.72, 1.33, 1.05), SOOT, -1, "-y")
+	for s: float in [-1.0, 1.0]:
+		k.beam(Vector3(s * 0.43, 1.0, -0.88), Vector3(s * 0.43, 1.0, 0.88), 0.1, 0.09, WOOD * 0.7)
+		k.beam(Vector3(-0.43, 1.0, s * 0.86), Vector3(0.43, 1.0, s * 0.86), 0.1, 0.09, WOOD * 0.7)
+		k.beam(Vector3(s * 0.36, 0.95, 0.88), Vector3(s * 0.36, 1.15, 1.25), 0.07, 0.07, WOOD * 0.7)
+	k.beam(Vector3(-0.42, 1.15, 1.25), Vector3(0.42, 1.15, 1.25), 0.07, 0.07, WOOD * 0.8)
+	k.box(L.ROCK, Vector3(-0.40, 0.9, -0.83), Vector3(0.40, 0.93, 0.83), SOOT, -1, "-y")
 	if o.get("load", "coal") == "coal":
-		for i in 16:
-			k.blob(L.ROCK, Vector3(k.rng.randf_range(-0.5, 0.5), 1.38, k.rng.randf_range(-0.8, 0.8)), Vector3.ONE * k.rng.randf_range(0.14, 0.26), SOOT * k.rng.randf_range(1.0, 1.8), 5, 3)
-	k.col_box(Vector3(-0.8, 0, -1.15), Vector3(0.8, 1.5, 1.15))
+		for i in 14:
+			k.blob(L.ROCK, Vector3(k.rng.randf_range(-0.28, 0.28), 0.98, k.rng.randf_range(-0.66, 0.66)), Vector3.ONE * k.rng.randf_range(0.12, 0.22), SOOT * k.rng.randf_range(1.0, 1.8), 5, 3)
+	k.col_box(Vector3(-0.5, 0, -0.9), Vector3(0.5, 1.2, 1.25))
 
 
 ## 煤堆、礦石堆：s 大小；ore = 帶點鐵鏽色的礦石
