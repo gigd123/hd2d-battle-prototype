@@ -12,6 +12,7 @@ extends RefCounted
 ## 規則：
 ## - 一條血：乘員坐在塔裡，不會單獨陣亡；打在乘員身上的傷害全算在象身上。象倒了弓手才摔下來，用副武器步戰。
 ## - 踩踏：移動中碰到前方的敵人（步兵、騎兵都算）→ 傷害＋往兩旁撞開，盾擋不住。同一人 TRAMPLE_CD 秒內只算一次。
+## - 馬怕象：敵方騎兵在 FEAR_R 公尺內最高速度只剩 FEAR_SPEED（受驚的象也一樣；自己人的馬習慣了，不受影響）。
 ## - 象牙：前方近身有敵人就每 GORE_CD 秒橫掃一次（被圍住、被長槍擋住時也會）。
 ## - 長槍擋下：正面對著象的長槍類（會截停騎兵的武器）碰到象 → 刺一下，象停住 HALT_T 秒。擋得住幾秒看有幾個人輪流刺
 ##   （每人刺完 BattleManager.SET_RECOVER 秒才能再刺）。受驚的象擋不下來。
@@ -36,7 +37,10 @@ const GORE_REACH := 3.0
 const GORE_COS := 0.5            # 左右各 60°
 const GORE_MAX := 3
 const GORE_DMG := 26.0
-const VS_CAV := 1.6              # 對騎兵（人與馬）的踩踏、象牙傷害：馬怕象，個頭又高、閃不開
+# 馬怕象（2026-12-24 Leo）：敵方騎兵（含玩家的馬）在象附近跑不快，衝不起來。取代原本對騎兵的傷害加成
+const FEAR_R := 9.0              # 幾公尺內
+const FEAR_SPEED := 0.6          # 最高速度剩多少
+const MEN_PER_ELEPHANT := 100    # 每這麼多人最多 1 頭（不到也可以有 1 頭；2026-12-24 Leo）
 const HALT_T := 1.2
 const PANIC_AT := [0.35, 0.15]
 const PANIC_T := 9.0
@@ -250,6 +254,47 @@ func post_decide() -> void:
 			spd *= _ground(p, dir)
 		bm._mv_desired[i] = dir * spd
 		bm._mv_face[i] = dir if dir != Vector3.ZERO else (bm.squad_facing[s] if float(_halt[i]) <= bm.battle_time else bm.facing[i])
+	_scare()
+
+
+## 馬怕象：靠近敵方戰象的騎兵，想走的速度不能超過全速的 FEAR_SPEED
+func _scare() -> void:
+	for i in list:
+		if not up(i):
+			continue
+		for j in _near(i, FEAR_R):
+			if bm.team[j] == bm.team[i] or bm.utype[j] != BattleManager.UnitType.CAVALRY or bm.horse_hp[j] <= 0.0 or is_elephant_lo(bm.lo[j]):
+				continue
+			bm._mv_desired[j] = bm._mv_desired[j].limit_length(bm.U_RUN[BattleManager.UnitType.CAVALRY] * bm._l_spd[bm.lo[j]] * FEAR_SPEED)
+
+
+## 玩家騎馬靠近敵方戰象時的速度倍率
+func fear_mult(p: Vector3, side: int) -> float:
+	for i in list:
+		if bm.team[i] != side and up(i) and Vector2(bm.pos[i].x - p.x, bm.pos[i].z - p.z).length() < FEAR_R:
+			return FEAR_SPEED
+	return 1.0
+
+
+## 編成 rows（BattleSetup.armies 的一邊）裡超過上限的戰象不上場：每 MEN_PER_ELEPHANT 人最多 1 頭。沒超過就原樣回傳
+static func cap_rows(rows: Array) -> Array:
+	var men := 0
+	var have := 0
+	for r in rows:
+		men += int(r["count"])
+		if is_elephant_lo(UnitDefs.resolve(str(r["loadout"]), clampi(int(r["unit"]), 0, 2))):
+			have += int(r["count"])
+	var left := maxi(1, men / MEN_PER_ELEPHANT)
+	if have <= left:
+		return rows
+	var out: Array = []
+	for r in rows:
+		var q: Dictionary = r.duplicate()
+		if is_elephant_lo(UnitDefs.resolve(str(r["loadout"]), clampi(int(r["unit"]), 0, 2))):
+			q["count"] = mini(int(r["count"]), left)
+			left -= int(q["count"])
+		out.append(q)
+	return out
 
 
 ## 衝鋒：往敵隊中心走過去踩，踩過了換下一隊
@@ -413,8 +458,7 @@ func _trample(i: int, near: PackedInt32Array, f: Vector3, spd: float, panic: boo
 		var knock := (side * (1.0 if d.dot(side) >= 0.0 else -1.0) + f * 0.35).normalized() * TRAMPLE_KNOCK
 		var friend := bm.team[j] == t
 		var pm := bm._armor_pierce_mult(PIERCE, j)
-		var vc := VS_CAV if bm.utype[j] == BattleManager.UnitType.CAVALRY else 1.0
-		var killed := bm.apply_damage(j, base * (PANIC_FRIEND if friend else 1.0) * pm * vc, knock, BattleManager.Src.CHARGE, -1.0, pm)
+		var killed := bm.apply_damage(j, base * (PANIC_FRIEND if friend else 1.0) * pm, knock, BattleManager.Src.CHARGE, -1.0, pm)
 		bm.cavalry_impact.emit(bm.pos[j] + Vector3(0, 0.8, 0), spd)
 		if friend:
 			st_friend[t] += 1
@@ -461,8 +505,7 @@ func _gore(i: int, near: PackedInt32Array) -> void:
 		var d := bm.pos[j] - p
 		d.y = 0.0
 		var pm := bm._armor_pierce_mult(PIERCE, j)
-		var vc := VS_CAV if bm.utype[j] == BattleManager.UnitType.CAVALRY else 1.0
-		var killed := bm.apply_damage(j, GORE_DMG * pm * vc, d.normalized() * 0.6, BattleManager.Src.CHARGE, -1.0, pm)
+		var killed := bm.apply_damage(j, GORE_DMG * pm, d.normalized() * 0.6, BattleManager.Src.CHARGE, -1.0, pm)
 		st_gore[t] += 1
 		st_kills[t] += 1 if killed else 0
 	bm.cavalry_impact.emit(p + f * 2.0 + Vector3(0, 1.0, 0), 4.0)

@@ -558,6 +558,11 @@ func _refresh_totals() -> void:
 		var extra := ""
 		if setup.player_side == side:
 			extra = "　＋你（已計入）" if setup.player_counts else "　＋你"
+		var up := 0        # 戰象超過上限的不上場，先在這裡講
+		for r in BattleElephants.cap_rows(setup.armies[side]):
+			up += int(r["count"])
+		if not setup.siege and up < n:
+			extra += "　戰象每 %d 人最多 1 頭，多的 %d 頭不上場" % [BattleElephants.MEN_PER_ELEPHANT, n - up]
 		_side_totals[side].text = "合計 %d 人%s" % [n, extra]
 	if _total_label == null:
 		return

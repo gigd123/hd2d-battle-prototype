@@ -244,7 +244,7 @@ func summary() -> String:
 	var parts: Array[String] = []
 	for side in 2:
 		var rows: Array[String] = []
-		for r in armies[side]:
+		for r in (armies[side] if siege else BattleElephants.cap_rows(armies[side])):
 			if int(r["count"]) <= 0:
 				continue
 			var lo := UnitDefs.resolve(str(r["loadout"]), int(r["unit"]))

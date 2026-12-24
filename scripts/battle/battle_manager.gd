@@ -956,7 +956,7 @@ func spawn_from_setup(st: BattleSetup) -> void:
 		var sign_x := -1.0 if t == 0 else 1.0
 		var fwd := Vector3(-sign_x, 0, 0)
 		var groups := [[], [], []]           # 步兵、弓兵、騎兵：每項 [配置, 人數]
-		var rows: Array = st.armies[t]
+		var rows: Array = BattleElephants.cap_rows(st.armies[t])      # 戰象每 100 人最多 1 頭
 		for k in rows.size():
 			var n := int(rows[k]["count"])
 			if t == st.player_side and k == skip_row:

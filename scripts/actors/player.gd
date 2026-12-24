@@ -279,7 +279,10 @@ func ground_speed_mult(cav: bool) -> float:
 
 
 func ride_speed_mult() -> float:
-	return stats().ride_mult()
+	var fear := 1.0       # 馬怕象：靠近敵方戰象跑不快（跟士兵騎兵同一套）
+	if battle is BattleManager and battle.elephants != null:
+		fear = battle.elephants.fear_mult(global_position, team)
+	return stats().ride_mult() * fear
 
 
 ## 近戰傷害倍率：強擊＋指揮官戰士型，共用上限（CharacterStats.MELEE_BONUS_CAP）
