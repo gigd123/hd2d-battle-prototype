@@ -7157,12 +7157,16 @@ func _siege_army_tick(delta: float) -> void:
 
 
 const SORTIE_POWER := 1.5     # 守方戰力是攻方的幾倍才出城
+const SORTIE_MEN := 0.5       # 而且攻方人數剩不到守方的幾倍（2026-12-24 Leo）：騎兵多的守方光看戰力，一開戰就會丟下城牆衝出去
 
 
 func _sortie_ready(att: int, dfd: int) -> bool:
 	if not ai_team[dfd] and player != null and not player.dead:
 		return false
-	return alive_count[att] == 0 or _team_power(dfd, MASK_ALL) >= SORTIE_POWER * _team_power(att, MASK_ALL)
+	if alive_count[att] == 0:
+		return true
+	return alive_count[att] <= alive_count[dfd] * SORTIE_MEN \
+		and _team_power(dfd, MASK_ALL) >= SORTIE_POWER * _team_power(att, MASK_ALL)
 
 
 func _siege_stats_text() -> String:
