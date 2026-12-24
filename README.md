@@ -597,11 +597,11 @@ D 國重裝劍盾兵、精銳重裝步兵帶這個標籤。攻城時當攻方，
 - 這些回饋都不影響判定：拿掉 CombatFX，戰鬥結果完全一樣。數值都在 CombatFX 最上方，可在檢查器調整。
 
 ### 戰鬥音效（2026-12-23，只聽、不影響戰鬥）
-- 音檔在 `audio/sfx/`，由 `tools/audio/build_sfx.py --src <kenney_*.zip 的資料夾>` 把 CC0 素材疊合剪輯而成；每個檔案的來源與授權在 `audio/CREDITS.md`（同一支程式產生）。
+- 音檔在 `audio/sfx/`，由 `tools/audio/build_sfx.py --src <kenney_*.zip 的資料夾> --freesound <Freesound 原始檔的資料夾>` 把 CC0 素材疊合剪輯而成；每個檔案的來源與授權在 `audio/CREDITS.md`（同一支程式產生）。
 - 換音效：放同名檔案進 `audio/sfx/`（`名稱.wav` 或 `名稱_0.wav`、`名稱_1.wav`…），`SoundBank` 會自己找到，同一個變化不會連放兩次。
-- 戰吼、號角還沒有錄音素材，暫時用程式合成（`placeholder_audio.gd`）；馬蹄（名稱 `hoof`）的程式已接好，放進音檔就會響。
+- 全部音效都來自 CC0 錄音素材（Kenney、Freesound），沒有程式合成音。
 - `BattleVoices`（`scripts/audio/battle_voices.gd`）：全戰場共用 24 個發聲器，每種音效有每秒上限，遠到聽不見的直接略過，城門、戰吼、號角這類重要的一定放。`BattleSteps`：玩家與附近士兵的腳步，依草地、雪地、城牆換聲音。
-- `BattleCrowd`：大軍底噪，混戰聲 `din` 與行軍聲 `march` 兩段循環音（由上面的音效灑成，見 `build_sfx.py` 的 `LOOPS`），音量依附近交戰、移動的人數與距離變化。
+- `BattleCrowd`：大軍底噪，混戰聲 `din`、步兵行軍聲 `march`、馬群聲 `cavalry` 三段循環音，兩軍剛接觸時吶喊一次 `roar`（由上面的音效灑成，見 `build_sfx.py` 的 `LOOPS`），音量依附近交戰、移動的人數與距離變化。
 - 音量：初始選單或 Esc →「音量設定」（主音量、戰鬥音效、介面音效），記在 `user://audio.cfg`。所有按鈕自動有按鍵聲（`SoundSettings`）。
 - 檢查：`godot --headless --path . res://scenes/sound_check.tscn`。
 
