@@ -380,6 +380,7 @@ func _report(note: String) -> void:
 		"out_of_map": _bad_pos, "out_first": _bad_first, "max_idle_gap": snappedf(_max_gap, 0.1),
 		"kill_src": ks, "note": note, "timeline": _timeline,
 		"flank_share": [snappedf(_flank_w[0] / maxf(1, _flank_n[0]), 0.001), snappedf(_flank_w[1] / maxf(1, _flank_n[1]), 0.001)],
+		"crits": [bm.n_crits[0], bm.n_crits[1]],      # 穿隙爆擊次數
 		"cav_contact": [snappedf(_cav_contact[0], 0.1), snappedf(_cav_contact[1], 0.1)],
 		"inf_contact": [snappedf(_inf_contact[0], 0.1), snappedf(_inf_contact[1], 0.1)],
 	}
