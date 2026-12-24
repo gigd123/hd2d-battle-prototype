@@ -40,6 +40,9 @@ def look(n,ws,shield=None,horse=None,extra=(),scale=1.0,mount=True):
         g,inc=W[w]
         keep={g}|({shield} if shield and g not in('bow','xbow','heavy') else set())
         L.append({'name':OUT.get(w,w),'include':[inc],'team':['*Team*'],'skip_actions':base+f(keep),'occluded_by':['body']+(['shield'] if shield and g not in('bow','xbow','heavy') else [])})
+    if 'mace_cav' in ws:       # 馬上、落馬用同一支短柄錘：零件歸前一層，落馬那層另外烘一份，不然是空的
+        for l in L:
+            if l['name']=='mace_hs': l['copy']=l['include']
     for l in L: l['skip_actions']=list(dict.fromkeys(l['skip_actions']))
     dump({'extends':'hd_knight.json','name':'look_'+n,'source':'hd:'+n,**({'scale':scale} if scale!=1.0 else {}),'holdouts':[{'source':'hd:'+horse,'anim':'idle','time':0.0,'align':['Seat','Saddle'],'actions':['ride_*']}] if horse else [],'layers':L},D+f'look_{n}.json')
     if horse and mount: dump({'extends':'hd_horse.json','name':horse,'source':'hd:'+horse,**MOUNT.get(horse,{})},D+f'hd_{horse}.json')

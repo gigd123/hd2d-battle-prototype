@@ -299,6 +299,8 @@ func _check_lords() -> void:
 					bad.append("%s %s：%s≠%s" % [p[0], k, a[k], b[k]])
 			if not FileAccess.file_exists("res://art/hd/look_%s/%s.json" % [a["look"], a["layer"]]):
 				no_art.append("%s 的 %s" % [p[0], a["layer"]])
+			elif FileAccess.get_file_as_bytes("res://art/hd/look_%s/%s.png" % [a["look"], a["layer"]]).size() < 5000:
+				no_art.append("%s 的 %s 是空圖" % [p[0], a["layer"]])
 		var art := TroopDefs.mount_art(str(l.get("horse", "")))
 		if l.has("horse") and not FileAccess.file_exists("res://art/hd/%s/sprites.json" % art):
 			no_art.append(art)

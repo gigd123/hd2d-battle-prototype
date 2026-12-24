@@ -822,11 +822,14 @@ static func armor_b_shi(root: Node3D) -> void:
 	_marks(root, 0.285)
 
 
-## 光頭、赤銅額箍、粗黑絡腮大鬍
+## 炭黑包頭布、赤銅額箍、粗黑絡腮大鬍
 static func head_b_shi(root: Node3D) -> void:
 	var skin := FACE.darkened(0.10)
 	var head := _face_m(root, HAIR_BLACK, 2, skin)
-	_ball(head, "FaceScalp", Vector3(0.265, 0.24, 0.27), Vector3(0, 0.195, -0.006), skin)
+	var cloth := Color(0.15, 0.13, 0.13)
+	_loft(head, "Cap", [[0.345, 0.01, 0.01, -0.01], [0.315, 0.100, 0.104, -0.01], [0.225, 0.138, 0.142, -0.010], [0.05, 0.132, 0.134, -0.030]], cloth, Vector2(1.05, TAU - 1.05))
+	_loft(head, "Cap", [[0.345, 0.01, 0.01, -0.01], [0.315, 0.100, 0.104, -0.01], [0.225, 0.138, 0.142, -0.010]], cloth)
+	_ball(head, "Cap", Vector3(0.09, 0.08, 0.07), Vector3(0, 0.215, -0.155), cloth)
 	_ball(head, "Beard", Vector3(0.27, 0.19, 0.16), Vector3(0, -0.01, 0.075), HAIR_BLACK)
 	for s in [1.0, -1.0]:
 		_ball(head, "Beard", Vector3(0.06, 0.14, 0.10), Vector3(0.125 * s, 0.075, 0.025), HAIR_BLACK)
@@ -850,7 +853,13 @@ static func shield_b_shi(root: Node3D) -> void:
 
 ## 粗桿重矛：赤銅箍、寬厚矛頭（總長照通用長槍）
 static func weapon_b_shi(root: Node3D) -> void:
-	NationPartsB._spear(root, WOOD.darkened(0.45), COPPER, true, 0.072)
+	var w := _j(root, "WeaponMount")
+	_cyl(w, "Spear__Haft", 0.024, 0.027, 2.1, Vector3(0, 0.55, 0), WOOD.darkened(0.45))
+	for y in [0.30, 1.05, 1.54]:
+		_cyl(w, "Spear__MetalCollar", 0.036, 0.036, 0.09, Vector3(0, y, 0), COPPER)
+	for k in 2:
+		_ball(w, "Spear__Tassel", Vector3(0.13 - 0.02 * k, 0.12, 0.13 - 0.02 * k), Vector3(0, 1.47 - 0.07 * k, 0), EMBER)
+	_slab(w, "Spear__MetalBlade", [[-0.028, 1.58], [0.028, 1.58], [0.072, 1.67], [0.0, 1.88], [-0.072, 1.67]], BLADE, "blade", 0.0, 0.024)
 
 
 # ---------------------------------------------------------------------------
