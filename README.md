@@ -228,7 +228,13 @@
 - 材質 `art/hd/town/` 由 `python3 tools/sprite_baker/town_textures.py` 產生（全部原創）。擋在鏡頭與玩家之間的牆與屋頂會變成網點透明（`shaders/town_build.gdshader`）。
 - 檢查：`godot --headless --fixed-fps 60 --path . res://scenes/town_check.tscn`（後面加 `-- a_town` 只跑一座）：真的操作玩家從入口走到每個地點。截圖：`godot --path . res://scenes/settlement.tscn -- --town=a_town --town-shot=x,y,z --screenshot=檔案.png --screenshot-cam=距離,俯角,水平角`。
 
-大地圖（2026-12-23，第 4 步：領主行動）：領主每半小時判斷一次（`scripts/world_map/world_lords.gd`）：附近有強很多的敵軍就逃回據點 → 兵力低於一半就回去補滿 → 附近有打得贏的敵軍就追（18 小時追不上就放棄）→ 都沒有就在己方據點、國境與對方境內巡邏。領主碰上敵方領主會在地圖上打 4 小時，再用公式算結果，敗方退回最近的據點休整 3 天；戰況列在左下角。領主也會追玩家，追上時跳出「開戰／自動結算／撤離」，撤離時跑得比較慢會走散約一成的人；打完或撤離後 8 小時內不會再被追。玩家還不能加入別人的戰鬥。自動結算公式（`WorldBattle.resolve`）照 A、B 預設軍團電腦對打的結果校正（80 對 80、95、110、65，四種地形），數值都在 `world_defs.gd`。檢查可以分開跑：`godot --headless --path . res://scenes/world_map_check.tscn -- lords`（另有 `travel`、`battles`，不加就全部）。
+五國世界地圖（2026-12-24，試走版）：初始選單「五國世界地圖（試走）」。照 Leo 的草圖做成可以走的大地圖，用來看格局、試首都之間的距離；目前只有玩家一支軍隊，沒有領主與戰鬥，也只有五個首都、E 國東北谷口城鎮與西谷口城堡。「大地圖（試作）」的 A、B 原型照舊，存檔分開（`user://world_save_five_nations.json`）。
+- 山、海、大河、湖、長城過不去，軍隊會自己繞路；大河走三座橋，長城走北關、南關，支流可以涉水（河谷速度）。C 國只有東、西兩個入口，E 國只有西、東北兩個谷口。M 看全圖；Esc 可以換到別國首都出發；停下時滑鼠指著據點會顯示走過去要幾天。
+- 資料由草圖烘焙：`python3 tools/world_map/bake_five_nations.py`（需要 numpy、pillow、scipy、scikit-image）讀 `tools/world_map/sketch.png`，輸出到 `art/world/`。河、湖、海岸、國界取自草圖顏色；山、入口、橋、長城、據點、道路是腳本最上面的座標表，改格局就改那裡再重跑。
+- `world_grid.gd` 讀烘焙資料、判斷過不過得去、找路；`world_map_land.gd` 是畫面（山、樹、長城、橋）；換地圖用 `WorldDefs.use(WorldDefs.FIVE)`，規則、介面、軍隊與 A、B 原型共用。
+- 截圖：`godot --path . res://scenes/world_map.tscn -- --world-new --world-map=five_nations --world-look=x,y,遠近 --world-shot=檔案.png`（加 `--world-overview` 拍全圖）。檢查：`world_map_check.tscn -- five`。
+
+大地圖（2026-12-23，第 4 步：領主行動）：領主每半小時判斷一次（`scripts/world_map/world_lords.gd`）：附近有強很多的敵軍就逃回據點 → 兵力低於一半就回去補滿 → 附近有打得贏的敵軍就追（18 小時追不上就放棄）→ 都沒有就在己方據點、國境與對方境內巡邏。領主碰上敵方領主會在地圖上打 4 小時，再用公式算結果，敗方退回最近的據點休整 3 天；戰況列在左下角。領主也會追玩家，追上時跳出「開戰／自動結算／撤離」，撤離時跑得比較慢會走散約一成的人；打完或撤離後 8 小時內不會再被追。玩家還不能加入別人的戰鬥。自動結算公式（`WorldBattle.resolve`）照 A、B 預設軍團電腦對打的結果校正（80 對 80、95、110、65，四種地形），數值都在 `world_defs.gd`。檢查可以分開跑：`godot --headless --path . res://scenes/world_map_check.tscn -- lords`（另有 `travel`、`battles`、`five`，不加就全部）。
 
 大地圖（2026-12-23，第 2 步：地圖與移動）：初始選單「大地圖（試作）」。A、B 兩國各一城一堡、6 支軍隊，左鍵點地面移動、點己方據點進城補兵、點軍隊追上去；時間只在移動或等待時流動。離開、進城時自動存檔（`user://world_save.json`）。
 - 遭遇與回寫（第 3 步，`world_battle.gd`）：追上敵軍可以開戰、自動結算或離開。開戰用名冊的健康人數與腳下地形，玩家的武器、騎馬沿用「戰鬥設定」上次的選擇。倒下的士兵 7 成陣亡、3 成受傷；敗方逃散的 7 成歸隊，退回最近的己方據點休整 3 天。

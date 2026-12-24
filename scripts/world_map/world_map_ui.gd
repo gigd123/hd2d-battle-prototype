@@ -24,6 +24,8 @@ var _confirm_new := false
 var _locked := false                       # 開著的視窗一定要選一個，不能按 Esc 關掉
 var _news: Label
 var _news_lines: Array[String] = []
+var _walk_key := []                        # 提示裡的路程只在換目標、換位置時重算
+var _walk_text := ""
 
 
 func _ready() -> void:
@@ -38,7 +40,7 @@ func _ready() -> void:
 		_speed_btns.append(_button(row, "×%d" % view.SPEEDS[k], func(): view.speed_i = k, 52))
 	_button(row, "選單", toggle_menu, 80)
 	var hint := _label(self, 14)
-	hint.text = "左鍵：移動／進城／追軍隊　空白鍵：等待或停下　1 2 3：速度　WASD：看別處　F：回到自己　滾輪：遠近"
+	hint.text = "左鍵：移動／進城／追軍隊　空白鍵：等待或停下　1 2 3：速度　WASD：看別處　F：回到自己　滾輪：遠近" + ("　M：全圖" if WorldDefs.grid else "")
 	hint.modulate = Color(1, 1, 1, 0.7)
 	hint.add_theme_constant_override("outline_size", 5)
 	hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
@@ -120,6 +122,8 @@ func refresh() -> void:
 		"" if view.running() else "（暫停）", WorldState.count(me, "n"), WorldState.count(me, "cap"),
 		"（傷兵 %d）" % wounded if wounded > 0 else "",
 		BattleTerrain.TYPE_NAMES[WorldDefs.terrain_at(me["pos"])], WorldState.speed(me)]
+	if WorldDefs.grid and view.moving():
+		_top.text += "　｜　還要走 " + _days(WorldState.hours_left(me))
 	_wait_btn.text = "停下（空白鍵）" if view.moving() else ("停止等待" if view.waiting else "等待（空白鍵）")
 	for k in _speed_btns.size():
 		_speed_btns[k].modulate = Color(1.0, 0.85, 0.4) if k == view.speed_i else Color.WHITE
@@ -146,6 +150,8 @@ func _refresh_tip() -> void:
 				inside.append(p["name"])
 		_tip_text.text = "%s（%s・%s）%s" % [s["name"], _nation(s["nation"]), "城" if s["kind"] == "city" else "堡",
 			"\n駐留：" + "、".join(inside) if not inside.is_empty() else ""]
+		if WorldDefs.grid and not view.running():
+			_tip_text.text += _walk_to(s)
 	else:
 		var p: Dictionary = view.world.party(hit["id"])
 		var by := WorldState.by_unit(p)
@@ -159,6 +165,23 @@ func _refresh_tip() -> void:
 	_tip.reset_size()
 	var lim := get_viewport().get_visible_rect().size - _tip.size
 	_tip.position = (at + Vector2(18, 18)).clamp(Vector2.ZERO, lim)
+
+
+## 從現在的位置走到據點要多久（找路要幾毫秒，所以記下來）
+func _walk_to(s: Dictionary) -> String:
+	var me: Dictionary = view.world.player()
+	if me["pos"].distance_to(WorldState.gate(s)) < 1.0:
+		return ""
+	var key := [s["id"], me["pos"]]
+	if key != _walk_key:
+		_walk_key = key
+		var path := WorldDefs.grid.find_path(me["pos"], WorldState.gate(s))
+		_walk_text = "\n走過去要 " + _days(WorldState.path_hours(me, path)) if not path.is_empty() else "\n走不到"
+	return _walk_text
+
+
+static func _days(h: float) -> String:
+	return "%.1f 天" % (h / 24.0) if h >= 24.0 else "%d 小時" % ceili(h)
 
 
 func _nation(id: String) -> String:
@@ -302,6 +325,52 @@ func show_report(lines: Array[String]) -> void:
 	_button(box, "繼續（Esc）", close_menu, 420)
 
 
+## 全圖（只有烘焙的地圖有）：國界、山、水、橋、據點與自己的位置。點一下把鏡頭移過去
+func toggle_overview() -> void:
+	if WorldDefs.grid == null:
+		return
+	if _menu:
+		if _menu.has_meta("overview"):
+			close_menu()
+		return
+	var box := _open_window("五國世界地圖")
+	_menu.set_meta("overview", true)
+	var pic := TextureRect.new()
+	pic.texture = load(WorldGrid.DIR + WorldDefs.map + "_overview.png")
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_SCALE
+	var view_size := get_viewport().get_visible_rect().size
+	var k := minf((view_size.x - 120.0) / WorldDefs.size.x, (view_size.y - 200.0) / WorldDefs.size.y)
+	pic.custom_minimum_size = WorldDefs.size * k
+	box.add_child(pic)
+	var pos := func(p: Vector2) -> Vector2: return (p + WorldDefs.size * 0.5) * k
+	for s in WorldDefs.settlements:
+		_mark(pic, pos.call(s["at"]), "◉" if s.get("capital", false) else ("■" if s["kind"] == "city" else "▲"), s["name"] if s.get("capital", false) else "", Color(1.0, 0.95, 0.75))
+	for w in WorldDefs.grid.info["walls"]:
+		_mark(pic, pos.call(WorldGrid.vec(w["gate"])), "◆", w["gate_name"], Color(1.0, 0.85, 0.65))
+	for b in WorldDefs.grid.info["bridges"]:
+		if b["big"]:
+			_mark(pic, pos.call(WorldGrid.vec(b["at"])), "", b["name"], Color(0.85, 0.95, 1.0))
+	_mark(pic, pos.call(view.world.player()["pos"]), "★", "", Color(1.0, 0.8, 0.2))
+	pic.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			view.look(e.position / k - WorldDefs.size * 0.5)
+			close_menu())
+	_label(box, 16).text = "點地圖：鏡頭移過去（F 回到自己）　★ 你　◉ 首都　■ 城鎮　▲ 城堡　◆ 長城關口　M 或 Esc 關閉"
+
+
+func _mark(parent: Control, at: Vector2, icon: String, text: String, c: Color) -> void:
+	var l := _label(parent, 17)
+	l.text = icon + ("\n" if icon != "" and text != "" else "") + text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_constant_override("outline_size", 7)
+	l.add_theme_constant_override("line_spacing", -4)
+	l.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.05, 0.9))
+	l.modulate = c
+	l.reset_size()
+	l.position = at - Vector2(l.size.x * 0.5, 12.0)
+
+
 func toggle_menu() -> void:
 	if _locked:
 		return
@@ -309,7 +378,7 @@ func toggle_menu() -> void:
 		close_menu()
 		return
 	_confirm_new = false
-	var box := _open_window("大地圖（試作）")
+	var box := _open_window("五國世界地圖（試走）" if WorldDefs.grid else "大地圖（試作）")
 	_button(box, "繼續（Esc）", toggle_menu, 340)
 	_button(box, "存檔", func():
 		toast("已存檔" if view.save() else "存檔失敗")
@@ -328,4 +397,13 @@ func toggle_menu() -> void:
 	_button(box, "測試：損失一半兵力", func():
 		view.test_losses()
 		toggle_menu(), 340)
+	if WorldDefs.grid:
+		_label(box, 16).text = "測試：換到哪一國首都出發"
+		var row := HBoxContainer.new()
+		box.add_child(row)
+		for s in WorldDefs.settlements:
+			if s["capital"]:
+				_button(row, (s["nation"] as String).to_upper() + " 國", func():
+					view.start_from(s["id"])
+					close_menu(), 64)
 	_button(box, "存檔並回到初始選單", func(): view.to_menu(), 340)

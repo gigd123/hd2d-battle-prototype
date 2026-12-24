@@ -1,9 +1,9 @@
 extends Node
 ## 大地圖檢查（不開畫面）：
 ##   godot --headless --path . res://scenes/world_map_check.tscn
-##   後面加 -- travel、-- battles、-- lords 可以只跑一部分（三個可同時跑）
+##   後面加 -- travel、-- battles、-- lords、-- five 可以只跑一部分（四個可同時跑）
 ## 檢查：走遍四個據點與四個角落、地形速度、進城補兵、傷兵恢復、追上軍隊、存檔讀檔後狀態相同且接著跑也相同、
-## 戰場接口的各種收場、領主自動跑 100 天。結尾 PASS／FAIL。
+## 戰場接口的各種收場、領主自動跑 100 天、五國世界地圖（五個首都互相走得到、繞路不穿過山水、入口與谷口真的是唯一通道）。結尾 PASS／FAIL。
 
 var tmp_path := "user://world_map_check_%d.json" % OS.get_process_id()
 var ok := true
@@ -124,7 +124,7 @@ func _lords() -> void:
 				v = WorldState.load_json(tmp_path)
 			for e in w.events:
 				if e["kind"] == "news" and " 擊敗 " in e["text"]:
-					for d in WorldDefs.PARTIES:
+					for d in WorldDefs.parties:
 						if (e["text"] as String).begins_with(d["name"]):
 							wins[d["nation"]] += 1
 			w.events.clear()
@@ -194,21 +194,131 @@ func _ready() -> void:
 		_battles()
 	if parts.is_empty() or "lords" in parts:
 		_lords()
+	if parts.is_empty() or "five" in parts:
+		_five()
+		WorldDefs.use(WorldDefs.AB)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_path))
 	print("[world_map] ", "PASS" if ok else "FAIL")
 	get_tree().quit(0 if ok else 1)
+
+
+## 沿路每一步都不在山裡、水裡、牆裡
+func _walk(w: WorldState) -> Array:
+	var clean := true
+	var t0 := w.ticks
+	while w.player()["go"]["kind"] != "" and w.ticks - t0 < 600.0 / WorldState.TICK:
+		w.tick()
+		clean = clean and not WorldDefs.grid.blocked(w.player()["pos"])
+	return [(w.ticks - t0) * WorldState.TICK, clean]
+
+
+## 路線有沒有經過某個入口附近
+func _through(from: Vector2, path: PackedVector2Array, at: Vector2) -> bool:
+	for q in path:
+		if at.distance_to(Geometry2D.get_closest_point_to_segment(at, from, q)) < 14.0:
+			return true
+		from = q
+	return false
+
+
+func _five() -> void:
+	WorldDefs.use(WorldDefs.FIVE)
+	var g := WorldDefs.grid
+	var w := WorldState.new_game()
+	var me := w.player()
+	var caps := WorldDefs.settlements.filter(func(s): return s["capital"])
+	chk("五個首都、E 國第二城與谷口城堡", caps.size() == 5 and not WorldDefs.settlement("e_town").is_empty() and WorldDefs.settlement("e_castle")["kind"] == "castle")
+	for s in WorldDefs.settlements:
+		chk("%s 在 %s 國境內、門口走得到" % [s["name"], s["nation"]], g.nation_at(s["at"]) == s["nation"] and not g.blocked(WorldState.gate(s)))
+	# 五個首都兩兩之間：路線時間，並實際走其中五段
+	var slow := 0
+	for i in caps.size():
+		for j in range(i + 1, caps.size()):
+			var a := WorldState.gate(caps[i])
+			var t0 := Time.get_ticks_usec()
+			var path := g.find_path(a, WorldState.gate(caps[j]))
+			slow = maxi(slow, Time.get_ticks_usec() - t0)
+			me["pos"] = a
+			var plan := WorldState.path_hours(me, path)
+			var real := -1.0
+			var good := not path.is_empty()
+			if j == i + 1 or (i == 0 and j == 4):
+				w.go_town(WorldDefs.PLAYER, caps[j]["id"])
+				var r := _walk(w)
+				real = r[0]
+				good = good and r[1] and me["pos"].distance_to(WorldState.gate(caps[j])) < 0.5 and absf(real - plan) < maxf(2.0, plan * 0.05)
+			chk("%s → %s" % [caps[i]["name"], caps[j]["name"]], good, "%.1f 天%s" % [plan / 24.0, "（實走 %.1f 天）" % (real / 24.0) if real >= 0.0 else ""])
+	chk("找路不會卡住畫面", slow < 100000, "最慢 %.0f 毫秒" % (slow / 1000.0))
+	# 入口：C 只有東西兩個，E 只有西與東北兩個；用「堵住全部入口就走不到」驗證沒有別的缺口
+	var spot := {}
+	for p in g.info["places"]:
+		spot[p["name"]] = WorldGrid.vec(p["at"])
+	var at := func(id: String) -> Vector2: return WorldState.gate(WorldDefs.settlement(id))
+	chk("B → C 走西側入口", _through(at.call("b_capital"), g.find_path(at.call("b_capital"), at.call("c_capital")), spot["C 國西側入口"]))
+	chk("D → C 走東側入口", _through(at.call("d_capital"), g.find_path(at.call("d_capital"), at.call("c_capital")), spot["C 國東側入口"]))
+	chk("A → E 走西谷口", _through(at.call("a_capital"), g.find_path(at.call("a_capital"), at.call("e_capital")), spot["E 國西谷口"]))
+	chk("D → E 走東北谷口", _through(at.call("d_capital"), g.find_path(at.call("d_capital"), at.call("e_capital")), spot["E 國東北谷口"]))
+	var west := Vector2(-300, 0)
+	var gates: Array = g.info["walls"].map(func(e): return WorldGrid.vec(e["gate"]))
+	chk("境外 → B 走關口", gates.any(func(q): return _through(west, g.find_path(west, at.call("b_capital")), q)))
+	var bridges: Array = g.info["bridges"].filter(func(b): return b["big"]).map(func(b): return WorldGrid.vec(b["at"]))
+	_shut([spot["C 國西側入口"], spot["C 國東側入口"]], "C 國", at.call("c_capital"), at.call("a_capital"))
+	_shut([spot["E 國西谷口"], spot["E 國東北谷口"]], "E 國", at.call("e_capital"), at.call("a_capital"))
+	_shut(gates, "長城", west, at.call("b_capital"))
+	_shut(bridges + [spot["C 國西側入口"]], "大河與湖", at.call("b_capital"), at.call("a_capital"))
+	# 點在海裡、山裡、湖裡
+	me["pos"] = at.call("a_capital")
+	chk("點大海走不到、軍隊不動", not w.go_point(WorldDefs.PLAYER, Vector2(380, 230)) and me["go"]["kind"] == "")
+	# 追軍隊、撤退、存讀檔
+	var foe: Dictionary = me.duplicate(true)
+	foe["id"] = "test"
+	foe["nation"] = "b"
+	foe["pos"] = at.call("e_capital")
+	w.parties.append(foe)
+	w.go_party(WorldDefs.PLAYER, "test")
+	for i in 400:
+		w.tick()
+	foe["pos"] = at.call("a_capital") + Vector2(20, 20)      # 目標跑到別處：要重新找路
+	for i in 137:
+		w.tick()
+	chk("存檔", w.save_json(tmp_path))
+	var v := WorldState.load_json(tmp_path)
+	chk("讀檔後狀態相同", v != null and v.to_dict() == w.to_dict())
+	w.events.clear()
+	var r := _walk(w)
+	chk("追上換過位置的軍隊", r[1] and w.events.any(func(e): return e["kind"] == "meet") and me["pos"].distance_to(foe["pos"]) <= WorldDefs.CONTACT + 0.5)
+	if v != null:
+		_walk(v)
+		chk("讀檔後走完仍相同", v.to_dict() == w.to_dict())
+	me["pos"] = at.call("e_castle")
+	w.step_back(WorldDefs.PLAYER, WorldDefs.RETREAT_DIST)
+	chk("撤退不會退進山裡、水裡", not g.blocked(me["pos"]))
+	WorldDefs.use(WorldDefs.AB)
+	chk("不同地圖的存檔不會混用", WorldState.load_json(tmp_path) == null)
+
+
+## 把這些入口都堵住，兩邊就不該再走得通（證明沒有漏掉的缺口）
+func _shut(spots: Array, what: String, a: Vector2, b: Vector2) -> void:
+	var g := WorldGrid.open(WorldDefs.FIVE)
+	for s in spots:
+		for y in range(-9, 10):
+			for x in range(-9, 10):
+				var c := g._cell(s) + Vector2i(x, y)
+				if Vector2(x, y).length() <= 9.0 and g._astar.is_in_boundsv(c):
+					g._astar.set_point_solid(c)
+	chk("%s只有這 %d 個通道" % [what, spots.size()], g.find_path(a, b).is_empty())
 
 
 func _travels() -> void:
 	var w := WorldState.new_game()
 	var me := w.player()
 	chk("玩家開局 80 人", WorldState.count(me, "n") == 80 and w.parties.size() == 6)
-	var far := WorldDefs.SIZE * 0.5
+	var far := WorldDefs.size * 0.5
 	for c in [Vector2(-far.x, -far.y), Vector2(far.x, -far.y), Vector2(far.x, far.y), Vector2(-far.x, far.y)]:
 		w.go_point(WorldDefs.PLAYER, c)
 		var h := _travel(w)
 		chk("走到角落 %s" % c, h > 0.0 and me["pos"].is_equal_approx(WorldDefs.clamp_to_map(c)), "%.1f 小時" % h)
-	for s in WorldDefs.SETTLEMENTS:
+	for s in WorldDefs.settlements:
 		w.go_town(WorldDefs.PLAYER, s["id"])
 		var h := _travel(w)
 		var own: bool = s["nation"] == "a"
