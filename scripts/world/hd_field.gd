@@ -13,7 +13,7 @@ const GRASS_AREA := 70.0
 ## grass／dirt／alt：地面主貼圖、裸土貼圖、第二種地面（alt_mode 1 = 林地依樹叢分布、2 = 雪地的草地露頭）
 ## tint：地面主貼圖的色調；steep：坡度（1 − 法線 y）超過多少露土、露岩
 ## trees：樹形與比重（round 闊葉、tall 高瘦闊葉、pine 針葉、snow_pine 積雪針葉）；leaf：葉子色調
-## plants：[貼圖, 數量, 寬, 高, 只長在離水面多高以內（0 = 不限）]
+## plants：[貼圖, 數量, 寬, 高, 只長在離水面多高以內（0 = 不限）, 色調（可省）]
 ## sun：[俯角, 水平角]；energy、ambient、exposure 是亮度；fog_d 霧濃度；shaft 是電影感的空氣光束濃度
 const LOOKS := [
 	{"grass": "plains/grass", "dirt": "plains/dirt", "alt": "plains/dirt", "alt_mode": 0, "tint": Color(1, 1, 1), "steep": Vector2(0.10, 0.22),
@@ -408,7 +408,9 @@ func _build_grass() -> void:
 		m.set_shader_parameter("shore_m", kind[4])
 		m.set_shader_parameter("siege", terrain.siege_layout)
 		m.set_shader_parameter("siege_at", terrain.siege_at)
-		if kind[0] == "plains/tuft":
+		if kind.size() > 5:
+			m.set_shader_parameter("tint", mood_tint(kind[5]))
+		elif kind[0] == "plains/tuft":
 			m.set_shader_parameter("tint", mood_tint(_look["tint"] if _look["alt_mode"] == 0 else Color(0.80, 0.90, 0.82)))
 		m.set_shader_parameter("area", GRASS_AREA)
 		_grass.append(m)
