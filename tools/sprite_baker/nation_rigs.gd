@@ -23,7 +23,9 @@ const PARTS := {"a_": "res://tools/sprite_baker/nation_parts_a.gd", "b_": "res:/
 	"f_": "res://tools/sprite_baker/nation_parts_f.gd",
 	"m_": "res://tools/sprite_baker/nation_parts_m.gd",
 	# 有名字的人物（領主、英雄）
-	"h_": "res://tools/sprite_baker/hero_parts.gd"}
+	"h_": "res://tools/sprite_baker/hero_parts.gd",
+	# 五國平民
+	"p_": "res://tools/sprite_baker/civil_parts.gd"}
 
 const TEAM := Color(0.92, 0.92, 0.92)
 const SKIN := Color(0.90, 0.68, 0.52)
@@ -74,6 +76,13 @@ const E_SILVER := Color(0.40, 0.44, 0.52)
 ## 體型（Leo 2026-12-23：原本太瘦長）：身體與四肢橫向、前後各放大幾倍，肩膀與髖部跟著外移；高度不變
 const BROAD := Vector3(1.24, 1.0, 1.18)
 const HEAD := Vector3(1.12, 1.04, 1.12)
+## 女性體型（2026-12-24）：SETS 裡放一件 "body_female" 就會套用，任何國家現成的盔甲、衣服、頭盔零件都能直接穿，不用另做一份。
+## 軀幹依高度縮放 [離髖關節多高, 橫向, 前後]，中間內插；四肢較細、肩較窄，整個人矮一點（武器與盾維持原尺寸）
+const FEMALE_TORSO := [[-0.45, 1.13, 1.12], [-0.08, 1.13, 1.12], [0.17, 0.96, 0.97], [0.37, 1.02, 1.10], [0.48, 0.99, 1.02], [0.62, 1.0, 1.0]]
+const FEMALE_LIMB := 0.98
+const FEMALE_SHOULDER := 0.93
+const FEMALE_HEAD := Vector3(1.05, 1.02, 1.05)
+const FEMALE_HEIGHT := 0.94
 const DESAT := 0.22               # 國家色往灰色拉一點，看起來像舊布與舊鐵
 
 ## 材質花紋（hd_capture.gdshader 的 pattern）：依零件名字決定，寫在前面的先比對
@@ -109,8 +118,11 @@ static func build(look: String) -> Node3D:
 	var parts: GDScript = load(PARTS[look.left(2)])
 	for piece: String in parts.get_script_constant_map()["SETS"][look]:
 		parts.call(piece, root)
-	_j(root, "Head").scale = HEAD
-	_broaden(root)
+	if root.has_meta("female"):
+		_shape_female(root)
+	else:
+		_j(root, "Head").scale = HEAD
+		_broaden(root)
 	_dress(root)
 	for part in [["ShieldMount", "Shield__"], ["WeaponMount", "Weapon__"], ["", "Body__"]]:
 		var from: Node = root if part[0] == "" else _j(root, part[0])
@@ -136,6 +148,65 @@ static func _broaden(root: Node3D) -> void:
 				or _j(root, "BowMount").is_ancestor_of(mi):
 			continue
 		mi.transform = Transform3D(Basis.from_scale(BROAD), Vector3.ZERO) * mi.transform
+
+
+## 零件：換成女性體型（在 build 最後才套用，放在 SETS 哪個位置都可以）
+static func body_female(root: Node3D) -> void:
+	root.set_meta("female", true)
+
+
+static func _shape_female(root: Node3D) -> void:
+	_j(root, "Head").scale = FEMALE_HEAD
+	root.scale = Vector3.ONE * FEMALE_HEIGHT
+	for s in ["L", "R"]:
+		for q in [["Shoulder", FEMALE_SHOULDER], ["Leg", 1.0]]:
+			var jt := _j(root, q[0] + s)
+			jt.position.x *= q[1]
+			jt.set_meta("rest_pos", jt.position)
+	var hips := _j(root, "Hips")
+	var spine := _j(root, "Spine")
+	var mounts := ["WeaponMount", "ShieldMount", "BowMount"].map(func(n: String) -> Node3D: return _j(root, n))
+	for m: Node3D in mounts:
+		m.scale = Vector3.ONE / FEMALE_HEIGHT
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if _j(root, "Head").is_ancestor_of(mi) or mounts.any(func(m: Node3D) -> bool: return m.is_ancestor_of(mi)):
+			continue
+		var p := mi.get_parent()
+		# 髖部以下另有關節的裙襬、披風：關節不轉時的位置也算進高度，跟上半段才接得起來
+		if p == hips or p == spine or (p.get_parent() in [hips, spine] and String(p.name).contains("Low")):
+			var up := 0.0
+			var q := p as Node3D
+			while q != hips:
+				up += q.position.y
+				q = q.get_parent()
+			_reshape(mi, up)
+		else:
+			mi.transform = Transform3D(Basis.from_scale(Vector3(FEMALE_LIMB, 1.0, FEMALE_LIMB)), Vector3.ZERO) * mi.transform
+
+
+## 逐點縮放一個軀幹零件；頂點仍留在零件自己的座標，花紋才不會變
+static func _reshape(mi: MeshInstance3D, up: float) -> void:
+	var back := mi.transform.affine_inverse()
+	var arr := mi.mesh.surface_get_arrays(0)
+	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	for i in vs.size():
+		var v := mi.transform * vs[i]
+		var h := v.y + up
+		var a: Array = FEMALE_TORSO[0]
+		var b: Array = a
+		for r: Array in FEMALE_TORSO:
+			b = r
+			if r[0] >= h:
+				break
+			a = r
+		var f := clampf(inverse_lerp(a[0], b[0], h), 0.0, 1.0) if b[0] > a[0] else 0.0
+		vs[i] = back * Vector3(v.x * lerpf(a[1], b[1], f), v.y, v.z * lerpf(a[2], b[2], f))
+	arr[Mesh.ARRAY_VERTEX] = vs
+	var mat := mi.mesh.surface_get_material(0)
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	am.surface_set_material(0, mat)
+	mi.mesh = am
 
 
 static func _dress(root: Node3D) -> void:
