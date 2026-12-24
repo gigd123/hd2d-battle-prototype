@@ -14,6 +14,7 @@ static func build(id: String, k: TownKit, o: Dictionary) -> void:
 	k.stone = Color(0.66, 0.68, 0.73)
 	k.remap = {L.SLATE: L.SHAKE}
 	k.snowy = true
+	k.smoky = true
 	if id in OWN:
 		Callable(TownPartsC, id).call(k, o)
 	else:

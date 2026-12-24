@@ -661,6 +661,9 @@ static func deck(id: String, o: Dictionary, local: Vector3) -> float:
 		var ln: float = o.get("ln", 9.0)
 		if absf(local.x) < ln * 0.5 and absf(local.z) < float(o.get("w", 3.6)) * 0.5:
 			return 0.06 + 0.62 * sin(PI * (local.x / ln + 0.5))
+	elif id == "dock":
+		if absf(local.x) < float(o.get("w", 2.6)) * 0.5 and local.z > 0.0 and local.z < float(o.get("ln", 7.0)):
+			return 0.3
 	elif id == "stairs":
 		var h: float = o["h"]
 		var run: float = o.get("run", h * 2.4)

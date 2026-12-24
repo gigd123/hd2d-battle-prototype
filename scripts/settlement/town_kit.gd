@@ -42,7 +42,8 @@ var extra: Array[Node3D] = []                # 會動的附件（水車輪子、
 # 整棟換材質：雪國沿用 A 國零件時用（TownPartsC）
 var stone := Color.WHITE                     # 石牆（ASHLAR、RUBBLE）再乘這個色調
 var remap := {}                              # 材質編號 → 換成哪一種
-var snowy := false                           # 屋頂鋪一層雪、屋簷掛冰柱，煙囪冒煙
+var snowy := false                           # 屋頂鋪一層雪、屋簷掛冰柱
+var smoky := false                           # 煙囪、屋頂煙口冒煙
 
 
 static func material() -> ShaderMaterial:
@@ -255,9 +256,9 @@ func _snow_slab(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3) -> v
 		x += rng.randf_range(0.16, 0.9)
 
 
-## 煙囪口冒煙（雪國才有）
+## 煙囪口冒煙（smoky 才有）
 func smoke(p: Vector3) -> void:
-	if snowy:
+	if smoky:
 		var s := TownFx.smoke()
 		s.position = xf * p
 		extra.append(s)
