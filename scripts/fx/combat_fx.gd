@@ -52,6 +52,8 @@ func setup(p_player: PlayerController, p_cam: OrbitFollowCamera, p_battle: Battl
 		battle.cavalry_impact.connect(_on_cavalry_impact)
 		battle.shield_broken.connect(_on_soldier_shield_broken)
 		battle.gate_struck.connect(_on_gate_struck)
+		battle.soldier_died.connect(func(pt: Vector3): voices.play(&"voice", &"death", pt, randf_range(0.9, 1.1), -4.0))
+		battle.horse_died.connect(func(pt: Vector3): voices.play(&"horse", &"whinny", pt, randf_range(0.92, 1.08), -2.0))
 	player.swing_started.connect(_on_swing_started)
 	player.hit_detail.connect(_on_hit)
 	player.damaged.connect(_on_damaged)

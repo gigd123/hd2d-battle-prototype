@@ -18,6 +18,8 @@ signal trampled(point: Vector3, speed: float, killed: bool)   # 玩家騎馬撞�
 signal arrow_fired(point: Vector3)
 signal arrow_hit(point: Vector3, on_unit: bool)
 signal cavalry_impact(point: Vector3, speed: float)            # 騎兵衝撞敵兵
+signal soldier_died(point: Vector3)                            # 士兵陣亡（只給音效）
+signal horse_died(point: Vector3)                              # 騎兵的馬被打死（只給音效）
 signal gate_struck(point: Vector3, broken: bool)               # 攻城槌撞到城門（broken = 這一下撞破了）
 signal shield_broken(point: Vector3, react: int)               # 士兵的盾被打破（react：BreakReact，只給畫面／音效）
 signal siege_event(text: String)                               # 攻城戰的戰況提示（城門被攻破等）
@@ -5582,6 +5584,7 @@ func _dismount(i: int) -> void:
 	if nl < 0 or utype[i] != UnitType.CAVALRY:
 		return
 	n_horse_dead[team[i]] += 1
+	horse_died.emit(pos[i] + Vector3(0, 1.5, 0))
 	if renderer != null:
 		renderer.add_horse_corpse(pos[i], facing[i], team[i], battle_time, str(UnitDefs.get_def(lo[i]).get("horse", "")))    # 只有畫面：死掉的馬留在原地播倒地動作
 	_lo_mount[i] = lo[i]
@@ -5925,6 +5928,7 @@ func _kill(i: int) -> void:
 
 ## 陣亡統計（陣營存活數、擊殺數、死因）
 func _kill_stats(i: int, src: int) -> void:
+	soldier_died.emit(pos[i] + Vector3(0, 1.4, 0))
 	if horse_hp[i] > 0.0 and loose != null:
 		# 騎士先死、馬還活著：留下一匹空馬（只有野戰有馬血）。陣亡者的馬血不歸零（_damage_preknocked 用它判斷是不是摔下馬，
 		# 改了會讓屍體滑行速度跟以前不同）；每人只會陣亡一次，不會重複留下空馬
