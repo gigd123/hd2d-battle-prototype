@@ -236,7 +236,7 @@ func round_tower(at2: Vector2, r: float, h: float, c: Color, roof: Color, roof_h
 	if roof_h > 0.0:
 		spire(p + Vector3(0, h + 0.28, 0), r * 1.35, roof_h, SLATE, roof)
 	else:
-		_merlons(p + Vector3(0, h + 0.28, 0), r * 1.05, 8)
+		_merlons(p + Vector3(0, h + 0.28, 0), r * 1.05, 8, kind, c.darkened(0.1))
 
 
 ## 方塔：頂上垛口，roof_h > 0 時加四角錐頂
@@ -305,10 +305,10 @@ func bastion(at2: Vector2, dir: float, size: float, h: float, kind: int, c: Colo
 				box(Vector3.ZERO, Vector3(a.distance_to(b) + 0.1, 0.24, 0.17), kind, c.lightened(0.08))))
 
 
-func _merlons(p: Vector3, r: float, n: int) -> void:
+func _merlons(p: Vector3, r: float, n: int, kind: int, c: Color) -> void:
 	for k in n:
 		var d := Vector2.from_angle(TAU * k / n) * r
-		box(p + Vector3(d.x, 0, d.y), Vector3(0.2, 0.22, 0.2), STONE, Color(0.72, 0.70, 0.64))
+		box(p + Vector3(d.x, 0, d.y), Vector3(0.2, 0.22, 0.2), kind, c)
 
 
 ## 門洞：朝 +z 的深色拱門，bottom 在 pos
@@ -460,7 +460,7 @@ func flag(pos: Vector3, size := 1.0) -> void:
 	_extra.append(n)
 
 
-## 把據點的旗子換成 nation 的（被佔領時只換這個）
+## 把據點的旗子換成 nation 的（被佔領時只換這個）。nation 也可以是蠻族部落 id，見 TribeFlags
 static func set_owner_flag(root: Node3D, nation: String) -> void:
 	for n in root.get_children():
 		if n.has_meta("flag_size"):
