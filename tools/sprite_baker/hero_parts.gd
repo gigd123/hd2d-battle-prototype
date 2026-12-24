@@ -4,7 +4,8 @@ extends NationRigs
 ##
 ## h_guhong      孤鴻（B 國第一大將、長城守軍統帥；規格：Leo 2026-12-24）戰場版，戴盔
 ## h_guhong_bare 同一套盔甲、不戴盔，城鎮裡用
-## 設計：深灰黑鐵札甲、暗紅及膝披風、少量暗金，肩甲與兵器都不放獸面、龍紋、寶石。遠看靠「暗紅披風＋寬彎刀」認出是他。
+## 設計：深灰黑鐵札甲、暗紅及膝披風；胸甲、肩甲鑲暗金與暗紅的邊（Leo 2026-12-24：要更像威嚴的將軍），不放獸面、龍紋、寶石。
+## 遠看靠「鴻翼盔＋暗紅披風＋寬彎刀」認出是他。
 
 const SETS := {
 	"h_guhong": ["armor_guhong", "cape_guhong", "helm_guhong", "weapon_guhong_zhan"],
@@ -17,6 +18,7 @@ const CLOTH := Color(0.105, 0.10, 0.12)
 const RED := Color(0.40, 0.055, 0.06)
 const RED_D := Color(0.25, 0.04, 0.05)
 const OLD_GOLD := Color(0.47, 0.34, 0.15)
+const TRIM_GOLD := Color(0.60, 0.43, 0.17)   # 盔甲鑲邊：比扣件亮一點，縮成一兩個像素才看得到
 const HAIR := Color(0.075, 0.06, 0.055)
 const TAN := Color(0.78, 0.55, 0.39)
 const SABRE := Color(0.33, 0.35, 0.40)       # 刀身：暗銀灰
@@ -31,6 +33,11 @@ const CAPE_SWING := {
 }
 const CAPE_RIDE := [62.0, 62.0, 3.0]         # 騎馬：披在馬臀上，不會插進馬背
 
+## 單面刃的刀要轉手腕，刀刃才會朝著砍過去的方向：每個動作繞刀身轉幾度（動作名開頭，寫在前面的先比對；走路、騎馬版相同）。
+## 0 = 刃朝左（右往左砍、猛擊）、180 = 刃朝右（左往右砍）、-90 = 刃朝下（突刺）。沒寫的（站、走、跑）刃朝右前方
+const EDGE_ROLL := [["heavy_ready_a", 0.0], ["heavy_ready_b", 180.0], ["heavy_a", 0.0], ["heavy_b", 180.0], ["slam", 0.0], ["thrust", -90.0], ["parry", 180.0]]
+const EDGE_REST := -135.0
+
 
 ## 重裝札甲：多層甲片胸甲、簡單的分層肩甲、皮腰帶，腿裙分左右兩片（騎馬時跟著腿）
 static func armor_guhong(root: Node3D) -> void:
@@ -38,10 +45,13 @@ static func armor_guhong(root: Node3D) -> void:
 	var spine := _j(root, "Spine")
 	_limbs(root, {"arm": CLOTH, "fore": IRON_L, "fore_n": "MetalBracer", "glove": LEATHER_D, "thigh": RED_D, "shin": IRON, "shin_n": "MetalGreave", "boot": LEATHER_D, "w": 1.13})
 	_lames(spine, "MetalScale", [0.47, 0.20, 0.145], [0.02, 0.222, 0.182], 6, IRON_L, IRON)
-	# 胸口一塊素面護心甲，兩條皮肩帶；左胸下方一片後來補上的甲片
-	_slab(spine, "MetalPlate", [[-0.12, 0.40], [0.12, 0.40], [0.135, 0.27], [0.0, 0.215], [-0.135, 0.27]], IRON_L, "blade", 0.172, 0.022)
-	_box(spine, "MetalPlateEdge", Vector3(0.25, 0.018, 0.03), Vector3(0, 0.40, 0.178), OLD_GOLD)
-	_box(spine, "MetalPatch", Vector3(0.075, 0.07, 0.02), Vector3(0.12, 0.14, 0.170), STEEL_D, Vector3(-4, 34, 7))
+	# 胸口護心甲：暗金寬邊、暗紅內框、中間素面鐵甲；左胸下方一片後來補上的甲片
+	var plate := [[-0.150, 0.415], [0.150, 0.415], [0.165, 0.27], [0.0, 0.185], [-0.165, 0.27]]
+	_slab(spine, "MetalPlateRim", plate, TRIM_GOLD, "blade", 0.168, 0.018)
+	_slab(spine, "PlateLine", _scaled(plate, 0.80), RED, "blade", 0.176, 0.020)
+	_slab(spine, "MetalPlate", _scaled(plate, 0.60), IRON_L, "blade", 0.184, 0.022)
+	_box(spine, "MetalPatch", Vector3(0.075, 0.07, 0.02), Vector3(0.12, 0.12, 0.172), STEEL_D, Vector3(-4, 34, 7))
+	_loft(spine, "MetalWaist", [[0.075, 0.226, 0.187], [0.045, 0.229, 0.190]], TRIM_GOLD)
 	for s in [1.0, -1.0]:
 		_box(spine, "Strap", Vector3(0.05, 0.15, 0.03), Vector3(0.135 * s, 0.445, 0.128), LEATHER_D, Vector3(-34, 0, 0))
 	_loft(hips, "Belt", [[0.13, 0.232, 0.194], [0.03, 0.238, 0.20]], LEATHER)
@@ -56,12 +66,16 @@ static func armor_guhong(root: Node3D) -> void:
 		var leg := _j(root, "Leg" + s)
 		var knee := _j(root, "Knee" + s)
 		_lames(leg, "MetalTasset", [-0.04, 0.126, 0.146], [-0.38, 0.136, 0.164], 4, IRON_L, IRON)
-		_loft(leg, "TassetHem", [[-0.37, 0.150, 0.178], [-0.425, 0.154, 0.182]], RED_D)
+		_loft(leg, "TassetHem", [[-0.36, 0.150, 0.178], [-0.40, 0.153, 0.181]], RED)
+		_loft(leg, "MetalTassetHem", [[-0.40, 0.154, 0.182], [-0.43, 0.156, 0.184]], TRIM_GOLD)
 		_ball(knee, "MetalKnee", Vector3(0.17, 0.15, 0.10), Vector3(0, 0.0, 0.075), IRON_L)
 		var sh := _j(root, "Shoulder" + s)
-		_ball(sh, "MetalCap", Vector3(0.28, 0.20, 0.30), Vector3(0, 0.05, 0), IRON_L)
-		_lames(sh, "MetalSleeve", [0.03, 0.135, 0.145], [-0.21, 0.15, 0.16], 3, IRON, IRON_L)
-		_loft(sh, "SleeveHem", [[-0.20, 0.155, 0.165], [-0.245, 0.158, 0.168]], RED)
+		# 肩甲：圓頂鑲一圈暗金，下面三排甲片，第二排暗紅，最下緣暗紅底、暗金邊
+		_ball(sh, "MetalCap", Vector3(0.29, 0.21, 0.31), Vector3(0, 0.05, 0), IRON_L)
+		_loft(sh, "MetalCapRim", [[0.055, 0.147, 0.157], [0.020, 0.153, 0.163]], TRIM_GOLD)
+		_lames(sh, "MetalSleeve", [0.02, 0.140, 0.150], [-0.19, 0.155, 0.165], 3, IRON, RED)
+		_loft(sh, "SleeveHem", [[-0.17, 0.163, 0.173], [-0.21, 0.166, 0.176]], RED_D)
+		_loft(sh, "MetalSleeveHem", [[-0.21, 0.167, 0.177], [-0.245, 0.169, 0.179]], TRIM_GOLD)
 		_loft(sh, "TeamBand", [[-0.245, 0.112, 0.118], [-0.30, 0.108, 0.114]], TEAM)
 		_loft(_j(root, "Elbow" + s), "MetalCuff", [[-0.195, 0.076, 0.076], [-0.225, 0.074, 0.074]], OLD_GOLD)
 	# 腰側垂下的陣營色布帶（背後有披風，放前面才看得到）
@@ -102,17 +116,36 @@ static func _face_guhong(root: Node3D) -> Node3D:
 	return head
 
 
-## 戰場的頭盔：素面圓頂、窄暗金眉緣、大片護頸連護頰，頂上一束往後垂的暗紅短纓
+## 戰場的頭盔「鴻翼盔」：高盔頂、眉前一隻展翅的飛鴻（兩翼往上往後張開）、護頰與暗紅鑲邊的大護頸，長纓垂到肩後
 static func helm_guhong(root: Node3D) -> void:
 	var head := _face_guhong(root)
-	_lames(head, "MetalNape", [0.20, 0.162, 0.167], [-0.09, 0.235, 0.222], 4, IRON_L, IRON, Vector2(0.78, TAU - 0.78))
-	_loft(head, "MetalDome", [[0.42, 0.02, 0.02], [0.39, 0.085, 0.09], [0.29, 0.152, 0.158], [0.20, 0.165, 0.171]], IRON_L)
-	for a in 4:
-		_box(head, "MetalRib", Vector3(0.02, 0.19, 0.02), Vector3(sin(TAU * a / 4) * 0.128, 0.325, cos(TAU * a / 4) * 0.133), IRON, Vector3(-30, 90 * a, 0))
-	_loft(head, "MetalBrow", [[0.225, 0.168, 0.174], [0.195, 0.180, 0.190]], OLD_GOLD)
-	_cyl(head, "MetalSpike", 0.016, 0.034, 0.10, Vector3(0, 0.45, 0), OLD_GOLD)
-	for k in 7:
-		_ball(head, "Tassel", Vector3(0.10, 0.13, 0.11), Vector3(0, 0.50 + 0.012 * k - 0.012 * k * k, -0.015 - 0.036 * k), RED)
+	_lames(head, "MetalNape", [0.20, 0.164, 0.169], [-0.08, 0.240, 0.226], 4, IRON_L, IRON, Vector2(0.86, TAU - 0.86))
+	_loft(head, "NapeHem", [[-0.07, 0.250, 0.236], [-0.105, 0.254, 0.240]], RED, Vector2(0.86, TAU - 0.86))
+	_loft(head, "MetalNapeHem", [[-0.105, 0.255, 0.241], [-0.135, 0.257, 0.243]], TRIM_GOLD, Vector2(0.86, TAU - 0.86))
+	for s in [1.0, -1.0]:
+		_slab(_cheek(head, s), "MetalCheek", [[-0.045, 0.10], [0.045, 0.10], [0.035, -0.06], [0.0, -0.10], [-0.045, -0.05]], IRON_L, "blade", 0.0, 0.014)
+	_loft(head, "MetalDome", [[0.46, 0.02, 0.02], [0.42, 0.075, 0.08], [0.31, 0.148, 0.154], [0.20, 0.166, 0.172]], IRON_L)
+	for a in 6:
+		var ang := TAU * (a + 0.5) / 6.0
+		_box(head, "MetalRib", Vector3(0.022, 0.21, 0.022), Vector3(sin(ang) * 0.122, 0.34, cos(ang) * 0.127), OLD_GOLD, Vector3(-28, rad_to_deg(ang), 0))
+	_loft(head, "BrowLine", [[0.262, 0.166, 0.172], [0.235, 0.172, 0.180]], RED)
+	_loft(head, "MetalBrow", [[0.235, 0.172, 0.180], [0.185, 0.183, 0.193]], TRIM_GOLD)
+	# 飛鴻：中間身體、頭朝上；每邊三根翎，外側最長
+	_slab(head, "MetalGoose", [[-0.035, 0.22], [0.0, 0.185], [0.035, 0.22], [0.022, 0.33], [0.0, 0.40], [-0.022, 0.33]], TRIM_GOLD, "blade", 0.185, 0.024)
+	for s in [1.0, -1.0]:
+		for k in 3:
+			var wing := ProceduralRigs._joint(head, "WingMount", Vector3(0.150 * s, 0.245 + 0.028 * k, 0.095 - 0.040 * k))
+			wing.rotation_degrees = Vector3(-16, 22 * s, (-46 + 13 * k) * s)
+			_slab(wing, "MetalWing", [[-0.026, 0.0], [0.026, 0.0], [0.032, 0.13], [0.0, 0.27 - 0.045 * k], [-0.026, 0.13]], TRIM_GOLD if k != 1 else OLD_GOLD, "blade", 0.0, 0.012)
+	_cyl(head, "MetalSpike", 0.018, 0.040, 0.12, Vector3(0, 0.50, 0), TRIM_GOLD)
+	for k in 9:
+		_ball(head, "Tassel", Vector3(0.115 - 0.004 * k, 0.14, 0.12), Vector3(0, 0.57 + 0.018 * k - 0.0115 * k * k, -0.015 - 0.034 * k), RED)
+
+
+static func _cheek(head: Node3D, s: float) -> Node3D:
+	var j := ProceduralRigs._joint(head, "CheekMount", Vector3(0.135 * s, 0.09, 0.075))
+	j.rotation_degrees.y = 62.0 * s
+	return j
 
 
 ## 不戴盔：束髮、素面金屬髮冠、髮尾垂到後頸
@@ -130,7 +163,18 @@ static func head_guhong(root: Node3D) -> void:
 ## 孤鴻斬：雙手重型斬馬刀，全長約 1.55 公尺（刀身 1.15、柄 0.38）。刀背厚、刃往前越寬、整把往刀背方向彎，刀尖上挑。
 ## 刃在 +X（跟陌刀一樣）；比陌刀寬一倍而且有弧度，遠看才分得出來
 static func weapon_guhong_zhan(root: Node3D) -> void:
-	var w := _j(root, "WeaponMount")
+	var w := ProceduralRigs._joint(_j(root, "WeaponMount"), "GripRoll", Vector3.ZERO)
+	var ap := root.get_node("AnimationPlayer") as AnimationPlayer
+	for an in ap.get_animation_list():
+		var deg := EDGE_REST
+		for e in EDGE_ROLL:
+			if an.trim_prefix("walk_").trim_prefix("ride_").begins_with(e[0]):
+				deg = e[1]
+				break
+		var a := ap.get_animation(an)
+		var ti := a.add_track(Animation.TYPE_ROTATION_3D)
+		a.track_set_path(ti, NodePath(str(root.get_path_to(w))))
+		a.rotation_track_insert_key(ti, 0.0, Quaternion(Vector3.UP, deg_to_rad(deg)))
 	_cyl(w, "Grip", 0.024, 0.026, 0.38, Vector3(0, -0.115, 0), Color(0.13, 0.085, 0.06))
 	for k in 5:
 		_cyl(w, "Wrap", 0.028, 0.028, 0.018, Vector3(0, -0.26 + 0.07 * k, 0), CLOTH)
