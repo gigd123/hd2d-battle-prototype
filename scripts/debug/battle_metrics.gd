@@ -432,5 +432,9 @@ func _report(note: String) -> void:
 			"called": [sk.stat_called[0], sk.stat_called[1]]}
 	if bm.hero_ai != null:
 		r["hero_ai"] = bm.hero_ai.metrics()
+	if bm.elephants != null:
+		r["elephants"] = bm.elephants.metrics()
+	if bm.weapon_sets != null:
+		r["weapon_sets"] = bm.weapon_sets.metrics()
 	print("METRICS " + JSON.stringify(r))
 	get_tree().quit()

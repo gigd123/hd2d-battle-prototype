@@ -309,23 +309,43 @@ const ALL := [
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
 		"troop": {"range": 52.0, "shot_cd_min": 6.1, "shot_cd_max": 7.3, "shot_anim": 5.0, "reload": true, "proj_dmg": 2.3, "pierce": 0.5,
 			"spread": 0.022, "ammo": 30, "proj_shield": 1.4, "proj": "bolt"}},
+	# ===== 2026-12-24 鴻翼背嵬（B 國長城派系領主專屬；背在身上的第二把武器，箭只帶一般弓弩兵的三分之一）=====
+	# 神臂弓：腳踏上弦的強弩，射程、穿甲跟東方重弩同級，上弦快一點
+	{"id": "shenbi_xbow", "prof": "crossbow", "name": "神臂弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
+		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
+		"troop": {"range": 52.0, "shot_cd_min": 6.4, "shot_cd_max": 7.6, "shot_anim": 5.2, "reload": true, "proj_dmg": 2.0, "pierce": 0.6,
+			"spread": 0.02, "ammo": 8, "proj_shield": 1.4, "proj": "bolt"}},
+	# 騎兵硬弓：馬背上拉的硬弓，箭重；射速跟一般弓一樣
+	{"id": "cav_hard_bow", "prof": "bow", "name": "硬弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
+		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
+		"troop": {"range": 40.0, "proj_dmg": 1.35, "pierce": 0.2, "spread": 0.04, "ammo": 8}},
+	# 精製戟：長戟的好鋼版。截得住騎兵但沒有反騎兵加成（專剋騎兵的是長槍兵），打步兵、騎兵都行
+	{"id": "ji_fine", "prof": "polearm", "name": "精製長戟", "shield_dmg": 1.6, "break_dmg": 0.5, "break_react": "heavy", "armor_pierce": 0.05, "layer": "axe_tl", "anim": "heavy", "hands": 2,
+		"shield": false, "block": "weapon", "player": false,
+		"troop": {"reach": 2.6, "dmg_min": 14.0, "dmg_max": 19.0, "cd_min": 1.6, "cd_max": 2.1, "arc_deg": 70.0, "max_targets": 2,
+			"knock": 1.4, "min_dist": 1.0, "close_mult": 0.6, "backoff": true, "vs_cavalry": 1.0, "set_spear": 0.8, "set_slow": 0.55, "cav_pierce": 0.1}},
+	# 精製橫刀（步兵、騎兵）：比刀利一點、略能破甲
+	{"id": "dao_fine", "name": "精製橫刀", "layer": "sword", "player": false, "shield_dmg": 1.1, "break_dmg": 0.3, "armor_pierce": 0.1,
+		"troop": {"reach": 1.55, "dmg_min": 13.0, "dmg_max": 19.0, "cd_min": 0.95, "cd_max": 1.35, "arc_deg": 110.0, "max_targets": 2}},
 	# ===== 2026-12-24 蠻族（兵種線草案的起始值，待量測）=====
 	# 長距騎弓（蒼原遊牧的鷹眼騎射）：優質騎弓的射程再遠一點、準一點
 	{"id": "horse_bow_long", "prof": "bow", "name": "長距騎弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
 		"troop": {"range": 44.0, "proj_dmg": 1.3, "pierce": 0.15, "spread": 0.035, "ammo": 25}},
-	# 輕弩、精製輕弩（裂海山嶺）：射程短一點、上弦快，單發與穿甲比弩低
+	# 輕弩、精製輕弩（裂海山嶺）：射程短一點、上弦快；2026-12-24 Leo 定案：單發比普通弩輕約一成、破甲 45%
 	{"id": "light_crossbow", "prof": "crossbow", "name": "輕弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 40.0, "shot_cd_min": 3.4, "shot_cd_max": 4.2, "shot_anim": 2.8, "reload": true, "proj_dmg": 1.3, "pierce": 0.3,
+		"troop": {"range": 40.0, "shot_cd_min": 3.4, "shot_cd_max": 4.2, "shot_anim": 2.8, "reload": true, "proj_dmg": 1.55, "pierce": 0.45,
 			"spread": 0.022, "ammo": 30, "proj_shield": 0.8, "proj": "bolt"}},
 	{"id": "light_crossbow_fine", "prof": "crossbow", "name": "精製輕弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 46.0, "shot_cd_min": 3.4, "shot_cd_max": 4.2, "shot_anim": 2.8, "reload": true, "proj_dmg": 1.45, "pierce": 0.35,
+		"troop": {"range": 46.0, "shot_cd_min": 3.4, "shot_cd_max": 4.2, "shot_anim": 2.8, "reload": true, "proj_dmg": 1.78, "pierce": 0.45,
 			"spread": 0.02, "ammo": 30, "proj_shield": 0.8, "proj": "bolt"}},
-	# 破甲短刃（裂海山嶺的蛇影刺客）：距離短、出手快、破甲一半，專打重甲步兵
-	{"id": "piercing_blade", "name": "破甲短刃", "layer": "sword", "player": false, "armor_pierce": 0.5,
-		"troop": {"reach": 1.4, "dmg_min": 10.0, "dmg_max": 14.0, "cd_min": 0.75, "cd_max": 1.05, "arc_deg": 90.0, "max_targets": 1}},
+	# 破甲短刃（裂海山嶺的蛇影刺客）：距離短、出手快、破甲 65%，專打重甲步兵
+	# 2026-12-24 Leo：蛇影刺客要有特色 → 傷害 10～14 → 19～26、破甲 0.5 → 0.8；同日改成熟練度 150、破甲降到 0.65
+	# （30 對 30 對 A、D 重裝步兵 16 場：破甲 0.5 贏 6、0.65 贏 13；仍輸狂戰士）
+	{"id": "piercing_blade", "name": "破甲短刃", "layer": "sword", "player": false, "armor_pierce": 0.65,
+		"troop": {"reach": 1.4, "dmg_min": 19.0, "dmg_max": 26.0, "cd_min": 0.75, "cd_max": 1.05, "arc_deg": 90.0, "max_targets": 1}},
 ]
 static var _resolved: Array = []
 

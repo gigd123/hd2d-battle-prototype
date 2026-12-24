@@ -89,7 +89,7 @@ func apply_preset(side: int, n: int) -> void:
 
 ## 套用國家的預設混合軍團（2026-12-13）：依比例分 total 人；之後各列人數可以自己改（＝調比例）
 func apply_nation(side: int, id: String, total: int) -> void:
-	nation[side] = id
+	nation[side] = id.get_slice(":", 0)       # id 也可以是領主的編成，例如 "b:guhong"（TroopTree.lord_armies）
 	if id == "":
 		return
 	var rows := TroopTree.army_rows(id, total)
@@ -248,7 +248,7 @@ func summary() -> String:
 	var parts: Array[String] = []
 	for side in 2:
 		var rows: Array[String] = []
-		for r in armies[side]:
+		for r in (armies[side] if siege else BattleElephants.cap_rows(armies[side])):
 			if int(r["count"]) <= 0:
 				continue
 			var lo := UnitDefs.resolve(str(r["loadout"]), int(r["unit"]))

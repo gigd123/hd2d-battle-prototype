@@ -308,15 +308,15 @@ func _parse_setup_args() -> void:
 			for k in ["lord", "lord_blue", "lord_red"]:
 				char_stats[k].apply_text(a.get_slice("=", 1), true)
 		elif a.begins_with("--nations="):
-			# 兩方套用國家的預設混合軍團（各 --nation-size= 人，預設 100），例：--nations=a,d
+			# 兩方套用國家的預設混合軍團（各 --nation-size= 人，預設 100，孤鴻 85），例：--nations=a,d；領主的編成寫 b:guhong
 			var v := a.get_slice("=", 1).split(",")
-			var n := 100
+			var n := 0
 			for b in OS.get_cmdline_user_args():
 				if b.begins_with("--nation-size="):
 					n = int(b.get_slice("=", 1))
 			if v.size() == 2:
 				for side in 2:
-					setup.apply_nation(side, v[side], n)
+					setup.apply_nation(side, v[side], n if n > 0 else TroopTree.army_size(v[side]))
 		elif a.begins_with("--cmd="):
 			var v := a.get_slice("=", 1).split(",")
 			if v.size() == 2:

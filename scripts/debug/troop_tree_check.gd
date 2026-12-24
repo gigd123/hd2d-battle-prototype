@@ -1,6 +1,6 @@
-extends SceneTree
+extends Node
 ## 兵種升級樹檢查（2026-12-10）：
-##   godot --headless --path . -s res://scripts/debug/troop_tree_check.gd
+##   godot --headless --path . res://scenes/troop_tree_check.tscn
 ## 檢查：樹的結構（每條線有第 1 階、升級剛好高一階、不跨線、配置與盔甲存在）、第 1 階跟原本預設配置逐欄位相同、
 ## 階級帶出的熟練度與生命倍率、落馬／破盾配置帶著盔甲、國家檔覆寫（改名、刪分支連帶拿掉、加兵種、階級規則）。
 ## 最後印出整棵樹，結尾一行 PASS／FAIL。
@@ -21,7 +21,7 @@ func _count_lance(mx: PackedInt32Array) -> int:
 	return n
 
 
-func _init() -> void:
+func _ready() -> void:
 	var errs := TroopTree.validate()
 	chk("樹的結構沒有問題", errs.is_empty(), "；".join(errs))
 
@@ -94,6 +94,19 @@ func _init() -> void:
 		for r in rows7:
 			sum7 += int(r["count"])
 		chk("%s 國混合軍團 37 人剛好分完" % nid, sum7 == 37, str(sum7))
+	# 2026-12-24 精簡：B 拿掉長戟兵、D 騎兵只剩一階（從第 2 階起）；舊設定、舊存檔的 id 換成接手的兵種
+	var tb: Dictionary = TroopTree.faction("b")["troops"]
+	var td: Dictionary = TroopTree.faction("d")["troops"]
+	var d_cav: Array = td.keys().filter(func(k): return td[k]["line"] == "cavalry")
+	chk("B 沒有長戟兵、D 騎兵只有氏族親騎（第 2 階起點）", not tb.has("b_halberd") and d_cav == ["d_clan_rider"]
+		and int(td["d_clan_rider"]["tier"]) == 2, str(d_cav))
+	var hs := UnitDefs.get_def(UnitDefs.index_of("tt:b:b_heavy_spear"))
+	var hsb := UnitDefs.get_def(int(hs["broken"]))
+	chk("B 重裝長槍兵：盔甲 54%、對騎兵加強（盾破後也是）", is_equal_approx(hs["armor_reduce"], 0.54) and float(hs["vs_cavalry"]) > 1.0
+		and is_equal_approx(hsb["armor_reduce"], 0.54) and hsb["vs_cavalry"] == hs["vs_cavalry"])
+	for old in TroopTree.REPLACED:
+		var ni := UnitDefs.index_of(TroopTree.REPLACED[old])
+		chk("舊兵種 %s 換成接手的兵種" % old, UnitDefs.index_of(old) < 0 and ni >= 0 and UnitDefs.resolve(old, int(UnitDefs.get_def(ni)["unit"])) == ni)
 	var ta: Dictionary = TroopTree.faction("a")["troops"]
 	chk("A 國騎士線從貴族侍從起步（不是民兵）", int(ta["a_squire"]["tier"]) == 1 and (ta["a_squire"]["upgrades"] as Array).has("a_noble_cav"))
 	var royal := UnitDefs.get_def(UnitDefs.index_of("tt:a:a_heavy_knight"))
@@ -192,11 +205,37 @@ func _init() -> void:
 	var gk := UnitDefs.get_def(UnitDefs.index_of("tt:e:e_grand_knight"))
 	chk("E 鋼鐵大騎士：第 5 階、盔甲 79%、鋼鐵披甲戰馬", int(gk["tier"]) == 5 and is_equal_approx(gk["armor_reduce"], 0.79) and gk["horse"] == "steel_horse",
 		"%d %.2f %s" % [gk["tier"], gk["armor_reduce"], gk["horse"]])
-	chk("E 鋼鐵大騎士速度跟 A 重裝騎士一樣（馬速 × 騎術）",
-		is_equal_approx(float(TroopDefs.HORSES[gk["horse"]].get("speed", 1.0)) * float(gk["spd_mult"]), float(TroopDefs.HORSES[royal["horse"]].get("speed", 1.0)) * float(royal["spd_mult"]))
-		and int(gk["skills"]["riding"]) == int(royal["skills"]["riding"]), "%.3f %.3f" % [gk["spd_mult"], royal["spd_mult"]])
+	# 2026-12-24 Leo：大騎士的技能、熟練度不能輸給低一階的騎兵，騎術 6 → 8，所以比 A 重裝騎士快一點點
+	var gs := float(TroopDefs.HORSES[gk["horse"]].get("speed", 1.0)) * float(gk["spd_mult"])
+	var rs := float(TroopDefs.HORSES[royal["horse"]].get("speed", 1.0)) * float(royal["spd_mult"])
+	chk("E 鋼鐵大騎士速度跟 A 重裝騎士差不多（馬速 × 騎術，快不超過 3%）", gs >= rs and gs <= rs * 1.03, "%.3f %.3f" % [gs, rs])
 	var ex4 := UnitDefs.get_def(UnitDefs.index_of("tt:e:e_royal_xbow"))
-	chk("E 皇家重弩兵：弩熟練度壓在 30（裝填不必頂尖）、沒有盾", int(ex4["prof"]["crossbow"]) == 30 and not ex4["shield"], str(ex4["prof"]))
+	chk("E 皇家重弩兵：弩熟練度照階級 80、沒有盾", int(ex4["prof"]["crossbow"]) == 80 and not ex4["shield"], str(ex4["prof"]))
+	# 鴻翼背嵬：三種拿法互相指得到、只在領主編成裡
+	for t in [["b_hongyi_guard", 0, "shenbi_xbow", "dao_fine"], ["b_hongyi_rider", 2, "cav_hard_bow", ""]]:
+		var m := UnitDefs.index_of("tt:b:" + t[0])
+		var d := UnitDefs.get_def(m)
+		var bw := UnitDefs.get_def(int(d["ws_bow"]))
+		chk("%s：主武器、弓弩配置互相指得到，箭最多 10 支" % d["name"], d["ws_role"] == "main" and bw["ws_role"] == "bow" and int(bw["ws_main"]) == m
+			and bw["weapon_id"] == t[2] and int(bw["ammo"]) <= 10 and int(d["unit"]) == t[1], "%s %d 支" % [bw["weapon_id"], bw["ammo"]])
+		if t[3] != "":
+			var cl := UnitDefs.get_def(int(d["ws_close"]))
+			chk("%s：貼身配置是短刀加盾，主武器沒有盾" % d["name"], cl["ws_role"] == "close" and cl["weapon_id"] == t[3] and cl["shield"] and not d["shield"] and int(cl["ws_main"]) == m)
+		chk("%s：不在 B 國預設軍團" % d["name"], not TroopTree.army_rows("b", 100).any(func(r: Dictionary) -> bool: return r["loadout"] == "tt:b:" + t[0]))
+	for q in [["b:guhong", 40], ["b:wall", 12]]:
+		var n := 0
+		var all := 0
+		for r: Dictionary in TroopTree.army_rows(q[0], 100):
+			all += int(r["count"])
+			if String(r["loadout"]).contains("hongyi"):
+				n += int(r["count"])
+		chk("領主編成 %s：100 人裡背嵬 %d 人" % q, all == 100 and n == q[1], "%d／%d" % [n, all])
+	var gu := 0
+	var gh := 0
+	for r: Dictionary in TroopTree.army_rows("b:guhong", TroopTree.army_size("b:guhong")):
+		gu += int(r["count"])
+		gh += int(r["count"]) if String(r["loadout"]).contains("hongyi") else 0
+	chk("孤鴻的軍團預設 85 人、背嵬 34 人，其他編成 100 人", gu == 85 and gh == 34 and TroopTree.army_size("b") == 100 and TroopTree.army_size("b:wall") == 100, "%d／%d" % [gh, gu])
 	for nid in ["a", "b", "d", "c", "e"]:
 		print(TroopTree.dump(nid))
 
@@ -206,7 +245,7 @@ func _init() -> void:
 	print(TroopTree.dump("generic"))
 	print(TroopTree.dump("example"))
 	print("[troop_tree] %s" % ("PASS" if ok else "FAIL"))
-	quit(0 if ok else 1)
+	get_tree().quit(0 if ok else 1)
 
 
 ## mix 裡每個配置（含落馬、盾破、丟完的衍生配置）盔甲都是 a
