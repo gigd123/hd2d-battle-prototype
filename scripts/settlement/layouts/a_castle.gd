@@ -68,6 +68,7 @@ const LAYOUT := {
 		["南門", 664, 675, "出口：之後接大地圖"], ["主堡", 890, 275, "室內之後再做"], ["兵營", 420, 495, "室內之後再做"], ["訓練場", 682, 290, ""], ["馬廄", 885, 460, ""],
 		["內門樓", 440, 255, "目前關著"], ["城牆走道", 700, 126, ""], ["補給場", 770, 545, ""],
 	],
+	"wall_walk": [Vector2(745, 155), Vector2(752, 140), Vector2(838, 140), Vector2(838, 126), Vector2(640, 126)],
 	"people": [
 		["guard", [Vector2(640, 672)], Vector2(0, 1)], ["guard", [Vector2(688, 672)], Vector2(0, 1)], ["guard", [Vector2(853, 284)], Vector2(-1, 1)], ["guard", [Vector2(893, 310)], Vector2(-1, 1)],
 		["swordsman", [Vector2(652, 226)], Vector2(1, -1)], ["swordsman", [Vector2(690, 240)], Vector2(0, -1)], ["archer", [Vector2(640, 262)], Vector2(-1, 0)], ["archer", [Vector2(632, 206)], Vector2(-1, 0)],

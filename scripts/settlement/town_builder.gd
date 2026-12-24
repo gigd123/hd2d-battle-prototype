@@ -2,7 +2,7 @@ class_name TownBuilder
 extends RefCounted
 ## 把格局資料（TownLayouts）蓋成場景：每筆建築做成一個節點，圍籬每條一個。只在進場時跑一次。
 
-static var PARTS := {"a": TownPartsA}           # 國家零件；新國家加一筆
+static var PARTS := {"a": TownPartsA, "b": TownPartsB, "c": TownPartsC}           # 國家零件；新國家加一筆
 
 
 static func build(lay: Dictionary, terrain: TownTerrain) -> Node3D:
@@ -13,6 +13,7 @@ static func build(lay: Dictionary, terrain: TownTerrain) -> Node3D:
 		var a := TownLayouts.at(lay, w[0])
 		var b := TownLayouts.at(lay, w[1])
 		var o: Dictionary = (w[2] as Dictionary).duplicate() if w.size() > 2 else {}
+		o.merge(lay.get("wall_opt", {}))
 		o["ln"] = a.distance_to(b) + 0.4
 		o["h"] = o.get("h", lay["wall_h"])
 		if o.has("gap_plan"):
@@ -23,9 +24,10 @@ static func build(lay: Dictionary, terrain: TownTerrain) -> Node3D:
 	for p: Array in lay["parts_list"]:
 		var o: Dictionary = (p[4] as Dictionary).duplicate()
 		var at := TownLayouts.at(lay, Vector2(p[1], p[2]))
-		if p[0] == "wall_stairs":
+		if o.has("along_wall"):
 			# 貼著城牆內側：離城牆中線 = 牆半厚＋樓梯半寬
 			at.z = TownLayouts.at(lay, Vector2(0, o["along_wall"])).z + 1.4 + float(o["w"]) * 0.5
+		if p[0] == "wall_stairs":
 			o["h"] = lay["wall_h"]
 		n += 1
 		root.add_child(_part(lay, terrain, p[0], at, float(p[3]), o, n))
@@ -38,7 +40,8 @@ static func build(lay: Dictionary, terrain: TownTerrain) -> Node3D:
 static func _part(lay: Dictionary, terrain: TownTerrain, id: String, at: Vector3, deg: float, o: Dictionary, n: int) -> Node3D:
 	var k := TownKit.new()
 	k.rng.seed = hash([lay["id"], n])
-	at.y = terrain.get_height(at.x, at.z)
+	# y：指定底面高度（平台邊緣、跨水的橋，那裡的地面高度不準）
+	at.y = o["y"] if o.has("y") else terrain.get_height(at.x, at.z)
 	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(deg)), at)
 	if id == "field":
 		o["ground"] = func(x: float, z: float) -> float:
