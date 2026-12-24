@@ -33,7 +33,7 @@ var _cell_of := PackedInt32Array()
 var _buf := PackedFloat32Array()
 var _mm: MultiMesh
 var _mat: ShaderMaterial
-var _mount := PackedByteArray()         # 配置編號 → 1 = 騎馬
+var _mount := PackedFloat32Array()      # 配置編號 → 1 = 騎馬（戰象更高，HORSES 的 sit）
 var _mark_mm: MultiMesh
 var _mark_mmi: MultiMeshInstance3D
 var _mark_mat: ShaderMaterial
@@ -48,7 +48,7 @@ func setup(p_bm: BattleManager) -> void:
 	name = "BattleFlags"
 	_rng.seed = hash(GameConfig.battle_seed) ^ 0x666c6167
 	for l in UnitDefs.count():
-		_mount.append(1 if int(UnitDefs.get_def(l)["unit"]) == BattleManager.UnitType.CAVALRY else 0)
+		_mount.append(float(TroopDefs.HORSES.get(UnitDefs.get_def(l)["horse"], {}).get("sit", 1.0)) if int(UnitDefs.get_def(l)["unit"]) == BattleManager.UnitType.CAVALRY else 0.0)
 	_pick_bearers()
 	_build_flags()
 
@@ -150,7 +150,11 @@ func _build_flags() -> void:
 
 
 ## 預設家徽：每個國家兩個，兩方各用一個（同國對打也分得出是誰的隊伍）。之後有領主資料時改讀領主的
+## 國家檔的 flag 有寫 crests 就用它的（蠻族）
 static func crest_for(faction_id: String, t: int) -> int:
+	var own: Array = TroopTree.faction(faction_id).get("flag", {}).get("crests", [])
+	if not own.is_empty():
+		return own[t % own.size()]
 	var idx := 0
 	var all := TroopTree.factions()
 	for k in all.size():
@@ -176,12 +180,17 @@ static func paint_flag(img: Image, x0: int, faction_id: String, edge: Color, cre
 	img.fill_rect(Rect2i(px, top - 2, 2, CELL.y - top + 1), wood)
 	img.fill_rect(Rect2i(px, top - 3, 2, 3), Color(0.86, 0.66, 0.26) if big else Color(0.62, 0.65, 0.70))
 	var c0 := Vector2i(px + 2, top)
-	img.fill_rect(Rect2i(c0, size), edge)
 	var b := 3 if big else 2
-	# 底色與邊之間隔一條暗線：紅底紅邊（B 國當紅軍）也看得出有邊
-	img.fill_rect(Rect2i(c0 + Vector2i(0, b), size - Vector2i(b, b * 2)), Color(0.07, 0.06, 0.09))
-	img.fill_rect(Rect2i(c0 + Vector2i(0, b + 1), size - Vector2i(b + 1, b * 2 + 2)), fl["base"])
-	var at := c0 + Vector2i((size.x - b - n) / 2, (size.y - n) / 2)
+	var shape := str(fl.get("shape", ""))
+	var at := c0
+	if shape == "":
+		img.fill_rect(Rect2i(c0, size), edge)
+		# 底色與邊之間隔一條暗線：紅底紅邊（B 國當紅軍）也看得出有邊
+		img.fill_rect(Rect2i(c0 + Vector2i(0, b), size - Vector2i(b, b * 2)), Color(0.07, 0.06, 0.09))
+		img.fill_rect(Rect2i(c0 + Vector2i(0, b + 1), size - Vector2i(b + 1, b * 2 + 2)), fl["base"])
+		at += Vector2i((size.x - b - n) / 2, (size.y - n) / 2)
+	else:
+		at += _paint_shape(img, c0, shape, big, edge, fl["base"], b, n)
 	var src := Vector2i(crest * 21, 13 if big else 0)
 	for y in n:
 		for x in n:
@@ -198,6 +207,50 @@ static func paint_flag(img: Image, x0: int, faction_id: String, edge: Color, cre
 				if q.x >= 0 and q.y >= 0 and q.x < CELL.x and q.y < CELL.y and solid.get_pixelv(q).a > 0.5:
 					img.set_pixel(x0 + x, y, Color(0.07, 0.06, 0.09))
 					break
+
+
+## 蠻族的旗形：旗面大小 [小隊旗, 主將大旗]。swallow 燕尾、triangle 三角、banner 直式長幡、long 窄長旗
+const SHAPES := {"swallow": [Vector2i(34, 21), Vector2i(41, 31)], "triangle": [Vector2i(34, 25), Vector2i(41, 41)],
+	"banner": [Vector2i(17, 38), Vector2i(27, 58)], "long": [Vector2i(38, 17), Vector2i(41, 25)]}
+
+
+## 旗面裡的一點（p 從旗桿側左上角算）在不在旗上
+static func _in_shape(shape: String, p: Vector2i, s: Vector2i) -> bool:
+	if p.x < 0 or p.y < 0 or p.x >= s.x or p.y >= s.y:
+		return false
+	var mid := absf(p.y - (s.y - 1) * 0.5) / (s.y * 0.5)      # 0 = 中線、1 = 上下緣
+	match shape:
+		"swallow":
+			return p.x < s.x * (0.68 + 0.32 * mid)
+		"triangle":
+			return p.x < s.x * (1.0 - mid) + 1.0
+		"banner":
+			return p.y < s.y - 1 - absf(p.x - (s.x - 1) * 0.5) * 0.7
+		"long":
+			return p.x < s.x * (1.0 - 0.18 * mid)
+	return true
+
+
+## 畫蠻族的旗面：陣營色的邊、一條暗線、底色；回傳家徽左上角離 c0 多遠
+static func _paint_shape(img: Image, c0: Vector2i, shape: String, big: bool, edge: Color, base: Color, b: int, n: int) -> Vector2i:
+	var s: Vector2i = SHAPES[shape][1 if big else 0]
+	for y in s.y:
+		for x in s.x:
+			var p := Vector2i(x, y)
+			if not _in_shape(shape, p, s):
+				continue
+			var inner := func(d: int) -> bool:
+				for q: Vector2i in [Vector2i(d, 0), Vector2i(0, d), Vector2i(0, -d), Vector2i(d - 1, d - 1), Vector2i(d - 1, 1 - d)]:
+					if not _in_shape(shape, p + q, s):
+						return false
+				return true
+			img.set_pixelv(c0 + p, base if inner.call(b + 1) else (Color(0.07, 0.06, 0.09) if inner.call(b) else edge))
+	match shape:
+		"banner":
+			return Vector2i((s.x - b - n) / 2 + 1, b + 2)
+		"triangle":
+			return Vector2i(1, (s.y - n) / 2)
+	return Vector2i(3, (s.y - n) / 2)
 
 
 static func _make_mm(mat: Material, n: int) -> MultiMesh:

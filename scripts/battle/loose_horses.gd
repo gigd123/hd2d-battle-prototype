@@ -106,7 +106,7 @@ func nearest(p: Vector3, team_id: int, r: float) -> int:
 	var best := -1
 	var bd := r * r
 	for k in MAX:
-		if mode[k] == Mode.NONE or (team_id >= 0 and team[k] != team_id):
+		if mode[k] == Mode.NONE or (team_id >= 0 and team[k] != team_id) or TroopDefs.HORSES.get(kind[k], {}).get("no_mount", false):
 			continue
 		var d := Vector2(pos[k].x - p.x, pos[k].z - p.z).length_squared()
 		if d <= bd:
@@ -251,7 +251,7 @@ func _assign_seek(bm: BattleManager) -> void:
 		return
 	for k in MAX:
 		var m := mode[k]
-		if m != Mode.IDLE and m != Mode.WANDER and m != Mode.GRAZE:
+		if m != Mode.IDLE and m != Mode.WANDER and m != Mode.GRAZE or TroopDefs.HORSES.get(kind[k], {}).get("no_mount", false):
 			continue
 		var best := -1
 		var bd := SEEK_R * SEEK_R

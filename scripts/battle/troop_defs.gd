@@ -69,6 +69,31 @@ const HORSES := {
 	"royal_horse_e": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_e_royal"},
 	# 2026-12-16 E 鋼鐵大騎士：超重型披甲戰馬。Leo：速度、機動跟 A 國重裝騎士（優質重型戰馬）一樣，靠鍛造品質而不是用速度換防禦
 	"steel_horse": {"name": "鋼鐵披甲戰馬", "hp": 140.0, "armor_reduce": 0.38, "speed": 1.0, "art": "horse_e_grand"},
+	# 蠻族的馬（2026-12-24）：數值跟同名的馬一模一樣（要改一起改），只換毛色與馬具的圖。蒼原遊牧：
+	"light_horse_n_herder": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12, "art": "horse_n_herder"},
+	"light_horse_n": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12, "art": "horse_n_steppe"},
+	"light_horse_n_lancer": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12, "art": "horse_n_lancer"},
+	"light_horse_n_swift": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12, "art": "horse_n_swift"},
+	"light_horse_n_hawk": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12, "art": "horse_n_hawk"},
+	"barded_horse_n": {"name": "披甲戰馬", "hp": 110.0, "armor_reduce": 0.25, "art": "horse_n_armored"},
+	"barded_horse_n_lance": {"name": "披甲戰馬", "hp": 110.0, "armor_reduce": 0.25, "art": "horse_n_lance"},
+	"barded_horse_n_dark": {"name": "披甲戰馬", "hp": 110.0, "armor_reduce": 0.25, "art": "horse_n_darkmane"},
+	# 赤日綠洲：
+	"light_horse_o_rider": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12, "art": "horse_o_rider"},
+	"light_horse_o": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12, "art": "horse_o_scimitar"},
+	"barded_horse_o": {"name": "披甲戰馬", "hp": 110.0, "armor_reduce": 0.25, "art": "horse_o_scale"},
+	"royal_horse_o": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_o_iron"},
+	# sit = 頭頂標記與小隊旗要再高幾倍（騎馬 = 1）；no_mount = 沒人騎時不能被別人騎走（象頸上還有駕象人）
+	# 戰象（2026-12-24）：先用騎兵的規則，數值是草案起始值。大體型踩踏、受驚、長槍截停等專屬玩法還沒做，所以不在預設軍團裡
+	"war_elephant": {"name": "戰象", "hp": 1200.0, "armor_reduce": 0.3, "speed": 0.6, "radius": 1.5, "sit": 2.8, "no_mount": true, "art": "elephant_o"},
+	# 黑林鐵騎：
+	"light_horse_f": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12, "art": "horse_f_rider"},
+	"warhorse_f": {"name": "戰馬", "hp": 90.0, "armor_reduce": 0.0, "art": "horse_f_armored"},
+	"heavy_horse_f": {"name": "重型戰馬", "hp": 110.0, "armor_reduce": 0.25, "speed": 0.95, "art": "horse_f_heavy"},
+	"royal_horse_f": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_f_iron_horn"},
+	# 裂海山嶺：
+	"light_horse_m_scout": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12, "art": "horse_m_scout"},
+	"light_horse_m": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12, "art": "horse_m_trade"},
 	# 2026-12-17 C 雪國的鹿（Leo：雪鹿體積與碰撞略大於馴鹿和一般馬、血量高一點、基礎速度快於馴鹿但慢於馬）。
 	# radius = 碰撞半徑（沒寫 = 騎兵 0.75）
 	# art = 畫面用哪套預渲染圖（art/baked/<art>；沒寫 = "horse"）。2026-12-19 Leo：雪鹿、馴鹿要跟馬不一樣的造型
