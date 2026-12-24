@@ -167,7 +167,7 @@ static func _paint(img: Image, x0: int, key: Array, crests: Image) -> void:
 static func paint_flag(img: Image, x0: int, faction_id: String, edge: Color, crest: int, big: bool, crests: Image) -> void:
 	var fl: Dictionary = TroopTree.faction(faction_id).get("flag", {})
 	if fl.is_empty():
-		fl = GENERIC_FLAG
+		fl = TribeFlags.TRIBES.get(faction_id, GENERIC_FLAG)
 	var n := 21 if big else 13
 	var size := Vector2i(36, 31) if big else Vector2i(24, 21)
 	var top := 4 if big else 24

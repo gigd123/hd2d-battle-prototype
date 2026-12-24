@@ -344,7 +344,7 @@ func flag(pos: Vector3, size := 1.0) -> void:
 	_extra.append(n)
 
 
-## 把據點的旗子換成 nation 的（被佔領時只換這個）
+## 把據點的旗子換成 nation 的（被佔領時只換這個）。nation 也可以是蠻族部落 id，見 TribeFlags
 static func set_owner_flag(root: Node3D, nation: String) -> void:
 	for n in root.get_children():
 		if n.has_meta("flag_size"):

@@ -99,12 +99,14 @@ func _add_flag(p: Dictionary, me: bool) -> void:
 
 ## 一面旗（桿底在原點）：國家底色＋家徽 crest。據點的旗也用這個。px = 一格像素多大
 static func flag_node(nation: String, crest: int, px: float, gold_edge: bool) -> MultiMeshInstance3D:
-	var crests := (load(CRESTS) as Texture2D).get_image()
+	var tribe: Dictionary = TribeFlags.TRIBES.get(nation, {})      # 蠻族部落：旗色與圖騰照部落，不用領主家徽
+	var crests := (load(CRESTS if tribe.is_empty() else TribeFlags.TOTEMS) as Texture2D).get_image()
 	if crests.is_compressed():
 		crests.decompress()
+	var edge: Color = BattleFlags.EDGE[0 if nation == "a" else 1] if tribe.is_empty() else tribe["edge"]
 	var img := Image.create(BattleFlags.CELL.x, BattleFlags.CELL.y, false, Image.FORMAT_RGBA8)
-	BattleFlags.paint_flag(img, 0, nation, Color(0.95, 0.72, 0.25) if gold_edge else BattleFlags.EDGE[0 if nation == "a" else 1],
-		crest % BattleFlags.CREST_COUNT, true, crests)
+	BattleFlags.paint_flag(img, 0, nation, Color(0.95, 0.72, 0.25) if gold_edge else edge,
+		crest % BattleFlags.CREST_COUNT if tribe.is_empty() else tribe["totem"], true, crests)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/battle_flag.gdshader")
 	mat.set_shader_parameter("atlas", ImageTexture.create_from_image(img))
