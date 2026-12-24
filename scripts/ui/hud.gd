@@ -363,11 +363,11 @@ func _stat_row(parent: Control, name_text: String, col: Color) -> Array:
 # 外部呼叫
 # ---------------------------------------------------------------------------
 ## 玩家的箭射中：準心閃 ✕，下方顯示傷害或擊殺
-func on_arrow_hit(_point: Vector3, damage: float, killed: bool) -> void:
+func on_arrow_hit(_point: Vector3, damage: float, killed: bool, crit := false) -> void:
 	_hit_t = 0.6 if killed else 0.4
 	_hitmark.modulate = Color(1.0, 0.25, 0.2) if killed else Color(1, 1, 1)
 	_hitmark.add_theme_font_size_override("font_size", 56 if killed else 40)
-	_hittext.text = ("擊殺！ %d" if killed else "命中 %d") % int(damage)
+	_hittext.text = ("爆擊 " if crit else "") + ("擊殺！ %d" if killed else "命中 %d") % int(damage)
 	_hittext.modulate = Color(1.0, 0.35, 0.3) if killed else Color(1.0, 0.95, 0.6)
 
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """產生蠻族兵種的烘圖設定（configs/look_*.json、hd_horse_*.json），並印出要烘的工作：一行一個「設定檔 圖層」。
 
-用法：python3 tools/sprite_baker/look_configs.py n > jobs.txt（n、o、f、m 蠻族四群，hy 鴻翼背嵬，l 國王與領主，p 五國平民）
+用法：python3 tools/sprite_baker/look_configs.py n > jobs.txt（n、o、f、m 蠻族四群，hy 鴻翼背嵬，l 國王與領主，p 平民、pt 只有蠻族平民）
       xargs -a jobs.txt -P4 -L1 sh -c 'xvfb-run -a godot --path . res://tools/sprite_baker/hd_baker.tscn -- --config=res://tools/sprite_baker/configs/$0.json --layers=$1'
       全部烘完再 godot --headless --import --path .
 烘圖途中不要改 tools/sprite_baker 的程式：每個工作各開一次 Godot，改到一半會讀到錯的。
@@ -141,8 +141,8 @@ LORDS = [
 
 
 if __name__ == '__main__':
-    if sys.argv[1] == 'p':       # 五國平民，外型在 civil_parts.gd
-        print('\n'.join(j for c in 'abcde' for g in ('man', 'woman') + (('man2', 'man3', 'woman2', 'woman3') if c == 'e' else ()) for j in civil(f'p_{c}_{g}')))
+    if sys.argv[1] in ('p', 'pt'):       # 平民，外型在 civil_parts.gd
+        print('\n'.join(j for c in ('nofm' if sys.argv[1] == 'pt' else 'abcdenofm') for g in ('man', 'woman') + (('man2', 'man3', 'woman2', 'woman3') if c == 'e' else ()) for j in civil(f'p_{c}_{g}')))
         sys.exit()
     if sys.argv[1] == 'l':       # 國王與領主：(外型, 武器圖層, 盾, 馬, 放大倍率)，外型在 lord_parts.gd；專屬坐騎（LordTacks）才要另外烘
         jobs = []

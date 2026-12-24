@@ -47,6 +47,9 @@ extends RefCounted
 ##           對一般移動、追著跑走的騎兵沒有加成；被側面、背後打照樣吃虧（截停與加成都要正面）
 ##   長戟    專業反騎兵：距離最長、刺擊（扇形窄、一次一人），打所有騎兵都有加成、截停最強；對步兵的橫掃弱
 ##   armor_pierce  近戰破甲（上層欄位，玩家與士兵共用）：打到有盔甲的人時，盔甲減傷只剩 (1 − 這個)。0 = 沒有
+##   crit    穿隙爆擊率（上層欄位，近戰；投射物寫在 troop 的 pcrit）：鑽進盔甲縫隙，無視盔甲、傷害 × BattleManager.CRIT_MULT。被盾擋下就沒有
+## 分工（2026-12-24 Leo）：劍穩定、刀有少量穿隙、斧破盾、錘破甲（單手 0.18、雙手 0.33）、暗殺短刃靠高頻率穿隙；
+##   刀、弓、弩只有很低的爆擊率（刀 1%：試過 5%，B 國 100 人對 E 國 75 人從 4／12 變 11／12，太強）；厚重長刀、斧、錘、投擲斧沒有爆擊。破盾：斧 1.6／2.4 > 雙手錘 1.5 > 長柄刀、陌刀 1.4 > 單手錘 1.2
 ##   troop 的 vs_charge / charge_stop：見 UnitDefs（士兵與玩家騎馬被砍時同一套）
 ## 熟練度（2026-12-08）：
 ##   prof        這把武器吃哪一類熟練度："one_hand" 單手｜"two_hand" 雙手｜"polearm" 長桿｜"bow" 弓｜"crossbow" 弩
@@ -60,7 +63,7 @@ const DEFAULT := {
 	"shield_dmg": 1.0, "break_dmg": 0.2, "break_react": "light", "charge_shield": 1.0, "charge_break": 0.3,
 	"couch_dmg": 0.0, "couch_per_speed": 0.0, "couch_shield": 1.0, "couch_break": 0.3,
 	"prof": "one_hand",
-	"armor_pierce": 0.0,
+	"armor_pierce": 0.0, "crit": 0.0,
 }
 
 const ALL := [
@@ -117,24 +120,24 @@ const ALL := [
 		"knockback": 1.5, "min_dist": 1.0, "close_mult": 0.5, "attack_move": 0.35, "intercept_slow": 0.3,
 		"troop": {"reach": 2.6, "dmg_min": 14.0, "dmg_max": 20.0, "cd_min": 1.6, "cd_max": 2.1, "arc_deg": 70.0, "max_targets": 2,
 			"knock": 1.4, "min_dist": 1.0, "close_mult": 0.5, "backoff": true, "vs_cavalry": 1.6, "set_spear": 1.6, "set_slow": 0.3, "cav_pierce": 0.35}},
-	{"id": "mace_hs", "name": "單手短柄錘", "shield_dmg": 1.5, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hs",
+	{"id": "mace_hs", "name": "單手短柄錘", "shield_dmg": 1.2, "armor_pierce": 0.18, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hs",
 		"reach_foot": 1.15, "reach_mounted": 1.6, "damage": 18.0,
 		"windup": 0.16, "swing": 0.14, "recover": 0.22, "arc_deg": 90.0, "max_targets": 2, "knockback": 2.0,
 		# 士兵的單手錘（2026-12-13）：落馬騎士、D 國狂戰士（單手＋盾）
 		"troop": {"reach": 1.3, "dmg_min": 10.0, "dmg_max": 14.0, "cd_min": 0.85, "cd_max": 1.2, "arc_deg": 90.0, "max_targets": 2, "knock": 2.0}},
-	{"id": "mace_hl", "name": "單手長柄錘", "shield_dmg": 1.5, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hl",
+	{"id": "mace_hl", "name": "單手長柄錘", "shield_dmg": 1.2, "armor_pierce": 0.18, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hl",
 		"reach_foot": 1.5, "reach_mounted": 1.95, "damage": 20.0,
 		"windup": 0.20, "swing": 0.16, "recover": 0.26, "arc_deg": 100.0, "max_targets": 2, "knockback": 2.2,
 		# 士兵的單手長柄錘（2026-12-24）：黑林鐵騎的錘盾兵。距離同單手戰斧，傷害低一點、擊退多（起始值，待量測）
 		"troop": {"reach": 1.55, "dmg_min": 11.0, "dmg_max": 15.0, "cd_min": 0.95, "cd_max": 1.35, "arc_deg": 100.0, "max_targets": 2, "knock": 2.2}},
-	{"id": "mace_ts", "prof": "two_hand", "name": "雙手短柄錘", "shield_dmg": 1.9, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_ts", "anim": "heavy", "hands": 2,
+	{"id": "mace_ts", "prof": "two_hand", "name": "雙手短柄錘", "shield_dmg": 1.5, "armor_pierce": 0.33, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_ts", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.5, "block_angle_deg": 55.0,
 		"reach_foot": 1.6, "reach_mounted": 2.0, "damage": 30.0,
 		"windup": 0.32, "swing": 0.22, "recover": 0.40, "arc_deg": 130.0, "max_targets": 3,
 		"knockback": 3.2, "attack_move": 0.4,
 		"troop": {"reach": 1.6, "dmg_min": 13.0, "dmg_max": 19.0, "cd_min": 1.6, "cd_max": 2.2,
 			"arc_deg": 130.0, "max_targets": 2, "knock": 3.0}},
-	{"id": "mace_tl", "prof": "polearm", "name": "雙手長柄錘", "shield_dmg": 1.9, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_tl", "anim": "heavy", "hands": 2,
+	{"id": "mace_tl", "prof": "polearm", "name": "雙手長柄錘", "shield_dmg": 1.5, "armor_pierce": 0.33, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_tl", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.5, "block_angle_deg": 55.0,
 		"reach_foot": 2.3, "reach_mounted": 2.7, "damage": 34.0, "speed_damage": 3.6,
 		"windup": 0.40, "swing": 0.22, "recover": 0.44, "arc_deg": 120.0, "max_targets": 3,
@@ -148,7 +151,7 @@ const ALL := [
 		"arrow_speed_min": 32.0, "arrow_speed_max": 62.0, "recover": 0.35,
 		# 士兵的弓：range 射程（公尺）、arrow_dmg_min/max 每支箭的傷害（BattleManager 的 ARCHER_RANGE、ARROW_DAMAGE_* 從這裡取）；
 		# 放箭間隔（2.4～3.2 秒）目前還寫在 GDScript 和 C++ 裡；近身時用副武器
-		"troop": {"range": 42.0, "arrow_dmg_min": 10.0, "arrow_dmg_max": 15.0, "ammo": 25}},
+		"troop": {"range": 42.0, "arrow_dmg_min": 10.0, "arrow_dmg_max": 15.0, "ammo": 25, "pcrit": 0.02}},
 	# --- 以下只有士兵用（player = false）---
 	{"id": "pike", "prof": "polearm", "name": "雙手長槍", "layer": "spear", "kind": "thrust", "anim": "thrust", "hands": 2, "player": false,
 		"troop": {"reach": 2.5, "dmg_min": 11.0, "dmg_max": 16.0, "arc_deg": 30.0, "max_targets": 1,
@@ -182,23 +185,23 @@ const ALL := [
 	# 強弓：射程遠一點、箭重一點，射速一樣（B 國強弓手、D 國精銳弓箭手）
 	{"id": "bow_strong", "prof": "bow", "name": "強弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 46.0, "proj_dmg": 1.25, "pierce": 0.1, "ammo": 25}},
+		"troop": {"range": 46.0, "proj_dmg": 1.25, "pcrit": 0.02, "pierce": 0.1, "ammo": 25}},
 	# 弩：射得遠、準、一發重而且穿甲，但上弦很慢。吃「弩」熟練度（Leo：弩不吃技能只吃熟練度）
 	# 2026-12-23 Leo：第 2 階弩兵打重甲要比強弓痛、比強弓準，不必射贏強弓手 → 傷害 1.6→1.7、穿甲 0.35→0.5、散布 0.025→0.02
 	# （優質弩的穿甲、散布跟著調，不讓它比普通弩差）
 	{"id": "crossbow", "prof": "crossbow", "name": "弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 46.0, "shot_cd_min": 4.6, "shot_cd_max": 5.6, "shot_anim": 3.8, "reload": true, "proj_dmg": 1.7, "pierce": 0.5,
+		"troop": {"range": 46.0, "shot_cd_min": 4.6, "shot_cd_max": 5.6, "shot_anim": 3.8, "reload": true, "proj_dmg": 1.7, "pcrit": 0.02, "pierce": 0.5,
 			"spread": 0.02, "ammo": 30, "proj_shield": 1.0, "proj": "bolt"}},
 	# 重弩：更重、更穿甲、上弦更久（E 國重裝弩兵；B 國用自己的 heavy_crossbow_b）
 	{"id": "heavy_crossbow", "prof": "crossbow", "name": "重弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 52.0, "shot_cd_min": 7.0, "shot_cd_max": 8.4, "shot_anim": 5.8, "reload": true, "proj_dmg": 2.6, "pierce": 0.5,
+		"troop": {"range": 52.0, "shot_cd_min": 7.0, "shot_cd_max": 8.4, "shot_anim": 5.8, "reload": true, "proj_dmg": 2.6, "pcrit": 0.01, "pierce": 0.5,
 			"spread": 0.022, "ammo": 30, "proj_shield": 1.4, "proj": "bolt"}},
 	# 投矛：射程短、很重、很傷盾，每人 5 支（一袋），丟完拔短劍變步兵（D 國投矛兵）。吃「弓」熟練度（投擲）
 	{"id": "javelin", "prof": "bow", "name": "投矛", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "javelin", "kind": "bow", "anim": "throw", "hands": 1,
 		"shield": true, "block": "shield", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 24.0, "shot_cd_min": 2.2, "shot_cd_max": 2.8, "shot_anim": 0.6, "proj_dmg": 2.2, "pierce": 0.2,
+		"troop": {"range": 24.0, "shot_cd_min": 2.2, "shot_cd_max": 2.8, "shot_anim": 0.6, "proj_dmg": 2.2, "pcrit": 0.01, "pierce": 0.2,
 			"spread": 0.05, "ammo": 5, "proj_shield": 2.5, "proj": "javelin"}},
 	# 投擲斧（2026-12-13 第三輪，D 國狂戰士）：近戰兵身上多帶 5 把（一袋，2026-12-14 原 3 把），衝鋒途中在中距離（6～18 m）邊跑邊丟，丟完照樣拿原本的武器砍。
 	# 不是主武器：配置寫 "throw": "throwing_axe"，只取下面的遠程欄位（射程、間隔、傷害、彈藥、投射物）。吃「投擲」技能
@@ -210,7 +213,7 @@ const ALL := [
 	{"id": "short_sword", "name": "短劍", "layer": "sword", "player": false,
 		"troop": {"reach": 1.4, "dmg_min": 9.0, "dmg_max": 13.0, "cd_min": 0.85, "cd_max": 1.2, "arc_deg": 100.0, "max_targets": 1}},
 	# 長柄刀（B 國長柄兵）：雙手長柄揮砍，距離長、範圍大，能截停騎兵（比長槍弱）
-	{"id": "glaive", "prof": "polearm", "name": "長柄刀", "shield_dmg": 1.6, "break_dmg": 0.5, "break_react": "heavy", "layer": "glaive", "anim": "heavy", "hands": 2,
+	{"id": "glaive", "prof": "polearm", "name": "長柄刀", "shield_dmg": 1.4, "break_dmg": 0.5, "break_react": "heavy", "layer": "glaive", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.6, "block_angle_deg": 55.0, "player": false,
 		"reach_foot": 2.3, "reach_mounted": 2.7, "damage": 34.0, "windup": 0.32, "swing": 0.2, "recover": 0.38, "arc_deg": 140.0, "max_targets": 3,
 		"knockback": 1.2, "min_dist": 1.0, "close_mult": 0.5, "attack_move": 0.4,
@@ -231,7 +234,7 @@ const ALL := [
 		"troop": {"reach": 2.1, "dmg_min": 13.0, "dmg_max": 18.0, "arc_deg": 40.0, "max_targets": 1, "charge_mult": 1.45}},
 	# ===== 2026-12-13 第二輪（Leo：A 騎士線隨機配武器、B 刀與陌刀、遠程兵近戰武器）=====
 	# 刀（B 國）：比劍慢、傷害高
-	{"id": "dao", "name": "刀", "layer": "sword", "player": false, "shield_dmg": 1.1, "break_dmg": 0.3,
+	{"id": "dao", "name": "刀", "layer": "sword", "player": false, "shield_dmg": 1.1, "break_dmg": 0.3, "crit": 0.01,
 		"troop": {"reach": 1.55, "dmg_min": 12.0, "dmg_max": 18.0, "cd_min": 1.0, "cd_max": 1.45, "arc_deg": 110.0, "max_targets": 2}},
 	# 陌刀（B 國陌刀兵）：雙手長刀。2026-12-14 重新定位（陣線防禦與反衝鋒）：距離長的大橫掃（2.15 → 2.35、扇形 165° → 140°、最多 3 人，
 	# 傷害不變，單體每秒約 9.8）；截停刺中 ×1.0 → ×1.4；砍中「正朝自己衝鋒」的騎兵傷害 ×1.8、馬速剩 0.6（衝鋒被砍斷）。
@@ -239,7 +242,7 @@ const ALL := [
 	# 2026-12-19 Leo：玩家也能用陌刀（選單勾選、Q 切換），外型照參考圖改成獨立圖層 modao（長直刀＋黑柄金箍＋圓鐔）。
 	# 玩家版同定位：距離 2.35 m 的 140° 大橫掃、一刀最多 3 人；步行砍中衝鋒中的騎兵馬速剩 0.6，
 	# 而且騎兵正朝自己衝來時傷害 ×1.4（player_vs_charge；士兵是 ×1.8，玩家另外有迎面速度加成所以低一點）
-	{"id": "modao", "prof": "two_hand", "name": "陌刀", "shield_dmg": 1.5, "break_dmg": 0.5, "break_react": "heavy", "layer": "modao", "anim": "heavy", "hands": 2,
+	{"id": "modao", "prof": "two_hand", "name": "陌刀", "shield_dmg": 1.4, "break_dmg": 0.5, "break_react": "heavy", "layer": "modao", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.65, "block_angle_deg": 60.0,
 		"reach_foot": 2.35, "reach_mounted": 2.7, "damage": 34.0, "speed_damage": 3.5,
 		"windup": 0.30, "swing": 0.20, "recover": 0.36, "arc_deg": 140.0, "max_targets": 3,
@@ -252,26 +255,26 @@ const ALL := [
 		"troop": {"reach": 2.3, "dmg_min": 15.0, "dmg_max": 21.0, "cd_min": 1.6, "cd_max": 2.2, "arc_deg": 160.0, "max_targets": 2, "knock": 1.3}},
 	{"id": "cav_axe", "name": "騎兵戰斧", "shield_dmg": 1.6, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_hl", "player": false,
 		"troop": {"reach": 1.95, "dmg_min": 12.0, "dmg_max": 17.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 100.0, "max_targets": 2, "knock": 1.2}},
-	{"id": "cav_mace", "name": "騎兵錘", "shield_dmg": 1.5, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hl", "player": false,
+	{"id": "cav_mace", "name": "騎兵錘", "shield_dmg": 1.2, "armor_pierce": 0.18, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hl", "player": false,
 		"troop": {"reach": 1.9, "dmg_min": 11.0, "dmg_max": 15.0, "cd_min": 0.9, "cd_max": 1.3, "arc_deg": 100.0, "max_targets": 2, "knock": 2.0}},
 	# ===== 2026-12-16 C 雪國、E 鋼鐵王國（品質用新的裝備條目表現，不用倍率；畫面沿用同類武器的圖層；示意數值，待量測）=====
 	# 優質弓（C 雪國弓箭手）：比普通弓遠一點、重一點
 	{"id": "bow_fine", "prof": "bow", "name": "優質弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 44.0, "proj_dmg": 1.1, "pierce": 0.05, "ammo": 25}},
+		"troop": {"range": 44.0, "proj_dmg": 1.1, "pcrit": 0.02, "pierce": 0.05, "ammo": 25}},
 	# 頂級強弓（C 皇家雪弓手）：射程最遠、箭最重的弓（射速跟一般弓一樣，射得快靠熟練度）
 	{"id": "bow_strong_fine", "prof": "bow", "name": "頂級強弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 50.0, "proj_dmg": 1.4, "pierce": 0.15, "ammo": 25}},
+		"troop": {"range": 50.0, "proj_dmg": 1.4, "pcrit": 0.02, "pierce": 0.15, "ammo": 25}},
 	# ===== 2026-12-17 騎弓（C 雪國馴鹿偵查兵、雪鹿游騎兵；騎兵拿弓 = 騎射，見 BattleManager 的 HA_*）=====
 	# 騎弓：短一點、輕一點的弓，在馬背上射。射程比步弓短、散布大一點（馬背不穩）；射速跟一般弓一樣
 	{"id": "horse_bow", "prof": "bow", "name": "騎弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 36.0, "proj_dmg": 1.15, "pierce": 0.1, "spread": 0.045, "ammo": 25}},
+		"troop": {"range": 36.0, "proj_dmg": 1.15, "pcrit": 0.02, "pierce": 0.1, "spread": 0.045, "ammo": 25}},
 	# 優質騎弓（雪鹿游騎兵）
 	{"id": "horse_bow_fine", "prof": "bow", "name": "優質騎弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 40.0, "proj_dmg": 1.3, "pierce": 0.15, "spread": 0.04, "ammo": 25}},
+		"troop": {"range": 40.0, "proj_dmg": 1.3, "pcrit": 0.02, "pierce": 0.15, "spread": 0.04, "ammo": 25}},
 	# 優質單手劍（E 鋼鐵步兵；C 雪國精銳衛士的優質單手武器）
 	{"id": "sword_fine", "name": "優質單手劍", "layer": "sword", "player": false,
 		"troop": {"reach": 1.5, "dmg_min": 11.0, "dmg_max": 16.0, "cd_min": 0.85, "cd_max": 1.25, "arc_deg": 110.0, "max_targets": 2}},
@@ -293,59 +296,58 @@ const ALL := [
 	# 優質弩（E 精銳弩兵）、頂級鋼鐵重弩（E 皇家重弩兵）：單發更重、更穿甲；上弦時間跟同類一樣（Leo：裝填不必頂尖）
 	{"id": "crossbow_fine", "prof": "crossbow", "name": "優質弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 48.0, "shot_cd_min": 4.6, "shot_cd_max": 5.6, "shot_anim": 3.8, "reload": true, "proj_dmg": 1.95, "pierce": 0.5,
+		"troop": {"range": 48.0, "shot_cd_min": 4.6, "shot_cd_max": 5.6, "shot_anim": 3.8, "reload": true, "proj_dmg": 1.95, "pcrit": 0.02, "pierce": 0.5,
 			"spread": 0.02, "ammo": 30, "proj_shield": 1.1, "proj": "bolt"}},
 	{"id": "steel_heavy_crossbow", "prof": "crossbow", "name": "頂級鋼鐵重弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 54.0, "shot_cd_min": 7.0, "shot_cd_max": 8.4, "shot_anim": 5.8, "reload": true, "proj_dmg": 2.9, "pierce": 0.6,
+		"troop": {"range": 54.0, "shot_cd_min": 7.0, "shot_cd_max": 8.4, "shot_anim": 5.8, "reload": true, "proj_dmg": 2.9, "pcrit": 0.01, "pierce": 0.6,
 			"spread": 0.02, "ammo": 30, "proj_shield": 1.5, "proj": "bolt"}},
 	# ===== 2026-12-23 B 國的弩（Leo：B 的弩跟 A 不同，射速較快；E 高階兵的弩傷害更高、射速略慢於 B。名字先隨意，之後再改）=====
 	# 單發比同級的弩輕一點，上弦快約一成
 	{"id": "crossbow_b", "prof": "crossbow", "name": "東方弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 46.0, "shot_cd_min": 4.0, "shot_cd_max": 5.0, "shot_anim": 3.3, "reload": true, "proj_dmg": 1.6, "pierce": 0.5,
+		"troop": {"range": 46.0, "shot_cd_min": 4.0, "shot_cd_max": 5.0, "shot_anim": 3.3, "reload": true, "proj_dmg": 1.6, "pcrit": 0.02, "pierce": 0.5,
 			"spread": 0.02, "ammo": 30, "proj_shield": 1.0, "proj": "bolt"}},
 	{"id": "heavy_crossbow_b", "prof": "crossbow", "name": "東方重弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 52.0, "shot_cd_min": 6.1, "shot_cd_max": 7.3, "shot_anim": 5.0, "reload": true, "proj_dmg": 2.3, "pierce": 0.5,
+		"troop": {"range": 52.0, "shot_cd_min": 6.1, "shot_cd_max": 7.3, "shot_anim": 5.0, "reload": true, "proj_dmg": 2.3, "pcrit": 0.01, "pierce": 0.5,
 			"spread": 0.022, "ammo": 30, "proj_shield": 1.4, "proj": "bolt"}},
 	# ===== 2026-12-24 鴻翼背嵬（B 國長城派系領主專屬；背在身上的第二把武器，箭只帶一般弓弩兵的三分之一）=====
 	# 神臂弓：腳踏上弦的強弩，射程、穿甲跟東方重弩同級，上弦快一點
 	{"id": "shenbi_xbow", "prof": "crossbow", "name": "神臂弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 52.0, "shot_cd_min": 6.4, "shot_cd_max": 7.6, "shot_anim": 5.2, "reload": true, "proj_dmg": 2.0, "pierce": 0.6,
+		"troop": {"range": 52.0, "shot_cd_min": 6.4, "shot_cd_max": 7.6, "shot_anim": 5.2, "reload": true, "proj_dmg": 2.0, "pcrit": 0.01, "pierce": 0.6,
 			"spread": 0.02, "ammo": 8, "proj_shield": 1.4, "proj": "bolt"}},
 	# 騎兵硬弓：馬背上拉的硬弓，箭重；射速跟一般弓一樣
 	{"id": "cav_hard_bow", "prof": "bow", "name": "硬弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 40.0, "proj_dmg": 1.35, "pierce": 0.2, "spread": 0.04, "ammo": 8}},
+		"troop": {"range": 40.0, "proj_dmg": 1.35, "pcrit": 0.02, "pierce": 0.2, "spread": 0.04, "ammo": 8}},
 	# 精製戟：長戟的好鋼版。截得住騎兵但沒有反騎兵加成（專剋騎兵的是長槍兵），打步兵、騎兵都行
 	{"id": "ji_fine", "prof": "polearm", "name": "精製長戟", "shield_dmg": 1.6, "break_dmg": 0.5, "break_react": "heavy", "armor_pierce": 0.05, "layer": "axe_tl", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "player": false,
 		"troop": {"reach": 2.6, "dmg_min": 14.0, "dmg_max": 19.0, "cd_min": 1.6, "cd_max": 2.1, "arc_deg": 70.0, "max_targets": 2,
 			"knock": 1.4, "min_dist": 1.0, "close_mult": 0.6, "backoff": true, "vs_cavalry": 1.0, "set_spear": 0.8, "set_slow": 0.55, "cav_pierce": 0.1}},
 	# 精製橫刀（步兵、騎兵）：比刀利一點、略能破甲
-	{"id": "dao_fine", "name": "精製橫刀", "layer": "sword", "player": false, "shield_dmg": 1.1, "break_dmg": 0.3, "armor_pierce": 0.1,
+	{"id": "dao_fine", "name": "精製橫刀", "layer": "sword", "player": false, "shield_dmg": 1.1, "break_dmg": 0.3, "crit": 0.01, "armor_pierce": 0.1,
 		"troop": {"reach": 1.55, "dmg_min": 13.0, "dmg_max": 19.0, "cd_min": 0.95, "cd_max": 1.35, "arc_deg": 110.0, "max_targets": 2}},
 	# ===== 2026-12-24 蠻族（兵種線草案的起始值，待量測）=====
 	# 長距騎弓（蒼原遊牧的鷹眼騎射）：優質騎弓的射程再遠一點、準一點
 	{"id": "horse_bow_long", "prof": "bow", "name": "長距騎弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 44.0, "proj_dmg": 1.3, "pierce": 0.15, "spread": 0.035, "ammo": 25}},
+		"troop": {"range": 44.0, "proj_dmg": 1.3, "pcrit": 0.02, "pierce": 0.15, "spread": 0.035, "ammo": 25}},
 	# 輕弩、精製輕弩（裂海山嶺）：射程短一點、上弦快；2026-12-24 Leo 定案：單發比普通弩輕約一成、破甲 45%
 	{"id": "light_crossbow", "prof": "crossbow", "name": "輕弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 40.0, "shot_cd_min": 3.4, "shot_cd_max": 4.2, "shot_anim": 2.8, "reload": true, "proj_dmg": 1.55, "pierce": 0.45,
+		"troop": {"range": 40.0, "shot_cd_min": 3.4, "shot_cd_max": 4.2, "shot_anim": 2.8, "reload": true, "proj_dmg": 1.55, "pcrit": 0.02, "pierce": 0.45,
 			"spread": 0.022, "ammo": 30, "proj_shield": 0.8, "proj": "bolt"}},
 	{"id": "light_crossbow_fine", "prof": "crossbow", "name": "精製輕弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 46.0, "shot_cd_min": 3.4, "shot_cd_max": 4.2, "shot_anim": 2.8, "reload": true, "proj_dmg": 1.78, "pierce": 0.45,
+		"troop": {"range": 46.0, "shot_cd_min": 3.4, "shot_cd_max": 4.2, "shot_anim": 2.8, "reload": true, "proj_dmg": 1.78, "pcrit": 0.02, "pierce": 0.45,
 			"spread": 0.02, "ammo": 30, "proj_shield": 0.8, "proj": "bolt"}},
-	# 破甲短刃（裂海山嶺的蛇影刺客）：距離短、出手快、破甲 65%，專打重甲步兵
-	# 2026-12-24 Leo：蛇影刺客要有特色 → 傷害 10～14 → 19～26、破甲 0.5 → 0.8；同日改成熟練度 150、破甲降到 0.65
-	# （30 對 30 對 A、D 重裝步兵 16 場：破甲 0.5 贏 6、0.65 贏 13；仍輸狂戰士）
-	{"id": "piercing_blade", "name": "破甲短刃", "layer": "sword", "player": false, "armor_pierce": 0.65,
-		"troop": {"reach": 1.4, "dmg_min": 19.0, "dmg_max": 26.0, "cd_min": 0.75, "cd_max": 1.05, "arc_deg": 90.0, "max_targets": 1}},
+	# 暗殺短刃（裂海山嶺的蛇影刺客）：距離短、出手快、單發輕，靠穿隙爆擊（35%，無視盔甲、×2.5）對付重甲；沒有破甲
+	# 2026-12-24 Leo：原本是破甲 65%、傷害 19～26
+	{"id": "piercing_blade", "name": "暗殺短刃", "layer": "sword", "player": false, "crit": 0.35,
+		"troop": {"reach": 1.4, "dmg_min": 14.0, "dmg_max": 15.0, "cd_min": 0.75, "cd_max": 1.05, "arc_deg": 90.0, "max_targets": 1}},
 ]
 static var _resolved: Array = []
 
