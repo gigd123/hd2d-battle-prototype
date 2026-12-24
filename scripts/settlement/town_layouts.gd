@@ -16,7 +16,8 @@ extends RefCounted
 ##   snow      true = 雪地（地面、光、樹、牆頭積雪）
 
 const FILES := ["a_town", "a_castle", "a_village", "b_town", "b_castle", "b_village",
-	"c_town", "c_castle", "c_village", "d_town", "d_castle", "d_village", "e_town", "e_castle", "e_village"]
+	"c_town", "c_castle", "c_village", "d_town", "d_castle", "d_village", "e_town", "e_castle", "e_village",
+	"n_town", "n_fort", "n_camp"]
 
 
 static func layout(id: String) -> Dictionary:

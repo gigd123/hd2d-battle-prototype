@@ -65,8 +65,12 @@ var _rng := RandomNumberGenerator.new()
 const SIEGE_LOOK := {"energy": 1.62, "ambient": 0.84, "amb_c": Color(0.74, 0.76, 0.92), "sun": Vector2(-38, -58), "fog_d": 0.0016, "shaft": 0.0012, "sun_c": Color(1.0, 0.88, 0.70)}
 
 
+## 據點實景可以換掉其中幾項（格局檔的 look，TownScene 進出場時設定）；時段（黃昏、夜晚）仍然蓋過它
+static var over := {}
+
+
 static func look(type: int) -> Dictionary:
-	var lk := (LOOKS[type] as Dictionary).merged(LOOKS[0])
+	var lk := over.merged((LOOKS[type] as Dictionary).merged(LOOKS[0]))
 	if GameConfig.siege_mode:
 		lk = SIEGE_LOOK.merged(lk)
 	var tm: Dictionary = (TIMES[time_of_day] as Dictionary).duplicate()

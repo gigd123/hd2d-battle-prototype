@@ -30,6 +30,11 @@ PAL = {
     "ice": ["56666e", "687a82", "7c8e95", "92a3a8", "aebcbe", "dfe8e8"],
     "metal": ["2c2f33", "44494e", "5a6067", "6d747b", "828a91", "9aa2a8"],
     "redbrick": ["2f1a16", "4e2a22", "66382c", "7c4636", "905644", "a56c56"],
+    "felt": ["7a705e", "958a74", "aea28a", "c0b49b", "cfc4ac", "dfd6c1"],
+    "adobe": ["7c6044", "997a56", "b08f68", "bf9e76", "ccae88", "dabf9c"],
+    "sandstone": ["6c5640", "8c7254", "a48866", "b59a76", "c4ab88", "d5bf9e"],
+    "gold": ["4c3414", "785426", "a07632", "bc9142", "d2ac5a", "ecd08a"],
+    "slab": ["2c2a28", "42403d", "575450", "6b6863", "807c76", "989389"],
     "cloth": ["8f8468", "aa9e80", "c2b798", "d4caac", "e2dac0", "efe9d6"],
 }
 
@@ -431,3 +436,92 @@ Image.fromarray(im).save(OUT / "metal.png")
 v, gap, top, bot = bricks(re_, 20, 8, .05); f = fbm(re_, N, 5)
 save("redbrick", "redbrick", np.where(gap, 0, 2 + (v > .5) + (v > .85) - (v < .2) + (f > .75) - (f < .22)))
 
+# ---------------------------------------------------------------------------
+# 蠻族四群：毛氈、土坯抹泥、沙岩磚、鎏金銅片、石板屋頂；圖騰、氈門、織帶、綠洲的木格窗與棕櫚葉（全部原創）
+# ---------------------------------------------------------------------------
+rt = np.random.default_rng(151)
+# 毛氈：纖維一團一團，沒有明顯方向
+f = fbm(rt, N, 7, 4); g = fbm(rt, N, 28, 2); s = 2 + (f > .42) + (f > .68) - (f < .2) + (g > .72) - (g < .24) + 0.0
+save("felt", "felt", s)
+# 土坯：抹平的泥，幾塊剝落露出泥磚，混在裡面的草桿
+f = fbm(rt, N, 5, 4); s = 3 + (f > .64) - (f < .34) + 0.0
+v, gap, top, bot = bricks(rt, 14, 6, .08); bare = fbm(rt, N, 6, 3) < .19
+s = np.where(bare, np.where(gap, 0, 1 + (v > .5)), s)
+for _ in range(110):
+    x, y = rt.integers(0, N, 2); s[y, np.arange(x, x + rt.integers(2, 5)) % N] = rt.choice([2, 4, 5], p=[.5, .35, .15])
+save("adobe", "adobe", s)
+# 沙岩磚：大塊、縫很淺，風化的橫紋
+v, gap, top, bot = bricks(rt, 9, 5, .12); f = fbm(rt, N, 6); band = noise(rt, N, 32)[:, :1]
+s = 3 + (v > .72) - (v < .22) + (f > .8) - (f < .2) - (band < .18) + top * (v > .4)
+save("sandstone", "sandstone", np.where(gap, 1, s))
+# 鎏金銅片：一片片直的，每片一道亮邊
+f = fbm(rt, N, 5); s = np.zeros((N, N))
+for c in range(16):
+    s[:, c * 8:c * 8 + 8] = 2 + (rt.random() > .45) - (rt.random() > .85)
+s += (f > .6) * 1.0 - (f < .28); s[:, ::8] = 0; s[:, 1::8] += 1.6; s[::32] = 1
+save("gold", "gold", s)
+# 石板屋頂：大小不一的厚石片
+save("slab", "slab", np.clip(shingles(rt, 10, 8, 4), 0, 5))
+
+BONE, FR, FB, FO = (222, 208, 170), (128, 46, 36), (58, 96, 118), (190, 142, 66)
+im, d = sheet()
+tot = Image.open(OUT.parent / "tribe_totems.png").convert("RGBA")      # 下排 21×21 是據點旗用的圖騰
+for i in range(18):
+    c = tot.crop((i * 21, 13, i * 21 + 21, 34)).split()[3].point(lambda a: 255 if a > 110 else 0)
+    im.paste((255, 255, 255, 255), (i % 6 * 21, i // 6 * 21), c)
+# 氈門 30×54：木框、紅底、菱形與卷紋貼花
+d.rectangle((0, 64, 29, 117), fill=W1, outline=W0); d.rectangle((3, 67, 26, 117), fill=FR); d.rectangle((5, 69, 24, 115), outline=FO)
+for y in (79, 93, 107):
+    d.polygon([(15, y - 6), (21, y), (15, y + 6), (9, y)], fill=BONE); d.polygon([(15, y - 3), (18, y), (15, y + 3), (12, y)], fill=FB)
+# 織帶兩種，寬 64 可左右接
+for x0, y0, h, bg, a, b in ((32, 64, 11, FB, BONE, FO), (32, 77, 10, FR, FO, BONE)):
+    d.rectangle((x0, y0, x0 + 63, y0 + h - 1), fill=bg); d.line((x0, y0, x0 + 63, y0), fill=a); d.line((x0, y0 + h - 1, x0 + 63, y0 + h - 1), fill=a)
+    for k in range(8):
+        x = x0 + k * 8
+        d.polygon([(x, y0 + h - 3), (x + 3, y0 + 2), (x + 4, y0 + 2), (x + 7, y0 + h - 3)], fill=a if k % 2 else b)
+# 地毯 58×37
+d.rectangle((32, 90, 89, 126), fill=FR, outline=BONE); d.rectangle((35, 93, 86, 123), outline=FO); d.rectangle((38, 96, 83, 120), fill=(92, 34, 32))
+for k in range(3):
+    x = 46 + k * 15; d.polygon([(x, 98), (x + 6, 108), (x, 118), (x - 6, 108)], fill=FO); d.polygon([(x, 102), (x + 3, 108), (x, 114), (x - 3, 108)], fill=FB)
+# 撐開的獸皮 28×36
+d.polygon([(99, 64), (106, 69), (118, 69), (125, 64), (121, 76), (122, 88), (125, 99), (116, 94), (108, 94), (99, 99), (102, 88), (103, 76)], fill=(136, 98, 66), outline=(82, 56, 38))
+d.line((112, 71, 112, 91), fill=(108, 76, 50), width=3)
+# 圓盾 25×25
+d.ellipse((98, 102, 122, 126), fill=(84, 58, 40), outline=(40, 28, 22)); d.ellipse((101, 105, 119, 123), fill=FR, outline=FO); d.ellipse((107, 111, 113, 117), fill=FO, outline=GD)
+im.save(OUT / "decor_tribe.png")
+
+im, d = sheet()
+SA, SB, SC = (116, 92, 66), (158, 132, 98), (206, 184, 146)
+# 0: 突出牆面的木格窗 34×46
+d.rectangle((0, 0, 33, 45), fill=W1, outline=W0); d.rectangle((3, 4, 30, 40), fill=G0)
+for y in range(4, 41):
+    for x in range(3, 31):
+        if (x + y) % 4 == 0 or (x - y) % 4 == 0: d.point((x, y), fill=W3 if y < 22 else W2)
+d.line((3, 22, 30, 22), fill=W1, width=2); d.line((16, 4, 16, 40), fill=W1); d.rectangle((0, 41, 33, 45), fill=W2, outline=W0); d.line((1, 1, 32, 1), fill=W3)
+# 1: 小拱窗 18×28
+pointed(d, 36, 0, 53, 27, SA); pointed(d, 37, 1, 52, 27, SC); pointed(d, 40, 5, 49, 27, (34, 26, 24))
+# 2: 尖拱木門 44×70，釘成格子
+pointed(d, 56, 0, 99, 69, SA); pointed(d, 57, 1, 98, 69, SC); pointed(d, 61, 6, 94, 69, W0); pointed(d, 62, 7, 93, 69, W2)
+px = im.load()
+for y in range(8, 70):
+    for x in range(62, 94):
+        if px[x, y][:3] == W2:
+            if (x - 62) % 8 == 0 or y % 10 == 0: px[x, y] = W1 + (255,)
+            elif (x - 62) % 8 == 4 and y % 10 == 5: px[x, y] = GO + (255,)
+            if x in (77, 78): px[x, y] = W0 + (255,)
+# 3: 壁龕（盲拱）25×44
+pointed(d, 102, 0, 126, 43, SC); pointed(d, 104, 3, 124, 43, SB); pointed(d, 106, 6, 122, 43, SA)
+# 4: 花磚帶 64×14，可左右接
+TQ, TD = (52, 116, 118), (30, 66, 82)
+d.rectangle((56, 72, 119, 85), fill=TD); d.line((56, 72, 119, 72), fill=SC); d.line((56, 85, 119, 85), fill=SC)
+for k in range(8):
+    x = 60 + k * 8; d.polygon([(x, 74), (x + 3, 78), (x, 83), (x - 3, 78)], fill=TQ if k % 2 else SC); d.point((x, 78), fill=GO)
+# 5: 棕櫚葉 112×32：中間一條葉軸，兩邊細長的小葉往外
+for x in range(2, 110):
+    w = 15 * min(1.0, x / 14) * (1 - (max(0, x - 40) / 72) ** 1.8)
+    d.point((x, 111), fill=(116, 104, 56)); d.point((x, 112), fill=(86, 82, 44))
+    if x % 3 != 0:
+        for j in range(int(w)):
+            xx = min(111, x + int(j * .75)); c = [(48, 66, 34), (66, 88, 42), (88, 110, 52)][min(2, (j * 3) // max(1, int(w)) if x % 2 else 1)]
+            d.point((xx, 110 - j), fill=c); d.point((xx, 113 + j), fill=c)
+im.save(OUT / "decor_oasis.png")

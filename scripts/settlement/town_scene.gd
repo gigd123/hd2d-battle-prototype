@@ -59,7 +59,10 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--town="):
 			layout_id = a.get_slice("=", 1)
+		elif a.begins_with("--tribe="):
+			TownBuilder.tribe = a.get_slice("=", 1)
 	lay = TownLayouts.layout(layout_id)
+	HdField.over = lay.get("look", {})
 	GameConfig.siege_mode = false
 	GameConfig.hd_scene = true             # 這裡只有新美術
 	RenderingServer.directional_shadow_atlas_set_size(8192, true)
@@ -85,6 +88,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	HdField.time_of_day = _time0
+	HdField.over = {}
 	TownKit.material().set_shader_parameter("occl_target", Vector3(0, -1000, 0))
 
 
@@ -356,6 +360,12 @@ class TownMenu extends Control:
 		_box.add_child(t)
 		_button("繼續", town.close_menu)
 		TownScene.pick_rows(_box, 20, func(id: String): TownScene.enter(town.get_tree(), id), town.lay["id"])
+		if town.lay.has("culture"):
+			var now := TownBuilder.tribe_of(town.lay)
+			_button("部落旗幟：%s" % TribeFlags.TRIBES[now]["name"], func():
+				var ids := TribeFlags.TRIBES.keys().filter(func(t: String) -> bool: return TribeFlags.TRIBES[t]["culture"] == town.lay["culture"])
+				TownBuilder.tribe = ids[(ids.find(now) + 1) % ids.size()]
+				TownScene.enter(town.get_tree(), town.lay["id"]))
 		_button("時段：%s" % TownScene.TIME_NAMES[HdField.time_of_day], func():
 			var ks := TownScene.TIME_NAMES.keys()
 			HdField.time_of_day = ks[(ks.find(HdField.time_of_day) + 1) % ks.size()]
