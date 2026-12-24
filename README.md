@@ -223,7 +223,7 @@
 - 格局是資料：`scripts/settlement/layouts/*.gd`，座標直接用平面圖的像素，欄位說明在 `town_layouts.gd` 檔頭。加一座城：加一個格局檔、在 `TownLayouts.FILES` 登記，選單就會出現。
 - 建築零件：`town_parts_a.gd`（A 國的房子、城牆、城門、主堡、攤位、水井、圍籬…）、`town_parts_b.gd`（B 國的飛簷屋頂、下寬上窄的斜城牆與城樓、院落、大石階、木橋、水車、水田；沒列的沿用 A）、`town_parts_c.gd`（C 國的矮胖圓塔、斜石牆、主堡、營火、冰池；民房沿用 A 的做法，由 `TownKit` 的 `stone`／`remap`／`snowy` 換成灰石、木板屋頂並加積雪、冰柱、炊煙）、`town_parts_d.gd`（D 國的石基原木尖樁牆與木棧道、瞭望塔、茅草長屋與交叉木角、高地岩壁、木柵、高腳穀倉、碼頭、木船、曬魚架、蘆葦）、`town_parts_e.gd`（E 國的低矮琢石厚牆與八角角台、鐵皮屋頂石屋、四塔主堡、紅磚熔爐與鍛造廠房、岩柱山壁、礦坑口、木板道與小木礦車）；煙與火在 `town_fx.gd`，底層拼裝在 `town_kit.gd`。其他國家另寫一份零件，在 `TownBuilder.PARTS` 登記。
 - 地形可以加高平台（`terraces`）與小溪（`stream`）；`snow` = 雪地（地面、光、樹、牆頭積雪）；站在大石階、木橋上的高度由 `TownPartsB.deck` 算，居民與檢查都看 `TownTerrain.get_height`。
-- 居民（`town_folk.gd`）暫時借用各國兵種的圖。
+- 居民（`town_folk.gd`）是各國平民男、女的圖（`art/hd/look_p_*`，只有站與走），男女、服裝、布色（`CLOTHS`）輪流，E 國男女各三套；守衛仍用兵種的圖。
 - 材質 `art/hd/town/` 由 `python3 tools/sprite_baker/town_textures.py` 產生（全部原創）。擋在鏡頭與玩家之間的牆與屋頂會變成網點透明（`shaders/town_build.gdshader`）。
 - 檢查：`godot --headless --fixed-fps 60 --path . res://scenes/town_check.tscn`（後面加 `-- a_town` 只跑一座）：真的操作玩家從入口走到每個地點。截圖：`godot --path . res://scenes/settlement.tscn -- --town=a_town --town-shot=x,y,z --screenshot=檔案.png --screenshot-cam=距離,俯角,水平角`。
 

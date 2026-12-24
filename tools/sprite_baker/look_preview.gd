@@ -48,7 +48,7 @@ func _ready() -> void:
 			await get_tree().process_frame
 			r.global_position += (h.find_child("Saddle", true, false) as Node3D).global_position - (r.find_child("Seat", true, false) as Node3D).global_position
 		else:
-			ap.play(pose[0] if pose[0] != "" else "idle"); ap.advance(pose[1])
+			ap.play(pose[0] if pose[0] != "" else ("civil_idle" if ap.has_animation("civil_idle") else "idle")); ap.advance(pose[1])
 		ap.pause()
 		for m in hold.find_children("*", "MeshInstance3D", true, false): (m.mesh.surface_get_material(0) as BaseMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
 	var cam := Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL
