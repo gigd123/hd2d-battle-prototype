@@ -48,8 +48,8 @@ extends RefCounted
 ##   長戟    專業反騎兵：距離最長、刺擊（扇形窄、一次一人），打所有騎兵都有加成、截停最強；對步兵的橫掃弱
 ##   armor_pierce  近戰破甲（上層欄位，玩家與士兵共用）：打到有盔甲的人時，盔甲減傷只剩 (1 − 這個)。0 = 沒有
 ##   crit    穿隙爆擊率（上層欄位，近戰；投射物寫在 troop 的 pcrit）：鑽進盔甲縫隙，無視盔甲、傷害 × BattleManager.CRIT_MULT。被盾擋下就沒有
-## 分工（2026-12-24 Leo）：劍穩定、刀穿隙、斧破盾、錘破甲（單手 0.18、雙手 0.33）、暗殺短刃靠高頻率穿隙；
-##   弓、弩只有很低的爆擊率；厚重長刀、斧、錘、投擲斧沒有爆擊。破盾：斧 1.6／2.4 > 雙手錘 1.5 > 長柄刀、陌刀 1.4 > 單手錘 1.2
+## 分工（2026-12-24 Leo）：劍穩定、刀有少量穿隙、斧破盾、錘破甲（單手 0.18、雙手 0.33）、暗殺短刃靠高頻率穿隙；
+##   刀、弓、弩只有很低的爆擊率（刀 1%：試過 5%，B 國 100 人對 E 國 75 人從 4／12 變 11／12，太強）；厚重長刀、斧、錘、投擲斧沒有爆擊。破盾：斧 1.6／2.4 > 雙手錘 1.5 > 長柄刀、陌刀 1.4 > 單手錘 1.2
 ##   troop 的 vs_charge / charge_stop：見 UnitDefs（士兵與玩家騎馬被砍時同一套）
 ## 熟練度（2026-12-08）：
 ##   prof        這把武器吃哪一類熟練度："one_hand" 單手｜"two_hand" 雙手｜"polearm" 長桿｜"bow" 弓｜"crossbow" 弩
@@ -234,7 +234,7 @@ const ALL := [
 		"troop": {"reach": 2.1, "dmg_min": 13.0, "dmg_max": 18.0, "arc_deg": 40.0, "max_targets": 1, "charge_mult": 1.45}},
 	# ===== 2026-12-13 第二輪（Leo：A 騎士線隨機配武器、B 刀與陌刀、遠程兵近戰武器）=====
 	# 刀（B 國）：比劍慢、傷害高
-	{"id": "dao", "name": "刀", "layer": "sword", "player": false, "shield_dmg": 1.1, "break_dmg": 0.3, "crit": 0.05,
+	{"id": "dao", "name": "刀", "layer": "sword", "player": false, "shield_dmg": 1.1, "break_dmg": 0.3, "crit": 0.01,
 		"troop": {"reach": 1.55, "dmg_min": 12.0, "dmg_max": 18.0, "cd_min": 1.0, "cd_max": 1.45, "arc_deg": 110.0, "max_targets": 2}},
 	# 陌刀（B 國陌刀兵）：雙手長刀。2026-12-14 重新定位（陣線防禦與反衝鋒）：距離長的大橫掃（2.15 → 2.35、扇形 165° → 140°、最多 3 人，
 	# 傷害不變，單體每秒約 9.8）；截停刺中 ×1.0 → ×1.4；砍中「正朝自己衝鋒」的騎兵傷害 ×1.8、馬速剩 0.6（衝鋒被砍斷）。
@@ -328,7 +328,7 @@ const ALL := [
 		"troop": {"reach": 2.6, "dmg_min": 14.0, "dmg_max": 19.0, "cd_min": 1.6, "cd_max": 2.1, "arc_deg": 70.0, "max_targets": 2,
 			"knock": 1.4, "min_dist": 1.0, "close_mult": 0.6, "backoff": true, "vs_cavalry": 1.0, "set_spear": 0.8, "set_slow": 0.55, "cav_pierce": 0.1}},
 	# 精製橫刀（步兵、騎兵）：比刀利一點、略能破甲
-	{"id": "dao_fine", "name": "精製橫刀", "layer": "sword", "player": false, "shield_dmg": 1.1, "break_dmg": 0.3, "crit": 0.05, "armor_pierce": 0.1,
+	{"id": "dao_fine", "name": "精製橫刀", "layer": "sword", "player": false, "shield_dmg": 1.1, "break_dmg": 0.3, "crit": 0.01, "armor_pierce": 0.1,
 		"troop": {"reach": 1.55, "dmg_min": 13.0, "dmg_max": 19.0, "cd_min": 0.95, "cd_max": 1.35, "arc_deg": 110.0, "max_targets": 2}},
 	# ===== 2026-12-24 蠻族（兵種線草案的起始值，待量測）=====
 	# 長距騎弓（蒼原遊牧的鷹眼騎射）：優質騎弓的射程再遠一點、準一點
