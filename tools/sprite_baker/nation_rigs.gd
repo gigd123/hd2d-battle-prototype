@@ -24,6 +24,8 @@ const PARTS := {"a_": "res://tools/sprite_baker/nation_parts_a.gd", "b_": "res:/
 	"m_": "res://tools/sprite_baker/nation_parts_m.gd",
 	# 有名字的人物（領主、英雄）
 	"h_": "res://tools/sprite_baker/hero_parts.gd",
+	# 五國國王與領主
+	"l_": "res://tools/sprite_baker/lord_parts.gd",
 	# 五國平民
 	"p_": "res://tools/sprite_baker/civil_parts.gd"}
 
@@ -117,7 +119,10 @@ static func build(look: String) -> Node3D:
 		m.free()
 	var parts: GDScript = load(PARTS[look.left(2)])
 	for piece: String in parts.get_script_constant_map()["SETS"][look]:
-		parts.call(piece, root)
+		if piece.contains(":"):          # 借別的零件檔的一件，例如 "b_:quiver_hip"
+			(load(PARTS[piece.get_slice(":", 0)]) as GDScript).call(piece.get_slice(":", 1), root)
+		else:
+			parts.call(piece, root)
 	if root.has_meta("female"):
 		_shape_female(root)
 	else:

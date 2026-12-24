@@ -1,0 +1,65 @@
+class_name LordDefs
+## 五國國王與有名字的領主（2026-12-24）：外型、坐騎、用哪個兵種當底。名單與所在地照大地圖的五國領主；名字都是暫定。
+## 外型零件在 tools/sprite_baker/lord_parts.gd，坐騎在 lord_tacks.gd，圖在 art/hd/look_l_*。設計都是暫定，等 Leo 看過。
+## 數值完全等於底下的兵種（盔甲、武器、馬、熟練度），這裡只換外觀；領主自己的能力之後再定。
+## 每位在 UnitDefs 多一個配置 "ld:<id>"（TroopTree.build_configs），不進兵種選單；戰鬥設定直接寫 loadout 就能放進軍隊，
+## 那一隊有他的時候，電腦主將就是他（battle_morale.gd）。孤鴻的外型在 h_guhong（玩家可選的英雄），不在這張表。
+##
+## troop 底子兵種；kit 用那個兵種的第幾組裝備（沒有隨機裝備的 = 0）；horse 換外觀用的馬（數值跟原本那匹一樣）
+
+const LORDS := [
+	# A 騎士王國：都是重裝騎士，馬衣用自己的家色
+	{"id": "a_king", "fac": "a", "name": "奧德里克", "title": "國王", "troop": "a_heavy_knight", "kit": 0, "horse": "royal_horse_a_king"},
+	{"id": "a_grant", "fac": "a", "name": "葛蘭特", "title": "伯爵", "troop": "a_heavy_knight", "kit": 0, "horse": "royal_horse_a_grant"},
+	{"id": "a_edmund", "fac": "a", "name": "艾德蒙", "title": "伯爵", "troop": "a_heavy_knight", "kit": 3, "horse": "royal_horse_a_edmund"},
+	{"id": "a_hesser", "fac": "a", "name": "海瑟", "title": "男爵", "troop": "a_heavy_knight", "kit": 4, "horse": "royal_horse_a_hesser"},
+	{"id": "a_reynard", "fac": "a", "name": "雷納德", "title": "男爵", "troop": "a_heavy_knight", "kit": 0, "horse": "royal_horse_a_reynard"},
+	{"id": "a_corwin", "fac": "a", "name": "柯文", "title": "男爵", "troop": "a_heavy_knight", "kit": 5, "horse": "royal_horse_a_corwin"},
+	# B 東方帝國
+	{"id": "b_emperor", "fac": "b", "name": "陸承衍", "title": "皇帝", "troop": "b_elite_cav", "kit": 0, "horse": "heavy_horse_b_emperor"},
+	{"id": "b_heshuo", "fac": "b", "name": "賀朔", "title": "將軍", "troop": "b_elite_cav", "kit": 0},
+	{"id": "b_shenlan", "fac": "b", "name": "沈嵐", "title": "將軍", "troop": "b_hongyi_rider", "kit": 0},
+	{"id": "b_cao", "fac": "b", "name": "曹令則", "title": "節度使", "troop": "b_heavy_dao", "kit": 0},
+	{"id": "b_wei", "fac": "b", "name": "衛長風", "title": "將軍", "troop": "b_modao", "kit": 0},
+	# C 雪國
+	{"id": "c_queen", "fac": "c", "name": "伊爾瓦", "title": "女王", "troop": "c_snow_deer", "kit": 0, "horse": "snow_deer_queen"},
+	{"id": "c_haakon", "fac": "c", "name": "哈康", "title": "領主", "troop": "c_noble_knight", "kit": 0},
+	{"id": "c_torren", "fac": "c", "name": "托倫", "title": "領主", "troop": "c_bear", "kit": 0},
+	{"id": "c_signe", "fac": "c", "name": "西格妮", "title": "領主", "troop": "c_elite_guard", "kit": 0},
+	# D 重步兵王國
+	{"id": "d_chief", "fac": "d", "name": "烏洛克", "title": "大酋長", "troop": "d_elite_berserker", "kit": 0},
+	{"id": "d_ragn", "fac": "d", "name": "拉格恩", "title": "酋長", "troop": "d_clan_rider", "kit": 0},
+	{"id": "d_branka", "fac": "d", "name": "布蘭卡", "title": "酋長", "troop": "d_berserker", "kit": 3},
+	{"id": "d_gorm", "fac": "d", "name": "戈爾姆", "title": "酋長", "troop": "d_elite_heavy", "kit": 0},
+	{"id": "d_hilda", "fac": "d", "name": "希爾達", "title": "酋長", "troop": "d_heavy_javelin", "kit": 2},
+	# E 鋼鐵王國
+	{"id": "e_king", "fac": "e", "name": "奧托卡", "title": "國王", "troop": "e_grand_knight", "kit": 0, "horse": "steel_horse_king"},
+	{"id": "e_matilda", "fac": "e", "name": "瑪蒂爾德", "title": "女伯爵", "troop": "e_royal_knight", "kit": 0},
+]
+
+
+static func of(fac_id: String) -> Array:
+	return LORDS.filter(func(l: Dictionary) -> bool: return l["fac"] == fac_id)
+
+
+static func config_id(lord_id: String) -> String:
+	return "ld:" + lord_id
+
+
+static func is_lord(loadout_id: String) -> bool:
+	return loadout_id.begins_with("ld:")
+
+
+static func full_name(l: Dictionary) -> String:
+	return "%s %s" % [l["title"], l["name"]]
+
+
+## 這位領主當成一個兵種時的資料：底子兵種複製一份，只留一組裝備，換外型與馬的外觀
+static func troop_of(fac: Dictionary, l: Dictionary) -> Dictionary:
+	var t: Dictionary = (fac["troops"][l["troop"]] as Dictionary).duplicate(true)
+	t["kit"] = TroopTree.kits_of(t)[l["kit"]]
+	t.erase("mix")
+	t["look"] = "l_" + str(l["id"])
+	if l.has("horse"):
+		t["horse"] = l["horse"]
+	return t

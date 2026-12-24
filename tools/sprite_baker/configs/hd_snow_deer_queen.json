@@ -1,0 +1,7 @@
+{
+  "extends": "hd_horse.json",
+  "name": "snow_deer_queen",
+  "source": "hd:snow_deer_queen",
+  "frame_size": [320, 288],
+  "bottom_margin": 92
+}

@@ -1,0 +1,11 @@
+{
+  "extends": "hd_knight.json",
+  "name": "look_l_c_torren",
+  "source": "hd:l_c_torren",
+  "scale": 1.09,
+  "holdouts": [],
+  "layers": [
+    {"name": "body", "include": ["Body__*"], "team": ["*Team*"], "skip_actions": ["attack_b", "walk_attack_b", "heavy_b", "walk_heavy_b", "*ready*", "hurt", "parry", "walk_parry", "bow_draw", "bow_release", "walk_bow", "ride_*", "attack_a", "walk_attack_a", "thrust", "walk_thrust", "bow_shoot", "xbow_shoot", "throw", "block", "walk_block", "pavise_block", "walk_pavise_block"]},
+    {"name": "axe_ts", "include": ["AxeTS_*"], "team": ["*Team*"], "skip_actions": ["attack_b", "walk_attack_b", "heavy_b", "walk_heavy_b", "*ready*", "hurt", "parry", "walk_parry", "bow_draw", "bow_release", "walk_bow", "ride_*", "attack_a", "walk_attack_a", "thrust", "walk_thrust", "bow_shoot", "xbow_shoot", "throw", "block", "walk_block", "pavise_block", "walk_pavise_block"], "occluded_by": ["body"]}
+  ]
+}

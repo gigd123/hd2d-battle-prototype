@@ -67,6 +67,7 @@ const KINDS := {
 	"horse_a_royal": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},    # 同上
 	"reindeer": {"scale": 0.95, "neck": 52.0, "neck_len": 0.62, "head": 34.0, "head_s": 1.02, "w": 1.05, "h": 1.0, "leg": 1.0},
 	"snow_deer": {"scale": 1.08, "neck": 30.0, "neck_len": 0.80, "head": 32.0, "head_s": 1.10, "w": 1.16, "h": 1.16, "leg": 1.32},
+	"snow_deer_queen": {"scale": 1.08, "neck": 30.0, "neck_len": 0.80, "head": 32.0, "head_s": 1.10, "w": 1.16, "h": 1.16, "leg": 1.32},    # 女王的雪鹿：體型同雪鹿，只換鞍具（LordTacks）
 }
 
 
@@ -162,8 +163,14 @@ static func build(kind: String) -> Node3D:
 			_a_royal_tack(root)
 		"reindeer", "snow_deer":
 			_deer(root, kind == "snow_deer")
+		"snow_deer_queen":
+			_deer(root, true)
+			LordTacks.queen_deer(root)
 		_:
-			TribeTacks.dress(root, kind)
+			if LordTacks.has(kind):
+				LordTacks.dress(root, kind)
+			else:
+				TribeTacks.dress(root, kind)
 	ProceduralRigs._add_player(root, {
 		"idle": [_idle.bind(k), 1.6, true],
 		"trot": [_trot.bind(k), 0.7, true],

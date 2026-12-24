@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """產生蠻族兵種的烘圖設定（configs/look_*.json、hd_horse_*.json），並印出要烘的工作：一行一個「設定檔 圖層」。
 
-用法：python3 tools/sprite_baker/look_configs.py n > jobs.txt（n、o、f、m 蠻族四群，hy 鴻翼背嵬，p 五國平民）
+用法：python3 tools/sprite_baker/look_configs.py n > jobs.txt（n、o、f、m 蠻族四群，hy 鴻翼背嵬，l 國王與領主，p 五國平民）
       xargs -a jobs.txt -P4 -L1 sh -c 'xvfb-run -a godot --path . res://tools/sprite_baker/hd_baker.tscn -- --config=res://tools/sprite_baker/configs/$0.json --layers=$1'
       全部烘完再 godot --headless --import --path .
 烘圖途中不要改 tools/sprite_baker 的程式：每個工作各開一次 Godot，改到一半會讀到錯的。
@@ -22,10 +22,12 @@ RIDEX=['ride_attack_b','ride_heavy_b','ride_parry']
 G={'swing':['attack_a','walk_attack_a','ride_attack_a'],'thrust':['thrust','walk_thrust','ride_thrust','ride_couch'],'heavy':['heavy_a','walk_heavy_a','ride_heavy_a'],
    'bow':['bow_shoot','ride_bow'],'xbow':['xbow_shoot'],'throw':['throw'],'block':['block','walk_block','ride_block'],'pavise':['pavise_block','walk_pavise_block']}
 W={'sword':('swing','Weapon__*'),'dagger':('swing','Weapon__*'),'spear':('thrust','Spear__*'),'pike':('thrust','Spear__*'),'lance':('thrust','Lance__*'),'bow':('bow','Bow_*'),'crossbow':('xbow','Xbow_*'),
-   'mace_hl':('swing','MaceHL_*'),'mace_hs':('swing','MaceHS_*'),'axe_hl':('swing','AxeHL_*'),'axe_hs':('swing','AxeHS_*'),'glaive':('heavy','Weapon__*'),'ji':('heavy','Ji__*'),'shenbi':('xbow','Xbow__*'),'javelin':('throw','Jav_*')}
-OUT={'pike':'spear','lance':'spear','dagger':'sword','ji':'axe_tl','shenbi':'crossbow'}
-def look(n,ws,shield=None,horse=None,extra=()):
-    """ws 武器；shield None/'block'/'pavise'；extra 身體與盾另外要的動作（G 的鍵，例如近戰兵帶投矛＝'throw'：出手時手上不拿劍）"""
+   'mace_hl':('swing','MaceHL_*'),'mace_hs':('swing','MaceHS_*'),'axe_hl':('swing','AxeHL_*'),'axe_hs':('swing','AxeHS_*'),'glaive':('heavy','Weapon__*'),'ji':('heavy','Ji__*'),'shenbi':('xbow','Xbow__*'),'javelin':('throw','Jav_*'),
+   'greatsword':('heavy','GSword_*'),'axe_ts':('heavy','AxeTS_*'),'modao':('heavy','Modao_*'),'mace_cav':('swing','MaceHS_*')}
+OUT={'pike':'spear','lance':'spear','dagger':'sword','ji':'axe_tl','shenbi':'crossbow','mace_cav':'mace_hl'}
+def look(n,ws,shield=None,horse=None,extra=(),scale=1.0,mount=True):
+    """ws 武器；shield None/'block'/'pavise'；extra 身體與盾另外要的動作（G 的鍵，例如近戰兵帶投矛＝'throw'：出手時手上不拿劍）
+    scale 整個人放大（領主）；mount False = 坐騎沿用別人已經有的設定檔，不重寫"""
     used={W[w][0] for w in ws}|({shield} if shield else set())|set(extra)
     base=ALWAYS+(RIDEX if horse else ['ride_*'])
     f=lambda gs:[a for g in G if g not in gs for a in G[g] if horse or not a.startswith('ride_')]
@@ -39,15 +41,16 @@ def look(n,ws,shield=None,horse=None,extra=()):
         keep={g}|({shield} if shield and g not in('bow','xbow','heavy') else set())
         L.append({'name':OUT.get(w,w),'include':[inc],'team':['*Team*'],'skip_actions':base+f(keep),'occluded_by':['body']+(['shield'] if shield and g not in('bow','xbow','heavy') else [])})
     for l in L: l['skip_actions']=list(dict.fromkeys(l['skip_actions']))
-    dump({'extends':'hd_knight.json','name':'look_'+n,'source':'hd:'+n,'holdouts':[{'source':'hd:'+horse,'anim':'idle','time':0.0,'align':['Seat','Saddle'],'actions':['ride_*']}] if horse else [],'layers':L},D+f'look_{n}.json')
-    if horse: dump({'extends':'hd_horse.json','name':horse,'source':'hd:'+horse,**MOUNT.get(horse,{})},D+f'hd_{horse}.json')
+    dump({'extends':'hd_knight.json','name':'look_'+n,'source':'hd:'+n,**({'scale':scale} if scale!=1.0 else {}),'holdouts':[{'source':'hd:'+horse,'anim':'idle','time':0.0,'align':['Seat','Saddle'],'actions':['ride_*']}] if horse else [],'layers':L},D+f'look_{n}.json')
+    if horse and mount: dump({'extends':'hd_horse.json','name':horse,'source':'hd:'+horse,**MOUNT.get(horse,{})},D+f'hd_{horse}.json')
     return [f"look_{n} {l['name']}" for l in L]
 def civil(n):
     """平民：只有身體一層、站與走兩個動作（動作表與格子大小在 civil.json）"""
     dump({'extends':'civil.json','name':'look_'+n,'source':'hd:'+n},D+f'look_{n}.json')
     return [f'look_{n} body']
 # 體型不同的坐騎：幀大小與「正面時擋在騎士前面」的零件（象連駕象人一起）
-MOUNT={'elephant_o':{'frame_size':[256,256],'bottom_margin':64,'layers':[{'name':'horse','include':['*'],'team':['*Team*']},
+MOUNT={'snow_deer_queen':{'frame_size':[320,288],'bottom_margin':92},
+    'elephant_o':{'frame_size':[256,256],'bottom_margin':64,'layers':[{'name':'horse','include':['*'],'team':['*Team*']},
     {'name':'front','copy':['HeadMesh*','Trunk*','Tusk*','Eye*','Ear*','MetalChanfron*','TeamHeadPlume*','Mahout*'],'team':['*Team*'],'occluded_by':['horse'],'columns':[0,1,7],'skip_actions':['death','graze']}]}}
 # (外型, [武器圖層], 盾 None／'block'／'pavise'（方盾）, 馬)；武器圖層對到哪些零件見 W
 T = {
@@ -111,10 +114,46 @@ T = {
     ],
 }
 
+KN = ['sword', 'lance']
+LORDS = [
+    ('l_a_king', KN, 'block', 'horse_l_a_king', 1.05),
+    ('l_a_grant', KN, 'block', 'horse_l_a_grant', 1.04),
+    ('l_a_edmund', ['greatsword'], None, 'horse_l_a_edmund', 1.04),
+    ('l_a_hesser', ['mace_cav', 'mace_hs', 'lance'], 'block', 'horse_l_a_hesser', 1.04),
+    ('l_a_reynard', KN, 'block', 'horse_l_a_reynard', 1.04),
+    ('l_a_corwin', ['axe_hl'], 'block', 'horse_l_a_corwin', 1.04),
+    ('l_b_emperor', KN, 'block', 'horse_l_b_emperor', 1.05),
+    ('l_b_heshuo', KN, 'block', 'horse_b_elite', 1.04),
+    ('l_b_shenlan', ['bow'] + KN, 'block', 'horse_b_hongyi', 1.07),
+    ('l_b_cao', ['sword'], 'block', None, 1.04),
+    ('l_b_wei', ['modao'], None, None, 1.05),
+    ('l_c_queen', ['bow', 'sword'], None, 'snow_deer_queen', 1.09),
+    ('l_c_haakon', KN, 'block', 'horse_c_noble', 1.05),
+    ('l_c_torren', ['axe_ts'], None, None, 1.09),
+    ('l_c_signe', ['sword'], 'block', None, 1.08),
+    ('l_d_chief', ['axe_ts'], None, None, 1.09),
+    ('l_d_ragn', ['sword'], 'block', 'horse_d_light', 1.04),
+    ('l_d_branka', ['axe_hl'], 'block', None, 1.08),
+    ('l_d_gorm', ['axe_hl'], 'block', None, 1.05),
+    ('l_d_hilda', ['javelin', 'sword'], 'block', None, 1.08),
+    ('l_e_king', KN, 'block', 'horse_l_e_king', 1.05),
+    ('l_e_matilda', KN, 'block', 'horse_e_royal', 1.08),
+]
+
 
 if __name__ == '__main__':
     if sys.argv[1] == 'p':       # 五國平民，外型在 civil_parts.gd
         print('\n'.join(j for c in 'abcde' for g in ('man', 'woman') + (('man2', 'man3', 'woman2', 'woman3') if c == 'e' else ()) for j in civil(f'p_{c}_{g}')))
+        sys.exit()
+    if sys.argv[1] == 'l':       # 國王與領主：(外型, 武器圖層, 盾, 馬, 放大倍率)，外型在 lord_parts.gd；專屬坐騎（LordTacks）才要另外烘
+        jobs = []
+        for n, ws, sh, horse, scale in LORDS:
+            own = bool(horse) and ('_l_' in horse or horse.endswith('_queen'))
+            jobs += look(n, ws, sh, horse, scale=scale, mount=own)
+            if own:
+                jobs.append('hd_%s horse,front' % horse)
+        jobs.sort(key=lambda s: (not s.startswith('hd_'), ' body' not in s))
+        print('\n'.join(jobs))
         sys.exit()
     jobs = []
     for t in T[sys.argv[1]]:
