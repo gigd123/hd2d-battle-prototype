@@ -1,19 +1,11 @@
 class_name TribalParts
 extends RefCounted
 ## 蠻族四個文化群（style_steppe、style_oasis、style_darkwood、style_ridge）共用的零件：帳篷、原木寨牆、泥磚屋、圓頂、岩壁、牲畜……
-## 都畫在 SettlementKit 現在的座標裡（先呼叫 k.at()）；五國共用的零件在 settlement_kit.gd。
+## 都畫在 SettlementKit 現在的座標裡（先呼叫 k.at()）；尖樁牆、針葉樹等共用零件在 settlement_kit.gd。
 
 const K := preload("res://scripts/world_map/settlements/settlement_kit.gd")
 const LOG := Color(0.33, 0.24, 0.17)
 const HORSE := [Color(0.42, 0.25, 0.14), Color(0.70, 0.62, 0.50), Color(0.24, 0.16, 0.11), Color(0.55, 0.36, 0.20)]
-
-
-## 在目前座標裡再移到 pos、轉 turn，跑完 make 還原
-static func sub(k: K, pos: Vector3, turn: float, make: Callable) -> void:
-	var keep: Transform3D = k._xf
-	k._xf = keep * Transform3D(Basis(Vector3.UP, turn), pos)
-	make.call()
-	k._xf = keep
 
 
 ## 旋轉體：rings = [[半徑, 高度], …] 由下往上，colors 是每一段的顏色。圓頂、氈帳用
@@ -75,7 +67,7 @@ static func great_tent(k: K, r: float, felt: Color, top: Color, trim: Color) -> 
 	for i in 16:
 		var a := TAU * i / 16.0
 		var d := Vector2.from_angle(a)
-		sub(k, Vector3(d.x * r * 1.1, h * 0.72, d.y * r * 1.1), -a + PI * 0.5, func(): k.box(Vector3.ZERO, Vector3(r * 0.19, h * 0.2, 0.04), K.PLASTER, trim if i % 2 == 0 else top))
+		k.local(Vector3(d.x * r * 1.1, h * 0.72, d.y * r * 1.1), -a + PI * 0.5, func(): k.box(Vector3.ZERO, Vector3(r * 0.19, h * 0.2, 0.04), K.PLASTER, trim if i % 2 == 0 else top))
 	# 門廊
 	for x: float in [-0.34, 0.34]:
 		k.box(Vector3(x * r, 0, r * 1.42), Vector3(0.09, h * 0.86, 0.09), K.WOOD, LOG)
@@ -119,28 +111,11 @@ static func ridge_tent(k: K, w: float, d: float, h: float, c: Color) -> void:
 # ---------------------------------------------------------------------------
 # 木造
 # ---------------------------------------------------------------------------
-## 一段削尖的原木寨牆 a → b
-static func palisade(k: K, a: Vector2, b: Vector2, h: float, c := LOG) -> void:
-	var n := maxi(int(a.distance_to(b) / 0.2), 1)
-	for i in n:
-		var p := a.lerp(b, (i + 0.5) / n)
-		var y := h * (1.0 + 0.09 * sin(i * 2.4 + a.x))
-		var col := c.darkened(0.16 * (0.5 + 0.5 * sin(i * 5.1)))
-		k.cylinder(Vector3(p.x, -0.8, p.y), 0.115, y + 0.8, K.WOOD, col, 1.0, 5)
-		k.cylinder(Vector3(p.x, y, p.y), 0.115, 0.2, K.PLASTER, c.lightened(0.28), 0.0, 5)
-	# 內側兩道橫木
-	var m := (a + b) * 0.5
-	sub(k, Vector3(m.x, 0, m.y), -(b - a).angle(), func():
-		for y: float in [0.3, 0.72]:
-			for s: float in [-0.13, 0.13]:
-				k.box(Vector3(0, h * y, s), Vector3(a.distance_to(b), 0.07, 0.05), K.WOOD, c.darkened(0.3)))
-
-
-## 沿多邊形圍寨牆，skip = 留給寨門的那一段（-1 = 不留）
+## 沿多邊形圍一圈削尖的原木寨牆，skip = 留給寨門的那一段（-1 = 不留）
 static func palisades(k: K, poly: Array, h: float, skip := -1, c := LOG) -> void:
 	for i in poly.size():
 		if i != skip:
-			palisade(k, poly[i], poly[(i + 1) % poly.size()], h, c)
+			k.palisade(poly[i], poly[(i + 1) % poly.size()], -0.8, h + 0.7, c)
 
 
 ## 四腳木瞭望台：roof = 0 沒有頂
@@ -165,7 +140,7 @@ static func lookout(k: K, w: float, h: float, roof: float, c := LOG, roof_c := C
 		for x: float in [-0.5, 0.5]:
 			for z: float in [-0.5, 0.5]:
 				k.box(Vector3(x * w, h, z * w), Vector3(0.07, 0.72, 0.07), K.WOOD, c)
-		sub(k, Vector3(0, h + 0.72, 0), 0.0, func(): k.hip(Vector3.ZERO, w, w, roof, K.WOOD, roof_c, 0.2))
+		k.local(Vector3(0, h + 0.72, 0), 0.0, func(): k.hip(Vector3.ZERO, w, w, roof, K.WOOD, roof_c, 0.2))
 
 
 ## 開放式棚子（馬廄、鍛造棚）：柱子＋單坡或人字頂。開口朝 +z
@@ -210,7 +185,7 @@ static func pen(k: K, rx: float, rz: float, n: int, make: Callable) -> void:
 	k.prism(Vector3(0, -0.3, 0), c.map(func(v): return Vector2(v.x * rx, v.y * rz)), 0.33, K.PLASTER, Color(0.47, 0.39, 0.27))
 	for i in n:
 		var d := Vector2.from_angle(TAU * i / n + 0.5) * (0.5 if n > 1 else 0.0)
-		sub(k, Vector3(d.x * rx, 0.03, d.y * rz), k.rng.randf() * TAU, make.bind(i))
+		k.local(Vector3(d.x * rx, 0.03, d.y * rz), k.rng.randf() * TAU, make.bind(i))
 
 
 static func horses(k: K) -> Callable:
@@ -305,7 +280,7 @@ static func well(k: K, roof := Color(0.36, 0.24, 0.16)) -> void:
 
 
 # ---------------------------------------------------------------------------
-# 山岩、針葉樹
+# 山岩
 # ---------------------------------------------------------------------------
 ## 岩台：頂面是平的 poly（高度 h），四周岩壁不規則往外斜。top_kind／top_c = 頂面材質
 static func crag(k: K, poly: Array, h: float, c: Color, top_kind := 0, top_c := Color(0.42, 0.40, 0.27), flare := 0.5, base := -1.2) -> void:
@@ -340,8 +315,8 @@ static func crag(k: K, poly: Array, h: float, c: Color, top_kind := 0, top_c := 
 			var d: Vector3 = levels[s + 1][i]
 			var inside := Vector3(mid2.x, (a.y + cc.y) * 0.5 - 0.4, mid2.y)
 			var shade := c.darkened(k.rng.randf_range(0.0, 0.24))
-			k.face([a, b, cc], K.PLASTER, shade, inside)
-			k.face([a, cc, d], K.PLASTER, shade.darkened(k.rng.randf_range(0.0, 0.14)), inside)
+			k.face([a, b, cc], K.ROCK, shade, inside)
+			k.face([a, cc, d], K.ROCK, shade.darkened(k.rng.randf_range(0.0, 0.14)), inside)
 	k.face(poly.map(func(v): return Vector3(v.x, h, v.y)), top_kind, top_c, Vector3(mid2.x, h - 1.0, mid2.y))
 
 
@@ -361,26 +336,19 @@ static func peak(k: K, p: Vector2, r: float, h: float, c: Color) -> void:
 			var j := (i + 1) % 8
 			var inside := Vector3(p.x + off.x * s / 4.0, rows[s][i].y - 0.5, p.y + off.y * s / 4.0)
 			var shade := c.darkened(k.rng.randf_range(0.0, 0.26))
-			k.face([rows[s][i], rows[s][j], rows[s + 1][j]], K.PLASTER, shade, inside)
-			k.face([rows[s][i], rows[s + 1][j], rows[s + 1][i]], K.PLASTER, shade.darkened(0.08), inside)
+			k.face([rows[s][i], rows[s][j], rows[s + 1][j]], K.ROCK, shade, inside)
+			k.face([rows[s][i], rows[s + 1][j], rows[s + 1][i]], K.ROCK, shade.darkened(0.08), inside)
 	var tip := Vector3(p.x + off.x, h * 1.04, p.y + off.y)
 	for i in 8:
-		k.face([rows[4][i], rows[4][(i + 1) % 8], tip], K.PLASTER, c.lightened(0.05), tip - Vector3(0, 2, 0))
+		k.face([rows[4][i], rows[4][(i + 1) % 8], tip], K.ROCK, c.lightened(0.05), tip - Vector3(0, 2, 0))
 
 
 ## 石階：從 a（低）到 b（高），寬 w
 static func stairs(k: K, a: Vector3, b: Vector3, w: float, c: Color) -> void:
 	var flat := Vector2(b.x - a.x, b.z - a.z)
 	var n := maxi(int((b.y - a.y) / 0.14), 2)
-	sub(k, a, -flat.angle(), func():
+	k.local(a, -flat.angle(), func():
 		var run := flat.length() / n
 		for i in n:
 			var y := (b.y - a.y) * (i + 1) / n
 			k.box(Vector3((i + 0.5) * run, y - 0.6, 0), Vector3(run, 0.6, w), K.STONE, c.lightened(0.06 * (i % 2))))
-
-
-## 針葉樹：三層
-static func pine(k: K, p: Vector2, h: float, c := Color(0.17, 0.24, 0.14), y := 0.0) -> void:
-	k.cylinder(Vector3(p.x, y - 0.3, p.y), 0.08, h * 0.3 + 0.3, K.WOOD, LOG, 0.9, 5)
-	for i in 3:
-		k.cylinder(Vector3(p.x, y + h * (0.16 + 0.25 * i), p.y), h * (0.26 - 0.06 * i), h * 0.38, K.LEAF, c.lightened(0.05 * i), 0.0, 7)

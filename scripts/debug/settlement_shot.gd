@@ -1,6 +1,6 @@
 extends Node3D
 ## 據點模型檢查圖：一種風格的城鎮、城堡、村莊排成一排，光影跟大地圖相同。
-##   godot --path . res://scenes/settlement_shot.tscn -- --style=a --out=圖.png
+##   godot --path . res://scenes/settlement_shot.tscn -- --style=a --out=圖.png（--pitch=25 從低一點的角度看）
 ## --owner= 旗子換成別的國家或蠻族部落；蠻族文化群不給就用該群第一個部落
 
 
@@ -9,6 +9,7 @@ func _ready() -> void:
 	var style := "a"
 	var owner_id := ""
 	var out := "user://settlement.png"
+	var pitch := float(WorldMapArt.PITCH)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--style="):
 			style = a.get_slice("=", 1)
@@ -16,6 +17,8 @@ func _ready() -> void:
 			owner_id = a.get_slice("=", 1)
 		elif a.begins_with("--out="):
 			out = a.get_slice("=", 1)
+		elif a.begins_with("--pitch="):
+			pitch = float(a.get_slice("=", 1))
 	if owner_id == "":
 		owner_id = TribeFlags.first_of(style)
 	WorldMapArt.light(self)
@@ -34,7 +37,7 @@ func _ready() -> void:
 		x += 17.0 if kind == "city" else 13.5
 	var cam := Camera3D.new()
 	cam.fov = 24.0
-	cam.rotation_degrees.x = -WorldMapArt.PITCH
+	cam.rotation_degrees.x = -pitch
 	cam.position = Vector3(-3.0, 1.0, 0) + cam.basis.z * 64.0
 	add_child(cam)
 	cam.make_current()

@@ -79,6 +79,10 @@ static func _single(mat: Material) -> MultiMeshInstance3D:
 	mm.use_custom_data = true
 	mm.mesh = quad
 	mm.instance_count = 1
+	# 沒設過的格子內容不固定，旗子會時有時無
+	mm.set_instance_transform(0, Transform3D())
+	mm.set_instance_color(0, Color.WHITE)
+	mm.set_instance_custom_data(0, Color(0, 0, 0, 0))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

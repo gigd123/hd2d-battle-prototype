@@ -4,13 +4,22 @@ render_mode specular_disabled, cull_disabled;
 // 頂點色 = 底色，UV.x = 材質種類（SettlementKit 的常數）；花紋用模型座標算，吸附到像素格，跟地面同一種像素感
 const float TEXELS = 12.0;           // 每單位幾格像素
 varying flat float v_kind;
+varying flat float v_snow;           // UV.y = 積雪比例
 varying vec3 p;
 varying vec3 pn;
 
 float hash(vec2 v) { return fract(sin(dot(v, vec2(127.1, 311.7))) * 43758.5453); }
 
+// 平滑的色塊（積雪的輪廓用）
+float blob(vec2 v) {
+	vec2 i = floor(v);
+	vec2 f = smoothstep(0.0, 1.0, v - i);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
 void vertex() {
 	v_kind = UV.x;
+	v_snow = UV.y;
 	p = VERTEX;
 	pn = NORMAL;
 }
@@ -62,6 +71,20 @@ void fragment() {
 		k = hash(vec2(floor(g.x / 4.0), floor(g.y + t * 4.0))) > 0.86 ? 1.9 : 1.0;
 	} else if (kind == 12) {                          // 樹叢、作物
 		k = 0.55 + 0.9 * hash(g);
+	} else if (kind == 13) {                          // 金屬板：直的接縫，有幾片生鏽發暗
+		vec2 b = vec2(floor(g.x / 5.0), floor(g.y / 11.0));
+		k = (mod(g.x, 5.0) < 0.5 ? 1.35 : (mod(g.x, 5.0) < 1.5 ? 0.68 : 1.0)) * (0.80 + 0.36 * hash(b));
+		c = mix(c, c * vec3(1.0, 0.72, 0.52), step(0.86, hash(b + 9.0)) * 0.7);
+	} else if (kind == 14) {                          // 岩石：大小不一的色塊
+		k = 0.68 + 0.34 * hash(floor(g / 5.0)) + 0.18 * hash(floor(g / 2.0) + 7.0);
+	}
+	// 積雪：只在朝上的面，一塊一塊的，邊緣是像素
+	if (v_snow > 0.0 && n.y > 0.25) {
+		float s = 0.72 * blob(g / vec2(11.0, 7.0)) + 0.28 * blob(g / vec2(4.0, 3.0) + 31.0);
+		if (s < 0.14 + v_snow * 0.72) {
+			c = vec3(0.60, 0.65, 0.74);
+			k = mix(k, 0.96, 0.72) + 0.06 * hash(floor(g / 3.0));
+		}
 	}
 	// 拉遠時像素比螢幕像素還小：花紋淡掉才不會閃
 	vec2 w = fwidth(uv) * TEXELS;
