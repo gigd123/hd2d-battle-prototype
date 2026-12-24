@@ -128,6 +128,7 @@ static func house(k: TownKit, o: Dictionary) -> void:
 		k.box(L.RUBBLE, Vector3(cx - 0.45, y, cz - 0.42), Vector3(cx + 0.45, top, cz + 0.42), STONE * 0.94, -1, "-y")
 		k.box(L.ASHLAR, Vector3(cx - 0.56, top, cz - 0.53), Vector3(cx + 0.56, top + 0.22, cz + 0.53), TRIM)
 		k.box(L.WOOD, Vector3(cx - 0.26, top + 0.2, cz - 0.24), Vector3(cx + 0.26, top + 0.26, cz + 0.24), Color(0.2, 0.18, 0.18))
+		k.smoke(Vector3(cx, top + 0.3, cz))
 	k.pop()
 	# 門口的棚子、招牌
 	if o.has("awning"):
@@ -927,7 +928,7 @@ static func rack(k: TownKit, o: Dictionary) -> void:
 	for i in n:
 		var x := (i + 0.5 - n * 0.5) * w / n
 		if i % 4 == 3:
-			k.decor("shield", Vector3(x, 0.8, 0.1), Vector3.RIGHT, 0.9)
+			k.decor("shield", Vector3(x, 0.8, 0.1), Vector3.RIGHT, 0.9, o.get("tint", Color.WHITE))
 			continue
 		k.beam(Vector3(x, 0.02, 0.26), Vector3(x, 2.15, -0.06), 0.045, 0.045, Color(0.86, 0.74, 0.60))
 		k.beam(Vector3(x, 2.15, -0.06), Vector3(x, 2.45, -0.10), 0.07, 0.03, Color(0.85, 0.87, 0.9), L.ROCK)

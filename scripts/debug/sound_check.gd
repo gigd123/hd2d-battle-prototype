@@ -2,10 +2,11 @@ extends Node
 ## 音效檢查：godot --headless --path . res://scenes/sound_check.tscn
 ## 檢查音檔都載得到、音量設定、遠近與每秒上限、所有按鈕有接按鍵聲。結尾一行 PASS／FAIL。
 
-const NEED := {&"hit": 5, &"kill": 5, &"clang": 6, &"block": 5, &"shield_crack": 4, &"stuck": 3, &"hurt": 4, &"impact": 5,
-	&"ground_slam": 3, &"arrow_body": 4, &"arrow_ground": 4, &"confirm": 1, &"confirm_kill": 1, &"gate_ram": 4, &"gate_break": 1,
-	&"step_grass": 5, &"step_snow": 5, &"step_stone": 5, &"ui_click": 1, &"ui_hover": 1, &"ui_toggle": 1,
-	&"whoosh": 6, &"bow": 4, &"din": 1, &"march": 1, &"war_cry": 1, &"horn": 1}
+const NEED := {&"hit": 6, &"kill": 5, &"clang": 10, &"block": 6, &"shield_crack": 4, &"stuck": 3, &"hurt": 3, &"impact": 5,
+	&"ground_slam": 3, &"whoosh": 6, &"bow": 4, &"arrow_body": 4, &"arrow_ground": 4, &"confirm": 1, &"confirm_kill": 1,
+	&"gate_ram": 5, &"gate_break": 1, &"step_grass": 5, &"step_snow": 5, &"step_stone": 5, &"armor": 6, &"hoof": 6, &"whinny": 3,
+	&"death": 6, &"war_cry": 2, &"roar": 2, &"horn": 1, &"din": 1, &"march": 1, &"cavalry": 1,
+	&"ui_click": 1, &"ui_hover": 1, &"ui_toggle": 1}
 
 var ok := true
 

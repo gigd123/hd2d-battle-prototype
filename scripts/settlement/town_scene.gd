@@ -69,6 +69,7 @@ func _ready() -> void:
 	add_child(terrain)
 	terrain.build()
 	terrain.set_hd_look(true)
+	TownKit.material().set_shader_parameter("snow", 1.0 if lay.get("snow", false) else 0.0)
 	add_child(TownBuilder.build(lay, terrain))
 	terrain.occluder_materials.append(TownKit.material())
 	_build_light()
@@ -110,7 +111,9 @@ func _build_light() -> void:
 
 
 func apply_light() -> void:
-	HdField.apply_light(env, sun, BattleTerrain.Type.PLAINS, GameConfig.light_quality, GameConfig.postfx_enabled)
+	HdField.apply_light(env, sun, terrain.terrain_type, GameConfig.light_quality, GameConfig.postfx_enabled)
+	if lay.get("snow", false):
+		env.fog_density *= 0.55                # 雪地戰場的霧在街上太重
 	# 太陽從玩家進門時的左後方來，主街兩側的門面才受光
 	sun.rotation_degrees.y = float(lay["sun"])
 	cam_rig.apply_postfx(GameConfig.postfx_enabled)
@@ -163,12 +166,12 @@ func _build_people() -> void:
 		var f := TownFolk.new()
 		f.terrain = terrain
 		f.player = player
-		if f.setup(e[0], path, e[2] if e.size() > 2 else Vector2.ZERO, rng):
+		if f.setup(e[0], path, e[2] if e.size() > 2 else Vector2.ZERO, rng, lay["nation"]):
 			add_child(f)
-	var bs := GameConfig.baked_set("horse")
-	if bs == null:
-		return
 	for h: Array in lay["horses"]:
+		var bs := GameConfig.baked_set(h[3] if h.size() > 3 else "horse")
+		if bs == null:
+			continue
 		var t := TownHorse.new()
 		t.setup(bs, at(Vector2(h[0], h[1])), deg_to_rad(h[2]), rng.randf() * 5.0)
 		add_child(t)
@@ -298,6 +301,31 @@ func close_menu() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
+## 選一座據點：每國一排，三個按鈕（城鎮、城堡、村莊）。here = 現在這座，不能按
+static func pick_rows(parent: Control, font: int, cb: Callable, here := "") -> void:
+	var row: HBoxContainer
+	var last := ""
+	for id: String in TownLayouts.FILES:
+		var l := TownLayouts.layout(id)
+		if l["nation"] != last:
+			last = l["nation"]
+			row = HBoxContainer.new()
+			row.add_theme_constant_override("separation", 8)
+			parent.add_child(row)
+			var t := Label.new()
+			t.text = "走進" + (l["name"] as String).trim_suffix(l["kind"])
+			t.add_theme_font_size_override("font_size", font)
+			t.custom_minimum_size.x = font * 6.5
+			row.add_child(t)
+		var b := Button.new()
+		b.text = l["kind"]
+		b.disabled = id == here
+		b.custom_minimum_size = Vector2(font * 4.2, font * 1.9)
+		b.add_theme_font_size_override("font_size", font)
+		b.pressed.connect(cb.bind(id))
+		row.add_child(b)
+
+
 class TownMenu extends Control:
 	var town: TownScene
 	var _box: VBoxContainer
@@ -325,9 +353,7 @@ class TownMenu extends Control:
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_box.add_child(t)
 		_button("繼續", town.close_menu)
-		for id: String in TownLayouts.FILES:
-			if id != town.lay["id"]:
-				_button("前往：%s" % TownLayouts.layout(id)["name"], func(): TownScene.enter(town.get_tree(), id))
+		TownScene.pick_rows(_box, 20, func(id: String): TownScene.enter(town.get_tree(), id), town.lay["id"])
 		_button("時段：%s" % TownScene.TIME_NAMES[HdField.time_of_day], func():
 			var ks := TownScene.TIME_NAMES.keys()
 			HdField.time_of_day = ks[(ks.find(HdField.time_of_day) + 1) % ks.size()]

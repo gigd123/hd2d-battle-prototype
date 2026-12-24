@@ -4,7 +4,7 @@ extends RefCounted
 ## 由 tools/audio/build_sfx.py 產生，來源與授權見 audio/CREDITS.md。
 ##
 ## 要換音效：把同名的檔案換掉或多放幾個編號即可，不用改程式。
-## 還沒有音檔的名稱會退回 PlaceholderAudio 的程式合成音；兩邊都沒有就不出聲（例如馬蹄，等錄音素材）。
+## 沒有音檔的名稱就不出聲。
 
 const DIR := "res://audio/sfx/"
 const MAX_VARIANTS := 12
@@ -34,10 +34,6 @@ static func variants(name: StringName) -> Array:
 			if not ResourceLoader.exists(p):
 				break
 			list.append(load(p))
-		if list.is_empty():
-			var synth := _placeholder(name)
-			if synth:
-				list.append(synth)
 		_cache[name] = list
 	return _cache[name]
 
@@ -60,12 +56,3 @@ static func pick(name: StringName) -> AudioStream:
 
 static func trim(name: StringName) -> float:
 	return TRIM.get(name, 0.0)
-
-
-static func _placeholder(name: StringName) -> AudioStream:
-	match name:
-		&"war_cry":
-			return PlaceholderAudio.war_cry()
-		&"horn":
-			return PlaceholderAudio.horn()
-	return null

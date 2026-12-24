@@ -9,22 +9,48 @@ const CH := {"dirt": 0, "pave": 1, "soil": 2, "straw": 3}
 var lay: Dictionary
 var paint: PackedByteArray               # RGBA
 var _paint_n := 0
+var _stream := PackedVector2Array()      # 小溪中線（世界座標）
+var _terraces: Array = []                # [多邊形, 高度]：城堡的高平台
+var _decks: Array = []                   # 走得上去的大石階、木橋：[零件名, 選項, 世界→零件座標, 底面高度]
 var _core: Array[Vector2] = []           # 據點範圍（世界座標的矩形兩角），裡面壓平
 
 
 func setup_layout(l: Dictionary) -> void:
 	lay = l
 	name = "Terrain"
-	terrain_type = Type.PLAINS
+	terrain_type = Type.SNOW if l.get("snow", false) else Type.PLAINS
 	size_m = int(l["map"])
 	clear_field = true
 	seed_value = hash(l["id"]) % 100000
+	if l.has("stream"):
+		water_level = -0.35
+		for p: Vector2 in l["stream"]["pts"]:
+			var s := TownLayouts.at(l, p)
+			_stream.append(Vector2(s.x, s.z))
+		# 削兩次角，溪岸才不會是一折一折的
+		for n in 2:
+			var c := PackedVector2Array([_stream[0]])
+			for i in _stream.size() - 1:
+				c.append(_stream[i].lerp(_stream[i + 1], 0.25))
+				c.append(_stream[i].lerp(_stream[i + 1], 0.75))
+			c.append(_stream[-1])
+			_stream = c
+	for p: Array in l["parts_list"]:
+		if p[0] in ["stairs", "bridge"]:
+			var tr := Transform3D(Basis(Vector3.UP, deg_to_rad(p[3])), TownLayouts.at(l, Vector2(p[1], p[2])))
+			_decks.append([p[0], p[4], tr.affine_inverse(), p[4]["y"]])
+	for t: Array in l.get("terraces", []):
+		var poly := PackedVector2Array()
+		for p: Vector2 in t[0]:
+			var s := TownLayouts.at(l, p)
+			poly.append(Vector2(s.x, s.z))
+		_terraces.append([poly, t[1]])
 	var lo := Vector2(INF, INF)
 	var hi := -lo
 	for p: Array in l["parts_list"]:
 		if p[0] == "field":
 			continue
-		var w := TownLayouts.at(l, Vector2(p[1], p[2] if p[0] != "wall_stairs" else p[4]["along_wall"]))
+		var w := TownLayouts.at(l, Vector2(p[1], p[2] if not (p[4] as Dictionary).has("along_wall") else p[4]["along_wall"]))
 		lo = lo.min(Vector2(w.x, w.z))
 		hi = hi.max(Vector2(w.x, w.z))
 	_core = [lo - Vector2(4, 4), hi + Vector2(4, 4)]
@@ -42,7 +68,37 @@ func _height_at(x: float, z: float) -> float:
 	var h := _noise.get_noise_2d(x, z) * (float(lay.get("bumps", 0.0)) + 5.0 * smoothstep(8.0, 60.0, d))
 	h -= float(lay.get("mound", 0.0)) * smoothstep(9.0, 30.0, d)
 	h += pow(smoothstep(0.8, 1.0, maxf(absf(x), absf(z)) / _half), 2.0) * 18.0
+	for t: Array in _terraces:
+		if Geometry2D.is_point_in_polygon(Vector2(x, z), t[0]):
+			h = t[1]
+	if not _stream.is_empty():
+		# 有小溪的地方別低於水面，再把河道挖下去
+		h = maxf(h, 0.0)
+		var sd := stream_dist(x, z)
+		var w: float = lay["stream"]["w"] * 0.5
+		h = lerpf(-1.0, h, smoothstep(w * 0.45, w + 1.2, sd))
+	for p: Array in lay["parts_list"]:
+		if p[0] == "pond":
+			# 池塘四周整平，冰面才不會被小起伏埋掉
+			var c := TownLayouts.at(lay, Vector2(p[1], p[2]))
+			h *= smoothstep(1.3, 1.9, Vector2((x - c.x) / float(p[4]["rx"]), (z - c.z) / float(p[4]["rz"])).length())
 	return h
+
+
+## 站的高度：大石階與木橋算在內
+func get_height(x: float, z: float) -> float:
+	var h := super(x, z)
+	for d: Array in _decks:
+		h = maxf(h, float(d[3]) + TownPartsB.deck(d[0], d[1], (d[2] as Transform3D) * Vector3(x, 0, z)))
+	return h
+
+
+func stream_dist(x: float, z: float) -> float:
+	var p := Vector2(x, z)
+	var d := INF
+	for i in _stream.size() - 1:
+		d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, _stream[i], _stream[i + 1])))
+	return d
 
 
 func _build_obstacles() -> void:
@@ -66,7 +122,7 @@ func _build_trees() -> void:
 		tries += 1
 		var x := rng.randf_range(-_half + 6, _half - 6)
 		var z := rng.randf_range(-_half + 6, _half - 6)
-		if core_dist(x, z) < float(f["keep_out"]) or painted(x, z) > 40 or _grove.get_noise_2d(x, z) < -0.05:
+		if core_dist(x, z) < float(f["keep_out"]) or painted(x, z) > 40 or (not _stream.is_empty() and stream_dist(x, z) < 6.0) or _grove.get_noise_2d(x, z) < -0.05:
 			continue
 		pos.append(Vector3(x, get_height(x, z) - 0.2, z))
 		sizes.append(rng.randf_range(0.9, 1.35))

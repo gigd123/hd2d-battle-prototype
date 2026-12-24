@@ -218,11 +218,12 @@
 - 蠻族四個文化群（2026-12-24）：`style_steppe.gd` 蒼原遊牧、`style_oasis.gd` 赤日綠洲、`style_darkwood.gd` 黑林鐵騎、`style_ridge.gd` 裂海山嶺；`city`＝城鎮（蒼原是草原集會地）、`castle`＝部族寨、`village`＝營地。蠻族專用零件（氈帳、布棚、圓頂、岩台、牲畜）在 `tribal_parts.gd`。還沒放上大地圖，等世界地圖定案。
 - 18 部落共用所屬文化群的模型，只換旗：`SettlementModels.make("steppe", "castle", "cangying")`。旗色在 `tribe_flags.gd`，圖騰由 `tools/sprite_baker/tribe_totems.py` 產生。看全部的旗用 `--style=tribes`；`--style=steppe --map` 借現有據點的位置臨時擺在大地圖上拍三張。
 
-據點實景（2026-12-24，A 國第一版）：可以走進去的城鎮（主街＋市集廣場）、城堡（內院，可走上北面城牆）、村莊（一條土路加幾間房）。從「測試功能 → 走進騎士王國城鎮／城堡／村莊」進入，Esc 可以換一座、換時段。目前只有走動、騎馬與外觀，不能出手；室內、買賣、任務、街道戰還沒做（店門口已留位置並標名字）。跟大地圖上的小模型（`scripts/world_map/settlements/`）是兩套東西。
+據點實景（2026-12-24，A、B、C 國）：可以走進去的城鎮（主街＋市集廣場）、城堡（內院，可走上北面城牆）、村莊（一條土路加幾間房）。從「測試功能 → 走進騎士王國／東方王朝／北方雪國」那一排的城鎮、城堡、村莊按鈕進入，Esc 可以換一座、換時段。目前只有走動、騎馬與外觀，不能出手；室內、買賣、任務、街道戰還沒做（店門口已留位置並標名字）。跟大地圖上的小模型（`scripts/world_map/settlements/`）是兩套東西。
 - 場景是 `scenes/settlement.tscn`（`scripts/settlement/town_scene.gd`），沒有 BattleManager；地形、光影、草木沿用戰場的 `BattleTerrain`／`HdField`。程式進場用 `TownScene.enter(get_tree(), "a_town")`，之後大地圖的進城按鈕也呼叫它。
 - 格局是資料：`scripts/settlement/layouts/*.gd`，座標直接用平面圖的像素，欄位說明在 `town_layouts.gd` 檔頭。加一座城：加一個格局檔、在 `TownLayouts.FILES` 登記，選單就會出現。
-- 建築零件：`town_parts_a.gd`（A 國的房子、城牆、城門、主堡、攤位、水井、圍籬…），底層拼裝在 `town_kit.gd`。其他國家另寫一份零件，在 `TownBuilder.PARTS` 登記。
-- 居民（`town_folk.gd`）暫時借用 A 國兵種的圖。
+- 建築零件：`town_parts_a.gd`（A 國的房子、城牆、城門、主堡、攤位、水井、圍籬…）、`town_parts_b.gd`（B 國的飛簷屋頂、下寬上窄的斜城牆與城樓、院落、大石階、木橋、水車、水田；沒列的沿用 A）、`town_parts_c.gd`（C 國的矮胖圓塔、斜石牆、主堡、營火、冰池；民房沿用 A 的做法，由 `TownKit` 的 `stone`／`remap`／`snowy` 換成灰石、木板屋頂並加積雪、冰柱、炊煙）；煙與火在 `town_fx.gd`，底層拼裝在 `town_kit.gd`。其他國家另寫一份零件，在 `TownBuilder.PARTS` 登記。
+- 地形可以加高平台（`terraces`）與小溪（`stream`）；`snow` = 雪地（地面、光、樹、牆頭積雪）；站在大石階、木橋上的高度由 `TownPartsB.deck` 算，居民與檢查都看 `TownTerrain.get_height`。
+- 居民（`town_folk.gd`）暫時借用各國兵種的圖。
 - 材質 `art/hd/town/` 由 `python3 tools/sprite_baker/town_textures.py` 產生（全部原創）。擋在鏡頭與玩家之間的牆與屋頂會變成網點透明（`shaders/town_build.gdshader`）。
 - 檢查：`godot --headless --fixed-fps 60 --path . res://scenes/town_check.tscn`（後面加 `-- a_town` 只跑一座）：真的操作玩家從入口走到每個地點。截圖：`godot --path . res://scenes/settlement.tscn -- --town=a_town --town-shot=x,y,z --screenshot=檔案.png --screenshot-cam=距離,俯角,水平角`。
 
@@ -597,11 +598,11 @@ D 國重裝劍盾兵、精銳重裝步兵帶這個標籤。攻城時當攻方，
 - 這些回饋都不影響判定：拿掉 CombatFX，戰鬥結果完全一樣。數值都在 CombatFX 最上方，可在檢查器調整。
 
 ### 戰鬥音效（2026-12-23，只聽、不影響戰鬥）
-- 音檔在 `audio/sfx/`，由 `tools/audio/build_sfx.py --src <kenney_*.zip 的資料夾>` 把 CC0 素材疊合剪輯而成；每個檔案的來源與授權在 `audio/CREDITS.md`（同一支程式產生）。
+- 音檔在 `audio/sfx/`，由 `tools/audio/build_sfx.py --src <kenney_*.zip 的資料夾> --freesound <Freesound 原始檔的資料夾>` 把 CC0 素材疊合剪輯而成；每個檔案的來源與授權在 `audio/CREDITS.md`（同一支程式產生）。
 - 換音效：放同名檔案進 `audio/sfx/`（`名稱.wav` 或 `名稱_0.wav`、`名稱_1.wav`…），`SoundBank` 會自己找到，同一個變化不會連放兩次。
-- 戰吼、號角還沒有錄音素材，暫時用程式合成（`placeholder_audio.gd`）；馬蹄（名稱 `hoof`）的程式已接好，放進音檔就會響。
+- 全部音效都來自 CC0 錄音素材（Kenney、Freesound），沒有程式合成音。
 - `BattleVoices`（`scripts/audio/battle_voices.gd`）：全戰場共用 24 個發聲器，每種音效有每秒上限，遠到聽不見的直接略過，城門、戰吼、號角這類重要的一定放。`BattleSteps`：玩家與附近士兵的腳步，依草地、雪地、城牆換聲音。
-- `BattleCrowd`：大軍底噪，混戰聲 `din` 與行軍聲 `march` 兩段循環音（由上面的音效灑成，見 `build_sfx.py` 的 `LOOPS`），音量依附近交戰、移動的人數與距離變化。
+- `BattleCrowd`：大軍底噪，混戰聲 `din`、步兵行軍聲 `march`、馬群聲 `cavalry` 三段循環音，兩軍剛接觸時吶喊一次 `roar`（由上面的音效灑成，見 `build_sfx.py` 的 `LOOPS`），音量依附近交戰、移動的人數與距離變化。
 - 音量：初始選單或 Esc →「音量設定」（主音量、戰鬥音效、介面音效），記在 `user://audio.cfg`。所有按鈕自動有按鍵聲（`SoundSettings`）。
 - 檢查：`godot --headless --path . res://scenes/sound_check.tscn`。
 

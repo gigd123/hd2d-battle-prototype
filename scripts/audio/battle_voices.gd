@@ -12,6 +12,8 @@ const KINDS := {
 	&"clash": [10.0, 1.0],      # 士兵刀槍相擊、砍中
 	&"arrow": [8.0, 0.8],       # 放箭、中箭
 	&"step": [8.0, 0.3],        # 士兵腳步
+	&"voice": [3.0, 1.6],       # 士兵陣亡的叫聲
+	&"horse": [0.7, 1.6],       # 馬叫
 	&"heavy": [8.0, 2.0],       # 衝撞、破盾
 	&"key": [30.0, 4.0],        # 城門、戰吼、號角、猛擊：一定要聽到
 }
@@ -43,7 +45,7 @@ func _ready() -> void:
 
 
 func _cap(kind: StringName) -> float:
-	return maxf(KINDS[kind][0] * 0.25, 2.0)      # 最多連續放四分之一秒的量，避免一瞬間全擠在一起
+	return maxf(KINDS[kind][0] * 0.25, 2.0 if KINDS[kind][0] >= 2.0 else 1.0)      # 最多連續放四分之一秒的量，避免一瞬間全擠在一起
 
 
 func _process(delta: float) -> void:
