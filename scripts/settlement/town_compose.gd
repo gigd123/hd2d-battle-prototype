@@ -20,6 +20,7 @@ extends RefCounted
 ##   waters    海、湖：{"poly", "depth", "soft": 岸邊緩坡幾公尺, "ice": 結冰（走得上去）}；water_y 水面高度（海崖上的城寫負很多）
 ##   moat      護城河：{"w": 寬, "gap": 離城牆幾公尺, "river": true = 一條橫過城前的河，不寫 = 繞城一圈}；城門前自動有橋。攻城戰直接用 SiegeLayout.moat 的玩法（橋與填平）
 ##   berms     土堤：[[點…], 高, 半寬]，沿線隆起（別橫過城門前的路）
+##   skin      城牆、塔、城門換一種牆面（B 國 "earth" 夯土）
 ##   look      蓋掉戰場的草木、光、天空（HdField.over，荒漠用）；hills 後面的小山 [x, y, 半徑, 高]
 ##   open      這幾段不築牆（靠湖、靠海的那一面）；wood 這幾段改成木柵（C 國森林堡）
 ##   woods     密林：[多邊形…]，裡面每 6～7 公尺一棵樹，自動避開房子與路
@@ -69,7 +70,7 @@ func _run(r: Dictionary) -> void:
 	for k in ["dirt_tint", "grass_tint"]:
 		if TownStyle.S[style].has(k):
 			lay[k] = TownStyle.S[style][k]
-	for k: String in PASS:
+	for k: String in PASS:          # 色調也可以由配方蓋掉
 		if r.has(k):
 			lay[k] = r[k].duplicate() if r[k] is Array else r[k]
 	if r.get("hill", false):
@@ -117,6 +118,12 @@ func _run(r: Dictionary) -> void:
 		lay["trees"].append(t)
 	for w: Array in r.get("woods", []):
 		_wood(w)
+	if r.has("skin"):                    # 整座城的城牆、塔、城門換一種牆面（B 國荒漠的夯土）
+		for q: Array in lay["walls"]:
+			q[2]["skin"] = r["skin"]
+		for q: Array in lay["parts_list"]:
+			if q[0] in ["tower", "gate"]:
+				q[4]["skin"] = r["skin"]
 	lay["people"].append_array(r.get("people", []))
 	lay["places"].append_array(r.get("places", []))
 	if r.has("ring"):
@@ -601,6 +608,8 @@ func _siege(r: Dictionary) -> Dictionary:
 	f["flanks"] = fl
 	if r.has("moat"):
 		f["moat"] = {"x": Vector2(8.0 - float(r["moat"]["gap"]) - float(r["moat"]["w"]), 8.0 - float(r["moat"]["gap"]))}
+	if r.has("skin"):
+		f["wall_style"] = "%s_%s" % [style, r["skin"]]
 	f.merge(r.get("siege", {}), true)
 	return f
 

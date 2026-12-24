@@ -12,7 +12,7 @@ const STONE := Color(0.80, 0.80, 0.80)
 const BRICK := Color(0.80, 0.80, 0.81)
 const WHITES := [Color(0.98, 0.96, 0.92), Color(0.90, 0.88, 0.84), Color(0.94, 0.90, 0.82)]
 ## 城牆的外皮：城鎮朱紅、城堡深灰磚；rock 是 C 國的毛石
-const SKINS := {"red": [L.REDWALL, Color(0.60, 0.48, 0.46)], "grey": [L.BRICK, Color(0.52, 0.53, 0.57)], "rock": [L.RUBBLE, Color.WHITE]}
+const SKINS := {"red": [L.REDWALL, Color(0.60, 0.48, 0.46)], "grey": [L.BRICK, Color(0.52, 0.53, 0.57)], "rock": [L.RUBBLE, Color.WHITE], "earth": [L.ADOBE, Color(0.94, 0.84, 0.68)]}
 
 
 static func build(id: String, k: TownKit, o: Dictionary) -> void:
@@ -628,6 +628,9 @@ static func banner(k: TownKit, o: Dictionary) -> void:
 
 ## 微拱的木橋（沿 x 長 ln、寬 w），底面高度由格局的 y 給
 static func bridge(k: TownKit, o: Dictionary) -> void:
+	if o.get("arch", false):
+		TownPartsX.arch_bridge(k, o)
+		return
 	var ln: float = o.get("ln", 9.0)
 	var w: float = o.get("w", 3.6)
 	var hw := w * 0.5
