@@ -302,6 +302,11 @@ static func _flatten(c: Dictionary) -> Dictionary:
 	r["spent"] = index_of(c.get("spent", "")) if c.get("spent", "") != "" else -1
 	# 騎槍騎士（2026-12-13 第二輪）：騎槍配置 ⇄ 同一人拿近戰武器的配置（衝鋒用騎槍，撞上後換武器，拉開距離再換回騎槍）
 	r["alt"] = index_of(c.get("alt", "")) if c.get("alt", "") != "" else -1
+	# 帶好幾種武器、依戰況自己換（BattleWeaponSets）：這個配置的角色，和同一個人其他拿法的配置
+	var ws: Dictionary = c.get("ws", {})
+	r["ws_role"] = str(ws.get("role", ""))
+	for k in ["main", "bow", "close"]:
+		r["ws_" + k] = index_of(ws[k]) if ws.has(k) else -1
 	# 同一個兵種每人隨機配不同武器（2026-12-13 第二輪）：[[配置 id, 比重], ...]，攤平成依比重交錯排好的配置編號表
 	r["mix"] = _mix_pattern(c.get("mix", []))
 	# 一般兵種的技能點數（2026-12-13 第二輪，TroopTree 依階級算好的倍率；手寫配置全 1 ＝ 不變）

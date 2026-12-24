@@ -11,6 +11,12 @@ extends RefCounted
 ## 比原本的長戟兵（1.6／1.6／0.35）低，因為他有大盾、盔甲又厚
 const HEAVY_SPEAR_OVER := {"armor_reduce": 0.60, "vs_cavalry": 1.3, "set_spear": 1.3, "cav_pierce": 0.2}
 
+## 鴻翼背嵬：精製札甲，比 E 國第 4 階（70%、72%）低一點
+const A_HONGYI := {"head": "great_helm", "body": "brigandine", "hands": "gauntlets", "legs": "greaves"}
+const HONGYI_OVER := {"armor_reduce": 0.67}    # 部件湊不出來，直接寫
+const HONGYI_CAV_OVER := {"armor_reduce": 0.70}
+const WALL_LORDS := "孤鴻與長城派系的領主"
+
 const FACTION := {
 	"id": "b",
 	"name": "B 東方帝國",
@@ -21,7 +27,7 @@ const FACTION := {
 	# 鍵 = 地形（plains、hills、forest、river、snow），值 = 取代地形本身的地面倍率：foot 步兵、弓兵，cav 騎兵。目前只填雪地
 	"terrain_speed": {"snow": {"foot": 0.85, "cav": 0.78}},
 	# 兵器外觀（Leo 2026-12-23，只換畫面、數值照舊）：武器 id → 新美術圖層（tools/sprite_baker/nation_rigs.gd 的 b_weapons）
-	"weapon_art": {"dao": "hengdao", "cav_sword": "hengdao", "sword": "hengdao", "axe_tl": "ji"},
+	"weapon_art": {"dao": "hengdao", "cav_sword": "hengdao", "sword": "hengdao", "axe_tl": "ji", "ji_fine": "ji", "dao_fine": "hengdao"},
 	"add": [
 		# --- 步兵線（徵召兵起點）---
 		{"id": "b_levy", "name": "徵召步兵", "look": "b_levy", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_NONE,
@@ -51,10 +57,28 @@ const FACTION := {
 		# 騎兵線的最高階（Leo 2026-12-23，不做第 4 階）：盔甲刻意停在 55%，不搶 A 國騎士的位置；重型戰馬比一般戰馬慢一點
 		{"id": "b_elite_cav", "name": "帝國精銳重騎兵", "look": "b_elite_cav", "line": "cavalry", "tier": 3, "kit": {"lance": "lance_heavy", "weapon": "cav_sword", "shield": "cav_large"},
 			"armor": TroopTree.A_MED_HEAVY, "horse": "heavy_horse_b", "tags": ["avoid_spears"], "upgrades": []},
+		# --- 鴻翼背嵬（Leo 2026-12-24）：獨立兵種線、直接就是頂級，只屬於孤鴻與長城派系的領主，不進一般預設軍團 ---
+		# 步兵：遠用神臂弓、逼近換長戟、被貼身或在城牆上換刀盾。拿弩、拿戟時沒有盾，怕箭雨
+		{"id": "b_hongyi_guard", "name": "鴻翼戟衛", "look": "b_hongyi_guard", "line": "infantry", "tier": 4, "start": true, "lord_only": WALL_LORDS,
+			"kit": {"weapon": "ji_fine", "ranged": "shenbi_xbow", "close": {"weapon": "dao_fine", "shield": "inf_shield"}, "over": HONGYI_OVER}, "armor": A_HONGYI, "upgrades": []},
+		# 騎兵：先用硬弓射幾箭，收弓平舉騎槍衝鋒，之後換刀盾。近戰比 E 國皇家鋼鐵騎士弱一點
+		{"id": "b_hongyi_rider", "name": "鴻翼驍騎", "look": "b_hongyi_rider", "line": "cavalry", "tier": 4, "start": true, "lord_only": WALL_LORDS,
+			"kit": {"lance": "lance_fine", "weapon": "cav_sword", "shield": "cav_fine", "ranged": "cav_hard_bow", "over": HONGYI_CAV_OVER}, "armor": A_HONGYI,
+			"horse": "royal_horse_b_hongyi", "tags": ["avoid_spears"], "upgrades": []},
 	],
 	"army": [
 		["b_spearman", 12], ["b_heavy_spear", 11], ["b_dao_shield", 10], ["b_heavy_dao", 6], ["b_modao", 9],
 		["b_strongbow", 14], ["b_crossbow", 10], ["b_heavy_xbow", 8],
 		["b_light_cav", 8], ["b_armored_cav", 8], ["b_elite_cav", 4],
+	],
+	# 領主自己的編成（選單的國家清單另外列出來；代號 "b:guhong"）。背嵬軍佔比：孤鴻 40%，長城派系其他領主 12%
+	"lord_armies": [
+		{"id": "guhong", "name": "孤鴻的軍團", "army": [
+			["b_hongyi_guard", 26], ["b_hongyi_rider", 14],
+			["b_heavy_spear", 12], ["b_heavy_dao", 12], ["b_modao", 6], ["b_strongbow", 14], ["b_heavy_xbow", 8], ["b_light_cav", 4], ["b_armored_cav", 4]]},
+		{"id": "wall", "name": "長城領主的軍團", "army": [
+			["b_hongyi_guard", 8], ["b_hongyi_rider", 4],
+			["b_spearman", 10], ["b_heavy_spear", 11], ["b_dao_shield", 9], ["b_heavy_dao", 7], ["b_modao", 7],
+			["b_strongbow", 13], ["b_crossbow", 8], ["b_heavy_xbow", 8], ["b_light_cav", 6], ["b_armored_cav", 6], ["b_elite_cav", 3]]},
 	],
 }

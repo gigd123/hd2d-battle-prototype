@@ -22,6 +22,9 @@ const SETS := {
 	"b_light_cav": ["armor_rider_vest", "helm_iron_pot", "shield_lacquer", "weapon_hengdao_cav"],
 	"b_armored_cav": ["armor_mingguang_plain", "helm_dome_tassel", "shield_oval_black", "lance_shuo"],
 	"b_elite_cav": ["armor_mingguang", "helm_phoenix", "shield_oval_cav", "weapon_hengdao_cav", "lance_shuo"],
+	# 長城派系領主專屬
+	"b_hongyi_guard": ["armor_hongyi_foot", "helm_hongyi", "quiver_bolts", "shield_hongyi", "weapon_ji_hongyi", "weapon_shenbi", "weapon_dao_hongyi"],
+	"b_hongyi_rider": ["armor_hongyi_cav", "helm_hongyi", "shield_hongyi_cav", "weapon_dao_hongyi_cav", "lance_hongyi", "bow_hongyi"],
 }
 
 const HEMP := Color(0.50, 0.42, 0.30)
@@ -637,3 +640,193 @@ static func shield_oval_black(root: Node3D) -> void:
 	_slab(mt, "RingIn", _oval(0.115, 0.145, -0.04), B_BLACK, "shield", 0.092, 0.005)
 	_slab(mt, "MetalBoss", _oval(0.065, 0.065, -0.04), B_IRON_L, "shield", 0.098, 0.04)
 	_box(mt, "TeamBand", Vector3(0.025, 0.34, 0.10), Vector3(0.080, 0, 0.20), TEAM)
+
+
+# ---------------------------------------------------------------------------
+# 鴻翼背嵬（長城派系領主的精兵，Leo 2026-12-24）：黑鐵札甲、暗銀邊、明顯的暗紅布，樸素耐用、有刮痕與修補。
+# 飛鴻只出現在三個地方：盔側貼頭往後掃的深色羽片、額前小飛鴻、盾面的側面飛鴻。展翅的鴻翼盔留給孤鴻
+# ---------------------------------------------------------------------------
+const HY_IRON := Color(0.155, 0.155, 0.175)
+const HY_IRON_L := Color(0.235, 0.235, 0.26)
+const HY_SILVER := Color(0.40, 0.41, 0.44)      # 暗銀：邊、飛鴻紋
+const HY_RED := Color(0.42, 0.055, 0.06)
+const HY_RED_D := Color(0.27, 0.04, 0.05)
+const HY_GREY := Color(0.13, 0.125, 0.135)
+
+
+## 黑鐵札甲、暗紅圍巾與戰裙（戟衛）
+static func armor_hongyi_foot(root: Node3D) -> void:
+	var hips := _j(root, "Hips")
+	_hongyi_upper(root)
+	# 戰裙長到小腿、下襬參差；兩側甲裙蓋到膝上，正面露出紅布
+	_loft(hips, "Robe", [[0.04, 0.18, 0.155], [-0.56, 0.285, 0.25]], HY_RED)
+	for k in 9:
+		var a := TAU * k / 9.0
+		_box(hips, "RobeRag", Vector3(0.13, 0.05 + 0.035 * (k % 3), 0.02), Vector3(sin(a) * 0.275, -0.57 - 0.01 * (k % 3), cos(a) * 0.24), HY_RED_D, Vector3(0, rad_to_deg(a), 0))
+	for arc in [Vector2(0.36, PI - 0.30), Vector2(PI + 0.30, TAU - 0.36)]:
+		_lames(hips, "MetalTasset", [0.03, 0.215, 0.185], [-0.38, 0.285, 0.252], 5, HY_IRON_L, HY_IRON, arc)
+		_loft(hips, "TassetHem", [[-0.37, 0.298, 0.265], [-0.42, 0.303, 0.27]], LEATHER_D, arc)
+	_sash(root, 0.25)
+
+
+## 同一套黑鐵札甲的騎兵版：腿裙掛在腿上，騎馬時跟著腿彎（驍騎）
+static func armor_hongyi_cav(root: Node3D) -> void:
+	var hips := _j(root, "Hips")
+	_hongyi_upper(root)
+	_loft(hips, "Robe", [[0.04, 0.185, 0.16], [-0.32, 0.268, 0.234]], HY_RED)
+	for arc in [Vector2(0.42, PI - 0.36), Vector2(PI + 0.36, TAU - 0.42)]:
+		_lames(hips, "MetalTasset", [0.03, 0.215, 0.183], [-0.16, 0.258, 0.225], 2, HY_IRON_L, HY_IRON, arc)
+	for s in ["L", "R"]:
+		var leg := _j(root, "Leg" + s)
+		_lames(leg, "MetalTasset", [-0.04, 0.122, 0.142], [-0.34, 0.132, 0.160], 4, HY_IRON_L, HY_IRON)
+		_loft(leg, "TassetHem", [[-0.33, 0.146, 0.174], [-0.38, 0.149, 0.177]], LEATHER_D)
+		_loft(leg, "RobeRag", [[-0.37, 0.128, 0.150], [-0.45, 0.138, 0.162]], HY_RED)
+	_sash(root, 0.23)
+
+
+## 胸甲、肩甲、圍巾、短披風（兩種兵共用）
+static func _hongyi_upper(root: Node3D) -> void:
+	var hips := _j(root, "Hips")
+	var spine := _j(root, "Spine")
+	_limbs(root, {"arm": HY_RED_D, "fore": HY_IRON_L, "fore_n": "MetalBracer", "glove": LEATHER_D, "thigh": HY_GREY, "shin": LEATHER_D, "shin_n": "Wrap", "boot": LEATHER_D, "w": 1.07})
+	_lames(spine, "MetalScale", [0.46, 0.18, 0.14], [0.02, 0.213, 0.175], 6, HY_IRON_L, HY_IRON)
+	# 兩條皮肩帶、後來補上的兩片甲片
+	for s in [1.0, -1.0]:
+		_box(spine, "Strap", Vector3(0.05, 0.20, 0.03), Vector3(0.12 * s, 0.44, 0.128), LEATHER_D, Vector3(-34, 0, 0))
+	_box(spine, "MetalPatch", Vector3(0.080, 0.07, 0.02), Vector3(-0.10, 0.13, 0.170), HY_SILVER, Vector3(-4, -30, -6))
+	_box(spine, "MetalPatch", Vector3(0.065, 0.06, 0.02), Vector3(0.09, 0.25, 0.166), HY_SILVER.darkened(0.25), Vector3(-6, 24, 8))
+	_loft(hips, "Belt", [[0.14, 0.224, 0.187], [0.03, 0.23, 0.193]], LEATHER)
+	_cyl(hips, "MetalBuckle", 0.055, 0.06, 0.03, Vector3(0, 0.085, 0.204), HY_SILVER, Vector3(90, 0, 0))
+	for s in ["L", "R"]:
+		var out := 1.0 if s == "L" else -1.0
+		var sh := _j(root, "Shoulder" + s)
+		_ball(sh, "MetalCap", Vector3(0.26, 0.19, 0.28), Vector3(0, 0.05, 0), HY_IRON_L)
+		_lames(sh, "MetalSleeve", [0.02, 0.125, 0.135], [-0.20, 0.142, 0.152], 3, HY_IRON, HY_IRON_L)
+		_loft(sh, "SleeveHem", [[-0.19, 0.150, 0.160], [-0.235, 0.153, 0.163]], LEATHER_D)
+		# 肩甲上三道往後掃的羽翼線條，只比底下的鐵亮一點
+		for k in 3:
+			_box(sh, "MetalFeather", Vector3(0.022, 0.034, 0.20 - 0.045 * k), Vector3((0.092 + 0.018 * k) * out, 0.088 - 0.062 * k, -0.01 - 0.012 * k), HY_SILVER.darkened(0.2), Vector3(20, 26 * out, 0))
+	# 厚圍巾，前面垂一段
+	_loft(_j(root, "Neck"), "Scarf", [[0.045, 0.115, 0.105], [0.0, 0.19, 0.155], [-0.06, 0.235, 0.185], [-0.12, 0.215, 0.175]], HY_RED)
+	_box(spine, "Scarf", Vector3(0.09, 0.20, 0.03), Vector3(0.05, 0.36, 0.172), HY_RED, Vector3(-10, 0, 8))
+	# 短披風只到腰（騎馬不會插進馬背），下襬參差
+	var back := Vector2(1.95, TAU - 1.95)
+	_loft(spine, "Cape", [[0.47, 0.22, 0.15], [0.24, 0.27, 0.24, -0.02], [-0.08, 0.305, 0.285, -0.06]], HY_RED, back, 16)
+	for k in 5:
+		var a := PI + (k - 2) * 0.42
+		_box(spine, "CapeRag", Vector3(0.12, 0.05 + 0.04 * ((k + 1) % 2), 0.02), Vector3(sin(a) * 0.30, -0.09, cos(a) * 0.28 - 0.06), HY_RED_D, Vector3(0, rad_to_deg(a), 0))
+
+
+## 背嵬盔：黑鐵圓頂、暗銀眉、額前小飛鴻、兩側三片貼著盔往後掃的深色羽片、暗紅長纓。盔後布條是陣營色
+static func helm_hongyi(root: Node3D) -> void:
+	var head := _face(root)
+	_box(head, "Beard", Vector3(0.10, 0.05, 0.04), Vector3(0, 0.015, 0.113), DARK)
+	_lames(head, "MetalNape", [0.19, 0.157, 0.162], [-0.08, 0.215, 0.205], 3, HY_IRON, HY_IRON_L, Vector2(0.85, TAU - 0.85))
+	_loft(head, "MetalDome", [[0.40, 0.02, 0.02], [0.37, 0.085, 0.09], [0.28, 0.148, 0.154], [0.18, 0.160, 0.166]], HY_IRON)
+	_loft(head, "MetalBrow", [[0.225, 0.163, 0.169], [0.18, 0.171, 0.179]], HY_SILVER.darkened(0.2))
+	# 額前飛鴻：一個小身體、兩道往上斜的短翅
+	_box(head, "MetalFront", Vector3(0.030, 0.085, 0.025), Vector3(0, 0.255, 0.162), HY_SILVER)
+	for s in [1.0, -1.0]:
+		_box(head, "MetalFront", Vector3(0.075, 0.026, 0.022), Vector3(0.048 * s, 0.278, 0.156), HY_SILVER, Vector3(0, 18 * s, 24 * s))
+		for k in 3:
+			_box(head, "MetalFeather", Vector3(0.020, 0.040, 0.23 - 0.03 * k), Vector3((0.135 + 0.013 * k) * s, 0.305 - 0.042 * k, -0.055 - 0.008 * k), HY_IRON_L.lightened(0.10) if k % 2 == 0 else HY_IRON_L, Vector3(12, 24 * s, 0))
+	_cyl(head, "MetalSpike", 0.014, 0.032, 0.10, Vector3(0, 0.43, 0), HY_SILVER.darkened(0.2))
+	for k in 6:
+		_ball(head, "Plume", Vector3(0.12 - 0.011 * k, 0.12, 0.13 - 0.008 * k), Vector3(0, 0.50 + 0.02 * k - 0.016 * k * k, -0.02 - 0.058 * k), HY_RED)
+	for k in 2:
+		_box(head, "TeamTail", Vector3(0.085, 0.13, 0.03), Vector3(0, 0.17 - 0.11 * k, -0.205 - 0.022 * k), TEAM, Vector3(12, 0, 0))
+
+
+## 長圓盾：黑鐵色盾面、暗銀邊、一隻側面往前飛的鴻雁。hw、hh = 半寬、半高
+static func _hongyi_shield(root: Node3D, hw: float, hh: float) -> void:
+	var mt := _j(root, "ShieldMount")
+	var o := _oval(hw, hh, -0.04)
+	_slab(mt, "Back", _scaled(o, 0.94), LEATHER_D, "shield", 0.015, 0.02)
+	_slab(mt, "MetalRim", o, HY_SILVER.darkened(0.15), "shield", 0.03, 0.05)
+	_slab(mt, "Face", _scaled(o, 0.88), HY_GREY, "shield", 0.045, 0.10)
+	# 飛鴻：長頸往前上方伸直、一翅往後上揚、一翅往前下撲、短尾
+	for q in [
+			[[-0.14, -0.13], [-0.05, -0.02], [0.05, 0.055], [0.17, 0.115], [0.19, 0.095], [0.09, 0.02], [0.02, -0.06]],
+			[[0.035, 0.03], [-0.03, 0.12], [-0.14, 0.18], [-0.11, 0.08], [-0.055, -0.02]],
+			[[0.055, 0.02], [0.105, -0.07], [0.115, -0.19], [0.03, -0.13], [-0.03, -0.05]]]:
+		_slab(mt, "MetalGoose", q.map(func(p: Array) -> Array: return [p[0] * hw / 0.25 * 0.95, p[1] - 0.05]), HY_SILVER.lightened(0.12), "shield", 0.150, 0.006)
+	_box(mt, "TeamBand", Vector3(0.025, hw * 1.25, 0.09), Vector3(0.085, 0, hh * 0.66 - 0.04), TEAM)
+	# 刮痕與補釘
+	_box(mt, "MetalPatch", Vector3(0.02, 0.09, 0.06), Vector3(0.080, hw * 0.45, -hh * 0.62), HY_IRON_L, Vector3(12, 0, 0))
+
+
+static func shield_hongyi(root: Node3D) -> void:
+	_hongyi_shield(root, 0.25, 0.41)
+
+
+static func shield_hongyi_cav(root: Node3D) -> void:
+	_hongyi_shield(root, 0.29, 0.38)
+
+
+## 長戟：外型同 B 國的戟，黑鐵箍、暗紅纓。名字開頭 Ji__ = 自己的圖層（同一隻手還要拿弩與短刀）
+static func weapon_ji_hongyi(root: Node3D) -> void:
+	weapon_ji(root)
+	for m in _j(root, "WeaponMount").get_children():
+		var n := String(m.name)
+		if n.begins_with("Ji_"):
+			m.name = "Ji__" + n.substr(3)
+			if n.contains("Collar") or n.contains("Butt") or n.contains("Arm"):
+				_paint(m, HY_IRON_L)
+			elif n.contains("Haft"):
+				_paint(m, LEATHER_D)
+			elif n.contains("Tassel"):
+				_paint(m, HY_RED)
+
+
+## 神臂弓：長弩身、又長又彎的木弩臂、前端一個踩著上弦的大鐵鐙
+static func weapon_shenbi(root: Node3D) -> void:
+	var w := _j(root, "WeaponMount")
+	var wood := Color(0.30, 0.18, 0.11)
+	_box(w, "Xbow__Stock", Vector3(0.060, 0.90, 0.075), Vector3(0, 0.20, 0), wood)
+	_box(w, "Xbow__Butt", Vector3(0.070, 0.16, 0.12), Vector3(0, -0.20, -0.025), wood)
+	for y in [0.02, 0.40]:
+		_box(w, "Xbow__MetalBand", Vector3(0.076, 0.045, 0.090), Vector3(0, y, 0), HY_IRON_L)
+	for s in [1.0, -1.0]:
+		_box(w, "Xbow__Prod", Vector3(0.27, 0.060, 0.052), Vector3(0.13 * s, 0.575, 0), HIDE, Vector3(0, 0, -7 * s))
+		_box(w, "Xbow__Prod", Vector3(0.25, 0.046, 0.044), Vector3(0.365 * s, 0.505, 0), HIDE, Vector3(0, 0, -28 * s))
+		_box(w, "Xbow__String", Vector3(0.48, 0.014, 0.014), Vector3(0.235 * s, 0.425, 0.02), Color(0.70, 0.68, 0.60), Vector3(0, 0, -3 * s))
+		_box(w, "Xbow__MetalStirrup", Vector3(0.026, 0.15, 0.030), Vector3(0.062 * s, 0.725, 0), HY_IRON_L, Vector3(0, 0, -10 * s))
+	_box(w, "Xbow__MetalStirrup", Vector3(0.17, 0.030, 0.034), Vector3(0, 0.80, 0), HY_IRON_L)
+	_cyl(w, "Xbow__Bolt", 0.011, 0.011, 0.36, Vector3(0, 0.44, 0.055), WOOD)
+	_cyl(w, "Xbow__MetalHead", 0.0, 0.028, 0.07, Vector3(0, 0.65, 0.055), BLADE)
+
+
+## 短刀：橫刀的短版，黑鐵護手、暗紅柄（步兵貼身用；騎兵的長一截）
+static func _hongyi_dao(root: Node3D, length: float) -> void:
+	var w := _j(root, "WeaponMount")
+	_cyl(w, "Grip", 0.020, 0.022, 0.18, Vector3(0, -0.02, 0), HY_RED_D)
+	_box(w, "MetalGuard", Vector3(0.11, 0.032, 0.06), Vector3(0, 0.082, 0), HY_IRON_L)
+	_ball(w, "MetalRingPommel", Vector3(0.08, 0.08, 0.035), Vector3(0, -0.135, 0), HY_SILVER)
+	_slab(w, "MetalBlade", [[-0.030, 0.10], [0.034, 0.10], [0.036, length - 0.10], [-0.030, length]], BLADE, "blade", 0.0, 0.013)
+
+
+static func weapon_dao_hongyi(root: Node3D) -> void:
+	_hongyi_dao(root, 0.76)
+
+
+static func weapon_dao_hongyi_cav(root: Node3D) -> void:
+	_hongyi_dao(root, 0.92)
+
+
+## 馬槊：同重騎兵的長度，黑鐵箍、暗紅纓、皮色長桿
+static func lance_hongyi(root: Node3D) -> void:
+	lance_shuo(root)
+	for m in _j(root, "WeaponMount").get_children():
+		var n := String(m.name)
+		if n.begins_with("Lance__"):
+			_paint(m, LEATHER_D if n.contains("Haft") else HY_RED if n.contains("Tassel") else BLADE if n.contains("Blade") else HY_IRON_L)
+
+
+## 硬弓：沿用通用的弓，換深色漆木
+static func bow_hongyi(root: Node3D) -> void:
+	for m in _j(root, "BowMount").find_children("Bow_Limb*", "MeshInstance3D", true, false):
+		_paint(m, Color(0.24, 0.12, 0.08))
+
+
+static func _paint(m: Node, c: Color) -> void:
+	(m as MeshInstance3D).mesh.surface_set_material(0, ProceduralRigs._mat(c))

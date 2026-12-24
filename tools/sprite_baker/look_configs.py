@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """產生蠻族兵種的烘圖設定（configs/look_*.json、hd_horse_*.json），並印出要烘的工作：一行一個「設定檔 圖層」。
 
-用法：python3 tools/sprite_baker/look_configs.py n > jobs.txt（n、o、f、m 蠻族四群，p 五國平民）
+用法：python3 tools/sprite_baker/look_configs.py n > jobs.txt（n、o、f、m 蠻族四群，hy 鴻翼背嵬，p 五國平民）
       xargs -a jobs.txt -P4 -L1 sh -c 'xvfb-run -a godot --path . res://tools/sprite_baker/hd_baker.tscn -- --config=res://tools/sprite_baker/configs/$0.json --layers=$1'
       全部烘完再 godot --headless --import --path .
 烘圖途中不要改 tools/sprite_baker 的程式：每個工作各開一次 Godot，改到一半會讀到錯的。
@@ -22,8 +22,8 @@ RIDEX=['ride_attack_b','ride_heavy_b','ride_parry']
 G={'swing':['attack_a','walk_attack_a','ride_attack_a'],'thrust':['thrust','walk_thrust','ride_thrust','ride_couch'],'heavy':['heavy_a','walk_heavy_a','ride_heavy_a'],
    'bow':['bow_shoot','ride_bow'],'xbow':['xbow_shoot'],'throw':['throw'],'block':['block','walk_block','ride_block'],'pavise':['pavise_block','walk_pavise_block']}
 W={'sword':('swing','Weapon__*'),'dagger':('swing','Weapon__*'),'spear':('thrust','Spear__*'),'pike':('thrust','Spear__*'),'lance':('thrust','Lance__*'),'bow':('bow','Bow_*'),'crossbow':('xbow','Xbow_*'),
-   'mace_hl':('swing','MaceHL_*'),'mace_hs':('swing','MaceHS_*'),'axe_hl':('swing','AxeHL_*'),'axe_hs':('swing','AxeHS_*'),'glaive':('heavy','Weapon__*'),'javelin':('throw','Jav_*')}
-OUT={'pike':'spear','lance':'spear','dagger':'sword'}
+   'mace_hl':('swing','MaceHL_*'),'mace_hs':('swing','MaceHS_*'),'axe_hl':('swing','AxeHL_*'),'axe_hs':('swing','AxeHS_*'),'glaive':('heavy','Weapon__*'),'ji':('heavy','Ji__*'),'shenbi':('xbow','Xbow__*'),'javelin':('throw','Jav_*')}
+OUT={'pike':'spear','lance':'spear','dagger':'sword','ji':'axe_tl','shenbi':'crossbow'}
 def look(n,ws,shield=None,horse=None,extra=()):
     """ws 武器；shield None/'block'/'pavise'；extra 身體與盾另外要的動作（G 的鍵，例如近戰兵帶投矛＝'throw'：出手時手上不拿劍）"""
     used={W[w][0] for w in ws}|({shield} if shield else set())|set(extra)
@@ -51,6 +51,10 @@ MOUNT={'elephant_o':{'frame_size':[256,256],'bottom_margin':64,'layers':[{'name'
     {'name':'front','copy':['HeadMesh*','Trunk*','Tusk*','Eye*','Ear*','MetalChanfron*','TeamHeadPlume*','Mahout*'],'team':['*Team*'],'occluded_by':['horse'],'columns':[0,1,7],'skip_actions':['death','graze']}]}}
 # (外型, [武器圖層], 盾 None／'block'／'pavise'（方盾）, 馬)；武器圖層對到哪些零件見 W
 T = {
+    'hy': [  # 鴻翼背嵬（B 國長城派系領主的精兵）：一人帶三種武器，刀盾只在貼身時拿
+        ('b_hongyi_guard', ['shenbi', 'ji', 'sword'], 'block'),
+        ('b_hongyi_rider', ['bow', 'sword', 'lance'], 'block', 'horse_b_hongyi'),
+    ],
     'n': [  # 蒼原遊牧
         ('n_herder', ['bow', 'sword'], None, 'horse_n_herder'),
         ('n_horse_archer', ['bow', 'sword'], None, 'horse_n_steppe'),

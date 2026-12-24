@@ -308,7 +308,7 @@ func _parse_setup_args() -> void:
 			for k in ["lord", "lord_blue", "lord_red"]:
 				char_stats[k].apply_text(a.get_slice("=", 1), true)
 		elif a.begins_with("--nations="):
-			# 兩方套用國家的預設混合軍團（各 --nation-size= 人，預設 100），例：--nations=a,d
+			# 兩方套用國家的預設混合軍團（各 --nation-size= 人，預設 100），例：--nations=a,d；領主的編成寫 b:guhong
 			var v := a.get_slice("=", 1).split(",")
 			var n := 100
 			for b in OS.get_cmdline_user_args():

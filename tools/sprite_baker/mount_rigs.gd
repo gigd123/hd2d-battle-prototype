@@ -44,6 +44,7 @@ const L_LO := 0.57               # 腿下半截（到蹄底）
 const KINDS := {
 	"horse": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
 	"horse_b_elite": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},    # 體型同一般戰馬，只換馬具
+	"horse_b_hongyi": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
 	"horse_b_levy": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
 	"horse_b_light": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
 	"horse_b_armored": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
@@ -96,6 +97,9 @@ static func build(kind: String) -> Node3D:
 		"horse_b_elite":
 			_horse_body(root, B_COAT, B_COAT_D, B_COAT_D)
 			_b_elite_tack(root)
+		"horse_b_hongyi":
+			_horse_body(root, B_COAT_D.lightened(0.04), C.DARK, C.DARK)
+			_b_hongyi_tack(root)
 		"horse_b_levy":
 			_horse_body(root, B_PONY, B_PONY_D, B_PONY_D)
 			_b_levy_tack(root)
@@ -337,6 +341,51 @@ static func _b_elite_tack(root: Node3D) -> void:
 		C.box(head, "MetalChanfronSide%d" % sx, Vector3(0.03, 0.15, 0.24), Vector3(0.098 * sx, -0.02, 0.26), N.B_IRON_L, Vector3(0, -8 * sx, 0))
 	C.ball(head, "TeamHeadPlume", Vector3(0.10, 0.28, 0.15), Vector3(0, 0.28, -0.02), C.TEAM, Vector3(-30, 0, 0))
 	tube(head, "Noseband", [[0.38, 0.080, 0.115, 0.0], [0.42, 0.078, 0.110, 0.0]], N.B_RED)
+
+
+## 鴻翼驍騎的馬具：黑鐵札甲（前胸、後臀兩大片，中間讓出騎士的腿），底下暗紅馬衣下襬參差，鱗片頸甲、黑鐵面甲，馬臀右側掛箭袋
+static func _b_hongyi_tack(root: Node3D) -> void:
+	var N := NationRigs
+	var P := NationPartsB
+	var body := j(root, "Body")
+	var under := [[-0.94, 0.06, 0.20, -0.10], [-0.90, 0.23, 0.32, -0.30], [-0.80, 0.29, 0.38, -0.36], [-0.70, 0.340, 0.42, -0.42], [-0.58, 0.345, 0.42, -0.34], [-0.46, 0.350, 0.41, -0.40], [-0.34, 0.350, 0.41, -0.26], [-0.05, 0.345, 0.37, -0.20],
+		[0.25, 0.34, 0.39, -0.24], [0.38, 0.33, 0.41, -0.38], [0.50, 0.32, 0.42, -0.33], [0.62, 0.29, 0.40, -0.44], [0.74, 0.255, 0.38, -0.36], [0.84, 0.13, 0.24, -0.30], [0.87, 0.03, 0.12, -0.10]]
+	under = under.map(func(r): return [r[0] * 0.99, r[1] - 0.012, r[2] - 0.03, r[3]])
+	cloth(body, "Caparison", under, P.HY_RED)
+	cloth(body, "CapHem", under.map(func(r): return [r[0] * 1.006, r[1] + 0.006, r[2], r[3] - 0.01]), P.HY_RED_D, 0.0, 0.09)
+	var cl := [[-0.94, 0.08, 0.21, 0.00], [-0.90, 0.24, 0.33, -0.14], [-0.70, 0.350, 0.43, -0.20], [-0.42, 0.360, 0.42, -0.18], [-0.30, 0.358, 0.41, -0.06], [-0.05, 0.352, 0.38, 0.02],
+		[0.22, 0.350, 0.40, -0.06], [0.36, 0.345, 0.42, -0.18], [0.50, 0.330, 0.43, -0.22], [0.72, 0.270, 0.39, -0.22], [0.84, 0.135, 0.25, -0.14], [0.88, 0.04, 0.13, -0.02]]
+	var rows := 5
+	for i in rows:
+		var out := 0.032 * (1.0 - float(i) / rows)
+		var nm := "MetalBard%d" % i
+		cloth(body, nm, cl.map(func(r): return [r[0] * (1.0 + out * 0.6), r[1] + out, r[2], r[3]]), P.HY_IRON_L if i % 2 == 0 else P.HY_IRON, float(i) / rows, float(i + 1) / rows)
+		body.get_node(nm).set_meta("pattern", 8)
+	cloth(body, "BardHem", cl.map(func(r): return [r[0] * 1.02, r[1] + 0.036, r[2], r[3] - 0.03]), C.LEATHER_D, 0.0, 0.09)
+	_team_saddle_cloth(body, P.HY_RED_D, -0.06, 0.408)
+	_saddle(body, C.LEATHER_D, P.HY_IRON_L, P.HY_RED_D)
+	# 箭袋（弓在騎士手上）
+	var q := ProceduralRigs._joint(body, "HorseQuiver", Vector3(-0.44, 0.16, -0.42))
+	q.rotation_degrees = Vector3(-24, 0, -6)
+	C.cyl(q, "Pad", 0.085, 0.065, 0.48, Vector3.ZERO, C.LEATHER)
+	C.cyl(q, "PadRim", 0.092, 0.092, 0.05, Vector3(0, 0.22, 0), C.LEATHER_D)
+	for k in 5:
+		C.box(q, "Fletch%d" % k, Vector3(0.034, 0.16, 0.034), Vector3(0.045 * cos(k * 1.3), 0.33, 0.045 * sin(k * 1.3)), P.HY_RED if k % 2 == 0 else N.B_BLACK)
+	var nl: float = KINDS["horse"]["neck_len"]
+	var neck := j(root, "Neck")
+	var prof := [[nl * 0.88, 0.125, 0.185, -0.02], [nl * 0.70, 0.136, 0.206, -0.03], [nl * 0.52, 0.150, 0.234, -0.03], [nl * 0.34, 0.168, 0.270, -0.03], [nl * 0.16, 0.194, 0.312, -0.03], [-0.04, 0.236, 0.36, -0.02], [-0.16, 0.256, 0.37, 0.0]]
+	for i in prof.size() - 1:
+		var b: Array = prof[i + 1].duplicate()
+		b[1] += 0.016
+		b[2] += 0.016
+		C.loft(neck, "MetalCrinet%d" % i, [prof[i], b], P.HY_IRON if i % 2 == 0 else P.HY_IRON_L).set_meta("pattern", 2)
+	C.loft(neck, "BreastStrap", [[0.02, 0.246, 0.376, -0.02], [-0.04, 0.258, 0.386, -0.02]], C.LEATHER_D)
+	var head := j(root, "HeadJ")
+	C.box(head, "MetalChanfron", Vector3(0.15, 0.04, 0.40), Vector3(0, 0.130, 0.19), P.HY_IRON_L, Vector3(12, 0, 0))
+	C.box(head, "MetalChanfronRidge", Vector3(0.035, 0.03, 0.36), Vector3(0, 0.155, 0.19), P.HY_SILVER, Vector3(12, 0, 0))
+	for sx in [1.0, -1.0]:
+		C.box(head, "MetalChanfronSide%d" % sx, Vector3(0.03, 0.15, 0.24), Vector3(0.098 * sx, -0.02, 0.26), P.HY_IRON, Vector3(0, -8 * sx, 0))
+	tube(head, "Noseband", [[0.38, 0.080, 0.115, 0.0], [0.42, 0.078, 0.110, 0.0]], C.LEATHER)
 
 
 ## 馬鞍底下的陣營色鞍布，A～D 國共用（Leo 2026-12-23：原本鋪在馬臀上，太突兀，改到馬鞍位置）。
