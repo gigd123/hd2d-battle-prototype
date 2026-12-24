@@ -124,7 +124,7 @@ static func _plants(root: Node3D, g: WorldGrid) -> void:
 			kind = 5
 		elif t == BattleTerrain.Type.HILLS:
 			kind = 3 + kind % 2
-			keep = 0.12
+			keep = 0.4 if nation == "d" else 0.12      # D 國的丘陵也長滿樹
 		elif t == BattleTerrain.Type.FOREST:
 			keep = 0.85
 			if big > 1.08:                 # 三成松樹

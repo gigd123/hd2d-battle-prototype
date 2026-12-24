@@ -281,6 +281,19 @@ for _ in range(6000):
     if any(np.hypot(x - q[0], y - q[1]) < r + 32 for q in keep_off) or any(np.hypot(x - q[0], y - q[1]) < (r + q[2]) * 1.15 + 14 for q in spots):
         continue
     spots.append((x, y, r, min(rng.uniform(2.2, 4.6), r / PX * 0.32) if len(spots) % 5 < 3 else 0.0))
+# D 國森林多、起伏大（Leo 2026-12-24）：境內再撒一輪，排得更密、丘更高更大
+rough = nation == 4
+d_spots = []
+for _ in range(6000):
+    x, y = rng.uniform(1540, 1820), rng.uniform(230, 730)
+    r = rng.uniform(17, 38)
+    i, j = int(y - Y0), int(x - X0)
+    if len(d_spots) >= 40 or not rough[i, j] or block[i, j] or water_d[i, j] < 7 or mount_d[i, j] < 6:
+        continue
+    if any(np.hypot(x - q[0], y - q[1]) < r + 26 for q in keep_off) or any(np.hypot(x - q[0], y - q[1]) < (r + q[2]) * 0.85 for q in spots + d_spots):
+        continue
+    d_spots.append((x, y, r, min(rng.uniform(3.6, 6.0), r / PX * 0.36) if len(d_spots) % 2 else 0.0))
+spots += d_spots
 knolls = [q for q in spots if q[3] > 0]
 bumpy = noise(18, 31) * 5
 knoll_d = np.min([np.hypot(SX - x, SY - y) - r for x, y, r, _ in knolls], 0) + bumpy       # 草圖像素，裡面是負的
@@ -354,6 +367,7 @@ inner = np.clip(-mount_d, 0, 7.5)
 h = inner ** 0.95 * 1.75 * np.clip(0.45 + 0.75 * ridge + 0.25 * noise(7, 9), 0.35, 1.5)
 h += np.clip(1 - np.clip(mount_d, 0, None) / 8.0, 0, 1) ** 2 * (0.9 + 0.7 * noise(12, 10)).clip(0) * land
 h += 0.35 * noise(50, 12) * np.clip(mount_d / 8.0, 0, 1)             # 平地微微起伏
+h += 1.1 * noise(34, 14) * ndi.gaussian_filter(rough.astype(float), 10) * np.clip(mount_d / 8.0, 0, 1)
 for x, y, r, top in knolls:
     k = np.clip(1 - np.hypot(SX - x, SY - y) / (r * 1.15) + bumpy / 60, 0, 1)
     h += top * k * k * (3 - 2 * k)
