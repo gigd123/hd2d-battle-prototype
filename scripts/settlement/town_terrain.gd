@@ -36,7 +36,7 @@ func setup_layout(l: Dictionary) -> void:
 			c.append(_stream[-1])
 			_stream = c
 	for p: Array in l["parts_list"]:
-		if p[0] in ["stairs", "bridge"]:
+		if p[0] in ["stairs", "bridge", "dock"]:
 			var tr := Transform3D(Basis(Vector3.UP, deg_to_rad(p[3])), TownLayouts.at(l, Vector2(p[1], p[2])))
 			_decks.append([p[0], p[4], tr.affine_inverse(), p[4]["y"]])
 	for t: Array in l.get("terraces", []):
@@ -76,7 +76,7 @@ func _height_at(x: float, z: float) -> float:
 		h = maxf(h, 0.0)
 		var sd := stream_dist(x, z)
 		var w: float = lay["stream"]["w"] * 0.5
-		h = lerpf(-1.0, h, smoothstep(w * 0.45, w + 1.2, sd))
+		h = lerpf(-float(lay["stream"].get("depth", 1.0)), h, smoothstep(w * 0.45, w + 1.2, sd))
 	for p: Array in lay["parts_list"]:
 		if p[0] == "pond":
 			# 池塘四周整平，冰面才不會被小起伏埋掉
