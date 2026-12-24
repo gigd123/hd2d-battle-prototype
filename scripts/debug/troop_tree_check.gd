@@ -236,6 +236,17 @@ func _ready() -> void:
 		gu += int(r["count"])
 		gh += int(r["count"]) if String(r["loadout"]).contains("hongyi") else 0
 	chk("孤鴻的軍團預設 85 人、背嵬 34 人，其他編成 100 人", gu == 85 and gh == 34 and TroopTree.army_size("b") == 100 and TroopTree.army_size("b:wall") == 100, "%d／%d" % [gh, gu])
+	# 盾女：三種外觀各自成一組，盾破了還是同一套；只在希格麗德的編成裡，約三分之一
+	var looks := {}
+	var same := true
+	for k in 3:
+		var sm := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_shieldmaiden" + ("" if k == 0 else "#%d" % k)))
+		looks[sm["look"]] = true
+		same = same and UnitDefs.get_def(int(sm["broken"]))["look"] == sm["look"] and sm["shield"]
+	chk("盾女：三種外觀，盾破了外觀不變", looks.size() == 3 and same, str(looks.keys()))
+	var sig := TroopTree.army_rows("d:sigrid", 100).filter(func(r: Dictionary) -> bool: return r["loadout"] == "tt:d:d_shieldmaiden")
+	chk("希格麗德的私兵：盾女 33 人；不在 D 國預設軍團", sig.size() == 1 and int(sig[0]["count"]) == 33
+		and not TroopTree.army_rows("d", 100).any(func(r: Dictionary) -> bool: return r["loadout"] == "tt:d:d_shieldmaiden"))
 	for nid in ["a", "b", "d", "c", "e"]:
 		print(TroopTree.dump(nid))
 

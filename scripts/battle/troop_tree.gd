@@ -465,6 +465,7 @@ const FOOT_OF := {"cav_sword": "sword", "cav_greatsword": "greatsword", "cav_axe
 ##   bags_add 多帶幾袋彈藥（2026-12-16 D 國遠程兵拿雙手副武器的多一袋箭／一份投矛；投擲武器也算）
 ##   ranged   另外背著的弓弩（步兵線、騎兵線）：遠的時候射，敵人逼近收起來拿 weapon（騎兵拿 lance）。見 BattleWeaponSets
 ##   close    步兵線：被貼身、在雲梯與城牆上換成的 {weapon, shield}。見 BattleWeaponSets
+##   look     這一組專屬的外型（蓋過兵種的 look）：同一個兵種混著幾種外觀，例如 D 國盾女
 ##   w        mix 裡的比重
 ## 自動生成：盾破了（沒有盾）、落馬（步兵版武器）、盾破了又落馬
 static func _gen_kit(cid: String, line: String, kit: Dictionary, extra: Dictionary, out: Array) -> Dictionary:
@@ -481,6 +482,8 @@ static func _gen_kit(cid: String, line: String, kit: Dictionary, extra: Dictiona
 			c["throw"] = kit["throw"]
 			c["name"] += "＋" + str(WeaponDefs.by_id(str(kit["throw"]))["name"])
 		c.merge(extra, true)
+		if kit.has("look"):
+			c["look"] = kit["look"]
 		_finish_extra(c)
 		out.append(c)
 		return c
