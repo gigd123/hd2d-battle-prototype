@@ -328,7 +328,18 @@ void BattleSim::render_frame(const PackedVector3Array &p_pos, const PackedVector
 		} else if (a > 0.0) {
 			const bool walking = (double)vel[i].length() > 0.8;
 			const double progress = 1.0 - a / (at[39] > 0.0 ? at[39] : (ut == ut_archer ? 0.6 : 0.45));
-			if (baked) {
+			if (baked && walking && at[40] > 0.0) {
+				// 騎兵邊跑邊出手：騎士照出手進度、馬腳照步伐相位（soldier_art.gd 的 ride_attack_row()）
+				const double spd = (double)vel[i].length();
+				const bool run = spd > 7.0;
+				phase[i] = (float)((double)phase[i] + anim_dt * std::max(0.6, spd / (run ? 4.0 : 3.0)));
+				const double *wa = at + ANIM_HEAD + ACT_WALK_ATTACK * 4;
+				const int64_t af = (int64_t)wa[1];
+				const int64_t f = CLAMP((int64_t)std::floor(progress * af), (int64_t)0, af - 1);
+				const int64_t legs = (int64_t)at[run ? 40 : 42];
+				const int64_t g = (int64_t)std::floor((double)phase[i] * at[run ? 41 : 43]) % legs;
+				row = (int)wa[0] + (int)((run ? 0 : af * (int64_t)at[40]) + f * legs + g);
+			} else if (baked) {
 				row = _row(lo, walking ? ACT_WALK_ATTACK : ACT_ATTACK, 0.0, progress);
 			} else {
 				row = progress > 0.44 ? row_attack : row_idle;
