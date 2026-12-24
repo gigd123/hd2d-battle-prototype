@@ -313,7 +313,7 @@ func _situation(box: Control) -> BattleResult:
 	var res := BattleResult.capture(battle)
 	var l := Label.new()
 	l.text = "我方剩 %d 人　敵方剩 %d 人　目前%s" % [res.total(0, "alive"), res.total(1, "alive"),
-		WorldBattle.odds_text(WorldBattle.ratio(res))]
+		WorldBattle.odds_text(GameConfig.world_battle.ratio(res))]
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size", 18)
 	box.add_child(l)
@@ -326,7 +326,7 @@ func _show_leave_page() -> void:
 	var wb := GameConfig.world_battle
 	var box := _make_panel("退出戰場", 560)
 	var res := _situation(box)
-	var k := WorldBattle.ratio(res)
+	var k := wb.ratio(res)
 	var note := Label.new()
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.modulate = Color(1, 1, 1, 0.75)

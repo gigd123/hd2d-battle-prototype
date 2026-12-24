@@ -90,6 +90,19 @@ static func party_strength(p: Dictionary) -> float:
 	return s
 
 
+## 國家之間的相剋與地形：a 國的兵力要乘上多少再跟 b 國比（1 = 沒有差別）
+static func edge(a: String, b: String, terrain: int) -> float:
+	if a > b:
+		return 1.0 / edge(b, a, terrain)
+	var row: Array = WorldDefs.MATCHUP.get(a + b, [])
+	return float(row[terrain]) if not row.is_empty() else 1.0
+
+
+## a 對 b 的兵力比，已經算進相剋與 a 腳下的地形
+static func odds(a: Dictionary, b: Dictionary) -> float:
+	return party_strength(a) * edge(a["nation"], b["nation"], WorldDefs.terrain_at(a["pos"])) / maxf(party_strength(b), 0.001)
+
+
 ## 名冊 → 還沒開打的戰果列（全員存活）
 static func fresh_rows(p: Dictionary) -> Array:
 	var out: Array = []
@@ -107,11 +120,11 @@ static func odds_text(ratio: float) -> String:
 
 
 ## 用公式把場上剩下的人打完（直接改 sides 的 alive／dead／fled），回傳勝方。
-## 玩家那一方打 AUTO_PENALTY 折：坐鎮、自動結算要比親自打稍差。同一個 seed 結果相同（重讀存檔也不會變）
-static func resolve(sides: Array, seed_value: int, penalty := WorldDefs.AUTO_PENALTY) -> int:
+## better = 第一方的相剋倍率（edge）。玩家那一方打 AUTO_PENALTY 折：坐鎮、自動結算要比親自打稍差。同一個 seed 結果相同（重讀存檔也不會變）
+static func resolve(sides: Array, seed_value: int, better := 1.0, penalty := WorldDefs.AUTO_PENALTY) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var p := [strength(sides[0]) * penalty * rng.randf_range(1.0 - WorldDefs.AUTO_LUCK, 1.0 + WorldDefs.AUTO_LUCK),
+	var p := [strength(sides[0]) * better * penalty * rng.randf_range(1.0 - WorldDefs.AUTO_LUCK, 1.0 + WorldDefs.AUTO_LUCK),
 		strength(sides[1]) * rng.randf_range(1.0 - WorldDefs.AUTO_LUCK, 1.0 + WorldDefs.AUTO_LUCK)]
 	var win := 0 if p[0] >= p[1] else 1
 	var k: float = p[1 - win] / maxf(p[win], 0.001)
@@ -121,9 +134,9 @@ static func resolve(sides: Array, seed_value: int, penalty := WorldDefs.AUTO_PEN
 
 
 ## 領主對領主：算完直接寫回兩邊名冊，回傳 a 有沒有贏。敗方退回據點由 WorldState 處理
-static func settle_lords(a: Dictionary, b: Dictionary, seed_value: int) -> bool:
+static func settle_lords(a: Dictionary, b: Dictionary, seed_value: int, terrain: int) -> bool:
 	var sides := [fresh_rows(a), fresh_rows(b)]
-	var win := resolve(sides, seed_value, 1.0)
+	var win := resolve(sides, seed_value, edge(a["nation"], b["nation"], terrain), 1.0)
 	_settle(a, sides[0], 1.0 if win == 0 else WorldDefs.LOSER_BACK, 1.0)
 	_settle(b, sides[1], 1.0 if win == 1 else WorldDefs.LOSER_BACK, 1.0)
 	return win == 0
@@ -168,8 +181,12 @@ func finish(res: BattleResult) -> void:
 func command(res: BattleResult) -> void:
 	if done:
 		return
-	res.winner = resolve(res.sides, setup.seed_value + 1)
+	res.winner = resolve(res.sides, setup.seed_value + 1, _edge())
 	finish(res)
+
+
+func _edge() -> float:
+	return edge(setup.nation[0], setup.nation[1], setup.terrain_type)
 
 
 func retreat(res: BattleResult) -> void:
@@ -191,12 +208,12 @@ func auto_resolve() -> void:
 	var res := BattleResult.new()
 	res.player_side = 0
 	res.sides = [fresh_rows(world.player()), fresh_rows(world.party(enemy_id))]
-	res.winner = resolve(res.sides, setup.seed_value + 1)
+	res.winner = resolve(res.sides, setup.seed_value + 1, _edge())
 	finish(res)
 
 
-static func ratio(res: BattleResult) -> float:
-	return strength(res.sides[0]) / maxf(strength(res.sides[1]), 0.001)
+func ratio(res: BattleResult) -> float:
+	return strength(res.sides[0]) * _edge() / maxf(strength(res.sides[1]), 0.001)
 
 
 func capture_chance(res: BattleResult) -> float:
@@ -253,7 +270,7 @@ func _close(how: End, res: BattleResult) -> void:
 			report.append("你帶著剩下的人脫離戰場")
 	me["safe"] = world.ticks + int(WorldDefs.SAFE_HOURS / WorldState.TICK)
 	if can_save:
-		world.save_json(WorldState.SAVE_PATH)
+		world.save_json(WorldState.save_path())
 
 
 ## 把一方的戰果寫回名冊。fled_back／alive_back：逃離的、還站著的有多少比例歸隊。

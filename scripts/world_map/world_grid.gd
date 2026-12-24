@@ -116,6 +116,11 @@ func open_near(p: Vector2, within := 12.0) -> Vector2:
 	return best
 
 
+## 兩點之間直直走得過去（沒有山、水、牆擋著）
+func clear(a: Vector2, b: Vector2) -> bool:
+	return _line_cost(a, b) < INF
+
+
 ## 走直線要幾倍的時間（各地形速度不同）；中間有過不去的地方回傳 INF
 func _line_cost(a: Vector2, b: Vector2) -> float:
 	var n := maxi(int(ceil(a.distance_to(b) / 0.7)), 1)
@@ -143,6 +148,11 @@ func find_path(a: Vector2, b: Vector2) -> PackedVector2Array:
 	for i in range(1, ids.size() - 1):
 		pts.append(_center(ids[i]))
 	pts.append(to)
+	# 起點、終點不在格子正中央，斜著走可能擦到旁邊的山或水：先走到自己那一格的中央
+	if _line_cost(pts[-2], to) == INF:
+		pts.insert(pts.size() - 1, _center(ids[-1]))
+	if _line_cost(a, pts[1]) == INF:
+		pts.insert(1, _center(ids[0]))
 	var at := 0
 	while at < pts.size() - 1:
 		var next := at + 1

@@ -65,6 +65,8 @@ const AUTO_PENALTY := 0.9                  # 坐鎮、自動結算時我方兵�
 ## 每國一個人的實戰表現（階級以外的裝備差別）。照 A、B 預設軍團電腦對打校正。
 ## 2026-12-24 B 國精簡兵種後 100 對 100 打 20 場 A 贏 9 場，A 從 1.13 改 1.0（人數不等的組合還沒重量）
 const NATION_WORTH := {"a": 1.0, "b": 1.0}
+## 兩國相剋（WorldBattle.edge）："ab" = a 對 b，五種地形各一個倍率，順序同 BattleTerrain.Type
+const MATCHUP := {}
 const AUTO_LUCK := 0.08                    # 運氣：雙方兵力各上下浮動
 const AUTO_WIN_LOSS := 0.65                # 勢均力敵時勝方倒下的比例
 const AUTO_WIN_POW := 4.0                  # 兵力差越大勝方倒下越少：上面的數字 × (敗方÷勝方兵力) 的幾次方
@@ -108,31 +110,39 @@ const AB_PARTIES := [
 	{"id": "b_lord3", "name": "賀朔", "nation": "b", "size": 70, "at": Vector2(44, 46)},
 ]
 
-## 五國世界地圖的領主分布建議（2026-12-24，名字、駐地、人數全部暫定，等 Leo 看過）。目前只寫在地圖的提示與全圖上，還不是會走動的軍隊。
-## seat = 駐守哪座據點；field = 不守據點、從那裡出發的機動部隊。E 國刻意只有兩位（以少打多，國王兼管西谷口）
+# --- 五國地圖的領主（WorldLords）---
+const BEAT_RINGS := [22.0, 38.0]           # 駐守的領主在駐地外圍多遠巡邏
+const RAID_FIELD := 4                      # 機動領主輪流去幾座最近的敵國據點外面
+const RAID_GUARD := 2                      # 駐守的領主偶爾去幾座
+const HOME_SHARE := 4                      # 每幾段巡邏回駐地一次，中間那段去騷擾敵國
+const HOME_HOURS := 12.0                   # 回駐地待幾小時
+
+## 五國世界地圖的領主（2026-12-24，名字、駐地、人數全部暫定）。army = 用國家檔 lord_armies 的哪一份編成，不寫就是國家預設軍團
+## seat = 駐守哪座據點；field = 不守據點、去各國邊境的機動部隊；keep = 只在自己國境內巡邏（國王、守長城的）
+## E 國刻意只有兩位（以少打多，國王兼管西谷口）
 const FIVE_LORDS := [
-	{"name": "國王 奧德里克", "nation": "a", "size": 110, "seat": "a_capital"},
+	{"name": "國王 奧德里克", "nation": "a", "size": 110, "seat": "a_capital", "keep": true},
 	{"name": "葛蘭特伯爵", "nation": "a", "size": 80, "seat": "a_capital", "field": true},
 	{"name": "艾德蒙伯爵", "nation": "a", "size": 90, "seat": "a_town"},
 	{"name": "海瑟男爵", "nation": "a", "size": 70, "seat": "a_castle_bridge"},
 	{"name": "雷納德男爵", "nation": "a", "size": 70, "seat": "a_castle_north"},
 	{"name": "柯文男爵", "nation": "a", "size": 70, "seat": "a_castle_east"},
-	{"name": "皇帝 陸承衍", "nation": "b", "size": 110, "seat": "b_capital"},
+	{"name": "皇帝 陸承衍", "nation": "b", "size": 110, "seat": "b_capital", "keep": true},
 	{"name": "賀朔", "nation": "b", "size": 70, "seat": "b_capital", "field": true},
-	{"name": "孤鴻", "nation": "b", "size": 85, "seat": "b_wall_town"},            # 長城北段主將
-	{"name": "沈嵐", "nation": "b", "size": 85, "seat": "b_wall_castle"},          # 長城派系
-	{"name": "曹令則", "nation": "b", "size": 80, "seat": "b_wall_south"},         # 皇帝親信
+	{"name": "孤鴻", "nation": "b", "size": 85, "seat": "b_wall_town", "army": "b:guhong", "keep": true},            # 長城北段主將
+	{"name": "沈嵐", "nation": "b", "size": 85, "seat": "b_wall_castle", "army": "b:wall", "keep": true},          # 長城派系
+	{"name": "曹令則", "nation": "b", "size": 80, "seat": "b_wall_south", "keep": true},         # 皇帝親信
 	{"name": "衛長風", "nation": "b", "size": 90, "seat": "b_castle_lake"},
-	{"name": "女王 伊爾瓦", "nation": "c", "size": 110, "seat": "c_capital"},
+	{"name": "女王 伊爾瓦", "nation": "c", "size": 110, "seat": "c_capital", "keep": true},
 	{"name": "哈康", "nation": "c", "size": 90, "seat": "c_capital", "field": true},
 	{"name": "托倫", "nation": "c", "size": 90, "seat": "c_castle_west"},
 	{"name": "西格妮", "nation": "c", "size": 90, "seat": "c_castle_east"},
-	{"name": "大酋長 烏洛克", "nation": "d", "size": 100, "seat": "d_capital"},
+	{"name": "大酋長 烏洛克", "nation": "d", "size": 100, "seat": "d_capital", "keep": true},
 	{"name": "拉格恩", "nation": "d", "size": 80, "seat": "d_capital", "field": true},
 	{"name": "布蘭卡", "nation": "d", "size": 75, "seat": "d_castle_north"},
 	{"name": "戈爾姆", "nation": "d", "size": 75, "seat": "d_castle_west"},
 	{"name": "希爾達", "nation": "d", "size": 70, "seat": "d_castle_south"},
-	{"name": "國王 奧托卡", "nation": "e", "size": 90, "seat": "e_capital", "also": "e_castle"},
+	{"name": "國王 奧托卡", "nation": "e", "size": 90, "seat": "e_capital", "also": "e_castle", "keep": true},
 	{"name": "瑪蒂爾德女伯爵", "nation": "e", "size": 75, "seat": "e_town"},
 ]
 
@@ -160,6 +170,29 @@ static func use(id: String) -> void:
 		d["at"] = WorldGrid.vec(s["at"])
 		settlements.append(d)
 	parties = [{"id": PLAYER, "name": "你", "nation": "a", "size": 80, "at": WorldState.gate(settlement("a_capital"))}]
+	for l in FIVE_LORDS:
+		var d: Dictionary = l.duplicate()
+		d["id"] = lord_id(l)
+		d["at"] = WorldState.gate(settlement(l["seat"]))
+		d["inside"] = l["seat"]
+		parties.append(d)
+
+
+## 領主的 id 跟著駐地走：改名字不會讓存檔對不上
+static func lord_id(l: Dictionary) -> String:
+	return "lord_" + l["seat"] + ("_field" if l.get("field", false) else "")
+
+
+static func party_def(id: String) -> Dictionary:
+	for d in parties:
+		if d["id"] == id:
+			return d
+	return {}
+
+
+## 兩國是不是敵人。目前五國互相敵對（外交還沒做），之後的停戰、結盟改這裡
+static func hostile(a: String, b: String) -> bool:
+	return a != b
 
 
 static func settlement(id: String) -> Dictionary:

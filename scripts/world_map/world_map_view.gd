@@ -12,6 +12,7 @@ const HOURS_PER_SEC := 1.0                 # 一倍速時，現實 1 秒 = 遊�
 const SPEEDS := [1, 2, 4]
 const PITCH := WorldMapArt.PITCH
 const PICK_PX := 42.0                      # 滑鼠離軍隊、據點多近（畫面像素）算點到
+const SEE := 1.6                           # 離鏡頭中心幾倍鏡頭距離以內的軍隊才畫
 const PAN_SPEED := 55.0
 const FAR := 130.0                          # 鏡頭最遠
 const FAR_WIDE := 240.0                    # 五國地圖
@@ -30,6 +31,7 @@ var _prev := {}                            # 軍隊 id → 上一步的位置（
 var _dest: MeshInstance3D
 var _can_save := true
 var _clock := 0.0
+var _warm := false                         # 領主的巡邏點都算好了
 
 
 func _ready() -> void:
@@ -70,14 +72,20 @@ func _set_world(w: WorldState) -> void:
 	_nodes.clear()
 	_prev.clear()
 	for p in world.parties:
-		var n := WorldMapParty.new()
-		n.setup(p)
-		add_child(n)
-		_nodes[p["id"]] = n
 		_prev[p["id"]] = p["pos"]
+	_party_node(world.player())
 	_follow = true
 	_focus = world.player()["pos"]
 	ui.show_town(world.player()["inside"])
+
+
+## 軍隊的節點：第一次進到畫面附近才做，五國地圖有二十幾支，一次全載入會等很久
+func _party_node(p: Dictionary) -> WorldMapParty:
+	var n := WorldMapParty.new()
+	n.setup(p)
+	add_child(n)
+	_nodes[p["id"]] = n
+	return n
 
 
 func _build_scene() -> void:
@@ -122,6 +130,8 @@ func running() -> bool:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if not _warm:
+		_warm = not WorldLords.warm(world)
 	if running():
 		# 畫面卡住時最多補 0.25 秒，不會一下子跳很遠
 		_acc += minf(delta, 0.25) * HOURS_PER_SEC * SPEEDS[speed_i]
@@ -305,7 +315,7 @@ func pick(at: Vector2) -> Dictionary:
 	var best := {}
 	var best_d := PICK_PX
 	for p in world.parties:
-		if p["inside"] != "":
+		if p["inside"] != "" or not _nodes.has(p["id"]):
 			continue
 		var d := _screen_dist(at, (_nodes[p["id"]] as Node3D).position + Vector3(0, 1.8, 0))
 		# 自己擋在別人前面時，點到的是別人
@@ -353,9 +363,20 @@ func ground_at(at: Vector2) -> Vector2:
 # ---------------------------------------------------------------------------
 func _draw_parties() -> void:
 	var k := clampf(_acc / WorldState.TICK, 0.0, 1.0)
+	var made := false
 	for p in world.parties:
+		var near: bool = p["inside"] == "" and (WorldDefs.grid == null or _focus.distance_to(p["pos"]) < _dist * SEE)
+		if near and not _nodes.has(p["id"]):
+			if made:
+				continue                       # 一幀最多做一支，下一幀再做下一支
+			made = true
+			_party_node(p)
+		if not _nodes.has(p["id"]):
+			continue
 		var n: WorldMapParty = _nodes[p["id"]]
-		n.visible = p["inside"] == ""
+		n.visible = near
+		if not near:
+			continue
 		n.position = WorldMapArt.at3((_prev[p["id"]] as Vector2).lerp(p["pos"], k))
 		if p["fight"] != "":
 			n.face_foe(p["pos"], world.party(p["fight"])["pos"])
@@ -403,6 +424,8 @@ func _shot(path: String, args: PackedStringArray) -> void:
 			_dist = v[2]
 			if "--world-overview" in args:
 				ui.show_lords = "--world-lords" in args
+				if ui.show_lords:
+					world.pass_hours(60.0)
 				ui.toggle_overview()
 			for i in 30:                          # 剛開畫面就結束，引擎偶爾會卡在關閉
 				await get_tree().process_frame

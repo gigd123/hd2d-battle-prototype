@@ -152,7 +152,7 @@ func _refresh_tip() -> void:
 		_tip_text.text = "%s（%s・%s）%s" % [s["name"], _nation(s["nation"]), "城" if s["kind"] == "city" else "堡",
 			"\n駐留：" + "、".join(inside) if not inside.is_empty() else ""]
 		for l in WorldDefs.lords_at(s["id"]):
-			_tip_text.text += "\n%s：%s（%d 人，暫定）" % ["機動" if l.get("field", false) else "鎮守", l["name"], l["size"]]
+			_tip_text.text += "\n%s：%s（編成 %d 人）" % ["機動" if l.get("field", false) else "鎮守", l["name"], l["size"]]
 		if WorldDefs.grid and not view.running():
 			_tip_text.text += _walk_to(s)
 	else:
@@ -301,7 +301,7 @@ func show_encounter(enemy: String, caught := false) -> void:
 		var by := WorldState.by_unit(p)
 		for v in [p["name"], str(WorldState.count(p, "n")), str(by[0]), str(by[1]), str(by[2])]:
 			_label(g, 18).text = v
-	var k := WorldBattle.strength(WorldBattle.fresh_rows(me)) / maxf(WorldBattle.strength(WorldBattle.fresh_rows(foe)), 0.001)
+	var k := WorldBattle.odds(me, foe)
 	_label(box, 16).text = "地形：%s　兵力評估：%s" % [BattleTerrain.TYPE_NAMES[WorldDefs.terrain_at(me["pos"])], WorldBattle.odds_text(k)]
 	if WorldState.count(me, "n") > 0:
 		_button(box, "開戰", func(): view.fight(enemy), 420)
@@ -349,9 +349,7 @@ func toggle_overview() -> void:
 	var pos := func(p: Vector2) -> Vector2: return (p + WorldDefs.size * 0.5) * k
 	for s in WorldDefs.settlements:
 		var at: Vector2 = pos.call(s["at"])
-		var text: String = s["name"]
-		if show_lords:
-			text = "\n".join(WorldDefs.lords_at(s["id"]).map(func(l): return l["name"] + ("（機動）" if l.get("field", false) else "")))
+		var text: String = "" if show_lords else s["name"]
 		if s.get("capital", false):
 			_mark(pic, at, "◉", text, Color(1.0, 0.95, 0.75))
 			continue
@@ -364,12 +362,22 @@ func toggle_overview() -> void:
 	for b in WorldDefs.grid.info["bridges"]:
 		if b["big"]:
 			_mark(pic, pos.call(WorldGrid.vec(b["at"])), "", b["name"], Color(0.85, 0.95, 1.0))
+	if show_lords:                             # 領主現在的位置；待在同一座據點的寫在一起
+		var names := {}
+		for p in view.world.parties:
+			if p["id"] != WorldDefs.PLAYER:
+				var key: Variant = p["inside"] if p["inside"] != "" else p["id"]
+				names[key] = names.get(key, []) + [p]
+		for key in names:
+			var p: Dictionary = names[key][0]
+			_mark(pic, pos.call(p["pos"]), "●" if p["inside"] == "" else "", "\n".join(names[key].map(func(q): return "%s %d" % [q["name"], WorldState.count(q, "n")])),
+				(WorldDefs.NATION_COLOR[p["nation"]] as Color).lightened(0.55))
 	_mark(pic, pos.call(view.world.player()["pos"]), "★", "", Color(1.0, 0.8, 0.2))
 	pic.gui_input.connect(func(e: InputEvent):
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			view.look(e.position / k - WorldDefs.size * 0.5)
 			close_menu())
-	_button(box, "改看據點名字" if show_lords else "改看領主分布（建議，暫定）", func():
+	_button(box, "改看據點名字" if show_lords else "改看領主現在的位置", func():
 		show_lords = not show_lords
 		close_menu()
 		toggle_overview(), 260)
