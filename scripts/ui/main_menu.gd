@@ -30,6 +30,7 @@ var _style_opts: Array = [null, null]
 var _nation_opts: Array = [null, null]   # 每方 [OptionButton, 國家 id 陣列]
 var _army_pick := ["", ""]               # 每方選的是哪個編成：國家 id，或領主的編成（"b:guhong"）
 var _mode_opt: OptionButton
+var _engine_opt: OptionButton
 var _sieges: Array = []             # 能打的城 [編號, 名稱]
 var _col_titles: Array[Label] = [null, null]   # 兩方編成欄的標題（攻城戰改成攻方／守方）
 var _home: Control                     # 首頁（五個按鈕）
@@ -198,11 +199,12 @@ func _build() -> void:
 	# --- 左：地圖與玩家 ---
 	var left := _section(cols, "地圖", 400, true)
 	_sieges = SiegeLayout.choices()
-	_mode_opt = _option(left, "戰場", ["野戰"] + _sieges.map(func(c: Array) -> String: return "攻城戰：%s" % c[1]), func(i):
+	_mode_opt = _option(left, "戰場", ["野戰"] + _sieges.map(func(c: Array) -> String: return "%s：%s" % [c[2], c[1]]), func(i):
 		setup.siege = i > 0
 		if i > 0:
 			setup.siege_id = _sieges[i - 1][0]
 		_refresh_mode())
+	_engine_opt = _option(left, "攻城器械", GameConfig.ENGINE_KITS.map(func(k: Array) -> String: return k[1]), func(i): setup.siege_engines = GameConfig.ENGINE_KITS[i][0])
 	_terrain_opt = _option(left, "場地", BattleTerrain.TYPE_NAMES, func(i): setup.terrain_type = i)
 	_size_opt = _option(left, "地圖尺寸", BattleSetup.MAP_SIZE_NAMES, func(i):
 		setup.map_size = BattleSetup.MAP_SIZES[i]
@@ -451,6 +453,9 @@ func _refresh_all() -> void:
 		if setup.siege and (mode_i == 0 or _sieges[c][0] == setup.siege_id):
 			mode_i = c + 1
 	_mode_opt.select(mode_i)
+	for k in GameConfig.ENGINE_KITS.size():
+		if k == 0 or GameConfig.ENGINE_KITS[k][0] == setup.siege_engines:
+			_engine_opt.select(k)
 	_refresh_mode()
 	_side_opt.select(2 if setup.player_side < 0 else setup.player_side)
 	_mounted_chk.set_pressed_no_signal(setup.player_mounted)
@@ -555,6 +560,8 @@ func _army_row(side: int, k: int) -> HBoxContainer:
 
 ## 戰場類型：攻城戰時兩欄標題改成攻方／守方
 func _refresh_mode() -> void:
+	# 村莊戰沒有城牆，用不到器械
+	_engine_opt.get_parent().visible = setup.siege and not BattleTownAI.has_raid(setup.siege_id)
 	for side in 2:
 		if _col_titles[side] == null:
 			continue
@@ -618,7 +625,9 @@ func _go_battle(from_menu: bool) -> void:
 		if setup.siege:
 			# 攻城戰：玩家永遠是陣營 0；選藍軍＝攻方、紅軍＝守方（攻城戰不支援觀戰，選「不參戰」當攻方）
 			GameConfig.siege_id = setup.siege_id
-			GameConfig.siege_side = 1 if setup.player_side == 1 else 0
+			GameConfig.siege_engines = setup.siege_engines
+			# 村莊戰（沒有城牆）可以觀戰
+			GameConfig.siege_side = 1 if setup.player_side == 1 else (2 if setup.player_side < 0 and BattleTownAI.has_raid(setup.siege_id) else 0)
 			GameConfig.siege_armies = [setup.armies[0].duplicate(true), setup.armies[1].duplicate(true)]
 			GameConfig.battle_seed = setup.seed_value
 		GameConfig.from_menu = true

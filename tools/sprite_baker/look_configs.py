@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """產生蠻族兵種的烘圖設定（configs/look_*.json、hd_horse_*.json），並印出要烘的工作：一行一個「設定檔 圖層」。
 
-用法：python3 tools/sprite_baker/look_configs.py n > jobs.txt（n、o、f、m 蠻族四群，hy 鴻翼背嵬，l 國王與領主，p 平民、pt 只有蠻族平民）
+用法：python3 tools/sprite_baker/look_configs.py n > jobs.txt（n、o、f、m 蠻族四群，hy 鴻翼背嵬，sm D 國盾女，l 國王與領主，p 平民、pt 只有蠻族平民）
       xargs -a jobs.txt -P4 -L1 sh -c 'xvfb-run -a godot --path . res://tools/sprite_baker/hd_baker.tscn -- --config=res://tools/sprite_baker/configs/$0.json --layers=$1'
       全部烘完再 godot --headless --import --path .
 烘圖途中不要改 tools/sprite_baker 的程式：每個工作各開一次 Godot，改到一半會讀到錯的。
@@ -56,6 +56,11 @@ T = {
     'hy': [  # 鴻翼背嵬（B 國長城派系領主的精兵）：一人帶三種武器，刀盾只在貼身時拿
         ('b_hongyi_guard', ['shenbi', 'ji', 'sword'], 'block'),
         ('b_hongyi_rider', ['bow', 'sword', 'lance'], 'block', 'horse_b_hongyi'),
+    ],
+    'sm': [  # D 國盾女：三種外觀，一人一種
+        ('s_maiden_axe', ['axe_hl'], 'block'),
+        ('s_maiden_sword', ['sword'], 'block'),
+        ('s_maiden_mask', ['axe_hl'], 'block'),
     ],
     'n': [  # 蒼原遊牧
         ('n_herder', ['bow', 'sword'], None, 'horse_n_herder'),

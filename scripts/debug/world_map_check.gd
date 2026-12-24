@@ -482,22 +482,19 @@ func _check_lord_battle() -> void:
 		var foe := w.party(id)
 		var n := WorldState.count(foe, "n")
 		var b := WorldBattle.create(w, id)
-		b.can_save = false
 		var rows: Array = b.setup.armies[1]
 		var sum := 0
 		for r in rows:
 			sum += int(r["count"])
 		if rows[0]["loadout"] != LordDefs.config_id(l["look"]) or sum != n:
 			bad.append("%s 出場 %s，%d／%d 人" % [l["name"], rows[0]["loadout"], sum, n])
-		# 敵方全勝、只有領主倒下：名冊少一個人（變傷兵或陣亡）
-		var res := BattleResult.new()
-		res.player_side = 0
-		res.winner = 1
-		res.sides = [WorldBattle.fresh_rows(w.player()), []]
+		# 只有領主倒下：名冊少一個人（變傷兵或陣亡）。不走 finish：打輸會休養幾天，其他領主又打起來
+		var res: Array = []
 		for r in rows:
 			var down := 1 if LordDefs.is_lord(r["loadout"]) else 0
-			res.sides[1].append({"loadout": r["loadout"], "unit": r["unit"], "name": "", "start": r["count"], "dead": down, "fled": 0, "alive": int(r["count"]) - down})
-		b.finish(res)
+			res.append({"loadout": r["loadout"], "unit": r["unit"], "name": "", "start": r["count"], "dead": down, "fled": 0, "alive": int(r["count"]) - down})
+		WorldBattle._fold_lord(foe, res)
+		WorldBattle._settle(foe, res, 1.0, 1.0)
 		if WorldState.count(foe, "n") != n - 1:
 			bad.append("%s 打完剩 %d，應該 %d" % [l["name"], WorldState.count(foe, "n"), n - 1])
 	chk("領主本人帶隊出戰，總人數不變、打完人數對得上", bad.is_empty(), "、".join(bad.slice(0, 6)))

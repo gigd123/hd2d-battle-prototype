@@ -29,7 +29,13 @@ var menus: BattleMenus
 
 
 func _ready() -> void:
-	if not (stress_mode or GameConfig.siege_mode or GameConfig.legacy_layout):
+	var raid := {}                      # 沒有城牆的據點（村莊戰）：規則照野戰，地形、佈陣、電腦指揮換成據點的
+	if GameConfig.raid_mode():
+		raid = TownBattleTerrain.battle_layout(TownLayouts.layout(GameConfig.siege_id))
+		setup = GameConfig.raid_setup()
+		GameConfig.terrain_type = setup.terrain_type
+		spectator = setup.player_side < 0
+	elif not (stress_mode or GameConfig.siege_mode or GameConfig.legacy_layout):
 		if GameConfig.parade:
 			parade = TroopParade.new()
 			setup = parade.make_setup()
@@ -42,30 +48,37 @@ func _ready() -> void:
 	seed(GameConfig.battle_seed)
 	# 電腦跟不上時最多一幀補 3 個物理步（預設 8）：寧可遊戲時間稍微變慢，也不要越補越卡的連鎖延遲
 	Engine.max_physics_steps_per_frame = 3
-	if GameConfig.siege_mode:
+	var walls := GameConfig.siege_walls()
+	if walls:
 		siege_lay = GameConfig.siege_layout()
 	var town := {}                      # 攻打的是可走動的據點：地形與城內建築用它的格局
 	if siege_lay and siege_lay.has_town():
 		town = siege_lay.town_layout()
 		terrain = SiegeTownTerrain.new()
+	elif not raid.is_empty():
+		town = raid
+		terrain = TownBattleTerrain.new()
 	else:
 		terrain = BattleTerrain.new()
 	terrain.name = "Terrain"
 	terrain.seed_value = GameConfig.battle_seed
 	terrain.terrain_type = GameConfig.terrain_type
-	if setup:
+	if not raid.is_empty():
+		(terrain as TownBattleTerrain).setup_layout(raid)
+	elif setup:
 		terrain.size_m = setup.resolved_map_size()
 		terrain.clear_field = parade != null
-	if GameConfig.siege_mode:
+	if GameConfig.siege_mode and GameConfig.siege_side < 0:
+		GameConfig.siege_side = 0
+		_show_side_picker()
+	if walls:
 		terrain.terrain_type = BattleTerrain.Type.PLAINS
 		if terrain is SiegeTownTerrain:
 			(terrain as SiegeTownTerrain).setup_siege(siege_lay, town)
 		else:
 			terrain.siege_layout = true
 			terrain.siege_at = Vector2(siege_lay.mid_x(), siege_lay.gate_z)
-		if GameConfig.siege_side < 0:
-			GameConfig.siege_side = 0
-			_show_side_picker()
+		terrain.moat_x = siege_lay.moat.get("x", Vector2.ZERO)
 	add_child(terrain)
 	terrain.build()
 	if parade:
@@ -74,11 +87,15 @@ func _ready() -> void:
 	# 比玩家、馬先接上：它們重建畫面時要已經知道這個場景用不用新美術
 	GameConfig.art_mode_changed.connect(_on_art_changed)
 	GameConfig.light_quality_changed.connect(apply_postfx)
-	if GameConfig.siege_mode:
-		if not town.is_empty():
-			TownKit.material().set_shader_parameter("snow", 1.0 if town.get("snow", false) else 0.0)
-			add_child(TownBuilder.build(town, terrain as TownTerrain))
-			terrain.occluder_materials.append(TownKit.material())
+	if not town.is_empty():
+		TownKit.material().set_shader_parameter("snow", 1.0 if town.get("snow", false) else 0.0)
+		add_child(TownBuilder.build(town, terrain as TownTerrain))
+		terrain.occluder_materials.append(TownKit.material())
+	if terrain is TownBattleTerrain:
+		# 草、樹、建築都照原本的高度放好了，才把屋頂疊上去（只影響箭矢與士兵查高度）
+		(terrain as TownBattleTerrain).build_nav()
+		(terrain as TownBattleTerrain).raise_roofs()
+	if walls:
 		siege_map = SiegeMap.new()
 		siege_map.name = "Siege"
 		add_child(siege_map)
@@ -110,6 +127,8 @@ func _ready() -> void:
 			player.set_hero(true)
 	battle.setup(terrain, null if (stress_mode or spectator) else player)
 	battle.siege = siege_map
+	if terrain is TownBattleTerrain:
+		battle.town = BattleTownAI.new(battle, raid, (terrain as TownBattleTerrain).nav)
 	battle.set_renderer(make_renderer())
 	_spawn_soldiers()
 	if setup and not spectator:
@@ -192,6 +211,10 @@ func _ready() -> void:
 				hud.toast("%s：你是攻方（%d 人）。扛雲梯上牆、推攻城槌撞開城門（Esc → 測試功能可換守方）" % [siege_name, battle.alive_count[0]], 5.0)
 			else:
 				hud.toast("%s：你是守方（%d 人）。守住城牆與城門 10 分鐘（Esc → 測試功能可換攻方）" % [siege_name, battle.alive_count[0]], 5.0)
+		elif not raid.is_empty():
+			var side := setup.player_side
+			hud.toast("%s：你是%s（%d 人）。%s（Esc → 測試功能可換邊）" % [raid["name"], ["攻方", "守方"][side], battle.alive_count[side],
+				["部隊等你下令，路不通會自己繞過房子", "部隊守在各個路口等你下令"][side]], 6.0)
 		else:
 			hud.toast("場地：%s　%s（%d m）　Esc 暫停／回選單" % [terrain.type_name(), BattleTerrain.TYPE_HINTS[terrain.terrain_type], terrain.size_m], 4.0)
 
@@ -258,6 +281,10 @@ func run_test(id: String) -> bool:
 		_reload_scene()
 		return true
 	match id:
+		"siege_engines":
+			GameConfig.next_engine_kit()
+			_reload_scene()
+			return true
 		"directions":
 			GameConfig.cycle_direction_mode()
 		"debug_draw":
@@ -324,8 +351,8 @@ func run_test(id: String) -> bool:
 			_reload_scene()
 			return true
 		"siege_side":
-			if siege_map:
-				GameConfig.siege_side = 1 - GameConfig.siege_side
+			if GameConfig.siege_mode:
+				GameConfig.siege_side = 1 if GameConfig.siege_side == 0 else 0
 				_reload_scene()
 				return true
 		"restart":
@@ -378,7 +405,7 @@ func _spawn_soldiers() -> void:
 ## 依設定放玩家：己方大軍後方中央、面向敵軍；騎馬開局直接在馬上
 func _place_player_for_setup() -> void:
 	var side := setup.player_side
-	var p := parade.start_position() if parade else Vector3(battle.rear_x[side], 0, 0)
+	var p := parade.start_position() if parade else (battle.town.player_start(side) if battle.town else Vector3(battle.rear_x[side], 0, 0))
 	p.y = terrain.get_height(p.x, p.z) + 0.1
 	var fwd := Vector3(1, 0, 0) if side == 0 else Vector3(-1, 0, 0)
 	player.spawn_point = p
@@ -428,13 +455,16 @@ func _show_side_picker() -> void:
 	box.add_theme_constant_override("separation", 16)
 	_picker.add_child(box)
 	var title := Label.new()
-	title.text = "攻城戰：選擇陣營"
+	var open := GameConfig.raid_mode()
+	title.text = "村莊戰：選擇陣營" if open else "攻城戰：選擇陣營"
 	title.add_theme_font_size_override("font_size", 34)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	for side in [0, 1]:
 		var b := Button.new()
 		b.text = "攻城方（400 人：雲梯 ×3、攻城槌）" if side == 0 else "守城方（200 人：城牆、城門，撐 10 分鐘）"
+		if open:
+			b.text = ["攻方（%d 人）" % GameConfig.RAID_MEN[0], "守方（%d 人）" % GameConfig.RAID_MEN[1]][side]
 		b.add_theme_font_size_override("font_size", 22)
 		b.custom_minimum_size = Vector2(520, 56)
 		b.pressed.connect(func():
@@ -667,6 +697,9 @@ func _on_battle_finished(winner: int) -> void:
 		print("[battle-result] " + JSON.stringify(BattleResult.capture(battle).to_dict()))
 		if GameConfig.death_stats:
 			print("[death-stats] " + battle.death_stats_json())
+		if siege_map:
+			for c in siege_map.catapults:
+				print("[catapult] 發射、砸城門、砸倒、砸到、誤傷 = %s　人手剩 %d" % [c.stats, c.crew_left()])
 		get_tree().quit()
 		return
 	# 野戰：稍等一下讓最後一擊演完，再跳結算畫面（攻城戰、壓力測試照舊只顯示提示）

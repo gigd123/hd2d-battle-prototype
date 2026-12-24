@@ -24,6 +24,13 @@ const ELITE_BERSERKER := [
 	{"weapon": "axe_hl", "shield": "small_shield", "w": 2, "throw": "throwing_axe", "over": ELITE_BERSERKER_ARMOR},
 ]
 
+## 盾女（Leo 2026-12-25）：領主希格麗德私兵裡的三階重裝步兵，獨立一條線。三種外觀混著站，兩種拿斧、一種拿劍
+const SHIELDMAIDEN := [
+	{"weapon": "axe_hl", "shield": "maiden_shield", "look": "s_maiden_axe"},
+	{"weapon": "sword", "shield": "maiden_shield", "look": "s_maiden_sword"},
+	{"weapon": "axe_hl", "shield": "maiden_shield", "look": "s_maiden_mask"},
+]
+
 ## 遠程兵近身副武器四種（第一組 = 原本的單手斧＋盾，主配置 id 不變）
 const ARCHER_MIX := [
 	{"weapon": "bow", "shield": "small_shield", "sidearm": "axe_hs"},
@@ -80,6 +87,10 @@ const FACTION := {
 			"prof_level": 90, "physique": 7, "skills": {"power": 6, "throwing": 6}, "tags": ["aggressive"], "upgrades": ["d_elite_berserker"]},
 		{"id": "d_elite_berserker", "name": "精銳狂戰士", "look": "d_elite_berserker", "line": "infantry", "tier": 4, "mix": ELITE_BERSERKER, "armor": TroopTree.A_MAIL_LIGHT,
 			"prof_level": 110, "physique": 9, "skills": {"power": 8, "throwing": 7}, "tags": ["aggressive"], "upgrades": []},
+		# --- 盾女：獨立線，只有希格麗德的私兵有；不進國家預設軍團 ---
+		{"id": "d_shieldmaiden", "name": "盾女", "look": "s_maiden_axe", "line": "infantry", "tier": 3, "start": true, "lord_only": "希格麗德",
+			"mix": SHIELDMAIDEN, "armor": TroopTree.A_HEAVY, "skills": {"shield": 6}, "tags": ["shield_advance"],
+			"origin": "希格麗德的私兵（不從民兵開始，沒有更高階）", "upgrades": []},
 		# --- 遠程線（部族投射兵起點）：近身副武器四種（見檔頭）---
 		{"id": "d_skirmisher", "name": "部族投射兵", "look": "d_skirmisher", "line": "archer", "tier": 1, "armor": TroopTree.A_NONE,
 			"mix": SKIRMISHER_MIX,
@@ -103,5 +114,13 @@ const FACTION := {
 		["d_sword_warrior", 16], ["d_heavy_sword", 16], ["d_elite_heavy", 8], ["d_berserker", 16], ["d_elite_berserker", 6],
 		["d_javelin", 12], ["d_heavy_javelin", 6], ["d_archer", 12], ["d_elite_archer", 4],
 		["d_clan_rider", 4],
+	],
+	"lord_armies": [
+		# 盾女約佔三分之一（Leo 2026-12-25），其餘照國家預設軍團的比例
+		{"id": "sigrid", "name": "希格麗德的私兵", "army": [
+			["d_shieldmaiden", 33],
+			["d_sword_warrior", 11], ["d_heavy_sword", 11], ["d_elite_heavy", 5], ["d_berserker", 11], ["d_elite_berserker", 4],
+			["d_javelin", 8], ["d_heavy_javelin", 4], ["d_archer", 8], ["d_elite_archer", 2],
+			["d_clan_rider", 3]]},
 	],
 }

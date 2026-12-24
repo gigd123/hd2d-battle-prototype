@@ -53,6 +53,9 @@ func type_key() -> String:
 	return TYPE_KEYS[terrain_type]
 ## 攻城戰：城牆附近壓平（siege_at = 城牆中線 x、城門中線 z，見 SiegeLayout），岩石與樹避開城內
 var siege_layout := false
+var moat_x := Vector2.ZERO     # 護城河的 x 範圍（SiegeLayout.moat；兩個相等 = 沒有）
+const MOAT_DEPTH := 2.0
+const MOAT_WATER := -0.55
 var siege_at := Vector2(10.0, 0.0)
 
 const OB_CELL := 8.0
@@ -106,6 +109,8 @@ func build() -> void:
 			ground_speed = 0.88
 			cav_ground_speed = 0.80
 			_noise.frequency = 0.016
+	if moat_x.y > moat_x.x:
+		water_level = MOAT_WATER
 	_generate_heights()
 	_build_mesh()
 	_build_collision()
@@ -233,7 +238,7 @@ func _height_at(x: float, z: float) -> float:
 	if siege_layout:
 		h = n * 1.6 * smoothstep(14.0, 36.0, absf(x - siege_at.x))
 		h += pow(smoothstep(0.8, 1.0, maxf(absf(x), absf(z)) / _half), 2.0) * 18.0
-		return h
+		return _with_moat(h, x)
 	match terrain_type:
 		Type.PLAINS:
 			h = n * (0.5 if clear_field else 2.2 * lerpf(0.4, 1.0, smoothstep(0.2, 0.8, r)))
@@ -261,6 +266,14 @@ func _height_at(x: float, z: float) -> float:
 	# 地圖邊緣抬高成天然邊界
 	h += pow(smoothstep(0.8, 1.0, maxf(absf(x), absf(z)) / _half), 2.0) * 18.0
 	return h
+
+
+## 加上護城河（沒有就原樣回傳）：城前的地不低於水面，河挖下去、兩岸約 1 公尺寬的斜坡，兩側山坡上不挖
+func _with_moat(h: float, x: float) -> float:
+	if moat_x.y <= moat_x.x:
+		return h
+	h = maxf(h, MOAT_WATER + 0.3)
+	return h - MOAT_DEPTH * smoothstep(0.0, 1.2, minf(x - moat_x.x, moat_x.y - x)) * (1.0 - smoothstep(1.0, 4.0, h))
 
 
 func _generate_heights() -> void:
@@ -374,6 +387,9 @@ func _build_water() -> void:
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = Vector3(0, water_level, 0)
+	if moat_x.y > moat_x.x:
+		plane.size.x = moat_x.y - moat_x.x
+		mi.position.x = (moat_x.x + moat_x.y) * 0.5
 	add_child(mi)
 
 

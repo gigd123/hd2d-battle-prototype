@@ -71,10 +71,10 @@ static var over := {}
 
 static func look(type: int) -> Dictionary:
 	var lk := over.merged((LOOKS[type] as Dictionary).merged(LOOKS[0]))
-	if GameConfig.siege_mode:
+	if GameConfig.siege_walls():
 		lk = SIEGE_LOOK.merged(lk)
 	var tm: Dictionary = (TIMES[time_of_day] as Dictionary).duplicate()
-	if GameConfig.siege_mode:
+	if GameConfig.siege_walls():
 		tm.erase("sun")                  # 攻城戰的太陽要留在城外，城牆正面才受光
 	return tm.merged(lk)
 
@@ -404,6 +404,8 @@ func _build_grass() -> void:
 	for kind: Array in _look["plants"]:
 		var m := _material("hd_grass", {"tex": kind[0]})
 		_set_heights(m)
+		if terrain.moat_x.y > terrain.moat_x.x:
+			m.set_shader_parameter("water_level", terrain.water_level - 0.3)     # 護城河邊到城前的草照長
 		m.set_shader_parameter("road_on", _look["road"])
 		m.set_shader_parameter("shore_m", kind[4])
 		m.set_shader_parameter("siege", terrain.siege_layout)

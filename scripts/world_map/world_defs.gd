@@ -165,7 +165,7 @@ const FIVE_LORDS := [
 	{"name": "拉格恩", "look": "d_ragn", "nation": "d", "size": 90, "seat": "d_capital", "field": true},
 	{"name": "布蘭卡", "look": "d_branka", "nation": "d", "size": 85, "seat": "d_castle_north"},
 	{"name": "戈爾姆", "look": "d_gorm", "nation": "d", "size": 85, "seat": "d_castle_west"},
-	{"name": "希格麗德", "look": "d_sigrid", "nation": "d", "size": 80, "seat": "d_castle_south"},
+	{"name": "希格麗德", "look": "d_sigrid", "nation": "d", "size": 80, "seat": "d_castle_south", "army": "d:sigrid"},
 	{"name": "哈爾瓦", "look": "d_harvar", "nation": "d", "size": 80, "seat": "d_town_bay"},
 	{"name": "國王 奧托卡", "look": "e_king", "nation": "e", "size": 90, "seat": "e_capital", "also": "e_castle", "keep": true},
 	{"name": "瑪蒂爾德女伯爵", "look": "e_matilda", "nation": "e", "size": 75, "seat": "e_town", "keep": true},
