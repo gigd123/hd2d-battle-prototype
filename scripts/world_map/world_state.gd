@@ -12,7 +12,7 @@ extends RefCounted
 ##   rest    休整到第幾個 tick 為止（戰敗後；這之前不補兵、領主不出城）
 ##   fight   正在跟哪支軍隊交戰（"" = 沒有；只有領主對領主，玩家的戰鬥在戰場打）
 ##   safe    到第幾個 tick 為止不會被追（玩家打完、撤離之後）
-##   plan／since／skip／leg  領主行動用：在做什麼、從何時開始追、到何時不追人、巡邏第幾段
+##   plan／since／skip／leg／stay  領主行動用：在做什麼、從何時開始追、到何時不追人、巡邏第幾段、在駐地待到何時
 ##   refill／heal  補兵、療傷不到一人的零頭
 
 const TICK := 0.05                         # 小時
@@ -37,13 +37,17 @@ static func save_path() -> String:
 static func new_game() -> WorldState:
 	var w := WorldState.new()
 	for d in WorldDefs.parties:
-		var troops: Array = []
-		for r in TroopTree.army_rows(d["nation"], int(d["size"])):
-			troops.append({"loadout": r["loadout"], "unit": r["unit"], "cap": r["count"], "n": r["count"], "w": 0})
-		w.parties.append({"id": d["id"], "name": d["name"], "nation": d["nation"], "pos": d["at"],
-			"go": _no_go(), "inside": "", "troops": troops, "refill": 0.0, "heal": 0.0, "rest": 0,
-			"fight": "", "safe": 0, "plan": "", "since": 0, "skip": 0, "leg": 0})
+		w.parties.append(_new_party(d))
 	return w
+
+
+static func _new_party(d: Dictionary) -> Dictionary:
+	var troops: Array = []
+	for r in TroopTree.army_rows(d.get("army", d["nation"]), int(d["size"])):
+		troops.append({"loadout": r["loadout"], "unit": r["unit"], "cap": r["count"], "n": r["count"], "w": 0})
+	return {"id": d["id"], "name": d["name"], "nation": d["nation"], "pos": d["at"],
+		"go": _no_go(), "inside": d.get("inside", ""), "troops": troops, "refill": 0.0, "heal": 0.0, "rest": 0,
+		"fight": "", "safe": 0, "plan": "", "since": 0, "skip": 0, "leg": 0, "stay": 0}
 
 
 static func _no_go() -> Dictionary:
@@ -169,7 +173,7 @@ func _begin_fight(a: Dictionary, b: Dictionary) -> void:
 	a["fight"] = b["id"]
 	b["fight"] = a["id"]
 	fights.append({"a": a["id"], "b": b["id"], "until": ticks + int(WorldDefs.FIGHT_HOURS / TICK)})
-	events.append({"kind": "news", "text": "%s 與 %s 開戰" % [a["name"], b["name"]]})
+	events.append({"kind": "news", "text": "%s 與 %s 開戰" % [_who(a), _who(b)]})
 
 
 func _end_fight(f: Dictionary) -> void:
@@ -178,11 +182,16 @@ func _end_fight(f: Dictionary) -> void:
 	var b := party(f["b"])
 	a["fight"] = ""
 	b["fight"] = ""
-	var won := WorldBattle.settle_lords(a, b, hash([ticks, a["id"], b["id"]]))
+	var won := WorldBattle.settle_lords(a, b, hash([ticks, a["id"], b["id"]]), WorldDefs.terrain_at(a["pos"]))
 	var win := a if won else b
 	var lose := b if won else a
 	var t := fall_back(lose["id"], WorldDefs.REST_HOURS)
-	events.append({"kind": "news", "text": "%s 擊敗 %s，%s 退回%s" % [win["name"], lose["name"], lose["name"], t["name"]]})
+	events.append({"kind": "news", "text": "%s 擊敗 %s，%s 退回%s" % [_who(win), _who(lose), lose["name"], t["name"]]})
+
+
+## 消息裡的稱呼：五國地圖領主很多，後面加國名
+static func _who(p: Dictionary) -> String:
+	return p["name"] + ("（%s）" % TroopTree.faction(p["nation"])["name"] if WorldDefs.grid else "")
 
 
 func pass_hours(h: float) -> void:
@@ -190,10 +199,20 @@ func pass_hours(h: float) -> void:
 		tick()
 
 
+## 最近的己方據點。有烘焙地圖時，直線最近的三座再比誰走過去比較快（隔著山或河的不算近）
 func nearest_town(p: Dictionary) -> Dictionary:
+	var own := WorldDefs.settlements.filter(func(s): return s["nation"] == p["nation"])
+	own.sort_custom(func(a, b): return p["pos"].distance_to(a["at"]) < p["pos"].distance_to(b["at"]))
+	if WorldDefs.grid == null:
+		return own[0]
 	var best := {}
-	for s in WorldDefs.settlements:
-		if s["nation"] == p["nation"] and (best.is_empty() or p["pos"].distance_to(s["at"]) < p["pos"].distance_to(best["at"])):
+	var cost := INF
+	for s in own.slice(0, 3):
+		if (p["pos"] as Vector2).distance_to(gate(s)) >= cost:
+			break                              # 直線都比較遠，不用再找路
+		var c := WorldDefs.grid.path_cost(p["pos"], WorldDefs.grid.find_path(p["pos"], gate(s)))
+		if c < cost:
+			cost = c
 			best = s
 	return best
 
@@ -260,7 +279,7 @@ func _move(p: Dictionary) -> void:
 				events.append({"kind": "busy", "party": p["id"], "id": q["id"]})
 			elif p["id"] == WorldDefs.PLAYER or q["id"] == WorldDefs.PLAYER:
 				events.append({"kind": "meet", "party": p["id"], "id": q["id"]})
-			elif q["nation"] != p["nation"]:
+			elif WorldDefs.hostile(p["nation"], q["nation"]):
 				_begin_fight(p, q)
 
 
@@ -268,7 +287,8 @@ func _move(p: Dictionary) -> void:
 func _follow_path(p: Dictionary, reach: float, step: float) -> bool:
 	var go: Dictionary = p["go"]
 	var path: PackedVector2Array = go["path"]
-	if go["kind"] == "party" and path[-1].distance_to(go["at"]) > WorldDefs.CONTACT * 0.5:
+	# 目標離得遠時，走遠一點才重新找路：找路要幾毫秒，遠處差一點方向也不影響
+	if go["kind"] == "party" and path[-1].distance_to(go["at"]) > maxf(WorldDefs.CONTACT * 0.5, (p["pos"] as Vector2).distance_to(go["at"]) * 0.1):
 		var again := WorldDefs.grid.find_path(p["pos"], go["at"])      # 目標走遠了：重新找路
 		if not again.is_empty():
 			path = again
@@ -353,8 +373,8 @@ static func from_dict(d: Dictionary) -> WorldState:
 		p["go"]["at"] = Vector2(s["go"]["at"][0], s["go"]["at"][1])
 		if p["go"].has("path"):
 			p["go"]["path"] = PackedVector2Array(s["go"]["path"].map(WorldGrid.vec))
-		for k in ["rest", "safe", "since", "skip", "leg"]:
-			p[k] = int(p[k])
+		for k in ["rest", "safe", "since", "skip", "leg", "stay"]:
+			p[k] = int(p.get(k, 0))
 		for k in ["heal", "refill"]:
 			p[k] = snappedf(p[k], GRAIN)
 		for r in p["troops"]:
@@ -364,7 +384,17 @@ static func from_dict(d: Dictionary) -> WorldState:
 		w.parties.append(p)
 	for f in d["fights"]:
 		w.fights.append({"a": f["a"], "b": f["b"], "until": int(f["until"])})
-	return null if w.player().is_empty() else w
+	if w.player().is_empty():
+		return null
+	for e in WorldDefs.parties:                # 存檔之後才加進地圖的領主
+		if w.party(e["id"]).is_empty():
+			w.parties.append(_new_party(e))
+	for p in w.parties:                        # 據點被拿掉、改到別國：不要卡在不存在的地方
+		if p["inside"] != "" and WorldDefs.settlement(p["inside"]).get("nation", "") != p["nation"]:
+			w.fall_back(p["id"], 0.0)
+		if p["go"]["kind"] == "town" and WorldDefs.settlement(p["go"]["id"]).is_empty():
+			p["go"] = _no_go()
+	return w
 
 
 ## 舊存檔的名冊：已經拿掉的兵種換成接手的兵種，跟原本就有的那一列併在一起（戰後回寫用 loadout 對列，不能重複）
