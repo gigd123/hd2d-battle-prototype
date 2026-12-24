@@ -1147,7 +1147,7 @@ struct DecideRun {
 			} else if (ut == b.ut_arc && !drawn && d > b.k_archer_min_range) {
 				if (sq_order[sq_i] == b.or_move && (double)p.distance_squared_to(slot_position(sq_i, slot[i])) > 9.0) {
 					use_slot = true;
-				} else if (d > archer_range_l(lo[i], (double)p.y - (double)tp.y)) {
+				} else if (d > archer_range_l(lo[i], (double)p.y - (double)tp.y) || (!siege && arc_blocked[i] == 255)) {
 					if (sq_keep[sq_i] != 0 && sq_order[sq_i] != b.or_charge) {
 						use_slot = true;
 					} else {
@@ -1188,7 +1188,7 @@ struct DecideRun {
 					face = ha_flee_dir(p, face);
 					disengage_t[i] = (float)b.k_ha_flee;
 					desired = face * (real_t)run;
-				} else if (d > archer_range_l(lo[i], (double)p.y - (double)tp.y)) {
+				} else if (d > archer_range_l(lo[i], (double)p.y - (double)tp.y) || (!siege && arc_blocked[i] == 255)) {
 					if (sq_order[sq_i] == b.or_move || (sq_keep[sq_i] != 0 && sq_order[sq_i] != b.or_charge)) {
 						use_slot = true;
 					} else {

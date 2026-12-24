@@ -190,7 +190,7 @@ func material(shader: String) -> ShaderMaterial:
 	m.set_shader_parameter("mount", mount)
 	if PULL.has(set_name):
 		m.set_shader_parameter("depth_pull", PULL[set_name])
-	if GameConfig.siege_mode:
+	if GameConfig.siege_walls():
 		m.set_shader_parameter("depth_pull", 0.25)      # 拉太近會畫到女兒牆、城垛前面
 	return m
 

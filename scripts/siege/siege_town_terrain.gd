@@ -6,8 +6,6 @@ extends TownTerrain
 
 const FIELD := Rect2(-80, -62, 90, 124)     # 攻方佈陣與進攻的範圍（攻城座標 x、z），不自動種樹
 const RIDGE_H := 7.0
-const RADIUS := {"well": 1.3, "trough": 1.2, "table": 1.0, "cart": 1.4, "forge": 1.6, "haystack": 1.5, "bales": 1.0,
-	"woodpile": 1.2, "clutter": 0.9, "rack": 0.9, "dummy": 0.4, "target": 0.6, "flagpole": 0.3}
 
 var siege: SiegeLayout
 
@@ -35,26 +33,7 @@ func _build_obstacles() -> void:
 	for w: Array in lay["walls"]:
 		# 正面城牆附近那一段讓給登城坡道
 		_line(TownLayouts.at(lay, w[0]), TownLayouts.at(lay, w[1]), 1.5, siege.wall_x1 + 1.5)
-	for p: Array in lay["parts_list"]:
-		var o: Dictionary = p[4]
-		if o.has("along_wall"):
-			continue                       # 貼著城牆的樓梯，城牆已經擋住
-		var c := TownLayouts.at(lay, Vector2(p[1], p[2]))
-		if p[0] == "tower" or p[0] == "gate":
-			var r := float(o["r"])
-			var side := Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(TownLayouts.turn(lay, p[3]))) * (float(o.get("gap", 0.0)) * 0.5 + r)
-			if p[0] == "tower":
-				obstacles.append(Vector3(c.x, c.z, r * 1.08))
-			else:
-				_line(c - side, c + side, r * 1.05)
-		elif o.has("w") and o.has("d"):
-			var w: float = o["w"]
-			var d: float = o["d"]
-			var along := Vector3.RIGHT if w >= d else Vector3.BACK
-			var half := along.rotated(Vector3.UP, deg_to_rad(TownLayouts.turn(lay, p[3]))) * absf(w - d) * 0.5
-			_line(c - half, c + half, minf(w, d) * 0.54)
-		else:
-			obstacles.append(Vector3(c.x, c.z, float(RADIUS.get(p[0], 1.0))))
+	_part_obstacles(lay["parts_list"])
 	# 正面城牆兩端：牆頂的士兵到這裡為止
 	for e: float in [siege.wall_ends.x - 3.0, siege.wall_ends.y + 3.0]:
 		obstacles.append(Vector3(siege.mid_x(), e, 2.8))
@@ -62,15 +41,6 @@ func _build_obstacles() -> void:
 	for f: Array in siege.flanks:
 		for i in f.size() - 1:
 			_blocker(f[i], f[i + 1])
-
-
-## 沿 a→b 排一列互相重疊的圓；x 小於 min_x 的不放
-func _line(a: Vector3, b: Vector3, r: float, min_x := -INF) -> void:
-	var n := maxi(ceili(a.distance_to(b) / (r * 0.7)), 1)
-	for i in n + 1:
-		var p := a.lerp(b, float(i) / n)
-		if p.x >= min_x:
-			obstacles.append(Vector3(p.x, p.z, r))
 
 
 func _blocker(a: Vector2, b: Vector2) -> void:

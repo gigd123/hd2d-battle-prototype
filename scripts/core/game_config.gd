@@ -340,11 +340,36 @@ func _parse_setup_args() -> void:
 			from_file = true
 	if from_file and setup.siege:
 		siege_mode = true
-		siege_side = 1 if setup.player_side == 1 else 0
+		siege_side = 1 if setup.player_side == 1 else (2 if setup.player_side < 0 and BattleTownAI.has_raid(setup.siege_id) else 0)
 		siege_armies = [setup.armies[0].duplicate(true), setup.armies[1].duplicate(true)]
 		if siege_id == SiegeLayout.PROTO:
 			siege_id = setup.siege_id       # --siege-layout 優先
 		battle_seed = setup.seed_value
+
+
+## 正在打沒有城牆的據點（村莊戰）：格局檔有 "raid" 欄位的那些
+func raid_mode() -> bool:
+	return siege_mode and BattleTownAI.has_raid(siege_id)
+
+
+## 正在打有城牆的攻城戰
+func siege_walls() -> bool:
+	return siege_mode and not raid_mode()
+
+
+## 村莊戰的戰鬥設定：玩家武器、士氣等照戰鬥設定；兵力用選單選的編成，沒選就是預設編成（攻 150、守 100）。
+## 藍軍（西側）永遠是攻方。siege_side：0 玩家當攻方、1 守方、2 觀戰
+const RAID_MEN := [150, 100]
+func raid_setup() -> BattleSetup:
+	var s := setup.duplicate_setup()
+	s.terrain_type = BattleTerrain.Type.PLAINS
+	s.player_side = -1 if siege_side == 2 else maxi(siege_side, 0)
+	for t in 2:
+		if siege_armies.is_empty():
+			s.apply_nation(t, "a", RAID_MEN[t])
+		else:
+			s.armies[t] = (siege_armies[t] as Array).duplicate(true)
+	return s
 
 
 ## 目前這座城的攻城配置；那座城還沒有攻城配置就用測試場
@@ -406,7 +431,7 @@ func _parse_dev_args() -> void:
 			siege_id = a.get_slice("=", 1)
 		elif a.begins_with("--siege="):
 			siege_mode = true
-			siege_side = 1 if a.get_slice("=", 1) == "defend" else 0
+			siege_side = {"defend": 1, "spectate": 2}.get(a.get_slice("=", 1), 0)
 		elif a.begins_with("--art="):
 			art_mode = {"placeholder": ArtMode.PLACEHOLDER, "hd": ArtMode.HD}.get(a.get_slice("=", 1), ArtMode.BAKED)
 		elif a.begins_with("--units="):
