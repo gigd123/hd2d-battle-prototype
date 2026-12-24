@@ -18,10 +18,14 @@ const PAVE := 9
 const PADDY := 10
 const WATER := 11
 const LEAF := 12
+const SHEET := 13                          # 金屬板屋頂：一片一片直的接縫
+const ROCK := 14                           # 天然岩石、礦堆
 
 const DARK := Color(0.10, 0.09, 0.10)      # 門洞、窗
 const GOLD := Color(0.80, 0.60, 0.24)
 
+## 之後的零件積多少雪（0～1）：朝上的面被雪蓋住的比例，牆面不受影響
+var snow := 0.0
 var rng := RandomNumberGenerator.new()
 var _st := SurfaceTool.new()
 var _xf := Transform3D()
@@ -40,6 +44,14 @@ func _init(sd: int) -> void:
 func at(pos := Vector3.ZERO, turn := 0.0) -> SettlementKit:
 	_xf = Transform3D(Basis(Vector3.UP, turn), pos)
 	return self
+
+
+## 在現在的座標裡再放一個小座標：make 裡的零件以 pos 為原點、轉 turn，做完回到原本的座標
+func local(pos: Vector3, turn: float, make: Callable) -> void:
+	var keep := _xf
+	_xf = keep * Transform3D(Basis(Vector3.UP, turn), pos)
+	make.call()
+	_xf = keep
 
 
 static func material() -> ShaderMaterial:
@@ -79,7 +91,7 @@ func face(pts: Array, kind: int, c: Color, inside: Vector3) -> void:
 		for v: Vector3 in tri:
 			_st.set_normal(n)
 			_st.set_color(c.srgb_to_linear())
-			_st.set_uv(Vector2(kind, 0))
+			_st.set_uv(Vector2(kind, snow))
 			_st.add_vertex(_xf * v)
 
 
@@ -189,6 +201,23 @@ func wall(a: Vector2, b: Vector2, h: float, thick: float, kind: int, c: Color, b
 	_xf = keep
 
 
+## 斜面厚牆 a → b：下寬上窄，牆頂厚 thick，兩側牆腳各往外 lean；轉角要有塔蓋住
+func slope_wall(a: Vector2, b: Vector2, h: float, thick: float, lean: float, kind: int, c: Color, base := Color(0, 0, 0, 0)) -> void:
+	var len := a.distance_to(b)
+	local(Vector3((a.x + b.x) * 0.5, 0, (a.y + b.y) * 0.5), -(b - a).angle(), func():
+		# 高度 y 的牆面離中線多遠
+		var out := func(y: float) -> float: return thick * 0.5 + lean * (1.0 - y / h)
+		var side := func(y0: float, y1: float, extra: float, k: int, col: Color):
+			for s: float in [-1.0, 1.0]:
+				var z0: float = s * (out.call(y0) + extra)
+				var z1: float = s * (out.call(y1) + extra)
+				face([Vector3(-len * 0.5, y0, z0), Vector3(len * 0.5, y0, z0), Vector3(len * 0.5, y1, z1), Vector3(-len * 0.5, y1, z1)], k, col, Vector3(0, y0, 0))
+		side.call(-1.0, h, 0.0, kind, c)
+		if base.a > 0.0:
+			side.call(-1.0, 0.35, 0.05, STONE, base))
+	wall(a, b, h, thick, kind, c)
+
+
 ## 沿多邊形圍一圈牆；skip = 不蓋的那一段（正門）
 func walls(poly: Array, h: float, thick: float, kind: int, c: Color, skip := -1, base := Color(0, 0, 0, 0)) -> void:
 	for k in poly.size():
@@ -232,6 +261,50 @@ func square_tower(at2: Vector2, w: float, h: float, kind: int, c: Color, roof: C
 				box(p + Vector3(s * e, h + 0.26, o), Vector3(0.14, 0.22, 0.24), kind, c.lightened(0.08))
 
 
+## 木柵、原木牆 a → b：一根根削尖的木樁，從 y 高度開始往上 h。step = 木樁間距
+func palisade(a: Vector2, b: Vector2, y: float, h: float, c: Color, step := 0.24) -> void:
+	var n := maxi(int(a.distance_to(b) / step), 1)
+	for i in n:
+		var p := a.lerp(b, (i + 0.5) / n)
+		var tall := h * rng.randf_range(0.94, 1.06)
+		var w := step * 0.92
+		var col := c.darkened(rng.randf_range(0.0, 0.16))
+		cylinder(Vector3(p.x, y, p.y), w * 0.62, tall, WOOD, col, 1.0, 5)
+		prism(Vector3(p.x, y + tall, p.y), circle(w * 0.62, 5), w * 0.9, WOOD, col.lightened(0.12), 0.0)
+
+
+## 木望樓：石砌底座（base 高）＋木板塔身＋四面開口的平台＋四坡頂
+func log_tower(at2: Vector2, w: float, base: float, h: float, stone: Color, wood: Color, roof_kind: int, roof: Color) -> void:
+	local(Vector3(at2.x, 0, at2.y), 0.0, func():
+		box(Vector3(0, -1.2, 0), Vector3(w * 1.1, base + 1.2, w * 1.1), STONE, stone, 0.94)
+		if h > base:
+			box(Vector3(0, base, 0), Vector3(w * 0.94, h - base, w * 0.94), WOOD, wood)
+		box(Vector3(0, h, 0), Vector3(w * 1.28, 0.12, w * 1.28), WOOD, wood.darkened(0.2))
+		var e := w * 0.56
+		for sx: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				box(Vector3(sx * e, h, sz * e), Vector3(0.12, 0.85, 0.12), WOOD, wood.darkened(0.15))
+		for s: float in [-1.0, 1.0]:
+			box(Vector3(0, h + 0.1, s * e), Vector3(w * 1.2, 0.28, 0.07), WOOD, wood)
+			box(Vector3(s * e, h + 0.1, 0), Vector3(0.07, 0.28, w * 1.2), WOOD, wood)
+		hip(Vector3(0, h + 0.85, 0), w * 1.2, w * 1.2, w * 0.62, roof_kind, roof, 0.16))
+
+
+## 稜堡：尖端朝 dir（弧度）的五角形實心矮台，牆面往內斜，外緣有矮胸牆。size = 中心到尖端
+func bastion(at2: Vector2, dir: float, size: float, h: float, kind: int, c: Color, top: Color) -> void:
+	var u := Vector2.from_angle(dir)
+	var v := Vector2(-u.y, u.x)
+	var poly := [-u * size * 0.55 - v * size * 0.5, u * size * 0.05 - v * size * 0.78, u * size, u * size * 0.05 + v * size * 0.78, -u * size * 0.55 + v * size * 0.5]
+	local(Vector3(at2.x, 0, at2.y), 0.0, func():
+		prism(Vector3(0, -0.8, 0), poly, h + 0.8, kind, c, 0.86)
+		prism(Vector3(0, h, 0), poly.map(func(q): return q * 0.74), 0.03, PAVE, top)
+		for i in range(4):
+			var a: Vector2 = poly[i] * 0.82
+			var b: Vector2 = poly[i + 1] * 0.82
+			local(Vector3((a.x + b.x) * 0.5, h, (a.y + b.y) * 0.5), -(b - a).angle(), func():
+				box(Vector3.ZERO, Vector3(a.distance_to(b) + 0.1, 0.24, 0.17), kind, c.lightened(0.08))))
+
+
 func _merlons(p: Vector3, r: float, n: int) -> void:
 	for k in n:
 		var d := Vector2.from_angle(TAU * k / n) * r
@@ -268,6 +341,49 @@ func house(w: float, d: float, low: float, high: float, low_kind: int, low_c: Co
 			box(Vector3(x * w, low + high * 0.35, d * 0.5 + 0.05), Vector3(0.13, 0.17, 0.05), PLASTER, DARK)
 	if chimney:
 		box(Vector3(w * 0.3, top, d * 0.18), Vector3(0.18, roof_h + 0.3, 0.18), STONE, Color(0.52, 0.49, 0.45))
+
+
+## 長屋：長邊沿 x，屋簷壓得很低，兩端山牆是木板、屋脊兩頭有交叉的出頭木。trim = 封簷板的顏色
+func longhouse(w: float, d: float, low: float, roof_h: float, wall_kind: int, wall_c: Color, roof_kind: int, roof: Color, trim: Color) -> void:
+	box(Vector3(0, -0.4, 0), Vector3(w, low + 0.4, d), wall_kind, wall_c)
+	gable(Vector3(0, low, 0), w + 0.1, d, roof_h, roof_kind, roof, wall_c, d * 0.16)
+	var slope := atan2(roof_h, d * 0.5)
+	var run := Vector2(d * 0.66, roof_h * 1.32).length() + 0.35
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var keep := _xf
+			# 沿著屋頂斜面的木條，頂端超出屋脊
+			_xf = keep * Transform3D(Basis(Vector3.RIGHT, sz * slope), Vector3(sx * (w * 0.5 + d * 0.12), low + roof_h * 1.12 + 0.12, -sz * 0.14))
+			box(Vector3(0, -0.05, sz * run * 0.5 - sz * 0.2), Vector3(0.1, 0.1, run), WOOD, trim)
+			_xf = keep
+	var n := maxi(int(w / 0.6), 2)
+	for i in n + 1:
+		for sz: float in [-1.0, 1.0]:
+			box(Vector3((float(i) / n - 0.5) * w, 0, sz * (d * 0.5 + 0.03)), Vector3(0.09, low, 0.09), WOOD, trim.darkened(0.3))
+	for sx: float in [-1.0, 1.0]:
+		box(Vector3(sx * (w * 0.5 + 0.02), 0, 0), Vector3(0.08, low * 0.95, d * 0.26), WOOD, DARK)
+
+
+## 磚砌煙囪：下粗上細
+func stack(pos: Vector3, r: float, h: float, c: Color) -> void:
+	cylinder(pos, r, h, BRICK, c, 0.68, 8)
+	cylinder(pos + Vector3(0, h, 0), r * 0.82, 0.14, BRICK, c.darkened(0.3), 1.0, 8)
+	cylinder(pos + Vector3(0, h + 0.14, 0), r * 0.5, 0.01, PLASTER, DARK, 1.0, 8)
+
+
+## 針葉樹：三層往上縮的枝葉
+func pine(p: Vector2, h: float, c := Color(0.22, 0.31, 0.20)) -> void:
+	cylinder(Vector3(p.x, -0.2, p.y), 0.08, h * 0.3 + 0.2, WOOD, Color(0.30, 0.21, 0.14), 1.0, 5)
+	for i in 3:
+		prism(Vector3(p.x, h * (0.18 + 0.25 * i), p.y), circle(h * (0.27 - 0.06 * i), 7), h * 0.36, LEAF, c.lightened(0.05 * i), 0.0)
+
+
+## 一堆石頭、礦石、雪堆：n 塊往中間疊高的不規則塊
+func heap(p: Vector2, r: float, h: float, kind: int, c: Color, n := 6) -> void:
+	for i in n:
+		var o := Vector2.from_angle(TAU * i / n + rng.randf()) * r * rng.randf_range(0.2, 0.7) * (0.0 if i == 0 else 1.0)
+		var e := r * rng.randf_range(0.5, 0.75)
+		prism(Vector3(p.x + o.x, -0.2, p.y + o.y), circle(e, 5 + i % 3), h * (1.0 if i == 0 else rng.randf_range(0.35, 0.75)) + 0.2, kind, c.darkened(rng.randf_range(0.0, 0.15)), 0.45)
 
 
 ## 在 ok(點) 成立的範圍裡找空地放 n 間房子；make(點, 編號) 負責蓋。radius = 每間佔多大

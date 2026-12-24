@@ -18,7 +18,8 @@ static func city(k: SettlementKit) -> void:
 	var z := 5.6
 	var poly := [Vector2(-x, z), Vector2(-x, -z), Vector2(x, -z), Vector2(x, z)]
 	k.prism(Vector3(0, 0.05, 0), poly, 0.02, K.PAVE, Color(0.57, 0.52, 0.45))
-	k.walls(poly, 1.5, 0.55, K.BRICK, RED, -1, GREY)
+	for i in 4:
+		k.slope_wall(poly[i], poly[(i + 1) % 4], 1.6, 0.5, 0.42, K.BRICK, RED, GREY)
 	for p in poly:
 		_wall_tower(k, p, 1.25, 1.9, RED, BLACK_T)
 	for p in [Vector2(-x, -0.3), Vector2(x, -0.3), Vector2(0, -z)]:
@@ -58,7 +59,8 @@ static func castle(k: SettlementKit) -> void:
 	# 梯形城寨：前院低、後院高一階，三重簷帥府在最後面
 	var poly := [Vector2(-3.4, 3.7), Vector2(-3.9, -3.4), Vector2(3.9, -3.4), Vector2(3.4, 3.7)]
 	k.prism(Vector3(0, 0.05, 0), poly, 0.02, K.PAVE, Color(0.52, 0.47, 0.40))
-	k.walls(poly, 1.8, 0.6, K.BRICK, DGREY, -1, Color(0.30, 0.29, 0.30))
+	for i in 4:
+		k.slope_wall(poly[i], poly[(i + 1) % 4], 1.9, 0.5, 0.5, K.BRICK, DGREY, Color(0.30, 0.29, 0.30))
 	for p in poly:
 		_wall_tower(k, p, 1.35, 2.5, DGREY, RED_T)
 	_gate(k.at(Vector3(0, 0, 3.7)), 2.3, DGREY, RED_T)
@@ -175,17 +177,19 @@ static func _hall(k: SettlementKit, w: float, d: float, tiers: int, tile: Color)
 
 ## 城牆上的方形城樓
 static func _wall_tower(k: SettlementKit, p: Vector2, w: float, h: float, c: Color, tile: Color) -> void:
-	k.box(Vector3(p.x, -1.2, p.y), Vector3(w * 1.12, h + 1.2, w * 1.12), K.BRICK, c, 0.88)
+	k.box(Vector3(p.x, -0.6, p.y), Vector3(w * 1.65, h + 0.6, w * 1.65), K.BRICK, c, 0.62)
 	_pavilion(k, Vector3(p.x, h, p.y), w * 0.8, w * 0.8, 0.5, tile, 1)
 
 
 ## 正門：厚墩台、拱門、上面兩層樓閣、兩面直幅
 static func _gate(k: SettlementKit, w: float, c: Color, tile: Color) -> void:
-	k.box(Vector3(0, -1.2, 0), Vector3(w * 1.06, 3.0, 1.5), K.BRICK, c, 0.92)
-	k.box(Vector3(0, -1.2, 0), Vector3(w * 1.1, 1.5, 1.6), K.STONE, GREY)
-	k.gate_hole(Vector3(0, 0, 0.78), 0.85, 1.1, VERM.darkened(0.25))
+	# 墩台四面往內斜，門洞是直的、往前凸出一點
+	k.box(Vector3(0, -0.6, 0), Vector3(w * 1.42, 2.4, 2.3), K.BRICK, c, 0.68)
+	k.box(Vector3(0, -0.6, 0), Vector3(w * 1.46, 0.85, 2.4), K.STONE, GREY, 0.9)
+	k.box(Vector3(0, 0, 0.6), Vector3(1.15, 1.35, 0.92), K.BRICK, c.lightened(0.04))
+	k.gate_hole(Vector3(0, 0, 1.07), 0.85, 1.1, VERM.darkened(0.25))
 	for s: float in [-1.0, 1.0]:
-		k.banner(Vector3(s * w * 0.34, 0.65, 0.76), 0.26, 0.85, FLAG_C.lightened(0.1))
+		k.banner(Vector3(s * w * 0.36, 0.35, 1.06), 0.26, 0.8, FLAG_C.lightened(0.1))
 	_pavilion(k, Vector3(0, 1.8, 0), w * 0.72, 0.95, 0.62, tile, 2)
 
 
