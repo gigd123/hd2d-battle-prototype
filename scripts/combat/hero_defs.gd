@@ -1,6 +1,6 @@
 class_name HeroDefs
 extends RefCounted
-## 玩家可切換操控的英雄（原創角色）。外型在烘焙設定 tools/sprite_baker/configs/hero.json，
+## 玩家可切換操控的英雄（原創角色）。外型在 tools/sprite_baker/hero_parts.gd（烘焙設定 configs/hd_hero.json），
 ## 武器資料沿用 WeaponDefs 的欄位格式（沒寫的欄位用 WeaponDefs.DEFAULT），之後要併進共用武器表時可以原樣搬過去。
 ##
 ## 英雄武器多兩個欄位：
@@ -13,20 +13,22 @@ const COMBO_RESET := 0.6
 const HERO := {
 	"id": "guhong",
 	"name": "孤鴻",
-	"title": "孤鴻・方天畫戟",
-	"art": "hero",              # 預渲染圖集 art/baked/hero
+	"title": "孤鴻・孤鴻斬",
+	"art": "hero",              # 戰場（戴盔）的圖集 art/hd/hero；舊畫面 art/baked/hero
+	"art_bare": "hero_bare",    # 城鎮裡不戴盔的圖集，只有站、走、跑、騎馬
 	"style": "charger",         # 戰鬥風格（HeroStyles）：衝陣。之後孤鴻當電腦英雄時照這個行動；玩家操控時配點頁可套用建議配點
 	"max_hp": 400.0,
 	"walk_speed": 5.0,
 	"run_speed": 8.8,
 	"weapon": {
-		"id": "halberd", "name": "方天畫戟", "prof": "polearm", "layer": "halberd", "kind": "swing", "anim": "heavy", "hands": 2,
+		"id": "guhong_zhan", "name": "孤鴻斬", "prof": "polearm", "layer": "guhong_zhan", "kind": "swing", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.7, "block_angle_deg": 65.0,
-		# 大範圍橫掃：掃過 220°、一次最多 7 人、擊退強；太貼身是用戟桿打到（傷害打折）
+		# 孤鴻斬＝雙手重型斬馬刀（2026-12-24 換掉方天畫戟，只換外型；數值、熟練度類別照舊）
+		# 大範圍橫掃：掃過 220°、一次最多 7 人、擊退強；太貼身使不開（傷害打折）
 		"reach_foot": 2.9, "reach_mounted": 3.3, "damage": 34.0, "speed_damage": 3.6,
 		"windup": 0.26, "swing": 0.24, "recover": 0.32, "arc_deg": 220.0, "max_targets": 7,
 		"knockback": 1.7, "min_dist": 0.9, "close_mult": 0.6, "attack_move": 0.45,
-		# 破盾：方天畫戟橫掃算重型揮斬長兵器（中高、像大劍）；突刺跟長槍一樣普通
+		# 破盾：橫掃算重型揮斬兵器（中高、像大劍）；突刺跟長槍一樣普通
 		"shield_dmg": 1.3, "break_dmg": 0.5, "break_react": "heavy",
 		"combo": ["swing", "swing", "thrust"],
 		# 突刺：出手快、刺得遠、最多穿 2 人，不會像長槍那樣貼身卡住
@@ -61,5 +63,5 @@ static func weapon_thrust() -> Dictionary:
 
 static func summary() -> String:
 	var w := weapon()
-	return "%s（%s）：左鍵橫掃 %d°、最多 %d 人，連按第三下突刺 %.1f m；奔跑中出手直接突刺；右鍵用戟格擋。J 切回騎士" % [
+	return "%s（%s）：左鍵橫掃 %d°、最多 %d 人，連按第三下突刺 %.1f m；奔跑中出手直接突刺；右鍵用刀格擋" % [
 		HERO["name"], w["name"], int(w["arc_deg"]), int(w["max_targets"]), float(_thrust["reach_foot"])]

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ct0iwkjsmoeta"
+path="res://.godot/imported/body_n.png-12d8e1243fd8d97d29f435432320b181.image"
+
+[deps]
+
+source_file="res://art/hd/hero_bare/body_n.png"
+dest_files=["res://.godot/imported/body_n.png-12d8e1243fd8d97d29f435432320b181.image"]
+
+[params]
+

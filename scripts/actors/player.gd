@@ -176,7 +176,7 @@ var _hrng := RandomNumberGenerator.new()     # 打在馬身上還是人身上（
 var horse_kills_taken := 0                   # 開發統計：騎的馬被打死幾次
 var _flash_t := 0.0              # 受擊閃紅剩餘秒數
 var _recoil := Vector3.ZERO      # 畫面上的後仰位移（不影響判定）
-## 英雄（HeroDefs）：測試功能選單切換。英雄時 wdef 是方天畫戟（每次出手依連段換成橫掃或突刺招式）
+## 英雄（HeroDefs）：測試功能選單切換。英雄時 wdef 是孤鴻斬（每次出手依連段換成橫掃或突刺招式）
 var hero := false
 var _combo_i := 0
 var _combo_idle := 99.0
@@ -218,7 +218,11 @@ func _build_visual() -> void:
 
 ## 預渲染圖集名稱：英雄用自己的圖集，其餘是騎士（馬上的騎士圖也跟著換）
 func art_set_name() -> String:
-	return String(HeroDefs.HERO["art"]) if hero else "knight"
+	if not hero:
+		return "knight"
+	if peaceful and GameConfig.baked_set(HeroDefs.HERO["art_bare"]):
+		return HeroDefs.HERO["art_bare"]          # 城鎮裡不戴盔
+	return HeroDefs.HERO["art"]
 
 
 ## 設定指揮官血量倍率：目前形態（騎士或英雄）的原始血量 × m，之後切換形態也一直乘著。重複呼叫不會疊乘
@@ -421,7 +425,7 @@ func mount_instant() -> void:
 ## 換武器：dir = +1 下一把、-1 上一把（有攜帶清單時只在清單內切換）
 func _switch_weapon(dir := 1) -> void:
 	if hero:
-		return                         # 英雄只帶方天畫戟
+		return                         # 英雄只帶孤鴻斬
 	var old_layer: String = wdef["layer"]
 	if weapon_set.size() > 0:
 		var k := weapon_set.find(weapon)

@@ -16,19 +16,16 @@
     {
       "name": "body",
       "include": [
-        "*"
-      ],
-      "exclude": [
-        "Halberd*"
+        "Body__*"
       ],
       "team": [
         "*Team*"
       ]
     },
     {
-      "name": "halberd",
+      "name": "guhong_zhan",
       "include": [
-        "Halberd*"
+        "Weapon__*"
       ],
       "occluded_by": [
         "body"

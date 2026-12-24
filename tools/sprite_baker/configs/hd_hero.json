@@ -1,6 +1,7 @@
 {
   "name": "hero",
-  "source": "builtin:hero",
+  "source": "hd:h_guhong",
+  "scale": 1.04,
   "frame_size": [272, 264],
   "pixel_size": 0.03125,
   "pitch_deg": 30,
@@ -8,8 +9,8 @@
   "anchors": {"seat": "Seat", "hand_r": "HandR", "weapon_tip": "WeaponTip", "head": "HeadTop"},
   "holdouts": [{"source": "hd:horse", "anim": "idle", "time": 0.0, "align": ["Seat", "Saddle"], "actions": ["ride_*"]}],
   "layers": [
-    {"name": "body", "include": ["*"], "exclude": ["Halberd*"], "team": ["*Team*"]},
-    {"name": "halberd", "include": ["Halberd*"], "occluded_by": ["body"]}
+    {"name": "body", "include": ["Body__*"], "team": ["*Team*"]},
+    {"name": "guhong_zhan", "include": ["Weapon__*"], "occluded_by": ["body"]}
   ],
   "actions": [
     {"name": "idle", "frames": 2, "fps": 2, "loop": true},

@@ -221,7 +221,7 @@ func _build() -> void:
 		setup.player_counts = on
 		_refresh_totals())
 	_respawn_chk = _check(left, "陣亡後在後方重生（不勾 = 改成觀戰）", func(on): setup.player_respawn = on)
-	_hero_chk = _check(left, "以英雄「孤鴻」出戰（方天畫戟；戰鬥中可在 Esc →「測試功能」切換）", func(on): setup.player_hero = on)
+	_hero_chk = _check(left, "以英雄「孤鴻」出戰（孤鴻斬；戰鬥中可在 Esc →「測試功能」切換）", func(on): setup.player_hero = on)
 	var wl := Label.new()
 	wl.text = "攜帶武器（Q 循環切換，第一把是開場武器）"
 	left.add_child(wl)

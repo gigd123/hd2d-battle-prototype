@@ -17,7 +17,7 @@ extends Node
 
 const SRC := 3                    # 原稿每個輸出像素取 3×3 個點
 const SHEET_W := 2048
-const METALS := ["C_STEEL", "C_STEEL_DARK", "C_GOLD", "C_MODAO_BLADE", "C_HALBERD_BLADE"]
+const METALS := ["C_STEEL", "C_STEEL_DARK", "C_GOLD", "C_MODAO_BLADE"]
 
 var _vp: SubViewport
 var _cam: Camera3D

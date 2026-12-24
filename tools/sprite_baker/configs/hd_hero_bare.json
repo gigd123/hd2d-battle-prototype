@@ -1,0 +1,31 @@
+{
+  "extends": "hd_hero.json",
+  "name": "hero_bare",
+  "source": "hd:h_guhong_bare",
+  "actions": [
+    {
+      "name": "idle",
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    {
+      "name": "walk",
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    {
+      "name": "run",
+      "frames": 6,
+      "fps": 11,
+      "loop": true
+    },
+    {
+      "name": "ride_idle",
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    }
+  ]
+}

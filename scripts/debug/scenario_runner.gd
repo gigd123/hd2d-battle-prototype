@@ -371,7 +371,7 @@ func setup(scenario: String) -> void:
 		"growth_bench":
 			# 人物成長量測（2026-12-17）：玩家自動駕駛打一整場野戰（要搭配 --print-results，分出勝負時印結算＋成長行）。
 			# --bot=casual|active|expert（一般／積極／高手：出手間隔、找敵距離、會不會先挑落單或正在跟別人打的敵人、低血退後）
-			# --gb-weapon=sword|greatsword|spear|axe_ts|bow（--hero 用方天畫戟）。玩家陣亡會重生
+			# --gb-weapon=sword|greatsword|spear|axe_ts|bow（--hero 用孤鴻斬）。玩家陣亡會重生
 			steps = [[0.3, "gbstart", ""], [900.0, "quit", ""]]
 		"aim_view_shots":
 			# 弓的準心（2026-12-22）：拉弓不放，剛開始／收縮中／收緊／手痠散開各截一張，再切第一人稱截一張。弓術用 --skills=archery:N
@@ -907,7 +907,7 @@ func _skills_test() -> void:
 	GameConfig.char_stats["hero"].set_skill("physique", 5)
 	pl.refresh_stats()
 	chk.call("英雄體魄 5：480", pl.max_hp, 480.0)
-	chk.call("方天畫戟算長桿", 1.0 if CharacterStats.weapon_class(pl.wdef) == "polearm" else 0.0, 1.0)
+	chk.call("孤鴻斬算長桿", 1.0 if CharacterStats.weapon_class(pl.wdef) == "polearm" else 0.0, 1.0)
 	pl.set_hero(false)
 	chk.call("切回騎士：350", pl.max_hp, 350.0)
 	# 歸零
