@@ -121,10 +121,10 @@ static func _set_ladder_params(mat: ShaderMaterial, bm: BattleManager) -> void:
 	if sg == null:
 		return
 	var lz := Vector4(1e9, 1e9, 1e9, 1e9)
-	for k in mini(SiegeMap.LADDER_Z.size(), 4):
-		lz[k] = SiegeMap.LADDER_Z[k]
+	for k in mini(sg.lay.ladder_z.size(), SiegeLayout.MAX_LADDERS):
+		lz[k] = sg.lay.ladder_z[k]
 	mat.set_shader_parameter("ladder_z", lz)
-	mat.set_shader_parameter("ladder_geo", Vector4(SiegeMap.WALL_X0 - SiegeMap.LADDER_RUN, SiegeMap.WALL_X0, sg.base_y, SiegeMap.WALL_H))
+	mat.set_shader_parameter("ladder_geo", Vector4(sg.lay.ladder_foot_x(), sg.lay.wall_x0, sg.base_y, sg.lay.wall_h))
 
 
 func _draw_soldier(i: int, p: Vector3, frame: int, flip: bool, flash: float, dark: float, vis: bool) -> void:

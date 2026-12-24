@@ -14,6 +14,7 @@ var debug_draw: DebugDraw
 var battle: BattleManager
 var parade: TroopParade = null          # 兵種閱兵場才有
 var siege_map: SiegeMap = null          # 攻城戰時才有
+var siege_lay: SiegeLayout = null       # 這座城的攻城配置（攻城戰時才有）
 
 ## 每方士兵人數（總人數 = 2 倍）
 @export var soldiers_per_team := 50
@@ -50,6 +51,8 @@ func _ready() -> void:
 		terrain.clear_field = parade != null
 	if GameConfig.siege_mode:
 		terrain.siege_layout = true
+		siege_lay = GameConfig.siege_layout()
+		terrain.siege_x = siege_lay.mid_x()
 		terrain.terrain_type = BattleTerrain.Type.PLAINS
 		if GameConfig.siege_side < 0:
 			GameConfig.siege_side = 0
@@ -66,7 +69,7 @@ func _ready() -> void:
 		siege_map = SiegeMap.new()
 		siege_map.name = "Siege"
 		add_child(siege_map)
-		siege_map.build(terrain)
+		siege_map.build(terrain, siege_lay)
 		siege_map.set_hd_look(GameConfig.hd_scene)
 
 	cam_rig = OrbitFollowCamera.new()
@@ -75,9 +78,9 @@ func _ready() -> void:
 	add_child(cam_rig)
 
 	if siege_map and GameConfig.siege_side == 1:
-		_spawn_player_and_horse(Vector3(22, 0, -9))
+		_spawn_player_and_horse(Vector3(siege_lay.def_horse.x, 0, siege_lay.def_horse.y))
 	elif siege_map:
-		_spawn_player_and_horse(Vector3(-50, 0, 6))
+		_spawn_player_and_horse(Vector3(siege_lay.att_player.x, 0, siege_lay.att_player.y))
 	else:
 		_spawn_player_and_horse(Vector3(-30, 0, 0))
 	if siege_map:
@@ -373,7 +376,7 @@ func _place_player_for_siege() -> void:
 	# 雲梯是 62° 的斜板，放寬玩家可走的坡度
 	player.floor_max_angle = deg_to_rad(64.0)
 	if GameConfig.siege_side == 1:
-		var p := Vector3(SiegeMap.WALK_X0 + 1.3, siege_map.wall_top() + 0.1, -9.0)
+		var p := Vector3(siege_lay.def_player.x, siege_map.wall_top() + 0.1, siege_lay.def_player.y)
 		player.spawn_point = p
 		player.global_position = p
 		player.facing = Vector3(-1, 0, 0)

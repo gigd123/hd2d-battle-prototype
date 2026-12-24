@@ -1333,8 +1333,8 @@ func _run(step: Array) -> void:
 				if qbm.state[qi] == BattleManager.State.DEAD or qbm.team[qi] != qbm.siege_attacker or qbm.lvl[qi] != 0:
 					continue
 				var qp: Vector3 = qbm.pos[qi]
-				for lz in SiegeMap.LADDER_Z:
-					var rx := qp.x - (SiegeMap.WALL_X0 - SiegeMap.LADDER_RUN - 1.0)
+				for lz in qbm.siege.lay.ladder_z:
+					var rx := qp.x - (qbm.siege.lay.ladder_foot_x() - 1.0)
 					var rz := qp.z - float(lz)
 					var rr := sqrt(rx * rx + rz * rz)
 					if rr < 6.0 and rr > 0.5:
@@ -1429,7 +1429,7 @@ func _run(step: Array) -> void:
 			var tv := arg.split(",")
 			var np := Vector3.ZERO
 			if action == "teleport_wall":
-				np = Vector3(SiegeMap.WALK_X0 + 1.0, tsg.wall_top() + 0.1, float(tv[0]))
+				np = Vector3(tsg.lay.walk_x0 + 1.0, tsg.wall_top() + 0.1, float(tv[0]))
 			else:
 				var ter2: BattleTerrain = tbf.get("terrain")
 				np = Vector3(float(tv[0]), 0, float(tv[1]))
@@ -1496,7 +1496,7 @@ func _run(step: Array) -> void:
 			var lbm: BattleManager = get_tree().current_scene.get("battle")
 			for j in lbm.count:
 				if lbm.team[j] != lbm.siege_attacker and lbm.state[j] != BattleManager.State.DEAD and lbm.lvl[j] == 1:
-					for lz in SiegeMap.LADDER_Z:
+					for lz in lbm.siege.lay.ladder_z:
 						if absf(lbm.pos[j].z - float(lz)) < 9.0:
 							lbm.call("_kill", j)
 							break
