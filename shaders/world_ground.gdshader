@@ -81,7 +81,7 @@ void fragment() {
 	}
 	bool snowy = s2.b > 0.42 + n * 0.16;
 	if (snowy) { c = texture(t_snow, uv).rgb * (big > 0.60 ? 0.80 : 0.86); }
-	if (slope > 0.10 + n * 0.10) { c = dirt; }
+	if (slope > 0.10 + n * 0.10 && !snowy) { c = dirt; }
 	if (slope > 0.17 + n * 0.12) { c = texture(t_rock, uv).rgb * vec3(0.94, 0.90, 0.84); }
 	// 山：雪地的緩坡留雪；高處積雪，雪線高低不齊
 	if (wide && s2.g > 0.3 && slope < 0.42 + n * 0.2 && wp.y > (snowy ? 1.5 : 7.0) + n * 3.0) { c = texture(t_snow, uv).rgb * 0.84; }

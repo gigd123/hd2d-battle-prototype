@@ -345,9 +345,16 @@ func toggle_overview() -> void:
 	box.add_child(pic)
 	var pos := func(p: Vector2) -> Vector2: return (p + WorldDefs.size * 0.5) * k
 	for s in WorldDefs.settlements:
-		_mark(pic, pos.call(s["at"]), "◉" if s.get("capital", false) else ("■" if s["kind"] == "city" else "▲"), s["name"] if s.get("capital", false) else "", Color(1.0, 0.95, 0.75))
+		var at: Vector2 = pos.call(s["at"])
+		if s.get("capital", false):
+			_mark(pic, at, "◉", s["name"], Color(1.0, 0.95, 0.75))
+			continue
+		# 首都以外的名字寫在圖示上方，不會跟首都的名字疊在一起
+		_mark(pic, at, "■" if s["kind"] == "city" else "▲", "", Color(1.0, 0.95, 0.75))
+		_mark(pic, at - Vector2(26.0 if s["kind"] == "castle" else 0.0, 17.0), "", s["name"], Color(1.0, 0.95, 0.75))
 	for w in WorldDefs.grid.info["walls"]:
-		_mark(pic, pos.call(WorldGrid.vec(w["gate"])), "◆", w["gate_name"], Color(1.0, 0.85, 0.65))
+		for e in w["gates"]:
+			_mark(pic, pos.call(WorldGrid.vec(e["at"])), "◆", e["name"] if e["show"] else "", Color(1.0, 0.85, 0.65))
 	for b in WorldDefs.grid.info["bridges"]:
 		if b["big"]:
 			_mark(pic, pos.call(WorldGrid.vec(b["at"])), "", b["name"], Color(0.85, 0.95, 1.0))

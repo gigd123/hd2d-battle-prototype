@@ -215,7 +215,7 @@ func _walk(w: WorldState) -> Array:
 ## 路線有沒有經過某個入口附近
 func _through(from: Vector2, path: PackedVector2Array, at: Vector2) -> bool:
 	for q in path:
-		if at.distance_to(Geometry2D.get_closest_point_to_segment(at, from, q)) < 14.0:
+		if at.distance_to(Geometry2D.get_closest_point_to_segment(at, from, q)) < 18.0:      # 最寬的山口約 20 單位
 			return true
 		from = q
 	return false
@@ -249,23 +249,34 @@ func _five() -> void:
 				good = good and r[1] and me["pos"].distance_to(WorldState.gate(caps[j])) < 0.5 and absf(real - plan) < maxf(2.0, plan * 0.05)
 			chk("%s → %s" % [caps[i]["name"], caps[j]["name"]], good, "%.1f 天%s" % [plan / 24.0, "（實走 %.1f 天）" % (real / 24.0) if real >= 0.0 else ""])
 	chk("找路不會卡住畫面", slow < 100000, "最慢 %.0f 毫秒" % (slow / 1000.0))
-	# 入口：C 只有東西兩個，E 只有西與東北兩個；用「堵住全部入口就走不到」驗證沒有別的缺口
+	# 入口：C 只有西南口與東南寬口，E 只有西與東北兩個；用「堵住全部入口就走不到」驗證沒有別的缺口
 	var spot := {}
 	for p in g.info["places"]:
 		spot[p["name"]] = WorldGrid.vec(p["at"])
 	var at := func(id: String) -> Vector2: return WorldState.gate(WorldDefs.settlement(id))
-	chk("B → C 走西側入口", _through(at.call("b_capital"), g.find_path(at.call("b_capital"), at.call("c_capital")), spot["C 國西側入口"]))
-	chk("D → C 走東側入口", _through(at.call("d_capital"), g.find_path(at.call("d_capital"), at.call("c_capital")), spot["C 國東側入口"]))
+	# B 國首都、甚至 B 國北部，過北橋走 A 國平地到東南寬口都比較快（雪地慢），所以從入口南邊不遠測
+	var north: Vector2 = spot["C 國西南入口"] + Vector2(-6, 20)
+	chk("B 國北境 → C 走西南入口", g.nation_at(north) == "b" and _through(north, g.find_path(north, at.call("c_capital")), spot["C 國西南入口"]))
+	# 東南寬口：C 國從首都南邊的山到東邊海岸，跟 A、E、D 交界一路排開的點
+	var east := [Vector2(1368, 278), Vector2(1395, 292), Vector2(1425, 306), Vector2(1450, 335), Vector2(1550, 330), Vector2(1572, 290), Vector2(1590, 255)] \
+		.map(func(p): return Vector2((p.x - 204.0) / 2.0 - 424.0, (p.y + 10.0) / 2.0 - 250.0))
+	for id in ["a_capital", "d_capital"]:
+		var way := g.find_path(at.call(id), at.call("c_capital"))
+		chk("%s → C 直接走東南寬口，不經過 B" % id, east.any(func(q): return _through(at.call(id), way, q)) and not _through(at.call(id), way, spot["C 國西南入口"]))
+	chk("森林地形有出現", range(0, 40000, 7).any(func(i): return g.type_at(Vector2(i % 800 - 400, i / 800 * 9 - 220)) == BattleTerrain.Type.FOREST))
 	chk("A → E 走西谷口", _through(at.call("a_capital"), g.find_path(at.call("a_capital"), at.call("e_capital")), spot["E 國西谷口"]))
 	chk("D → E 走東北谷口", _through(at.call("d_capital"), g.find_path(at.call("d_capital"), at.call("e_capital")), spot["E 國東北谷口"]))
 	var west := Vector2(-300, 0)
-	var gates: Array = g.info["walls"].map(func(e): return WorldGrid.vec(e["gate"]))
+	var gates: Array = []
+	for e in g.info["walls"]:
+		gates.append_array(e["gates"].map(func(q): return WorldGrid.vec(q["at"])))
+	chk("長城北段兩個關口、南段一個", gates.size() == 3)
 	chk("境外 → B 走關口", gates.any(func(q): return _through(west, g.find_path(west, at.call("b_capital")), q)))
 	var bridges: Array = g.info["bridges"].filter(func(b): return b["big"]).map(func(b): return WorldGrid.vec(b["at"]))
-	_shut([spot["C 國西側入口"], spot["C 國東側入口"]], "C 國", at.call("c_capital"), at.call("a_capital"))
+	_shut([spot["C 國西南入口"]] + east, "C 國", at.call("c_capital"), at.call("a_capital"))
 	_shut([spot["E 國西谷口"], spot["E 國東北谷口"]], "E 國", at.call("e_capital"), at.call("a_capital"))
 	_shut(gates, "長城", west, at.call("b_capital"))
-	_shut(bridges + [spot["C 國西側入口"]], "大河與湖", at.call("b_capital"), at.call("a_capital"))
+	_shut(bridges + [spot["C 國西南入口"]], "大河與湖", at.call("b_capital"), at.call("a_capital"))
 	# 點在海裡、山裡、湖裡
 	me["pos"] = at.call("a_capital")
 	chk("點大海走不到、軍隊不動", not w.go_point(WorldDefs.PLAYER, Vector2(380, 230)) and me["go"]["kind"] == "")
@@ -306,7 +317,7 @@ func _shut(spots: Array, what: String, a: Vector2, b: Vector2) -> void:
 				var c := g._cell(s) + Vector2i(x, y)
 				if Vector2(x, y).length() <= 9.0 and g._astar.is_in_boundsv(c):
 					g._astar.set_point_solid(c)
-	chk("%s只有這 %d 個通道" % [what, spots.size()], g.find_path(a, b).is_empty())
+	chk("%s堵住已知通道就走不到，沒有別的缺口" % what, g.find_path(a, b).is_empty())
 
 
 func _travels() -> void:

@@ -87,7 +87,7 @@ static func _patch(g: WorldGrid, x0: int, y0: int, w: int, h: int) -> ArrayMesh:
 
 
 # ---------------------------------------------------------------------------
-# 樹與岩石（只有畫面；草圖沒畫森林，所以沒有森林地形，只有零星的樹）
+# 樹與岩石（只有畫面；森林裡樹密，其他地方零星幾叢）
 # ---------------------------------------------------------------------------
 static func _plants(root: Node3D, g: WorldGrid) -> void:
 	var kinds := WorldMapArt.tree_meshes()
@@ -120,11 +120,15 @@ static func _plants(root: Node3D, g: WorldGrid) -> void:
 		var keep := 0.05 + 0.55 * smoothstep(0.12, 0.4, clump)
 		if nation == "":
 			keep *= 0.25                   # 境外草原樹少
-		if t == BattleTerrain.Type.SNOW:
+		if t == BattleTerrain.Type.SNOW or nation == "c":
 			kind = 5
 		elif t == BattleTerrain.Type.HILLS:
 			kind = 3 + kind % 2
 			keep = 0.12
+		elif t == BattleTerrain.Type.FOREST:
+			keep = 0.85
+			if big > 1.08:                 # 三成松樹
+				kind = 3 + kind % 2
 		if g.blocked(p):                   # 山上：山腳有樹，往上只有岩石
 			keep = 0.22 if g.height(p) < 4.0 else 0.0
 			if roll > 0.45:
@@ -153,7 +157,8 @@ static func _plants(root: Node3D, g: WorldGrid) -> void:
 # ---------------------------------------------------------------------------
 static func _long_wall(root: Node3D, w: Dictionary) -> void:
 	var pts: Array = w["at"].map(WorldGrid.vec)
-	var gate := WorldGrid.vec(w["gate"])
+	var gates: Array = w["gates"].map(func(e): return WorldGrid.vec(e["at"]))
+	var clear := func(p: Vector2) -> float: return gates.map(func(q): return p.distance_to(q)).min()
 	var k := SettlementKit.new(3)
 	var n := 0
 	for i in pts.size() - 1:
@@ -164,25 +169,30 @@ static func _long_wall(root: Node3D, w: Dictionary) -> void:
 			var p := a.lerp(b, float(c) / cuts)
 			var q := a.lerp(b, float(c + 1) / cuts)
 			var mid := (p + q) * 0.5
-			if mid.distance_to(gate) > STEP * 0.5:
+			if clear.call(mid) > STEP * 0.5:
 				# 頭尾重疊一點，轉角與高低差才沒有縫
 				var over := (q - p).normalized() * 0.5
 				k.at(Vector3(0, WorldDefs.grid.height(mid) - 0.3, 0))
 				k.slope_wall(p - over, q + over, 2.6, 1.0, 0.45, K.BRICK, BRICK, BRICK_D)
-			if n % TOWER_EVERY == 0 and p.distance_to(gate) > 6.0:
+			if n % TOWER_EVERY == 0 and clear.call(p) > 6.0:
 				k.at(Vector3(0, WorldDefs.grid.height(p) - 0.3, 0))
 				k.square_tower(p, 2.3, 3.7, K.BRICK, BRICK.lightened(0.05), TILE, 0.0, 0.84)
 			n += 1
-	# 關口：城門朝西（境外），兩邊用城牆接滿
-	var turn := -deg_to_rad(float(w["turn"]))
+	for e in w["gates"]:
+		_pass_gate(k, WorldGrid.vec(e["at"]), -deg_to_rad(float(e["turn"])))
+		if e["show"]:
+			_place(root, WorldGrid.vec(e["at"]), e["name"], 7.0)
+	root.add_child(k.build())
+
+
+## 關口：城門朝西（境外），兩邊用城牆接滿
+static func _pass_gate(k: SettlementKit, gate: Vector2, turn: float) -> void:
 	var y := WorldDefs.grid.height(gate) - 0.2
 	STYLE_B._gate(k.at(Vector3(gate.x, y, gate.y), turn), 3.6, BRICK_D, TILE)
 	k.at(Vector3(gate.x, y, gate.y), turn)
 	for s: float in [-1.0, 1.0]:
 		k.slope_wall(Vector2(s * 2.0, 0), Vector2(s * 5.0, 0), 2.7, 1.0, 0.45, K.BRICK, BRICK, BRICK_D)
 		k.square_tower(Vector2(s * 4.6, 0), 2.6, 4.2, K.BRICK, BRICK.lightened(0.05), TILE, 0.0, 0.84)
-	root.add_child(k.build())
-	_place(root, gate, w["gate_name"], 7.0)
 
 
 ## 橋面離水固定高度，兩端接岸。大河的橋寬、有石墩；支流的是小木橋
