@@ -1,6 +1,6 @@
 class_name CivilParts
 extends NationRigs
-## 五國平民（2026-12-24）：每國男、女各一套日常衣服，格式同 nation_parts_a.gd。外型名稱 p_<國>_man／p_<國>_woman。
+## 平民，五國與蠻族四群（2026-12-24）：每國男、女各一套日常衣服，格式同 nation_parts_a.gd。外型名稱 p_<國>_man／p_<國>_woman。
 ## 只烘站與走（configs/civil.json）。主要那件衣服名字帶 Team，據點裡每個人染成不同布色（TownFolk.CLOTHS），一套圖就能站一條街。
 ## 女性用 NationRigs.body_female 的體型；gait_ 是平民的站姿與走路，要放在 SETS 的最後（裙襬的關節要先建好）。
 ## 設計依據：中世紀各地平民服裝的共通形制（長衫、圍裙、頭巾、交領襦裙、毛皮外套、吊帶裙），配色沿用各國兵種。
@@ -21,6 +21,15 @@ const SETS := {
 	"p_e_man3": ["dress_e_miner", "head_e_miner", "gait_man"],
 	"p_e_woman2": ["body_female", "dress_e_bodice", "head_e_bodice", "gait_woman"],
 	"p_e_woman3": ["body_female", "dress_e_shawl", "head_e_shawl", "gait_woman"],
+	# 蠻族四群
+	"p_n_man": ["dress_n_man", "head_n_man", "gait_man"],
+	"p_n_woman": ["body_female", "dress_n_woman", "head_n_woman", "gait_woman"],
+	"p_o_man": ["dress_o_man", "head_o_man", "gait_man"],
+	"p_o_woman": ["body_female", "dress_o_woman", "head_o_woman", "gait_woman"],
+	"p_f_man": ["dress_f_man", "head_f_man", "gait_man"],
+	"p_f_woman": ["body_female", "dress_f_woman", "head_f_woman", "gait_woman"],
+	"p_m_man": ["dress_m_man", "head_m_man", "gait_man"],
+	"p_m_woman": ["body_female", "dress_m_woman", "head_m_woman", "gait_woman"],
 }
 
 const LINEN := Color(0.55, 0.50, 0.41)      # 陽光會提亮，太淺會發白
@@ -589,3 +598,251 @@ static func head_e_shawl(root: Node3D) -> void:
 		var a := TAU * k / 12.0
 		_ball(head, "Hair", Vector3(0.085, 0.07, 0.085), Vector3(0.112 * sin(a), 0.285, 0.108 * cos(a) - 0.012), hair if k % 2 == 0 else hair.darkened(0.25))
 	_ball(head, "Hair", Vector3(0.18, 0.13, 0.10), Vector3(0, 0.08, -0.115), hair)
+
+
+# ---------------------------------------------------------------------------
+# 蠻族共用
+# ---------------------------------------------------------------------------
+## 一圈毛團：毛領、毛帽沿
+static func _tufts(p: Node3D, r: Vector2, y: float, size: float, c1: Color, c2: Color, n := 10) -> void:
+	for k in n:
+		var a := TAU * k / n
+		_ball(p, "Fur", Vector3(size, size * 0.9, size), Vector3(sin(a) * r.x, y, cos(a) * r.y), c1 if k % 2 == 0 else c2)
+
+
+## 掛在腰側的一捆麻繩
+static func _rope_coil(root: Node3D, x: float) -> void:
+	for k in 10:
+		var a := TAU * k / 10.0
+		_ball(_j(root, "Hips"), "WrapRope", Vector3(0.055, 0.055, 0.055), Vector3(x, -0.06 + 0.085 * sin(a), 0.05 + 0.075 * cos(a)), LINEN_D if k % 2 == 0 else LINEN_D.darkened(0.3))
+
+
+# ---------------------------------------------------------------------------
+# N 蒼原遊牧：斜襟長袍、寬布腰帶、翻毛帽、馬靴
+# ---------------------------------------------------------------------------
+## 斜襟：領口斜到右腋下的一道滾邊
+static func _slant_front(root: Node3D, c: Color) -> void:
+	var spine := _j(root, "Spine")
+	_box(spine, "Collar", Vector3(0.046, 0.34, 0.022), Vector3(-0.065, 0.345, 0.158), c, Vector3(-8, -14, 42))
+	_box(spine, "Collar", Vector3(0.046, 0.16, 0.022), Vector3(-0.166, 0.190, 0.108), c, Vector3(0, -52, 0))
+	_loft(spine, "Collar", [[0.53, 0.090, 0.090], [0.47, 0.118, 0.108]], c)
+
+
+## 過膝斜襟袍、寬腰帶、掛小刀與皮囊、軟皮長靴
+static func dress_n_man(root: Node3D) -> void:
+	var hips := _j(root, "Hips")
+	_cloth_limbs(root, "TeamSleeve", TEAM, "TeamSleeve", TEAM, HOSE, LEATHER_D, "BootShin", LEATHER_D)
+	_bodice(root, "TeamRobe", TEAM)
+	_slant_front(root, NationPartsN.FELT_D)
+	_loft(hips, "TeamRobe", [[0.10, 0.182, 0.158], [-0.15, 0.222, 0.198], [-0.44, 0.282, 0.254]], TEAM, Vector2(0.12, TAU - 0.12), 18)
+	_loft(hips, "RobeIn", [[0.0, 0.16, 0.14], [-0.38, 0.248, 0.220]], NationPartsN.FELT_D)
+	_loft(hips, "RobeHem", [[-0.415, 0.280, 0.252], [-0.465, 0.289, 0.261]], NationPartsN.FELT_D, Vector2(0.12, TAU - 0.12), 18)
+	_loft(hips, "Scarf", [[0.165, 0.184, 0.160], [0.09, 0.200, 0.176], [0.02, 0.208, 0.184]], NationPartsN.TEAL)
+	_box(hips, "Sheath", Vector3(0.045, 0.20, 0.045), Vector3(0.19, -0.04, 0.07), LEATHER_D, Vector3(-12, 0, 10))
+	_pouch(root, LEATHER)
+
+
+## 翻毛沿的氈帽，帽頂一顆布結，短鬍
+static func head_n_man(root: Node3D) -> void:
+	var head := _face_m(root, HAIR_K, 0)
+	_ball(head, "Beard", Vector3(0.10, 0.08, 0.06), Vector3(0, -0.005, 0.105), HAIR_K)
+	_box(head, "Beard", Vector3(0.10, 0.022, 0.02), Vector3(0, 0.070, 0.126), HAIR_K)
+	_loft(head, "Cap", [[0.44, 0.001, 0.001, -0.01], [0.40, 0.055, 0.058, -0.01], [0.33, 0.115, 0.118, -0.01], [0.25, 0.148, 0.150, -0.01]], NationPartsN.FELT_D)
+	_tufts(head, Vector2(0.150, 0.152), 0.235, 0.085, NationPartsN.PELT_D, NationPartsN.PELT_D.lightened(0.12), 12)
+	_ball(head, "TeamKnot", Vector3(0.06, 0.06, 0.06), Vector3(0, 0.44, -0.01), TEAM)
+
+
+## 長袍外罩一件無袖氈背心、布腰帶垂穗
+static func dress_n_woman(root: Node3D) -> void:
+	var hips := _j(root, "Hips")
+	var spine := _j(root, "Spine")
+	_cloth_limbs(root, "TeamSleeve", TEAM, "TeamSleeve", TEAM, HOSE, LEATHER_D)
+	_bodice(root, "TeamRobe", TEAM)
+	_slant_front(root, NationPartsN.FELT)
+	_skirt(root, "TeamRobe", TEAM, -0.68, 1.03, "RobeHem", NationPartsN.FELT_D)
+	var open := Vector2(0.55, TAU - 0.55)
+	_loft(spine, "VestFelt", [[0.45, 0.165, 0.130], [0.40, 0.212, 0.156], [0.25, 0.214, 0.182], [0.08, 0.192, 0.166], [-0.02, 0.188, 0.164]], NationPartsN.FELT_D, open, 18)
+	_loft(hips, "VestFelt", [[0.10, 0.190, 0.168], [-0.10, 0.222, 0.204], [-0.26, 0.240, 0.228]], NationPartsN.FELT_D, open, 18)
+	_loft(hips, "VestTrim", [[-0.235, 0.241, 0.229], [-0.28, 0.248, 0.236]], NationPartsN.TEAL, open, 18)
+	_loft(hips, "Scarf", [[0.140, 0.192, 0.172], [0.06, 0.200, 0.180]], NationPartsN.TEAL)
+	for x in [0.03, 0.08]:
+		_box(hips, "ScarfEnd", Vector3(0.036, 0.26, 0.018), Vector3(x, -0.05, 0.205), NationPartsN.TEAL, Vector3(-7, 6, 3))
+
+
+## 尖頂小氈帽、毛沿，兩條黑辮子
+static func head_n_woman(root: Node3D) -> void:
+	var head := _face_f(root, HAIR_K)
+	_loft(head, "TeamCap", [[0.45, 0.001, 0.001, -0.01], [0.40, 0.045, 0.046, -0.01], [0.33, 0.100, 0.102, -0.01], [0.27, 0.136, 0.138, -0.01]], TEAM)
+	_loft(head, "CapFur", [[0.305, 0.136, 0.138, -0.01], [0.27, 0.168, 0.170, -0.01], [0.225, 0.146, 0.148, -0.01]], NationPartsN.PELT_D)
+	_braids(root, HAIR_K.lightened(0.04), 4)
+
+
+# ---------------------------------------------------------------------------
+# O 赤日綠洲：寬鬆長袍、纏頭巾、靛藍與赭紅腰帶
+# ---------------------------------------------------------------------------
+## 到腳踝的長袍、纏腰布、開襟短背心、皮涼鞋
+static func dress_o_man(root: Node3D) -> void:
+	var hips := _j(root, "Hips")
+	var spine := _j(root, "Spine")
+	_cloth_limbs(root, "TeamSleeve", TEAM, "TeamSleeve", TEAM, NationPartsO.SAND_D, LEATHER_D)
+	_wide_cuff(root, "TeamSleeve", TEAM, 0.105)
+	_bodice(root, "TeamRobe", TEAM)
+	_loft(hips, "TeamRobe", [[0.10, 0.180, 0.156], [-0.15, 0.215, 0.192], [-0.60, 0.286, 0.260]], TEAM, Vector2(0.10, TAU - 0.10), 18)
+	_loft(hips, "RobeIn", [[0.0, 0.16, 0.14], [-0.56, 0.262, 0.236]], NationPartsO.SAND_D)
+	var open := Vector2(0.38, TAU - 0.38)
+	_loft(spine, "VestDark", [[0.46, 0.150, 0.125], [0.40, 0.208, 0.154], [0.25, 0.212, 0.178], [0.05, 0.188, 0.164]], NationPartsO.RUST_D, open, 18)
+	_loft(hips, "Scarf", [[0.165, 0.184, 0.160], [0.09, 0.204, 0.178], [0.02, 0.208, 0.184]], NationPartsO.INDIGO)
+	_box(hips, "ScarfEnd", Vector3(0.075, 0.26, 0.02), Vector3(0.09, -0.08, 0.205), NationPartsO.INDIGO, Vector3(-9, 14, 4))
+	_pouch(root, LEATHER_D)
+
+
+## 纏好幾圈的頭巾，一端搭在肩後，短黑鬍
+static func head_o_man(root: Node3D) -> void:
+	var head := _face_m(root, HAIR_K, 1)
+	var c := NationPartsO.LINEN_D
+	_ball(head, "Scarf", Vector3(0.26, 0.15, 0.27), Vector3(0, 0.315, -0.01), c.darkened(0.15))
+	for k in 3:
+		var y: float = 0.205 + 0.052 * k
+		var r: float = [0.170, 0.178, 0.150][k]
+		_loft(head, "Scarf", [[y - 0.004, r - 0.026, r - 0.022], [y + 0.026, r, r + 0.004], [y + 0.058, r - 0.022, r - 0.018]], c if k != 1 else c.darkened(0.12))
+	_loft(head, "Scarf", [[0.21, 0.150, 0.150, -0.01], [0.02, 0.165, 0.150, -0.04], [-0.10, 0.190, 0.140, -0.06]], c, Vector2(2.0, TAU - 2.0), 8)
+
+
+## 長裙、繡邊短衫、寬腰帶垂穗
+static func dress_o_woman(root: Node3D) -> void:
+	var hips := _j(root, "Hips")
+	var spine := _j(root, "Spine")
+	_cloth_limbs(root, "TeamSleeve", TEAM, "TeamSleeve", TEAM, NationPartsO.SAND_D, LEATHER_D)
+	_wide_cuff(root, "TeamSleeve", TEAM, 0.110)
+	_bodice(root, "TeamRobe", TEAM, 0.44)
+	_skirt(root, "TeamRobe", TEAM, -0.71, 1.06, "RobeHem", NationPartsO.RUST)
+	_box(spine, "Collar", Vector3(0.055, 0.24, 0.02), Vector3(0, 0.34, 0.158), NationPartsO.RUST, Vector3(-8, 0, 0))
+	_loft(spine, "Collar", [[0.49, 0.100, 0.090], [0.43, 0.150, 0.126]], NationPartsO.RUST)
+	_loft(hips, "Scarf", [[0.155, 0.180, 0.162], [0.08, 0.196, 0.178], [0.02, 0.198, 0.180]], NationPartsO.RUST_D)
+	for x in [-0.07, -0.02, 0.03]:
+		_box(hips, "ScarfEnd", Vector3(0.034, 0.24 + absf(x), 0.018), Vector3(x, -0.08, 0.206), NationPartsO.RUST_D, Vector3(-7, 0, 0))
+	for s in ["L", "R"]:
+		_loft(_j(root, "Elbow" + s), "TunicHem", [[-0.175, 0.106, 0.106], [-0.215, 0.114, 0.114]], NationPartsO.RUST)
+
+
+## 長頭紗蓋到背上，額前一條銅飾帶
+static func head_o_woman(root: Node3D) -> void:
+	var head := _face_f(root, HAIR_K)
+	var veil := NationPartsO.INDIGO.lightened(0.08)
+	_headscarf(head, "Veil", veil, -0.08, 0.90)
+	_loft(_j(root, "Spine"), "Veil", [[0.50, 0.150, 0.130, -0.02], [0.40, 0.245, 0.170, -0.02], [0.10, 0.262, 0.205, -0.03]], veil, Vector2(1.05, TAU - 1.05), 16)
+	_loft(head, "ScarfBand", [[0.268, 0.143, 0.143, -0.008], [0.232, 0.152, 0.152, -0.008]], NationPartsO.RUST)
+	for k in 5:
+		var a := (k - 2) * 0.30
+		_ball(head, "MetalCoin", Vector3(0.034, 0.040, 0.02), Vector3(0.150 * sin(a), 0.222, 0.150 * cos(a) - 0.008), B_BRONZE)
+
+
+# ---------------------------------------------------------------------------
+# F 黑林鐵騎：厚粗毛布、翻毛背心、皮綁腿，色調偏暗
+# ---------------------------------------------------------------------------
+## 粗毛布上衣、翻毛皮背心、寬皮帶掛小斧
+static func dress_f_man(root: Node3D) -> void:
+	var hips := _j(root, "Hips")
+	var spine := _j(root, "Spine")
+	_cloth_limbs(root, "TeamSleeve", TEAM, "TeamSleeve", TEAM, NationPartsF.F_WOOL_D, LEATHER_D, "BootShin", NationPartsF.F_LEATHER)
+	_bodice(root, "TeamTunic", TEAM)
+	_loft(hips, "TeamTunic", [[0.10, 0.182, 0.158], [-0.14, 0.224, 0.198], [-0.34, 0.256, 0.228]], TEAM, Vector2(-PI, PI), 18)
+	var open := Vector2(0.30, TAU - 0.30)
+	_loft(spine, "PadVest", [[0.46, 0.155, 0.130], [0.40, 0.214, 0.160], [0.25, 0.218, 0.184], [0.02, 0.192, 0.170]], NationPartsF.F_LEATHER, open, 18)
+	_loft(hips, "PadVest", [[0.10, 0.194, 0.172], [-0.16, 0.236, 0.212]], NationPartsF.F_LEATHER, open, 18)
+	_loft(hips, "CoatFur", [[-0.13, 0.236, 0.212], [-0.17, 0.262, 0.238], [-0.21, 0.236, 0.212]], NationPartsF.F_FUR, open, 18)
+	_tufts(spine, Vector2(0.165, 0.120), 0.475, 0.115, NationPartsF.F_FUR, NationPartsF.F_FUR_D, 10)
+	_loft(hips, "Belt", [[0.125, 0.204, 0.182], [0.045, 0.210, 0.188]], LEATHER_D)
+	_box(hips, "MetalBuckle", Vector3(0.07, 0.07, 0.03), Vector3(0, 0.085, 0.192), NationPartsF.F_COPPER)
+	_cyl(hips, "Haft", 0.014, 0.014, 0.30, Vector3(-0.215, -0.05, 0.05), WOOD, Vector3(-8, 0, 0))
+	_box(hips, "MetalHead", Vector3(0.025, 0.07, 0.11), Vector3(-0.215, 0.075, 0.075), NationPartsF.F_IRON_L)
+
+
+## 粗毛布圓帽、毛邊、大鬍子
+static func head_f_man(root: Node3D) -> void:
+	var head := _face_m(root, NationPartsF.F_BEARD, 2)
+	_loft(head, "Hair", [[0.12, 0.140, 0.140, -0.03], [-0.06, 0.155, 0.125, -0.05]], NationPartsF.F_BEARD, Vector2(1.35, TAU - 1.35))
+	_loft(head, "Cap", [[0.365, 0.001, 0.001, -0.01], [0.340, 0.085, 0.088, -0.01], [0.24, 0.146, 0.150, -0.01]], NationPartsF.F_PINE)
+	_loft(head, "CapFur", [[0.275, 0.146, 0.150, -0.01], [0.235, 0.176, 0.180, -0.01], [0.190, 0.154, 0.158, -0.01]], NationPartsF.F_FUR_D)
+
+
+## 厚長裙、皮圍裙、肩上一整塊翻毛披肩
+static func dress_f_woman(root: Node3D) -> void:
+	var hips := _j(root, "Hips")
+	var spine := _j(root, "Spine")
+	_cloth_limbs(root, "TeamSleeve", TEAM, "TeamSleeve", TEAM, NationPartsF.F_WOOL_D, LEATHER_D)
+	_bodice(root, "TeamDress", TEAM)
+	_skirt(root, "TeamDress", TEAM, -0.69, 1.04, "SkirtHem", NationPartsF.F_LEATHER)
+	_apron(root, "PadApron", NationPartsF.F_WOOL_D, -0.54, 0.62, 1.04)
+	_loft(hips, "Belt", [[0.135, 0.184, 0.164], [0.065, 0.194, 0.174]], NationPartsF.F_LEATHER_D)
+	_loft(spine, "CapePelt", [[0.50, 0.12, 0.108], [0.42, 0.236, 0.166], [0.26, 0.288, 0.214]], NationPartsF.F_FUR_D, Vector2(0.24, TAU - 0.24), 18)
+	for k in 15:                       # 披肩下緣參差的毛
+		var a := lerpf(0.30, TAU - 0.30, k / 14.0)
+		_ball(spine, "Fur", Vector3(0.105, 0.13, 0.085), Vector3(0.282 * sin(a), 0.245, 0.208 * cos(a)), NationPartsF.F_FUR if k % 2 == 0 else NationPartsF.F_FUR_D)
+	for s in [1.0, -1.0]:
+		_ball(spine, "MetalClasp", Vector3(0.055, 0.055, 0.04), Vector3(0.055 * s, 0.41, 0.172), NationPartsF.F_COPPER)
+	for k in 3:                        # 腰間一串鑰匙與乾草藥
+		_box(hips, "Herb", Vector3(0.028, 0.12, 0.028), Vector3(0.165 + 0.02 * k, -0.02, 0.115 - 0.02 * k), NationPartsF.F_PINE.lightened(0.10), Vector3(0, 0, 8 * k))
+
+
+## 紅棕粗辮盤到一側，松綠頭巾
+static func head_f_woman(root: Node3D) -> void:
+	var hair := NationPartsF.F_BEARD
+	var head := _face_f(root, hair)
+	_loft(head, "Scarf", [[0.335, 0.001, 0.001, -0.015], [0.305, 0.105, 0.108, -0.012], [0.240, 0.144, 0.146, -0.012]], NationPartsF.F_PINE.lightened(0.05))
+	_ball(head, "Hair", Vector3(0.18, 0.18, 0.12), Vector3(0, 0.09, -0.115), hair)
+	for k in 5:
+		_ball(_j(root, "Spine"), "Hair", Vector3(0.092 - 0.006 * k, 0.115, 0.085), Vector3(0.120 - 0.010 * k, 0.49 - 0.082 * k, 0.150 + 0.022 * mini(k, 3)), hair if k % 2 == 0 else hair.darkened(0.25))
+
+
+# ---------------------------------------------------------------------------
+# M 裂海山嶺：岩灰粗毛、破邊短披肩、麻繩、編織帽
+# ---------------------------------------------------------------------------
+## 短披肩：下緣一塊一塊長短不齊
+static func _ragged_cape(spine: Node3D, c: Color, edge: Color, low := 0.24) -> void:
+	_loft(spine, "Cape", [[0.52, 0.115, 0.108], [0.43, 0.236, 0.164], [low, 0.292, 0.218]], c, Vector2(-PI, PI), 18)
+	for k in 14:
+		var a := TAU * (k + 0.5) / 14.0
+		var h := 0.07 + 0.03 * (k * 5 % 3)
+		_box(spine, "Cape", Vector3(0.125, h, 0.022), Vector3(sin(a) * 0.288, low - h * 0.35, cos(a) * 0.214), c if k % 3 else edge, Vector3(0, rad_to_deg(atan2(sin(a) / 0.288, cos(a) / 0.214)), 0))
+
+
+## 粗布短衣、岩灰短披肩、腰間一捆繩、皮綁腿
+static func dress_m_man(root: Node3D) -> void:
+	var hips := _j(root, "Hips")
+	_cloth_limbs(root, "TeamSleeve", TEAM, "Bracer", NationPartsM.HIDE, NationPartsM.STONE_D, NationPartsM.HIDE_D, "Shin", NationPartsM.HIDE)
+	_bodice(root, "TeamTunic", TEAM)
+	_loft(hips, "TeamTunic", [[0.10, 0.182, 0.158], [-0.14, 0.222, 0.196], [-0.31, 0.250, 0.222]], TEAM, Vector2(-PI, PI), 18)
+	_loft(hips, "Belt", [[0.120, 0.192, 0.168], [0.050, 0.198, 0.174]], NationPartsM.HIDE_D)
+	_ragged_cape(_j(root, "Spine"), NationPartsM.STONE_D, NationPartsM.SAGE)
+	_rope_coil(root, 0.215)
+	_pouch(root, NationPartsM.HIDE)
+
+
+## 編織垂尾帽、短鬚
+static func head_m_man(root: Node3D) -> void:
+	var head := _face_m(root, NationPartsM.HAIR, 1)
+	_loft(head, "Cap", [[0.415, 0.030, 0.030, -0.06], [0.375, 0.080, 0.085, -0.03], [0.29, 0.138, 0.142, -0.01], [0.215, 0.150, 0.153, -0.008]], NationPartsM.SAGE.lightened(0.05))
+	_loft(head, "CapBand", [[0.255, 0.152, 0.155, -0.008], [0.205, 0.156, 0.159, -0.008]], NationPartsM.STONE)
+	_ball(head, "Cap", Vector3(0.075, 0.075, 0.075), Vector3(0, 0.40, -0.10), NationPartsM.STONE)
+
+
+## 粗毛長裙、羊毛大披巾從一肩斜裹到腰、背帶掛魚簍
+static func dress_m_woman(root: Node3D) -> void:
+	var hips := _j(root, "Hips")
+	var spine := _j(root, "Spine")
+	_cloth_limbs(root, "TeamSleeve", TEAM, "TeamSleeve", TEAM, NationPartsM.STONE_D, NationPartsM.HIDE_D)
+	_bodice(root, "TeamDress", TEAM)
+	_skirt(root, "TeamDress", TEAM, -0.68, 1.02, "SkirtHem", NationPartsM.STONE_D)
+	_apron(root, "SkirtApron", NationPartsM.STONE, -0.50, 0.55, 1.02)
+	_loft(hips, "Belt", [[0.125, 0.182, 0.162], [0.070, 0.188, 0.168]], NationPartsM.HIDE_D)
+	_ragged_cape(spine, NationPartsM.SAGE, NationPartsM.STONE_D, 0.28)
+	_box(spine, "MetalPin", Vector3(0.12, 0.022, 0.022), Vector3(0.06, 0.40, 0.182), E_SILVER, Vector3(0, 0, 24))
+	_loft(hips, "WrapBasket", [[0.04, 0.085, 0.070, 0.0], [-0.16, 0.062, 0.052, 0.0]], LINEN_D.darkened(0.25)).position = Vector3(-0.245, 0.0, 0.02)
+
+
+## 灰亞麻頭巾繞到頸後，額前露髮
+static func head_m_woman(root: Node3D) -> void:
+	var head := _face_f(root, NationPartsM.HAIR)
+	_headscarf(head, "Scarf", NationPartsM.STONE, -0.04, 1.10)
+	_loft(head, "ScarfBand", [[0.262, 0.143, 0.143, -0.008], [0.228, 0.151, 0.151, -0.008]], NationPartsM.SAGE_D)

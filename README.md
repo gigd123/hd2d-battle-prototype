@@ -157,8 +157,19 @@ B 國長城派系領主專屬的兩種第 4 階精兵，資料在 `factions/nati
 - **玩家的馬撞上長槍、長戟**：截停照舊，但一下最多扣馬六成血（`PLAYER_HORSE_HIT_MAX`），而且 1 秒內不會再被第二個人截停（`PLAYER_SPEARED_GAP`），滿血的普通馬不會一撞就死；留在槍陣裡還是會死。士兵騎兵不受影響。量測：`--spear-ride`。
 - **鹿的雪地加成** +40% → +30%。
 - **蒼原騎射線**的騎術、騎射、弓術、熟練度由 Leo 指定，寫在 `tribe_n.gd`，不照階級預設。
-- **裂海**：輕弩傷害 1.3 → 1.55、破甲 0.3 → 0.45（精製 1.45 → 1.78、0.35 → 0.45）；蛇影刺客的破甲短刃傷害 10～14 → 19～26、破甲 0.5 → 0.65、熟練度 150；預設軍團多帶弩手與刺客。野戰仍偏弱、守城強。
+- **裂海**：輕弩傷害 1.3 → 1.55、破甲 0.3 → 0.45（精製 1.45 → 1.78、0.35 → 0.45）；蛇影刺客熟練度 150、改用暗殺短刃（見「穿隙爆擊與武器分工」）；預設軍團多帶弩手與刺客。野戰仍偏弱、守城強。
 - **馬腳動畫**：騎兵邊跑邊出手時，馬腳照實際速度走（以前跟著出手動作走，騎射放箭時看起來像飄移）。`SoldierArt.legs`、`ride_attack_row()`，C++ `render_frame` 同一套。
+
+### 穿隙爆擊與武器分工（2026-12-24，`weapon_defs.gd` 的 `crit`、`pcrit`、`armor_pierce`、`shield_dmg`）
+不分穿刺、斬擊、打擊，也不看部位、方向；武器差異靠三種特性：
+- **破甲**（`armor_pierce`）：實際減傷 = 盔甲減傷 × (1 − 破甲)。單手錘、騎兵錘 18%，雙手錘 33%。
+- **破盾**（`shield_dmg`）：單手斧 1.6、雙手斧 2.4；雙手錘 1.5、單手錘 1.2；長柄刀、陌刀 1.4。
+- **穿隙爆擊**：細小、細長的武器鑽進盔甲縫隙，無視盔甲，傷害 = 基礎傷害 × 2.5（打玩家、主將 × 1.5，`BattleManager.CRIT_MULT`、`CRIT_MULT_LORD`）。
+  - 先判定盾牌，被擋下就沒有爆擊；打在馬身上也不算。
+  - 暗殺短刃 35%；弓、弩 2%；刀、精製橫刀、重弩、投矛 1%；其他沒有。
+  - 只有爆擊率大於 0 的武器會多擲一次亂數。玩家的弓也有，射中時準心字樣會寫「爆擊」。
+- 暗殺短刃（蛇影刺客）：傷害 14～15、沒有破甲。
+- 每場爆擊次數在 `--metrics` 的 `crits`。
 
 ### 玩家與士兵共用武器表與受傷計算（2026-12-03）
 
@@ -248,12 +259,14 @@ B 國長城派系領主專屬的兩種第 4 階精兵，資料在 `factions/nati
 - 蠻族四個文化群（2026-12-24）：`style_steppe.gd` 蒼原遊牧、`style_oasis.gd` 赤日綠洲、`style_darkwood.gd` 黑林鐵騎、`style_ridge.gd` 裂海山嶺；`city`＝城鎮（蒼原是草原集會地）、`castle`＝部族寨、`village`＝營地。蠻族專用零件（氈帳、布棚、圓頂、岩台、牲畜）在 `tribal_parts.gd`。還沒放上大地圖，等世界地圖定案。
 - 18 部落共用所屬文化群的模型，只換旗：`SettlementModels.make("steppe", "castle", "cangying")`。旗色在 `tribe_flags.gd`，圖騰由 `tools/sprite_baker/tribe_totems.py` 產生。看全部的旗用 `--style=tribes`；`--style=steppe --map` 借現有據點的位置臨時擺在大地圖上拍三張。
 
-據點實景（2026-12-24，A～E 國）：可以走進去的城鎮（主街＋市集廣場）、城堡（內院，可走上北面城牆）、村莊（一條土路加幾間房）。從「測試功能 → 走進騎士王國／東方王朝／北方雪國／部落王國／鋼鐵王國」那一排的城鎮、城堡、村莊按鈕進入，Esc 可以換一座、換時段。目前只有走動、騎馬與外觀，不能出手；室內、買賣、任務、街道戰還沒做（店門口已留位置並標名字）。跟大地圖上的小模型（`scripts/world_map/settlements/`）是兩套東西。
+據點實景（2026-12-24，A～E 國與蠻族四群）：可以走進去的城鎮（主街＋市集廣場）、城堡（內院，可走上北面城牆）、村莊（一條土路加幾間房）。從「測試功能 → 走進騎士王國／東方王朝／北方雪國／部落王國／鋼鐵王國」那一排的城鎮、城堡、村莊按鈕進入（蠻族是城鎮、部族寨、營地），Esc 可以換一座、換時段。目前只有走動、騎馬與外觀，不能出手；室內、買賣、任務、街道戰還沒做（店門口已留位置並標名字）。跟大地圖上的小模型（`scripts/world_map/settlements/`）是兩套東西。
 - 場景是 `scenes/settlement.tscn`（`scripts/settlement/town_scene.gd`），沒有 BattleManager；地形、光影、草木沿用戰場的 `BattleTerrain`／`HdField`。程式進場用 `TownScene.enter(get_tree(), "a_town")`，之後大地圖的進城按鈕也呼叫它。
 - 格局是資料：`scripts/settlement/layouts/*.gd`，座標直接用平面圖的像素，欄位說明在 `town_layouts.gd` 檔頭。加一座城：加一個格局檔、在 `TownLayouts.FILES` 登記，選單就會出現。
 - 建築零件：`town_parts_a.gd`（A 國的房子、城牆、城門、主堡、攤位、水井、圍籬…）、`town_parts_b.gd`（B 國的飛簷屋頂、下寬上窄的斜城牆與城樓、院落、大石階、木橋、水車、水田；沒列的沿用 A）、`town_parts_c.gd`（C 國的矮胖圓塔、斜石牆、主堡、營火、冰池；民房沿用 A 的做法，由 `TownKit` 的 `stone`／`remap`／`snowy` 換成灰石、木板屋頂並加積雪、冰柱、炊煙）、`town_parts_d.gd`（D 國的石基原木尖樁牆與木棧道、瞭望塔、茅草長屋與交叉木角、高地岩壁、木柵、高腳穀倉、碼頭、木船、曬魚架、蘆葦）、`town_parts_e.gd`（E 國的低矮琢石厚牆與八角角台、鐵皮屋頂石屋、四塔主堡、紅磚熔爐與鍛造廠房、岩柱山壁、礦坑口、木板道與小木礦車）；煙與火在 `town_fx.gd`，底層拼裝在 `town_kit.gd`。其他國家另寫一份零件，在 `TownBuilder.PARTS` 登記。
 - 地形可以加高平台（`terraces`）與小溪（`stream`）；`snow` = 雪地（地面、光、樹、牆頭積雪）；站在大石階、木橋上的高度由 `TownPartsB.deck` 算，居民與檢查都看 `TownTerrain.get_height`。
-- 居民（`town_folk.gd`）是各國平民男、女的圖（`art/hd/look_p_*`，只有站與走），男女、服裝、布色（`CLOTHS`）輪流，E 國男女各三套；守衛仍用兵種的圖。
+- 蠻族四群（2026-12-25）：蒼原 `n_`、赤日 `o_`、黑林 `f_`、裂海 `m_`，各有城鎮（`_town`）、部族寨（`_fort`）、營地（`_camp`），共 12 座，按鈕跟五國排在一起。格局座標直接用公尺（`scale` 1、中心 0,0）。共用零件在 `town_parts_t.gd`（部落旗、尖樁牆、瞭望台、帳篷、營火、岩壁、岩峰…），各群在 `town_parts_n.gd`（氈帳、大帳、車陣）、`town_parts_o.gd`（土坯平頂屋、沙岩城牆、金頂、棕櫚、水道）、`town_parts_f.gd`（木石混合牆、鐵角大堂）、`town_parts_m.gd`（石板屋、懸崖主堡、棧道、鷹舍）。部落的旗子可以在 Esc 選單「部落旗幟」切換，或加 `--tribe=<部落 id>`。
+- 格局檔可以多寫 `look`（蓋掉戰場的草木、光、天空設定，見 `HdField.over`）與 `hills`（`[x, z, 半徑, 高度]`，負的是壕溝）。
+- 居民（`town_folk.gd`）是各國與蠻族四群平民男、女的圖（`art/hd/look_p_*`，只有站與走），男女、服裝、布色（`CLOTHS`）輪流，E 國男女各三套；守衛仍用兵種的圖。
 - 材質 `art/hd/town/` 由 `python3 tools/sprite_baker/town_textures.py` 產生（全部原創）。擋在鏡頭與玩家之間的牆與屋頂會變成網點透明（`shaders/town_build.gdshader`）。
 - 檢查：`godot --headless --fixed-fps 60 --path . res://scenes/town_check.tscn`（後面加 `-- a_town` 只跑一座）：真的操作玩家從入口走到每個地點。截圖：`godot --path . res://scenes/settlement.tscn -- --town=a_town --town-shot=x,y,z --screenshot=檔案.png --screenshot-cam=距離,俯角,水平角`。
 

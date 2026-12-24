@@ -99,6 +99,11 @@ func _height_at(x: float, z: float) -> float:
 				c *= 1.0 - smoothstep(m["fade"].x, m["fade"].y, q.y)
 			up = maxf(up, c * (1.0 + 0.35 * _noise.get_noise_2d(x * 2.2 + 90.0, z * 2.2)))
 		h += up * smoothstep(-1.0, 5.0, _shore(_ring, x, z)) if not _ring.is_empty() else up
+	for m: Array in lay.get("hills", []):
+		# 山：據點後面的岩山、沙丘。[x, y, 半徑, 高]，單位公尺（世界座標）
+		var far := Vector2(x - float(m[0]), z - float(m[1])).length() / float(m[2])
+		if far < 1.0:
+			h += float(m[3]) * pow(1.0 - far * far, 1.6) * (1.0 + 0.55 * _noise.get_noise_2d(x * 4.0, z * 4.0))
 	for t: Array in _terraces:
 		if Geometry2D.is_point_in_polygon(Vector2(x, z), t[0]):
 			h = t[1] + h if t[2].x < 1e5 else float(t[1])

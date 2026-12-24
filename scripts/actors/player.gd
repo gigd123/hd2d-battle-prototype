@@ -1473,7 +1473,7 @@ func _sweep(prev_base: Vector3, prev_tip: Vector3, base: Vector3, tip: Vector3) 
 ## 這一刀的破盾能力 [破盾係數 × 蓄力加成, 破盾額外傷害係數, BreakReact]
 func strike_shield_info() -> Array:
 	var hold := 1.0 + HOLD_SHIELD_BONUS * clampf(_hold_t / HOLD_SHIELD_FULL, 0.0, 1.0)
-	return [float(wdef["shield_dmg"]) * hold, float(wdef["break_dmg"]), BattleManager.break_react_id(wdef["break_react"]), float(wdef["armor_pierce"])]
+	return [float(wdef["shield_dmg"]) * hold, float(wdef["break_dmg"]), BattleManager.break_react_id(wdef["break_react"]), float(wdef["armor_pierce"]), float(wdef["crit"])]
 
 
 # ---------------------------------------------------------------------------
@@ -1533,7 +1533,7 @@ func _fire_arrow(power: float) -> void:
 	_shot_class = CharacterStats.weapon_class(wdef)
 	_grow_swing(_shot_class)
 	if battle != null:
-		battle.call("fire_player_arrow", origin, dir * spd, dmg, team)
+		battle.call("fire_player_arrow", origin, dir * spd, dmg, team, float(wdef["troop"].get("pcrit", 0.0)))
 
 
 ## 在 max_deg 度的圓錐內隨機偏一點（半徑均勻取 → 比較常落在中央附近，不會超出準心圈）
@@ -1551,8 +1551,12 @@ func first_person() -> bool:
 	return aim_view_active() and aim_view == 2
 
 
+var last_arrow_crit := false      # 剛射中的那支箭是不是穿隙爆擊（準心字樣用）
+
+
 ## BattleManager 回報玩家的箭射中士兵
-func on_arrow_hit(point: Vector3, dmg: float, killed: bool) -> void:
+func on_arrow_hit(point: Vector3, dmg: float, killed: bool, crit := false) -> void:
+	last_arrow_crit = crit
 	arrows_hit += 1
 	credit(dmg, killed, _shot_class)
 	hit_detail.emit(point, dmg, killed, 0.0)

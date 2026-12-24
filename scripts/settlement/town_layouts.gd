@@ -16,14 +16,15 @@ extends RefCounted
 ##   snow      true = 雪地（地面、光、樹、牆頭積雪）
 
 const FILES := ["a_town", "a_castle", "a_village", "b_town", "b_castle", "b_village",
-	"c_town", "c_castle", "c_village", "d_town", "d_castle", "d_village", "e_town", "e_castle", "e_village"] + RECIPES
-## 用模組拼的據點：recipes/〔編號〕.gd 的 const RECIPE，由 TownCompose 展開成同樣的格局
-const RECIPES := ["a_castle_bridge", "b_castle_lake", "c_castle_west", "d_castle_west", "e_castle_gorge",
-	"a_town_gold", "a_castle_hazel", "a_castle_north",
-	"b_town_craft", "b_wall_south", "b_wall_castle",
-	"c_town_lake", "c_town_herd", "c_castle_east",
-	"d_town_fjord", "d_town_cape", "d_castle_south",
-	"b_wall_town", "a_town_river", "d_town_hill", "a_village_cross", "c_village_pond", "e_village_mine"]
+	"c_town", "c_castle", "c_village", "d_town", "d_castle", "d_village", "e_town", "e_castle", "e_village",
+	"n_town", "n_fort", "n_camp", "o_town", "o_fort", "o_camp",
+	"f_town", "f_fort", "f_camp", "m_town", "m_fort", "m_camp"] + RECIPES
+## 用模組拼的據點：recipes/〔編號〕.gd 的 const RECIPE，由 TownCompose 展開成同樣的格局。一國一排：城鎮、城堡、村莊
+const RECIPES := ["a_town_gold", "a_town_river", "a_castle_hazel", "a_castle_north", "a_castle_bridge", "a_village_cross",
+	"b_wall_town", "b_town_craft", "b_wall_south", "b_wall_castle", "b_castle_lake",
+	"c_town_lake", "c_town_herd", "c_castle_west", "c_castle_east", "c_village_pond",
+	"d_town_fjord", "d_town_cape", "d_castle_west", "d_castle_south", "d_town_hill",
+	"e_castle_gorge", "e_village_mine"]
 
 static var _made := {}               # 展開過的配方
 
