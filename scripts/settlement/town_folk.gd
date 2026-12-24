@@ -17,14 +17,16 @@ const LOOKS := {
 		"archer": ["look_e_xbow", ["body", "crossbow"]]},
 }
 const GUARD_TINTS := {"a": PlayerController.PLAYER_TINT, "b": Color(0.62, 0.16, 0.12), "c": Color(0.34, 0.33, 0.33), "d": Color(0.50, 0.34, 0.18), "e": Color(0.30, 0.32, 0.37)}
-## 平民主要那件衣服的布色，每人隨機挑一種：A 染色羊毛、B 麻布與草木染、C 沒染的羊毛與冰藍、D 赭黃與暗紅、E 只有黑灰
+## 平民主要那件衣服的布色，輪流用：A 染色羊毛、B 麻布與草木染、C 沒染的羊毛與冰藍、D 赭黃與暗紅、E 磚紅、苔綠、赭黃、灰藍、棕、灰（只有士兵才一身灰黑）
 const CLOTHS := {
 	"a": [Color(0.46, 0.30, 0.19), Color(0.33, 0.40, 0.25), Color(0.42, 0.18, 0.14), Color(0.28, 0.36, 0.52), Color(0.58, 0.47, 0.27)],
 	"b": [Color(0.52, 0.43, 0.30), Color(0.34, 0.11, 0.09), Color(0.27, 0.36, 0.36), Color(0.38, 0.40, 0.26), Color(0.42, 0.30, 0.22)],
 	"c": [Color(0.49, 0.48, 0.45), Color(0.34, 0.34, 0.36), Color(0.27, 0.39, 0.50), Color(0.43, 0.36, 0.29)],
 	"d": [Color(0.54, 0.38, 0.16), Color(0.42, 0.13, 0.11), Color(0.36, 0.36, 0.24), Color(0.40, 0.31, 0.22), Color(0.27, 0.33, 0.38)],
-	"e": [Color(0.22, 0.245, 0.29), Color(0.16, 0.18, 0.22), Color(0.28, 0.30, 0.335), Color(0.115, 0.13, 0.16)],
+	"e": [Color(0.40, 0.17, 0.12), Color(0.27, 0.33, 0.19), Color(0.48, 0.34, 0.15), Color(0.21, 0.30, 0.40), Color(0.36, 0.25, 0.17), Color(0.24, 0.26, 0.30)],
 }
+## 有好幾套平民服裝的國家：每種性別幾套（第 2 套起圖集名稱後面加編號），沒寫 = 1
+const OUTFITS := {"e": 3}
 const SPEED := 1.25
 const STRIDE := 1.9
 const WOMAN_SPEED := 1.05               # 穿長裙步子小：一步跨多遠要跟圖上的腿一致，腳才不會滑
@@ -47,10 +49,12 @@ var _speed := SPEED
 var _stride := STRIDE
 
 
-## 回傳 false = 沒有圖（舊美術或檔案不在），這個人不出現。woman 只影響居民
-func setup(kind: String, path: Array[Vector3], face: Vector2, rng: RandomNumberGenerator, nation := "a", woman := false) -> bool:
+## 回傳 false = 沒有圖（舊美術或檔案不在），這個人不出現。no = 這座據點的第幾個居民：男女、服裝、布色都輪流，旁邊的人才不會撞衫
+func setup(kind: String, path: Array[Vector3], face: Vector2, rng: RandomNumberGenerator, nation := "a", no := 0) -> bool:
 	var folk := kind == "folk"
-	var lk: Array = ["look_p_%s_%s" % [nation, "woman" if woman else "man"], ["body"]] if folk else LOOKS[nation][kind]
+	var woman := no % 2 == 0
+	var outfit := no / 2 % int(OUTFITS.get(nation, 1)) + 1
+	var lk: Array = ["look_p_%s_%s%s" % [nation, "woman" if woman else "man", "" if outfit == 1 else str(outfit)], ["body"]] if folk else LOOKS[nation][kind]
 	_set = GameConfig.baked_set(lk[0])
 	if _set == null:
 		return false
@@ -60,7 +64,7 @@ func setup(kind: String, path: Array[Vector3], face: Vector2, rng: RandomNumberG
 	var cloths: Array = CLOTHS[nation]
 	_vis = LayeredActorVisual.new()
 	_vis.setup_main_baked(_set, (lk[1] as Array).filter(func(l: String) -> bool: return _set.has_layer(l)),
-		cloths[rng.randi() % cloths.size()] if folk else GUARD_TINTS[nation])
+		cloths[(no + no / cloths.size()) % cloths.size()] if folk else GUARD_TINTS[nation])
 	add_child(_vis)
 	_path = path
 	_pos = path[0]

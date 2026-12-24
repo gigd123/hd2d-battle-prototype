@@ -110,7 +110,7 @@ T = {
 
 if __name__ == '__main__':
     if sys.argv[1] == 'p':       # 五國平民，外型在 civil_parts.gd
-        print('\n'.join(j for c in 'abcde' for g in ('man', 'woman') for j in civil(f'p_{c}_{g}')))
+        print('\n'.join(j for c in 'abcde' for g in ('man', 'woman') + (('man2', 'man3', 'woman2', 'woman3') if c == 'e' else ()) for j in civil(f'p_{c}_{g}')))
         sys.exit()
     jobs = []
     for t in T[sys.argv[1]]:
