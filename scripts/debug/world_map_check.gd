@@ -230,6 +230,13 @@ func _five() -> void:
 	chk("五個首都、E 國第二城與谷口城堡", caps.size() == 5 and not WorldDefs.settlement("e_town").is_empty() and WorldDefs.settlement("e_castle")["kind"] == "castle")
 	for s in WorldDefs.settlements:
 		chk("%s 在 %s 國境內、門口走得到" % [s["name"], s["nation"]], g.nation_at(s["at"]) == s["nation"] and not g.blocked(WorldState.gate(s)))
+		chk("%s 有領主" % s["name"], not WorldDefs.lords_at(s["id"]).is_empty())
+		if not s["capital"]:
+			var cap: Dictionary = caps.filter(func(c): return c["nation"] == s["nation"])[0]
+			me["pos"] = WorldState.gate(cap)
+			var way := g.find_path(WorldState.gate(cap), WorldState.gate(s))
+			chk("%s → %s" % [cap["name"], s["name"]], not way.is_empty(), "%.1f 天" % (WorldState.path_hours(me, way) / 24.0))
+	chk("領主的駐地、國籍都對得上", WorldDefs.FIVE_LORDS.all(func(l): return WorldDefs.settlement(l["seat"]).get("nation", "") == l["nation"]))
 	# 五個首都兩兩之間：路線時間，並實際走其中五段
 	var slow := 0
 	for i in caps.size():

@@ -3,7 +3,7 @@ extends Node3D
 ## 時間只在玩家移動中或按「等待」時流動，停下就暫停。
 ##
 ## 開發用啟動參數（直接開 res://scenes/world_map.tscn 時）：
-##   --world-map=five_nations  開五國世界地圖　　--world-look=x,y,遠近  只移鏡頭（搭配 --world-shot，拍一張就結束；加 --world-overview 拍全圖）
+##   --world-map=five_nations  開五國世界地圖　　--world-look=x,y,遠近  只移鏡頭（搭配 --world-shot，拍一張就結束；加 --world-overview 拍全圖，再加 --world-lords 拍領主分布）
 ##   --world-shot=檔案.png   走一小段後截圖並結束　　--world-new   不讀存檔、也不寫存檔
 
 const BATTLE_SCENE := "res://scenes/battlefield.tscn"
@@ -402,6 +402,7 @@ func _shot(path: String, args: PackedStringArray) -> void:
 			look(Vector2(v[0], v[1]))
 			_dist = v[2]
 			if "--world-overview" in args:
+				ui.show_lords = "--world-lords" in args
 				ui.toggle_overview()
 			for i in 30:                          # 剛開畫面就結束，引擎偶爾會卡在關閉
 				await get_tree().process_frame

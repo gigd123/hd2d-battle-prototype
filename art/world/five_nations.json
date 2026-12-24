@@ -102,6 +102,127 @@
 				-48.0
 			],
 			"capital": false
+		},
+		{
+			"id": "a_town",
+			"name": "金穗城",
+			"kind": "city",
+			"nation": "a",
+			"at": [
+				34.0,
+				136.0
+			],
+			"capital": false
+		},
+		{
+			"id": "a_castle_bridge",
+			"name": "石渡堡",
+			"kind": "castle",
+			"nation": "a",
+			"at": [
+				53.0,
+				-31.0
+			],
+			"capital": false
+		},
+		{
+			"id": "a_castle_north",
+			"name": "望雪堡",
+			"kind": "castle",
+			"nation": "a",
+			"at": [
+				168.0,
+				-75.0
+			],
+			"capital": false
+		},
+		{
+			"id": "a_castle_east",
+			"name": "榛丘堡",
+			"kind": "castle",
+			"nation": "a",
+			"at": [
+				264.0,
+				27.5
+			],
+			"capital": false
+		},
+		{
+			"id": "b_castle_lake",
+			"name": "臨湖堡",
+			"kind": "castle",
+			"nation": "b",
+			"at": [
+				7.0,
+				57.0
+			],
+			"capital": false
+		},
+		{
+			"id": "b_wall_south",
+			"name": "南關堡",
+			"kind": "castle",
+			"nation": "b",
+			"at": [
+				-206.0,
+				100.0
+			],
+			"capital": false
+		},
+		{
+			"id": "c_castle_west",
+			"name": "霜門堡",
+			"kind": "castle",
+			"nation": "c",
+			"at": [
+				-20.0,
+				-122.0
+			],
+			"capital": false
+		},
+		{
+			"id": "c_castle_east",
+			"name": "寒原堡",
+			"kind": "castle",
+			"nation": "c",
+			"at": [
+				199.0,
+				-114.0
+			],
+			"capital": false
+		},
+		{
+			"id": "d_castle_north",
+			"name": "松岡堡",
+			"kind": "castle",
+			"nation": "d",
+			"at": [
+				320.0,
+				-67.0
+			],
+			"capital": false
+		},
+		{
+			"id": "d_castle_west",
+			"name": "赤木堡",
+			"kind": "castle",
+			"nation": "d",
+			"at": [
+				308.0,
+				7.5
+			],
+			"capital": false
+		},
+		{
+			"id": "d_castle_south",
+			"name": "南岬堡",
+			"kind": "castle",
+			"nation": "d",
+			"at": [
+				339.5,
+				96.0
+			],
+			"capital": false
 		}
 	],
 	"walls": [

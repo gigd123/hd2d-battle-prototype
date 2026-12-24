@@ -85,6 +85,21 @@ SITES = [
     ("b_wall_castle", "北關堡", "castle", "b", (806, 345), False),
     ("e_castle", "西谷口城堡", "castle", "e", (1477, 394), False),
 ]
+FIRST_SITES = len(SITES)        # 小山丘的隨機只看上面這 9 座：以後加據點，其他地方的地形不會跟著變
+# 第一版其餘的城鎮、城堡（Leo 2026-12-24 說先排看看）。名字、位置都是暫定
+SITES += [
+    ("a_town", "金穗城", "city", "a", (1120, 762), False),              # 南部平原，看著南橋
+    ("a_castle_bridge", "石渡堡", "castle", "a", (1158, 428), False),   # 北橋東岸
+    ("a_castle_north", "望雪堡", "castle", "a", (1388, 340), False),    # C 國東南入口外
+    ("a_castle_east", "榛丘堡", "castle", "a", (1580, 545), False),     # A、D 邊界
+    ("b_castle_lake", "臨湖堡", "castle", "b", (1066, 604), False),     # 湖口橋西岸
+    ("b_wall_south", "南關堡", "castle", "b", (640, 690), False),       # 長城南段的關口後面
+    ("c_castle_west", "霜門堡", "castle", "c", (1012, 246), False),     # C 國西南入口
+    ("c_castle_east", "寒原堡", "castle", "c", (1450, 262), False),     # C 國東南入口
+    ("d_castle_north", "松岡堡", "castle", "d", (1692, 356), False),    # 接 C、E 的河谷
+    ("d_castle_west", "赤木堡", "castle", "d", (1668, 505), False),     # A、D 邊界
+    ("d_castle_south", "南岬堡", "castle", "d", (1731, 682), False),    # 南部山海之間的窄路
+]
 FLAT = {"city": 9.0, "castle": 6.2}
 REACH = 9.5                     # WorldDefs.TOWN_REACH：門口在據點正南
 PLACES = [("C 國西南入口", (1006, 292)), ("C 國東南入口", (1428, 312)), ("E 國西谷口", (1450, 401)), ("E 國東北谷口", (1577, 357)), ("大湖", (1065, 520))]
@@ -270,7 +285,7 @@ bl = np.repeat(np.repeat(nav, NAV, 0), NAV, 1)
 # 小山丘與小樹林：隨機撒在平地上（種子固定），道路會順著繞，不會一直線（Leo 2026-12-24）
 # ---------------------------------------------------------------------------
 rng = np.random.default_rng(12)
-keep_off = [s[4] for s in SITES] + list(gates.values()) + [b[1] for b in BRIDGES]
+keep_off = [s[4] for s in SITES[:FIRST_SITES]] + list(gates.values()) + [b[1] for b in BRIDGES]
 spots = []                                                          # 草圖座標 x、y，半徑，丘頂幾單位高（0 = 樹林）
 for _ in range(6000):
     x, y = rng.uniform(X0, X0 + W * PX - 1), rng.uniform(max(Y0, 0), Y0 + H * PX - 1)
@@ -294,6 +309,7 @@ for _ in range(6000):
         continue
     d_spots.append((x, y, r, min(rng.uniform(3.6, 6.0), r / PX * 0.36) if len(d_spots) % 2 else 0.0))
 spots += d_spots
+spots = [q for q in spots if all(np.hypot(q[0] - s[4][0], q[1] - s[4][1]) >= q[2] * 0.6 + 26 for s in SITES[FIRST_SITES:])]
 knolls = [q for q in spots if q[3] > 0]
 bumpy = noise(18, 31) * 5
 knoll_d = np.min([np.hypot(SX - x, SY - y) - r for x, y, r, _ in knolls], 0) + bumpy       # 草圖像素，裡面是負的

@@ -26,6 +26,7 @@ var _news: Label
 var _news_lines: Array[String] = []
 var _walk_key := []                        # 提示裡的路程只在換目標、換位置時重算
 var _walk_text := ""
+var show_lords := false                    # 全圖寫據點名字還是領主名字
 
 
 func _ready() -> void:
@@ -150,6 +151,8 @@ func _refresh_tip() -> void:
 				inside.append(p["name"])
 		_tip_text.text = "%s（%s・%s）%s" % [s["name"], _nation(s["nation"]), "城" if s["kind"] == "city" else "堡",
 			"\n駐留：" + "、".join(inside) if not inside.is_empty() else ""]
+		for l in WorldDefs.lords_at(s["id"]):
+			_tip_text.text += "\n%s：%s（%d 人，暫定）" % ["機動" if l.get("field", false) else "鎮守", l["name"], l["size"]]
 		if WorldDefs.grid and not view.running():
 			_tip_text.text += _walk_to(s)
 	else:
@@ -340,18 +343,21 @@ func toggle_overview() -> void:
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_SCALE
 	var view_size := get_viewport().get_visible_rect().size
-	var k := minf((view_size.x - 120.0) / WorldDefs.size.x, (view_size.y - 200.0) / WorldDefs.size.y)
+	var k := minf((view_size.x - 120.0) / WorldDefs.size.x, (view_size.y - 252.0) / WorldDefs.size.y)
 	pic.custom_minimum_size = WorldDefs.size * k
 	box.add_child(pic)
 	var pos := func(p: Vector2) -> Vector2: return (p + WorldDefs.size * 0.5) * k
 	for s in WorldDefs.settlements:
 		var at: Vector2 = pos.call(s["at"])
+		var text: String = s["name"]
+		if show_lords:
+			text = "\n".join(WorldDefs.lords_at(s["id"]).map(func(l): return l["name"] + ("（機動）" if l.get("field", false) else "")))
 		if s.get("capital", false):
-			_mark(pic, at, "◉", s["name"], Color(1.0, 0.95, 0.75))
+			_mark(pic, at, "◉", text, Color(1.0, 0.95, 0.75))
 			continue
 		# 首都以外的名字寫在圖示上方，不會跟首都的名字疊在一起
 		_mark(pic, at, "■" if s["kind"] == "city" else "▲", "", Color(1.0, 0.95, 0.75))
-		_mark(pic, at - Vector2(26.0 if s["kind"] == "castle" else 0.0, 17.0), "", s["name"], Color(1.0, 0.95, 0.75))
+		_mark(pic, at - Vector2(26.0 if s["kind"] == "castle" else 0.0, 17.0), "", text, Color(1.0, 0.95, 0.75))
 	for w in WorldDefs.grid.info["walls"]:
 		for e in w["gates"]:
 			_mark(pic, pos.call(WorldGrid.vec(e["at"])), "◆", e["name"] if e["show"] else "", Color(1.0, 0.85, 0.65))
@@ -363,6 +369,10 @@ func toggle_overview() -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			view.look(e.position / k - WorldDefs.size * 0.5)
 			close_menu())
+	_button(box, "改看據點名字" if show_lords else "改看領主分布（建議，暫定）", func():
+		show_lords = not show_lords
+		close_menu()
+		toggle_overview(), 260)
 	_label(box, 16).text = "點地圖：鏡頭移過去（F 回到自己）　★ 你　◉ 首都　■ 城鎮　▲ 城堡　◆ 長城關口　M 或 Esc 關閉"
 
 

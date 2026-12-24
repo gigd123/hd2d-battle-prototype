@@ -108,6 +108,39 @@ const AB_PARTIES := [
 	{"id": "b_lord3", "name": "賀朔", "nation": "b", "size": 70, "at": Vector2(44, 46)},
 ]
 
+## 五國世界地圖的領主分布建議（2026-12-24，名字、駐地、人數全部暫定，等 Leo 看過）。目前只寫在地圖的提示與全圖上，還不是會走動的軍隊。
+## seat = 駐守哪座據點；field = 不守據點、從那裡出發的機動部隊。E 國刻意只有兩位（以少打多，國王兼管西谷口）
+const FIVE_LORDS := [
+	{"name": "國王 奧德里克", "nation": "a", "size": 110, "seat": "a_capital"},
+	{"name": "葛蘭特伯爵", "nation": "a", "size": 80, "seat": "a_capital", "field": true},
+	{"name": "艾德蒙伯爵", "nation": "a", "size": 90, "seat": "a_town"},
+	{"name": "海瑟男爵", "nation": "a", "size": 70, "seat": "a_castle_bridge"},
+	{"name": "雷納德男爵", "nation": "a", "size": 70, "seat": "a_castle_north"},
+	{"name": "柯文男爵", "nation": "a", "size": 70, "seat": "a_castle_east"},
+	{"name": "皇帝 陸承衍", "nation": "b", "size": 110, "seat": "b_capital"},
+	{"name": "賀朔", "nation": "b", "size": 70, "seat": "b_capital", "field": true},
+	{"name": "孤鴻", "nation": "b", "size": 85, "seat": "b_wall_town"},            # 長城北段主將
+	{"name": "沈嵐", "nation": "b", "size": 85, "seat": "b_wall_castle"},          # 長城派系
+	{"name": "曹令則", "nation": "b", "size": 80, "seat": "b_wall_south"},         # 皇帝親信
+	{"name": "衛長風", "nation": "b", "size": 90, "seat": "b_castle_lake"},
+	{"name": "女王 伊爾瓦", "nation": "c", "size": 110, "seat": "c_capital"},
+	{"name": "哈康", "nation": "c", "size": 90, "seat": "c_capital", "field": true},
+	{"name": "托倫", "nation": "c", "size": 90, "seat": "c_castle_west"},
+	{"name": "西格妮", "nation": "c", "size": 90, "seat": "c_castle_east"},
+	{"name": "大酋長 烏洛克", "nation": "d", "size": 100, "seat": "d_capital"},
+	{"name": "拉格恩", "nation": "d", "size": 80, "seat": "d_capital", "field": true},
+	{"name": "布蘭卡", "nation": "d", "size": 75, "seat": "d_castle_north"},
+	{"name": "戈爾姆", "nation": "d", "size": 75, "seat": "d_castle_west"},
+	{"name": "希爾達", "nation": "d", "size": 70, "seat": "d_castle_south"},
+	{"name": "國王 奧托卡", "nation": "e", "size": 90, "seat": "e_capital", "also": "e_castle"},
+	{"name": "瑪蒂爾德女伯爵", "nation": "e", "size": 75, "seat": "e_town"},
+]
+
+
+## 這座據點的領主（建議），A、B 原型沒有。第一位是城主
+static func lords_at(id: String) -> Array:
+	return FIVE_LORDS.filter(func(l): return id in [l["seat"], l.get("also", "")]) if map == FIVE else []
+
 
 ## 換地圖。要在建立或讀取 WorldState 之前呼叫
 static func use(id: String) -> void:
