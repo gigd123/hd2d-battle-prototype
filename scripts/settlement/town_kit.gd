@@ -9,8 +9,9 @@ extends RefCounted
 const LAYERS := ["town/ashlar", "town/rubble", "town/plaster", "town/timber", "town/plank", "town/slate", "town/shake", "town/thatch", "town/tile",
 	"town/pave", "town/hay", "town/cloth", "town/soil", "plains/rock", "town/decor_window", "town/decor_door", "town/decor_sign", "town/decor_crop",
 	"town/brick", "town/redwall", "town/water", "town/decor_east",
-	"field/snow", "town/ice", "town/metal", "town/redbrick"]
-enum L { ASHLAR, RUBBLE, PLASTER, WOOD, PLANK, SLATE, SHAKE, THATCH, TILE, PAVE, HAY, CLOTH, SOIL, ROCK, WINDOW, DOOR, SIGN, CROP, BRICK, REDWALL, WATER, EAST, SNOW, ICE, METAL, REDBRICK }
+	"field/snow", "town/ice", "town/metal", "town/redbrick",
+	"town/felt", "town/adobe", "town/sandstone", "town/gold", "town/slab", "town/decor_tribe", "town/decor_oasis", "town/crag"]
+enum L { ASHLAR, RUBBLE, PLASTER, WOOD, PLANK, SLATE, SHAKE, THATCH, TILE, PAVE, HAY, CLOTH, SOIL, ROCK, WINDOW, DOOR, SIGN, CROP, BRICK, REDWALL, WATER, EAST, SNOW, ICE, METAL, REDBRICK, FELT, ADOBE, SANDSTONE, GOLD, SLAB, TRIBE, OASIS, CRAG }
 const WEATHER := [L.ASHLAR, L.RUBBLE, L.PLASTER, L.BRICK, L.REDWALL, L.REDBRICK]
 ## 牆上小圖在貼圖裡的位置（像素，32 像素 = 1 公尺）；跟 tools/sprite_baker/town_textures.py 對應
 const DECOR := {
@@ -23,6 +24,11 @@ const DECOR := {
 	"clock": [L.SIGN, Rect2(66, 32, 40, 40)], "crest": [L.SIGN, Rect2(0, 76, 30, 36)], "goods": [L.SIGN, Rect2(34, 76, 64, 24)],
 	"lattice": [L.EAST, Rect2(0, 0, 44, 34)], "bars": [L.EAST, Rect2(48, 0, 36, 30)], "plaque": [L.EAST, Rect2(88, 0, 38, 20)],
 	"red_door": [L.EAST, Rect2(0, 38, 64, 76)], "farm_door": [L.EAST, Rect2(68, 38, 40, 66)],
+	# 蠻族：氈門、織帶、地毯、獸皮、圓盾；綠洲的木格窗、拱門、花磚帶、棕櫚葉
+	"felt_door": [L.TRIBE, Rect2(0, 64, 30, 54)], "band": [L.TRIBE, Rect2(32, 64, 64, 11)], "band2": [L.TRIBE, Rect2(32, 77, 64, 10)],
+	"rug": [L.TRIBE, Rect2(32, 90, 58, 37)], "hide": [L.TRIBE, Rect2(98, 64, 28, 36)], "round_shield": [L.TRIBE, Rect2(98, 102, 25, 25)],
+	"screen": [L.OASIS, Rect2(0, 0, 34, 46)], "sand_window": [L.OASIS, Rect2(36, 0, 18, 28)], "sand_door": [L.OASIS, Rect2(56, 0, 44, 70)],
+	"niche": [L.OASIS, Rect2(102, 0, 25, 44)], "frieze": [L.OASIS, Rect2(56, 72, 64, 14)], "frond": [L.OASIS, Rect2(0, 96, 112, 32)],
 }
 const DARK := Color(0.80, 0.76, 0.74)        # 深色木樑
 const IRON := Color(0.42, 0.42, 0.47)
@@ -42,6 +48,8 @@ var extra: Array[Node3D] = []                # 會動的附件（水車輪子、
 # 整棟換材質：雪國沿用 A 國零件時用（TownPartsC）
 var stone := Color.WHITE                     # 石牆（ASHLAR、RUBBLE）再乘這個色調
 var remap := {}                              # 材質編號 → 換成哪一種
+var tints := {}                              # 材質編號（換過之後）→ 整棟再乘的色調
+var tribe := {}                              # 蠻族據點：這個部落的旗色與圖騰（TribeFlags.TRIBES 的一筆）
 var snowy := false                           # 屋頂鋪一層雪、屋簷掛冰柱
 var smoky := false                           # 煙囪、屋頂煙口冒煙
 
@@ -95,6 +103,8 @@ func tri(layer: int, a: Vector3, b: Vector3, c: Vector3, n: Vector3, ua: Vector2
 		tint *= stone
 	elif layer == L.METAL:
 		tint *= Color(0.62, 0.64, 0.68)
+	if tints.has(layer):
+		tint *= tints[layer]
 	if (b - a).cross(c - a).dot(n) > 0.0:
 		var t := b
 		b = c
@@ -309,6 +319,17 @@ func decor(id: String, p: Vector3, right := Vector3.RIGHT, scale := 1.0, tint :=
 	var u0 := r.position / 32.0
 	var u1 := r.end / 32.0
 	quad(DECOR[id][0], [o - x - y, o + x - y, o + x + y, o - x + y], n, [Vector2(u0.x, u1.y), u1, Vector2(u1.x, u0.y), u0], tint)
+
+
+## 部落圖騰（白色圖案，染成旗的 ink 色）：21 × 21 像素，scale 1 = 0.66 公尺
+func emblem(p: Vector3, right := Vector3.RIGHT, scale := 1.0, tint := Color.WHITE, up := Vector3.UP) -> void:
+	var i: int = tribe.get("totem", 0)
+	var u0 := Vector2(i % 6, i / 6) * 21.0 / 32.0
+	var u1 := u0 + Vector2.ONE * 21.0 / 32.0
+	var x := right * 0.328 * scale
+	var y := up * 0.328 * scale
+	var n := right.cross(up).normalized()
+	quad(L.TRIBE, [p - x - y, p + x - y, p + x + y, p - x + y], n, [Vector2(u0.x, u1.y), u1, Vector2(u1.x, u0.y), u0], tint)
 
 
 ## 一排作物的一段，從 a 到 b：row 0 菜、1 麥、2 豆架；off = 貼圖從哪裡開始（相鄰的段要接得起來）

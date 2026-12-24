@@ -54,7 +54,7 @@ func _mat(tex: String, tint := Color.WHITE, grain := -1, weather := false) -> Sh
 
 
 func _wall_mat() -> ShaderMaterial:
-	return _mat("siege/wall", Color.WHITE, -1, true)
+	return _mat(map.lay.wall_tex, map.lay.wall_tint, -1, true)
 
 
 func _trim_mat() -> ShaderMaterial:
@@ -139,14 +139,14 @@ func _build_stone() -> void:
 	var trim := _begin()
 	var hole := _begin()
 	# 外牆：牆腳石、牆頂線腳與托石，每 8 公尺一個箭孔
-	var z_end := map.lay.wall_z
-	var z := -z_end
+	var z_end := map.lay.wall_ends.y
+	var z := map.lay.wall_ends.x
 	while z < z_end:
 		if not _blocked(z + 0.5, 0.5):
 			_box(trim, Vector3(x0 - 0.22, b - 2.0, z), Vector3(x0, b + 0.55, z + 1.0))
 			_box(trim, Vector3(x0 - 0.16, top - 0.22, z), Vector3(x0, top + 0.02, z + 1.0))
 			_box(trim, Vector3(x0 - 0.14, top - 0.52, z + 0.36), Vector3(x0, top - 0.22, z + 0.64))
-		if posmod(int(z + z_end), 8) == 4 and not _blocked(z + 0.5, 0.4):
+		if posmod(int(z - map.lay.wall_ends.x), 8) == 4 and not _blocked(z + 0.5, 0.4):
 			_slit(trim, hole, Vector3(x0, b + 3.6, z + 0.5), -1.0)
 		z += 1.0
 	# 城門兩側塔樓：牆腳石、腰線、塔頂線腳、箭孔

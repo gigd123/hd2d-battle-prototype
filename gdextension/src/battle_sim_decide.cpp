@@ -202,6 +202,8 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 	}
 	k_near_r = p_consts.size() > 102 ? c[101] : 0.0;
 	k_near_cav_slow = p_consts.size() > 102 ? c[102] : 0.0;
+	k_crit_mult = p_consts.size() > 104 ? c[103] : 2.5;
+	k_crit_mult_lord = p_consts.size() > 104 ? c[104] : 1.5;
 	if (p_consts.size() > 78) {
 		k_arrow_shield_dmg = c[69];
 		br_none = (int)c[70];
@@ -271,6 +273,12 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 		l_move_spread = to_vec<double>(p_loadout[40]);
 	} else {
 		l_move_spread.clear();
+	}
+	if (p_loadout.size() > 42) {
+		l_crit = to_vec<double>(p_loadout[41]);
+		l_pcrit = to_vec<double>(p_loadout[42]);
+	} else {
+		l_crit.clear(); l_pcrit.clear();
 	}
 	dc_ready = mv_ready && u_walk_d.size() >= 4 && !l_reach.empty();
 }

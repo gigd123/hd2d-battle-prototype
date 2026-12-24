@@ -199,6 +199,11 @@ private:
 	// 雙手武器重新定位（2026-12-14，loadout 第 36～38 個陣列，沒傳 = 沒有效果）：近戰破甲、砍中正朝自己衝鋒的騎兵的傷害倍率與馬速剩多少
 	std::vector<double> l_mpierce, l_vs_charge, l_charge_stop, l_cav_pierce;   // l_cav_pierce：loadout 第 39 個陣列
 	std::vector<double> l_move_spread;   // 騎射：全速時多出來的散布比例（loadout 第 40 個陣列，2026-12-23）
+	// 穿隙爆擊（2026-12-24，loadout 第 41、42 個陣列，沒傳 = 沒有）：近戰、投射物的爆擊率；倍率是常數 [103]、[104]
+	std::vector<double> l_crit, l_pcrit;
+	double k_crit_mult = 2.5, k_crit_mult_lord = 1.5;
+	inline double lr_crit(int l) const { return l_crit.empty() ? 0.0 : l_crit[l]; }
+	inline double lr_pcrit(int l) const { return l_pcrit.empty() ? 0.0 : l_pcrit[l]; }
 	inline double lr_mpierce(int l) const { return l_mpierce.empty() ? 0.0 : l_mpierce[l]; }
 	inline double lr_vs_charge(int l) const { return l_vs_charge.empty() ? 1.0 : l_vs_charge[l]; }
 	inline double lr_charge_stop(int l) const { return l_charge_stop.empty() ? 1.0 : l_charge_stop[l]; }
@@ -238,7 +243,7 @@ private:
 		   sg_gate_tunnel_h = 4.9, sg_ladder_run = 3.4, sg_ladder_half = 0.7, sg_ladder_speed = 1.0, sg_ramp_run = 9.0,
 		   sg_ramp_half = 1.5, sg_bastion_x0 = 5.4, sg_bastion_x1 = 8.0, sg_bastion_z0 = 3.0, sg_bastion_z1 = 6.6,
 		   sg_ram_len = 4.4, sg_ram_half_w = 0.8;
-	double sg_gate_z = 0.0, sg_inner_x = 30.0, sg_inner_half = 20.0;    // 城門中線、攻方進城後的目標（SiegeLayout）
+	double sg_gate_z = 0.0, sg_inner_x = 30.0, sg_inner_half = 20.0; bool sg_nav_fix = false; int role_yard = -1;    // 城門中線、攻方進城後的目標（SiegeLayout）
 	std::vector<double> sg_ladder_z, sg_ramp_z;
 	double k_fall_vx = 1.5, k_fall_vy = 0.9, k_fall_g = 14.0;
 	// 城門塔樓頂與樓梯（2026-12-16）：consts[31..35]，舊版沒傳就用預設值

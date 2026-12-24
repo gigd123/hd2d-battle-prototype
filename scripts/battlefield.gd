@@ -42,7 +42,14 @@ func _ready() -> void:
 	seed(GameConfig.battle_seed)
 	# 電腦跟不上時最多一幀補 3 個物理步（預設 8）：寧可遊戲時間稍微變慢，也不要越補越卡的連鎖延遲
 	Engine.max_physics_steps_per_frame = 3
-	terrain = BattleTerrain.new()
+	if GameConfig.siege_mode:
+		siege_lay = GameConfig.siege_layout()
+	var town := {}                      # 攻打的是可走動的據點：地形與城內建築用它的格局
+	if siege_lay and siege_lay.has_town():
+		town = siege_lay.town_layout()
+		terrain = SiegeTownTerrain.new()
+	else:
+		terrain = BattleTerrain.new()
 	terrain.name = "Terrain"
 	terrain.seed_value = GameConfig.battle_seed
 	terrain.terrain_type = GameConfig.terrain_type
@@ -50,10 +57,12 @@ func _ready() -> void:
 		terrain.size_m = setup.resolved_map_size()
 		terrain.clear_field = parade != null
 	if GameConfig.siege_mode:
-		terrain.siege_layout = true
-		siege_lay = GameConfig.siege_layout()
-		terrain.siege_at = Vector2(siege_lay.mid_x(), siege_lay.gate_z)
 		terrain.terrain_type = BattleTerrain.Type.PLAINS
+		if terrain is SiegeTownTerrain:
+			(terrain as SiegeTownTerrain).setup_siege(siege_lay, town)
+		else:
+			terrain.siege_layout = true
+			terrain.siege_at = Vector2(siege_lay.mid_x(), siege_lay.gate_z)
 		if GameConfig.siege_side < 0:
 			GameConfig.siege_side = 0
 			_show_side_picker()
@@ -66,6 +75,10 @@ func _ready() -> void:
 	GameConfig.art_mode_changed.connect(_on_art_changed)
 	GameConfig.light_quality_changed.connect(apply_postfx)
 	if GameConfig.siege_mode:
+		if not town.is_empty():
+			TownKit.material().set_shader_parameter("snow", 1.0 if town.get("snow", false) else 0.0)
+			add_child(TownBuilder.build(town, terrain as TownTerrain))
+			terrain.occluder_materials.append(TownKit.material())
 		siege_map = SiegeMap.new()
 		siege_map.name = "Siege"
 		add_child(siege_map)
@@ -107,7 +120,7 @@ func _ready() -> void:
 		horse.battle = battle
 		player.battle = battle
 		player.hit_landed.connect(_on_hit_landed)
-		player.arrow_hit_confirmed.connect(func(p: Vector3, d: float, k: bool): hud.on_arrow_hit(p, d, k))
+		player.arrow_hit_confirmed.connect(func(p: Vector3, d: float, k: bool): hud.on_arrow_hit(p, d, k, player.last_arrow_crit))
 		player.weapon_changed.connect(func(_n: String): hud.toast(HeroDefs.summary(player.hero_bow) if player.hero else WeaponDefs.summary(player.wdef), 3.0))
 		player.died.connect(_on_player_died)
 		player.slam_result.connect(func(t: String): hud.toast(t, 1.0))
@@ -174,10 +187,11 @@ func _ready() -> void:
 		if _picker == null:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		if siege_map:
+			var siege_name: String = town.get("name", "攻城戰")
 			if GameConfig.siege_side == 0:
-				hud.toast("攻城戰：你是攻方（400 人）。三道雲梯已架好，攻城槌往城門推進（Esc → 測試功能可換守方）", 5.0)
+				hud.toast("%s：你是攻方（%d 人）。扛雲梯上牆、推攻城槌撞開城門（Esc → 測試功能可換守方）" % [siege_name, battle.alive_count[0]], 5.0)
 			else:
-				hud.toast("攻城戰：你是守方（200 人）。守住城牆與城門 10 分鐘（Esc → 測試功能可換攻方）", 5.0)
+				hud.toast("%s：你是守方（%d 人）。守住城牆與城門 10 分鐘（Esc → 測試功能可換攻方）" % [siege_name, battle.alive_count[0]], 5.0)
 		else:
 			hud.toast("場地：%s　%s（%d m）　Esc 暫停／回選單" % [terrain.type_name(), BattleTerrain.TYPE_HINTS[terrain.terrain_type], terrain.size_m], 4.0)
 
@@ -236,6 +250,13 @@ func _unhandled_input(event: InputEvent) -> void:
 # 回傳 true = 場景會重新載入（選單要關掉）
 # ---------------------------------------------------------------------------
 func run_test(id: String) -> bool:
+	if id.begins_with("siege:"):            # 攻打指定的城
+		GameConfig.parade = false
+		GameConfig.siege_mode = true
+		GameConfig.siege_id = id.get_slice(":", 1)
+		GameConfig.siege_side = -1
+		_reload_scene()
+		return true
 	match id:
 		"directions":
 			GameConfig.cycle_direction_mode()
