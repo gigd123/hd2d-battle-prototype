@@ -22,7 +22,7 @@ extends RefCounted
 ##   woods     密林：[多邊形…]，裡面每 6～7 公尺一棵樹，自動避開房子與路
 ##   hill      true = 只有城牆裡是高地（mound），城外的莊園、田在坡下
 ##   slopes    城外的山：[{"dir": 往哪邊變高, "from", "to": 沿那個方向幾公尺開始、到頂, "h": 多高, "fade": Vector2（城南 y 從哪到哪變平）}]，不會蓋進城牆裡
-##   scarps    懸崖邊：[[點…], 崖高, 崖頂的高度（不寫 = 0）]，順時針走（崖外在左手邊），擋住不讓人掉下去
+##   scarps    懸崖邊：[[點…], 崖高, 崖頂的高度（不寫 = 0）, 往外移幾公尺蓋住陡坡]，順時針走（崖外在左手邊），擋住不讓人掉下去
 ##   wall_rows [第幾段牆, 門口離牆多遠, row 的選項]：沿著城牆內側排一排房子，門朝城內
 ##   mods      模組：[名稱, x, y, 轉幾度, 選項]，見 town_modules.gd
 ##   siege     攻城面要改的欄位（見 siege_layout.gd）；不寫的由 _siege() 依牆長、牆高算。設 false = 不能攻打
@@ -83,7 +83,7 @@ func _run(r: Dictionary) -> void:
 	for w: Dictionary in r.get("wards", []):
 		_ward(w)
 	for s: Array in r.get("scarps", []):
-		_scarp(s[0], s[1], s[2] if s.size() > 2 else 0.0)
+		_scarp(s[0], s[1], s[2] if s.size() > 2 else 0.0, s[3] if s.size() > 3 else 0.0)
 	for w: Dictionary in r.get("waters", []):
 		if w.get("ice", false):
 			# 冰面底下塗成泥地，草才不會從冰裡長出來（往內縮，岸邊照樣是雪）
@@ -478,14 +478,14 @@ static func _near_line(p: Vector2, pts: Array, r: float) -> bool:
 
 
 ## 懸崖邊緣：崖面朝外、往下 h 公尺，頂上一排矮石與木欄
-func _scarp(pts: Array, h: float, top: float) -> void:
+func _scarp(pts: Array, h: float, top: float, shift: float) -> void:
 	for i in pts.size() - 1:
 		var a: Vector2 = pts[i]
 		var b: Vector2 = pts[i + 1]
 		var out := -_inward(a, b)
 		var n := maxi(ceili(a.distance_to(b) / 12.0), 1)
 		for j in n:
-			var c := a.lerp(b, (j + 0.5) / n)
+			var c := a.lerp(b, (j + 0.5) / n) + out * shift
 			var ln := a.distance_to(b) / n
 			lay["parts_list"].append(["cliff", c.x, c.y, _deg_of(out), {"ln": ln + 0.8, "h": h, "y": top - h, "stakes": false, "w": ln + 0.8, "d": 2.4, "edge": true}])
 			lay["parts_list"].append(["cliff", c.x + out.x * 2.2, c.y + out.y * 2.2, _deg_of(out), {"ln": ln + 0.8, "h": h * rng.randf_range(0.45, 0.7), "y": top - h, "stakes": false, "w": ln + 0.8, "d": 2.4}])
@@ -590,7 +590,13 @@ static func problems(l: Dictionary, r: Dictionary) -> Array[String]:
 			var inside := 0
 			for s: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 				var p: Vector2 = f[1] + f[2] * s.x + f[3] * s.y
-				if Geometry2D.is_point_in_polygon(p, poly):
+				var near := 0
+				for i in poly.size():
+					if _edge_dist(p, poly, i) < _edge_dist(p, poly, near):
+						near = i
+				if near in r.get("open", []):
+					inside += 1                    # 這一面沒有牆（水邊、懸崖），伸出去沒關係
+				elif Geometry2D.is_point_in_polygon(p, poly):
 					inside += 1
 					for i in poly.size():
 						if p.distance_to(Geometry2D.get_closest_point_to_segment(p, poly[i], poly[(i + 1) % poly.size()])) < 1.6 and not f[0] in ["岩壁", "內牆", "礦坑"]:
@@ -601,6 +607,10 @@ static func problems(l: Dictionary, r: Dictionary) -> Array[String]:
 			if l.has("siege") and _overlap(f, yard, 0.0):
 				out.append("%s（%.0f, %.0f）擋在城門內的空地" % [f[0], f[1].x, f[1].y])
 	return out
+
+
+static func _edge_dist(p: Vector2, poly: PackedVector2Array, i: int) -> float:
+	return p.distance_to(Geometry2D.get_closest_point_to_segment(p, poly[i], poly[(i + 1) % poly.size()]))
 
 
 ## 兩個（可能轉過的）矩形有沒有重疊超過 eps 公尺
