@@ -1,5 +1,5 @@
 extends RefCounted
-## 裂海山嶺（蠻族文化群，兵種線草案 V0.3，2026-12-23）。數值是草案起始值，還沒做平衡量測。
+## 裂海山嶺（蠻族文化群，兵種線草案 V0.3，2026-12-23）。2026-12-24 做過平衡量測，野戰偏弱、守城強是刻意的。
 ## 遠程 A、步兵 B+、騎兵 D。輕弩裝填快；輕步兵跑得快。蛇影刺客不繞後、不潛行，靠破甲打重甲步兵。
 
 const FACTION := {
@@ -37,8 +37,9 @@ const FACTION := {
 		{"id": "m_trade_cav", "name": "商路騎兵", "look": "m_trade_cav", "line": "cavalry", "tier": 2, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_LIGHT_MED,
 			"horse": "light_horse_m", "tags": ["skirmish"], "upgrades": []},
 	],
+	# 2026-12-24 Leo：往弩手與刺客加強，整體可以偏弱
 	"army": [
-		["m_light_inf", 20], ["m_assault", 12], ["m_spearman", 14], ["m_pass_guard", 10], ["m_light_xbow", 22],
-		["m_patrol_xbow", 12], ["m_trade_cav", 4], ["m_serpent", 4], ["m_falcon", 2],
+		["m_light_inf", 12], ["m_assault", 12], ["m_spearman", 12], ["m_pass_guard", 12], ["m_light_xbow", 18],
+		["m_patrol_xbow", 16], ["m_trade_cav", 4], ["m_serpent", 10], ["m_falcon", 4],
 	],
 }

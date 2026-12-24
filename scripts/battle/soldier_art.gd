@@ -16,6 +16,8 @@ const SKILL_ACTIONS := ["warcry", "walk_warcry", "slam", "walk_slam"]
 var baked := false
 var unit := 0
 var atk_len := 0.0                # 出手動作秒數（攻擊進度 = 1 − atk_anim ÷ 這個）；0 = 照兵種（弓兵 0.6、其他 0.45）
+## 騎兵邊跑邊出手時的馬腳：[奔馳幀數, 奔馳 fps, 小跑幀數, 小跑 fps]；奔馳幀數 0 = 沒有（步兵、舊美術），walk_attack 照出手進度一列一幀
+var legs: Array = [0.0, 0.0, 0.0, 0.0]
 var _shield_layer := "shield"     # 盾用哪個圖層（UnitDefs 的 shield_layer：一般圓盾 "shield"、方盾 "pavise"）
 var frame := Vector2i(20, 30)
 var rows := 4
@@ -185,7 +187,7 @@ func has_guard() -> bool:
 
 ## 給 C++ 戰場運算引擎的動作表（格式見 gdextension/src/battle_sim.h 的 ANIM_STRIDE）：
 ## [是否預渲染, 佔位圖是否騎兵, 有沒有舉盾圖, 然後 idle、walk、run、attack、walk_attack、death、guard、guard_walk、guard_run
-##  各 [起始列, 幀數, fps, 循環]]
+##  各 [起始列, 幀數, fps, 循環]，出手秒數，然後 legs 4 個數字]
 ## 動作找不到時的退回規則和 row_for()／_row() 一樣（walk_attack → attack，guard 系列 → idle／walk／run，其他 → idle）。
 func anim_table() -> PackedFloat64Array:
 	var out := PackedFloat64Array([1.0 if baked else 0.0, 1.0 if unit == PlaceholderArt.Unit.CAVALRY else 0.0,
@@ -201,7 +203,19 @@ func anim_table() -> PackedFloat64Array:
 		var a: Array = actions.get(key, idle)
 		out.append_array(PackedFloat64Array([float(a[0]), float(a[1]), float(a[2]), 1.0 if a[3] else 0.0]))
 	out.append(atk_len)
+	out.append_array(PackedFloat64Array(legs))
 	return out
+
+
+## 騎兵邊跑邊出手的列：騎士照出手進度，馬腳照步伐相位 phase（見 _compose_cavalry 的 legs）
+func ride_attack_row(progress: float, phase: float, run: bool) -> int:
+	var a: Array = actions["walk_attack"]
+	var gf := int(legs[0])
+	var f := clampi(int(floor(progress * int(a[1]))), 0, int(a[1]) - 1)
+	if run:
+		return int(a[0]) + f * gf + posmod(int(floor(phase * legs[1])), gf)
+	var tf := int(legs[2])
+	return int(a[0]) + int(a[1]) * gf + f * tf + posmod(int(floor(phase * legs[3])), tf)
 
 
 func _row(action: String, t: float, progress: float) -> int:
@@ -443,8 +457,17 @@ func _compose_cavalry(horse: BakedSpriteSet, knight: BakedSpriteSet, weapon: Str
 	# 攻擊兩種：移動中（馬繼續跑）與原地（馬站著），騎士動作一樣
 	var af := int(r_atk["frames"])
 	actions["walk_attack"] = [plan.size(), af, float(r_atk["fps"]), false]
-	for f in af:
-		plan.append([int(gallop["row"]) + (f % gf), int(r_atk["row"]) + f, false])
+	if knight.hd and horse.hd:
+		# 馬腳照步伐相位走、騎士照出手進度走，所以每個出手幀配每個步伐幀各一列（先奔馳、再小跑）。
+		# 以前馬腳跟著出手幀走：騎射放箭只有 2 幀，馬高速前進腳卻幾乎不動，看起來像在飄（2026-12-24 Leo）
+		legs = [gf, run_fps, tf, walk_fps]
+		for ha in [gallop, trot]:
+			for f in af:
+				for g in int(ha["frames"]):
+					plan.append([int(ha["row"]) + g, int(r_atk["row"]) + f, false])
+	else:
+		for f in af:
+			plan.append([int(gallop["row"]) + (f % gf), int(r_atk["row"]) + f, false])      # 舊美術整張合成，不多佔圖
 	var hf := int(h_idle["frames"])
 	actions["attack"] = [plan.size(), af, float(r_atk["fps"]), false]
 	for f in af:

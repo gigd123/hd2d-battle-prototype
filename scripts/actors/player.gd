@@ -643,7 +643,8 @@ func take_damage(amount: float, from_pos = null, ranged := false, horse_ch := 0.
 	var raw := amount
 	if horse_ch > 0.0 and is_seated() and horse and not horse.dead and _horse_can_be_hurt() and not _blocks(from_pos, ranged):
 		if _hrng.randf() < horse_ch:
-			if horse.take_damage(amount):
+			# 截停、平舉騎槍：馬一下最多扣 PLAYER_HORSE_HIT_MAX（馬鎧減傷後），滿血不會一擊死
+			if horse.take_damage(minf(amount, horse.max_hp * BattleManager.PLAYER_HORSE_HIT_MAX / horse.armor_mult) if impact else amount):
 				_horse_killed()
 			return
 	# 盔甲減傷（跟士兵同一套：先盾、再盔甲）；sh 第 4 個 = 攻擊的近戰破甲（雙手斧的重擊），盔甲減傷只剩 (1 − 破甲)

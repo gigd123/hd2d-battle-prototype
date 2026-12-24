@@ -98,9 +98,9 @@ const HORSES := {
 	# 2026-12-17 C 雪國的鹿（Leo：雪鹿體積與碰撞略大於馴鹿和一般馬、血量高一點、基礎速度快於馴鹿但慢於馬）。
 	# radius = 碰撞半徑（沒寫 = 騎兵 0.75）
 	# art = 畫面用哪套預渲染圖（art/baked/<art>；沒寫 = "horse"）。2026-12-19 Leo：雪鹿、馴鹿要跟馬不一樣的造型
-	# snow_move（2026-12-18 Leo）：坐騎的雪地加成——雪地不受減速（不看騎手國家），再乘這個；誰騎都一樣（玩家也是）
-	"reindeer": {"name": "馴鹿", "hp": 75.0, "armor_reduce": 0.0, "speed": 0.9, "radius": 0.68, "snow_move": 1.4, "art": "reindeer"},
-	"snow_deer": {"name": "雪鹿", "hp": 100.0, "armor_reduce": 0.0, "speed": 0.96, "radius": 0.82, "snow_move": 1.4, "art": "snow_deer"},
+	# snow_move（2026-12-18 Leo）：坐騎的雪地加成——雪地不受減速（不看騎手國家），再乘這個；誰騎都一樣（玩家也是）。1.4 → 1.3（2026-12-24 Leo：太快）
+	"reindeer": {"name": "馴鹿", "hp": 75.0, "armor_reduce": 0.0, "speed": 0.9, "radius": 0.68, "snow_move": 1.3, "art": "reindeer"},
+	"snow_deer": {"name": "雪鹿", "hp": 100.0, "armor_reduce": 0.0, "speed": 0.96, "radius": 0.82, "snow_move": 1.3, "art": "snow_deer"},
 }
 
 const ALL := [

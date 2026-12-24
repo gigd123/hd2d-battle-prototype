@@ -167,7 +167,7 @@ func setup(bm: BattleManager) -> void:
 	_rids.clear()
 	_anim = PackedFloat64Array()
 	var empty := PackedFloat64Array()
-	empty.resize(40)
+	empty.resize(44)
 	for k in UnitDefs.count():
 		_rids.append(_mms[k].get_rid() if _mms[k] != null else RID())
 		_anim.append_array(_arts[k].anim_table() if _arts[k] != null else empty)

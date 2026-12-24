@@ -216,6 +216,12 @@ const HORSE_HIT_MELEE := 0.4           # 步兵、騎兵近戰砍到騎兵：打
 const HORSE_HIT_ARROW := 0.5           # 箭（馬的身體比人大）
 const HORSE_HIT_CHARGE := 0.5          # 騎兵互撞
 const HORSE_HIT_SET := 0.8             # 長槍截停：槍尖是對著衝來的馬
+## 玩家的馬挨一下截停（長槍、長戟）或平舉騎槍，最多扣生命上限的這個比例（2026-12-24 Leo：玩家的馬全速 16.8，是士兵騎兵的將近兩倍，
+## 傷害跟著速度算，普通馬撞上長戟會一擊死，太突兀）。滿血的馬一定撐得過第一下；截停（馬速歸零）照舊。士兵騎兵不受影響
+const PLAYER_HORSE_HIT_MAX := 0.6
+## 玩家剛被截停後這麼多秒內不會再被第二個人截停（一般攻擊照打）；不然整排長戟在下一刻接著刺，馬還是等於一撞就死
+const PLAYER_SPEARED_GAP := 1.0
+var _pl_speared_until := -1.0
 const HORSE_HIT_PLAYER := 0.4          # 玩家近戰砍到騎兵（用玩家自己的亂數擲）
 const HORSE_KNOCKDOWN := 1.5           # 落馬後倒地幾秒
 const HORSE_FALL_DMG := 15.0           # 摔下馬騎士受的傷：HORSE_FALL_DMG + 當下速度 × HORSE_FALL_PER_SPEED（騎士的盔甲照樣減傷）
@@ -1080,6 +1086,7 @@ func _clear() -> void:
 	dbg_charge_hits = PackedInt32Array([0, 0])
 	dbg_charge_dmg = PackedFloat32Array([0, 0])
 	dbg_set_pl_hits = 0
+	_pl_speared_until = -1.0
 	dbg_set_pl_dmg = 0.0
 	if flags != null:
 		flags.queue_free()
@@ -4650,8 +4657,9 @@ func _set_busy(j: int) -> void:
 
 ## 長槍截停刺中玩家的馬：j = 刺中的士兵。玩家照常可以舉盾擋（take_damage 會判斷），馬速剩 set_slow
 func _player_speared(j: int, dmg: float) -> void:
-	if player == null or player.dead:
+	if player == null or player.dead or battle_time < _pl_speared_until:
 		return
+	_pl_speared_until = battle_time + PLAYER_SPEARED_GAP
 	dbg_set_pl_hits += 1
 	dbg_set_pl_dmg += dmg
 	_set_busy(j)
