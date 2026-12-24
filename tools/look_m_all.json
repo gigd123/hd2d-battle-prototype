@@ -1,0 +1,133 @@
+{
+ "version": 1,
+ "terrain": "plains",
+ "map_size": 160,
+ "seed": 3,
+ "player_side": -1,
+ "armies": [
+  [
+   {
+    "unit": 0,
+    "loadout": "tt:m:m_militia",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:m:m_light_inf",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:m:m_assault",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:m:m_serpent",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:m:m_spearman",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:m:m_pass_guard",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:m:m_xbow",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:m:m_light_xbow",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:m:m_patrol_xbow",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:m:m_falcon",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:m:m_scout",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:m:m_trade_cav",
+    "count": 10
+   }
+  ],
+  [
+   {
+    "unit": 0,
+    "loadout": "tt:m:m_militia",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:m:m_light_inf",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:m:m_assault",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:m:m_serpent",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:m:m_spearman",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:m:m_pass_guard",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:m:m_xbow",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:m:m_light_xbow",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:m:m_patrol_xbow",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:m:m_falcon",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:m:m_scout",
+    "count": 10
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:m:m_trade_cav",
+    "count": 10
+   }
+  ]
+ ]
+}

@@ -133,9 +133,8 @@ const FACTION_FILES := [
 	"res://scripts/battle/factions/tribe_o.gd",
 	# 黑林鐵騎（外型做好後拿掉註解）
 	# "res://scripts/battle/factions/tribe_f.gd",
-	#
-	# 裂海山嶺（外型做好後拿掉註解）
-	# "res://scripts/battle/factions/tribe_m.gd",
+	# 裂海山嶺
+	"res://scripts/battle/factions/tribe_m.gd",
 ]
 
 ## 雪地適應欄位（見檔頭 snow）
