@@ -9,39 +9,20 @@ extends Node3D
 ##      移動後由 resolve() 修正位置與層（牆擋住、從梯腳爬上去、從坡道走下來），
 ##      floor_y() 給高度，waypoint() 給跨層的導航點（往哪道梯子／坡道／城門走）。
 ##
-## 座標：攻方在西（-X），城牆外側面在 x = WALL_X0，牆頂走道到 x = WALL_X1，城內在東。
+## 城牆、城門、雲梯、坡道、塔樓、站位都讀 lay（SiegeLayout，一座城一份）；這裡的常數只剩不分城的規則。
+## 座標：攻方在西（-X），城牆外側面在 x = lay.wall_x0，牆頂走道到 x = lay.wall_x1，城內在東。
 ## 城牆貫穿整張地圖（南北向），攻方只能爬梯或撞開城門。
 
-const WALL_X0 := 8.0           # 城牆外側面
-const WALL_X1 := 12.0          # 城牆內側面
-const WALK_X0 := 8.7           # 女兒牆內側（牆頂可站的最外側）
-const WALL_H := 6.5            # 牆頂高度（相對地面基準）
 const PARAPET_H := 1.15        # 女兒牆高度
-const GATE_HALF := 2.5         # 城門半寬（|z| < 2.5）
-const GATE_TUNNEL_H := 4.9     # 城門洞高度
-const GATE_HP := 3200.0
-const LADDER_Z := [-30.0, -14.0, 18.0]
-const LADDER_RUN := 3.4        # 雲梯水平長度（梯腳 x = WALL_X0 - LADDER_RUN）
 const LADDER_HALF := 0.7       # 雲梯半寬
 const LADDER_SPEED := 1.0
 ## 城門破了以後，離梯腳多近的攻方還繼續爬梯（z：梯子半寬外再多幾公尺；x：梯腳前幾公尺），其他人改走城門
 const LADDER_NEAR_Z := 0.3
 const LADDER_NEAR_X := 1.6      # 爬梯的水平速度（m/s）；約 3.4 秒爬上 6.5 公尺
-const RAMP_Z := [-24.0, 9.0]   # 城內登城坡道（從牆頂往東下到地面）
-const RAMP_RUN := 9.0
-const RAMP_HALF := 1.5
-## 城門兩側的外凸塔樓（地面障礙）：x 範圍、|z| 範圍
-const BASTION_X := Vector2(5.4, 8.0)
-const BASTION_Z := Vector2(3.0, 6.6)
-## 塔樓頂（2026-12-16 Leo：城門兩側的城牆要有樓梯可以上塔樓）：塔頂比牆頂高 TOWER_H，
-## 可站範圍 x ∈ [TOWER_X0, TOWER_X1]、|z| ∈ BASTION_Z（塔樓本體加上牆頂走道外側那一段）。
-## 樓梯在牆頂走道外側（x ∈ [WALK_X0, TOWER_X1]），從 |z| = STAIR_Z1 往城門方向爬到塔頂；只能從樓梯口上下，
-## 塔頂其他邊（城門那側、城內那側）都是牆。牆頂走道 x ∈ [TOWER_X1, WALL_X1] 照樣可以通過。
-const TOWER_H := 2.6
-const TOWER_X0 := 5.9
-const TOWER_X1 := 10.2
-const STAIR_RUN := 4.2
-const STAIR_Z1 := 10.8          # BASTION_Z.y + STAIR_RUN：樓梯口（最低那一端）
+## 塔樓頂（2026-12-16 Leo：城門兩側的城牆要有樓梯可以上塔樓）：塔頂比牆頂高 lay.tower_h，
+## 可站範圍 x ∈ [tower_x0, tower_x1]、離城門中線 bastion_z（塔樓本體加上牆頂走道外側那一段）。
+## 樓梯在牆頂走道外側（x ∈ [walk_x0, tower_x1]），從離城門中線 stair_z1 處往城門方向爬到塔頂；只能從樓梯口上下，
+## 塔頂其他邊（城門那側、城內那側）都是牆。牆頂走道 x ∈ [tower_x1, wall_x1] 照樣可以通過。
 ## 雲梯由攻方扛去架設（2026-12-18 Leo）：開局雲梯平放在攻方步兵旁，梯子附近（LADDER_CARRY_R 內）有 LADDER_CARRY_MIN 個攻方步兵
 ## 就跟著他們走（位置 = 這些人的中心）；扛到梯腳（離梯腳 LADDER_AT_FOOT 內）、旁邊一直有人，花 LADDER_RAISE_T 秒架起來才能爬。
 ## 扛梯的人死光，梯子就倒在原地，要這道梯的攻方先回去撿。--no-ladder-carry：開局就架好（舊版）
@@ -53,8 +34,6 @@ const LADDER_CARRY_SPEED := 0.6   # 扛梯的人走路／跑步速度倍率
 ## 攻城槌
 const RAM_LEN := 4.4
 const RAM_HALF_W := 0.8
-const RAM_START_X := -36.0
-const RAM_STOP_X := WALL_X0 - 0.35 - RAM_LEN * 0.5
 const RAM_SPEED := 1.0         # 推槌人數足夠時的速度（m/s）
 const RAM_CREW_FULL := 6       # 這麼多人推就是全速
 const RAM_HIT_INTERVAL := 2.4
@@ -72,8 +51,9 @@ const STRIKE_H := 1.2
 enum Zone { OUT, IN, WALL, LADDER }
 
 var terrain: BattleTerrain
+var lay: SiegeLayout           # 這座城的攻城配置
 var base_y := 0.0              # 城牆附近的地面高度（地形在這一帶壓平）
-var gate_hp := GATE_HP
+var gate_hp := 0.0
 var gate_broken := false
 var ram_pos := Vector3.ZERO
 var ram_crew := 0              # 目前在槌旁邊的人數（BattleManager 每步更新）
@@ -82,10 +62,10 @@ var ram_at_gate := false
 var ram_swing := 0.0           # 撞擊動畫（1 → 0）
 
 ## 雲梯狀態（每道一格）：up 架好了、carried 有人扛著、pos 平放／扛著時的位置（地面）、raise 架設進度 0～1
-var ladder_up: Array[bool] = [true, true, true]
-var ladder_carried: Array[bool] = [false, false, false]
-var ladder_pos: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
-var ladder_raise: Array[float] = [1.0, 1.0, 1.0]
+var ladder_up: Array[bool] = []
+var ladder_carried: Array[bool] = []
+var ladder_pos: Array[Vector3] = []
+var ladder_raise: Array[float] = []
 var _ladder_nodes: Array[Node3D] = []
 var _ladder_shapes: Array[CollisionShape3D] = []
 var _ladder_len := 7.0
@@ -111,9 +91,15 @@ var _wood_dark: StandardMaterial3D
 var _hd: HdSiege = null
 
 
-func build(p_terrain: BattleTerrain) -> void:
+func build(p_terrain: BattleTerrain, p_lay: SiegeLayout) -> void:
 	terrain = p_terrain
-	base_y = terrain.get_height(10.0, 0.0)
+	lay = p_lay
+	var n := lay.ladder_z.size()
+	ladder_up.resize(n)
+	ladder_carried.resize(n)
+	ladder_pos.resize(n)
+	ladder_raise.resize(n)
+	base_y = terrain.get_height(lay.mid_x(), lay.gate_z)
 	_stone = _mat(Color(0.62, 0.60, 0.55))
 	_stone_dark = _mat(Color(0.48, 0.46, 0.43))
 	_wood = _mat(Color(0.52, 0.36, 0.20))
@@ -138,9 +124,9 @@ func set_hd_look(on: bool) -> void:
 
 
 func reset() -> void:
-	gate_hp = GATE_HP
+	gate_hp = lay.gate_hp
 	gate_broken = false
-	ram_pos = Vector3(RAM_START_X, terrain.get_height(RAM_START_X, 0.0), 0.0)
+	ram_pos = Vector3(lay.ram_x, terrain.get_height(lay.ram_x, lay.gate_z), lay.gate_z)
 	ram_hit_t = RAM_HIT_INTERVAL
 	ram_at_gate = false
 	ram_swing = 0.0
@@ -152,17 +138,17 @@ func reset() -> void:
 		_gate_broken_mesh.visible = false
 	if _ram_body:
 		(_ram_body.get_child(0) as CollisionShape3D).disabled = false
-	for k in LADDER_Z.size():
-		set_ladder(k, true, LADDER_Z[k], Vector3(WALL_X0 - LADDER_RUN, 0, LADDER_Z[k]))
+	for k in lay.ladder_z.size():
+		set_ladder(k, true, lay.ladder_z[k], Vector3(lay.ladder_foot_x(), 0, lay.ladder_z[k]))
 
 
 func wall_top() -> float:
-	return base_y + WALL_H
+	return base_y + lay.wall_h
 
 
-## 梯腳（攻方爬梯的起點，地面）的 x
-static func ladder_foot_x() -> float:
-	return WALL_X0 - LADDER_RUN
+## 攻城槌抵住城門時的位置（車身中心的 x）
+func ram_stop_x() -> float:
+	return lay.wall_x0 - 0.35 - RAM_LEN * 0.5
 
 
 ## 設定第 k 道雲梯：up = 架好（開局或 --no-ladder-carry）；否則平放在 at
@@ -179,7 +165,7 @@ func update_ladder_visual(k: int) -> void:
 	if k >= _ladder_nodes.size():
 		return
 	var node := _ladder_nodes[k]
-	var foot := Vector3(ladder_foot_x(), terrain.get_height(ladder_foot_x(), LADDER_Z[k]), LADDER_Z[k])
+	var foot := Vector3(lay.ladder_foot_x(), terrain.get_height(lay.ladder_foot_x(), lay.ladder_z[k]), lay.ladder_z[k])
 	if ladder_up[k]:
 		node.position = foot
 		node.rotation = Vector3.ZERO
@@ -195,29 +181,29 @@ func update_ladder_visual(k: int) -> void:
 
 
 ## 牆頂上這一點是不是在塔頂（不含樓梯）
-static func in_tower_top(p: Vector3) -> bool:
-	var az := absf(p.z)
-	return az >= BASTION_Z.x and az <= BASTION_Z.y and p.x >= TOWER_X0 and p.x <= TOWER_X1
+func in_tower_top(p: Vector3) -> bool:
+	var az := absf(p.z - lay.gate_z)
+	return az >= lay.bastion_z.x and az <= lay.bastion_z.y and p.x >= lay.tower_x0 and p.x <= lay.tower_x1
 
 
 ## 牆頂上這一點是不是在塔樓樓梯上
-static func in_stair(p: Vector3) -> bool:
-	var az := absf(p.z)
-	return az > BASTION_Z.y and az <= STAIR_Z1 and p.x >= WALK_X0 and p.x <= TOWER_X1
+func in_stair(p: Vector3) -> bool:
+	var az := absf(p.z - lay.gate_z)
+	return az > lay.bastion_z.y and az <= lay.stair_z1 and p.x >= lay.walk_x0 and p.x <= lay.tower_x1
 
 
 ## 塔頂或樓梯（牆頂上「塔樓那一區」，只能從樓梯口進出）
-static func on_tower(p: Vector3) -> bool:
+func on_tower(p: Vector3) -> bool:
 	return in_tower_top(p) or in_stair(p)
 
 
 ## 牆頂上兩點之間隔著塔樓的出入口（一個在塔樓上、一個不在，或在不同側的塔樓）：要走樓梯
-static func tower_split(a: Vector3, b: Vector3) -> bool:
+func tower_split(a: Vector3, b: Vector3) -> bool:
 	var ha := on_tower(a)
 	var hb := on_tower(b)
 	if ha != hb:
 		return true
-	return ha and signf(a.z) != signf(b.z)
+	return ha and signf(a.z - lay.gate_z) != signf(b.z - lay.gate_z)
 
 
 # ---------------------------------------------------------------------------
@@ -227,16 +213,16 @@ static func tower_split(a: Vector3, b: Vector3) -> bool:
 func floor_y(level: int, p: Vector3) -> float:
 	match level:
 		1:
-			if p.x > WALL_X1:
-				return base_y + WALL_H * clampf(1.0 - (p.x - WALL_X1) / RAMP_RUN, 0.0, 1.0)
+			if p.x > lay.wall_x1:
+				return base_y + lay.wall_h * clampf(1.0 - (p.x - lay.wall_x1) / lay.ramp_run, 0.0, 1.0)
 			if in_tower_top(p):
-				return base_y + WALL_H + TOWER_H
+				return base_y + lay.wall_h + lay.tower_h
 			if in_stair(p):
-				return base_y + WALL_H + TOWER_H * clampf((STAIR_Z1 - absf(p.z)) / STAIR_RUN, 0.0, 1.0)
-			return base_y + WALL_H
+				return base_y + lay.wall_h + lay.tower_h * clampf((lay.stair_z1 - absf(p.z - lay.gate_z)) / lay.stair_run, 0.0, 1.0)
+			return base_y + lay.wall_h
 		2:
-			var t := clampf((p.x - (WALL_X0 - LADDER_RUN)) / LADDER_RUN, 0.0, 1.0)
-			return lerpf(terrain.get_height(p.x, p.z), base_y + WALL_H, t)
+			var t := clampf((p.x - lay.ladder_foot_x()) / lay.ladder_run, 0.0, 1.0)
+			return lerpf(terrain.get_height(p.x, p.z), base_y + lay.wall_h, t)
 	return terrain.get_height(p.x, p.z)
 
 
@@ -246,25 +232,25 @@ func zone_of(level: int, x: float) -> int:
 			return Zone.WALL
 		2:
 			return Zone.LADDER
-	return Zone.OUT if x < (WALL_X0 + WALL_X1) * 0.5 else Zone.IN
+	return Zone.OUT if x < lay.mid_x() else Zone.IN
 
 
 ## 玩家（物理角色）所在區域：用高度判斷是否在牆上
 func zone_of_point(p: Vector3) -> int:
 	var above := p.y - base_y
 	if above > 2.2:
-		if p.x < WALK_X0 - 0.1 and nearest_ladder(p.z) >= 0 and absf(p.z - LADDER_Z[nearest_ladder(p.z)]) < LADDER_HALF + 0.3:
+		if p.x < lay.walk_x0 - 0.1 and nearest_ladder(p.z) >= 0 and absf(p.z - lay.ladder_z[nearest_ladder(p.z)]) < LADDER_HALF + 0.3:
 			return Zone.LADDER
-		if p.x >= WALL_X0 - 0.2:
+		if p.x >= lay.wall_x0 - 0.2:
 			return Zone.WALL
 		return Zone.LADDER
-	return Zone.OUT if p.x < (WALL_X0 + WALL_X1) * 0.5 else Zone.IN
+	return Zone.OUT if p.x < lay.mid_x() else Zone.IN
 
 
 func nearest_ladder(z: float) -> int:
 	var best := 0
-	for k in LADDER_Z.size():
-		if absf(z - LADDER_Z[k]) < absf(z - LADDER_Z[best]):
+	for k in lay.ladder_z.size():
+		if absf(z - lay.ladder_z[k]) < absf(z - lay.ladder_z[best]):
 			best = k
 	return best
 
@@ -272,8 +258,8 @@ func nearest_ladder(z: float) -> int:
 func nearest_ramp(z: float, goal_z: float) -> int:
 	var best := 0
 	var best_c := INF
-	for k in RAMP_Z.size():
-		var c := absf(z - RAMP_Z[k]) + absf(goal_z - RAMP_Z[k])
+	for k in lay.ramp_z.size():
+		var c := absf(z - lay.ramp_z[k]) + absf(goal_z - lay.ramp_z[k])
 		if c < best_c:
 			best_c = c
 			best = k
@@ -290,31 +276,31 @@ func waypoint(level: int, p: Vector3, goal: Vector3, goal_zone: int, ladder_pref
 	if no_ladder:
 		if z == Zone.WALL and (goal_zone == Zone.OUT or goal_zone == Zone.LADDER):
 			goal_zone = Zone.IN
-			goal = Vector3(WALL_X1 + RAMP_RUN + 3.0, 0, goal.z)
+			goal = Vector3(lay.wall_x1 + lay.ramp_run + 3.0, 0, goal.z)
 		elif z == Zone.OUT and (goal_zone == Zone.WALL or goal_zone == Zone.LADDER):
 			return _through_gate(p, 1.0) if gate_broken else p
 	if level == 0 and (goal_zone == Zone.OUT or goal_zone == Zone.IN) and crosses_wall(p, goal) and gate_broken:
 		# 地面上要穿過城牆（目標在門洞裡或另一邊）：城門破了先走到門洞口；沒破就照下面爬梯／走坡道上牆
-		var side := -1.0 if p.x < (WALL_X0 + WALL_X1) * 0.5 else 1.0
-		return Vector3(BASTION_X.x - 1.0 if side < 0.0 else WALL_X1 + 2.0, 0, 0)
+		var side := -1.0 if p.x < lay.mid_x() else 1.0
+		return Vector3(lay.bastion_x.x - 1.0 if side < 0.0 else lay.wall_x1 + 2.0, 0, lay.gate_z)
 	if level == 1 and (goal_zone != Zone.WALL and on_tower(p) or goal_zone == Zone.WALL and tower_split(p, goal)):
 		return tower_route(p, goal, goal_zone == Zone.WALL)
 	if z == goal_zone and z != Zone.LADDER:
 		return ramp_detour(p, goal, 0.5) if level == 0 else goal
 	match z:
 		Zone.LADDER:
-			var lz: float = LADDER_Z[nearest_ladder(p.z)]
+			var lz: float = lay.ladder_z[nearest_ladder(p.z)]
 			if goal_zone == Zone.OUT:
 				last_climb = -1
-				return Vector3(WALL_X0 - LADDER_RUN - 1.5, 0, lz)
+				return Vector3(lay.ladder_foot_x() - 1.5, 0, lz)
 			last_climb = 1
-			return Vector3(WALK_X0 + 0.9, 0, lz)
+			return Vector3(lay.walk_x0 + 0.9, 0, lz)
 		Zone.OUT:
 			if gate_broken:
 				# 城門破了：除非人就站在梯腳正前方（下一個就要爬），否則從城門進城（再走坡道上牆），不去梯子排隊。
 				# 2026-12-14：以前「梯腳旁 3 m 內」都算，上百人擠在梯腳等被堵住的梯頂，城門開了也沒人進城
 				var lk0 := ladder_pref if ladder_pref >= 0 else _best_ladder(p.z, goal.z)
-				var near_ladder := absf(p.z - LADDER_Z[lk0]) < LADDER_HALF + LADDER_NEAR_Z and p.x > WALL_X0 - LADDER_RUN - LADDER_NEAR_X
+				var near_ladder := absf(p.z - lay.ladder_z[lk0]) < LADDER_HALF + LADDER_NEAR_Z and p.x > lay.ladder_foot_x() - LADDER_NEAR_X
 				if goal_zone == Zone.IN or not near_ladder:
 					return _through_gate(p, 1.0)
 			return _to_ladder_up(p, goal, ladder_pref)
@@ -323,33 +309,33 @@ func waypoint(level: int, p: Vector3, goal: Vector3, goal_zone: int, ladder_pref
 				return _through_gate(p, -1.0)
 			# 往牆上（或要從梯子下去到城外）：先走坡道上牆
 			var rk := nearest_ramp(p.z, goal.z)
-			var rz: float = RAMP_Z[rk]
+			var rz: float = lay.ramp_z[rk]
 			# 坡道口：在坡道寬度內就直接往上走（保持自己的那一線，不全部擠向正中央）；
 			# 否則先到坡道口排隊（依自己的 z 分散在坡道寬度內），人在坡道側面時先繞到坡道口
-			if absf(p.z - rz) < RAMP_HALF - 0.15 and p.x < WALL_X1 + RAMP_RUN + 2.5:
+			if absf(p.z - rz) < lay.ramp_half - 0.15 and p.x < lay.wall_x1 + lay.ramp_run + 2.5:
 				last_climb = 1
-				return Vector3(WALL_X1 - 1.0, 0, rz + clampf(p.z - rz, -(RAMP_HALF - 0.45), RAMP_HALF - 0.45))
-			var bottom := Vector3(WALL_X1 + RAMP_RUN + 1.2, 0, rz + clampf(p.z - rz, -(RAMP_HALF - 0.5), RAMP_HALF - 0.5))
+				return Vector3(lay.wall_x1 - 1.0, 0, rz + clampf(p.z - rz, -(lay.ramp_half - 0.45), lay.ramp_half - 0.45))
+			var bottom := Vector3(lay.wall_x1 + lay.ramp_run + 1.2, 0, rz + clampf(p.z - rz, -(lay.ramp_half - 0.5), lay.ramp_half - 0.5))
 			return ramp_detour(p, bottom, 0.5)
 		Zone.WALL:
 			if goal_zone == Zone.IN:
 				var rk2 := nearest_ramp(p.z, goal.z)
-				var rz2: float = RAMP_Z[rk2]
-				if p.x > WALL_X1 - 0.6 or absf(p.z - rz2) < RAMP_HALF - 0.4:
+				var rz2: float = lay.ramp_z[rk2]
+				if p.x > lay.wall_x1 - 0.6 or absf(p.z - rz2) < lay.ramp_half - 0.4:
 					last_climb = -1
-					return Vector3(WALL_X1 + RAMP_RUN + 2.0, 0, rz2)
-				return Vector3(WALL_X1 - 1.0, 0, rz2)
+					return Vector3(lay.wall_x1 + lay.ramp_run + 2.0, 0, rz2)
+				return Vector3(lay.wall_x1 - 1.0, 0, rz2)
 			# 要去城外或梯子上：走到梯頂（goal_zone 是 LADDER 時停在梯頂等）
 			var lk := ladder_pref if ladder_pref >= 0 else _best_ladder(p.z, goal.z)
-			var lz2: float = LADDER_Z[lk]
-			if p.x > WALL_X1 + 0.1:
-				return Vector3(WALL_X1 - 1.0, 0, p.z)
+			var lz2: float = lay.ladder_z[lk]
+			if p.x > lay.wall_x1 + 0.1:
+				return Vector3(lay.wall_x1 - 1.0, 0, p.z)
 			if goal_zone == Zone.LADDER:
-				return Vector3(WALK_X0 + 0.4, 0, lz2)
-			if absf(p.z - lz2) < LADDER_HALF - 0.2 and p.x < WALK_X0 + 1.2:
+				return Vector3(lay.walk_x0 + 0.4, 0, lz2)
+			if absf(p.z - lz2) < LADDER_HALF - 0.2 and p.x < lay.walk_x0 + 1.2:
 				last_climb = -1
-				return Vector3(WALL_X0 - LADDER_RUN - 1.5, 0, lz2)
-			return Vector3(WALK_X0 + 0.6, 0, lz2)
+				return Vector3(lay.ladder_foot_x() - 1.5, 0, lz2)
+			return Vector3(lay.walk_x0 + 0.6, 0, lz2)
 	return goal
 
 
@@ -359,36 +345,36 @@ func tower_route(p: Vector3, goal: Vector3, goal_on_wall: bool) -> Vector3:
 	last_climb = 0
 	var ph := on_tower(p)
 	var gh := goal_on_wall and on_tower(goal)
-	if ph and gh and signf(p.z) == signf(goal.z):
+	if ph and gh and signf(p.z - lay.gate_z) == signf(goal.z - lay.gate_z):
 		return goal
-	var fx := (WALK_X0 + TOWER_X1) * 0.5
+	var fx := (lay.walk_x0 + lay.tower_x1) * 0.5
 	if ph:
-		if p.x < WALK_X0 + 0.4:
-			return Vector3(fx, 0, signf(p.z) * (BASTION_Z.y - 0.4))  # 塔頂外側那一半：先走到樓梯頂（不然卡在樓梯旁的牆角）
-		return Vector3(fx, 0, signf(p.z) * (STAIR_Z1 + 1.0))       # 先下樓梯
-	var s := signf(goal.z)
-	var foot := Vector3(fx, 0, s * (STAIR_Z1 + 0.6))
-	if absf(p.z) >= STAIR_Z1 - 0.2 and signf(p.z) == s and Vector2(p.x - foot.x, p.z - foot.z).length() < 1.2:
+		if p.x < lay.walk_x0 + 0.4:
+			return Vector3(fx, 0, lay.gate_z + signf(p.z - lay.gate_z) * (lay.bastion_z.y - 0.4))  # 塔頂外側那一半：先走到樓梯頂（不然卡在樓梯旁的牆角）
+		return Vector3(fx, 0, lay.gate_z + signf(p.z - lay.gate_z) * (lay.stair_z1 + 1.0))       # 先下樓梯
+	var s := signf(goal.z - lay.gate_z)
+	var foot := Vector3(fx, 0, lay.gate_z + s * (lay.stair_z1 + 0.6))
+	if absf(p.z - lay.gate_z) >= lay.stair_z1 - 0.2 and signf(p.z - lay.gate_z) == s and Vector2(p.x - foot.x, p.z - foot.z).length() < 1.2:
 		last_climb = 1
-		return Vector3(fx, 0, s * (BASTION_Z.y - 0.6))
+		return Vector3(fx, 0, lay.gate_z + s * (lay.bastion_z.y - 0.6))
 	return foot
 
 
 ## 地面上從 p 直走到 goal 會不會撞上坡道側面（坡道是城內地面上的實心障礙，一端靠著城牆，只能從外端繞）。
 ## 會的話回傳繞行點（坡道外端、自己那一側的轉角），不會就回傳 goal。r：自身半徑。
 func ramp_detour(p: Vector3, goal: Vector3, r: float) -> Vector3:
-	var end_x := WALL_X1 + RAMP_RUN
-	for rz in RAMP_Z:
-		var half: float = RAMP_HALF + r + 0.25
-		if not _segment_hits_box(p.x, p.z - rz, goal.x, goal.z - rz, WALL_X1, end_x + r + 0.25, half):
+	var end_x := lay.wall_x1 + lay.ramp_run
+	for rz in lay.ramp_z:
+		var half: float = lay.ramp_half + r + 0.25
+		if not _segment_hits_box(p.x, p.z - rz, goal.x, goal.z - rz, lay.wall_x1, end_x + r + 0.25, half):
 			continue
 		var side_p := signf(p.z - rz) if absf(p.z - rz) > 0.01 else 1.0
 		var side_g := signf(goal.z - rz) if absf(goal.z - rz) > 0.01 else side_p
 		var side := side_p if p.x <= end_x + r + 0.25 else side_g
-		var corner := Vector3(end_x + r + 0.9, 0, rz + side * (RAMP_HALF + r + 0.9))
+		var corner := Vector3(end_x + r + 0.9, 0, rz + side * (lay.ramp_half + r + 0.9))
 		if Vector2(p.x - corner.x, p.z - corner.z).length() < 0.6:
 			# 已經在轉角：往坡道口正前方走（繞過轉角）
-			return Vector3(end_x + r + 0.9, 0, rz + clampf(goal.z - rz, -(RAMP_HALF + r + 0.9), RAMP_HALF + r + 0.9))
+			return Vector3(end_x + r + 0.9, 0, rz + clampf(goal.z - rz, -(lay.ramp_half + r + 0.9), lay.ramp_half + r + 0.9))
 		return corner
 	return goal
 
@@ -427,11 +413,11 @@ static func _segment_hits_box(ax: float, az: float, bx: float, bz: float, x0: fl
 
 ## 地面上從 p 直走到 goal 會不會撞到城牆（已經在門洞通道裡就不算）
 func crosses_wall(p: Vector3, goal: Vector3) -> bool:
-	var in_corridor := absf(p.z) < GATE_HALF - 0.4 and p.x > BASTION_X.x - 1.5 and p.x < WALL_X1 + 2.5
+	var in_corridor := absf(p.z - lay.gate_z) < lay.gate_half - 0.4 and p.x > lay.bastion_x.x - 1.5 and p.x < lay.wall_x1 + 2.5
 	if in_corridor:
 		return false
-	var lo := WALL_X0 - 0.3
-	var hi := WALL_X1 + 0.3
+	var lo := lay.wall_x0 - 0.3
+	var hi := lay.wall_x1 + 0.3
 	var goal_in_band := goal.x > lo and goal.x < hi
 	var other_side := (p.x < lo and goal.x > hi) or (p.x > hi and goal.x < lo)
 	return goal_in_band or other_side
@@ -440,8 +426,8 @@ func crosses_wall(p: Vector3, goal: Vector3) -> bool:
 func _best_ladder(z: float, goal_z: float) -> int:
 	var best := 0
 	var best_c := INF
-	for k in LADDER_Z.size():
-		var c := absf(z - LADDER_Z[k]) + absf(goal_z - LADDER_Z[k])
+	for k in lay.ladder_z.size():
+		var c := absf(z - lay.ladder_z[k]) + absf(goal_z - lay.ladder_z[k])
 		if c < best_c:
 			best_c = c
 			best = k
@@ -450,8 +436,8 @@ func _best_ladder(z: float, goal_z: float) -> int:
 
 func _to_ladder_up(p: Vector3, goal: Vector3, ladder_pref: int) -> Vector3:
 	var lk := ladder_pref if ladder_pref >= 0 else _best_ladder(p.z, goal.z)
-	var lz: float = LADDER_Z[lk]
-	var foot_x := WALL_X0 - LADDER_RUN
+	var lz: float = lay.ladder_z[lk]
+	var foot_x := lay.ladder_foot_x()
 	if not ladder_up[lk]:
 		# 雲梯還沒架好：沒人扛就先去撿；有人扛（或已經在架）就到梯腳前面等
 		var lp := ladder_pos[lk]
@@ -462,17 +448,17 @@ func _to_ladder_up(p: Vector3, goal: Vector3, ladder_pref: int) -> Vector3:
 	# 正對梯腳時直接往上爬；否則先走到梯腳前方
 	if absf(p.z - lz) < LADDER_HALF - 0.25 and p.x > foot_x - 1.6:
 		last_climb = 1
-		return Vector3(WALK_X0 + 0.9, 0, lz)
+		return Vector3(lay.walk_x0 + 0.9, 0, lz)
 	last_queue = true
 	return Vector3(foot_x - 1.0, 0, lz + clampf(p.z - lz, -0.3, 0.3))
 
 
 func _through_gate(p: Vector3, dir: float) -> Vector3:
 	# 先對準門洞，再直穿
-	if absf(p.z) < GATE_HALF - 0.6 or (p.x > WALL_X0 - 0.5 and p.x < WALL_X1 + 0.5):
-		return Vector3(p.x + dir * 6.0, 0, clampf(p.z, -1.2, 1.2))
-	var front := WALL_X0 - 3.5 if dir > 0.0 else WALL_X1 + 3.0
-	return Vector3(front, 0, 0)
+	if absf(p.z - lay.gate_z) < lay.gate_half - 0.6 or (p.x > lay.wall_x0 - 0.5 and p.x < lay.wall_x1 + 0.5):
+		return Vector3(p.x + dir * 6.0, 0, lay.gate_z + clampf(p.z - lay.gate_z, -1.2, 1.2))
+	var front := lay.wall_x0 - 3.5 if dir > 0.0 else lay.wall_x1 + 3.0
+	return Vector3(front, 0, lay.gate_z)
 
 
 ## 移動後修正：old → new（只看 x、z），回傳修正後的位置，新層放在 last_level。
@@ -491,44 +477,44 @@ func resolve(level: int, old: Vector3, p: Vector3, r: float, climb: int) -> Vect
 
 func _resolve_ground(old: Vector3, p: Vector3, r: float, climb: int) -> Vector3:
 	# 梯腳：往上爬
-	if climb > 0 and p.x < WALL_X0 and p.x > WALL_X0 - LADDER_RUN - 0.3:
+	if climb > 0 and p.x < lay.wall_x0 and p.x > lay.ladder_foot_x() - 0.3:
 		var lk := nearest_ladder(p.z)
-		if absf(p.z - LADDER_Z[lk]) < LADDER_HALF:
+		if absf(p.z - lay.ladder_z[lk]) < LADDER_HALF:
 			last_level = 2
-			p.x = maxf(p.x, WALL_X0 - LADDER_RUN + 0.05)
-			p.z = LADDER_Z[lk]
+			p.x = maxf(p.x, lay.ladder_foot_x() + 0.05)
+			p.z = lay.ladder_z[lk]
 			return p
 	# 城牆本體（城門破了以後門洞可以通過）
-	if p.x > WALL_X0 - r and p.x < WALL_X1 + r:
-		if gate_broken and absf(p.z) < GATE_HALF - r:
+	if p.x > lay.wall_x0 - r and p.x < lay.wall_x1 + r:
+		if gate_broken and absf(p.z - lay.gate_z) < lay.gate_half - r:
 			pass
-		elif gate_broken and absf(p.z) < GATE_HALF and p.x > WALL_X0 and p.x < WALL_X1:
-			p.z = signf(p.z) * (GATE_HALF - r)
+		elif gate_broken and absf(p.z - lay.gate_z) < lay.gate_half and p.x > lay.wall_x0 and p.x < lay.wall_x1:
+			p.z = lay.gate_z + signf(p.z - lay.gate_z) * (lay.gate_half - r)
 		else:
-			p.x = WALL_X0 - r if old.x < (WALL_X0 + WALL_X1) * 0.5 else WALL_X1 + r
+			p.x = lay.wall_x0 - r if old.x < lay.mid_x() else lay.wall_x1 + r
 	# 城門兩側塔樓
 	for s in [-1.0, 1.0]:
-		var zc: float = s * (BASTION_Z.x + BASTION_Z.y) * 0.5
-		var hz := (BASTION_Z.y - BASTION_Z.x) * 0.5 + r
-		if p.x > BASTION_X.x - r and p.x < BASTION_X.y and absf(p.z - zc) < hz:
-			var dx := p.x - (BASTION_X.x - r)
+		var zc: float = lay.gate_z + s * (lay.bastion_z.x + lay.bastion_z.y) * 0.5
+		var hz := (lay.bastion_z.y - lay.bastion_z.x) * 0.5 + r
+		if p.x > lay.bastion_x.x - r and p.x < lay.bastion_x.y and absf(p.z - zc) < hz:
+			var dx := p.x - (lay.bastion_x.x - r)
 			var dz := hz - absf(p.z - zc)
 			if dx < dz:
-				p.x = BASTION_X.x - r
+				p.x = lay.bastion_x.x - r
 			else:
 				p.z = zc + signf(p.z - zc) * hz
 	# 坡道：從低的那端走上去；其他方向當成牆擋住
-	for rz in RAMP_Z:
-		if p.x > WALL_X1 and p.x < WALL_X1 + RAMP_RUN + r and absf(p.z - rz) < RAMP_HALF + r:
-			if climb > 0 and p.x > WALL_X1 + RAMP_RUN - 2.5 and absf(p.z - rz) < RAMP_HALF:
+	for rz in lay.ramp_z:
+		if p.x > lay.wall_x1 and p.x < lay.wall_x1 + lay.ramp_run + r and absf(p.z - rz) < lay.ramp_half + r:
+			if climb > 0 and p.x > lay.wall_x1 + lay.ramp_run - 2.5 and absf(p.z - rz) < lay.ramp_half:
 				last_level = 1
 				return p
-			var ex := WALL_X1 + RAMP_RUN + r - p.x
-			var ez := RAMP_HALF + r - absf(p.z - rz)
+			var ex := lay.wall_x1 + lay.ramp_run + r - p.x
+			var ez := lay.ramp_half + r - absf(p.z - rz)
 			if ex < ez:
-				p.x = WALL_X1 + RAMP_RUN + r
+				p.x = lay.wall_x1 + lay.ramp_run + r
 			else:
-				p.z = rz + signf(p.z - rz if absf(p.z - rz) > 0.001 else 1.0) * (RAMP_HALF + r)
+				p.z = rz + signf(p.z - rz if absf(p.z - rz) > 0.001 else 1.0) * (lay.ramp_half + r)
 	# 攻城槌（實心障礙；城門破了以後不再擋路，免得堵住門口）
 	if not gate_broken:
 		var rx := p.x - ram_pos.x
@@ -547,67 +533,67 @@ func _resolve_ground(old: Vector3, p: Vector3, r: float, climb: int) -> Vector3:
 func _resolve_wall(old: Vector3, p: Vector3, r: float, climb: int) -> Vector3:
 	# 塔樓（塔頂＋樓梯）：只能從樓梯口進出（2026-12-16）
 	if on_tower(old):
-		var s := signf(old.z)
-		var az := absf(p.z)
-		var a := Vector3(clampf(p.x, TOWER_X0, TOWER_X1 - r), p.y, s * clampf(az, BASTION_Z.x + r, BASTION_Z.y))
-		var b := Vector3(clampf(p.x, WALK_X0 + r, TOWER_X1 - r), p.y, s * maxf(az, BASTION_Z.y))
+		var s := signf(old.z - lay.gate_z)
+		var az := absf(p.z - lay.gate_z)
+		var a := Vector3(clampf(p.x, lay.tower_x0, lay.tower_x1 - r), p.y, lay.gate_z + s * clampf(az, lay.bastion_z.x + r, lay.bastion_z.y))
+		var b := Vector3(clampf(p.x, lay.walk_x0 + r, lay.tower_x1 - r), p.y, lay.gate_z + s * maxf(az, lay.bastion_z.y))
 		var q := a if Vector2(a.x - p.x, a.z - p.z).length_squared() <= Vector2(b.x - p.x, b.z - p.z).length_squared() else b
-		if absf(q.z) <= STAIR_Z1:
+		if absf(q.z - lay.gate_z) <= lay.stair_z1:
 			return q
 		p = q                       # 從樓梯口走下來，回到一般牆頂
 	elif on_tower(p):
-		var entering := climb > 0 and absf(old.z) >= STAIR_Z1 - 0.3 and p.x >= WALK_X0 and p.x <= TOWER_X1
+		var entering := climb > 0 and absf(old.z - lay.gate_z) >= lay.stair_z1 - 0.3 and p.x >= lay.walk_x0 and p.x <= lay.tower_x1
 		if entering:
 			return p
-		# 塔樓是障礙：推回城內那側（x）、城門那側（|z| < BASTION_Z.x），或樓梯口外
-		var s2 := signf(p.z)
-		var best := Vector3(TOWER_X1 + r, p.y, p.z)
+		# 塔樓是障礙：推回城內那側（x）、城門那側（|z| < lay.bastion_z.x），或樓梯口外
+		var s2 := signf(p.z - lay.gate_z)
+		var best := Vector3(lay.tower_x1 + r, p.y, p.z)
 		var bd := absf(best.x - p.x)
-		if absf(p.z) < BASTION_Z.y + 0.001:
-			var d1 := absf(p.z) - (BASTION_Z.x - r)
+		if absf(p.z - lay.gate_z) < lay.bastion_z.y + 0.001:
+			var d1 := absf(p.z - lay.gate_z) - (lay.bastion_z.x - r)
 			if d1 < bd:
 				bd = d1
-				best = Vector3(p.x, p.y, s2 * (BASTION_Z.x - r))
-		var d2 := STAIR_Z1 + r - absf(p.z)
+				best = Vector3(p.x, p.y, lay.gate_z + s2 * (lay.bastion_z.x - r))
+		var d2 := lay.stair_z1 + r - absf(p.z - lay.gate_z)
 		if d2 < bd:
-			best = Vector3(p.x, p.y, s2 * (STAIR_Z1 + r))
+			best = Vector3(p.x, p.y, lay.gate_z + s2 * (lay.stair_z1 + r))
 		p = best
 	# 坡道上
-	if p.x > WALL_X1 - 0.05:
+	if p.x > lay.wall_x1 - 0.05:
 		var on_ramp := -1
-		for k in RAMP_Z.size():
-			if absf(p.z - RAMP_Z[k]) < RAMP_HALF:
+		for k in lay.ramp_z.size():
+			if absf(p.z - lay.ramp_z[k]) < lay.ramp_half:
 				on_ramp = k
 		if on_ramp >= 0:
-			var rz: float = RAMP_Z[on_ramp]
-			p.z = clampf(p.z, rz - RAMP_HALF + r, rz + RAMP_HALF - r)
+			var rz: float = lay.ramp_z[on_ramp]
+			p.z = clampf(p.z, rz - lay.ramp_half + r, rz + lay.ramp_half - r)
 			# 走下坡道：要走出「上坡道的觸發範圍」（坡道外端 + 半徑）才算回到地面。
 			# 以前門檻在坡道外端內側 0.1 m，比上坡的觸發點（外端 + 半徑）還裡面：
 			# 剛踏上坡道的人下一步就被判定成走下來、彈回地面，只有被人群用力推一把的人才上得去
-			if p.x >= WALL_X1 + RAMP_RUN + r + 0.02:
+			if p.x >= lay.wall_x1 + lay.ramp_run + r + 0.02:
 				last_level = 0
-				p.x = WALL_X1 + RAMP_RUN + r + 0.08
+				p.x = lay.wall_x1 + lay.ramp_run + r + 0.08
 			return p
-		p.x = WALL_X1 - 0.05
+		p.x = lay.wall_x1 - 0.05
 	# 梯頂往下
-	if p.x < WALK_X0 + r:
+	if p.x < lay.walk_x0 + r:
 		var lk := nearest_ladder(p.z)
-		if climb < 0 and absf(p.z - LADDER_Z[lk]) < LADDER_HALF:
+		if climb < 0 and absf(p.z - lay.ladder_z[lk]) < LADDER_HALF:
 			last_level = 2
-			p.z = LADDER_Z[lk]
-			p.x = minf(p.x, WALL_X0 - 0.05)
+			p.z = lay.ladder_z[lk]
+			p.x = minf(p.x, lay.wall_x0 - 0.05)
 			return p
-		p.x = WALK_X0 + r
+		p.x = lay.walk_x0 + r
 	return p
 
 
 func _resolve_ladder(p: Vector3, climb: int) -> Vector3:
 	var lk := nearest_ladder(p.z)
-	p.z = LADDER_Z[lk]
-	var foot := WALL_X0 - LADDER_RUN
-	if p.x >= WALK_X0 - 0.1:
+	p.z = lay.ladder_z[lk]
+	var foot := lay.ladder_foot_x()
+	if p.x >= lay.walk_x0 - 0.1:
 		last_level = 1
-		p.x = maxf(p.x, WALK_X0 + 0.4)
+		p.x = maxf(p.x, lay.walk_x0 + 0.4)
 		return p
 	if p.x <= foot:
 		if climb < 0 or p.x < foot - 0.2:
@@ -618,21 +604,21 @@ func _resolve_ladder(p: Vector3, climb: int) -> Vector3:
 	return p
 
 
-## 牆頂弓兵探出城垛（箭從 WALL_X0 − 0.2 出發）往城外地面射，水平路線會不會穿過城門兩側的塔樓（BASTION）。
-## 塔樓比牆頂高（WALL_H + 2.6），站在塔樓後面的弓兵射不到城門口（例如推攻城槌的人），箭全插在塔樓上。
+## 牆頂弓兵探出城垛（箭從 lay.wall_x0 − 0.2 出發）往城外地面射，水平路線會不會穿過城門兩側的塔樓（BASTION）。
+## 塔樓比牆頂高（lay.wall_h + 2.6），站在塔樓後面的弓兵射不到城門口（例如推攻城槌的人），箭全插在塔樓上。
 ## 2026-12-16：以前守方弓兵還是把城門口的人當目標，箭幾乎全部插在塔樓上（量測 B 攻 D 66 支 0 中）。
 func bastion_shadow(from_z: float, to: Vector3) -> bool:
-	var x0 := WALL_X0 - 0.2
+	var x0 := lay.wall_x0 - 0.2
 	var dx := to.x - x0
 	var dz := to.z - from_z
 	for sgn in [-1.0, 1.0]:
-		var zlo: float = BASTION_Z.x if sgn > 0.0 else -BASTION_Z.y
-		var zhi: float = BASTION_Z.y if sgn > 0.0 else -BASTION_Z.x
-		# 線段 (x0, from_z) → (to.x, to.z) 與矩形 [BASTION_X.x, BASTION_X.y] × [zlo, zhi] 求交（Liang–Barsky）
+		var zlo: float = lay.gate_z + (lay.bastion_z.x if sgn > 0.0 else -lay.bastion_z.y)
+		var zhi: float = lay.gate_z + (lay.bastion_z.y if sgn > 0.0 else -lay.bastion_z.x)
+		# 線段 (x0, from_z) → (to.x, to.z) 與矩形 [lay.bastion_x.x, lay.bastion_x.y] × [zlo, zhi] 求交（Liang–Barsky）
 		var t0 := 0.0
 		var t1 := 1.0
 		var ok := true
-		for e in [[-dx, x0 - BASTION_X.x], [dx, BASTION_X.y - x0], [-dz, from_z - zlo], [dz, zhi - from_z]]:
+		for e in [[-dx, x0 - lay.bastion_x.x], [dx, lay.bastion_x.y - x0], [-dz, from_z - zlo], [dz, zhi - from_z]]:
 			var pp: float = e[0]
 			var qq: float = e[1]
 			if absf(pp) < 1e-9:
@@ -657,17 +643,17 @@ func bastion_shadow(from_z: float, to: Vector3) -> bool:
 ## vx：箭的水平速度 x 分量。從牆頂往外射（vx < 0）的箭不會被自己的女兒牆擋住（守軍是探出城垛射的）
 func blocks_arrow(p: Vector3, vx := 1.0) -> bool:
 	var y := p.y - base_y
-	if p.x > WALL_X0 and p.x < WALL_X1 and y < WALL_H:
-		if absf(p.z) < GATE_HALF and y < GATE_TUNNEL_H and (gate_broken or p.x > WALL_X0 + 0.5):
+	if p.x > lay.wall_x0 and p.x < lay.wall_x1 and y < lay.wall_h:
+		if absf(p.z - lay.gate_z) < lay.gate_half and y < lay.gate_tunnel_h and (gate_broken or p.x > lay.wall_x0 + 0.5):
 			return false
 		return true
-	if vx > 0.0 and p.x > WALL_X0 and p.x < WALK_X0 - 0.1 and y < WALL_H + PARAPET_H:
+	if vx > 0.0 and p.x > lay.wall_x0 and p.x < lay.walk_x0 - 0.1 and y < lay.wall_h + PARAPET_H:
 		# 城垛：每 2 公尺有 0.8 公尺的缺口；梯頂整段缺口
 		var lk := nearest_ladder(p.z)
-		if absf(p.z - LADDER_Z[lk]) < LADDER_HALF + 0.1:
+		if absf(p.z - lay.ladder_z[lk]) < LADDER_HALF + 0.1:
 			return false    # 梯口（2026-12-22 加的矮牆只擋近戰，不擋箭：試過連箭一起擋，B 攻 D 城門 7/10 → 10/10 被破，先一次只改一項）
-		return y < WALL_H + 0.55 or fposmod(p.z, 2.0) > 0.8
-	if p.x > BASTION_X.x and p.x < TOWER_X1 and absf(p.z) > BASTION_Z.x and absf(p.z) < BASTION_Z.y and y < WALL_H + TOWER_H:
+		return y < lay.wall_h + 0.55 or fposmod(p.z, 2.0) > 0.8
+	if p.x > lay.bastion_x.x and p.x < lay.tower_x1 and absf(p.z - lay.gate_z) > lay.bastion_z.x and absf(p.z - lay.gate_z) < lay.bastion_z.y and y < lay.wall_h + lay.tower_h:
 		return true
 	return false
 
@@ -697,12 +683,12 @@ func ram_roof_blocks(p0: Vector3, p1: Vector3) -> bool:
 
 
 ## 近戰出手被城垛擋住（C++ DecideRun::strike_blocked 同一套）：a 出手的人、b 目標（腳底位置）。
-## 胸口到胸口的直線在女兒牆厚度（x 在 WALL_X0～WALK_X0−0.1）裡取 5 點，碰到牆身、女兒牆下半段、城垛或梯口矮牆就擋住
+## 胸口到胸口的直線在女兒牆厚度（x 在 lay.wall_x0～lay.walk_x0−0.1）裡取 5 點，碰到牆身、女兒牆下半段、城垛或梯口矮牆就擋住
 func strike_blocked(a: Vector3, b: Vector3) -> bool:
 	if not GameConfig.crenel_block:
 		return false
-	var x0 := WALL_X0
-	var x1 := WALK_X0 - 0.1
+	var x0 := lay.wall_x0
+	var x1 := lay.walk_x0 - 0.1
 	if (a.x < x0 and b.x < x0) or (a.x > x1 and b.x > x1):
 		return false
 	var dx := b.x - a.x
@@ -717,11 +703,11 @@ func strike_blocked(a: Vector3, b: Vector3) -> bool:
 	for k in 5:
 		var t := lerpf(t0, t1, (float(k) + 0.5) / 5.0)
 		var p := a.lerp(b, t)
-		var y := p.y + STRIKE_H - base_y - WALL_H
+		var y := p.y + STRIKE_H - base_y - lay.wall_h
 		if y < 0.0:
 			return true
 		var lk := nearest_ladder(p.z)
-		if absf(p.z - LADDER_Z[lk]) < LADDER_HALF + 0.1:
+		if absf(p.z - lay.ladder_z[lk]) < LADDER_HALF + 0.1:
 			if y < LADDER_SILL_H:
 				return true
 			continue
@@ -739,9 +725,9 @@ func step_ram(delta: float, crew: int, advancing: bool) -> bool:
 	var hit := false
 	if not ram_at_gate:
 		if advancing and crew >= 2:
-			ram_pos.x = minf(ram_pos.x + RAM_SPEED * minf(1.0, float(crew) / RAM_CREW_FULL) * delta, RAM_STOP_X)
+			ram_pos.x = minf(ram_pos.x + RAM_SPEED * minf(1.0, float(crew) / RAM_CREW_FULL) * delta, ram_stop_x())
 			ram_pos.y = terrain.get_height(ram_pos.x, ram_pos.z)
-		ram_at_gate = ram_pos.x >= RAM_STOP_X - 0.01
+		ram_at_gate = ram_pos.x >= ram_stop_x() - 0.01
 	elif crew >= 2:
 		ram_hit_t -= delta * minf(1.0, float(crew) / RAM_CREW_FULL)
 		if ram_hit_t <= 0.0:
@@ -774,7 +760,7 @@ func ram_slot(k: int) -> Vector3:
 
 
 func gate_point() -> Vector3:
-	return Vector3(WALL_X0, base_y, 0.0)
+	return Vector3(lay.wall_x0, base_y, lay.gate_z)
 
 
 func _process(_delta: float) -> void:
@@ -876,19 +862,21 @@ func _slab_z(a: Vector3, b: Vector3, w: float, t: float, mat: Material, collide 
 
 func _build_walls() -> void:
 	var b := base_y
-	var top := b + WALL_H
-	var zmax := 82.0
+	var top := b + lay.wall_h
+	var zmax := lay.wall_z
+	var gz := lay.gate_z
 	# 牆身：門洞兩側
-	for seg in [Vector2(-zmax, -GATE_HALF), Vector2(GATE_HALF, zmax)]:
-		_box(Vector3(WALL_X0, b - 3.0, seg.x), Vector3(WALL_X1, top, seg.y), _stone)
+	for seg in [Vector2(-zmax, gz - lay.gate_half), Vector2(gz + lay.gate_half, zmax)]:
+		_box(Vector3(lay.wall_x0, b - 3.0, seg.x), Vector3(lay.wall_x1, top, seg.y), _stone)
 	# 門洞上方
-	_box(Vector3(WALL_X0, b + GATE_TUNNEL_H, -GATE_HALF), Vector3(WALL_X1, top, GATE_HALF), _stone)
+	_box(Vector3(lay.wall_x0, b + lay.gate_tunnel_h, gz - lay.gate_half), Vector3(lay.wall_x1, top, gz + lay.gate_half), _stone)
 	# 牆頂走道顏色（薄片，只畫面）
-	_box(Vector3(WALL_X0 + 0.02, top, -zmax), Vector3(WALL_X1 - 0.02, top + 0.04, zmax), _stone_dark, false)
+	_box(Vector3(lay.wall_x0 + 0.02, top, -zmax), Vector3(lay.wall_x1 - 0.02, top + 0.04, zmax), _stone_dark, false)
 	# 女兒牆（梯頂留缺口）＋城垛
 	var cuts: Array[float] = []
-	for lz in LADDER_Z:
+	for lz in lay.ladder_z:
 		cuts.append(lz)
+	cuts.sort()
 	var z0 := -zmax
 	var edges: Array[Vector2] = []
 	for lz in cuts:
@@ -898,44 +886,44 @@ func _build_walls() -> void:
 	if GameConfig.crenel_block:
 		# 梯口的矮牆（2026-12-22）：只有畫面，沒有碰撞（玩家照樣爬得上來；士兵的移動不看碰撞）
 		for lz in cuts:
-			_box(Vector3(WALL_X0, top, lz - LADDER_HALF - 0.1), Vector3(WALK_X0 - 0.1, top + LADDER_SILL_H, lz + LADDER_HALF + 0.1), _stone, false)
+			_box(Vector3(lay.wall_x0, top, lz - LADDER_HALF - 0.1), Vector3(lay.walk_x0 - 0.1, top + LADDER_SILL_H, lz + LADDER_HALF + 0.1), _stone, false)
 	for e in edges:
-		_box(Vector3(WALL_X0, top, e.x), Vector3(WALK_X0 - 0.1, top + 0.55, e.y), _stone)
+		_box(Vector3(lay.wall_x0, top, e.x), Vector3(lay.walk_x0 - 0.1, top + 0.55, e.y), _stone)
 		var z := ceilf(e.x / 2.0) * 2.0 + 0.8
 		while z + 1.2 <= e.y:
-			_box(Vector3(WALL_X0, top + 0.55, z), Vector3(WALK_X0 - 0.1, top + PARAPET_H, z + 1.2), _stone, false)
+			_box(Vector3(lay.wall_x0, top + 0.55, z), Vector3(lay.walk_x0 - 0.1, top + PARAPET_H, z + 1.2), _stone, false)
 			z += 2.0
 	# 城門兩側外凸塔樓
 	for s in [-1.0, 1.0]:
-		var zl: float = BASTION_Z.x if s > 0 else -BASTION_Z.y
-		var zh: float = BASTION_Z.y if s > 0 else -BASTION_Z.x
-		# 塔身一路蓋到牆頂走道中間（TOWER_X1），塔頂可以站人（2026-12-16）
-		_box(Vector3(BASTION_X.x, b - 2.0, zl), Vector3(TOWER_X1, top + TOWER_H, zh), _stone)
-		_box(Vector3(TOWER_X0, top + TOWER_H, zl), Vector3(TOWER_X1 - 0.02, top + TOWER_H + 0.04, zh), _stone_dark, false)
+		var zl: float = gz + (lay.bastion_z.x if s > 0 else -lay.bastion_z.y)
+		var zh: float = gz + (lay.bastion_z.y if s > 0 else -lay.bastion_z.x)
+		# 塔身一路蓋到牆頂走道中間（lay.tower_x1），塔頂可以站人（2026-12-16）
+		_box(Vector3(lay.bastion_x.x, b - 2.0, zl), Vector3(lay.tower_x1, top + lay.tower_h, zh), _stone)
+		_box(Vector3(lay.tower_x0, top + lay.tower_h, zl), Vector3(lay.tower_x1 - 0.02, top + lay.tower_h + 0.04, zh), _stone_dark, false)
 		var zz := zl + 0.1
 		while zz + 0.8 <= zh:
-			_box(Vector3(BASTION_X.x, top + TOWER_H, zz), Vector3(BASTION_X.x + 0.5, top + TOWER_H + 0.7, zz + 0.8), _stone, false)
+			_box(Vector3(lay.bastion_x.x, top + lay.tower_h, zz), Vector3(lay.bastion_x.x + 0.5, top + lay.tower_h + 0.7, zz + 0.8), _stone, false)
 			zz += 1.4
 		# 靠城門那一側的城垛（只畫面）
-		var gz: float = s * BASTION_Z.x
-		var xx := BASTION_X.x + 0.7
-		while xx + 0.8 <= TOWER_X1:
-			_box(Vector3(xx, top + TOWER_H, minf(gz, gz + s * 0.3)), Vector3(xx + 0.8, top + TOWER_H + 0.7, maxf(gz, gz + s * 0.3)), _stone, false)
+		var side_z: float = gz + s * lay.bastion_z.x
+		var xx := lay.bastion_x.x + 0.7
+		while xx + 0.8 <= lay.tower_x1:
+			_box(Vector3(xx, top + lay.tower_h, minf(side_z, side_z + s * 0.3)), Vector3(xx + 0.8, top + lay.tower_h + 0.7, maxf(side_z, side_z + s * 0.3)), _stone, false)
 			xx += 1.4
-		# 樓梯：牆頂走道外側（x ∈ [WALK_X0, TOWER_X1]），從 |z| = STAIR_Z1 爬到塔頂。碰撞用一塊斜板（玩家走），畫面是一階一階的石塊
-		var foot := Vector3((WALK_X0 + TOWER_X1) * 0.5, top, s * STAIR_Z1)
-		var head := Vector3((WALK_X0 + TOWER_X1) * 0.5, top + TOWER_H, s * BASTION_Z.y)
-		var slab := _slab_z(foot, head, TOWER_X1 - WALK_X0, 0.12, _stone_dark)
+		# 樓梯：牆頂走道外側（x ∈ [lay.walk_x0, lay.tower_x1]），從離城門中線 stair_z1 處爬到塔頂。碰撞用一塊斜板（玩家走），畫面是一階一階的石塊
+		var foot := Vector3((lay.walk_x0 + lay.tower_x1) * 0.5, top, gz + s * lay.stair_z1)
+		var head := Vector3((lay.walk_x0 + lay.tower_x1) * 0.5, top + lay.tower_h, gz + s * lay.bastion_z.y)
+		var slab := _slab_z(foot, head, lay.tower_x1 - lay.walk_x0, 0.12, _stone_dark)
 		(slab.get_child(0) as MeshInstance3D).visible = false
 		var n := 7
 		for k in n:
-			var z_a := STAIR_Z1 - STAIR_RUN * float(k) / n
-			var z_b := STAIR_Z1 - STAIR_RUN * float(k + 1) / n
-			var h := TOWER_H * float(k + 1) / n
-			_box(Vector3(WALK_X0, top, minf(s * z_a, s * z_b)), Vector3(TOWER_X1, top + h, maxf(s * z_a, s * z_b)), _stone_dark if k % 2 == 0 else _stone, false)
+			var z_a := lay.stair_z1 - lay.stair_run * float(k) / n
+			var z_b := lay.stair_z1 - lay.stair_run * float(k + 1) / n
+			var h := lay.tower_h * float(k + 1) / n
+			_box(Vector3(lay.walk_x0, top, gz + minf(s * z_a, s * z_b)), Vector3(lay.tower_x1, top + h, gz + maxf(s * z_a, s * z_b)), _stone_dark if k % 2 == 0 else _stone, false)
 	# 南北兩端的角樓（純佈景）
-	for zc in [-46.0, 46.0]:
-		_box(Vector3(WALL_X0 - 1.5, b - 2.0, zc - 3.0), Vector3(WALL_X0, top + 2.4, zc + 3.0), _stone)
+	for zc in lay.end_towers:
+		_box(Vector3(lay.wall_x0 - 1.5, b - 2.0, zc - 3.0), Vector3(lay.wall_x0, top + 2.4, zc + 3.0), _stone)
 
 
 func _build_gate() -> void:
@@ -944,21 +932,21 @@ func _build_gate() -> void:
 	_gate_body.name = "Gate"
 	var cs := CollisionShape3D.new()
 	var sh := BoxShape3D.new()
-	sh.size = Vector3(0.5, GATE_TUNNEL_H + 2.0, GATE_HALF * 2.0)
+	sh.size = Vector3(0.5, lay.gate_tunnel_h + 2.0, lay.gate_half * 2.0)
 	cs.shape = sh
 	_gate_body.add_child(cs)
-	_gate_body.position = Vector3(WALL_X0 + 0.25, b + GATE_TUNNEL_H * 0.5 - 1.0, 0)
+	_gate_body.position = Vector3(lay.wall_x0 + 0.25, b + lay.gate_tunnel_h * 0.5 - 1.0, lay.gate_z)
 	add_child(_gate_body)
 	_gate_mesh = Node3D.new()
 	_gate_body.add_child(_gate_mesh)
 	# 木門板＋鐵條
 	var plank_n := 5
 	for k in plank_n:
-		var zl := -GATE_HALF + k * (GATE_HALF * 2.0 / plank_n)
-		var mi := _box(Vector3(-0.22, -GATE_TUNNEL_H * 0.5 + 1.0, zl + 0.03), Vector3(0.22, GATE_TUNNEL_H * 0.5 + 1.0, zl + GATE_HALF * 2.0 / plank_n - 0.03), _wood if k % 2 == 0 else _wood_dark, false, _gate_mesh)
+		var zl := -lay.gate_half + k * (lay.gate_half * 2.0 / plank_n)
+		var mi := _box(Vector3(-0.22, -lay.gate_tunnel_h * 0.5 + 1.0, zl + 0.03), Vector3(0.22, lay.gate_tunnel_h * 0.5 + 1.0, zl + lay.gate_half * 2.0 / plank_n - 0.03), _wood if k % 2 == 0 else _wood_dark, false, _gate_mesh)
 		mi.name = "Plank%d" % k
 	for y in [0.0, 2.4]:
-		_box(Vector3(-0.3, y - 0.12, -GATE_HALF), Vector3(-0.2, y + 0.12, GATE_HALF), _mat(Color(0.25, 0.25, 0.27)), false, _gate_mesh)
+		_box(Vector3(-0.3, y - 0.12, -lay.gate_half), Vector3(-0.2, y + 0.12, lay.gate_half), _mat(Color(0.25, 0.25, 0.27)), false, _gate_mesh)
 	# 破門後：倒在地上的門板碎片
 	_gate_broken_mesh = Node3D.new()
 	_gate_broken_mesh.visible = false
@@ -971,19 +959,19 @@ func _build_gate() -> void:
 		bm.size = Vector3(rng.randf_range(1.2, 2.6), 0.18, rng.randf_range(0.5, 0.9))
 		mi2.mesh = bm
 		mi2.material_override = _wood if k % 2 == 0 else _wood_dark
-		mi2.position = Vector3(WALL_X0 + rng.randf_range(0.3, 3.2), b + 0.12, rng.randf_range(-2.0, 2.0))
+		mi2.position = Vector3(lay.wall_x0 + rng.randf_range(0.3, 3.2), b + 0.12, lay.gate_z + rng.randf_range(-2.0, 2.0))
 		mi2.rotation = Vector3(rng.randf_range(-0.15, 0.15), rng.randf() * TAU, rng.randf_range(-0.15, 0.15))
 		_gate_broken_mesh.add_child(mi2)
 
 
 func _build_ladders() -> void:
-	var top := base_y + WALL_H
+	var top := base_y + lay.wall_h
 	_ladder_nodes.clear()
 	_ladder_shapes.clear()
-	for lz in LADDER_Z:
-		var foot_x := WALL_X0 - LADDER_RUN
+	for lz in lay.ladder_z:
+		var foot_x := lay.ladder_foot_x()
 		var a := Vector3(foot_x, terrain.get_height(foot_x, lz), lz)
-		var b := Vector3(WALL_X0, top + 0.05, lz)
+		var b := Vector3(lay.wall_x0, top + 0.05, lz)
 		# 每道梯子放在一個以梯腳為原點的節點底下（扛梯、架設時整個轉動）
 		var lad := Node3D.new()
 		lad.position = a
@@ -1019,17 +1007,19 @@ func _build_ladders() -> void:
 
 
 func _build_ramps() -> void:
-	var top := base_y + WALL_H
-	for rz in RAMP_Z:
-		var a := Vector3(WALL_X1 - 0.05, top, rz)
-		var bx := WALL_X1 + RAMP_RUN
+	var top := base_y + lay.wall_h
+	for rz in lay.ramp_z:
+		var a := Vector3(lay.wall_x1 - 0.05, top, rz)
+		var bx := lay.wall_x1 + lay.ramp_run
 		var b := Vector3(bx, terrain.get_height(bx, rz), rz)
-		_slab(a, b, RAMP_HALF * 2.0, 0.5, _stone_dark, true)
+		_slab(a, b, lay.ramp_half * 2.0, 0.5, _stone_dark, true)
 		# 底下的支撐牆（畫面）
-		_box(Vector3(WALL_X1, base_y - 1.0, rz - RAMP_HALF + 0.2), Vector3(WALL_X1 + RAMP_RUN * 0.45, top - 3.4, rz + RAMP_HALF - 0.2), _stone, false)
+		_box(Vector3(lay.wall_x1, base_y - 1.0, rz - lay.ramp_half + 0.2), Vector3(lay.wall_x1 + lay.ramp_run * 0.45, top - 3.4, rz + lay.ramp_half - 0.2), _stone, false)
 
 
 func _build_keep() -> void:
+	if not lay.keep:
+		return
 	# 城內主堡（佈景＋障礙），讓城內看起來不是空地
 	var b := terrain.get_height(54.0, 0.0)
 	_box(Vector3(48.0, b - 2.0, -9.0), Vector3(60.0, b + 13.0, 9.0), _stone)

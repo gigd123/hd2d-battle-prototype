@@ -11,7 +11,7 @@
 //
 // 和野戰不同：攻城戰每個士兵決策完立刻移動（後面的士兵看到前面士兵這一步移動後的位置），
 // 騎兵衝撞、玩家騎馬衝撞的傷害也是當場結算（和 GDScript 版一樣），只有特效與玩家統計記成事件。
-// 城牆、雲梯、坡道的位置與尺寸由 GDScript 在開戰時傳進來（siege_setup），城門是否已破、攻城槌位置每步傳進來。
+// 城牆、城門、雲梯、坡道的位置與尺寸由 GDScript 在開戰時從 SiegeLayout 傳進來（siege_setup），城門是否已破、攻城槌位置每步傳進來。
 #include "battle_sim_run.h"
 
 #include <godot_cpp/core/class_db.hpp>
@@ -172,6 +172,11 @@ void BattleSim::siege_setup(const PackedFloat64Array &p_consts, const PackedFloa
 	} else {
 		sg_crenel = false;
 	}
+	if (p_consts.size() >= 45) {
+		sg_gate_z = c[42];
+		sg_inner_x = c[43];
+		sg_inner_half = c[44];
+	}
 	sg_ladder_z.assign(p_ladder_z.ptr(), p_ladder_z.ptr() + p_ladder_z.size());
 	sg_ramp_z.assign(p_ramp_z.ptr(), p_ramp_z.ptr() + p_ramp_z.size());
 	sg_ready = dc_ready;
@@ -182,12 +187,12 @@ void BattleSim::siege_setup(const PackedFloat64Array &p_consts, const PackedFloa
 // ---------------------------------------------------------------------------
 // SiegeMap.in_tower_top / in_stair / on_tower / tower_split（城門塔樓頂與樓梯，2026-12-16）
 bool DecideRun::in_tower_top(const Vector3 &p) const {
-	double az = std::fabs((double)p.z);
+	double az = std::fabs((double)p.z - b.sg_gate_z);
 	return az >= b.sg_bastion_z0 && az <= b.sg_bastion_z1 && (double)p.x >= b.sg_tower_x0 && (double)p.x <= b.sg_tower_x1;
 }
 
 bool DecideRun::in_stair(const Vector3 &p) const {
-	double az = std::fabs((double)p.z);
+	double az = std::fabs((double)p.z - b.sg_gate_z);
 	return az > b.sg_bastion_z1 && az <= b.sg_stair_z1 && (double)p.x >= b.sg_walk_x0 && (double)p.x <= b.sg_tower_x1;
 }
 
@@ -201,7 +206,7 @@ bool DecideRun::tower_split(const Vector3 &a, const Vector3 &c) const {
 	if (ha != hb) {
 		return true;
 	}
-	return ha && signd((double)a.z) != signd((double)c.z);
+	return ha && signd((double)a.z - b.sg_gate_z) != signd((double)c.z - b.sg_gate_z);
 }
 
 // SiegeMap.tower_route
@@ -209,21 +214,21 @@ Vector3 DecideRun::tower_route(const Vector3 &p, const Vector3 &goal, bool goal_
 	last_climb = 0;
 	bool ph = on_tower(p);
 	bool gh = goal_on_wall && on_tower(goal);
-	if (ph && gh && signd((double)p.z) == signd((double)goal.z)) {
+	if (ph && gh && signd((double)p.z - b.sg_gate_z) == signd((double)goal.z - b.sg_gate_z)) {
 		return goal;
 	}
 	double fx = (b.sg_walk_x0 + b.sg_tower_x1) * 0.5;
 	if (ph) {
 		if ((double)p.x < b.sg_walk_x0 + 0.4) {
-			return v3(fx, 0, signd((double)p.z) * (b.sg_bastion_z1 - 0.4));
+			return v3(fx, 0, b.sg_gate_z + signd((double)p.z - b.sg_gate_z) * (b.sg_bastion_z1 - 0.4));
 		}
-		return v3(fx, 0, signd((double)p.z) * (b.sg_stair_z1 + 1.0));
+		return v3(fx, 0, b.sg_gate_z + signd((double)p.z - b.sg_gate_z) * (b.sg_stair_z1 + 1.0));
 	}
-	double s = signd((double)goal.z);
-	double footz = s * (b.sg_stair_z1 + 0.6);
-	if (std::fabs((double)p.z) >= b.sg_stair_z1 - 0.2 && signd((double)p.z) == s && vlen2((double)p.x - fx, (double)p.z - footz) < 1.2) {
+	double s = signd((double)goal.z - b.sg_gate_z);
+	double footz = b.sg_gate_z + s * (b.sg_stair_z1 + 0.6);
+	if (std::fabs((double)p.z - b.sg_gate_z) >= b.sg_stair_z1 - 0.2 && signd((double)p.z - b.sg_gate_z) == s && vlen2((double)p.x - fx, (double)p.z - footz) < 1.2) {
 		last_climb = 1;
-		return v3(fx, 0, s * (b.sg_bastion_z1 - 0.6));
+		return v3(fx, 0, b.sg_gate_z + s * (b.sg_bastion_z1 - 0.6));
 	}
 	return v3(fx, 0, footz);
 }
@@ -238,7 +243,7 @@ double DecideRun::floor_y(int level, const Vector3 &p) const {
 				return sg_base_y + b.sg_wall_h + b.sg_tower_h;
 			}
 			if (in_stair(p)) {
-				return sg_base_y + b.sg_wall_h + b.sg_tower_h * clampd((b.sg_stair_z1 - std::fabs((double)p.z)) / b.sg_stair_run, 0.0, 1.0);
+				return sg_base_y + b.sg_wall_h + b.sg_tower_h * clampd((b.sg_stair_z1 - std::fabs((double)p.z - b.sg_gate_z)) / b.sg_stair_run, 0.0, 1.0);
 			}
 			return sg_base_y + b.sg_wall_h;
 		case 2: {
@@ -329,7 +334,7 @@ Vector3 DecideRun::waypoint(int level, const Vector3 &p, Vector3 goal, int goal_
 	if (level == 0 && (goal_zone == b.zn_out || goal_zone == b.zn_in) && crosses_wall(p, goal) && sg_gate_broken) {
 		// 地面上要穿過城牆（目標在門洞裡或另一邊）：城門破了先走到門洞口；沒破就照下面爬梯／走坡道上牆
 		double side = (double)p.x < (b.sg_wall_x0 + b.sg_wall_x1) * 0.5 ? -1.0 : 1.0;
-		return v3(side < 0.0 ? b.sg_bastion_x0 - 1.0 : b.sg_wall_x1 + 2.0, 0, 0);
+		return v3(side < 0.0 ? b.sg_bastion_x0 - 1.0 : b.sg_wall_x1 + 2.0, 0, b.sg_gate_z);
 	}
 	if (level == 1 && ((goal_zone != b.zn_wall && on_tower(p)) || (goal_zone == b.zn_wall && tower_split(p, goal)))) {
 		return tower_route(p, goal, goal_zone == b.zn_wall);
@@ -421,7 +426,7 @@ Vector3 DecideRun::ramp_detour(const Vector3 &p, const Vector3 &goal, double r) 
 }
 
 bool DecideRun::crosses_wall(const Vector3 &p, const Vector3 &goal) const {
-	bool in_corridor = std::fabs((double)p.z) < b.sg_gate_half - 0.4 && (double)p.x > b.sg_bastion_x0 - 1.5 &&
+	bool in_corridor = std::fabs((double)p.z - b.sg_gate_z) < b.sg_gate_half - 0.4 && (double)p.x > b.sg_bastion_x0 - 1.5 &&
 			(double)p.x < b.sg_wall_x1 + 2.5;
 	if (in_corridor) {
 		return false;
@@ -457,11 +462,11 @@ Vector3 DecideRun::to_ladder_up(const Vector3 &p, const Vector3 &goal, int p_lad
 
 Vector3 DecideRun::through_gate(const Vector3 &p, double dir) const {
 	// 先對準門洞，再直穿
-	if (std::fabs((double)p.z) < b.sg_gate_half - 0.6 || ((double)p.x > b.sg_wall_x0 - 0.5 && (double)p.x < b.sg_wall_x1 + 0.5)) {
-		return v3((double)p.x + dir * 6.0, 0, clampd(p.z, -1.2, 1.2));
+	if (std::fabs((double)p.z - b.sg_gate_z) < b.sg_gate_half - 0.6 || ((double)p.x > b.sg_wall_x0 - 0.5 && (double)p.x < b.sg_wall_x1 + 0.5)) {
+		return v3((double)p.x + dir * 6.0, 0, b.sg_gate_z + clampd((double)p.z - b.sg_gate_z, -1.2, 1.2));
 	}
 	double front = dir > 0.0 ? b.sg_wall_x0 - 3.5 : b.sg_wall_x1 + 3.0;
-	return v3(front, 0, 0);
+	return v3(front, 0, b.sg_gate_z);
 }
 
 Vector3 DecideRun::resolve(int level, const Vector3 &old, Vector3 p, double r, int climb) {
@@ -492,10 +497,10 @@ Vector3 DecideRun::resolve_ground(const Vector3 &old, Vector3 p, double r, int c
 	}
 	// 城牆本體（城門破了以後門洞可以通過）
 	if ((double)p.x > b.sg_wall_x0 - r && (double)p.x < b.sg_wall_x1 + r) {
-		if (sg_gate_broken && std::fabs((double)p.z) < b.sg_gate_half - r) {
+		if (sg_gate_broken && std::fabs((double)p.z - b.sg_gate_z) < b.sg_gate_half - r) {
 			// 門洞內
-		} else if (sg_gate_broken && std::fabs((double)p.z) < b.sg_gate_half && (double)p.x > b.sg_wall_x0 && (double)p.x < b.sg_wall_x1) {
-			p.z = (real_t)(signd(p.z) * (b.sg_gate_half - r));
+		} else if (sg_gate_broken && std::fabs((double)p.z - b.sg_gate_z) < b.sg_gate_half && (double)p.x > b.sg_wall_x0 && (double)p.x < b.sg_wall_x1) {
+			p.z = (real_t)(b.sg_gate_z + signd((double)p.z - b.sg_gate_z) * (b.sg_gate_half - r));
 		} else {
 			p.x = (real_t)((double)old.x < (b.sg_wall_x0 + b.sg_wall_x1) * 0.5 ? b.sg_wall_x0 - r : b.sg_wall_x1 + r);
 		}
@@ -503,7 +508,7 @@ Vector3 DecideRun::resolve_ground(const Vector3 &old, Vector3 p, double r, int c
 	// 城門兩側塔樓
 	for (int si = 0; si < 2; si++) {
 		double s = si == 0 ? -1.0 : 1.0;
-		double zc = s * (b.sg_bastion_z0 + b.sg_bastion_z1) * 0.5;
+		double zc = b.sg_gate_z + s * (b.sg_bastion_z0 + b.sg_bastion_z1) * 0.5;
 		double hz = (b.sg_bastion_z1 - b.sg_bastion_z0) * 0.5 + r;
 		if ((double)p.x > b.sg_bastion_x0 - r && (double)p.x < b.sg_bastion_x1 && std::fabs((double)p.z - zc) < hz) {
 			double dx = (double)p.x - (b.sg_bastion_x0 - r);
@@ -553,35 +558,35 @@ Vector3 DecideRun::resolve_ground(const Vector3 &old, Vector3 p, double r, int c
 Vector3 DecideRun::resolve_wall(const Vector3 &old, Vector3 p, double r, int climb) {
 	// 塔樓（塔頂＋樓梯）：只能從樓梯口進出（SiegeMap._resolve_wall 同）
 	if (on_tower(old)) {
-		double s = signd((double)old.z);
-		double az = std::fabs((double)p.z);
-		Vector3 a = v3(clampd(p.x, b.sg_tower_x0, b.sg_tower_x1 - r), p.y, s * clampd(az, b.sg_bastion_z0 + r, b.sg_bastion_z1));
-		Vector3 c2 = v3(clampd(p.x, b.sg_walk_x0 + r, b.sg_tower_x1 - r), p.y, s * maxd(az, b.sg_bastion_z1));
+		double s = signd((double)old.z - b.sg_gate_z);
+		double az = std::fabs((double)p.z - b.sg_gate_z);
+		Vector3 a = v3(clampd(p.x, b.sg_tower_x0, b.sg_tower_x1 - r), p.y, b.sg_gate_z + s * clampd(az, b.sg_bastion_z0 + r, b.sg_bastion_z1));
+		Vector3 c2 = v3(clampd(p.x, b.sg_walk_x0 + r, b.sg_tower_x1 - r), p.y, b.sg_gate_z + s * maxd(az, b.sg_bastion_z1));
 		double da = ((double)a.x - (double)p.x) * ((double)a.x - (double)p.x) + ((double)a.z - (double)p.z) * ((double)a.z - (double)p.z);
 		double dc = ((double)c2.x - (double)p.x) * ((double)c2.x - (double)p.x) + ((double)c2.z - (double)p.z) * ((double)c2.z - (double)p.z);
 		Vector3 q = da <= dc ? a : c2;
-		if (std::fabs((double)q.z) <= b.sg_stair_z1) {
+		if (std::fabs((double)q.z - b.sg_gate_z) <= b.sg_stair_z1) {
 			return q;
 		}
 		p = q;
 	} else if (on_tower(p)) {
-		bool entering = climb > 0 && std::fabs((double)old.z) >= b.sg_stair_z1 - 0.3 && (double)p.x >= b.sg_walk_x0 && (double)p.x <= b.sg_tower_x1;
+		bool entering = climb > 0 && std::fabs((double)old.z - b.sg_gate_z) >= b.sg_stair_z1 - 0.3 && (double)p.x >= b.sg_walk_x0 && (double)p.x <= b.sg_tower_x1;
 		if (entering) {
 			return p;
 		}
-		double s2 = signd((double)p.z);
+		double s2 = signd((double)p.z - b.sg_gate_z);
 		Vector3 best = v3(b.sg_tower_x1 + r, p.y, p.z);
 		double bd = std::fabs((double)best.x - (double)p.x);
-		if (std::fabs((double)p.z) < b.sg_bastion_z1 + 0.001) {
-			double d1 = std::fabs((double)p.z) - (b.sg_bastion_z0 - r);
+		if (std::fabs((double)p.z - b.sg_gate_z) < b.sg_bastion_z1 + 0.001) {
+			double d1 = std::fabs((double)p.z - b.sg_gate_z) - (b.sg_bastion_z0 - r);
 			if (d1 < bd) {
 				bd = d1;
-				best = v3(p.x, p.y, s2 * (b.sg_bastion_z0 - r));
+				best = v3(p.x, p.y, b.sg_gate_z + s2 * (b.sg_bastion_z0 - r));
 			}
 		}
-		double d2 = b.sg_stair_z1 + r - std::fabs((double)p.z);
+		double d2 = b.sg_stair_z1 + r - std::fabs((double)p.z - b.sg_gate_z);
 		if (d2 < bd) {
-			best = v3(p.x, p.y, s2 * (b.sg_stair_z1 + r));
+			best = v3(p.x, p.y, b.sg_gate_z + s2 * (b.sg_stair_z1 + r));
 		}
 		p = best;
 	}
@@ -641,7 +646,7 @@ Vector3 DecideRun::resolve_ladder(Vector3 p, int climb) {
 bool DecideRun::blocks_arrow(const Vector3 &p, double vx) const {
 	double y = (double)p.y - sg_base_y;
 	if ((double)p.x > b.sg_wall_x0 && (double)p.x < b.sg_wall_x1 && y < b.sg_wall_h) {
-		if (std::fabs((double)p.z) < b.sg_gate_half && y < b.sg_gate_tunnel_h && (sg_gate_broken || (double)p.x > b.sg_wall_x0 + 0.5)) {
+		if (std::fabs((double)p.z - b.sg_gate_z) < b.sg_gate_half && y < b.sg_gate_tunnel_h && (sg_gate_broken || (double)p.x > b.sg_wall_x0 + 0.5)) {
 			return false;
 		}
 		return true;
@@ -654,8 +659,8 @@ bool DecideRun::blocks_arrow(const Vector3 &p, double vx) const {
 		}
 		return y < b.sg_wall_h + 0.55 || fposmod_d(p.z, 2.0) > 0.8;
 	}
-	if ((double)p.x > b.sg_bastion_x0 && (double)p.x < b.sg_tower_x1 && std::fabs((double)p.z) > b.sg_bastion_z0 &&
-			std::fabs((double)p.z) < b.sg_bastion_z1 && y < b.sg_wall_h + b.sg_tower_h) {
+	if ((double)p.x > b.sg_bastion_x0 && (double)p.x < b.sg_tower_x1 && std::fabs((double)p.z - b.sg_gate_z) > b.sg_bastion_z0 &&
+			std::fabs((double)p.z - b.sg_gate_z) < b.sg_bastion_z1 && y < b.sg_wall_h + b.sg_tower_h) {
 		return true;
 	}
 	return false;
@@ -754,8 +759,8 @@ bool DecideRun::bastion_shadow(double from_z, const Vector3 &to) const {
 	double dz = (double)to.z - from_z;
 	for (int si = 0; si < 2; si++) {
 		double sgn = si == 0 ? -1.0 : 1.0;
-		double zlo = sgn > 0.0 ? b.sg_bastion_z0 : -b.sg_bastion_z1;
-		double zhi = sgn > 0.0 ? b.sg_bastion_z1 : -b.sg_bastion_z0;
+		double zlo = b.sg_gate_z + (sgn > 0.0 ? b.sg_bastion_z0 : -b.sg_bastion_z1);
+		double zhi = b.sg_gate_z + (sgn > 0.0 ? b.sg_bastion_z1 : -b.sg_bastion_z0);
 		double t0 = 0.0, t1 = 1.0;
 		bool ok = true;
 		const double ps[4] = { -dx, dx, -dz, dz };
@@ -922,7 +927,7 @@ Vector3 DecideRun::siege_objective(int i) {
 	if (sq_team[sq] == sg_attacker) {
 		if (sg_gate_broken || zone_of(lvl[i], pos[i].x) == b.zn_wall) {
 			obj_zone = b.zn_in;
-			return v3(30.0, 0, clampd(pos[i].z, -20.0, 20.0));
+			return v3(b.sg_inner_x, 0, clampd(pos[i].z, b.sg_gate_z - b.sg_inner_half, b.sg_gate_z + b.sg_inner_half));
 		}
 		int lk = ladder_pref(i);
 		if (lk < 0) {

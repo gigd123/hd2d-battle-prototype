@@ -70,6 +70,8 @@ var pitch_compensation := 0.85
 ## 啟動參數 --siege=attack|defend 直接進入
 var siege_mode := false
 var siege_side := -1
+## 打哪一座城（SiegeLayout.of 的編號）；--siege-layout=編號 指定，預設是現有的攻城測試場
+var siege_id := SiegeLayout.PROTO
 ## 兵種閱兵場（TroopParade，測試功能選單；啟動參數 --parade）：平原上排好各國所有兵種，不打仗
 var parade := false
 ## 雲梯由攻方扛去架設（--no-ladder-carry：開局就架好，比較用）
@@ -343,6 +345,15 @@ func _parse_setup_args() -> void:
 		battle_seed = setup.seed_value
 
 
+## 目前這座城的攻城配置；那座城還沒有攻城配置就用測試場
+func siege_layout() -> SiegeLayout:
+	var l := SiegeLayout.of(siege_id)
+	if l == null:
+		push_error("%s 沒有攻城配置，改用攻城測試場" % siege_id)
+		l = SiegeLayout.of(SiegeLayout.PROTO)
+	return l
+
+
 func _parse_dev_args() -> void:
 	var shot := ""
 	var frames := 180
@@ -389,6 +400,8 @@ func _parse_dev_args() -> void:
 		elif a.begins_with("--sim="):
 			var v := a.get_slice("=", 1)
 			sim_backend = SimBackend.GD if v == "gd" else (SimBackend.CHECK if v == "check" else SimBackend.CPP)
+		elif a.begins_with("--siege-layout="):
+			siege_id = a.get_slice("=", 1)
 		elif a.begins_with("--siege="):
 			siege_mode = true
 			siege_side = 1 if a.get_slice("=", 1) == "defend" else 0
