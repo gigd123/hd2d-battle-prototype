@@ -1668,8 +1668,7 @@ func _apply_command(cmd: Dictionary) -> void:
 			for s in sel:
 				_set_stand(s, false)     # 換別的命令就解除堅守
 				if siege != null and squad_role[s] == Role.RAM and order != Order.CHARGE:
-					squad_role[s] = Role.NORMAL
-					squad_ladder[s] = -1    # RAM 用這欄存推槌槽位偏移（0／10），轉成一般隊要清掉，不然會被當成梯子編號
+					_ram_release(s)
 				var f := fwd if fwd.length() > 0.1 else squad_facing[s]
 				match order:
 					Order.HOLD:
@@ -1704,8 +1703,7 @@ func _apply_stand(sel: Array[int], on: bool, fwd: Vector3) -> void:
 	for s in sel:
 		_set_stand(s, true)
 		if siege != null and squad_role[s] == Role.RAM:
-			squad_role[s] = Role.NORMAL
-			squad_ladder[s] = -1
+			_ram_release(s)
 		if squad_order[s] == Order.MOVE:
 			squad_order[s] = Order.HOLD
 		elif squad_order[s] != Order.HOLD:
@@ -6957,6 +6955,8 @@ func _on_gate_broken() -> void:
 	for s in squad_count:
 		if squad_team[s] == siege_attacker:
 			if squad_role[s] == Role.RAM or squad_role[s] == Role.RESERVE:
+				if squad_role[s] == Role.RAM:
+					_ram_release(s)
 				squad_role[s] = Role.NORMAL
 				squad_order[s] = Order.CHARGE
 				squad_ladder[s] = -1
@@ -6972,6 +6972,69 @@ func _on_gate_broken() -> void:
 			squad_anchor[s] = Vector3(gs.x, 0, siege.lay.gate_z + gs.y)
 			squad_facing[s] = Vector3(-1, 0, 0)
 			g += 1
+
+
+## 推槌的人手（2026-12-24 Leo：騎兵要下馬推槌）：
+## 1. 前排有人倒下，後排的推槌兵往前補（攻城槌旁只有前 RAM_SLOTS 個位置算在推，以前後排一直站在槌後面，剩 4 個人卻推不動）
+## 2. 推槌的剩不到 RAM_CREW_FULL 人（槌會變慢）：叫一隊騎兵預備隊下馬去推，其他的騎著馬在城外等城門破了衝進城
+## 3. 沒有騎兵可以補、剩的人又推不動（不到 2 人）：改去爬梯
+const RAM_SLOTS := 12
+
+
+## 推槌隊改回一般隊：squad_ladder 不再是推槌位置的偏移，槽位重新從 0 排（推槌時跨隊排位置，會留空號）
+func _ram_release(s: int) -> void:
+	squad_role[s] = Role.NORMAL
+	squad_ladder[s] = -1
+	var k := 0
+	for i in count:
+		if squad[i] == s and state[i] != State.DEAD:
+			slot[i] = k
+			k += 1
+
+
+func _siege_ram_fill(att: int) -> void:
+	if siege.gate_broken:
+		return
+	# 推槌的位置跨隊一起排：把每隊的偏移（0／10）併進槽位編號
+	var men: Array[int] = []
+	for i in count:
+		if state[i] != State.DEAD and squad_role[squad[i]] == Role.RAM:
+			slot[i] += maxi(squad_ladder[squad[i]], 0)
+			men.append(i)
+	for s in squad_count:
+		if squad_role[s] == Role.RAM:
+			squad_ladder[s] = 0
+	if siege_started and men.size() < SiegeMap.RAM_CREW_FULL:
+		for s in squad_count:
+			if squad_team[s] != att or squad_type[s] != UnitType.CAVALRY or squad_role[s] != Role.RESERVE or squad_alive[s] == 0 \
+					or not _ai_mount(s) or squad_dismount(s, false) == 0:
+				continue
+			squad_role[s] = Role.RAM
+			squad_order[s] = Order.CHARGE
+			squad_ladder[s] = 0
+			for i in count:
+				if squad[i] == s and state[i] != State.DEAD:
+					slot[i] = count      # 還沒有位置，下面排
+					men.append(i)
+			siege_event.emit("攻方騎兵下馬推攻城槌")
+			break
+	if siege_started and men.size() < 2:
+		for i in men:
+			_ram_release(squad[i])
+		return
+	# 站在後面的往前補到最前面的空位
+	var used := {}
+	for i in men:
+		used[slot[i]] = true
+	var free := 0
+	for i in men:
+		if slot[i] < RAM_SLOTS:
+			continue
+		while used.has(free):
+			free += 1
+		if free < RAM_SLOTS or slot[i] >= count:
+			used[free] = true
+			slot[i] = free
 
 
 ## 這一隊下不下馬由電腦決定：攻城 AI 本來就指揮雙方所有小隊；玩家對這隊按過下馬／上馬鍵，之後就照玩家的，電腦不再動它
@@ -7065,24 +7128,7 @@ func _siege_army_tick(delta: float) -> void:
 			squad_zone[pick] = SiegeMap.Zone.WALL
 			squad_anchor[pick] = Vector3(siege.lay.walk_x0 + 1.0, 0, siege.lay.ladder_z[lk] + rng.randf_range(-5.0, 5.0))
 			siege_event.emit("守軍增援第 %d 道雲梯" % (lk + 1))
-	# 攻方騎兵（電腦指揮）：城門破之前騎兵進不了城。攻城槌還有人推就騎著馬在城外等城門破（騎兵下馬爬梯很虧，
-	# 量測 A 國 1.5:1 攻城會從全勝變全敗）；攻城槌沒人推了（城門破不了）或步行近戰兵死光，才每次決策叫一隊騎兵下馬去爬梯
-	if siege_started and not siege.gate_broken:
-		var foot := 0
-		for i in count:
-			if state[i] != State.DEAD and team[i] == att and utype[i] != UnitType.CAVALRY and utype[i] != UnitType.ARCHER:
-				foot += 1
-		var ram_idle := siege.ram_crew == 0 and battle_time > siege_start_delay + 20.0
-		if foot == 0 or ram_idle:
-			for s in squad_count:
-				if squad_team[s] == att and squad_type[s] == UnitType.CAVALRY and squad_role[s] == Role.RESERVE and squad_alive[s] > 0 \
-						and _ai_mount(s):
-					if squad_dismount(s, false) > 0:
-						squad_role[s] = Role.NORMAL
-						squad_order[s] = Order.CHARGE
-						squad_ladder[s] = -1
-						siege_event.emit("攻方騎兵下馬爬梯")
-						break
+	_siege_ram_fill(att)
 	if _ds_wall_t < 0.0:
 		for i in count:
 			if team[i] == att and state[i] != State.DEAD and lvl[i] == 1:
