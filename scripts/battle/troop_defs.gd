@@ -105,7 +105,7 @@ const HORSES := {
 	# 國王與領主的專屬坐騎（2026-12-24，LordDefs）：數值跟 royal_horse_a、heavy_horse_b、steel_horse、heavy_horse_c 一模一樣（要改一起改），只換圖
 	"royal_horse_a_king": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_l_a_king"},
 	"royal_horse_a_grant": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_l_a_grant"},
-	"royal_horse_a_isabel": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_l_a_isabel"},
+	"royal_horse_a_edwin": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_l_a_edwin"},
 	"royal_horse_a_marshal": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_l_a_marshal"},
 	"royal_horse_a_hesser": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_l_a_hesser"},
 	"royal_horse_a_reynard": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_l_a_reynard"},

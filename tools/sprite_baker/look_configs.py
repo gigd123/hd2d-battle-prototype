@@ -23,7 +23,7 @@ G={'swing':['attack_a','walk_attack_a','ride_attack_a'],'thrust':['thrust','walk
    'bow':['bow_shoot','ride_bow'],'xbow':['xbow_shoot'],'throw':['throw'],'block':['block','walk_block','ride_block'],'pavise':['pavise_block','walk_pavise_block']}
 W={'sword':('swing','Weapon__*'),'dagger':('swing','Weapon__*'),'spear':('thrust','Spear__*'),'pike':('thrust','Spear__*'),'lance':('thrust','Lance__*'),'bow':('bow','Bow_*'),'crossbow':('xbow','Xbow_*'),
    'mace_hl':('swing','MaceHL_*'),'mace_hs':('swing','MaceHS_*'),'axe_hl':('swing','AxeHL_*'),'axe_hs':('swing','AxeHS_*'),'glaive':('heavy','Weapon__*'),'ji':('heavy','Ji__*'),'shenbi':('xbow','Xbow__*'),'javelin':('throw','Jav_*'),
-   'greatsword':('heavy','GSword_*'),'axe_ts':('heavy','AxeTS_*'),'modao':('heavy','Modao_*'),'mace_cav':('swing','MaceHS_*')}
+   'greatsword':('heavy','GSword_*'),'axe_ts':('heavy','AxeTS_*'),'modao':('heavy','Modao_*'),'mace_cav':('swing','MaceHS_*'),'mace_ts':('heavy','MaceTS_*')}
 OUT={'pike':'spear','lance':'spear','dagger':'sword','ji':'axe_tl','shenbi':'crossbow','mace_cav':'mace_hl'}
 def look(n,ws,shield=None,horse=None,extra=(),scale=1.0,mount=True):
     """ws 武器；shield None/'block'/'pavise'；extra 身體與盾另外要的動作（G 的鍵，例如近戰兵帶投矛＝'throw'：出手時手上不拿劍）
@@ -129,10 +129,10 @@ LORDS = [
     ('l_a_hesser', ['mace_cav', 'mace_hs', 'lance'], 'block', 'horse_l_a_hesser', 1.04),
     ('l_a_reynard', KN, 'block', 'horse_l_a_reynard', 1.04),
     ('l_a_corwin', ['axe_hl'], 'block', 'horse_l_a_corwin', 1.04),
-    ('l_a_isabel', KN, 'block', 'horse_l_a_isabel', 1.07),
+    ('l_a_edwin', KN, 'block', 'horse_l_a_edwin', 1.07),
     ('l_b_emperor', KN, 'block', 'horse_l_b_emperor', 1.03),
     ('l_b_heshuo', KN, 'block', 'horse_b_elite', 1.04),
-    ('l_b_shenlan', ['bow'] + KN, 'block', 'horse_b_hongyi', 1.07),
+    ('l_b_shenyue', ['bow'] + KN, 'block', 'horse_b_hongyi', 1.07),
     ('l_b_cao', ['sword'], 'block', None, 1.04),
     ('l_b_wei', ['modao'], None, None, 1.05),
     ('l_b_shi', ['spear'], 'block', None, 1.04),
@@ -141,14 +141,18 @@ LORDS = [
     ('l_c_herold', ['axe_hl'], 'block', None, 1.07),
     ('l_c_signe', ['sword'], 'block', None, 1.08),
     ('l_c_elin', ['bow', 'sword'], None, 'snow_deer', 1.07),
+    ('l_c_rodmar', KN, 'block', 'horse_c_noble', 1.05),
+    ('l_c_ulfar', ['mace_ts'], None, None, 1.08),
     ('l_d_chief', ['axe_ts'], None, None, 1.09),
     ('l_d_ragn', ['sword'], 'block', 'horse_d_light', 1.04),
     ('l_d_branka', ['axe_hl'], 'block', None, 1.08),
     ('l_d_gorm', ['axe_hl'], 'block', None, 1.05),
     ('l_d_sigrid', ['sword'], 'block', None, 1.09),
     ('l_d_harvar', ['bow', 'sword'], 'block', None, 1.05),
+    ('l_d_torkel', ['javelin', 'axe_hl'], 'block', None, 1.05),
     ('l_e_king', ['sword'], 'block', 'horse_l_e_king', 1.05),
     ('l_e_matilda', KN, 'block', 'horse_e_royal', 1.08),
+    ('l_e_konrad', ['sword'], 'block', None, 1.06),
 ]
 
 

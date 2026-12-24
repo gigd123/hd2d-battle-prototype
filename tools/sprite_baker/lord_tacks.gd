@@ -34,7 +34,7 @@ static func dress(root: Node3D, kind: String) -> void:
 		"horse_l_a_reynard":
 			M._horse_body(root, M.DAPPLE, M.DAPPLE_D, M.DAPPLE_D)
 			_caparison(root, L.FOX, N.A_IVORY.darkened(0.14), L.WHITE_FUR_D, N.A_PLATE, L.FOX.darkened(0.3))
-		"horse_l_a_isabel":
+		"horse_l_a_edwin":
 			M._horse_body(root, M.DAPPLE, M.DAPPLE_D, C.DARK)
 			_caparison(root, L.RIVER, N.A_IVORY.darkened(0.14), N.A_IVORY.darkened(0.14), N.A_PLATE, N.STEEL_D)
 		"horse_l_a_corwin":

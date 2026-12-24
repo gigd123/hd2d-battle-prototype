@@ -14,12 +14,12 @@ const SETS := {
 	"l_a_marshal": ["armor_a_marshal", "head_a_marshal", "weapon_a_marshal"],
 	"l_a_hesser": ["armor_a_hesser", "head_a_hesser", "shield_a_hesser", "weapon_a_hesser", "a_:lance_plain"],
 	"l_a_reynard": ["armor_a_reynard", "helm_a_reynard", "shield_a_reynard", "a_:weapon_sword", "a_:lance_blue"],
-	"l_a_isabel": ["body_female", "armor_a_isabel", "head_a_isabel", "shield_a_isabel", "a_:weapon_sword", "a_:lance_plain"],
+	"l_a_edwin": ["armor_a_edwin", "helm_a_edwin", "shield_a_river", "a_:weapon_sword", "a_:lance_plain"],
 	"l_a_corwin": ["armor_a_corwin", "helm_a_corwin", "shield_a_corwin", "weapon_a_corwin"],
 	# B 東方帝國
 	"l_b_emperor": ["armor_b_emperor", "helm_b_emperor", "shield_b_emperor", "weapon_b_emperor", "b_:lance_shuo"],
 	"l_b_heshuo": ["armor_b_heshuo", "helm_b_heshuo", "b_:shield_oval_black", "b_:weapon_hengdao_cav", "b_:lance_shuo"],
-	"l_b_shenlan": ["body_female", "armor_b_shenlan", "head_b_shenlan", "b_:shield_hongyi_cav", "b_:weapon_dao_hongyi_cav", "b_:lance_hongyi", "b_:bow_hongyi"],
+	"l_b_shenyue": ["armor_b_shenyue", "helm_b_shenyue", "b_:shield_hongyi_cav", "b_:weapon_dao_hongyi_cav", "b_:lance_hongyi", "b_:bow_hongyi"],
 	"l_b_cao": ["armor_b_cao", "head_b_cao", "shield_b_cao", "weapon_b_emperor"],
 	"l_b_shi": ["armor_b_shi", "head_b_shi", "shield_b_shi", "weapon_b_shi"],
 	"l_b_wei": ["armor_b_wei", "head_b_wei", "weapon_b_wei"],
@@ -29,6 +29,8 @@ const SETS := {
 	"l_c_herold": ["armor_c_herold", "head_c_herold", "shield_c_herold", "weapon_c_herold"],
 	"l_c_elin": ["body_female", "armor_c_elin", "head_c_elin", "c_:quiver_white", "c_:weapon_silver_sword"],
 	"l_c_signe": ["body_female", "armor_c_signe", "head_c_signe", "c_:shield_snowflake", "c_:weapon_silver_sword"],
+	"l_c_rodmar": ["armor_c_rodmar", "helm_c_rodmar", "shield_c_rodmar", "c_:weapon_silver_sword", "c_:lance_ice"],
+	"l_c_ulfar": ["armor_c_ulfar", "head_c_ulfar", "weapon_c_ulfar"],
 	# D 重步兵王國
 	"l_d_chief": ["armor_d_chief", "head_d_chief", "throwing_d_chief", "weapon_d_chief"],
 	"l_d_ragn": ["armor_d_ragn", "helm_d_ragn", "d_:shield_spiral", "d_:weapon_viking_sword"],
@@ -36,11 +38,16 @@ const SETS := {
 	"l_d_harvar": ["armor_d_harvar", "head_d_harvar", "shield_d_harvar", "d_:quiver_red", "d_:weapon_viking_sword"],
 	"l_d_gorm": ["armor_d_gorm", "head_d_gorm", "d_:shield_iron_round", "d_:weapon_bearded_axe"],
 	"l_d_sigrid": ["body_female", "armor_d_sigrid", "head_d_sigrid", "shield_d_sigrid", "d_:weapon_viking_sword"],
+	"l_d_torkel": ["armor_d_torkel", "helm_d_torkel", "shield_d_torkel", "d_:javelins_back", "d_:weapon_bearded_axe"],
 	# E 鋼鐵王國
 	"l_e_king": ["armor_e_king", "head_e_king", "xbow_back", "shield_e_king", "e_:weapon_master_sword"],
 	"l_e_matilda": ["body_female", "armor_e_matilda", "head_e_matilda", "shield_e_matilda", "e_:weapon_steel_sword", "e_:lance_banded"],
+	"l_e_konrad": ["armor_e_konrad", "helm_e_konrad", "e_:shield_tower", "e_:weapon_broadsword"],
+	# 留給之後的貴族女性（Leo 2026-12-25：A、B 國一般沒有女性領主，改成男性）：不在領主名單、沒有烘圖
+	"l_a_isabel": ["body_female", "armor_a_isabel", "head_a_isabel", "shield_a_river", "a_:weapon_sword", "a_:lance_plain"],
+	"l_b_shenlan": ["body_female", "armor_b_shenlan", "head_b_shenlan", "b_:shield_hongyi_cav", "b_:weapon_dao_hongyi_cav", "b_:lance_hongyi", "b_:bow_hongyi"],
 }
-const KEEP_PARTS := {"l_b_shenlan": ["Bow_"], "l_c_king": ["Bow_"], "l_c_elin": ["Bow_"], "l_d_harvar": ["Bow_"]}
+const KEEP_PARTS := {"l_b_shenyue": ["Bow_"], "l_b_shenlan": ["Bow_"], "l_c_king": ["Bow_"], "l_c_elin": ["Bow_"], "l_d_harvar": ["Bow_"], "l_d_torkel": ["Jav_"]}
 
 const FACE := Color(0.72, 0.52, 0.39)        # 沒戴盔的臉整片受光，用一般膚色會發白
 const FACE_F := Color(0.76, 0.57, 0.45)
@@ -58,7 +65,7 @@ const HAIR_RED := Color(0.46, 0.17, 0.07)
 const CRIMSON := Color(0.42, 0.06, 0.09)      # 葛蘭特
 const MUSTARD := Color(0.58, 0.40, 0.09)      # 海瑟
 const FOX := Color(0.52, 0.23, 0.07)          # 雷納德
-const RIVER := Color(0.07, 0.28, 0.30)         # 伊莎貝爾的河青
+const RIVER := Color(0.07, 0.28, 0.30)         # 河灣鎮的河青
 const COPPER := Color(0.42, 0.22, 0.12)        # 石崇山的赤銅
 const EMBER := Color(0.55, 0.22, 0.06)
 const SEA := Color(0.13, 0.20, 0.27)           # 哈爾瓦的油布藍
@@ -68,7 +75,7 @@ const MARSHAL_RED := Color(0.30, 0.07, 0.08)   # 大元帥罩袍的深紅
 const RAVEN := Color(0.085, 0.09, 0.12)       # 柯文、拉格恩
 const IMPERIAL := Color(0.30, 0.045, 0.055)   # 皇帝的暗紅
 const LEOPARD := Color(0.56, 0.39, 0.17)      # 賀朔
-const MOON := Color(0.50, 0.53, 0.58)         # 沈嵐的月白
+const MOON := Color(0.50, 0.53, 0.58)         # 沈嶽的月白
 const PLUM := Color(0.25, 0.09, 0.24)         # 曹令則
 const JADE := Color(0.07, 0.33, 0.31)         # 皇帝與曹令則的劍穗
 
@@ -558,17 +565,39 @@ static func _recolor(root: Node3D, names: Array, c: Color) -> void:
 			m.mesh.surface_set_material(0, ProceduralRigs._mat(c))
 
 
-## 伊莎貝爾女子爵（河灣鎮）：亮鋼板甲、河青罩衣上三道白色水波，及膝河青披風
+## 艾德溫子爵（河灣鎮，管橋與渡口）：亮鋼板甲、河青罩衣上三道白色水波，及膝河青披風
+static func armor_a_edwin(root: Node3D) -> void:
+	_river_plate(root, 1.08, 1.06, 1.08)
+
+
 static func armor_a_isabel(root: Node3D) -> void:
-	_plate(root, {"c": A_PLATE, "cd": A_PLATE_D, "trim": STEEL, "cloth": RIVER, "hem": A_IVORY.darkened(0.14), "w": 0.98, "pad": 0.92})
+	_river_plate(root, 0.98, 0.92, 1.0)
+
+
+static func _river_plate(root: Node3D, w: float, pad: float, cape: float) -> void:
+	_plate(root, {"c": A_PLATE, "cd": A_PLATE_D, "trim": STEEL, "cloth": RIVER, "hem": A_IVORY.darkened(0.14), "w": w, "pad": pad})
 	var spine := _j(root, "Spine")
 	_loft(spine, "Tabard", [[0.39, 0.215, 0.176], [0.26, 0.230, 0.206], [0.08, 0.190, 0.170], [0.0, 0.200, 0.176]], RIVER, Vector2(-1.3, 1.3), 10)
 	for y in [0.30, 0.22, 0.14]:
 		for k in 4:
 			_box(spine, "Wave", Vector3(0.075, 0.026, 0.02), Vector3(-0.096 + 0.064 * k, y, 0.206 - 0.030 * absf(k - 1.5)), A_IVORY.darkened(0.08), Vector3(-4, 12 * (k - 1.5), 24 if k % 2 == 0 else -24))
-	_long_cape(root, RIVER, A_IVORY.darkened(0.14), 1.0, 0.48, RIVER.lightened(0.05))
+	_long_cape(root, RIVER, A_IVORY.darkened(0.14), cape, 0.48, RIVER.lightened(0.05))
 	_cyl(spine, "MetalClasp", 0.045, 0.050, 0.03, Vector3(0, 0.435, 0.170), STEEL, Vector3(72, 0, 0))
 	_marks(root)
+
+
+## 寬邊鐵帽、河青帽帶與一根白羽，棕色短鬍
+static func helm_a_edwin(root: Node3D) -> void:
+	var hair := HAIR_BROWN
+	var head := _face_m(root, hair, 1)
+	_ball(head, "Beard", Vector3(0.17, 0.13, 0.09), Vector3(0, 0.010, 0.085), hair)
+	_loft(head, "MetalDome", [[0.42, 0.02, 0.02], [0.375, 0.085, 0.088], [0.30, 0.142, 0.146], [0.235, 0.156, 0.160]], A_PLATE)
+	_loft(head, "HatBand", [[0.268, 0.158, 0.162], [0.228, 0.164, 0.168]], RIVER.lightened(0.06))
+	_loft(head, "MetalBrim", [[0.236, 0.160, 0.164], [0.188, 0.238, 0.246], [0.172, 0.240, 0.248]], A_PLATE_D)
+	for k in 5:
+		_ball(head, "Feather", Vector3(0.055, 0.13, 0.095 - 0.008 * k), Vector3(0.150, 0.290 + 0.042 * k, -0.02 - 0.014 * k * k), A_IVORY.darkened(0.10))
+	_loft(head, "Hair", [[0.21, 0.140, 0.142, -0.008], [0.03, 0.124, 0.128, -0.026]], hair, Vector2(1.15, TAU - 1.15))
+	_loft(_j(root, "Neck"), "MetalGorget", [[0.05, 0.092, 0.092], [-0.03, 0.155, 0.135]], A_PLATE)
 
 
 ## 紅棕長髮在腦後盤成辮髻，細銀環
@@ -585,7 +614,7 @@ static func head_a_isabel(root: Node3D) -> void:
 
 
 ## 河青盾、三道白色水波
-static func shield_a_isabel(root: Node3D) -> void:
+static func shield_a_river(root: Node3D) -> void:
 	var mt := _heater(root, STEEL, RIVER)
 	for y in [0.09, -0.04, -0.17]:
 		var n := 4 if y > 0.0 else (4 if y > -0.1 else 2)
@@ -691,12 +720,35 @@ static func helm_b_heshuo(root: Node3D) -> void:
 		_ball(head, "Horsetail", Vector3(0.095, 0.13, 0.10), Vector3(0, 0.52 + 0.02 * k - 0.016 * k * k, -0.02 - 0.040 * k), WHITE_FUR)
 
 
-## 沈嵐（長城派系，女將）：黑鐵札甲、暗紅戰裙，月白長披風
+## 沈嶽（長城派系）：黑鐵札甲、暗紅戰裙，月白長披風
+static func armor_b_shenyue(root: Node3D) -> void:
+	_wall_lamellar(root, 1.09, 1.10)
+
+
 static func armor_b_shenlan(root: Node3D) -> void:
+	_wall_lamellar(root, 0.98, 0.98)
+
+
+static func _wall_lamellar(root: Node3D, w: float, cape: float) -> void:
 	var iron := Color(0.185, 0.19, 0.215)
-	_lamellar(root, {"c": iron.lightened(0.08), "cd": iron, "trim": MOON, "robe": Color(0.30, 0.05, 0.06), "belt": B_BLACK, "w": 0.98})
-	_long_cape(root, MOON, Color(0.30, 0.05, 0.06), 0.98, 0.50, MOON)
+	_lamellar(root, {"c": iron.lightened(0.08), "cd": iron, "trim": MOON, "robe": Color(0.30, 0.05, 0.06), "belt": B_BLACK, "w": w})
+	_long_cape(root, MOON, Color(0.30, 0.05, 0.06), cape, 0.50, MOON)
 	_marks(root, 0.215)
+
+
+## 黑鐵尖頂盔、月白護頸、頂上短紅纓，黑色長鬚
+static func helm_b_shenyue(root: Node3D) -> void:
+	var iron := Color(0.20, 0.205, 0.23)
+	var head := _face_m(root, HAIR_BLACK, 1)
+	for k in 3:
+		_ball(head, "Beard", Vector3(0.12 - 0.028 * k, 0.12, 0.075), Vector3(0, 0.005 - 0.062 * k, 0.105 + 0.006 * k), HAIR_BLACK)
+	_loft(head, "MetalDome", [[0.47, 0.018, 0.018], [0.40, 0.062, 0.066], [0.31, 0.138, 0.144], [0.215, 0.157, 0.162]], iron.lightened(0.10))
+	_loft(head, "MetalBand", [[0.245, 0.160, 0.166], [0.205, 0.164, 0.170]], STEEL)
+	_box(head, "MetalPlate", Vector3(0.075, 0.095, 0.022), Vector3(0, 0.270, 0.158), STEEL, Vector3(-14, 0, 0))
+	_loft(head, "Lappet", [[0.215, 0.158, 0.162], [0.06, 0.182, 0.180], [-0.05, 0.200, 0.190]], MOON, Vector2(0.95, TAU - 0.95))
+	_loft(head, "LappetHem", [[-0.03, 0.200, 0.191], [-0.06, 0.206, 0.196]], Color(0.30, 0.05, 0.06), Vector2(0.95, TAU - 0.95))
+	for k in 3:
+		_ball(head, "Tassel", Vector3(0.10 - 0.018 * k, 0.09, 0.10 - 0.018 * k), Vector3(0, 0.475 + 0.050 * k, 0), B_RED)
 
 
 ## 高馬尾、銀髮冠、暗紅額帶
@@ -1067,6 +1119,95 @@ static func head_c_elin(root: Node3D) -> void:
 		_braid(_j(root, "Spine"), hair, Vector3(0.095 * s, 0.500, 0.200), Vector3(0.0, -0.070, 0.012), 4, 0.080, C_ICE)
 
 
+## 羅德馬伯爵（外來的貴族騎士）：雪白鋼板甲、深冰藍戰裙，白底黑尾的貂皮長披肩
+static func armor_c_rodmar(root: Node3D) -> void:
+	_plate(root, {"c": NationPartsC.C_PLATE, "cd": NationPartsC.C_IRON, "trim": C_SILVER, "cloth": C_ICE_D, "hem": C_SILVER, "skirt": -0.38, "w": 1.08, "pad": 1.04})
+	var spine := _j(root, "Spine")
+	_box(spine, "MetalKeel", Vector3(0.032, 0.32, 0.04), Vector3(0, 0.24, 0.194), C_SILVER, Vector3(-6, 0, 0))
+	_long_cape(root, WHITE_FUR, WHITE_FUR_D, 1.08, 0.50)
+	_collar(root, WHITE_FUR, WHITE_FUR_D, Vector2(0.255, 0.195), 0.165, 0.455)
+	# 貂尾：披風上三排黑色短尾
+	var j := _cape_low(root)
+	for row in 3:
+		for k in 5:
+			var a := lerpf(2.15, TAU - 2.15, (k + 0.5 * (row % 2)) / 4.5)
+			_box(j, "Tail", Vector3(0.030, 0.085, 0.030), Vector3(sin(a) * (0.345 + 0.020 * row), -0.05 - 0.16 * row, cos(a) * (0.29 + 0.020 * row) + 0.155), DARK)
+	_marks(root)
+
+
+## 尖頂盔、面甲往上掀在額前，灰棕短鬍
+static func helm_c_rodmar(root: Node3D) -> void:
+	var hair := Color(0.27, 0.21, 0.16)
+	var head := _face_m(root, hair, 1)
+	_loft(head, "MetalDome", [[0.47, 0.012, 0.012, -0.03], [0.40, 0.080, 0.086, -0.02], [0.30, 0.142, 0.148], [0.205, 0.158, 0.163]], NationPartsC.C_PLATE)
+	_loft(head, "MetalNape", [[0.21, 0.158, 0.163], [0.05, 0.160, 0.162], [-0.04, 0.185, 0.178]], NationPartsC.C_PLATE, Vector2(0.95, TAU - 0.95))
+	_loft(head, "MetalVisor", [[0.375, 0.120, 0.215], [0.300, 0.165, 0.235], [0.235, 0.172, 0.190]], C_SILVER, Vector2(-1.15, 1.15), 8)
+	_box(head, "Slit", Vector3(0.11, 0.016, 0.02), Vector3(0, 0.312, 0.232), DARK)
+	for s in [1.0, -1.0]:
+		_cyl(head, "MetalPivot", 0.034, 0.034, 0.03, Vector3(0.165 * s, 0.250, 0.015), C_SILVER, Vector3(0, 0, 90))
+	_loft(head, "TeamBand", [[0.230, 0.160, 0.165], [0.198, 0.164, 0.169]], TEAM)
+
+
+## 冰藍盾、三座雪峰
+static func shield_c_rodmar(root: Node3D) -> void:
+	var mt := _heater(root, C_SILVER, C_ICE_D)
+	for q in [[-0.115, 0.13, -0.05], [0.115, 0.13, -0.05], [0.0, 0.17, 0.05]]:
+		_slab(mt, "Peak", [[q[0] - 0.085, q[2] - 0.13], [q[0] + 0.085, q[2] - 0.13], [q[0], q[2] + q[1] - 0.09]], WHITE_FUR.lightened(0.12), "shield", 0.080 if q[0] != 0.0 else 0.090, 0.014)
+
+
+## 烏爾法（雪熊部落的戰士長）：鎖甲、赤膊粗臂，整張白熊皮，熊頭搭在左肩，獸牙項鍊
+static func armor_c_ulfar(root: Node3D) -> void:
+	var bear: Color = NationPartsC.BEAR
+	var bear_d: Color = NationPartsC.BEAR_D
+	_northern(root, {"body": MAIL, "tunic": Color(0.19, 0.23, 0.29), "hem": bear_d, "trim": NationPartsC.C_IRON.lightened(0.1), "arm": FACE, "arm_n": "FaceArm", "fore": LEATHER, "glove": FACE, "shin": LEATHER, "w": 1.24, "low": -0.40, "wide": 1.10})
+	var spine := _j(root, "Spine")
+	_long_pelt(root, bear, bear_d, 1.12, 0.40)
+	_collar(root, bear, bear_d, Vector2(0.300, 0.215), 0.20, 0.44)
+	# 熊頭：寬圓、短吻、分得很開的小圓耳
+	var sh := Vector3(0.305, 0.46, 0.055)
+	_ball(spine, "Pelt", Vector3(0.27, 0.22, 0.27), sh, bear)
+	_ball(spine, "Pelt", Vector3(0.17, 0.12, 0.17), sh + Vector3(0.02, -0.025, 0.135), bear_d)
+	_box(spine, "Nose", Vector3(0.07, 0.045, 0.04), sh + Vector3(0.02, 0.005, 0.215), DARK)
+	for m in [1.0, -1.0]:
+		_ball(spine, "Pelt", Vector3(0.085, 0.085, 0.05), sh + Vector3(0.105 * m, 0.105, -0.02), bear_d)
+		_box(spine, "Eye", Vector3(0.028, 0.030, 0.03), sh + Vector3(0.062 * m, 0.040, 0.118), DARK)
+	for k in 7:
+		var a := lerpf(-0.75, 0.75, k / 6.0)
+		_cyl(spine, "Tusk", 0.004, 0.017, 0.085, Vector3(sin(a) * 0.17, 0.345 - 0.05 * cos(a), 0.205), NationPartsC.ANTLER.lightened(0.15), Vector3(180, 0, 0))
+	for s in ["L", "R"]:
+		_loft(_j(root, "Elbow" + s), "Cuff", [[-0.05, 0.090, 0.090], [-0.11, 0.125, 0.125], [-0.19, 0.092, 0.092]], bear_d)
+		_loft(_j(root, "Knee" + s), "BootFur", [[0.0, 0.11, 0.12], [-0.07, 0.152, 0.162], [-0.17, 0.12, 0.13]], bear_d)
+	_marks(root, 0.25)
+
+
+## 兩側剃短、頭頂麥稈色長髮往後束，冰藍戰紋橫過雙眼，長鬍
+static func head_c_ulfar(root: Node3D) -> void:
+	var hair := Color(0.42, 0.32, 0.17)
+	var head := _face_m(root, hair, 2)
+	for s in [1.0, -1.0]:
+		_box(head, "Paint", Vector3(0.105, 0.040, 0.02), Vector3(0.070 * s, 0.150, 0.118), C_ICE)
+		_box(head, "Eye", Vector3(0.036, 0.030, 0.03), Vector3(0.056 * s, 0.145, 0.124), DARK)
+	_loft(head, "Stubble", [[0.30, 0.10, 0.10, -0.01], [0.22, 0.131, 0.133, -0.012], [0.05, 0.122, 0.126, -0.026]], hair.darkened(0.55), Vector2(1.05, TAU - 1.05))
+	for k in 6:
+		var a := lerpf(-0.5, 1.75, k / 5.0)
+		_ball(head, "Hair", Vector3(0.135, 0.11, 0.13), Vector3(0, 0.165 + 0.150 * cos(a), -0.145 * sin(a)), hair if k % 2 == 0 else hair.darkened(0.12))
+	for k in 4:
+		_ball(head, "Hair", Vector3(0.10 - 0.012 * k, 0.13, 0.09), Vector3(0, 0.16 - 0.085 * k, -0.185 - 0.012 * k), hair)
+	_cyl(head, "MetalTie", 0.050, 0.050, 0.045, Vector3(0, 0.205, -0.175), NationPartsC.C_IRON.lightened(0.15))
+
+
+## 雙手大錘：鐵箍灰石錘頭、纏皮粗柄
+static func weapon_c_ulfar(root: Node3D) -> void:
+	var w := _j(root, "WeaponMount")
+	_cyl(w, "MaceTS__Haft", 0.030, 0.034, 1.20, Vector3(0, 0.22, 0), WOOD.darkened(0.3))
+	for y in [-0.20, 0.08, 0.38]:
+		_cyl(w, "MaceTS__Wrap", 0.040, 0.040, 0.14, Vector3(0, y, 0), LEATHER_D)
+	_box(w, "MaceTS__Stone", Vector3(0.40, 0.21, 0.21), Vector3(0, 0.82, 0), Color(0.36, 0.38, 0.41))
+	for x in [-0.165, 0.0, 0.165]:
+		_box(w, "MaceTS__MetalBand", Vector3(0.045, 0.235, 0.235), Vector3(x, 0.82, 0), NationPartsC.C_IRON)
+	_cyl(w, "MaceTS__MetalTop", 0.0, 0.035, 0.10, Vector3(0, 0.98, 0), NationPartsC.C_IRON)
+
+
 # ---------------------------------------------------------------------------
 # D 重步兵王國
 # ---------------------------------------------------------------------------
@@ -1318,6 +1459,49 @@ static func shield_d_harvar(root: Node3D) -> void:
 	_box(mt, "TeamBand", Vector3(0.025, 0.28, 0.07), Vector3(0.088, 0, 0.17), TEAM)
 
 
+## 托克爾（專打山道突襲的年輕酋長）：鎖甲配皮甲、麻黃長衣，深褐野豬皮，投矛斜背
+static func armor_d_torkel(root: Node3D) -> void:
+	var boar := Color(0.20, 0.135, 0.095)
+	_northern(root, {"body": MAIL, "tunic": NationPartsD.HEMP, "hem": NationPartsD.RED_D, "trim": D_BONE.darkened(0.15), "fore": LEATHER, "thigh": NationPartsD.HEMP_D, "shin": LEATHER, "w": 1.10, "low": -0.34, "wide": 1.0})
+	NationPartsD._wraps(root, NationPartsD.HEMP_D)
+	var spine := _j(root, "Spine")
+	_loft(spine, "Vest", [[0.44, 0.218, 0.170], [0.27, 0.232, 0.196], [0.02, 0.212, 0.182]], LEATHER_D)
+	for y in [0.34, 0.24, 0.14]:
+		_box(spine, "MetalStud", Vector3(0.16, 0.022, 0.03), Vector3(0, y, 0.196), D_IRON)
+	_long_pelt(root, boar, boar.darkened(0.3), 0.98, 0.30)
+	_collar(root, boar.lightened(0.05), boar.darkened(0.25), Vector2(0.250, 0.190), 0.165, 0.45)
+	for s in [1.0, -1.0]:
+		_cyl(spine, "Tusk", 0.004, 0.022, 0.13, Vector3(0.060 * s, 0.415, 0.235), D_BONE, Vector3(0, 0, 68 * s))
+	_marks(root, 0.22)
+
+
+## 鐵盔頂上一排野豬硬鬃、兩側往上彎的獠牙，紅棕短鬍
+static func helm_d_torkel(root: Node3D) -> void:
+	var hair := Color(0.33, 0.17, 0.09)
+	var head := _face_m(root, hair, 1)
+	_hair(head, hair, -0.06)
+	_loft(head, "MetalDome", [[0.40, 0.02, 0.02], [0.370, 0.086, 0.090], [0.28, 0.148, 0.153], [0.210, 0.160, 0.165]], D_IRON)
+	_loft(head, "MetalBrow", [[0.255, 0.161, 0.167], [0.205, 0.169, 0.175]], NationPartsD.IRON_D)
+	_box(head, "MetalNasal", Vector3(0.040, 0.13, 0.03), Vector3(0, 0.165, 0.170), NationPartsD.IRON_D)
+	for k in 8:
+		var a := lerpf(-0.80, 1.55, k / 7.0)
+		_ball(head, "Bristle", Vector3(0.050, 0.13, 0.085), Vector3(0, 0.215 + 0.215 * cos(a), -0.200 * sin(a)), Color(0.20, 0.135, 0.095) if k % 2 == 0 else Color(0.31, 0.21, 0.14), Vector3(-rad_to_deg(a), 0, 0))
+	for s in [1.0, -1.0]:
+		for k in 3:
+			_ball(head, "Tusk", Vector3(0.050 - 0.011 * k, 0.080, 0.050 - 0.011 * k), Vector3((0.150 + 0.020 * k) * s, 0.205 + 0.055 * k, 0.105 + 0.030 * k - 0.010 * k * k), D_BONE)
+	_loft(head, "TeamBand", [[0.305, 0.140, 0.145], [0.265, 0.157, 0.162]], TEAM)
+
+
+## 大圓盾：赭黃底、上下兩道暗紅，中間一對骨白獠牙
+static func shield_d_torkel(root: Node3D) -> void:
+	var mt := NationPartsD._round(root, 0.36, D_IRON, NationPartsD.OCHRE.darkened(0.10), "MetalRim")
+	for z in [0.16, -0.24]:
+		_box(mt, "Stripe", Vector3(0.016, 0.50, 0.075), Vector3(0.080, 0, z), NationPartsD.RED_D)
+	for m in [1.0, -1.0]:
+		_slab(mt, "Tusk", [[0.045 * m, -0.13], [0.125 * m, -0.115], [0.195 * m, -0.02], [0.205 * m, 0.085], [0.140 * m, -0.015]], D_BONE, "shield", 0.090, 0.016)
+	_box(mt, "TeamBand", Vector3(0.025, 0.34, 0.07), Vector3(0.096, 0, 0.245), TEAM)
+
+
 # ---------------------------------------------------------------------------
 # E 鋼鐵王國
 # ---------------------------------------------------------------------------
@@ -1403,3 +1587,35 @@ static func shield_e_matilda(root: Node3D) -> void:
 	_box(mt, "Tower", Vector3(0.022, 0.13, 0.20), Vector3(0.088, 0, -0.10), E_IRON_D)
 	for y in [-0.075, 0.0, 0.075]:
 		_box(mt, "Tower", Vector3(0.022, 0.048, 0.065), Vector3(0.088, y, 0.025), E_IRON_D)
+
+
+## 康拉德伯爵（國王的堂弟，王族裡少數好戰的）：五國最厚的步行板甲、層疊大肩甲，炭灰短披風，胸前一條粗鐵鍊
+static func armor_e_konrad(root: Node3D) -> void:
+	_plate(root, {"c": E_IRON_L, "cd": E_IRON_D, "trim": E_SILVER.darkened(0.18), "cloth": E_IRON_D, "hem": E_SILVER.darkened(0.25), "skirt": -0.36, "w": 1.20, "pad": 1.16, "knee": true})
+	var spine := _j(root, "Spine")
+	var hips := _j(root, "Hips")
+	_lames(hips, "MetalFauld", [0.10, 0.222, 0.194], [-0.26, 0.300, 0.266], 5, E_IRON_L, E_IRON)
+	_loft(hips, "Belt", [[0.13, 0.230, 0.200], [0.05, 0.236, 0.206]], LEATHER_D)
+	_box(hips, "MetalBuckle", Vector3(0.11, 0.09, 0.03), Vector3(0, 0.09, 0.212), E_SILVER)
+	_loft(spine, "MetalGorget", [[0.545, 0.135, 0.130], [0.47, 0.205, 0.170]], E_IRON)
+	for s in ["L", "R"]:
+		_lames(_j(root, "Shoulder" + s), "MetalLame", [0.02, 0.168, 0.176], [-0.20, 0.140, 0.146], 3, E_IRON_L, E_IRON)
+	for k in 7:
+		var a := lerpf(-0.95, 0.95, k / 6.0)
+		_ball(spine, "MetalChain", Vector3(0.052, 0.040, 0.030), Vector3(sin(a) * 0.185, 0.37 - 0.075 * cos(a), 0.215 - 0.030 * absf(a)), E_SILVER, Vector3(0, 0, 30.0 * signf(a)))
+	_long_cape(root, Color(0.135, 0.135, 0.145), E_SILVER.darkened(0.25), 1.10, 0.18)
+	_marks(root, 0.225)
+
+
+## 露臉的護頰鐵盔、一道高銀脊，深灰短鬍、左頰一道舊疤
+static func helm_e_konrad(root: Node3D) -> void:
+	var hair := Color(0.15, 0.14, 0.14)
+	var head := _face_m(root, hair, 1)
+	_box(head, "Scar", Vector3(0.012, 0.085, 0.02), Vector3(0.088, 0.100, 0.108), Color(0.50, 0.27, 0.21), Vector3(0, 20, 12))
+	_loft(head, "MetalDome", [[0.405, 0.03, 0.03], [0.375, 0.095, 0.100], [0.29, 0.152, 0.158], [0.200, 0.166, 0.171]], E_IRON_L)
+	_loft(head, "MetalBrow", [[0.245, 0.166, 0.172], [0.195, 0.174, 0.182]], E_SILVER.darkened(0.12))
+	_loft(head, "MetalCheek", [[0.205, 0.168, 0.172], [0.02, 0.160, 0.160], [-0.02, 0.172, 0.166]], E_IRON, Vector2(0.92, TAU - 0.92))
+	_loft(head, "MetalRidge", [[0.445, 0.014, 0.075], [0.395, 0.018, 0.115], [0.27, 0.020, 0.178]], E_SILVER.darkened(0.12))
+	_loft(head, "TeamBand", [[0.300, 0.150, 0.156], [0.262, 0.162, 0.168]], TEAM)
+
+
