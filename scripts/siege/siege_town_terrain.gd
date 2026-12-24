@@ -22,7 +22,7 @@ func _height_at(x: float, z: float) -> float:
 		for i in f.size() - 1:
 			d = minf(d, Vector2(x, z).distance_to(Geometry2D.get_closest_point_to_segment(Vector2(x, z), f[i], f[i + 1])))
 		h += RIDGE_H * (1.0 - smoothstep(1.5, 9.0, d)) * smoothstep(0.0, 9.0, Vector2(x, z).distance_to(f[0]))
-	return h
+	return _with_moat(h, x)
 
 
 func _tree_ok(x: float, z: float) -> bool:

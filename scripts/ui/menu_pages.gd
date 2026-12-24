@@ -125,6 +125,7 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 		add.call("兵種閱兵場（各國所有兵種）", func():
 			TroopParade.enter(parent.get_tree())
 			after.call(true))
+		add.call("攻城器械：%s" % GameConfig.engine_kit_name(GameConfig.siege_engines), run.bind("siege_engines"))
 		# 初始選單：直接進攻城戰（場地、英雄等在「戰鬥設定」裡選）
 		for c: Array in SiegeLayout.choices():
 			for side in 2:
@@ -146,6 +147,8 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 	for c: Array in SiegeLayout.choices():
 		if not GameConfig.siege_mode or GameConfig.siege_id != c[0]:
 			add.call("%s：%s" % [c[2], c[1]], run.bind("siege:" + str(c[0])))
+	if GameConfig.siege_mode and bf.siege_map:
+		add.call("攻城器械：%s（換一種會重開）" % GameConfig.engine_kit_name(GameConfig.siege_engines), run.bind("siege_engines"))
 	if GameConfig.siege_mode:
 		add.call("攻守換邊（目前：%s）" % ["攻方", "守方", "觀戰"][GameConfig.siege_side], run.bind("siege_side"))
 	add.call("重開戰鬥", run.bind("restart"))
@@ -154,6 +157,8 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 ## 初始選單用：只改全域設定（進戰場後生效）
 static func _apply_global(id: String) -> void:
 	match id:
+		"siege_engines":
+			GameConfig.next_engine_kit()
 		"directions":
 			GameConfig.cycle_direction_mode()
 		"debug_draw":

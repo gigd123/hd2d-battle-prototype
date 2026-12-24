@@ -245,6 +245,11 @@ private:
 		   sg_ram_len = 4.4, sg_ram_half_w = 0.8;
 	double sg_gate_z = 0.0, sg_inner_x = 30.0, sg_inner_half = 20.0; bool sg_nav_fix = false; int role_yard = -1;    // 城門中線、攻方進城後的目標（SiegeLayout）
 	std::vector<double> sg_ladder_z, sg_ramp_z;
+	// 攻城塔（2026-12-25）：consts[47..51] = 塔身前後長度的一半、半寬、塔頂比牆頂高多少、上塔速度、前後間距，consts[58..] 每道雲梯一格（1 = 這一道是攻城塔）
+	double sg_bel_hl = 1.6, sg_bel_hw = 1.5, sg_bel_top = 2.4, sg_bel_climb = 2.0, sg_bel_gap = 0.6;
+	bool sg_belfry[8] = {};
+	// 護城河（2026-12-25）：consts[52..57] = 兩岸的 x（相等 = 沒有）、橋的半寬、填平處的半寬、等待的人離岸多遠、離岸多近開始繞
+	double sg_moat_x0 = 0.0, sg_moat_x1 = 0.0, sg_moat_bridge = 2.9, sg_moat_fill = 2.2, sg_moat_wait = 2.2, sg_moat_look = 2.0;
 	double k_fall_vx = 1.5, k_fall_vy = 0.9, k_fall_g = 14.0;
 	// 城門塔樓頂與樓梯（2026-12-16）：consts[31..35]，舊版沒傳就用預設值
 	double sg_tower_h = 2.6, sg_tower_x0 = 5.9, sg_tower_x1 = 10.2, sg_stair_run = 4.2, sg_stair_z1 = 10.8;

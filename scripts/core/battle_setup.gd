@@ -53,6 +53,7 @@ var nation := ["", ""]
 var siege := false
 ## 攻城戰打哪一座城（SiegeLayout.of 的編號）
 var siege_id := SiegeLayout.PROTO
+var siege_engines := ""          # 額外的攻城器械（GameConfig.siege_engines）
 
 
 static func make_default() -> BattleSetup:
@@ -168,6 +169,7 @@ func to_dict() -> Dictionary:
 		"nation": nation.duplicate(),
 		"siege": siege,
 		"siege_id": siege_id,
+		"siege_engines": siege_engines,
 	}
 
 
@@ -194,6 +196,7 @@ static func from_dict(d: Dictionary) -> BattleSetup:
 			s.armies[side] = rows
 	s.siege = bool(d.get("siege", false))
 	s.siege_id = str(d.get("siege_id", SiegeLayout.PROTO))
+	s.siege_engines = str(d.get("siege_engines", ""))
 	var na = d.get("nation", null)
 	if na is Array and (na as Array).size() == 2:
 		s.nation = [str(na[0]), str(na[1])]

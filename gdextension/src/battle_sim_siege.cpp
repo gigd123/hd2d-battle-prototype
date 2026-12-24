@@ -179,6 +179,24 @@ void BattleSim::siege_setup(const PackedFloat64Array &p_consts, const PackedFloa
 	}
 	sg_nav_fix = p_consts.size() >= 46 && c[45] != 0.0;
 	role_yard = p_consts.size() >= 47 ? (int)c[46] : -1;
+	for (int k = 0; k < 8; k++) {
+		sg_belfry[k] = p_consts.size() >= 59 + k && c[58 + k] != 0.0;
+	}
+	if (p_consts.size() >= 52) {
+		sg_bel_hl = c[47];
+		sg_bel_hw = c[48];
+		sg_bel_top = c[49];
+		sg_bel_climb = c[50];
+		sg_bel_gap = c[51];
+	}
+	if (p_consts.size() >= 58) {
+		sg_moat_x0 = c[52];
+		sg_moat_x1 = c[53];
+		sg_moat_bridge = c[54];
+		sg_moat_fill = c[55];
+		sg_moat_wait = c[56];
+		sg_moat_look = c[57];
+	}
 	sg_ladder_z.assign(p_ladder_z.ptr(), p_ladder_z.ptr() + p_ladder_z.size());
 	sg_ramp_z.assign(p_ramp_z.ptr(), p_ramp_z.ptr() + p_ramp_z.size());
 	sg_ready = dc_ready;
@@ -255,7 +273,54 @@ double DecideRun::floor_y(int level, const Vector3 &p) const {
 		default:
 			break;
 	}
+	if (in_moat(p) && moat_open(p.z)) {
+		return sg_base_y;   // 橋面、填平的地方
+	}
 	return b._height(p.x, p.z);
+}
+
+// SiegeMap._moat_nearest / moat_open / moat_steer / _moat_wait（護城河，2026-12-25）
+int DecideRun::moat_nearest(double z) const {
+	int best = -1;
+	for (int c = 0; c < (int)b.sg_ladder_z.size() && c < SG_MAX_LADDERS; c++) {
+		if (moat_gap(c) > 0.0 && std::fabs(z - moat_gap_z(c)) < std::fabs(z - moat_gap_z(best))) {
+			best = c;
+		}
+	}
+	return best;
+}
+
+bool DecideRun::moat_open(double z) const {
+	int c = moat_nearest(z);
+	return std::fabs(z - moat_gap_z(c)) < moat_gap(c);
+}
+
+Vector3 DecideRun::moat_steer(const Vector3 &p, const Vector3 &desired) const {
+	if (!has_moat()) {
+		return desired;
+	}
+	double d = (double)Vector2(desired.x, desired.z).length();
+	if (d < 0.05) {
+		return desired;
+	}
+	int c = moat_nearest(p.z);
+	double cz = moat_gap_z(c);
+	double half = moat_gap(c) - 0.6;
+	double z_in = clampd(p.z, cz - half, cz + half);
+	bool west = (double)p.x <= b.sg_moat_x0 && desired.x > 0.0f && (double)p.x > b.sg_moat_x0 - b.sg_moat_look;
+	bool east = (double)p.x >= b.sg_moat_x1 && desired.x < 0.0f && (double)p.x < b.sg_moat_x1 + b.sg_moat_look;
+	if (z_in == (double)p.z || !(west || east || in_moat(p))) {
+		return desired;
+	}
+	if (std::fabs((double)p.z - cz) < moat_gap(c)) {
+		return v3(signd(desired.x), 0, signd(cz - (double)p.z)).normalized() * (real_t)d;
+	}
+	return v3((west ? b.sg_moat_x0 - 0.8 : b.sg_moat_x1 + 0.8) - (double)p.x, 0, z_in - (double)p.z).normalized() * (real_t)d;
+}
+
+Vector3 DecideRun::moat_wait(const Vector3 &p, double lz) {
+	last_queue = true;
+	return v3(b.sg_moat_x0 - b.sg_moat_wait, 0, lz + clampd((double)p.z - lz, -1.8, 1.8));
 }
 
 int DecideRun::zone_of(int level, double x) const {
@@ -469,6 +534,12 @@ Vector3 DecideRun::to_ladder_up(const Vector3 &p, const Vector3 &goal, int p_lad
 	int lk = p_ladder_pref >= 0 ? p_ladder_pref : best_ladder(p.z, goal.z);
 	double lz = b.sg_ladder_z[lk];
 	double foot_x = b.sg_wall_x0 - b.sg_ladder_run;
+	if (b.sg_belfry[lk] && !sg_lad_up[lk]) {
+		// 攻城塔還沒靠上城牆：跟在塔後面推（SiegeMap.belfry_back）
+		last_queue = true;
+		double back = (double)(real_t)((double)(real_t)sg_lad_x[lk] - b.sg_bel_hl - 1.0);
+		return v3(back, 0, lz + clampd((double)p.z - lz, -1.2, 1.2));
+	}
 	// 正對梯腳時直接往上爬；否則先走到梯腳前方
 	if (!sg_lad_up[lk]) {
 		// 雲梯還沒架好：沒人扛就先去撿；有人扛（或已經在架）就到梯腳前面等（GDScript _to_ladder_up）
@@ -476,8 +547,14 @@ Vector3 DecideRun::to_ladder_up(const Vector3 &p, const Vector3 &goal, int p_lad
 				(double)Vector2((real_t)((double)p.x - sg_lad_x[lk]), (real_t)((double)p.z - sg_lad_z[lk])).length() > sg_carry_r - 0.5) {
 			return v3(sg_lad_x[lk], 0, sg_lad_z[lk]);
 		}
+		if (moat_closed(lk) && (double)p.x < b.sg_moat_x1) {
+			return moat_wait(p, lz);
+		}
 		last_queue = true;
 		return v3(foot_x - 1.0, 0, lz + clampd((double)p.z - lz, -1.5, 1.5));
+	}
+	if (moat_closed(lk) && (double)p.x < b.sg_moat_x1) {
+		return moat_wait(p, lz);
 	}
 	if (std::fabs((double)p.z - lz) < b.sg_ladder_half - 0.25 && (double)p.x > foot_x - 1.6) {
 		last_climb = 1;
@@ -576,6 +653,32 @@ Vector3 DecideRun::resolve_ground(const Vector3 &old, Vector3 p, double r, int c
 			} else {
 				double dz = (double)p.z - (double)sg_ram_pos.z;
 				p.z = (real_t)((double)sg_ram_pos.z + signd(std::fabs(dz) > 0.001 ? dz : 1.0) * hz2);
+			}
+		}
+	}
+	// 護城河：在橋上（填平處）不會掉下去，其他地方推回岸上
+	if (has_moat() && (double)p.x > b.sg_moat_x0 - r && (double)p.x < b.sg_moat_x1 + r && !moat_open(p.z)) {
+		if (in_moat(old)) {
+			int mc = moat_nearest(old.z);
+			p.z = (real_t)clampd(p.z, moat_gap_z(mc) - moat_gap(mc) + 0.02, moat_gap_z(mc) + moat_gap(mc) - 0.02);
+		} else {
+			p.x = (real_t)((double)old.x < (b.sg_moat_x0 + b.sg_moat_x1) * 0.5 ? b.sg_moat_x0 - r : b.sg_moat_x1 + r);
+		}
+	}
+	// 攻城塔（實心障礙，只能從塔後的梯腳進去）
+	for (int k = 0; k < (int)b.sg_ladder_z.size() && k < SG_MAX_LADDERS; k++) {
+		if (!b.sg_belfry[k]) {
+			continue;
+		}
+		double bx = (double)p.x - sg_lad_x[k];
+		double bz = (double)p.z - b.sg_ladder_z[k];
+		double bhx = b.sg_bel_hl + r;
+		double bhz = b.sg_bel_hw + r;
+		if (std::fabs(bx) < bhx && std::fabs(bz) < bhz) {
+			if (bhx - std::fabs(bx) < bhz - std::fabs(bz)) {
+				p.x = (real_t)(sg_lad_x[k] + signd(bx) * bhx);
+			} else {
+				p.z = (real_t)(b.sg_ladder_z[k] + signd(std::fabs(bz) > 0.001 ? bz : 1.0) * bhz);
 			}
 		}
 	}
@@ -721,12 +824,23 @@ bool DecideRun::strike_blocked(const Vector3 &a, const Vector3 &bb) const {
 		}
 		int lk = nearest_ladder(p.z);
 		if (std::fabs((double)p.z - b.sg_ladder_z[lk]) < b.sg_ladder_half + 0.1) {
-			if (y < b.sg_sill_h) {
+			if (y < b.sg_sill_h && !b.sg_belfry[lk]) {
 				return true;
 			}
 			continue;
 		}
 		if (y < 0.55 || (y < b.sg_parapet_h && fposmod_d(p.z, 2.0) > 0.8)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+// SiegeMap.belfry_blocks：攻城塔的塔身擋箭
+bool DecideRun::belfry_blocks(const Vector3 &p) const {
+	for (int k = 0; k < (int)b.sg_ladder_z.size() && k < SG_MAX_LADDERS; k++) {
+		if (b.sg_belfry[k] && std::fabs((double)p.x - sg_lad_x[k]) < b.sg_bel_hl && std::fabs((double)p.z - b.sg_ladder_z[k]) < b.sg_bel_hw &&
+				(double)p.y - sg_base_y < b.sg_wall_h + b.sg_bel_top) {
 			return true;
 		}
 	}
@@ -847,6 +961,9 @@ bool DecideRun::siege_can_target(int i, int j) const {
 
 // GDScript _siege_ladder_target：雲梯上、梯腳前、正在扛梯（還沒架好的梯子旁）的人
 bool DecideRun::siege_ladder_target(int j) const {
+	if (on_belfry(pos[j].z)) {
+		return false;   // 攻城塔擋箭，不值得優先射
+	}
 	if (lvl[j] == 2) {
 		return true;
 	}
@@ -868,7 +985,7 @@ bool DecideRun::siege_ladder_target(int j) const {
 
 // GDScript _ladder_carrier：正在扛梯的攻方步兵
 bool DecideRun::ladder_carrier(int i) const {
-	if (team[i] != sg_attacker || lvl[i] != 0 || (utype[i] != b.ut_inf && utype[i] != b.ut_sword) || sq_role[squad[i]] == b.role_ram) {
+	if (team[i] != sg_attacker || on_belfry(pos[i].z) || lvl[i] != 0 || (utype[i] != b.ut_inf && utype[i] != b.ut_sword) || sq_role[squad[i]] == b.role_ram) {
 		return false;
 	}
 	int lk = nearest_ladder(pos[i].z);
@@ -912,6 +1029,9 @@ int DecideRun::siege_mode(int i, int tg, const Vector3 &tp) const {
 	}
 	int mz = zone_of(lvl[i], p.x);
 	int tz = target_zone(tg);
+	if (lvl[i] == 2 && team[i] == sg_attacker && tz == b.zn_wall && on_belfry(p.z)) {
+		return 1;   // 攻城塔裡：先衝過吊橋，上了牆頂再打
+	}
 	int order = sq_order[sq];
 	if (team[i] != sg_attacker && !sg_sortie) {
 		// 守方：目標已經退到城外或梯子下半段，不追，回自己的位置
@@ -1006,7 +1126,7 @@ bool DecideRun::ladder_foot_busy(double z) const {
 	}
 	double foot = b.sg_wall_x0 - b.sg_ladder_run;
 	for (int j : lad_ids[k]) {
-		if (state[j] != b.st_dead_dc && (double)pos[j].x < foot + b.k_ladder_gap * 1.5) {
+		if (state[j] != b.st_dead_dc && (double)pos[j].x < foot + ladder_gap(k) * 1.5) {
 			return true;
 		}
 	}
@@ -1019,7 +1139,7 @@ double DecideRun::ladder_ahead_limit(int i) const {
 	double xi = pos[i].x;
 	for (int j : lad_ids[k]) {
 		if (j != i && state[j] != b.st_dead_dc && (double)pos[j].x > xi - 0.01 && ((double)pos[j].x > xi || j > i)) {
-			lim = mind(lim, (double)pos[j].x - b.k_ladder_gap);
+			lim = mind(lim, (double)pos[j].x - ladder_gap(k));
 		}
 	}
 	return lim != INF_D ? maxd(lim, xi) : INF_D;
@@ -1265,6 +1385,9 @@ void DecideRun::siege_move_one(int i, Vector3 desired, Vector3 face, int climb, 
 	if (ladder_carrier(i)) {
 		run *= sg_carry_speed;
 	}
+	if (lvl[i] == 0) {
+		desired = moat_steer(p, desired);
+	}
 	Vector3 push;
 	double my_r = rad[i];
 	int my_team = team[i];
@@ -1369,7 +1492,7 @@ void DecideRun::siege_move_one(int i, Vector3 desired, Vector3 face, int climb, 
 	}
 	// 地形：上坡變慢、下坡稍快（只在地面）
 	double dl = vlen2(desired.x, desired.z);
-	if (dl > 0.1 && lvl[i] == 0) {
+	if (dl > 0.1 && lvl[i] == 0 && !in_moat(p)) {
 		desired *= (real_t)b._move_factor(p.x, p.z, (double)desired.x / dl, (double)desired.z / dl);
 	}
 	if (ut == b.ut_cav_mv) {
@@ -1410,7 +1533,8 @@ void DecideRun::siege_move_one(int i, Vector3 desired, Vector3 face, int climb, 
 	if (lvl[i] == 2) {
 		// 雲梯上：只能沿梯子上下，速度有上限
 		v.z = 0.0;
-		v.x = (real_t)clampd(v.x, -b.sg_ladder_speed, b.sg_ladder_speed);
+		double cs = on_belfry(p.z) ? b.sg_bel_climb : b.sg_ladder_speed;
+		v.x = (real_t)clampd(v.x, -cs, cs);
 		ps = Vector3((real_t)clampd(ps.x, -1.5, 1.5), 0, 0);
 	}
 	p.x = (real_t)((double)p.x + ((double)v.x + (double)ps.x) * delta);
@@ -1421,7 +1545,7 @@ void DecideRun::siege_move_one(int i, Vector3 desired, Vector3 face, int climb, 
 		p.x = (real_t)mind(p.x, ladder_ahead_limit(i));
 	}
 	p = resolve(lvl[i], pos[i], p, my_r, climb);
-	if (lvl[i] == 2 && last_level == 1 && ladder_top_blocked(i, p)) {
+	if (lvl[i] == 2 && last_level == 1 && !on_belfry(p.z) && ladder_top_blocked(i, p)) {
 		// 梯頂有敵人擋著：上不去，只能在梯頂跟他打
 		p = pos[i];
 		p.x = (real_t)mind(p.x, b.sg_walk_x0 - 0.15);
@@ -1530,6 +1654,9 @@ Array BattleSim::siege_pass(const Array &p_soa, const Array &p_sqa, const Array 
 		if ((int)p_params.size() > o + 6) {
 			r.sg_queue_stop = pr[o + 5];
 			r.sg_queue_slow = pr[o + 6];
+		}
+		for (int k = 0; k < nl && o + 7 + k < (int)p_params.size(); k++) {
+			r.sg_moat_done[k] = pr[o + 7 + k] != 0.0;
 		}
 	}
 	g_state = (uint64_t)p_rng_state;

@@ -72,6 +72,10 @@ var siege_mode := false
 var siege_side := -1
 ## 打哪一座城（SiegeLayout.of 的編號）；--siege-layout=編號 指定，預設是現有的攻城測試場
 var siege_id := SiegeLayout.PROTO
+## 這一場額外放哪些攻城器械（"" = 照那座城的格局檔）：用逗號分開，belfry:0 = 攻城塔換掉第 0 道雲梯、moat = 護城河、
+## catapult:6 = 投石機 6 發。戰鬥設定、測試功能選單選 ENGINE_KITS 其中一種，--engines= 可以自己寫
+var siege_engines := ""
+const ENGINE_KITS := [["", "沒有（照這座城）"], ["belfry:0", "攻城塔"], ["moat", "護城河"], ["catapult", "投石機"], ["belfry:0,moat,catapult", "三種都有"]]
 ## 兵種閱兵場（TroopParade，測試功能選單；啟動參數 --parade）：平原上排好各國所有兵種，不打仗
 var parade := false
 ## 雲梯由攻方扛去架設（--no-ladder-carry：開局就架好，比較用）
@@ -344,6 +348,8 @@ func _parse_setup_args() -> void:
 		siege_armies = [setup.armies[0].duplicate(true), setup.armies[1].duplicate(true)]
 		if siege_id == SiegeLayout.PROTO:
 			siege_id = setup.siege_id       # --siege-layout 優先
+		if siege_engines == "":
+			siege_engines = setup.siege_engines
 		battle_seed = setup.seed_value
 
 
@@ -372,12 +378,46 @@ func raid_setup() -> BattleSetup:
 	return s
 
 
+static func engine_kit_name(kit: String) -> String:
+	for k: Array in ENGINE_KITS:
+		if k[0] == kit:
+			return k[1]
+	return kit
+
+
+## 測試功能選單：換下一種
+func next_engine_kit() -> void:
+	var at := -1
+	for k in ENGINE_KITS.size():
+		if ENGINE_KITS[k][0] == siege_engines:
+			at = k
+	siege_engines = ENGINE_KITS[(at + 1) % ENGINE_KITS.size()][0]
+
+
+## 「種類:數字」→ 一件器械：belfry 的數字是第幾道雲梯，catapult 的是發數
+static func parse_engine(text: String) -> Dictionary:
+	var n := int(text.get_slice(":", 1)) if text.contains(":") else 0
+	match text.get_slice(":", 0):
+		"belfry": return {"type": "belfry", "ladder": n}
+		"catapult": return {"type": "catapult", "shots": n} if n > 0 else {"type": "catapult"}
+	return {"type": text.get_slice(":", 0)}
+
+
 ## 目前這座城的攻城配置；那座城還沒有攻城配置就用測試場
 func siege_layout() -> SiegeLayout:
 	var l := SiegeLayout.of(siege_id)
 	if l == null:
 		push_error("%s 沒有攻城配置，改用攻城測試場" % siege_id)
 		l = SiegeLayout.of(SiegeLayout.PROTO)
+	if siege_engines != "":
+		l.engines = []
+		for e: String in siege_engines.split(",", false):
+			if e != "moat":
+				l.engines.append(parse_engine(e))
+			elif l.moat.is_empty() and l.can_add_moat():
+				l.moat = l.default_moat()
+		for p in l.problems():
+			push_warning("攻城器械：%s" % p)
 	return l
 
 
@@ -427,6 +467,8 @@ func _parse_dev_args() -> void:
 		elif a.begins_with("--sim="):
 			var v := a.get_slice("=", 1)
 			sim_backend = SimBackend.GD if v == "gd" else (SimBackend.CHECK if v == "check" else SimBackend.CPP)
+		elif a.begins_with("--engines="):
+			siege_engines = a.get_slice("=", 1)
 		elif a.begins_with("--siege-layout="):
 			siege_id = a.get_slice("=", 1)
 		elif a.begins_with("--siege="):

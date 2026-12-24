@@ -68,6 +68,8 @@ func _iron_mat() -> ShaderMaterial:
 ## 依零件原本的材質決定換成哪一種；木頭的木紋沿最長的那一邊
 func _material_for(mi: MeshInstance3D) -> ShaderMaterial:
 	var old := mi.material_override
+	if old == null:
+		return null                # 材質放在網格上的（投石機落點的影子）：兩種美術都用原來的
 	if old == map._stone:
 		return _wall_mat()
 	if old == map._stone_dark:
