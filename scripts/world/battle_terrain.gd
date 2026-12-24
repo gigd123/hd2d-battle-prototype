@@ -51,9 +51,9 @@ var cav_ground_speed := 1.0
 ## 地形種類的鍵（國家 × 地形表 terrain_speed 用）
 func type_key() -> String:
 	return TYPE_KEYS[terrain_type]
-## 攻城戰：城牆附近壓平（城牆中線 siege_x，見 SiegeLayout.mid_x），岩石與樹避開城內
+## 攻城戰：城牆附近壓平（siege_at = 城牆中線 x、城門中線 z，見 SiegeLayout），岩石與樹避開城內
 var siege_layout := false
-var siege_x := 10.0
+var siege_at := Vector2(10.0, 0.0)
 
 const OB_CELL := 8.0
 var _ob_grid: Array = []           # 每格一個 Array[Vector3]
@@ -231,7 +231,7 @@ func _height_at(x: float, z: float) -> float:
 	var n := _noise.get_noise_2d(x, z)
 	var h := 0.0
 	if siege_layout:
-		h = n * 1.6 * smoothstep(14.0, 36.0, absf(x - siege_x))
+		h = n * 1.6 * smoothstep(14.0, 36.0, absf(x - siege_at.x))
 		h += pow(smoothstep(0.8, 1.0, maxf(absf(x), absf(z)) / _half), 2.0) * 18.0
 		return h
 	match terrain_type:
@@ -459,7 +459,7 @@ func _build_trees() -> void:
 		var z := rng.randf_range(-_half + 6, _half - 6)
 		if Vector2(x, z).length() < 45.0 * _k or water_depth(x, z) > 0.0:
 			continue
-		if siege_layout and x > siege_x - 14.0:
+		if siege_layout and x > siege_at.x - 14.0:
 			continue
 		if clear_field and maxf(absf(x), absf(z)) < _half * 0.8:
 			continue

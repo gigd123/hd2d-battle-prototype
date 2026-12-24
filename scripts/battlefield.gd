@@ -52,7 +52,7 @@ func _ready() -> void:
 	if GameConfig.siege_mode:
 		terrain.siege_layout = true
 		siege_lay = GameConfig.siege_layout()
-		terrain.siege_x = siege_lay.mid_x()
+		terrain.siege_at = Vector2(siege_lay.mid_x(), siege_lay.gate_z)
 		terrain.terrain_type = BattleTerrain.Type.PLAINS
 		if GameConfig.siege_side < 0:
 			GameConfig.siege_side = 0
