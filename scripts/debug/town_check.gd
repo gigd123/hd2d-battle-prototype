@@ -140,6 +140,14 @@ func _check(id: String) -> void:
 		town.player.global_position = town.player.spawn_point
 		var good := await _walk(pts)
 		chk("%s 走得到「%s」" % [nm, e[0]], good and town.place_near().get("name", "") != "", "附近顯示「%s」" % town.place_near().get("name", ""))
+	if OS.has_environment("DBG"):
+		var a := OS.get_environment("DBG").split_floats(",")
+		for z in range(int(a[2]), int(a[3])):
+			var ln := "%4d " % z
+			for x in range(int(a[0]) * 2, int(a[1]) * 2):
+				var c := _cell(Vector3(x * 0.5, 0, z))
+				ln += "." if prev.has(c) else ("o" if _open(c) else "#")
+			print(ln, "  h=%.1f" % town.terrain.get_height(-17, z))
 	var n := 0
 	for e: Array in town.lay["people"]:
 		var path: Array = e[1]

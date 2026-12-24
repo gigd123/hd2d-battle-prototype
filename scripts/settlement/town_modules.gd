@@ -16,7 +16,8 @@ static func add(c: TownCompose, id: String, o: Dictionary) -> void:
 
 static func has(id: String) -> bool:
 	return id in ["row", "house", "shop", "lord", "keep", "barracks", "stable", "smithy", "barn", "farmstead", "market", "training", "supply", "field", "pen", "green", "pond", "orchard",
-		"tower", "bridge", "crag", "dock", "mill", "part"]
+		"tower", "bridge", "crag", "dock", "mill", "part",
+		"office", "plaza", "windmill", "manor", "tents", "shipyard", "harbor", "fishery", "graveyard", "lumber", "hunters", "beacon", "mine", "armoury"]
 
 
 # ---------------------------------------------------------------------------
@@ -99,12 +100,12 @@ static func shop(c: TownCompose, o: Dictionary) -> void:
 
 ## 領主大廳：後面靠牆、前面留廣場。opt 蓋掉零件選項
 static func lord(c: TownCompose, o: Dictionary) -> void:
-	_seat(c, c.st("hall"), o, "領主大廳")
+	_seat(c, c.st("hall"), o, o.get("name", "領主大廳"))
 
 
 ## 城堡主堡（B 國是主殿、D 國是大長屋）
 static func keep(c: TownCompose, o: Dictionary) -> void:
-	_seat(c, c.st("keep"), o, {"b": "主殿", "d": "領主長屋"}.get(c.nation, "主堡"))
+	_seat(c, c.st("keep"), o, o["name"] if o.has("name") else {"b": "主殿", "d": "領主長屋"}.get(c.nation, "主堡"))
 
 
 ## e = [零件, 選項, 正面台階伸出多少]
@@ -116,14 +117,14 @@ static func _seat(c: TownCompose, e: Array, o: Dictionary, nm: String) -> void:
 	c.foot(e[0], 0, -out - float(p["d"]) * 0.5, float(p["w"]) + 1.5, float(p["d"]) + 1.5)
 	c.place(nm, 0, 1.5, "室內之後再做")
 	for s: float in [-1.0, 1.0]:
-		c.person("guard", [Vector2(s * 3.6, 0.8)], FACE)
+		c.person("guard", [Vector2(s * 4.2, 1.5)], FACE)
 		c.part(c.flag(), s * minf(float(p["w"]) * 0.42, 8.0), 0.6, 0, {"h": 7.0})
 
 
 static func barracks(c: TownCompose, o: Dictionary) -> void:
 	var e: Array = c.st("barracks")
 	var w := _building(c, e, 0.0, o.get("opt", {}), 0.3)
-	c.place("兵營", 0, 2.0, "室內之後再做")
+	c.place(o.get("name", "兵營"), 0, 2.0, "室內之後再做")
 	c.part("rack", -w * 0.5 + 2.6, 1.2, 0, {"w": 2.6})
 	c.part("table", w * 0.5 - 3.0, 2.2, 10, {})
 	c.person("guard", [Vector2(1.6, 1.8)], FACE)
@@ -252,7 +253,7 @@ static func training(c: TownCompose, o: Dictionary) -> void:
 	c.person("swordsman", [Vector2(-hw + 5.0, hd - 2.6)], Vector2(0, -1))
 	c.person("archer", [Vector2(1.0, -hd + 2.2)], Vector2(1, 0))
 	c.person("archer", [Vector2(1.0, -hd + 4.8)], Vector2(1, 0))
-	c.place("訓練場", 0, 1.0, "")
+	c.place(o.get("name", "訓練場"), 0, 1.0, "")
 
 
 ## 補給場：推車、木箱、柴堆
@@ -344,13 +345,13 @@ static func tower(c: TownCompose, o: Dictionary) -> void:
 
 ## 橋（沿 x）：ln 長、w 寬
 static func bridge(c: TownCompose, o: Dictionary) -> void:
-	c.part("bridge", 0, 0, 0, {"ln": o.get("ln", 11.0), "w": o.get("w", 4.6), "y": o.get("y", 0.02)})
+	c.part("bridge", 0, 0, 0, {"ln": o.get("ln", 11.0), "w": o.get("w", 4.6), "y": o.get("y", 0.02), "arch": o.get("arch", false)})
 	c.place(o.get("name", "橋"), 0, 0, "")
 
 
-## 岩壁（沿 x 長 ln、高 h，正面朝前）。E 國用稜角岩柱，其他國用 D 國的圓岩
+## 岩壁（沿 x 長 ln、高 h，正面朝前）。稜角岩柱，D 國用圓岩
 static func crag(c: TownCompose, o: Dictionary) -> void:
-	c.part("crag" if c.nation == "e" else "cliff", 0, 0, 0, {"ln": o.get("ln", 16.0), "h": o.get("h", 7.0), "stakes": false, "w": o.get("ln", 16.0), "d": 2.4})
+	c.part("cliff" if c.nation == "d" else "crag", 0, 0, 0, {"ln": o.get("ln", 16.0), "h": o.get("h", 7.0), "stakes": false, "w": o.get("ln", 16.0), "d": 2.4})
 	c.foot("岩壁", 0, 0, o.get("ln", 16.0), 2.4)
 
 
@@ -370,3 +371,210 @@ static func mill(c: TownCompose, _o: Dictionary) -> void:
 ## 直接放一個零件：id 零件名、opt 選項
 static func part(c: TownCompose, o: Dictionary) -> void:
 	c.part(o["id"], 0, 0, 0, (o.get("opt", {}) as Dictionary).duplicate())
+
+
+# ---------------------------------------------------------------------------
+# 各城的招牌場所
+# ---------------------------------------------------------------------------
+## 官署：該國的大廳，門前兩排旗與告示牌
+static func office(c: TownCompose, o: Dictionary) -> void:
+	_seat(c, c.st("hall"), o, o.get("name", "官署"))
+	for s: float in [-1.0, 1.0]:
+		c.part(c.flag(), s * 6.0, 5.0, 0, {"h": 6.0})
+	c.part("signpost", 8.6, 3.4, 0, {})
+	c.person("folk", [Vector2(7.4, 4.8)], Vector2(1, -1))
+
+
+## 中央廣場（不擺攤）：w × d 鋪石；mid "monument" 紀念碑、"well" 水井；四角旗、沿邊長凳
+static func plaza(c: TownCompose, o: Dictionary) -> void:
+	var hw: float = float(o.get("w", 26.0)) * 0.5
+	var hd: float = float(o.get("d", 22.0)) * 0.5
+	c.ground("pave", [Vector2(-hw, -hd), Vector2(hw, -hd), Vector2(hw, hd), Vector2(-hw, hd)])
+	var mid: String = o.get("mid", "well")
+	if mid != "none":
+		c.part(mid, 0, 0, 0, {"h": 7.0} if mid == "monument" else {})
+	for x: float in [-1.0, 1.0]:
+		for y: float in [-1.0, 1.0]:
+			c.part(c.flag(), x * (hw - 1.0), y * (hd - 1.0), 0, {"h": 6.4})
+		c.part("bench", x * (hw - 2.0), 0, -90.0 * x, {})
+	c.person("folk", [Vector2(-5.0, 4.0), Vector2(5.0, 4.4), Vector2(5.4, -4.0), Vector2(-5.2, -4.2)])
+	c.person("guard", [Vector2(hw - 2.4, hd - 2.4)], Vector2(-1, 0))
+	c.place(o.get("name", "中央廣場"), 0, 4.8, "")
+
+
+## 風車磨坊：風車、麥草堆、推車
+static func windmill(c: TownCompose, _o: Dictionary) -> void:
+	c.part("windmill", 0, 0, 0, {})
+	c.foot("風車", 0, 0, 6.4, 6.4)
+	c.part("haystack", -5.0, 1.4, 0, {"s": 0.8})
+	c.part("cart", 5.4, 1.6, 40, {})
+	c.person("folk", [Vector2(2.4, 5.0)], Vector2(-0.4, -1))
+	c.place("風車磨坊", 0, 5.4, "")
+
+
+## 城外莊園：大農舍、穀倉、果樹、圍牆；原點 = 院子正中
+static func manor(c: TownCompose, o: Dictionary) -> void:
+	c.ground("dirt", [Vector2(-9, -6), Vector2(9, -6), Vector2(9, 8), Vector2(-9, 8)], 0.75)
+	var farms: Array = c.st("farms")
+	_at(c, 0, -5.0, func() -> void: _building(c, farms[farms.size() - 1], 0.0))
+	var b: Array = c.st("barn")
+	c.part(b[0], -12.0, 1.0, 90, b[1])
+	c.foot("穀倉", -12.0, 1.0, b[1]["d"], b[1]["w"])
+	c.part("haystack", 6.8, 0.6, 0, {"s": 1.0})
+	c.part("cart", 3.4, 4.0, 30, {})
+	c.part("woodpile", 8.0, -3.4, 90, {})
+	c.fence(c.st("fence"), [Vector2(2.4, 9), Vector2(10, 9), Vector2(10, -7)])
+	for i in 3:
+		c.part("animal", -3.0 + i * 1.6, 3.4 + i % 2, 60 * i, {"kind": "chicken"})
+	c.person("folk", [Vector2(1.6, 0.6)], FACE)
+	c.place(o.get("name", "莊園"), 0, 1.6, "")
+
+
+## 暫時把原點移過去放東西（方向不變）
+static func _at(c: TownCompose, x: float, y: float, fn: Callable) -> void:
+	var old := c._org
+	c._org = c.pt(Vector2(x, y))
+	fn.call()
+	c._org = old
+
+
+## 軍帳群：nx × ny 頂排成方陣，中間走道，帳前營火
+static func tents(c: TownCompose, o: Dictionary) -> void:
+	var nx: int = o.get("nx", 3)
+	var ny: int = o.get("ny", 2)
+	const SX := 6.6
+	const SY := 8.6
+	var hw := nx * SX * 0.5
+	var hd := ny * SY * 0.5
+	c.ground("dirt", [Vector2(-hw, -hd), Vector2(hw, -hd), Vector2(hw, hd), Vector2(-hw, hd)], 0.8)
+	for i in nx:
+		for j in ny:
+			c.part("tent", (i + 0.5) * SX - hw, (j + 0.5) * SY - hd - 1.0, 0, {"w": 4.6, "d": 5.4, "c": (i + j) % 3})
+	c.foot("軍帳", 0, -1.0, hw * 2.0 - 1.6, hd * 2.0 - 2.0)
+	c.part("rack", -hw + 1.8, hd - 0.4, 0, {"w": 2.6})
+	c.part("bonfire" if c.snow else "brazier", 0, hd + 0.8, 0, {})
+	c.person("guard", [Vector2(1.6, hd + 1.4)], Vector2(-1, 0))
+	c.place(o.get("name", "營帳"), 0, hd + 2.6, "")
+
+
+## 造船場：岸邊朝水（+y）的船台；原點 = 岸線
+static func shipyard(c: TownCompose, o: Dictionary) -> void:
+	c.ground("dirt", [Vector2(-11, -13), Vector2(11, -13), Vector2(11, 0), Vector2(-11, 0)], 0.85)
+	c.part("slipway", -4.6, -5.0, 0, {"y": 0.0})
+	c.part("slipway", 5.4, -5.0, 0, {"y": 0.0, "done": o.get("done", true)})
+	c.foot("船台", -4.6, -5.2, 6.4, 14.0)
+	c.foot("船台", 5.4, -5.2, 6.4, 14.0)
+	c.part("sawpit", 0, -16.6, 0, {})
+	c.foot("鋸木架", 0, -16.6, 6.2, 5.6)
+	c.part("woodpile", 8.6, -15.0, 0, {})
+	c.person("folk", [Vector2(0.4, -10.6), Vector2(0.4, -4.0)])
+	c.person("folk", [Vector2(-3.4, -13.0)], Vector2(0, -1))
+	c.place("造船場", 0.4, -12.6, "")
+
+
+## 港口：n 座伸進水裡（+y）的棧橋，中間停船；ship 船種（longship、cog）、crane 起重架；原點 = 岸線正中
+static func harbor(c: TownCompose, o: Dictionary) -> void:
+	var n: int = o.get("n", 2)
+	var gap: float = o.get("gap", 14.0)
+	var ln: float = o.get("ln", 16.0)
+	var ship: String = o.get("ship", "longship")
+	var wy: float = c.lay.get("water_y", -0.35)
+	var hw := (n - 1) * gap * 0.5 + 5.0
+	c.ground("pave" if c.st("street") == "pave" else "dirt", [Vector2(-hw, -6), Vector2(hw, -6), Vector2(hw, 0), Vector2(-hw, 0)], 0.9)
+	for i in n:
+		var x := (i - (n - 1) * 0.5) * gap
+		c.part("dock", x, 0, 0, {"ln": ln, "w": 3.4, "y": 0.0})
+		if i < n - 1 or n == 1:
+			c.part(ship, x + (3.8 if ship == "longship" else 4.4), ln * 0.58, 0 if i % 2 == 0 else 180, {"y": wy - 0.15})
+		if i > 0 and gap > 12.0:
+			c.part("boat", x - 3.0, ln * 0.45, 170, {"y": wy})
+	if o.get("crane", false):
+		c.part("crane", -hw + 1.6, -1.6, 0, {})
+		c.foot("起重架", -hw + 1.6, -1.6, 3.4, 3.4)
+	c.part("clutter", hw - 2.4, -2.4, 0, {"n": 6})
+	c.part("clutter", -1.6 if n % 2 == 0 else 5.4, -5.0, 30, {"n": 5})
+	c.person("folk", [Vector2(-(n - 1) * gap * 0.5, -2.0), Vector2((n - 1) * gap * 0.5, -2.4)])
+	c.place(o.get("name", "碼頭"), 0.0 if n % 2 == 1 else 2.6, -2.4, "")
+
+
+## 漁獲市場：魚攤、曬魚架、木桶；原點 = 空地正中
+static func fishery(c: TownCompose, o: Dictionary) -> void:
+	var n: int = o.get("racks", 3)
+	c.ground("dirt", [Vector2(-9, -6), Vector2(9, -6), Vector2(9, 6), Vector2(-9, 6)], 0.85)
+	for i in n:
+		c.part("fishrack", (i - (n - 1) * 0.5) * 5.0, -4.2, 0, {"w": 3.6})
+	for s: float in [-1.0, 1.0]:
+		c.part("stall", s * 5.6, 2.2, -90.0 * s, {"w": 3.8, "c": 2})
+		c.person("folk", [Vector2(s * 3.2, 2.4)], Vector2(s, 0))
+	c.part("clutter", 0.6, -1.0, 0, {"n": 5})
+	c.place(o.get("name", "漁市"), 0, 2.4, "之後開放買賣")
+
+
+## 家族墓園：紀念碑在後、兩排墓碑、鐵柵欄圍起來；原點 = 正中，入口在前
+static func graveyard(c: TownCompose, o: Dictionary) -> void:
+	var hw: float = float(o.get("w", 22.0)) * 0.5
+	var hd: float = float(o.get("d", 18.0)) * 0.5
+	c.ground("grass", [Vector2(-hw, -hd), Vector2(hw, -hd), Vector2(hw, hd), Vector2(-hw, hd)], 0.9)
+	c.ground("pave", [Vector2(-1.8, -hd + 6), Vector2(1.8, -hd + 6), Vector2(1.8, hd + 1), Vector2(-1.8, hd + 1)])
+	c.part("monument", 0, -hd + 4.4, 0, {"h": o.get("h", 9.0)})
+	for s: float in [-1.0, 1.0]:
+		c.part("graves", s * (hw * 0.5 + 1.2), 1.6, 0, {"n": int((hw - 3.0) / 2.5), "m": 2})
+		c.fence(c.st("fence"), [Vector2(s * 1.8, hd), Vector2(s * hw, hd), Vector2(s * hw, -hd), Vector2(0, -hd)])
+	c.foot("墓園", 0, 0, hw * 2.0, hd * 2.0)
+	c.person("guard", [Vector2(2.6, hd + 1.2)], FACE)
+	c.place("祖先紀念碑", 0, -hd + 9.2, "")
+
+
+## 木材場：鋸木架、原木堆、柴棚
+static func lumber(c: TownCompose, _o: Dictionary) -> void:
+	c.ground("dirt", [Vector2(-9, -6), Vector2(9, -6), Vector2(9, 6), Vector2(-9, 6)], 0.8)
+	c.part("sawpit", -3.8, -0.6, 0, {})
+	c.part("logs", 5.0, -3.4, 0, {})
+	c.part("logs", 5.4, 0.6, 12, {})
+	c.part("woodpile", 0.6, -5.0, 0, {})
+	c.part("cart", 5.6, 4.0, -70, {})
+	c.foot("木材場", 0, -0.8, 16.0, 9.0)
+	c.person("folk", [Vector2(-3.6, 4.2)], Vector2(0, -1))
+	c.place("木材場", 0, 4.8, "")
+
+
+## 獵人營地：帳篷、獸皮架、火
+static func hunters(c: TownCompose, _o: Dictionary) -> void:
+	c.part("tent", -4.6, -3.0, 25, {"w": 4.0, "d": 4.6, "c": 1})
+	c.part("tent", 4.4, -3.4, -20, {"w": 4.0, "d": 4.6, "c": 2})
+	c.part("hides", 0, -5.0, 0, {})
+	c.part("bonfire", 0, 0.6, 0, {})
+	c.part("woodpile", -6.4, 2.4, 80, {})
+	c.foot("獵人營地", 0, -1.8, 13.0, 8.6)
+	c.person("archer", [Vector2(2.6, 1.6)], Vector2(-1, 0))
+	c.person("folk", [Vector2(-2.4, 2.0)], Vector2(1, -0.4))
+	c.place("獵人營地", 0, 4.2, "")
+
+
+static func beacon(c: TownCompose, o: Dictionary) -> void:
+	c.part("beacon", 0, 0, 0, {"h": o.get("h", 5.0), "w": 6.0, "d": 6.0})
+	c.foot("烽火台", 0, 0, 6.0, 6.0)
+	c.place("海岸烽火台", 0, 5.0, "")
+
+
+## 礦坑口：背後是山壁（前面朝 +y），木板道通出來
+static func mine(c: TownCompose, o: Dictionary) -> void:
+	var ln: float = o.get("ln", 9.0)
+	c.part("mine", 0, -1.5, 0, {"w": 10.0, "d": 3.0, "y": 0.0} if not o.has("y") else {"w": 10.0, "d": 3.0, "y": o["y"]})
+	c.foot("礦坑", 0, -1.5, 10.0, 3.4)
+	c.part("track", 0, 1.0, 0, {"pts": [Vector2(0, 0), Vector2(0, ln * 0.6), Vector2(1.4, ln)]})
+	c.part("minecart", 0, 3.6, 0, {"load": "ore"})
+	c.part("coal", 4.2, 3.4, 0, {"s": 0.8, "ore": true})
+	c.person("folk", [Vector2(-3.0, 5.0)], Vector2(1, 0))
+	c.place("礦坑", -2.6, 7.6, "")
+
+
+## 軍械庫：該國倉房，門前兵器架與盾架
+static func armoury(c: TownCompose, _o: Dictionary) -> void:
+	var e: Array = c.st("barn")
+	var w := _building(c, e, 0.0)
+	for i in 3:
+		c.part("rack", (i - 1) * 3.4, 1.4, 0, {"w": 2.6})
+	c.part("clutter", w * 0.5 + 1.6, 0.4, 0, {"n": 4})
+	c.person("guard", [Vector2(-1.7, 2.6)], FACE)
+	c.place("軍械庫", 1.7, 3.0, "")

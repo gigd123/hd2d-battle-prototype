@@ -30,9 +30,10 @@ func _ready() -> void:
 
 ## 平面圖（SVG）：北在上，淡色 = 路面，方塊 = 佔地，粗線 = 城牆，紅框 = 城門內空地
 func _draw_plan(l: Dictionary, r: Dictionary, path: String) -> void:
+	var hf := float(l["map"]) * 0.5
 	const COL := {"dirt": "#c9a27a", "pave": "#b9b5aa", "soil": "#8a6340", "straw": "#dcc67a", "grass": "#a9c27a"}
 	var pts := func(a: Array) -> String: return " ".join(a.map(func(p: Vector2) -> String: return "%.1f,%.1f" % [p.x, p.y]))
-	var s := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-70 -64 140 134" width="840" height="804"><rect x="-70" y="-64" width="140" height="134" fill="#a9c27a"/>'
+	var s := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="%.0f %.0f %.0f %.0f" width="900" height="900"><rect x="-200" y="-200" width="400" height="400" fill="#a9c27a"/>' % [-hf, -hf, hf * 2, hf * 2]
 	for e: Array in l["paint"]:
 		if e[1] == "poly":
 			s += '<polygon points="%s" fill="%s" opacity="%.2f"/>' % [pts.call(e[2]), COL[e[0]], e[3] if e.size() > 3 else 1.0]
@@ -40,6 +41,8 @@ func _draw_plan(l: Dictionary, r: Dictionary, path: String) -> void:
 			s += '<polyline points="%s" fill="none" stroke="%s" stroke-width="%.1f"/>' % [pts.call(e[3]), COL[e[0]], e[2]]
 	if l.has("stream"):
 		s += '<polyline points="%s" fill="none" stroke="#5d8fb5" stroke-width="%.1f"/>' % [pts.call(l["stream"]["pts"]), l["stream"]["w"]]
+	for w: Dictionary in l.get("waters", []):
+		s += '<polygon points="%s" fill="%s"/>' % [pts.call(w["poly"]), "#cfe3ee" if w.get("ice", false) else "#5d8fb5"]
 	for t: Array in l.get("terraces", []):
 		s += '<polygon points="%s" fill="#d8cfae" stroke="#7a6a4a" stroke-width="1"/>' % pts.call(t[0])
 	for f: Array in l["feet"]:
@@ -55,6 +58,8 @@ func _draw_plan(l: Dictionary, r: Dictionary, path: String) -> void:
 	if r.has("ring"):
 		var yd: float = r.get("yard", 34.0)
 		s += '<rect x="%.1f" y="%.1f" width="26" height="%.1f" fill="none" stroke="#c33" stroke-width="0.4"/>' % [float(r.get("gate", 0.0)) - 13.0, r["ring"][0].y - yd, yd]
+	for t: Array in l["trees"]:
+		s += '<circle cx="%.1f" cy="%.1f" r="1.6" fill="#3f6b35" opacity="0.7"/>' % [t[0], t[1]]
 	for p: Array in l["places"]:
 		s += '<text x="%.1f" y="%.1f" font-size="2.6" text-anchor="middle" font-family="sans-serif">%s</text>' % [p[1], p[2], p[0]]
 	FileAccess.open(path, FileAccess.WRITE).store_string(s + "</svg>")

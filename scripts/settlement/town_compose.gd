@@ -8,19 +8,28 @@ extends RefCounted
 ##   ring      城牆轉角，順時針：第一點 = 正面牆的西端，最後一點 = 正面牆的東端（兩點的 y 要一樣）。村莊不寫
 ##   gate      正面城門的 x
 ##   towers    {轉角編號: 選項}：選項蓋掉預設角塔；null = 這個角不放塔
-##   mid_towers  [[第幾段牆, 0～1]]：牆段中間加塔；side_gates 同格式，加一座關著的門
+##   mid_towers  [[第幾段牆, 0～1]]：牆段中間加塔；side_gates 同格式，加一座關著的門；第三欄 true = 走動時開著、第四欄 = 名稱
 ##   crags     第幾段牆改用岩壁（城背靠山）
 ##   stairs    [第幾段牆, 0～1]：上城牆的樓梯（不寫 = 不能上牆）
 ##   streets   [種類, 寬, 點]；種類 "main" = 該國主街鋪面，其他同 paint（dirt、pave…）
 ##   ground    城內泥地的濃度（0 = 整片草地）
 ##   bailey    高台：{"poly", "h", "stairs": [第幾條邊, 0～1, 寬]}，多邊形順時針；邊緣自動放擋土牆或岩壁
+##             好幾層就寫 baileys：[{…}, {…, "y": 底下那層的高度}]，由低到高（山坡上的城）；stairs 可以不寫
+##   wards     城裡、城外的另一圈牆（雙重城牆、甕城、內城）：{"pts": 順時針的點, "loop": 是否圍成一圈, "gates": [[第幾段, 0～1, 是否關著, 名稱]],
+##             "towers": {編號: 選項或 null}, "h": 牆高, "climb": 沿著山坡往上爬}。只有正面那道牆能攻打，這些在攻城戰是背景
+##   waters    海、湖：{"poly", "depth", "soft": 岸邊緩坡幾公尺, "ice": 結冰（走得上去）}；water_y 水面高度（海崖上的城寫負很多）
+##   hill      true = 只有城牆裡是高地（mound），城外的莊園、田在坡下
+##   slopes    城外的山：[{"dir": 往哪邊變高, "from", "to": 沿那個方向幾公尺開始、到頂, "h": 多高, "fade": Vector2（城南 y 從哪到哪變平）}]，不會蓋進城牆裡
+##   scarps    懸崖邊：[[點…], 崖高]，順時針走（崖外在左手邊），擋住不讓人掉下去
 ##   wall_rows [第幾段牆, 門口離牆多遠, row 的選項]：沿著城牆內側排一排房子，門朝城內
 ##   mods      模組：[名稱, x, y, 轉幾度, 選項]，見 town_modules.gd
 ##   siege     攻城面要改的欄位（見 siege_layout.gd）；不寫的由 _siege() 依牆長、牆高算。設 false = 不能攻打
 ##   ladders   雲梯幾道（1～4）；yard 城門內空地的深度（公尺，預設 34，裡面不擺房子）
 ##   其他（map、sun、mound、bumps、stream、forest、trees、terraces、people…）原樣放進格局
 
-const PASS := ["map", "sun", "mound", "bumps", "stream", "forest", "terraces", "dirt_tint", "grass_tint", "note"]
+const PASS := ["map", "sun", "mound", "bumps", "stream", "forest", "terraces", "dirt_tint", "grass_tint", "note", "waters", "water_y", "slopes"]
+
+const WARD := ["塔", "內牆", "內門"]           # 第二圈牆自己的零件本來就接在一起
 
 var id := ""
 var kind := ""
@@ -57,15 +66,25 @@ func _run(r: Dictionary) -> void:
 			lay[k] = TownStyle.S[style][k]
 	for k: String in PASS:
 		if r.has(k):
-			lay[k] = r[k]
+			lay[k] = r[k].duplicate() if r[k] is Array else r[k]
+	if r.get("hill", false):
+		lay["hill"] = r["ring"]
 	if r.has("ring"):
+		lay["ring"] = r["ring"]
 		_ground(r)
 	for s: Array in r.get("streets", []):
 		lay["paint"].append([st("street") if s[0] == "main" else s[0], "line", s[1], s[2]])
 	if r.has("ring"):
 		_ring(r)
-	if r.has("bailey"):
-		_bailey(r["bailey"])
+	for b: Dictionary in ([r["bailey"]] if r.has("bailey") else []) + r.get("baileys", []):
+		_bailey(b)
+	for w: Dictionary in r.get("wards", []):
+		_ward(w)
+	for s: Array in r.get("scarps", []):
+		_scarp(s[0], s[1])
+	for w: Dictionary in r.get("waters", []):
+		if w.get("ice", false):
+			lay["parts_list"].append(["ice", 0.0, 0.0, 0.0, {"poly": w["poly"], "y": -float(w["depth"]) + 0.04}])
 	for w: Array in r.get("wall_rows", []):
 		var a: Vector2 = r["ring"][w[0]]
 		var b: Vector2 = r["ring"][int(w[0]) + 1]
@@ -234,10 +253,12 @@ func _ring(r: Dictionary) -> void:
 			if int(g[0]) == i:
 				var p := a.lerp(b, g[1])
 				var o: Dictionary = (st("gate") as Dictionary).duplicate()
-				o["closed"] = true
+				var shut: bool = g.size() < 3 or not g[2]
+				if shut:
+					o["closed"] = true
 				o["wall_h"] = lay["wall_h"]
 				lay["parts_list"].append(["gate", p.x, p.y, _deg_of(_inward(a, b)), o])
-				lay["places"].append(["側門", p.x + _inward(a, b).x * 6.0, p.y + _inward(a, b).y * 6.0, "目前關著"])
+				lay["places"].append([g[3] if g.size() > 3 else "側門", p.x + _inward(a, b).x * 6.0, p.y + _inward(a, b).y * 6.0, "目前關著" if shut else ""])
 				stops.append([float(g[1]), gh - 0.6])
 		for t: Array in r.get("mid_towers", []):
 			if int(t[0]) == i:
@@ -299,7 +320,7 @@ func _stairs(a: Vector2, b: Vector2, p: Vector2, o: Dictionary) -> void:
 	lay["places"].append(["城牆走道", p.x, p.y, ""])
 
 
-## 這一段不砌牆，靠岩壁擋（稜角岩柱或圓岩，高低錯開兩排）
+## 這一段不砌牆，靠岩壁擋（稜角岩柱，D 國是圓岩；高低錯開兩排）
 func _crag_line(a: Vector2, b: Vector2, ta: float, tb: float) -> void:
 	var d := (b - a).normalized()
 	var p := a + d * ta
@@ -309,11 +330,11 @@ func _crag_line(a: Vector2, b: Vector2, ta: float, tb: float) -> void:
 	for i in n:
 		var c := p + d * (i + 0.5) * ln / n
 		var o := {"ln": ln / n + 0.8, "h": rng.randf_range(8.5, 11.5), "stakes": false, "w": ln / n + 0.8, "d": 3.0}
-		lay["parts_list"].append(["crag" if style == "e" else "cliff", c.x, c.y, _deg_of(inw), o])
+		lay["parts_list"].append(["cliff" if style == "d" else "crag", c.x, c.y, _deg_of(inw), o])
 		c -= inw * 3.4
 		var o2: Dictionary = o.duplicate()
 		o2["h"] = float(o["h"]) + rng.randf_range(2.5, 5.0)
-		lay["parts_list"].append(["crag" if style == "e" else "cliff", c.x, c.y, _deg_of(inw), o2])
+		lay["parts_list"].append(["cliff" if style == "d" else "crag", c.x, c.y, _deg_of(inw), o2])
 
 
 ## 高台：地形抬高，每條邊放擋土牆（B 國石欄杆）或岩壁（D 國），一條邊開大石階
@@ -322,12 +343,16 @@ func _bailey(b: Dictionary) -> void:
 	var h: float = b["h"]
 	if not lay.has("terraces"):
 		lay["terraces"] = []
-	lay["terraces"].append([poly, h])
+	lay["terraces"].append([poly, float(b.get("y", 0.0)) + h])
 	var retain: String = st("retain")
-	var sd: Array = b["stairs"]
+	var y0: float = b.get("y", 0.0)
+	var skip: Array = b.get("open", [])          # 這幾條邊不放擋土牆（緊貼上一層或城牆）
+	var sd: Array = b.get("stairs", [-1, 0.0, 0.0])
 	for i in poly.size():
 		var p: Vector2 = poly[i]
 		var q: Vector2 = poly[(i + 1) % poly.size()]
+		if i in skip:
+			continue
 		var out := -_inward(p, q)
 		var d := (q - p).normalized()
 		var spans := [[0.0, p.distance_to(q)]]
@@ -337,14 +362,88 @@ func _bailey(b: Dictionary) -> void:
 			spans = [[0.0, c - hw], [c + hw, p.distance_to(q)]]
 			var at := p + d * c + out * 0.9
 			var run := h * 2.6
-			lay["parts_list"].append(["stairs", at.x, at.y, _deg_of(out), {"w": sd[2], "h": h, "run": run, "y": 0.0, "stone": true}])
+			lay["parts_list"].append(["stairs", at.x, at.y, _deg_of(out), {"w": sd[2], "h": h, "run": run, "y": y0, "stone": true}])
 			feet.append(["大石階", at + out * run * 0.5, d * float(sd[2]) * 0.5, out * run * 0.5])
 			lay["paint"].append([st("street"), "line", sd[2], [p + d * c - out * 5.0, at]])
 		for s: Array in spans:
 			var ln: float = s[1] - s[0]
 			if ln > 0.4:
 				var m: Vector2 = p + d * (s[0] + ln * 0.5) + out * 0.9
-				lay["parts_list"].append([retain, m.x, m.y, _deg_of(out), {"ln": ln, "h": h, "y": 0.0, "w": ln, "d": 1.6}])
+				lay["parts_list"].append([retain, m.x, m.y, _deg_of(out), {"ln": ln, "h": h, "y": y0, "w": ln, "d": 1.6}])
+
+
+## 另一圈牆：轉角放塔、開幾座門（開著的走得過去）
+func _ward(w: Dictionary) -> void:
+	var pts: Array = w["pts"]
+	var n := pts.size()
+	var loop: bool = w.get("loop", false)
+	var h: float = w.get("h", lay["wall_h"])
+	var towers: Dictionary = w.get("towers", {})
+	var trim: Array[float] = []
+	for i in n:
+		if towers.get(i, 0) == null:
+			trim.append(0.0)
+			continue
+		var o: Dictionary = (st("tower2") as Dictionary).duplicate()
+		o["h"] = maxf(float(o["h"]) + h - float(lay["wall_h"]), h + 1.6)
+		o.merge(towers.get(i, {}), true)
+		var j := i if i < n - 1 or loop else i - 1
+		var p: Vector2 = pts[i]
+		lay["parts_list"].append(["tower", p.x, p.y, wrapf(_deg_of(_inward(pts[j], pts[(j + 1) % n])), -45.0, 45.0), o])
+		feet.append(["塔", p, Vector2(float(o["r"]), 0), Vector2(0, float(o["r"]))])
+		trim.append(float(o["r"]) * 0.7)
+	for i in (n if loop else n - 1):
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[(i + 1) % n]
+		var ln := a.distance_to(b)
+		var inw := _inward(a, b)
+		var stops: Array = [[trim[i] / ln, 0.0]]
+		for g: Array in w.get("gates", []):
+			if int(g[0]) != i:
+				continue
+			var p := a.lerp(b, g[1])
+			var o: Dictionary = (st("gate") as Dictionary).duplicate()
+			o["wall_h"] = h
+			o["h"] = maxf(float(o["h"]) + h - float(lay["wall_h"]), h + 1.4)
+			if g.size() > 2 and g[2]:
+				o["closed"] = true
+			lay["parts_list"].append(["gate", p.x, p.y, _deg_of(-inw), o])
+			feet.append(["內門", p, (b - a).normalized() * float(st("gate_half")), inw * 2.0])
+			lay["places"].append([g[3] if g.size() > 3 else "內城門", p.x - inw.x * 5.5, p.y - inw.y * 5.5, "目前關著" if o.has("closed") else ""])
+			lay["paint"].append([st("street"), "line", 5.0, [p - inw * 6.0, p + inw * 6.0]])
+			stops.append([float(g[1]), float(st("gate_half")) - 0.6])
+		stops.append([1.0 - trim[(i + 1) % n] / ln, 0.0])
+		stops.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0])
+		for j in stops.size() - 1:
+			var t0: float = stops[j][0] + stops[j][1] / ln
+			var t1: float = stops[j + 1][0] - stops[j + 1][1] / ln
+			if (t1 - t0) * ln < 0.8:
+				continue
+			var o := _wall_opt()
+			o["h"] = h
+			if w.get("climb", false):
+				# 沿山往上：切成短段，一階一階往上（高度由 TownBuilder 看地形決定）
+				o["climb"] = true
+				var m := maxi(roundi((t1 - t0) * ln / 5.0), 1)
+				for q in m:
+					lay["walls"].append([a.lerp(b, lerpf(t0, t1, float(q) / m)), a.lerp(b, lerpf(t0, t1, float(q + 1) / m)), o])
+				continue
+			lay["walls"].append([a.lerp(b, t0), a.lerp(b, t1), o])
+			feet.append(["內牆", a.lerp(b, (t0 + t1) * 0.5), (b - a) * (t1 - t0) * 0.5, inw * 1.5])
+
+
+## 懸崖邊緣：崖面朝外、往下 h 公尺，頂上一排矮石與木欄
+func _scarp(pts: Array, h: float) -> void:
+	for i in pts.size() - 1:
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var out := -_inward(a, b)
+		var n := maxi(ceili(a.distance_to(b) / 12.0), 1)
+		for j in n:
+			var c := a.lerp(b, (j + 0.5) / n)
+			var ln := a.distance_to(b) / n
+			lay["parts_list"].append(["cliff", c.x, c.y, _deg_of(out), {"ln": ln + 0.8, "h": h, "y": -h, "stakes": false, "w": ln + 0.8, "d": 2.4, "edge": true}])
+			lay["parts_list"].append(["cliff", c.x + out.x * 2.2, c.y + out.y * 2.2, _deg_of(out), {"ln": ln + 0.8, "h": h * rng.randf_range(0.45, 0.7), "y": -h, "stakes": false, "w": ln + 0.8, "d": 2.4}])
 
 
 # ---------------------------------------------------------------------------
@@ -432,6 +531,8 @@ static func problems(l: Dictionary, r: Dictionary) -> Array[String]:
 	var fs: Array = l["feet"]
 	for i in fs.size():
 		for j in range(i + 1, fs.size()):
+			if fs[i][0] in WARD and fs[j][0] in WARD:
+				continue
 			if _overlap(fs[i], fs[j], 0.25):
 				out.append("%s（%.0f, %.0f）和 %s（%.0f, %.0f）疊在一起" % [fs[i][0], fs[i][1].x, fs[i][1].y, fs[j][0], fs[j][1].x, fs[j][1].y])
 	if r.has("ring"):
@@ -447,10 +548,10 @@ static func problems(l: Dictionary, r: Dictionary) -> Array[String]:
 				if Geometry2D.is_point_in_polygon(p, poly):
 					inside += 1
 					for i in poly.size():
-						if p.distance_to(Geometry2D.get_closest_point_to_segment(p, poly[i], poly[(i + 1) % poly.size()])) < 1.6 and not f[0] in ["岩壁"]:
+						if p.distance_to(Geometry2D.get_closest_point_to_segment(p, poly[i], poly[(i + 1) % poly.size()])) < 1.6 and not f[0] in ["岩壁", "內牆", "礦坑"]:
 							out.append("%s（%.0f, %.0f）插進城牆" % [f[0], f[1].x, f[1].y])
 							break
-			if inside > 0 and inside < 4:
+			if inside > 0 and inside < 4 and f[0] != "礦坑":
 				out.append("%s（%.0f, %.0f）跨在城牆上" % [f[0], f[1].x, f[1].y])
 			if l.has("siege") and _overlap(f, yard, 0.0):
 				out.append("%s（%.0f, %.0f）擋在城門內的空地" % [f[0], f[1].x, f[1].y])

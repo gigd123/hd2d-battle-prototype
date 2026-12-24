@@ -362,7 +362,13 @@ static func cliff(k: TownKit, o: Dictionary) -> void:
 			var r := k.rng.randf_range(0.25, 0.55)
 			k.blob(L.ROCK, Vector3(x + k.rng.randf_range(-0.8, 0.8), 0.1, 1.35), Vector3(r * 1.2, r, r), ROCK * k.rng.randf_range(0.85, 1.05), 6, 4)
 	k.box(L.PLASTER, Vector3(-hl - 0.2, h - 0.12, -1.7), Vector3(hl + 0.2, h + 0.02, 0.2), Color(0.24, 0.28, 0.10), -1, "-y")
-	if o.get("stakes", true):
+	if o.get("edge", false):
+		# 海崖：一根根矮木樁拉繩，擋人不擋視線
+		for i in roundi(ln / 2.4) + 1:
+			k.beam(Vector3(-hl + i * 2.4, h - 0.2, -0.9), Vector3(-hl + i * 2.4, h + 1.0, -0.9), 0.14, 0.14, LOG)
+		k.beam(Vector3(-hl, h + 0.85, -0.9), Vector3(hl, h + 0.85, -0.9), 0.05, 0.05, Color(0.8, 0.74, 0.6))
+		k.col_box(Vector3(-hl, h - 0.5, -1.0), Vector3(hl, h + 2.4, -0.6))
+	elif o.get("stakes", true):
 		_stakes(k, -hl, hl, -0.35, h - 0.2, h - 0.2, 1.75, 0.15)
 		k.col_box(Vector3(-hl, h, -0.55), Vector3(hl, h + 1.8, -0.15))
 

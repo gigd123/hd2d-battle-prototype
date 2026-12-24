@@ -13,8 +13,15 @@ const ROOFS := {"slate": L.SLATE, "shake": L.SHAKE, "thatch": L.THATCH}
 
 
 static func build(id: String, k: TownKit, o: Dictionary) -> void:
-	# 碼頭、木船、曬魚架各國共用 D 國的木造版
-	Callable(TownPartsD if id in ["dock", "boat", "fishrack"] else TownPartsA, id).call(k, o)
+	# 碼頭、木船、曬魚架、蘆葦各國共用 D 國的木造版；風車、大船、墓園…在 TownPartsX；營火用 C 國的、礦坑用 E 國的
+	if id in TownPartsX.OWN:
+		TownPartsX.build(id, k, o)
+	elif id in ["crag", "mine", "track", "minecart", "coal", "hoist", "furnace"]:
+		Callable(TownPartsE, id).call(k, o)
+	elif id in ["brazier", "bonfire", "woodshed", "logs", "bench"]:
+		Callable(TownPartsC, id).call(k, o)
+	else:
+		Callable(TownPartsD if id in ["dock", "boat", "fishrack", "reeds"] else TownPartsA, id).call(k, o)
 
 
 # ---------------------------------------------------------------------------
@@ -743,6 +750,9 @@ static func stairs(k: TownKit, o: Dictionary) -> void:
 
 
 static func bridge(k: TownKit, o: Dictionary) -> void:
+	if o.get("arch", false):
+		TownPartsX.arch_bridge(k, o)
+		return
 	_as_stone(k, {L.PLANK: L.PAVE, L.WOOD: L.ASHLAR}, TownPartsB.bridge, o)
 
 
