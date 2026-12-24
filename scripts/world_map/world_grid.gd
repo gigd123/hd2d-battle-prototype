@@ -8,6 +8,7 @@ const CELL := 2                            # 尋路格子幾單位（跟烘焙�
 const H_MIN := -2.0
 const H_MAX := 18.0
 const DECK_Y := 0.55                       # 橋面高度
+const TOWN_BLOCK := {"city": 7.5, "castle": 5.0}     # 據點中心多近過不去
 const LOOK_AHEAD := 60                     # 拉直路線時最多往前看幾格
 
 var id := ""
@@ -29,8 +30,22 @@ static func open(map_id: String) -> WorldGrid:
 	var img := (load(DIR + map_id + "_data.png") as Texture2D).get_image()
 	img.convert(Image.FORMAT_RGB8)
 	g._data = img.get_data()
+	g._wall_off_towns()
 	g._build_nav()
 	return g
+
+
+## 據點本身過不去：軍隊從外面繞，不會從城裡踩過去。門口（正南 TOWN_REACH）在範圍外
+func _wall_off_towns() -> void:
+	for s in info["settlements"]:
+		var mid := _cell(vec(s["at"]))
+		var r: float = TOWN_BLOCK[s["kind"]]
+		for y in range(-5, 6):
+			for x in range(-5, 6):
+				if _center(mid + Vector2i(x, y)).distance_to(vec(s["at"])) > r:
+					continue
+				for k in CELL * CELL:           # 整個尋路格子一起擋，跟烘焙的規則相同
+					_data[((mid.y + y) * CELL + k / CELL) * _w * 3 + ((mid.x + x) * CELL + k % CELL) * 3] |= 8
 
 
 static func vec(a: Array) -> Vector2:
@@ -123,7 +138,7 @@ func clear(a: Vector2, b: Vector2) -> bool:
 
 ## 走直線要幾倍的時間（各地形速度不同）；中間有過不去的地方回傳 INF
 func _line_cost(a: Vector2, b: Vector2) -> float:
-	var n := maxi(int(ceil(a.distance_to(b) / 0.7)), 1)
+	var n := maxi(int(ceil(a.distance_to(b) / 0.35)), 1)
 	var sum := 0.0
 	for i in n:
 		var v := _data[_index(a.lerp(b, (i + 0.5) / n))]

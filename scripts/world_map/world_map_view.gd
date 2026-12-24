@@ -3,7 +3,7 @@ extends Node3D
 ## 時間只在玩家移動中或按「等待」時流動，停下就暫停。
 ##
 ## 開發用啟動參數（直接開 res://scenes/world_map.tscn 時）：
-##   --world-map=five_nations  開五國世界地圖　　--world-look=x,y,遠近  只移鏡頭（搭配 --world-shot，拍一張就結束；加 --world-overview 拍全圖，再加 --world-lords 拍領主分布）
+##   --world-map=five_nations  開五國世界地圖　　--world-look=x,y,遠近  只移鏡頭（搭配 --world-shot，拍一張就結束；加 --world-overview 拍全圖，再加 --world-lords 拍領主位置；--world-hours=幾小時 先讓世界走一段）
 ##   --world-shot=檔案.png   走一小段後截圖並結束　　--world-new   不讀存檔、也不寫存檔
 
 const BATTLE_SCENE := "res://scenes/battlefield.tscn"
@@ -418,14 +418,16 @@ func look(p: Vector2) -> void:
 
 func _shot(path: String, args: PackedStringArray) -> void:
 	for a in args:
+		if a.begins_with("--world-hours="):       # 先讓世界自己走幾小時，領主才會散開
+			world.pass_hours(float(a.get_slice("=", 1)))
+			_set_world(world)
+	for a in args:
 		if a.begins_with("--world-look="):
 			var v := a.get_slice("=", 1).split_floats(",")
 			look(Vector2(v[0], v[1]))
 			_dist = v[2]
 			if "--world-overview" in args:
 				ui.show_lords = "--world-lords" in args
-				if ui.show_lords:
-					world.pass_hours(60.0)
 				ui.toggle_overview()
 			for i in 30:                          # 剛開畫面就結束，引擎偶爾會卡在關閉
 				await get_tree().process_frame

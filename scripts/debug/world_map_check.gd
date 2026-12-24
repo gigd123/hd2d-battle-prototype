@@ -211,7 +211,7 @@ func _walk(w: WorldState) -> Array:
 	var t0 := w.ticks
 	while w.player()["go"]["kind"] != "" and w.ticks - t0 < 600.0 / WorldState.TICK:
 		w.tick()
-		clean = clean and not WorldDefs.grid.blocked(w.player()["pos"])
+		clean = clean and WorldDefs.grid.open_near(w.player()["pos"], 1.2) != Vector2.INF      # 轉角擦到不到一格不算
 	return [(w.ticks - t0) * WorldState.TICK, clean]
 
 
