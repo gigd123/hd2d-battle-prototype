@@ -8,7 +8,7 @@ extends NationRigs
 ## 遠看靠「鴻翼盔＋暗紅披風＋寬彎刀」認出是他。
 
 const SETS := {
-	"h_guhong": ["armor_guhong", "cape_guhong", "helm_guhong", "weapon_guhong_zhan"],
+	"h_guhong": ["armor_guhong", "cape_guhong", "helm_guhong", "quiver_guhong", "weapon_guhong_zhan", "bow_zhentian"],
 	"h_guhong_bare": ["armor_guhong", "cape_guhong", "head_guhong", "weapon_guhong_zhan"],
 }
 
@@ -189,6 +189,116 @@ static func weapon_guhong_zhan(root: Node3D) -> void:
 	for z in [0.018, -0.018]:
 		for s in [1.0, -1.0]:
 			_box(w, "MetalGoose", Vector3(0.036, 0.011, 0.004), Vector3(-0.004 + 0.015 * s, 0.19, z), OLD_GOLD, Vector3(0, 0, 28 * s))
+
+
+## 掛在右腰的箭袋：黑皮、暗紅與暗金鑲邊
+static func quiver_guhong(root: Node3D) -> void:
+	_quiver(root, CLOTH, 0.44, RED)
+
+
+## 震天弓：長約 1.5 公尺的反曲複合弓。黑漆弓臂、暗紅纏帶、弓梢與弓臂根部包暗金，不放獸頭、寶石。
+## 弓立在左手（弓臂沿 Z、弓弦在 +Y、箭朝 -Y）；拉弓時弓臂彎、弓弦跟著右手往後，放箭後與平常不搭箭
+const BOW_LIMB := [Vector2(0.06, 0.0), Vector2(0.24, 0.015), Vector2(0.42, 0.065), Vector2(0.57, 0.135), Vector2(0.67, 0.115), Vector2(0.76, 0.045)]   # [沿弓臂, 往弦的方向]
+const BOW_NOCK := 3              # 弓弦靠在第幾站
+const BOW_FLEX := 13.0           # 拉滿時弓臂彎幾度
+const BOW_PULL := 0.69           # 拉滿時弦拉到握把後面多遠
+## 拉滿的姿勢（度）：身體比一般弓兵側得更開，右手剛好拉在弦上、停在下巴旁。每個關節從 bow_draw 起始的姿勢轉過去
+const BOW_AIM := {"Spine": Vector3(2, -62, 0), "Head": Vector3(0, 58, 0), "ShoulderL": Vector3(-88, 62, 0), "ShoulderR": Vector3(-53.4, 44.3, 52.9), "ElbowR": Vector3(-50, 0, 0)}
+const BOW_LOOSE := {"ShoulderR": Vector3(-62, 62, 40), "ElbowR": Vector3(-30, 0, 0)}    # 放箭後右手往後彈開
+
+static func bow_zhentian(root: Node3D) -> void:
+	var bow := _j(root, "BowMount")
+	var lacquer := Color(0.10, 0.06, 0.055)
+	_box(bow, "ZhenTian__Grip", Vector3(0.05, 0.065, 0.15), Vector3.ZERO, RED)
+	var limbs := []
+	var strings := []
+	for s in [1.0, -1.0]:
+		var limb := ProceduralRigs._joint(bow, "ZtLimb" + ("U" if s > 0.0 else "D"), Vector3.ZERO)
+		limbs.append(limb)
+		for i in BOW_LIMB.size() - 1:
+			var a := Vector3(0, BOW_LIMB[i].y, BOW_LIMB[i].x * s)
+			var b := Vector3(0, BOW_LIMB[i + 1].y, BOW_LIMB[i + 1].x * s)
+			var ear := i >= BOW_NOCK
+			_rod(limb, "ZhenTian__Limb", a, b, 0.036 if ear else 0.058, 0.040 if ear else 0.034, lacquer)
+		_rod(limb, "ZhenTian__MetalRoot", Vector3(0, 0, 0.075 * s), Vector3(0, 0.004, 0.115 * s), 0.066, 0.046, TRIM_GOLD)
+		_rod(limb, "ZhenTian__Wrap", Vector3(0, 0.022, 0.27 * s), Vector3(0, 0.042, 0.345 * s), 0.064, 0.042, RED)
+		_rod(limb, "ZhenTian__MetalTip", Vector3(0, 0.080, 0.715 * s), Vector3(0, 0.035, 0.775 * s), 0.044, 0.048, TRIM_GOLD)
+		var st := ProceduralRigs._joint(bow, "ZtString" + ("U" if s > 0.0 else "D"), Vector3.ZERO)
+		strings.append(st)
+		# 長度另外用一層關節縮放：和旋轉放在同一個關節會縮錯方向
+		_box(ProceduralRigs._joint(st, "ZtLen" + ("U" if s > 0.0 else "D"), Vector3.ZERO), "ZhenTian__String", Vector3(0.012, 1.0, 0.012), Vector3(0, 0.5, 0), Color(0.80, 0.76, 0.66))
+	var arrow := ProceduralRigs._joint(bow, "ZtArrow", Vector3.ZERO)
+	_cyl(arrow, "ZhenTian__Arrow", 0.010, 0.010, 0.86, Vector3(0, -0.43, 0), Color(0.36, 0.25, 0.15))
+	_cyl(arrow, "ZhenTian__MetalHead", 0.0, 0.028, 0.10, Vector3(0, -0.90, 0), STEEL_D, Vector3(180, 0, 0))
+	_box(arrow, "ZhenTian__Fletch", Vector3(0.006, 0.14, 0.06), Vector3(0, -0.10, 0), RED)
+	var ap := root.get_node("AnimationPlayer") as AnimationPlayer
+	_bow_aim(ap)
+	for an in ap.get_animation_list():
+		var a := ap.get_animation(an)
+		var full := an in ["walk_bow", "ride_bow"]
+		var keys := 9 if an == "bow_draw" else 1
+		for i in 2:
+			var tr := a.add_track(Animation.TYPE_ROTATION_3D)
+			a.track_set_path(tr, NodePath(str(root.get_path_to(limbs[i]))))
+			var sp := _tracks(a, root, strings[i])
+			var len_t := _tracks(a, root, strings[i].get_child(0))
+			for k in keys:
+				var u := k / maxf(keys - 1, 1.0)
+				var pull := 1.0 if full else (clampf(u * 2.0 - 1.0, 0.0, 1.0) if an == "bow_draw" else 0.0)
+				var bend := Basis(Vector3.RIGHT, deg_to_rad(-BOW_FLEX * pull) * (1.0 if i == 0 else -1.0))
+				var tip: Vector3 = bend * Vector3(0, BOW_LIMB[BOW_NOCK].y + 0.02, BOW_LIMB[BOW_NOCK].x * (1.0 if i == 0 else -1.0))
+				var d := Vector3(0, lerpf(BOW_LIMB[BOW_NOCK].y + 0.02, BOW_PULL, pull), 0) - tip
+				a.rotation_track_insert_key(tr, u * a.length, bend.get_rotation_quaternion())
+				a.position_track_insert_key(sp[0], u * a.length, tip)
+				a.rotation_track_insert_key(sp[1], u * a.length, Quaternion(Vector3.UP, d.normalized()))
+				a.scale_track_insert_key(len_t[2], u * a.length, Vector3(1, d.length(), 1))
+		var ar := _tracks(a, root, arrow)
+		for k in keys:
+			var u := k / maxf(keys - 1, 1.0)
+			var pull := 1.0 if full else clampf(u * 2.0 - 1.0, 0.0, 1.0)
+			a.position_track_insert_key(ar[0], u * a.length, Vector3(0, lerpf(BOW_LIMB[BOW_NOCK].y + 0.02, BOW_PULL, pull), 0))
+			a.rotation_track_insert_key(ar[1], u * a.length, Quaternion.IDENTITY)
+			a.scale_track_insert_key(ar[2], u * a.length, Vector3.ONE * (1.0 if full or (an == "bow_draw" and u > 0.2) else 0.001))
+
+
+## 把拉弓動作換成 BOW_AIM 的姿勢
+static func _bow_aim(ap: AnimationPlayer) -> void:
+	var draw := ap.get_animation("bow_draw")
+	for an in ["bow_release", "walk_bow", "ride_bow", "bow_draw"]:
+		var a := ap.get_animation(an)
+		for jn: String in BOW_AIM:
+			var aim := _quat(BOW_AIM[jn])
+			for ti in a.get_track_count():
+				var path := str(a.track_get_path(ti))
+				if a.track_get_type(ti) != Animation.TYPE_ROTATION_3D or path.get_file() != jn:
+					continue
+				var ready: Quaternion = draw.track_get_key_value(draw.find_track(a.track_get_path(ti), Animation.TYPE_ROTATION_3D), 0)
+				for k in a.track_get_key_count(ti):
+					var u := a.track_get_key_time(ti, k) / a.length
+					var q := aim
+					if an == "bow_draw":
+						q = ready.slerp(aim, smoothstep(0.0, 1.0, u))
+					elif an == "bow_release" and BOW_LOOSE.has(jn):
+						q = aim.slerp(_quat(BOW_LOOSE[jn]), minf(u / 0.3, 1.0))
+					a.track_set_key_value(ti, k, q)
+
+
+static func _quat(deg: Vector3) -> Quaternion:
+	return Basis.from_euler(deg * (PI / 180.0), EULER_ORDER_YXZ).get_rotation_quaternion()
+
+
+## 一個關節的 [位置, 旋轉, 縮放] 動作軌
+static func _tracks(a: Animation, root: Node3D, j: Node3D) -> Array:
+	return [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D].map(func(ty: int) -> int:
+		var ti := a.add_track(ty)
+		a.track_set_path(ti, NodePath(str(root.get_path_to(j))))
+		return ti)
+
+
+## 從 a 到 b 的一段方桿（在 YZ 平面上）：w = 左右寬、t = 厚
+static func _rod(p: Node3D, n: String, a: Vector3, b: Vector3, w: float, t: float, c: Color) -> void:
+	var d := b - a
+	_box(p, n, Vector3(w, t, d.length() + 0.012), (a + b) * 0.5, c, Vector3(rad_to_deg(-atan2(d.y, d.z)), 0, 0))
 
 
 ## 彎刀身：每站 [高, 左 x, 右 x]，左右兩邊的半厚度各是 t0、t1；前後兩面加兩側

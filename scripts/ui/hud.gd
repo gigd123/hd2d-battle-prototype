@@ -645,7 +645,7 @@ func _update_player() -> void:
 		return
 	# 武器欄：目前武器亮起來（Q 循環）
 	var ids: Array = [] if player.hero else player.weapon_set
-	var key := "%s|%d|%s" % [str(ids), player.weapon, player.hero]
+	var key := "%s|%d|%s|%s" % [str(ids), player.weapon, player.hero, player.hero_bow]
 	if key != _weapons_key:
 		_weapons_key = key
 		_rebuild_weapons(ids)
@@ -690,7 +690,10 @@ func _rebuild_weapons(ids: Array) -> void:
 		c.queue_free()
 	var names: Array[String] = []
 	var cur := -1
-	if ids.is_empty():
+	if player.hero:
+		names = [String(HeroDefs.weapon()["name"]), String(HeroDefs.bow()["name"])]
+		cur = 1 if player.hero_bow else 0
+	elif ids.is_empty():
 		names.append(player.weapon_name())
 		cur = 0
 	else:

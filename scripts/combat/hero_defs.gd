@@ -40,10 +40,20 @@ const HERO := {
 			"shield_dmg": 1.0, "break_dmg": 0.2, "break_react": "light",
 		},
 	},
+	# 震天弓（Leo 2026-12-24：定位也參考岳飛，弓要名列前茅、比多數常規兵種的弓好）：切換武器鍵和孤鴻斬互換。
+	# 傷害是玩家一般弓（18～45）的 1.6 倍、箭快兩成多，拉滿慢 0.2 秒；士兵最好的頂級強弓是 1.4 倍加一點穿甲
+	"bow": {
+		"id": "zhentian_bow", "name": "震天弓", "prof": "bow", "layer": "zhentian_bow", "kind": "bow", "anim": "bow", "hands": 2,
+		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5,
+		"shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none",
+		"draw_time": 1.0, "min_draw": 0.3, "arrow_dmg_min": 29.0, "arrow_dmg_max": 72.0,
+		"arrow_speed_min": 40.0, "arrow_speed_max": 76.0, "recover": 0.35,
+	},
 }
 
 static var _weapon: Dictionary = {}
 static var _thrust: Dictionary = {}
+static var _bow: Dictionary = {}
 
 
 ## 英雄武器（橫掃招式，已補上 WeaponDefs.DEFAULT）
@@ -62,7 +72,17 @@ static func weapon_thrust() -> Dictionary:
 	return _thrust
 
 
-static func summary() -> String:
+## 英雄的弓
+static func bow() -> Dictionary:
+	if _bow.is_empty():
+		_bow = WeaponDefs.DEFAULT.duplicate()
+		_bow.merge(HERO["bow"], true)
+	return _bow
+
+
+static func summary(use_bow := false) -> String:
+	if use_bow:
+		return WeaponDefs.summary(bow())
 	var w := weapon()
 	return "%s（%s）：左鍵橫掃 %d°、最多 %d 人，連按第三下突刺 %.1f m；奔跑中出手直接突刺；右鍵用刀格擋" % [
 		HERO["name"], w["name"], int(w["arc_deg"]), int(w["max_targets"]), float(_thrust["reach_foot"])]

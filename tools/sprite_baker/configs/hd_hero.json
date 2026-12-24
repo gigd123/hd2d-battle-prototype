@@ -10,7 +10,8 @@
   "holdouts": [{"source": "hd:horse", "anim": "idle", "time": 0.0, "align": ["Seat", "Saddle"], "actions": ["ride_*"]}],
   "layers": [
     {"name": "body", "include": ["Body__*"], "team": ["*Team*"]},
-    {"name": "guhong_zhan", "include": ["Weapon__*"], "occluded_by": ["body"]}
+    {"name": "guhong_zhan", "include": ["Weapon__*"], "occluded_by": ["body"], "skip_actions": ["bow_*", "walk_bow", "ride_bow"]},
+    {"name": "zhentian_bow", "include": ["ZhenTian__*"], "occluded_by": ["body"], "skip_actions": ["thrust", "walk_thrust", "walk_thrust_*", "ride_thrust", "heavy_*", "walk_heavy_*", "ride_heavy_*", "parry", "walk_parry", "ride_parry", "slam", "walk_slam", "ride_slam"]}
   ],
   "actions": [
     {"name": "idle", "frames": 2, "fps": 2, "loop": true},
@@ -40,6 +41,10 @@
     {"name": "slam", "frames": 6, "fps": 10, "loop": false},
     {"name": "walk_slam", "frames": 6, "fps": 10, "loop": false},
     {"name": "ride_slam", "frames": 6, "fps": 10, "loop": false},
-    {"name": "fall_getup", "frames": 12, "fps": 8, "loop": false}
+    {"name": "fall_getup", "frames": 12, "fps": 8, "loop": false},
+    {"name": "bow_draw", "frames": 4, "fps": 8, "loop": false},
+    {"name": "bow_release", "frames": 3, "fps": 10, "loop": false},
+    {"name": "walk_bow", "frames": 6, "fps": 8, "loop": true},
+    {"name": "ride_bow", "frames": 2, "fps": 2, "loop": true}
   ]
 }

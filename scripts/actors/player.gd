@@ -176,8 +176,9 @@ var _hrng := RandomNumberGenerator.new()     # 打在馬身上還是人身上（
 var horse_kills_taken := 0                   # 開發統計：騎的馬被打死幾次
 var _flash_t := 0.0              # 受擊閃紅剩餘秒數
 var _recoil := Vector3.ZERO      # 畫面上的後仰位移（不影響判定）
-## 英雄（HeroDefs）：測試功能選單切換。英雄時 wdef 是孤鴻斬（每次出手依連段換成橫掃或突刺招式）
+## 英雄（HeroDefs）：測試功能選單切換。英雄時 wdef 是孤鴻斬（每次出手依連段換成橫掃或突刺招式）或震天弓（hero_bow）
 var hero := false
+var hero_bow := false            # 英雄目前拿的是弓（切換武器鍵和刀互換）
 var _combo_i := 0
 var _combo_idle := 99.0
 var _knight_stats := {}          # 切成英雄前的騎士數值（切回來時還原）
@@ -332,6 +333,7 @@ func set_hero(on: bool) -> void:
 	var old_layer: String = wdef["layer"]
 	var old_baked := _baked
 	hero = on
+	hero_bow = false
 	if on:
 		# 存的是沒乘指揮官倍率的騎士原始血量
 		_knight_stats = {"max_hp": max_hp / _hp_applied, "walk_speed": walk_speed, "run_speed": run_speed}
@@ -359,6 +361,11 @@ func set_hero(on: bool) -> void:
 		old_baked.release_layer(old_layer)
 	hero_changed.emit(on)
 	weapon_changed.emit(wdef["name"])
+
+
+## 英雄沒在出手時的武器：孤鴻斬（橫掃招式）或震天弓
+func _hero_weapon() -> Dictionary:
+	return HeroDefs.bow() if hero_bow else HeroDefs.weapon()
 
 
 ## 英雄出手：奔跑中一律突刺，否則照連段（橫掃、橫掃、突刺）；停手太久連段從頭開始
@@ -424,16 +431,18 @@ func mount_instant() -> void:
 
 ## 換武器：dir = +1 下一把、-1 上一把（有攜帶清單時只在清單內切換）
 func _switch_weapon(dir := 1) -> void:
-	if hero:
-		return                         # 英雄只帶孤鴻斬
+	if hero and _release_t >= 0.0:
+		return                         # 剛放箭的收招還沒完，不能靠換武器跳過
 	var old_layer: String = wdef["layer"]
-	if weapon_set.size() > 0:
+	if hero:
+		hero_bow = not hero_bow        # 英雄固定帶孤鴻斬和震天弓
+	elif weapon_set.size() > 0:
 		var k := weapon_set.find(weapon)
 		weapon = weapon_set[posmod(k + dir, weapon_set.size())]
 	else:
 		var ps := WeaponDefs.player_indices()
 		weapon = ps[posmod(ps.find(weapon) + dir, ps.size())]
-	wdef = WeaponDefs.get_def(weapon)
+	wdef = _hero_weapon() if hero else WeaponDefs.get_def(weapon)
 	draw_t = -1.0
 	_build_visual()
 	if horse:
@@ -930,7 +939,7 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("aim_view"):
 		aim_view = 2 if aim_view == 1 else 1
 	if hero and attack_phase == AttackPhase.NONE:
-		wdef = HeroDefs.weapon()       # 沒在出手時回到橫掃招式（格擋、提示都看它）
+		wdef = _hero_weapon()          # 沒在出手時回到橫掃招式（格擋、提示都看它）
 		_combo_idle += delta
 
 	if peaceful:

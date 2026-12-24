@@ -24,6 +24,9 @@ func _ready() -> void:
 		if a.begins_with("--anim="): anim = a.substr(7)
 		if a.begins_with("--at="): at = float(a.substr(5))
 		if a.begins_with("--gap="): gap = float(a.substr(6))
+	var pose := ["", 0.01]                   # --pose=bow_draw:0.6 人物的動作與秒數（沒寫 = 站立／騎馬）
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--pose="): pose = [a.get_slice("=", 1).get_slice(":", 0), float(a.get_slice(":", 1))]
 	for i in items.size():
 		var p := items[i].split(":")
 		var hold := Node3D.new(); hold.position.x = (i - (items.size() - 1) * 0.5) * gap; add_child(hold)
@@ -39,13 +42,13 @@ func _ready() -> void:
 			var h: Node3D = MountRigs.build(p[1]); hold.add_child(h)
 			for m in h.find_children("*", "MeshInstance3D", true, false):
 				if String(m.name).contains("Team"): (m.mesh.surface_get_material(0) as BaseMaterial3D).albedo_color = Color(0.2, 0.42, 0.9)
-			ap.play("ride_idle"); ap.advance(0.01)
+			ap.play(pose[0] if pose[0] != "" else "ride_idle"); ap.advance(pose[1])
 			var hp: AnimationPlayer = h.find_children("*", "AnimationPlayer", true, false)[0]
 			hp.play(anim); hp.advance(at); hp.pause()
 			await get_tree().process_frame
 			r.global_position += (h.find_child("Saddle", true, false) as Node3D).global_position - (r.find_child("Seat", true, false) as Node3D).global_position
 		else:
-			ap.play("idle"); ap.advance(0.01)
+			ap.play(pose[0] if pose[0] != "" else "idle"); ap.advance(pose[1])
 		ap.pause()
 		for m in hold.find_children("*", "MeshInstance3D", true, false): (m.mesh.surface_get_material(0) as BaseMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
 	var cam := Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL
