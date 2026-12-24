@@ -100,6 +100,8 @@ func _height_at(x: float, z: float) -> float:
 			var c := smoothstep(float(m["from"]), float(m["to"]), a) * float(m["h"])
 			if m.has("fade"):                 # 山到城前這裡慢慢變平，留出開闊的戰場
 				c *= 1.0 - smoothstep(m["fade"].x, m["fade"].y, q.y)
+			if m.has("back"):                 # 往城後慢慢變平：過了谷口，裡面是開闊的山谷
+				c *= smoothstep(m["back"].y, m["back"].x, q.y)
 			up = maxf(up, c * (1.0 + 0.35 * _noise.get_noise_2d(x * 2.2 + 90.0, z * 2.2)))
 		h += up * smoothstep(-1.0, 5.0, _shore(_ring, x, z)) if not _ring.is_empty() else up
 	for m: Array in lay.get("hills", []):

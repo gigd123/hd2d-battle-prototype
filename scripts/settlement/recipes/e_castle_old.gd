@@ -4,9 +4,9 @@ extends RefCounted
 
 const RECIPE := {
 	"id": "e_castle_old", "name": "祖脈堡", "kind": "城堡", "nation": "e", "note": "高地祖堡，家族墓園與祖先紀念碑",
-	"map": 270, "mound": 8.0, "hill": true, "sun": -46.0, "wall_h": 7.0,
+	"map": 270, "mound": 8.0, "hill": true, "sun": -46.0,
 	"ring": [Vector2(-38, 42), Vector2(-54, 14), Vector2(-46, -28), Vector2(-14, -46), Vector2(26, -48), Vector2(54, -22), Vector2(52, 18), Vector2(38, 42)], "gate": -2.0,
-	"towers": {3: {"r": 3.0, "h": 12.0}, 4: {"r": 3.0, "h": 12.0}}, "stairs": [1, 0.78], "ladders": 4,
+	"towers": {3: {"r": 3.0, "h": 13.5}, 4: {"r": 3.0, "h": 13.5}}, "stairs": [1, 0.78], "ladders": 4,
 	"bailey": {"poly": [Vector2(-32, -34), Vector2(6, -39), Vector2(8, -6), Vector2(-32, -6)], "h": 3.6, "stairs": [2, 0.55, 7.0]},
 	"streets": [["main", 6.4, [Vector2(-2, 42), Vector2(-4, 14), Vector2(-14, 5)]], ["main", 4.4, [Vector2(-34, 12), Vector2(-4, 12), Vector2(30, 4)]]],
 	"mods": [

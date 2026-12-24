@@ -6,8 +6,8 @@ const RECIPE := {
 	"id": "e_castle_kin", "name": "黑爐堡", "kind": "城堡", "nation": "e", "note": "內圈家族宅邸，外圈私兵，堡旁是礦坑",
 	"map": 280, "mound": 1.0, "sun": -36.0, "yard": 31.0, "no_flank": [1.0],
 	"ring": [Vector2(-44, 44), Vector2(-50, -30), Vector2(-34, -48), Vector2(36, -48), Vector2(50, -30), Vector2(46, 44)], "gate": 2.0,
-	"towers": {2: {"r": 2.8, "h": 9.6}, 3: {"r": 2.8, "h": 9.6}}, "side_gates": [[4, 0.3, true, "礦坑門"]], "stairs": [0, 0.7], "ladders": 4,
-	"wards": [{"pts": [Vector2(-26, 8), Vector2(-26, -39), Vector2(28, -39), Vector2(28, 8)], "loop": true, "h": 6.4, "gates": [[3, 0.48, false, "內院門"]]}],
+	"towers": {2: {"r": 2.8, "h": 11.8}, 3: {"r": 2.8, "h": 11.8}}, "side_gates": [[4, 0.3, true, "礦坑門"]], "stairs": [0, 0.7], "ladders": 4,
+	"wards": [{"pts": [Vector2(-26, 8), Vector2(-26, -39), Vector2(28, -39), Vector2(28, 8)], "loop": true, "h": 9.0, "gates": [[3, 0.48, false, "內院門"]]}],
 	"streets": [["main", 6.4, [Vector2(2, 44), Vector2(2, -8)]], ["main", 4.4, [Vector2(-34, 22), Vector2(36, 22)]], ["dirt", 5.0, [Vector2(36, 22), Vector2(35, -15), Vector2(50, -8), Vector2(62, -4)]]],
 	"mods": [
 		["plaza", 2, -5, 0, {"w": 20.0, "d": 14.0, "mid": "well", "name": "中庭"}], ["keep", 10, -14, 0], ["lord", -9.5, -10, 90, {"name": "家族宅邸", "opt": {"w": 14.0, "d": 9.0}}],

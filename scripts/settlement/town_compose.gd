@@ -9,7 +9,7 @@ extends RefCounted
 ##   gate      正面城門的 x
 ##   towers    {轉角編號: 選項}：選項蓋掉預設角塔；null = 這個角不放塔
 ##   mid_towers  [[第幾段牆, 0～1]]：牆段中間加塔；side_gates 同格式，加一座關著的門；第三欄 true = 走動時開著、第四欄 = 名稱
-##   crags     第幾段牆改用岩壁（城背靠山）
+##   crags     第幾段牆改用岩壁（城背靠山）；crag_h 岩壁高度 Vector2(最矮, 最高)
 ##   stairs    [第幾段牆, 0～1]：上城牆的樓梯（不寫 = 不能上牆）
 ##   streets   [種類, 寬, 點]；種類 "main" = 該國主街鋪面，其他同 paint（dirt、pave…）
 ##   ground    城內泥地的濃度（0 = 整片草地）
@@ -21,7 +21,7 @@ extends RefCounted
 ##   open      這幾段不築牆（靠湖、靠海的那一面）；wood 這幾段改成木柵（C 國森林堡）
 ##   woods     密林：[多邊形…]，裡面每 6～7 公尺一棵樹，自動避開房子與路
 ##   hill      true = 只有城牆裡是高地（mound），城外的莊園、田在坡下
-##   slopes    城外的山：[{"dir": 往哪邊變高, "from", "to": 沿那個方向幾公尺開始、到頂, "h": 多高, "fade": Vector2（城南 y 從哪到哪變平）}]，不會蓋進城牆裡
+##   slopes    城外的山：[{"dir": 往哪邊變高, "from", "to": 沿那個方向幾公尺開始、到頂, "h": 多高, "fade": Vector2（城南 y 從哪到哪變平）, "back": Vector2（城後 y 從哪到哪變平，谷口用）}]，不會蓋進城牆裡
 ##   scarps    懸崖邊：[[點…], 崖高, 崖頂的高度（不寫 = 0）, 往外移幾公尺蓋住陡坡]，順時針走（崖外在左手邊），擋住不讓人掉下去
 ##   wall_rows [第幾段牆, 門口離牆多遠, row 的選項]：沿著城牆內側排一排房子，門朝城內
 ##   mods      模組：[名稱, x, y, 轉幾度, 選項]，見 town_modules.gd
@@ -257,7 +257,7 @@ func _ring(r: Dictionary) -> void:
 		var a: Vector2 = ring[i]
 		var b: Vector2 = ring[i + 1]
 		if i in r.get("crags", []):
-			_crag_line(a, b, trim[i], trim[i + 1])
+			_crag_line(a, b, trim[i], trim[i + 1], r.get("crag_h", Vector2(8.5, 11.5)))
 			continue
 		if i in r.get("open", []):
 			continue
@@ -336,7 +336,7 @@ func _stairs(a: Vector2, b: Vector2, p: Vector2, o: Dictionary) -> void:
 
 
 ## 這一段不砌牆，靠岩壁擋（稜角岩柱，D 國是圓岩；高低錯開兩排）
-func _crag_line(a: Vector2, b: Vector2, ta: float, tb: float) -> void:
+func _crag_line(a: Vector2, b: Vector2, ta: float, tb: float, hs: Vector2) -> void:
 	var d := (b - a).normalized()
 	var p := a + d * ta
 	var ln := a.distance_to(b) - ta - tb
@@ -344,7 +344,7 @@ func _crag_line(a: Vector2, b: Vector2, ta: float, tb: float) -> void:
 	var inw := _inward(a, b)
 	for i in n:
 		var c := p + d * (i + 0.5) * ln / n
-		var o := {"ln": ln / n + 0.8, "h": rng.randf_range(8.5, 11.5), "stakes": false, "w": ln / n + 0.8, "d": 3.0}
+		var o := {"ln": ln / n + 0.8, "h": rng.randf_range(hs.x, hs.y), "stakes": false, "w": ln / n + 0.8, "d": 3.0}
 		lay["parts_list"].append(["cliff" if style == "d" else "crag", c.x, c.y, _deg_of(inw), o])
 		c -= inw * 3.4
 		var o2: Dictionary = o.duplicate()
@@ -576,7 +576,7 @@ static func problems(l: Dictionary, r: Dictionary) -> Array[String]:
 	var fs: Array = l["feet"]
 	for i in fs.size():
 		for j in range(i + 1, fs.size()):
-			if fs[i][0] in WARD and fs[j][0] in WARD:
+			if (fs[i][0] in WARD and fs[j][0] in WARD) or (fs[i][0] == "岩壁" and fs[j][0] == "岩壁"):
 				continue
 			if _overlap(fs[i], fs[j], 0.25):
 				out.append("%s（%.0f, %.0f）和 %s（%.0f, %.0f）疊在一起" % [fs[i][0], fs[i][1].x, fs[i][1].y, fs[j][0], fs[j][1].x, fs[j][1].y])
