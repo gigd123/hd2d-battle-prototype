@@ -8,7 +8,7 @@ const TICK := 0.25
 const SAMPLES := 160
 const HEAR := 45.0             # 公尺：一個士兵在這個距離時，貢獻降到一半
 const FULL := 120.0            # 折算成「耳邊有幾個人」；到這個數就是最大音量
-const MAX_DB := {&"din": 0.0, &"march": -5.0, &"cavalry": -1.0}
+const MAX_DB := {&"din": -3.5, &"march": -5.0, &"cavalry": -3.0}
 const ROAR_AT := 0.25           # 混戰聲升到這個音量（0..1）就吶喊一次
 const ROAR_CALM := 20.0         # 秒：要先安靜這麼久，下次接觸才會再吶喊
 const FADE := 3.0              # 每秒靠近目標的速度
@@ -27,7 +27,7 @@ var _roar: AudioStreamPlayer
 func _ready() -> void:
 	_roar = AudioStreamPlayer.new()
 	_roar.bus = &"SFX"
-	_roar.volume_db = -7.0
+	_roar.volume_db = -9.0
 	add_child(_roar)
 	for k in _level:
 		var s := SoundBank.pick(k)
