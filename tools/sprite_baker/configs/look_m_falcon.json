@@ -1,0 +1,12 @@
+{
+  "extends": "hd_knight.json",
+  "name": "look_m_falcon",
+  "source": "hd:m_falcon",
+  "holdouts": [],
+  "layers": [
+    {"name": "body", "include": ["Body__*"], "team": ["*Team*"], "skip_actions": ["attack_b", "walk_attack_b", "heavy_b", "walk_heavy_b", "*ready*", "hurt", "parry", "walk_parry", "bow_draw", "bow_release", "walk_bow", "ride_*", "thrust", "walk_thrust", "heavy_a", "walk_heavy_a", "bow_shoot", "throw", "pavise_block", "walk_pavise_block"]},
+    {"name": "shield", "include": ["Shield__*"], "team": ["*Team*"], "skip_actions": ["attack_b", "walk_attack_b", "heavy_b", "walk_heavy_b", "*ready*", "hurt", "parry", "walk_parry", "bow_draw", "bow_release", "walk_bow", "ride_*", "thrust", "walk_thrust", "heavy_a", "walk_heavy_a", "bow_shoot", "xbow_shoot", "throw", "pavise_block", "walk_pavise_block"], "occluded_by": ["body"]},
+    {"name": "crossbow", "include": ["Xbow_*"], "team": ["*Team*"], "skip_actions": ["attack_b", "walk_attack_b", "heavy_b", "walk_heavy_b", "*ready*", "hurt", "parry", "walk_parry", "bow_draw", "bow_release", "walk_bow", "ride_*", "attack_a", "walk_attack_a", "thrust", "walk_thrust", "heavy_a", "walk_heavy_a", "bow_shoot", "throw", "block", "walk_block", "pavise_block", "walk_pavise_block"], "occluded_by": ["body"]},
+    {"name": "sword", "include": ["Weapon__*"], "team": ["*Team*"], "skip_actions": ["attack_b", "walk_attack_b", "heavy_b", "walk_heavy_b", "*ready*", "hurt", "parry", "walk_parry", "bow_draw", "bow_release", "walk_bow", "ride_*", "thrust", "walk_thrust", "heavy_a", "walk_heavy_a", "bow_shoot", "xbow_shoot", "throw", "pavise_block", "walk_pavise_block"], "occluded_by": ["body", "shield"]}
+  ]
+}
