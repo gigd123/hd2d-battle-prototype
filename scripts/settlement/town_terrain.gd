@@ -37,7 +37,7 @@ func setup_layout(l: Dictionary) -> void:
 			_stream = c
 	for p: Array in l["parts_list"]:
 		if p[0] in ["stairs", "bridge", "dock"]:
-			var tr := Transform3D(Basis(Vector3.UP, deg_to_rad(p[3])), TownLayouts.at(l, Vector2(p[1], p[2])))
+			var tr := Transform3D(Basis(Vector3.UP, deg_to_rad(TownLayouts.turn(l, p[3]))), TownLayouts.at(l, Vector2(p[1], p[2])))
 			_decks.append([p[0], p[4], tr.affine_inverse(), p[4]["y"]])
 	for t: Array in l.get("terraces", []):
 		var poly := PackedVector2Array()
@@ -106,6 +106,11 @@ func _build_obstacles() -> void:
 	pass
 
 
+## 這裡能不能自動種樹（攻城版要把城前的戰場清空）
+func _tree_ok(_x: float, _z: float) -> bool:
+	return true
+
+
 ## 樹：格局裡寫的＋外圍自動撒的（避開路、田與建築）
 func _build_trees() -> void:
 	_build_paint()
@@ -123,7 +128,7 @@ func _build_trees() -> void:
 		tries += 1
 		var x := rng.randf_range(-_half + 6, _half - 6)
 		var z := rng.randf_range(-_half + 6, _half - 6)
-		if core_dist(x, z) < float(f["keep_out"]) or painted(x, z) > 40 or (not _stream.is_empty() and stream_dist(x, z) < 6.0) or _grove.get_noise_2d(x, z) < -0.05:
+		if core_dist(x, z) < float(f["keep_out"]) or painted(x, z) > 40 or (not _stream.is_empty() and stream_dist(x, z) < 6.0) or _grove.get_noise_2d(x, z) < -0.05 or not _tree_ok(x, z):
 			continue
 		pos.append(Vector3(x, get_height(x, z) - 0.2, z))
 		sizes.append(rng.randf_range(0.9, 1.35))

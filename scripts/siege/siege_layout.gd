@@ -25,7 +25,7 @@ var wall_x0 := 8.0          # 城牆外側面
 var wall_x1 := 12.0         # 城牆內側面
 var walk_x0 := 8.7          # 女兒牆內側（牆頂可站的最外側）
 var wall_h := 6.5           # 牆頂高度（相對地面基準）
-var wall_z := 82.0          # 城牆往南北各延伸到哪裡
+var wall_ends := Vector2(-82.0, 82.0)   # 城牆南北兩端的 z（只管畫面與玩家碰撞；士兵的規則當成無限長，兩端要靠 flanks 或塔樓擋住）
 var end_towers: Array[float] = [-46.0, 46.0]   # 牆面上的角樓（純佈景）的 z
 # --- 城門與兩側塔樓（z 都是離城門中線的距離）---
 var gate_z := 0.0           # 城門中線
@@ -74,9 +74,18 @@ var plan_gate := Vector2.ZERO
 var plan_out := Vector2.ZERO
 
 var id := PROTO
+# --- 據點格局怎麼變成戰場（proto 不用）---
+var clear: Array = []       # Rect2（攻城座標 x、z）：守軍先清空的地方，裡面的推車、雜物、圍籬不擺；房子、塔、井照擺
+var flanks: Array = []      # 每條一串 Vector2：城兩側的岩脊，擋住繞到城後的路
+var wall_tex := "siege/wall"        # 正面城牆的貼圖與顏色（跟城裡其他牆一致）
+var wall_tint := Color.WHITE
+
 var moat := {}              # 保留：護城河
 var engines: Array = []     # 保留：投石機、攻城塔
 var _gate_world := Vector3.ZERO     # plan_gate 換成據點世界座標
+var _town := {}             # 據點的格局檔（proto 是空的）
+
+const KEEP_PARTS := ["gate", "tower", "keep", "hall", "house", "stable", "well", "wall_stairs"]     # clear 範圍裡也照擺的零件
 
 
 ## 讀一座城的攻城配置；沒有 "siege" 欄位（或沒有這座城）回傳 null
@@ -109,6 +118,7 @@ static func from_layout(d: Dictionary) -> SiegeLayout:
 			l.set(k, face[k])
 	if l.plan_out != Vector2.ZERO:
 		l._gate_world = TownLayouts.at(d, l.plan_gate)
+		l._town = d
 	return l
 
 
@@ -131,6 +141,9 @@ func problems() -> Array[String]:
 	for z in ramp_z:
 		if absf(z - gate_z) < gate_half + ramp_half:
 			out.append("坡道 z = %.1f 擋住城門" % z)
+	for z: float in ladder_z + ramp_z:
+		if z < wall_ends.x + 1.0 or z > wall_ends.y - 1.0:
+			out.append("雲梯或坡道 z = %.1f 超出城牆兩端" % z)
 	if not moat.is_empty() or not engines.is_empty():
 		out.append("護城河、投石機、攻城塔還沒做，先不要填")
 	return out
@@ -178,3 +191,33 @@ func from_town(p: Vector3) -> Vector3:
 	var u := p.x - _gate_world.x
 	var w := p.z - _gate_world.z
 	return Vector3(wall_x0 + d.x * u + d.y * w, p.y, gate_z - d.y * u + d.x * w)
+
+
+func has_town() -> bool:
+	return not _town.is_empty()
+
+
+## 據點格局的攻城版：整座城轉到攻城座標（"xf"），拿掉由 SiegeMap 蓋的正面城牆與城門，清空 clear 範圍的雜物。
+## 走動版改了格局，攻城版跟著變
+func town_layout() -> Dictionary:
+	var t := _town.duplicate()
+	var d := -plan_out.normalized()
+	t["xf"] = Transform3D(Basis(Vector3.UP, atan2(d.y, d.x)), from_town(Vector3.ZERO))
+	t["walls"] = (t["walls"] as Array).filter(func(w: Array) -> bool:
+		return not (_on_front(TownLayouts.at(t, w[0])) and _on_front(TownLayouts.at(t, w[1]))))
+	t["parts_list"] = (t["parts_list"] as Array).filter(func(p: Array) -> bool:
+		var at := TownLayouts.at(t, Vector2(p[1], p[2]))
+		if p[0] == "gate" and _on_front(at):
+			return false
+		return KEEP_PARTS.has(p[0]) or not _cleared(at))
+	t["fences"] = (t["fences"] as Array).filter(func(f: Array) -> bool:
+		return not (f[1] as Array).any(func(p: Vector2) -> bool: return _cleared(TownLayouts.at(t, p))))
+	return t
+
+
+func _on_front(p: Vector3) -> bool:
+	return p.x > wall_x0 - 1.0 and p.x < wall_x1 + 1.0
+
+
+func _cleared(p: Vector3) -> bool:
+	return clear.any(func(r: Rect2) -> bool: return r.has_point(Vector2(p.x, p.z)))

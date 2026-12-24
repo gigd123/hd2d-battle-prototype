@@ -5,7 +5,7 @@ const LAYOUT := {
 	"id": "proto", "name": "攻城測試場",
 	"siege": {
 		"faces": [{
-			"wall_x0": 8.0, "wall_x1": 12.0, "walk_x0": 8.7, "wall_h": 6.5, "wall_z": 82.0, "end_towers": [-46.0, 46.0],
+			"wall_x0": 8.0, "wall_x1": 12.0, "walk_x0": 8.7, "wall_h": 6.5, "wall_ends": Vector2(-82, 82), "end_towers": [-46.0, 46.0],
 			"gate_z": 0.0, "gate_half": 2.5, "gate_tunnel_h": 4.9, "gate_hp": 3200.0,
 			"bastion_x": Vector2(5.4, 8.0), "bastion_z": Vector2(3.0, 6.6), "tower_h": 2.6, "tower_x0": 5.9, "tower_x1": 10.2,
 			"stair_run": 4.2, "stair_z1": 10.8,

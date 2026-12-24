@@ -42,7 +42,14 @@ func _ready() -> void:
 	seed(GameConfig.battle_seed)
 	# 電腦跟不上時最多一幀補 3 個物理步（預設 8）：寧可遊戲時間稍微變慢，也不要越補越卡的連鎖延遲
 	Engine.max_physics_steps_per_frame = 3
-	terrain = BattleTerrain.new()
+	if GameConfig.siege_mode:
+		siege_lay = GameConfig.siege_layout()
+	var town := {}                      # 攻打的是可走動的據點：地形與城內建築用它的格局
+	if siege_lay and siege_lay.has_town():
+		town = siege_lay.town_layout()
+		terrain = SiegeTownTerrain.new()
+	else:
+		terrain = BattleTerrain.new()
 	terrain.name = "Terrain"
 	terrain.seed_value = GameConfig.battle_seed
 	terrain.terrain_type = GameConfig.terrain_type
@@ -50,10 +57,12 @@ func _ready() -> void:
 		terrain.size_m = setup.resolved_map_size()
 		terrain.clear_field = parade != null
 	if GameConfig.siege_mode:
-		terrain.siege_layout = true
-		siege_lay = GameConfig.siege_layout()
-		terrain.siege_at = Vector2(siege_lay.mid_x(), siege_lay.gate_z)
 		terrain.terrain_type = BattleTerrain.Type.PLAINS
+		if terrain is SiegeTownTerrain:
+			(terrain as SiegeTownTerrain).setup_siege(siege_lay, town)
+		else:
+			terrain.siege_layout = true
+			terrain.siege_at = Vector2(siege_lay.mid_x(), siege_lay.gate_z)
 		if GameConfig.siege_side < 0:
 			GameConfig.siege_side = 0
 			_show_side_picker()
@@ -66,6 +75,10 @@ func _ready() -> void:
 	GameConfig.art_mode_changed.connect(_on_art_changed)
 	GameConfig.light_quality_changed.connect(apply_postfx)
 	if GameConfig.siege_mode:
+		if not town.is_empty():
+			TownKit.material().set_shader_parameter("snow", 1.0 if town.get("snow", false) else 0.0)
+			add_child(TownBuilder.build(town, terrain as TownTerrain))
+			terrain.occluder_materials.append(TownKit.material())
 		siege_map = SiegeMap.new()
 		siege_map.name = "Siege"
 		add_child(siege_map)

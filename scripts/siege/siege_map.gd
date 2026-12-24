@@ -863,21 +863,22 @@ func _slab_z(a: Vector3, b: Vector3, w: float, t: float, mat: Material, collide 
 func _build_walls() -> void:
 	var b := base_y
 	var top := b + lay.wall_h
-	var zmax := lay.wall_z
+	var zmin := lay.wall_ends.x
+	var zmax := lay.wall_ends.y
 	var gz := lay.gate_z
 	# 牆身：門洞兩側
-	for seg in [Vector2(-zmax, gz - lay.gate_half), Vector2(gz + lay.gate_half, zmax)]:
+	for seg in [Vector2(zmin, gz - lay.gate_half), Vector2(gz + lay.gate_half, zmax)]:
 		_box(Vector3(lay.wall_x0, b - 3.0, seg.x), Vector3(lay.wall_x1, top, seg.y), _stone)
 	# 門洞上方
 	_box(Vector3(lay.wall_x0, b + lay.gate_tunnel_h, gz - lay.gate_half), Vector3(lay.wall_x1, top, gz + lay.gate_half), _stone)
 	# 牆頂走道顏色（薄片，只畫面）
-	_box(Vector3(lay.wall_x0 + 0.02, top, -zmax), Vector3(lay.wall_x1 - 0.02, top + 0.04, zmax), _stone_dark, false)
+	_box(Vector3(lay.wall_x0 + 0.02, top, zmin), Vector3(lay.wall_x1 - 0.02, top + 0.04, zmax), _stone_dark, false)
 	# 女兒牆（梯頂留缺口）＋城垛
 	var cuts: Array[float] = []
 	for lz in lay.ladder_z:
 		cuts.append(lz)
 	cuts.sort()
-	var z0 := -zmax
+	var z0 := zmin
 	var edges: Array[Vector2] = []
 	for lz in cuts:
 		edges.append(Vector2(z0, lz - LADDER_HALF - 0.1))

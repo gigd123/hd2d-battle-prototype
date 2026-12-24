@@ -40,7 +40,7 @@ const LAYOUT := {
 		["wall_stairs", 797, 0, 0, {"ln": 8.6, "along_wall": 124, "w": 1.9}],
 		# 兵營：西牆與南牆邊
 		["house", 366, 495, 90, {"w": 20.0, "d": 8.0, "floors": 2, "ridge": "x", "dormer": 3, "chimney": 0.7, "door": 2.0, "awning": [-5.0, 6.0, "shake"]}],
-		["house", 512, 584, 180, {"w": 18.5, "d": 7.0, "floors": 2, "ridge": "x", "dormer": 2, "chimney": -0.7, "door": -1.0, "awning": [5.5, 5.0, "shake"]}],
+		["house", 490, 584, 180, {"w": 18.5, "d": 7.0, "floors": 2, "ridge": "x", "dormer": 2, "chimney": -0.7, "door": -1.0, "awning": [5.5, 5.0, "shake"]}],
 		# 馬廄：東牆與東南斜牆
 		["stable", 978, 408, -90, {"w": 13.0, "d": 5.4, "stalls": 4, "roof": "slate"}],
 		["stable", 900, 522, -137, {"w": 12.5, "d": 5.0, "stalls": 3}],
@@ -76,5 +76,19 @@ const LAYOUT := {
 		["folk", [Vector2(700, 450), Vector2(660, 560), Vector2(662, 620)]], ["guard", [Vector2(500, 345), Vector2(790, 345), Vector2(700, 440), Vector2(560, 390)]],
 		["folk", [Vector2(480, 455)], Vector2(0, 1)], ["folk", [Vector2(890, 420), Vector2(860, 470), Vector2(760, 440)]],
 	],
+	# 守城戰（欄位見 scripts/siege/siege_layout.gd）：正面是南牆，南門到西南角塔 38 m、到東南斜牆 21 m
+	"siege": {"faces": [{
+		"plan_gate": Vector2(664, 653), "plan_out": Vector2(0, 1),
+		"wall_h": 7.0, "wall_ends": Vector2(-38.6, 21.5), "end_towers": [], "wall_tex": "town/ashlar",
+		"bastion_z": Vector2(3.0, 7.2), "tower_h": 3.4, "stair_run": 5.6, "stair_z1": 12.8, "tower_spot": Vector2(7.9, 3.8),
+		"ladder_z": [-31.0, -19.0, 16.6], "ladder_run": 3.6, "ramp_z": [-9.0, 19.4],
+		"keep": false, "inner_x": 34.0, "inner_half": 14.0,
+		"def_archers": ["gate", "tower-", "tower+", -25.0, 18.5, -15.0, -35.0],
+		"reserve_x": 28.0, "reserve_z": [-13.0, 0.0, 13.0],
+		"def_player": Vector2(10.0, -15.0), "def_horse": Vector2(26.0, -10.0),
+		"att_archer_z": [-37.0, -25.0, -13.0, -6.0, 6.0, 11.0, 23.0, 30.0, -45.0, 38.0],
+		"clear": [Rect2(12, -20, 34, 44)],
+		"flanks": [[Vector2(21, 39), Vector2(12, 58), Vector2(12, 122)], [Vector2(9, -48), Vector2(12, -66), Vector2(12, -122)]],
+	}]},
 	"horses": [[985, 367, -90], [985, 425, -90], [897, 527, -137], [880, 540, -137]],
 }
