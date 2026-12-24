@@ -15,8 +15,18 @@ const LOOKS := {
 		"archer": ["look_d_archer", ["body", "bow"]]},
 	"e": {"guard": ["look_e_infantry", ["body", "shield", "sword"]], "swordsman": ["look_e_heavy_inf", ["body", "shield", "axe_hl"]],
 		"archer": ["look_e_xbow", ["body", "crossbow"]]},
+	# 蠻族四群
+	"n": {"guard": ["look_n_lancer", ["body", "shield", "spear"]], "swordsman": ["look_n_heavy_lancer", ["body", "shield", "sword"]],
+		"archer": ["look_n_horse_archer", ["body", "bow"]]},
+	"o": {"guard": ["look_o_spearman", ["body", "shield", "spear"]], "swordsman": ["look_o_scimitar", ["body", "shield", "sword"]],
+		"archer": ["look_o_archer", ["body", "bow"]]},
+	"f": {"guard": ["look_f_spearman", ["body", "shield", "spear"]], "swordsman": ["look_f_mace", ["body", "shield", "mace_hl"]],
+		"archer": ["look_f_archer", ["body", "bow"]]},
+	"m": {"guard": ["look_m_spearman", ["body", "shield", "spear"]], "swordsman": ["look_m_assault", ["body", "shield", "sword"]],
+		"archer": ["look_m_xbow", ["body", "crossbow"]]},
 }
-const GUARD_TINTS := {"a": PlayerController.PLAYER_TINT, "b": Color(0.62, 0.16, 0.12), "c": Color(0.34, 0.33, 0.33), "d": Color(0.50, 0.34, 0.18), "e": Color(0.30, 0.32, 0.37)}
+const GUARD_TINTS := {"a": PlayerController.PLAYER_TINT, "b": Color(0.62, 0.16, 0.12), "c": Color(0.34, 0.33, 0.33), "d": Color(0.50, 0.34, 0.18), "e": Color(0.30, 0.32, 0.37),
+	"n": Color(0.24, 0.40, 0.54), "o": Color(0.62, 0.40, 0.12), "f": Color(0.24, 0.23, 0.23), "m": Color(0.34, 0.34, 0.32)}
 ## 平民主要那件衣服的布色，輪流用：A 染色羊毛、B 麻布與草木染、C 沒染的羊毛與冰藍、D 赭黃與暗紅、E 磚紅、苔綠、赭黃、灰藍、棕、灰（只有士兵才一身灰黑）
 const CLOTHS := {
 	"a": [Color(0.46, 0.30, 0.19), Color(0.33, 0.40, 0.25), Color(0.42, 0.18, 0.14), Color(0.28, 0.36, 0.52), Color(0.58, 0.47, 0.27)],
@@ -24,6 +34,10 @@ const CLOTHS := {
 	"c": [Color(0.49, 0.48, 0.45), Color(0.34, 0.34, 0.36), Color(0.27, 0.39, 0.50), Color(0.43, 0.36, 0.29)],
 	"d": [Color(0.54, 0.38, 0.16), Color(0.42, 0.13, 0.11), Color(0.36, 0.36, 0.24), Color(0.40, 0.31, 0.22), Color(0.27, 0.33, 0.38)],
 	"e": [Color(0.40, 0.17, 0.12), Color(0.27, 0.33, 0.19), Color(0.48, 0.34, 0.15), Color(0.21, 0.30, 0.40), Color(0.36, 0.25, 0.17), Color(0.24, 0.26, 0.30)],
+	"n": [Color(0.23, 0.36, 0.48), Color(0.50, 0.36, 0.18), Color(0.42, 0.16, 0.13), Color(0.48, 0.45, 0.38), Color(0.28, 0.35, 0.24)],
+	"o": [Color(0.56, 0.48, 0.36), Color(0.52, 0.30, 0.12), Color(0.20, 0.36, 0.38), Color(0.44, 0.15, 0.11), Color(0.32, 0.28, 0.26)],
+	"f": [Color(0.27, 0.24, 0.22), Color(0.34, 0.15, 0.12), Color(0.30, 0.33, 0.24), Color(0.38, 0.30, 0.22), Color(0.30, 0.34, 0.38)],
+	"m": [Color(0.36, 0.36, 0.35), Color(0.40, 0.30, 0.20), Color(0.24, 0.31, 0.40), Color(0.34, 0.24, 0.31), Color(0.44, 0.40, 0.32)],
 }
 ## 有好幾套平民服裝的國家：每種性別幾套（第 2 套起圖集名稱後面加編號），沒寫 = 1
 const OUTFITS := {"e": 3}
