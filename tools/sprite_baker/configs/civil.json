@@ -1,0 +1,17 @@
+{
+  "name": "civil",
+  "source": "hd:p_a_man",
+  "frame_size": [72, 100],
+  "pixel_size": 0.03125,
+  "pitch_deg": 30,
+  "bottom_margin": 26,
+  "anchors": {"head": "HeadTop"},
+  "holdouts": [],
+  "layers": [
+    {"name": "body", "include": ["Body__*"], "team": ["*Team*"]}
+  ],
+  "actions": [
+    {"name": "idle", "anim": "civil_idle", "frames": 4, "fps": 1.25, "loop": true},
+    {"name": "walk", "anim": "civil_walk", "frames": 8, "fps": 8, "loop": true}
+  ]
+}

@@ -159,6 +159,7 @@ func _build_actors() -> void:
 func _build_people() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(lay["id"])
+	var folk := rng.seed % 2                # 居民男女輪流
 	for e: Array in lay["people"]:
 		var path: Array[Vector3] = []
 		for p: Vector2 in e[1]:
@@ -166,7 +167,8 @@ func _build_people() -> void:
 		var f := TownFolk.new()
 		f.terrain = terrain
 		f.player = player
-		if f.setup(e[0], path, e[2] if e.size() > 2 else Vector2.ZERO, rng, lay["nation"]):
+		folk += int(e[0] == "folk")
+		if f.setup(e[0], path, e[2] if e.size() > 2 else Vector2.ZERO, rng, lay["nation"], folk % 2 == 0):
 			add_child(f)
 	for h: Array in lay["horses"]:
 		var bs := GameConfig.baked_set(h[3] if h.size() > 3 else "horse")

@@ -1,29 +1,34 @@
 class_name TownFolk
 extends Node3D
-## 據點裡站著或來回走的人（只有畫面）。暫時借用各國兵種的圖：守衛用長槍兵；居民用低階兵的衣服，不拿武器。
+## 據點裡站著或來回走的人（只有畫面）。守衛用各國兵種的圖；居民（folk）用各國平民男、女的圖，只有站與走。
 ## 之後的店主、領主、任務人物可以接在這裡（有名字、能對話的另外加 interactable，見 Interaction）。
 
-## 國家 → 外觀 → [圖集, 圖層]；folk 從 FOLK 裡隨機挑
+## 國家 → 外觀 → [圖集, 圖層]
 const LOOKS := {
 	"a": {"guard": ["look_a_spearman", ["body", "shield", "spear"]], "swordsman": ["look_a_swordsman", ["body", "shield", "sword"]],
-		"archer": ["look_a_archer", ["body", "bow"]], "folk": ["", ["body"]]},
+		"archer": ["look_a_archer", ["body", "bow"]]},
 	"b": {"guard": ["look_b_spearman", ["body", "shield", "spear"]], "swordsman": ["look_b_dao_shield", ["body", "shield", "sword"]],
-		"archer": ["look_b_strongbow", ["body", "bow"]], "folk": ["", ["body"]]},
+		"archer": ["look_b_strongbow", ["body", "bow"]]},
 	"c": {"guard": ["look_c_infantry", ["body", "shield", "spear"]], "swordsman": ["look_c_heavy_inf", ["body", "shield", "axe_hl"]],
-		"archer": ["look_c_archer", ["body", "bow"]], "folk": ["", ["body"]]},
+		"archer": ["look_c_archer", ["body", "bow"]]},
 	"d": {"guard": ["look_d_sword_warrior", ["body", "shield", "sword"]], "swordsman": ["look_d_heavy_sword", ["body", "shield", "axe_hl"]],
-		"archer": ["look_d_archer", ["body", "bow"]], "folk": ["", ["body"]]},
+		"archer": ["look_d_archer", ["body", "bow"]]},
 	"e": {"guard": ["look_e_infantry", ["body", "shield", "sword"]], "swordsman": ["look_e_heavy_inf", ["body", "shield", "axe_hl"]],
-		"archer": ["look_e_xbow", ["body", "crossbow"]], "folk": ["", ["body"]]},
+		"archer": ["look_e_xbow", ["body", "crossbow"]]},
 }
-const FOLK := {"a": ["look_a_militia", "look_a_squire", "look_a_militia_archer"], "b": ["look_b_levy", "look_b_levy_archer", "look_b_levy_rider"],
-	"c": ["look_c_militia", "look_c_militia_archer"], "d": ["look_d_tribal", "look_d_tribal_rider", "look_d_skirmisher"],
-	"e": ["look_e_levy", "look_e_levy", "look_e_light_cav"]}
 const GUARD_TINTS := {"a": PlayerController.PLAYER_TINT, "b": Color(0.62, 0.16, 0.12), "c": Color(0.34, 0.33, 0.33), "d": Color(0.50, 0.34, 0.18), "e": Color(0.30, 0.32, 0.37)}
-const FOLK_TINTS := [Color(0.46, 0.32, 0.22), Color(0.34, 0.42, 0.28), Color(0.56, 0.30, 0.24), Color(0.52, 0.48, 0.38), Color(0.30, 0.36, 0.50)]
-const CLOTH_TINTS := [Color(1.0, 0.86, 0.68), Color(0.94, 0.84, 0.74), Color(1.0, 0.93, 0.78), Color(0.90, 0.93, 0.78)]
+## 平民主要那件衣服的布色，每人隨機挑一種：A 染色羊毛、B 麻布與草木染、C 沒染的羊毛與冰藍、D 赭黃與暗紅、E 只有黑灰
+const CLOTHS := {
+	"a": [Color(0.46, 0.30, 0.19), Color(0.33, 0.40, 0.25), Color(0.54, 0.25, 0.20), Color(0.28, 0.36, 0.52), Color(0.58, 0.47, 0.27)],
+	"b": [Color(0.52, 0.43, 0.30), Color(0.50, 0.17, 0.13), Color(0.27, 0.36, 0.36), Color(0.38, 0.40, 0.26), Color(0.42, 0.30, 0.22)],
+	"c": [Color(0.49, 0.48, 0.45), Color(0.34, 0.34, 0.36), Color(0.27, 0.39, 0.50), Color(0.43, 0.36, 0.29)],
+	"d": [Color(0.54, 0.38, 0.16), Color(0.42, 0.13, 0.11), Color(0.36, 0.36, 0.24), Color(0.40, 0.31, 0.22), Color(0.27, 0.33, 0.38)],
+	"e": [Color(0.36, 0.39, 0.44), Color(0.26, 0.29, 0.34), Color(0.45, 0.47, 0.50), Color(0.20, 0.22, 0.26)],
+}
 const SPEED := 1.25
 const STRIDE := 1.9
+const WOMAN_SPEED := 1.05               # 穿長裙步子小：一步跨多遠要跟圖上的腿一致，腳才不會滑
+const WOMAN_STRIDE := 1.05
 const SEE := 75.0                        # 比這更遠的人不更新
 
 var player: PlayerController
@@ -38,19 +43,24 @@ var _face := Vector3(0, 0, 1)
 var _wait := 0.0
 var _phase := 0.0
 var _t := 0.0
+var _speed := SPEED
+var _stride := STRIDE
 
 
-## 回傳 false = 沒有圖（舊美術或檔案不在），這個人不出現
-func setup(kind: String, path: Array[Vector3], face: Vector2, rng: RandomNumberGenerator, nation := "a") -> bool:
-	var lk: Array = LOOKS[nation][kind]
-	_set = GameConfig.baked_set(lk[0] if lk[0] != "" else FOLK[nation][rng.randi() % (FOLK[nation] as Array).size()])
+## 回傳 false = 沒有圖（舊美術或檔案不在），這個人不出現。woman 只影響居民
+func setup(kind: String, path: Array[Vector3], face: Vector2, rng: RandomNumberGenerator, nation := "a", woman := false) -> bool:
+	var folk := kind == "folk"
+	var lk: Array = ["look_p_%s_%s" % [nation, "woman" if woman else "man"], ["body"]] if folk else LOOKS[nation][kind]
+	_set = GameConfig.baked_set(lk[0])
 	if _set == null:
 		return false
+	if folk and woman:
+		_speed = WOMAN_SPEED
+		_stride = WOMAN_STRIDE
+	var cloths: Array = CLOTHS[nation]
 	_vis = LayeredActorVisual.new()
 	_vis.setup_main_baked(_set, (lk[1] as Array).filter(func(l: String) -> bool: return _set.has_layer(l)),
-		GUARD_TINTS[nation] if kind != "folk" else FOLK_TINTS[rng.randi() % FOLK_TINTS.size()])
-	if kind == "folk":
-		_vis.set_main_tint(CLOTH_TINTS[rng.randi() % CLOTH_TINTS.size()])   # 兵種圖的藍白制服壓成粗布的顏色
+		cloths[rng.randi() % cloths.size()] if folk else GUARD_TINTS[nation])
 	add_child(_vis)
 	_path = path
 	_pos = path[0]
@@ -74,8 +84,8 @@ func _process(delta: float) -> void:
 		if _wait <= 0.0 and not _player_ahead(to):
 			moving = true
 			_face = _face.lerp(to.normalized(), minf(delta * 6.0, 1.0)).normalized()
-			_pos += to.normalized() * minf(SPEED * delta, to.length())
-			_phase += SPEED * delta / STRIDE
+			_pos += to.normalized() * minf(_speed * delta, to.length())
+			_phase += _speed * delta / _stride
 			if to.length() < 0.15:
 				_i += _dir
 				if _i + _dir < 0 or _i + _dir >= _path.size():
