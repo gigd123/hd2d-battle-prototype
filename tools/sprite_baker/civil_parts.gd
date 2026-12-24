@@ -18,15 +18,16 @@ const SETS := {
 	"p_e_woman": ["body_female", "dress_e_woman", "head_e_woman", "gait_woman"],
 }
 
-const LINEN := Color(0.66, 0.61, 0.50)
+const LINEN := Color(0.55, 0.50, 0.41)      # 陽光會提亮，太淺會發白
 const LINEN_D := Color(0.46, 0.41, 0.33)
+const FACE := Color(0.70, 0.50, 0.37)       # 平民沒戴盔，臉和手整片受光，一般膚色會發白
 const HOSE := Color(0.27, 0.23, 0.19)
 const HAIR_K := Color(0.085, 0.07, 0.065)
 const HAIR_B := Color(0.26, 0.16, 0.09)
 const HAIR_Y := Color(0.52, 0.37, 0.18)
 const FELT := Color(0.32, 0.31, 0.24)
 const E_APRON := Color(0.13, 0.125, 0.125)
-const E_LINEN := Color(0.40, 0.42, 0.45)
+const E_LINEN := Color(0.27, 0.29, 0.325)
 
 
 # ---------------------------------------------------------------------------
@@ -35,7 +36,7 @@ const E_LINEN := Color(0.40, 0.42, 0.45)
 ## 男人的頭：臉、眼、後腦的頭髮；beard 1 = 短鬍、2 = 長鬍
 static func _face_m(root: Node3D, hair: Color, beard := 0) -> Node3D:
 	var head := _j(root, "Head")
-	_ball(head, "Face", Vector3(0.24, 0.29, 0.25), Vector3(0, 0.13, 0.01), SKIN)
+	_ball(head, "Face", Vector3(0.24, 0.29, 0.25), Vector3(0, 0.13, 0.01), FACE)
 	_eyes(head)
 	_loft(head, "Hair", [[0.31, 0.001, 0.001, -0.01], [0.285, 0.095, 0.10, -0.01], [0.215, 0.135, 0.138, -0.01]], hair)
 	_loft(head, "Hair", [[0.22, 0.135, 0.138, -0.01], [0.05, 0.135, 0.135, -0.03]], hair, Vector2(1.15, TAU - 1.15))
@@ -47,7 +48,7 @@ static func _face_m(root: Node3D, hair: Color, beard := 0) -> Node3D:
 
 
 ## 女人的頭：臉小一點、下巴較尖、有眉；髮際中分。頭髮後面的樣式由各國自己加
-static func _face_f(root: Node3D, hair: Color, skin := SKIN) -> Node3D:
+static func _face_f(root: Node3D, hair: Color, skin := FACE) -> Node3D:
 	var head := _j(root, "Head")
 	_cyl(_j(root, "Neck"), "FaceNeck", 0.055, 0.065, 0.12, Vector3(0, 0.05, 0), skin)
 	_ball(head, "Face", Vector3(0.225, 0.26, 0.235), Vector3(0, 0.145, 0.01), skin)
@@ -84,7 +85,7 @@ static func _bodice(root: Node3D, n: String, c: Color, top := 0.46) -> void:
 
 
 ## 四肢只有布：arm_n、fore_n 帶 Team 就跟著染色；手露出皮膚
-static func _cloth_limbs(root: Node3D, arm_n: String, arm: Color, fore_n: String, fore: Color, leg: Color, boot: Color, shin_n := "Shin", shin := Color(0, 0, 0, 0), glove := SKIN) -> void:
+static func _cloth_limbs(root: Node3D, arm_n: String, arm: Color, fore_n: String, fore: Color, leg: Color, boot: Color, shin_n := "Shin", shin := Color(0, 0, 0, 0), glove := FACE) -> void:
 	_limbs(root, {"arm": LINEN_D, "arm_n": "OldArm", "fore": fore, "fore_n": fore_n, "glove": glove, "thigh": leg, "shin": shin if shin.a > 0.0 else leg, "shin_n": shin_n, "boot": boot, "w": 0.92})
 	for s in ["L", "R"]:
 		var side := 1.0 if s == "L" else -1.0
@@ -273,7 +274,7 @@ static func head_b_man(root: Node3D) -> void:
 ## 交領短襦、高腰長裙、腰間垂帶
 static func dress_b_woman(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
-	var ivory := Color(0.62, 0.54, 0.42)
+	var ivory := Color(0.53, 0.46, 0.35)
 	_cloth_limbs(root, "Upper", ivory, "Sleeve_cloth", ivory, NationPartsB.HEMP_D, B_RED_D)
 	_wide_cuff(root, "TunicCuff", ivory, 0.125)
 	for s in ["L", "R"]:
