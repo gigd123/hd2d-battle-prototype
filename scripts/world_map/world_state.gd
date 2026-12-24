@@ -193,7 +193,7 @@ func step_back(id: String, dist: float) -> void:
 
 ## 據點的入口在南側：停在門口，出城時不會卡在城裡
 static func gate(s: Dictionary) -> Vector2:
-	return (s["at"] as Vector2) + Vector2(0, WorldDefs.CONTACT)
+	return (s["at"] as Vector2) + Vector2(0, WorldDefs.TOWN_REACH)
 
 
 func _move(p: Dictionary) -> void:
@@ -208,7 +208,7 @@ func _move(p: Dictionary) -> void:
 			events.append({"kind": "stop", "party": p["id"], "id": go["id"]})
 			return
 		go["at"] = q["pos"]
-	var reach := 0.0 if go["kind"] == "point" else WorldDefs.CONTACT
+	var reach: float = {"point": 0.0, "town": WorldDefs.TOWN_REACH}.get(go["kind"], WorldDefs.CONTACT)
 	var step := speed(p) * TICK
 	var d: float = (p["pos"] as Vector2).distance_to(go["at"])
 	if d > reach + step:
@@ -220,8 +220,8 @@ func _move(p: Dictionary) -> void:
 			p["pos"] = go["at"]
 			events.append({"kind": "stop", "party": p["id"], "id": ""})
 		"town":
-			p["pos"] = gate(WorldDefs.settlement(go["id"]))
 			if WorldDefs.settlement(go["id"])["nation"] == p["nation"]:
+				p["pos"] = gate(WorldDefs.settlement(go["id"]))      # 進城；敵方據點就停在城外
 				p["inside"] = go["id"]
 			events.append({"kind": "arrive", "party": p["id"], "id": go["id"]})
 		"party":
