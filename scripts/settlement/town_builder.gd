@@ -2,7 +2,27 @@ class_name TownBuilder
 extends RefCounted
 ## 把格局資料（TownLayouts）蓋成場景：每筆建築做成一個節點，圍籬每條一個。只在進場時跑一次。
 
-static var PARTS := {"a": TownPartsA, "b": TownPartsB, "c": TownPartsC, "d": TownPartsD, "e": TownPartsE}           # 國家零件；新國家加一筆
+static var PARTS := {"a": TownPartsA, "b": TownPartsB, "c": TownPartsC, "d": TownPartsD, "e": TownPartsE,
+	"n": TownPartsN, "o": TownPartsO, "f": TownPartsF, "m": TownPartsM}           # 國家零件；新國家加一筆
+
+static var tribe := ""                   # 蠻族據點掛哪個部落的旗（TribeFlags 的 id）；空的或不是這個文化群 = 第一個部落
+
+
+static func tribe_of(lay: Dictionary) -> String:
+	if not lay.has("culture"):
+		return ""
+	return tribe if TribeFlags.TRIBES.has(tribe) and TribeFlags.TRIBES[tribe]["culture"] == lay["culture"] else TribeFlags.first_of(lay["culture"])
+
+
+static func _kit(lay: Dictionary, n: int) -> TownKit:
+	var k := TownKit.new()
+	k.rng.seed = hash([lay["id"], n])
+	if lay.has("culture"):
+		# 旗色是給不受光的介面用的；陽光下的布要暗一截才是同一個顏色
+		k.tribe = TribeFlags.TRIBES[tribe_of(lay)].duplicate()
+		for c in ["base", "edge", "ink"]:
+			k.tribe[c] = (k.tribe[c] as Color).lerp((k.tribe[c] as Color).srgb_to_linear(), 0.8 if c != "ink" else 0.4)
+	return k
 
 
 static func build(lay: Dictionary, terrain: TownTerrain) -> Node3D:
@@ -38,8 +58,7 @@ static func build(lay: Dictionary, terrain: TownTerrain) -> Node3D:
 
 
 static func _part(lay: Dictionary, terrain: TownTerrain, id: String, at: Vector3, deg: float, o: Dictionary, n: int) -> Node3D:
-	var k := TownKit.new()
-	k.rng.seed = hash([lay["id"], n])
+	var k := _kit(lay, n)
 	# y：指定底面高度（平台邊緣、跨水的橋，那裡的地面高度不準）
 	at.y = o["y"] if o.has("y") else terrain.get_height(at.x, at.z)
 	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(deg)), at)
@@ -54,8 +73,7 @@ static func _part(lay: Dictionary, terrain: TownTerrain, id: String, at: Vector3
 
 
 static func _fence(lay: Dictionary, terrain: TownTerrain, f: Array, n: int) -> Node3D:
-	var k := TownKit.new()
-	k.rng.seed = hash([lay["id"], n])
+	var k := _kit(lay, n)
 	var pts: Array = f[1]
 	var org := TownLayouts.at(lay, pts[0])
 	for i in pts.size() - 1:
