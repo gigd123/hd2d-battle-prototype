@@ -102,8 +102,8 @@ func _ready() -> void:
 		and int(td["d_clan_rider"]["tier"]) == 2, str(d_cav))
 	var hs := UnitDefs.get_def(UnitDefs.index_of("tt:b:b_heavy_spear"))
 	var hsb := UnitDefs.get_def(int(hs["broken"]))
-	chk("B 重裝長槍兵：盔甲 60%、對騎兵加強（盾破後也是）", is_equal_approx(hs["armor_reduce"], 0.6) and float(hs["vs_cavalry"]) > 1.0
-		and is_equal_approx(hsb["armor_reduce"], 0.6) and hsb["vs_cavalry"] == hs["vs_cavalry"])
+	chk("B 重裝長槍兵：盔甲 54%、對騎兵加強（盾破後也是）", is_equal_approx(hs["armor_reduce"], 0.54) and float(hs["vs_cavalry"]) > 1.0
+		and is_equal_approx(hsb["armor_reduce"], 0.54) and hsb["vs_cavalry"] == hs["vs_cavalry"])
 	for old in TroopTree.REPLACED:
 		var ni := UnitDefs.index_of(TroopTree.REPLACED[old])
 		chk("舊兵種 %s 換成接手的兵種" % old, UnitDefs.index_of(old) < 0 and ni >= 0 and UnitDefs.resolve(old, int(UnitDefs.get_def(ni)["unit"])) == ni)
