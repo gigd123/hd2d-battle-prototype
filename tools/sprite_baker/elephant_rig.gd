@@ -9,8 +9,8 @@ extends RefCounted
 const M := preload("res://tools/sprite_baker/mount_rigs.gd")
 const C := preload("res://tools/art_sample/sample_rigs.gd")
 
-const SKIN := Color(0.265, 0.245, 0.235)
-const SKIN_D := Color(0.185, 0.170, 0.165)
+const SKIN := Color(0.315, 0.290, 0.275)
+const SKIN_D := Color(0.235, 0.215, 0.205)
 const SKIN_L := Color(0.36, 0.305, 0.285)      # 耳緣、鼻端偏粉的皮膚
 const IVORY := Color(0.62, 0.56, 0.44)
 const WOOD := Color(0.30, 0.185, 0.10)
@@ -47,6 +47,17 @@ static func build() -> Node3D:
 	_gear(root)
 	_crew(body, "o_scimitar_cav", Vector3(0, 0.92, 1.16), "Mahout", false)
 	_crew(body, "o_spearman", Vector3(0, 1.26, -0.52), "Crew", true)
+	# 表面花紋（hd_capture.gdshader 的 surface）：布褶、磨舊的皮、木頭
+	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		var nm := String(mi.name)
+		if mi.has_meta("pattern") or nm.begins_with("Mahout") or nm.begins_with("Crew"):
+			continue
+		if nm.contains("Cloth") or nm.begins_with("Caparison") or nm.contains("Pennon"):
+			mi.set_meta("pattern", 1)
+		elif nm.begins_with("Metal"):
+			mi.set_meta("pattern", 4)
+		elif not (nm.begins_with("Eye") or nm.begins_with("Tusk") or nm.begins_with("Hoof")):
+			mi.set_meta("pattern", 6)
 	P._add_player(root, {
 		"idle": [_idle, 1.6, true],
 		"trot": [_walk.bind(0.55, 0.16, 0.62), 0.9, true],
@@ -141,11 +152,17 @@ static func _gear(root: Node3D) -> void:
 	C.ball(head, "TeamHeadPlume", Vector3(0.12, 0.34, 0.20), Vector3(0, 0.70, 0.04), C.TEAM, Vector3(-28, 0, 0))
 	# 大披布：赭紅底、沙色寬邊；上面再一條窄的陣營色鞍布
 	var cl := [[-1.18, 0.60, 0.76, -0.20], [-0.80, 0.715, 0.86, -0.34], [-0.20, 0.755, 0.905, -0.40], [0.35, 0.745, 0.88, -0.36], [0.78, 0.68, 0.83, -0.22]]
-	M.cloth(body, "Caparison", cl, O.RUST)
+	M.cloth(body, "Caparison", cl, O.RUST.darkened(0.18))
 	M.cloth(body, "CaparisonHem", cl.map(func(q): return [q[0] * 1.012, q[1] + 0.018, q[2], q[3] - 0.03]), O.SAND, 0.0, 0.10)
 	var tc := [[-0.50, 0.765, 0.910, 0.30], [-0.10, 0.785, 0.925, 0.26], [0.34, 0.768, 0.910, 0.30]]
 	M.cloth(body, "TeamSaddleCloth", tc, C.TEAM)
 	M.cloth(body, "SaddleClothHem", tc.map(func(q): return [q[0] * 1.03, q[1] + 0.012, q[2], q[3] - 0.03]), TribeParts.BRASS.darkened(0.15), 0.0, 0.10)
+	# 布面兩側的銅色日紋與沙色直條，不讓整片是同一個紅
+	for sx: float in [1.0, -1.0]:
+		for z: float in [-0.92, 0.60]:
+			C.ball(body, "ClothSun%d%d" % [sx, z * 100], Vector3(0.05, 0.22, 0.22), Vector3(0.742 * sx, -0.02, z), TribeParts.BRASS.darkened(0.1))
+		for z: float in [-0.70, 0.44]:
+			C.box(body, "ClothStripe%d%d" % [sx, z * 100], Vector3(0.03, 0.52, 0.05), Vector3(0.772 * sx, -0.06, z), O.SAND)
 	for sx: float in [1.0, -1.0]:
 		for i in 7:                                    # 布邊的穗子
 			var z := lerpf(-1.02, 0.70, i / 6.0)
