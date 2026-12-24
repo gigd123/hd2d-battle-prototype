@@ -10,8 +10,9 @@ extends RefCounted
 ##
 ## "siege" 欄位
 ##   faces     可以被攻打的城牆面，一面一份字典。目前只打第一面，其他面先留著，不讀
-##   moat      護城河（保留欄位，還沒做）
-##   engines   投石機、攻城塔（保留欄位，還沒做）
+##   moat      護城河（簡化版）：{"x": Vector2(靠攻方那一岸的 x, 靠城牆那一岸的 x)}；空的 = 沒有。城門前自動有橋，每道雲梯前面要先填平
+##   engines   攻城器械，一件一份字典。目前有攻城塔：{"type": "belfry", "ladder": 第幾道雲梯（從 0 起算）換成攻城塔}、
+##             投石機 {"type": "catapult", "at": Vector2(x, z), "shots": 發數, "every": 幾秒一發}（後三個可省略）
 ##
 ## 每一面的座標是「攻城座標」（公尺）：攻方在西（−X）、城內在東，城牆沿 Z。欄位說明見下面各變數，沒寫的用預設值。
 ## 據點的城門可以朝任何方向：plan_gate（城門在平面圖上的像素）＋ plan_out（從城門往城外的方向）決定這一面在據點世界裡的位置，
@@ -83,8 +84,8 @@ var flanks: Array = []      # 每條一串 Vector2：城兩側的岩脊，擋住
 var wall_tex := "siege/wall"        # 正面城牆的貼圖與顏色（跟城裡其他牆一致）
 var wall_tint := Color.WHITE
 
-var moat := {}              # 保留：護城河
-var engines: Array = []     # 保留：投石機、攻城塔
+var moat := {}              # 護城河（見檔頭）；--engines=moat 用 default_moat()
+var engines: Array = []     # 攻城器械（見檔頭）；GameConfig.siege_engines 有指定就用那一份（護城河也是）
 var _gate_world := Vector3.ZERO     # plan_gate 換成據點世界座標
 var _town := {}             # 據點的格局檔（proto 是空的）
 
@@ -159,8 +160,52 @@ func problems() -> Array[String]:
 	for z: float in ladder_z + ramp_z:
 		if z < wall_ends.x + 1.0 or z > wall_ends.y - 1.0:
 			out.append("雲梯或坡道 z = %.1f 超出城牆兩端" % z)
-	if not moat.is_empty() or not engines.is_empty():
-		out.append("護城河、投石機、攻城塔還沒做，先不要填")
+	for e: Dictionary in engines:
+		if e.get("type") == "catapult":
+			var at: Vector2 = e.get("at", default_catapult_at())
+			if at.x > wall_x0 - 20.0:
+				out.append("投石機 %s 離城牆太近" % at)
+		elif e.get("type") != "belfry":
+			out.append("不認得的器械 %s" % e.get("type"))
+		elif int(e.get("ladder", 0)) < 0 or int(e.get("ladder", 0)) >= ladder_z.size():
+			out.append("攻城塔要換掉的雲梯不存在")
+	for k in belfry_slots():
+		for j in ladder_z.size():
+			if j != k and absf(ladder_z[j] - ladder_z[k]) < 5.0:
+				out.append("攻城塔離旁邊的雲梯太近（z = %.1f）" % ladder_z[k])
+	if not moat.is_empty():
+		var m: Vector2 = moat.get("x", Vector2.ZERO)
+		if m.y - m.x < 2.0 or m.y > ladder_foot_x() - 4.0 or m.x < att_archer_x + 4.0:
+			out.append("護城河 x = %s 太窄、離梯腳太近，或壓到攻方弓兵" % m)
+		if not can_add_moat():
+			out.append("有溪的據點還不能再加護城河（水面只能有一種高度）")
+		for z in ladder_z:
+			if absf(z - gate_z) < gate_half + SiegeMap.MOAT_BRIDGE_MARGIN + SiegeMap.MOAT_FILL_HALF:
+				out.append("雲梯 z = %.1f 前面要填平的地方跟橋重疊" % z)
+	return out
+
+
+## 有溪的據點還不能再加護城河（水面只有一種高度），選了也不會出現
+func can_add_moat() -> bool:
+	return not _town.has("stream")
+
+
+## 沒有指定位置時的護城河：離城牆 10.5～15.5 公尺
+func default_moat() -> Dictionary:
+	return {"x": Vector2(wall_x0 - 15.5, wall_x0 - 10.5)}
+
+
+## 沒有指定位置時的投石機：攻方步兵後面、騎兵前面，第一道和第二道雲梯中間
+func default_catapult_at() -> Vector2:
+	return Vector2(att_ladder_x - 17.0, (ladder_z[0] + ladder_z[mini(1, ladder_z.size() - 1)]) * 0.5)
+
+
+## 哪幾道雲梯換成攻城塔
+func belfry_slots() -> Array[int]:
+	var out: Array[int] = []
+	for e: Dictionary in engines:
+		if e.get("type") == "belfry":
+			out.append(int(e.get("ladder", 0)))
 	return out
 
 

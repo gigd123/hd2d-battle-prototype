@@ -48,6 +48,30 @@ const RAM_ROOF_EAVE := 0.93    # 原本屋頂畫面的屋簷半寬
 const LADDER_SILL_H := 0.55
 const STRIKE_H := 1.2
 
+## 攻城塔（2026-12-25）：佔用一道雲梯的位置（SiegeLayout.engines 的 {"type": "belfry", "ladder": 第幾道}）。塔身是實心障礙，沿那道梯子的 z 直直往城牆推；
+## 塔後面 BELFRY_CREW_R 內的攻方步兵算推塔的人，BELFRY_CREW_FULL 人是全速。靠上城牆後放下吊橋（BELFRY_BRIDGE_T 秒）就能上去：
+## 走法跟雲梯同一套（所在層 2），差別是塔身擋箭、裡面的人不停下來打（一路衝上牆頂）、吊橋蓋過女兒牆、
+## 梯頂有敵人照樣擠得上去、上得比雲梯快（C++ 同一套）
+const BELFRY_HALF_W := 1.5
+const BELFRY_GAP := 0.1            # 塔身前後各縮多少（長度 = 雲梯水平長度 − 兩倍）
+const BELFRY_TOP := 2.4            # 塔頂比牆頂高多少
+const BELFRY_SPEED := 0.8
+const BELFRY_CREW_R := 4.0
+const BELFRY_CREW_FULL := 8
+const BELFRY_BRIDGE_T := 3.0
+const BELFRY_CLIMB := 2.0          # 塔裡是樓梯，上得比雲梯快（水平 m/s）、可以跟得更近（公尺）
+const BELFRY_MEN_GAP := 0.6
+## 護城河（2026-12-25，簡化版；SiegeLayout.moat 有填才有）：城牆前一條南北向的水，地面的人過不去，只有兩種地方能過：
+## 城門前的橋（一直都在），以及每道雲梯正前方要先填平的一段。MOAT_CREW_R 內有攻方步兵就會慢慢填滿（MOAT_CREW_FULL 人是全速，
+## MOAT_FILL_T 秒），填好以後誰都能走。其他人走到河邊會沿著河岸繞到最近能過的地方（C++ 同一套）
+const MOAT_FILL_HALF := 2.2        # 填平的那一段半寬
+const MOAT_BRIDGE_MARGIN := 0.4    # 橋比城門洞每邊寬多少
+const MOAT_FILL_T := 14.0
+const MOAT_CREW_R := 5.5
+const MOAT_CREW_FULL := 8
+const MOAT_WAIT := 2.2             # 等填平的人站在離河岸多遠
+const MOAT_LOOK := 2.0             # 離河岸這麼近、還要往河裡走的人改沿河岸走
+
 enum Zone { OUT, IN, WALL, LADDER }
 
 var terrain: BattleTerrain
@@ -66,6 +90,14 @@ var ladder_up: Array[bool] = []
 var ladder_carried: Array[bool] = []
 var ladder_pos: Array[Vector3] = []
 var ladder_raise: Array[float] = []
+var belfry: Array[bool] = []           # 這一道是不是攻城塔。攻城塔的 ladder_pos 是塔身中心
+var moat_x := Vector2.ZERO             # 護城河的 x 範圍（兩個相等 = 沒有護城河）
+var moat_fill: Array[float] = []       # 每道雲梯前面填了多少 0～1
+var _moat_fill_nodes: Array[Node3D] = []
+var _moat_blocks: Array[CollisionShape3D] = []
+var catapults: Array[SiegeCatapult] = []
+var _belfry_bridge := {}               # 第幾道 → 吊橋（繞著牆頂高度轉）
+var _belfry_shell := {}                # 第幾道 → 塔身外殼（玩家走進塔裡時藏起來）
 var _ladder_nodes: Array[Node3D] = []
 var _ladder_shapes: Array[CollisionShape3D] = []
 var _ladder_len := 7.0
@@ -99,6 +131,11 @@ func build(p_terrain: BattleTerrain, p_lay: SiegeLayout) -> void:
 	ladder_carried.resize(n)
 	ladder_pos.resize(n)
 	ladder_raise.resize(n)
+	belfry.resize(n)
+	moat_fill.resize(n)
+	moat_x = lay.moat.get("x", Vector2.ZERO)
+	for k in n:
+		belfry[k] = lay.belfry_slots().has(k)
 	base_y = terrain.get_height(lay.mid_x(), lay.gate_z)
 	_stone = _mat(Color(0.62, 0.60, 0.55))
 	_stone_dark = _mat(Color(0.48, 0.46, 0.43))
@@ -110,6 +147,18 @@ func build(p_terrain: BattleTerrain, p_lay: SiegeLayout) -> void:
 	_build_ramps()
 	_build_keep()
 	_build_ram()
+	if has_moat():
+		_build_moat()
+	for e: Dictionary in lay.engines:
+		if e.get("type") == "catapult":
+			var c := SiegeCatapult.new()
+			c.name = "Catapult%d" % catapults.size()
+			add_child(c)
+			var at: Vector2 = e.get("at", lay.default_catapult_at())
+			c.build(self, Vector3(at.x, terrain.get_height(at.x, at.y), at.y), int(e.get("shots", SiegeCatapult.SHOTS)), float(e.get("every", SiegeCatapult.EVERY)))
+			catapults.append(c)
+			terrain.obstacles.append(Vector3(at.x, at.y, 2.1))
+			terrain.call("_build_obstacle_grid")
 	reset()
 
 
@@ -138,8 +187,81 @@ func reset() -> void:
 		_gate_broken_mesh.visible = false
 	if _ram_body:
 		(_ram_body.get_child(0) as CollisionShape3D).disabled = false
+	for c in catapults:
+		c.reset()
 	for k in lay.ladder_z.size():
 		set_ladder(k, true, lay.ladder_z[k], Vector3(lay.ladder_foot_x(), 0, lay.ladder_z[k]))
+		moat_fill[k] = 0.0
+		_moat_look(k)
+
+
+func has_moat() -> bool:
+	return moat_x.y > moat_x.x
+
+
+## 這道雲梯前面的護城河擋不擋路
+func moat_closed(k: int) -> bool:
+	return has_moat() and moat_fill[k] < 1.0
+
+
+## 第 c 個能過河的地方（-1 = 橋，其他 = 第幾道雲梯前面）的半寬；還不能過回傳 0
+func _moat_gap(c: int) -> float:
+	if c < 0:
+		return lay.gate_half + MOAT_BRIDGE_MARGIN
+	return MOAT_FILL_HALF if moat_fill[c] >= 1.0 else 0.0
+
+
+func _moat_gap_z(c: int) -> float:
+	return lay.gate_z if c < 0 else lay.ladder_z[c]
+
+
+## 離 z 最近、現在能過河的地方
+func _moat_nearest(z: float) -> int:
+	var best := -1
+	for c in moat_fill.size():
+		if _moat_gap(c) > 0.0 and absf(z - _moat_gap_z(c)) < absf(z - _moat_gap_z(best)):
+			best = c
+	return best
+
+
+func moat_open(z: float) -> bool:
+	var c := _moat_nearest(z)
+	return absf(z - _moat_gap_z(c)) < _moat_gap(c)
+
+
+func in_moat(p: Vector3) -> bool:
+	return has_moat() and p.x > moat_x.x and p.x < moat_x.y
+
+
+## 地面上的人想走的方向：再走就要掉進護城河 → 沿河岸走到最近能過的地方；在橋上（填平處）→ 別偏出去
+func moat_steer(p: Vector3, desired: Vector3) -> Vector3:
+	if not has_moat():
+		return desired
+	var d := Vector2(desired.x, desired.z).length()
+	if d < 0.05:
+		return desired
+	var c := _moat_nearest(p.z)
+	var cz := _moat_gap_z(c)
+	var half := _moat_gap(c) - 0.6
+	var z_in := clampf(p.z, cz - half, cz + half)
+	var west := p.x <= moat_x.x and desired.x > 0.0 and p.x > moat_x.x - MOAT_LOOK
+	var east := p.x >= moat_x.y and desired.x < 0.0 and p.x < moat_x.y + MOAT_LOOK
+	if z_in == p.z or not (west or east or in_moat(p)):
+		return desired
+	if absf(p.z - cz) < _moat_gap(c):
+		# 已經在橋上（或橋頭），只是太靠邊：照樣往前走，順便往中間靠（不能退回岸邊，會在橋頭來回晃）
+		return Vector3(signf(desired.x), 0, signf(cz - p.z)).normalized() * d
+	var to := Vector3((moat_x.x - 0.8 if west else moat_x.y + 0.8) - p.x, 0, z_in - p.z)
+	return to.normalized() * d
+
+
+## 填護城河（BattleManager 每步呼叫）。回傳 true = 這一步填好
+func step_moat(k: int, delta: float, crew: int) -> bool:
+	if not moat_closed(k) or crew < 2:
+		return false
+	moat_fill[k] = minf(moat_fill[k] + delta * minf(1.0, float(crew) / MOAT_CREW_FULL) / MOAT_FILL_T, 1.0)
+	_moat_look(k)
+	return moat_fill[k] >= 1.0
 
 
 func wall_top() -> float:
@@ -156,8 +278,45 @@ func set_ladder(k: int, up: bool, _lz: float, at: Vector3) -> void:
 	ladder_up[k] = up
 	ladder_carried[k] = false
 	ladder_raise[k] = 1.0 if up else 0.0
-	ladder_pos[k] = Vector3(at.x, 0, at.z)
+	ladder_pos[k] = Vector3(belfry_dock_x() if belfry[k] and up else at.x, 0, at.z)
 	update_ladder_visual(k)
+
+
+## 攻城塔靠上城牆時塔身中心的 x、塔身前後長度的一半
+func belfry_dock_x() -> float:
+	return lay.wall_x0 - lay.ladder_run * 0.5
+
+
+func belfry_half_len() -> float:
+	return lay.ladder_run * 0.5 - BELFRY_GAP
+
+
+## 推塔的人站的地方（塔後面）
+func belfry_back(k: int) -> Vector3:
+	return Vector3(ladder_pos[k].x - belfry_half_len() - 1.0, 0, lay.ladder_z[k])
+
+
+## 攻城塔每步更新（BattleManager 呼叫，crew = 塔後推塔的人數）。回傳 true = 這一步放好吊橋
+func step_belfry(k: int, delta: float, crew: int) -> bool:
+	if ladder_up[k]:
+		return false
+	ladder_carried[k] = crew >= 2
+	if ladder_pos[k].x < belfry_dock_x() - 0.001:
+		var stop := moat_x.x - belfry_half_len() - 0.3 if moat_closed(k) else belfry_dock_x()      # 河還沒填好就停在岸邊
+		if crew >= 2:
+			ladder_pos[k].x = minf(ladder_pos[k].x + BELFRY_SPEED * minf(1.0, float(crew) / BELFRY_CREW_FULL) * delta, stop)
+	else:
+		ladder_raise[k] = minf(ladder_raise[k] + delta / BELFRY_BRIDGE_T, 1.0)
+		ladder_up[k] = ladder_raise[k] >= 1.0
+	update_ladder_visual(k)
+	return ladder_up[k]
+
+
+## 玩家走進塔裡時把外殼藏起來，不然什麼都看不到
+func belfry_look_inside(at: Vector3) -> void:
+	for k: int in _belfry_shell:
+		var n: Node3D = _ladder_nodes[k]
+		(_belfry_shell[k] as Node3D).visible = not (absf(at.x - n.position.x) < belfry_half_len() + 0.2 and absf(at.z - n.position.z) < BELFRY_HALF_W)
 
 
 ## 雲梯的畫面與碰撞：架好＝原本的斜梯；架設中從平放轉到斜立；平放／扛著＝橫躺在 ladder_pos（扛著時舉到肩高）
@@ -165,6 +324,10 @@ func update_ladder_visual(k: int) -> void:
 	if k >= _ladder_nodes.size():
 		return
 	var node := _ladder_nodes[k]
+	if belfry[k]:
+		node.position = Vector3(ladder_pos[k].x, terrain.get_height(ladder_pos[k].x, lay.ladder_z[k]), lay.ladder_z[k])
+		(_belfry_bridge[k] as Node3D).rotation.z = PI * 0.5 * (1.0 - ladder_raise[k])
+		return
 	var foot := Vector3(lay.ladder_foot_x(), terrain.get_height(lay.ladder_foot_x(), lay.ladder_z[k]), lay.ladder_z[k])
 	if ladder_up[k]:
 		node.position = foot
@@ -223,6 +386,8 @@ func floor_y(level: int, p: Vector3) -> float:
 		2:
 			var t := clampf((p.x - lay.ladder_foot_x()) / lay.ladder_run, 0.0, 1.0)
 			return lerpf(terrain.get_height(p.x, p.z), base_y + lay.wall_h, t)
+	if in_moat(p) and moat_open(p.z):
+		return base_y                  # 橋面、填平的地方
 	return terrain.get_height(p.x, p.z)
 
 
@@ -459,19 +624,34 @@ func _to_ladder_up(p: Vector3, goal: Vector3, ladder_pref: int) -> Vector3:
 	var lk := ladder_pref if ladder_pref >= 0 else _best_ladder(p.z, goal.z)
 	var lz: float = lay.ladder_z[lk]
 	var foot_x := lay.ladder_foot_x()
+	if belfry[lk] and not ladder_up[lk]:
+		# 攻城塔還沒靠上城牆：跟在塔後面推
+		last_queue = true
+		var back := belfry_back(lk)
+		return Vector3(back.x, 0, lz + clampf(p.z - lz, -1.2, 1.2))
 	if not ladder_up[lk]:
 		# 雲梯還沒架好：沒人扛就先去撿；有人扛（或已經在架）就到梯腳前面等
 		var lp := ladder_pos[lk]
 		if not ladder_carried[lk] and ladder_raise[lk] <= 0.0 and Vector2(p.x - lp.x, p.z - lp.z).length() > LADDER_CARRY_R - 0.5:
 			return Vector3(lp.x, 0, lp.z)
+		if moat_closed(lk) and p.x < moat_x.y:
+			return _moat_wait(p, lz)
 		last_queue = true
 		return Vector3(foot_x - 1.0, 0, lz + clampf(p.z - lz, -1.5, 1.5))
+	if moat_closed(lk) and p.x < moat_x.y:
+		return _moat_wait(p, lz)
 	# 正對梯腳時直接往上爬；否則先走到梯腳前方
 	if absf(p.z - lz) < LADDER_HALF - 0.25 and p.x > foot_x - 1.6:
 		last_climb = 1
 		return Vector3(lay.walk_x0 + 0.9, 0, lz)
 	last_queue = true
 	return Vector3(foot_x - 1.0, 0, lz + clampf(p.z - lz, -0.3, 0.3))
+
+
+## 護城河還沒填好：在岸邊等（人在這裡就算在填）
+func _moat_wait(p: Vector3, lz: float) -> Vector3:
+	last_queue = true
+	return Vector3(moat_x.x - MOAT_WAIT, 0, lz + clampf(p.z - lz, -1.8, 1.8))
 
 
 func _through_gate(p: Vector3, dir: float) -> Vector3:
@@ -548,6 +728,26 @@ func _resolve_ground(old: Vector3, p: Vector3, r: float, climb: int) -> Vector3:
 				p.x = ram_pos.x + signf(rx) * hx
 			else:
 				p.z = ram_pos.z + signf(p.z - ram_pos.z if absf(p.z - ram_pos.z) > 0.001 else 1.0) * hz2
+	# 護城河：在橋上（填平處）不會掉下去，其他地方推回岸上
+	if has_moat() and p.x > moat_x.x - r and p.x < moat_x.y + r and not moat_open(p.z):
+		if in_moat(old):
+			var mc := _moat_nearest(old.z)
+			p.z = clampf(p.z, _moat_gap_z(mc) - _moat_gap(mc) + 0.02, _moat_gap_z(mc) + _moat_gap(mc) - 0.02)
+		else:
+			p.x = moat_x.x - r if old.x < (moat_x.x + moat_x.y) * 0.5 else moat_x.y + r
+	# 攻城塔（實心障礙，只能從塔後的梯腳進去）
+	for k in belfry.size():
+		if not belfry[k]:
+			continue
+		var bx := p.x - ladder_pos[k].x
+		var bz: float = p.z - lay.ladder_z[k]
+		var bhx := belfry_half_len() + r
+		var bhz := BELFRY_HALF_W + r
+		if absf(bx) < bhx and absf(bz) < bhz:
+			if bhx - absf(bx) < bhz - absf(bz):
+				p.x = ladder_pos[k].x + signf(bx) * bhx
+			else:
+				p.z = lay.ladder_z[k] + signf(bz if absf(bz) > 0.001 else 1.0) * bhz
 	return p
 
 
@@ -703,6 +903,15 @@ func ram_roof_blocks(p0: Vector3, p1: Vector3) -> bool:
 	return y1 <= RAM_ROOF_RIDGE - dz1 * slope and y0 > RAM_ROOF_RIDGE - dz0 * slope
 
 
+## 攻城塔的塔身擋箭（C++ DecideRun::belfry_blocks 同一套）
+func belfry_blocks(p: Vector3) -> bool:
+	for k in belfry.size():
+		if belfry[k] and absf(p.x - ladder_pos[k].x) < belfry_half_len() and absf(p.z - lay.ladder_z[k]) < BELFRY_HALF_W \
+				and p.y - base_y < lay.wall_h + BELFRY_TOP:
+			return true
+	return false
+
+
 ## 近戰出手被城垛擋住（C++ DecideRun::strike_blocked 同一套）：a 出手的人、b 目標（腳底位置）。
 ## 胸口到胸口的直線在女兒牆厚度（x 在 lay.wall_x0～lay.walk_x0−0.1）裡取 5 點，碰到牆身、女兒牆下半段、城垛或梯口矮牆就擋住
 func strike_blocked(a: Vector3, b: Vector3) -> bool:
@@ -729,8 +938,8 @@ func strike_blocked(a: Vector3, b: Vector3) -> bool:
 			return true
 		var lk := nearest_ladder(p.z)
 		if absf(p.z - lay.ladder_z[lk]) < LADDER_HALF + 0.1:
-			if y < LADDER_SILL_H:
-				return true
+			if y < LADDER_SILL_H and not belfry[lk]:
+				return true          # 攻城塔的吊橋蓋過矮牆
 			continue
 		if y < 0.55 or (y < PARAPET_H and fposmod(p.z, 2.0) > 0.8):
 			return true
@@ -759,6 +968,16 @@ func step_ram(delta: float, crew: int, advancing: bool) -> bool:
 			if gate_hp <= 0.0:
 				break_gate()
 	return hit
+
+
+## 投石機砸中城門。回傳 false = 城門早就破了
+func hit_gate(dmg: float) -> bool:
+	if gate_broken:
+		return false
+	gate_hp -= dmg
+	if gate_hp <= 0.0:
+		break_gate()
+	return true
 
 
 func break_gate() -> void:
@@ -908,6 +1127,8 @@ func _build_walls() -> void:
 	if GameConfig.crenel_block:
 		# 梯口的矮牆（2026-12-22）：只有畫面，沒有碰撞（玩家照樣爬得上來；士兵的移動不看碰撞）
 		for lz in cuts:
+			if belfry[lay.ladder_z.find(lz)]:
+				continue
 			_box(Vector3(lay.wall_x0, top, lz - LADDER_HALF - 0.1), Vector3(lay.walk_x0 - 0.1, top + LADDER_SILL_H, lz + LADDER_HALF + 0.1), _stone, false)
 	for e in edges:
 		_box(Vector3(lay.wall_x0, top, e.x), Vector3(lay.walk_x0 - 0.1, top + 0.55, e.y), _stone)
@@ -991,6 +1212,9 @@ func _build_ladders() -> void:
 	_ladder_nodes.clear()
 	_ladder_shapes.clear()
 	for lz in lay.ladder_z:
+		if belfry[_ladder_nodes.size()]:
+			_build_belfry(_ladder_nodes.size())
+			continue
 		var foot_x := lay.ladder_foot_x()
 		var a := Vector3(foot_x, terrain.get_height(foot_x, lz), lz)
 		var b := Vector3(lay.wall_x0, top + 0.05, lz)
@@ -1026,6 +1250,150 @@ func _build_ladders() -> void:
 			lad.add_child(part)
 			part.position -= a
 		_ladder_nodes.append(lad)
+
+
+## 護城河：城門前的木橋、每道雲梯前面會慢慢浮上來的柴束與土堤，以及擋玩家和馬的看不見的牆（水面與河床在地形裡）
+func _build_moat() -> void:
+	var mx := (moat_x.x + moat_x.y) * 0.5
+	var w := moat_x.y - moat_x.x
+	var bh := _moat_gap(-1)
+	var gz := lay.gate_z
+	# 木橋：橫板、兩側橋緣、橋墩
+	var n := int(ceilf((w + 1.0) / 0.45))
+	for i in n:
+		var x := moat_x.x - 0.5 + (w + 1.0) * i / n
+		_box(Vector3(x, base_y - 0.14, gz - bh), Vector3(x + (w + 1.0) / n - 0.04, base_y + 0.03, gz + bh), _wood if i % 2 == 0 else _wood_dark, false)
+	for s: float in [-1.0, 1.0]:
+		_box(Vector3(moat_x.x - 0.5, base_y - 0.1, gz + s * bh - 0.12), Vector3(moat_x.y + 0.5, base_y + 0.28, gz + s * bh + 0.12), _wood_dark, false)
+		for t: float in [0.25, 0.75]:
+			var px := lerpf(moat_x.x, moat_x.y, t)
+			_box(Vector3(px - 0.2, base_y - 3.0, gz + s * (bh - 0.5) - 0.2), Vector3(px + 0.2, base_y - 0.1, gz + s * (bh - 0.5) + 0.2), _wood_dark, false)
+	var deck := StaticBody3D.new()
+	deck.name = "Moat"
+	add_child(deck)
+	_moat_shape(deck, Vector3(moat_x.x - 0.2, base_y - 1.0, gz - bh), Vector3(moat_x.y + 0.2, base_y + 0.02, gz + bh))
+	# 填平的地方：一束一束的柴排成堤，填的時候從水底升上來
+	var spans: Array[Vector2] = [Vector2(gz - bh, gz + bh)]
+	for k in lay.ladder_z.size():
+		var lz: float = lay.ladder_z[k]
+		var fill := Node3D.new()
+		add_child(fill)
+		var m := int(w / 0.5)
+		for i in m:
+			var mi := MeshInstance3D.new()
+			var cyl := CylinderMesh.new()
+			cyl.top_radius = 0.34
+			cyl.bottom_radius = 0.34
+			cyl.height = MOAT_FILL_HALF * 2.0 + 0.3 * float(i % 3)
+			cyl.radial_segments = 7
+			mi.mesh = cyl
+			mi.material_override = _wood_dark if i % 3 == 0 else _wood
+			mi.rotation.x = PI * 0.5
+			mi.position = Vector3(moat_x.x + (i + 0.5) * w / m, base_y - 0.30, lz)
+			fill.add_child(mi)
+		_moat_fill_nodes.append(fill)
+		_moat_shape(deck, Vector3(moat_x.x - 0.2, base_y - 1.0, lz - MOAT_FILL_HALF), Vector3(moat_x.y + 0.2, base_y, lz + MOAT_FILL_HALF))
+		_moat_blocks.append(_moat_shape(deck, Vector3(moat_x.x, base_y - 1.0, lz - MOAT_FILL_HALF), Vector3(moat_x.y, base_y + 4.0, lz + MOAT_FILL_HALF)))
+		spans.append(Vector2(lz - MOAT_FILL_HALF, lz + MOAT_FILL_HALF))
+	spans.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	var z0 := -terrain.half_extent()
+	for s in spans + [Vector2(terrain.half_extent(), 0)]:
+		_moat_shape(deck, Vector3(moat_x.x, base_y - 1.0, z0), Vector3(moat_x.y, base_y + 4.0, s.x))
+		z0 = s.y
+
+
+func _moat_shape(body: StaticBody3D, lo: Vector3, hi: Vector3) -> CollisionShape3D:
+	var cs := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = hi - lo
+	cs.shape = b
+	cs.position = (lo + hi) * 0.5
+	body.add_child(cs)
+	return cs
+
+
+func _moat_look(k: int) -> void:
+	if k < _moat_fill_nodes.size():
+		_moat_fill_nodes[k].position.y = -1.6 * (1.0 - moat_fill[k])
+		_moat_fill_nodes[k].visible = moat_fill[k] > 0.0
+		_moat_blocks[k].set_deferred("disabled", moat_fill[k] >= 1.0)
+
+
+## 攻城塔：節點原點在塔身中心的地面，會整座往前移。裡面一塊斜板（士兵走的路線、玩家的碰撞），外面四面木板、塔頂平台、前面的吊橋
+func _build_belfry(k: int) -> void:
+	var node := AnimatableBody3D.new()
+	node.name = "Belfry%d" % k
+	node.sync_to_physics = false
+	add_child(node)
+	var hl := belfry_half_len()
+	var hw := BELFRY_HALF_W
+	var h := lay.wall_h
+	var run := lay.ladder_run * 0.5
+	# 斜板（跟雲梯同樣的起點與坡度）：碰撞搬到塔身的節點上，才會一起移動
+	var slab := _slab(Vector3(-run, 0, 0), Vector3(run, h + 0.05, 0), LADDER_HALF * 2.0, 0.12, _wood, true)
+	var cs := slab.get_child(1) as CollisionShape3D
+	var xf := slab.transform * cs.transform
+	slab.remove_child(cs)
+	remove_child(slab)
+	node.add_child(cs)
+	cs.transform = xf
+	var tread := slab.get_child(0) as MeshInstance3D
+	slab.remove_child(tread)
+	tread.transform = slab.transform * tread.transform
+	node.add_child(tread)
+	slab.free()
+	# 車底、四根角柱、輪子
+	for s: float in [-1.0, 1.0]:
+		_box(Vector3(-hl, 0.3, s * hw - 0.12), Vector3(hl, 0.62, s * hw + 0.12), _wood_dark, false, node)
+		for xx: float in [-hl, hl - 0.24]:
+			_box(Vector3(xx, 0.3, s * (hw - 0.12) - 0.12), Vector3(xx + 0.24, h + BELFRY_TOP, s * (hw - 0.12) + 0.12), _wood_dark, false, node)
+		for xx: float in [-hl * 0.62, hl * 0.62]:
+			var wheel := MeshInstance3D.new()
+			var cyl := CylinderMesh.new()
+			cyl.top_radius = 0.55
+			cyl.bottom_radius = 0.55
+			cyl.height = 0.2
+			wheel.mesh = cyl
+			wheel.material_override = _wood_dark
+			wheel.rotation.x = PI * 0.5
+			wheel.position = Vector3(xx, 0.55, s * (hw + 0.2))
+			node.add_child(wheel)
+		var side := CollisionShape3D.new()
+		var sb := BoxShape3D.new()
+		sb.size = Vector3(hl * 2.0, h + BELFRY_TOP, 0.2)
+		side.shape = sb
+		side.position = Vector3(0, (h + BELFRY_TOP) * 0.5, s * hw)
+		node.add_child(side)
+	# 外殼：兩側與前後的木板（後面下半段是入口，前面上半段是吊橋口）、屋頂
+	var shell := Node3D.new()
+	node.add_child(shell)
+	_belfry_shell[k] = shell
+	var y := 0.62
+	var row := 0
+	while y < h + BELFRY_TOP - 0.05:
+		var y1 := minf(y + 0.72, h + BELFRY_TOP)
+		var m := _wood if row % 2 == 0 else _wood_dark
+		for s: float in [-1.0, 1.0]:
+			_box(Vector3(-hl + 0.02, y, s * hw - 0.05), Vector3(hl - 0.02, y1 - 0.04, s * hw + 0.05), m, false, shell)
+		if y1 <= h + 0.1:
+			_box(Vector3(hl - 0.1, y, -hw), Vector3(hl, y1 - 0.04, hw), m, false, shell)
+		if y >= 2.7:
+			_box(Vector3(-hl, y, -hw), Vector3(-hl + 0.1, y1 - 0.04, hw), m, false, shell)
+		y = y1
+		row += 1
+	_box(Vector3(-hl - 0.15, h + BELFRY_TOP, -hw - 0.15), Vector3(hl + 0.15, h + BELFRY_TOP + 0.16, hw + 0.15), _wood_dark, false, shell)
+	for s: float in [-1.0, 1.0]:
+		_box(Vector3(-hl - 0.15, h + BELFRY_TOP + 0.16, s * (hw + 0.05) - 0.1), Vector3(hl + 0.15, h + BELFRY_TOP + 0.75, s * (hw + 0.05) + 0.1), _wood, false, shell)
+	# 吊橋：豎起來時擋在塔前面，放下來蓋過女兒牆
+	var bridge := Node3D.new()
+	bridge.position = Vector3(hl, h + 0.08, 0)
+	node.add_child(bridge)
+	_box(Vector3(0, -0.06, -hw + 0.2), Vector3(lay.walk_x0 - lay.wall_x0 + 0.5, 0.06, hw - 0.2), _wood, false, bridge)
+	for zz: float in [-hw + 0.3, hw - 0.42]:
+		_box(Vector3(0, 0.06, zz), Vector3(lay.walk_x0 - lay.wall_x0 + 0.5, 0.14, zz + 0.12), _wood_dark, false, bridge)
+	_belfry_bridge[k] = bridge
+	_ladder_nodes.append(node)
+	_ladder_shapes.append(cs)
 
 
 func _build_ramps() -> void:

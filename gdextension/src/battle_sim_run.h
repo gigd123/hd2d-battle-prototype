@@ -508,6 +508,20 @@ struct DecideRun {
 	Vector3 waypoint_raw(int level, const Vector3 &p, Vector3 goal, int goal_zone, int p_ladder_pref, bool no_ladder);
 	double ladder_ahead_limit(int i) const;
 	bool ladder_top_blocked(int i, const Vector3 &p) const;
+	bool on_belfry(double z) const { return b.sg_belfry[nearest_ladder(z)]; }
+	bool belfry_blocks(const Vector3 &p) const;
+	// 護城河（SiegeMap.moat_*）：c = -1 是橋，其他是第幾道雲梯前面
+	bool sg_moat_done[SG_MAX_LADDERS] = {};
+	bool has_moat() const { return b.sg_moat_x1 > b.sg_moat_x0; }
+	bool moat_closed(int k) const { return has_moat() && !sg_moat_done[k]; }
+	double moat_gap(int c) const { return c < 0 ? b.sg_moat_bridge : (sg_moat_done[c] ? b.sg_moat_fill : 0.0); }
+	double moat_gap_z(int c) const { return c < 0 ? b.sg_gate_z : b.sg_ladder_z[c]; }
+	int moat_nearest(double z) const;
+	bool moat_open(double z) const;
+	bool in_moat(const Vector3 &p) const { return has_moat() && (double)p.x > b.sg_moat_x0 && (double)p.x < b.sg_moat_x1; }
+	Vector3 moat_steer(const Vector3 &p, const Vector3 &desired) const;
+	Vector3 moat_wait(const Vector3 &p, double lz);
+	double ladder_gap(int k) const { return b.sg_belfry[k] ? b.sg_bel_gap : b.k_ladder_gap; }
 	void siege_one(int i, double delta);
 	void siege_move_one(int i, Vector3 desired, Vector3 face, int climb, double delta);
 
@@ -627,7 +641,7 @@ struct DecideRun {
 				if (tslot(i) >= 0) {
 					pd *= tr_dmg[tslot(i)];   // 主將強擊
 				}
-				if (siege && lvl[i] == 2) {
+				if (siege && lvl[i] == 2 && !on_belfry(p.z)) {
 					pd *= b.k_ladder_deal_mult;
 				}
 				if (b.lr_crit(l) > 0.0 && (double)b._g_randf() < b.lr_crit(l)) {
@@ -710,7 +724,7 @@ struct DecideRun {
 					dmg *= b.lr_vs_charge(l);
 				}
 			}
-			if (siege && lvl[i] == 2) {
+			if (siege && lvl[i] == 2 && !on_belfry(p.z)) {
 				dmg *= b.k_ladder_deal_mult;
 			}
 			if (blocked) {
@@ -1320,6 +1334,13 @@ struct DecideRun {
 			if (src >= 0 && src < cnt && ((double)p.x > b.sg_walk_x0 || (double)p.y - sg_base_y < b.sg_wall_h)) {
 				arc_blocked[src] = (uint8_t)std::min((int)arc_blocked[src] + 1, 255);
 			}
+			a_state[k] = 2;
+			a_life[k] = (float)b.k_arrow_stuck;
+			ev(2, 0, 0, p);
+			return;
+		}
+		if (siege && belfry_blocks(p)) {
+			counters[8 + a_team[k]] += 1;
 			a_state[k] = 2;
 			a_life[k] = (float)b.k_arrow_stuck;
 			ev(2, 0, 0, p);

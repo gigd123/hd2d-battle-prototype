@@ -78,6 +78,7 @@ func _ready() -> void:
 		else:
 			terrain.siege_layout = true
 			terrain.siege_at = Vector2(siege_lay.mid_x(), siege_lay.gate_z)
+		terrain.moat_x = siege_lay.moat.get("x", Vector2.ZERO)
 	add_child(terrain)
 	terrain.build()
 	if parade:
@@ -280,6 +281,10 @@ func run_test(id: String) -> bool:
 		_reload_scene()
 		return true
 	match id:
+		"siege_engines":
+			GameConfig.next_engine_kit()
+			_reload_scene()
+			return true
 		"directions":
 			GameConfig.cycle_direction_mode()
 		"debug_draw":
@@ -692,6 +697,9 @@ func _on_battle_finished(winner: int) -> void:
 		print("[battle-result] " + JSON.stringify(BattleResult.capture(battle).to_dict()))
 		if GameConfig.death_stats:
 			print("[death-stats] " + battle.death_stats_json())
+		if siege_map:
+			for c in siege_map.catapults:
+				print("[catapult] 發射、砸城門、砸倒、砸到、誤傷 = %s　人手剩 %d" % [c.stats, c.crew_left()])
 		get_tree().quit()
 		return
 	# 野戰：稍等一下讓最後一擊演完，再跳結算畫面（攻城戰、壓力測試照舊只顯示提示）

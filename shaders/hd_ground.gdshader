@@ -60,7 +60,11 @@ void fragment() {
 	if (slope > steep.y + n * 0.16) { c = texture(t_rock, uv / 4.0).rgb; }
 	// 水邊：沙石灘，水線附近是濕的，再下去是河床
 	float above = wp.y - water_level;
-	if (water_level > -999.0) {
+	if (siege && water_level > -999.0) {
+		// 護城河：岸邊只有踩爛的泥土，城前的草地照舊
+		if (above < 0.16 + n * 0.30) { c = dirt * (above < 0.02 + n * 0.10 ? 0.70 : 0.94); }
+		if (above < -0.45 + n * 0.35) { c = texture(t_bed, uv / 4.0).rgb; }
+	} else if (water_level > -999.0) {
 		if (above < 0.25 + n * 0.55) { c = texture(t_alt, uv / 4.0).rgb * (above < 0.02 + n * 0.10 ? 0.72 : 1.0); }
 		if (above < -0.45 + n * 0.35) { c = texture(t_bed, uv / 4.0).rgb; }
 	}

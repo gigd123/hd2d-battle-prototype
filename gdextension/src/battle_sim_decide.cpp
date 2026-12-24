@@ -429,6 +429,9 @@ Array BattleSim::arrow_pass(const Array &p_soa, const PackedInt32Array &p_squad_
 	}
 	if (p_params.size() >= 23) {
 		r.sg_ram_pos = Vector3((real_t)pr[20], (real_t)pr[21], (real_t)pr[22]);   // 攻城槌位置（頂棚擋箭）
+		for (int k = 0; k < (int)sg_ladder_z.size() && k < DecideRun::SG_MAX_LADDERS && 23 + k < (int)p_params.size(); k++) {
+			r.sg_lad_x[k] = pr[23 + k];   // 攻城塔擋箭
+		}
 	}
 	g_state = (uint64_t)p_rng_state;
 

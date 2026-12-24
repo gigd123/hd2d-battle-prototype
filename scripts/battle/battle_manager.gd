@@ -22,6 +22,7 @@ signal soldier_died(point: Vector3)                            # 士兵陣亡（
 signal horse_died(point: Vector3)                              # 騎兵的馬被打死（只給音效）
 signal gate_struck(point: Vector3, broken: bool)               # 攻城槌撞到城門（broken = 這一下撞破了）
 signal shield_broken(point: Vector3, react: int)               # 士兵的盾被打破（react：BreakReact，只給畫面／音效）
+signal stone_landed(point: Vector3)                            # 投石機的石頭落地
 signal siege_event(text: String)                               # 攻城戰的戰況提示（城門被攻破等）
 signal squad_morale_event(kind: StringName, squad: int)          # 某隊潰散（&"rout"）或重新集結（&"rally"）：只給畫面通知用
 signal morale_event(text: String)                              # 士氣的戰況提示（潰散、重新集結、指揮官倒下）
@@ -4048,7 +4049,9 @@ func _native_siege_ready() -> bool:
 			siege.lay.tower_h, siege.lay.tower_x0, siege.lay.tower_x1, siege.lay.stair_run, siege.lay.stair_z1,
 			GameConfig.ram_roof, SiegeMap.RAM_ROOF_RIDGE, SiegeMap.RAM_ROOF_EAVE_Y,
 			1.0 if GameConfig.crenel_block else 0.0, SiegeMap.LADDER_SILL_H, SiegeMap.STRIKE_H,
-			siege.lay.gate_z, siege.lay.inner_x, siege.lay.inner_half, 1.0 if siege.lay.nav_fix else 0.0, Role.YARD]),
+			siege.lay.gate_z, siege.lay.inner_x, siege.lay.inner_half, 1.0 if siege.lay.nav_fix else 0.0, Role.YARD,
+			siege.belfry_half_len(), SiegeMap.BELFRY_HALF_W, SiegeMap.BELFRY_TOP, SiegeMap.BELFRY_CLIMB, SiegeMap.BELFRY_MEN_GAP,
+			siege.moat_x.x, siege.moat_x.y, siege.lay.gate_half + SiegeMap.MOAT_BRIDGE_MARGIN, SiegeMap.MOAT_FILL_HALF, SiegeMap.MOAT_WAIT, SiegeMap.MOAT_LOOK] + siege.belfry.map(func(on: bool) -> float: return 1.0 if on else 0.0)),
 		PackedFloat64Array(siege.lay.ladder_z), PackedFloat64Array(siege.lay.ramp_z))
 	_sg_ready = 1
 	return true
@@ -4072,6 +4075,8 @@ func _siege_params(sd: float) -> PackedFloat64Array:
 		a.append_array([1.0 if siege.ladder_up[lk] else 0.0, 1.0 if siege.ladder_carried[lk] else 0.0, siege.ladder_raise[lk], lp.x, lp.z])
 	a.append_array([1.0 if GameConfig.siege_arc_ladder else 0.0, SIEGE_ARC_LADDER_PREF, SIEGE_ARC_RAM_Z,
 		SiegeMap.LADDER_CARRY_R, SiegeMap.LADDER_CARRY_SPEED, QUEUE_STOP, QUEUE_SLOW])
+	for f in siege.moat_fill:
+		a.append(1.0 if f >= 1.0 else 0.0)
 	return a
 
 
@@ -4094,6 +4099,8 @@ func _field_arrows(delta: float) -> void:
 		_track[0], _track[1], _tr_adm[0], _tr_adm[1]])
 	if siege != null:
 		params.append_array([siege.ram_pos.x, siege.ram_pos.y, siege.ram_pos.z])
+		for lp in siege.ladder_pos:
+			params.append(lp.x)             # 攻城塔擋箭要知道塔在哪裡
 	var out: Array = native.arrow_pass(_decide_soa(), squad_alive, _arrow_arrays(), params, rng.state)
 	if chk:
 		var dbg0 := [dbg_arrow_hits.duplicate(), dbg_arrow_kills.duplicate(), dbg_wall_block.duplicate(), n_shield_blocks.duplicate(), n_crits.duplicate()]
@@ -4750,6 +4757,8 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 	var run: float = U_RUN[ut] * _l_spd[lo[i]]
 	if siege != null and _ladder_carrier(i):
 		run *= SiegeMap.LADDER_CARRY_SPEED
+	if siege != null and lvl[i] == 0:
+		desired = siege.moat_steer(p, desired)
 	# 分離力（網格鄰居）
 	var push := Vector3.ZERO
 	var my_r := rad[i]
@@ -4962,7 +4971,7 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 	# 地形：上坡變慢、下坡稍快，涉水與積雪減速
 	var turn_w := 0.0
 	var dl := Vector2(desired.x, desired.z).length()
-	if dl > 0.1 and lvl[i] == 0:
+	if dl > 0.1 and lvl[i] == 0 and not (siege != null and siege.in_moat(p)):
 		desired *= terrain.move_factor(p.x, p.z, desired.x / dl, desired.z / dl, ut == UnitType.CAVALRY and siege == null)
 	if ut == UnitType.CAVALRY:
 		# 馬不能橫著走：身體朝向以有限速度轉向目標方向，速度只沿身體朝向
@@ -5023,7 +5032,8 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 	if siege != null and lvl[i] == 2:
 		# 雲梯上：只能沿梯子上下，速度有上限
 		v.z = 0.0
-		v.x = clampf(v.x, -SiegeMap.LADDER_SPEED, SiegeMap.LADDER_SPEED)
+		var cs := SiegeMap.BELFRY_CLIMB if siege.belfry[siege.nearest_ladder(p.z)] else SiegeMap.LADDER_SPEED
+		v.x = clampf(v.x, -cs, cs)
 		ps = Vector3(clampf(ps.x, -1.5, 1.5), 0, 0)
 	p.x += (v.x + ps.x) * delta
 	p.z += (v.z + ps.z) * delta
@@ -5033,7 +5043,7 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 		elif lvl[i] == 2:
 			p.x = minf(p.x, _ladder_ahead_limit(i))
 		p = siege.resolve(lvl[i], pos[i], p, my_r, climb)
-		if lvl[i] == 2 and siege.last_level == 1 and _ladder_top_blocked(i, p):
+		if lvl[i] == 2 and siege.last_level == 1 and not siege.belfry[siege.nearest_ladder(p.z)] and _ladder_top_blocked(i, p):
 			# 梯頂有敵人擋著：上不去，只能在梯頂跟他打
 			p = pos[i]
 			p.x = minf(p.x, siege.lay.walk_x0 - 0.15)
@@ -5072,7 +5082,7 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 			var pd := rng.randf_range(_l_dmg_min[l], _l_dmg_max[l])
 			if _tslot(i) >= 0:
 				pd *= _tr_dmg[_tslot(i)]       # 主將強擊（C++ 同）
-			if siege != null and lvl[i] == 2:
+			if siege != null and lvl[i] == 2 and not siege.belfry[siege.nearest_ladder(p.z)]:
 				pd *= LADDER_DEAL_MULT
 			if _l_crit[l] > 0.0 and rng.randf() < _l_crit[l]:
 				pd *= CRIT_MULT_LORD           # 玩家目前沒有盔甲；之後有盔甲時這裡也要略過盔甲（C++ 同）
@@ -5137,7 +5147,7 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 			charging = siege == null and _l_vs_charge[l] != 1.0 and _cav_charging_at(j, p)
 			if charging:
 				dmg *= _l_vs_charge[l]
-		if siege != null and lvl[i] == 2:
+		if siege != null and lvl[i] == 2 and not siege.belfry[siege.nearest_ladder(p.z)]:
 			dmg *= LADDER_DEAL_MULT
 		if blocked:
 			# 盾完全擋下這一擊，只扣盾的耐久；剛好打破時持盾者另外受破盾傷害（C++ 同一套）
@@ -5427,6 +5437,12 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 		var src := arrow_src[k]
 		if src >= 0 and src < count and (p.x > siege.lay.walk_x0 or p.y - siege.base_y < siege.lay.wall_h):
 			arc_blocked[src] = mini(arc_blocked[src] + 1, 255)   # 女兒牆擋掉的不算（那是對牆頂的正常壓制）
+		arrow_state[k] = 2
+		arrow_life[k] = ARROW_STUCK_TIME
+		_fx_arrow_hit(p, false)
+		return
+	if siege != null and siege.belfry_blocks(p):
+		dbg_wall_block[arrow_team[k]] += 1
 		arrow_state[k] = 2
 		arrow_life[k] = ARROW_STUCK_TIME
 		_fx_arrow_hit(p, false)
@@ -6278,6 +6294,9 @@ func _flush_events() -> void:
 ## 對每個敵方士兵的身體（腳、胸、頭三個球）求距離。exclude 是本次揮擊已命中的目標。
 func sweep_query(a0: Vector3, b0: Vector3, a1: Vector3, b1: Vector3, radius: float, attacker_team: int, exclude: Dictionary) -> PackedInt32Array:
 	var out := PackedInt32Array()
+	if siege != null:
+		for c in siege.catapults:
+			c.swept(b0, a1, b1, attacker_team, self)
 	var lo := Vector3(minf(minf(a0.x, b0.x), minf(a1.x, b1.x)), 0, minf(minf(a0.z, b0.z), minf(a1.z, b1.z)))
 	var hi := Vector3(maxf(maxf(a0.x, b0.x), maxf(a1.x, b1.x)), 0, maxf(maxf(a0.z, b0.z), maxf(a1.z, b1.z)))
 	var margin := 1.0
@@ -6530,7 +6549,7 @@ const SIEGE_ARC_RAM_Z := 9.0           # 離攻城槌（z）這麼近的守方�
 
 ## 正在扛梯的攻方步兵（走得慢，見 SiegeMap.LADDER_CARRY_SPEED）（C++ 同一套）
 func _ladder_carrier(i: int) -> bool:
-	if team[i] != siege_attacker or lvl[i] != 0 or (utype[i] != UnitType.INFANTRY and utype[i] != UnitType.SWORDSMAN) \
+	if team[i] != siege_attacker or siege.belfry[siege.nearest_ladder(pos[i].z)] or lvl[i] != 0 or (utype[i] != UnitType.INFANTRY and utype[i] != UnitType.SWORDSMAN) \
 			or squad_role[squad[i]] == Role.RAM:
 		return false
 	var lk := siege.nearest_ladder(pos[i].z)
@@ -6543,6 +6562,8 @@ func _ladder_carrier(i: int) -> bool:
 
 
 func _siege_ladder_target(j: int) -> bool:
+	if siege.belfry[siege.nearest_ladder(pos[j].z)]:
+		return false            # 攻城塔擋箭，不值得優先射
 	if lvl[j] == 2:
 		return true
 	if lvl[j] != 0:
@@ -6613,6 +6634,8 @@ func _siege_mode(i: int, tg: int, tp: Vector3) -> int:
 		return 0 if (dy < 1.7 and hd < 2.6) else 2
 	var mz := siege.zone_of(lvl[i], p.x)
 	var tz := _target_zone(tg)
+	if lvl[i] == 2 and team[i] == siege_attacker and tz == SiegeMap.Zone.WALL and siege.belfry[siege.nearest_ladder(p.z)]:
+		return 1                # 攻城塔裡：先衝過吊橋，上了牆頂再打
 	var order := squad_order[sq]
 	if team[i] != siege_attacker and not sortie:
 		# 守方：目標已經退到城外或梯子下半段（上次選目標之後才移動過去，要等下次重新選目標才會換掉），
@@ -6942,6 +6965,8 @@ func _siege_mopup_setup() -> void:
 ## 攻城槌：數槌旁的推槌兵、推進、撞門
 func _siege_step(delta: float) -> void:
 	_siege_ladders_step(delta)
+	for c in siege.catapults:
+		c.step(delta, self)
 	var crew := 0
 	var rp := siege.ram_pos
 	for i in count:
@@ -6971,6 +6996,29 @@ func _siege_step(delta: float) -> void:
 			_on_gate_broken()
 
 
+## 攻城塔開局停在推塔小隊第一排前面幾公尺
+const BELFRY_AHEAD := 4.5
+
+
+## 這個點 r 公尺內的攻方步兵（推塔、填護城河的人手；推槌兵不算）
+func _siege_crew(at: Vector3, r: float) -> int:
+	var n := 0
+	for i in count:
+		if state[i] == State.DEAD or team[i] != siege_attacker or lvl[i] != 0 or stun[i] > 0.0 or squad_role[squad[i]] == Role.RAM \
+				or (utype[i] != UnitType.INFANTRY and utype[i] != UnitType.SWORDSMAN):
+			continue
+		var dx := pos[i].x - at.x
+		var dz := pos[i].z - at.z
+		if dx * dx + dz * dz < r * r:
+			n += 1
+	return n
+
+
+func _belfry_step(lk: int, delta: float) -> void:
+	if siege.step_belfry(lk, delta, _siege_crew(siege.belfry_back(lk), SiegeMap.BELFRY_CREW_R) if siege_started else 0):
+		siege_event.emit("攻城塔靠上城牆，放下吊橋")
+
+
 ## 雲梯開局：平放在被派到這道梯子的第一排攻方步兵中間（--no-ladder-carry 或沒有人派到這道梯：開局就架好）
 func _siege_ladders_init() -> void:
 	for lk in siege.lay.ladder_z.size():
@@ -6983,7 +7031,9 @@ func _siege_ladders_init() -> void:
 				if not found or squad_anchor[s].x > best.x:
 					best = squad_anchor[s]
 					found = true
-		if found and GameConfig.ladder_carry:
+		if found and GameConfig.ladder_carry and siege.belfry[lk]:
+			siege.set_ladder(lk, false, lz, Vector3(best.x + BELFRY_AHEAD, 0, lz))
+		elif found and GameConfig.ladder_carry:
 			siege.set_ladder(lk, false, lz, Vector3(best.x, 0, lz))
 		else:
 			siege.set_ladder(lk, true, lz, Vector3.ZERO)
@@ -6994,8 +7044,15 @@ func _siege_ladders_init() -> void:
 func _siege_ladders_step(delta: float) -> void:
 	var foot_x := siege.lay.ladder_foot_x()
 	var r2 := SiegeMap.LADDER_CARRY_R * SiegeMap.LADDER_CARRY_R
+	if player != null:
+		siege.belfry_look_inside(player.global_position)
 	for lk in siege.lay.ladder_z.size():
+		if siege.moat_closed(lk) and siege_started and siege.step_moat(lk, delta, _siege_crew(Vector3(siege.moat_x.x - SiegeMap.MOAT_WAIT, 0, siege.lay.ladder_z[lk]), SiegeMap.MOAT_CREW_R)):
+			siege_event.emit("護城河填出第 %d 條路" % (lk + 1))
 		if siege.ladder_up[lk]:
+			continue
+		if siege.belfry[lk]:
+			_belfry_step(lk, delta)
 			continue
 		var lz: float = siege.lay.ladder_z[lk]
 		var lp: Vector3 = siege.ladder_pos[lk]
@@ -7385,13 +7442,17 @@ func _build_ladder_queue() -> void:
 			_lad_ids[k] = a
 
 
+func _ladder_gap(k: int) -> float:
+	return SiegeMap.BELFRY_MEN_GAP if siege.belfry[k] else LADDER_GAP
+
+
 func _ladder_foot_busy(z: float) -> bool:
 	var k := siege.nearest_ladder(z)
 	if absf(z - siege.lay.ladder_z[k]) > SiegeMap.LADDER_HALF + 0.5:
 		return false
 	var foot := siege.lay.ladder_foot_x()
 	for j in _lad_ids[k]:
-		if state[j] != State.DEAD and pos[j].x < foot + LADDER_GAP * 1.5:
+		if state[j] != State.DEAD and pos[j].x < foot + _ladder_gap(k) * 1.5:
 			return true
 	return false
 
@@ -7412,7 +7473,7 @@ func _ladder_ahead_limit(i: int) -> float:
 	var xi := pos[i].x
 	for j in _lad_ids[k]:
 		if j != i and state[j] != State.DEAD and pos[j].x > xi - 0.01 and (pos[j].x > xi or j > i):
-			lim = minf(lim, pos[j].x - LADDER_GAP)
+			lim = minf(lim, pos[j].x - _ladder_gap(k))
 	return maxf(lim, xi) if lim != INF else INF
 
 
