@@ -93,8 +93,8 @@ static func _single(mat: Material) -> MultiMeshInstance3D:
 ## 每位領主一個家徽；邊框玩家金色、其他國家色
 func _add_flag(p: Dictionary, me: bool) -> void:
 	var idx := 0
-	for k in WorldDefs.PARTIES.size():
-		if WorldDefs.PARTIES[k]["id"] == p["id"]:
+	for k in WorldDefs.parties.size():
+		if WorldDefs.parties[k]["id"] == p["id"]:
 			idx = k
 	_flag = flag_node(p["nation"], idx, 0.03125 * FLAG_SCALE, me)
 	_flag.name = "Flag"
@@ -151,7 +151,7 @@ func animate(p: Dictionary, from: Vector2, running: bool, cam: Basis, clock: flo
 		var mm: MultiMesh = m["mmi"].multimesh
 		mm.set_instance_custom_data(0, Color(row * 8 + dir.x, float(dir.y), 0.0, 0.0))
 		if moved:                              # 地面高度要查河與丘陵，站著不動就不重查
-			m["mmi"].position = Vector3(off.x, WorldMapArt.height(p["pos"] + off) - WorldMapArt.height(p["pos"]), off.y)
+			m["mmi"].position = Vector3(off.x, WorldMapArt.stand(p["pos"] + off) - WorldMapArt.stand(p["pos"]), off.y)
 	var at := -_face * 1.5
 	_flag.position = Vector3(at.x, 0, at.y)
 	_flag.multimesh.set_instance_custom_data(0, Color(0.0, 1.0 if _face.dot(Vector2(cam.x.x, cam.x.z)) > 0.0 else 0.0, position.x, FLAG_UP))

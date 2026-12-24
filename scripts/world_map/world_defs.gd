@@ -3,7 +3,16 @@ extends RefCounted
 ## 最小大地圖的固定資料與數值（2026-12-23，原型）：地形區域、據點、開局的領主。全部是佔位名稱與暫定數值，改這裡就好。
 ## 單位：地圖 1 單位只是抽象距離（一個據點到下一個約 60～90），時間用「小時」。
 
-const SIZE := Vector2(240, 160)            # 地圖範圍，中心在原點（x 往東、y 對應 3D 的 z 往南）
+## 現在用哪張地圖："ab" = A、B 兩國的原型（有領主、遭遇、戰鬥）；"five_nations" = 五國世界地圖（只有地形與主要據點，試走距離用）
+const AB := "ab"
+const FIVE := "five_nations"
+static var map := AB
+static var grid: WorldGrid = null          # 烘焙的地圖（過不去的地方、繞路）；A、B 原型沒有，直線走
+static var size := AB_SIZE                 # 地圖範圍，中心在原點（x 往東、y 對應 3D 的 z 往南）
+static var settlements: Array = AB_SETTLEMENTS
+static var parties: Array = AB_PARTIES     # 開局的軍隊，第一筆是玩家
+
+const AB_SIZE := Vector2(240, 160)
 const EDGE := 4.0                          # 離地圖邊緣至少這麼遠
 const PLAYER := "player"
 
@@ -13,7 +22,8 @@ const SIZE_SLOW := 0.0015                  # 每多一人慢 0.15%，最多慢�
 const SIZE_SLOW_MAX := 0.30
 const CAV_FAST := 0.30                     # 全騎兵時快三成，照比例算
 ## 各地形的移動倍率，順序同 BattleTerrain.Type（平原、丘陵、森林、河谷、雪地）
-const TERRAIN_SPEED := [1.0, 0.75, 0.7, 0.6, 0.7]
+## 雪地 0.7 → 0.85（Leo 2026-12-24：雪地減速調低，B 國走西南山口才不會比繞道 A 國慢）
+const TERRAIN_SPEED := [1.0, 0.75, 0.7, 0.6, 0.85]
 const CONTACT := 3.0                       # 兩支軍隊多近算碰上
 const TOWN_REACH := 9.5                    # 離據點中心多近算抵達（模型的城牆外）
 
@@ -64,7 +74,7 @@ const CAPTURE_BASE := 0.55
 const CAPTURE_MOUNTED := 0.15              # 騎馬出戰時減多少
 const CAPTURE_CAV := 0.30                  # 剩下的人全是騎兵時減多少，照比例算
 
-const NATION_COLOR := {"a": Color(0.25, 0.45, 0.85), "b": Color(0.80, 0.24, 0.20)}
+const NATION_COLOR := {"a": Color(0.25, 0.45, 0.85), "b": Color(0.80, 0.24, 0.20), "c": Color(0.80, 0.88, 0.93), "d": Color(0.79, 0.60, 0.26), "e": Color(0.42, 0.41, 0.48)}
 
 ## 地形區域：先比對河，再依序比對圓形區域，都不在就是平原。r = 半徑
 const RIVER := [Vector2(14, -80), Vector2(6, -52), Vector2(16, -26), Vector2(4, 0), Vector2(-8, 24), Vector2(4, 50), Vector2(-4, 80)]
@@ -81,7 +91,7 @@ const REGIONS := [
 	{"type": BattleTerrain.Type.HILLS, "at": Vector2(34, 22), "r": 14.0},
 ]
 
-const SETTLEMENTS := [
+const AB_SETTLEMENTS := [
 	{"id": "a_city", "name": "白橡城", "kind": "city", "nation": "a", "at": Vector2(-88, 14)},
 	{"id": "a_castle", "name": "鷹崖堡", "kind": "castle", "nation": "a", "at": Vector2(-50, -42)},
 	{"id": "b_city", "name": "臨川城", "kind": "city", "nation": "b", "at": Vector2(90, -12)},
@@ -89,7 +99,7 @@ const SETTLEMENTS := [
 ]
 
 ## 開局的軍隊。第一筆是玩家。size = 編成人數，兵種比例用各國預設混合軍團
-const PARTIES := [
+const AB_PARTIES := [
 	{"id": PLAYER, "name": "你", "nation": "a", "size": 80, "at": Vector2(-76, 20)},
 	{"id": "a_lord1", "name": "艾德蒙伯爵", "nation": "a", "size": 75, "at": Vector2(-96, 26)},
 	{"id": "a_lord2", "name": "海瑟男爵", "nation": "a", "size": 60, "at": Vector2(-42, -34)},
@@ -99,8 +109,28 @@ const PARTIES := [
 ]
 
 
+## 換地圖。要在建立或讀取 WorldState 之前呼叫
+static func use(id: String) -> void:
+	if id == map:
+		return
+	map = id
+	grid = null if id == AB else WorldGrid.open(id)
+	if grid == null:
+		size = AB_SIZE
+		settlements = AB_SETTLEMENTS
+		parties = AB_PARTIES
+		return
+	size = grid.size
+	settlements = []
+	for s in grid.info["settlements"]:
+		var d: Dictionary = s.duplicate()
+		d["at"] = WorldGrid.vec(s["at"])
+		settlements.append(d)
+	parties = [{"id": PLAYER, "name": "你", "nation": "a", "size": 80, "at": WorldState.gate(settlement("a_capital"))}]
+
+
 static func settlement(id: String) -> Dictionary:
-	for s in SETTLEMENTS:
+	for s in settlements:
 		if s["id"] == id:
 			return s
 	return {}
@@ -115,6 +145,8 @@ static func river_dist(p: Vector2) -> float:
 
 ## 這個位置是哪種地形（BattleTerrain.Type）：決定移動速度，也決定在這裡開打時進哪種戰場
 static func terrain_at(p: Vector2) -> int:
+	if grid:
+		return grid.type_at(p)
 	if river_dist(p) <= RIVER_VALLEY:
 		return BattleTerrain.Type.RIVER
 	for r in REGIONS:
@@ -124,5 +156,5 @@ static func terrain_at(p: Vector2) -> int:
 
 
 static func clamp_to_map(p: Vector2) -> Vector2:
-	var h := SIZE * 0.5 - Vector2(EDGE, EDGE)
+	var h := size * 0.5 - Vector2(EDGE, EDGE)
 	return p.clamp(-h, h)

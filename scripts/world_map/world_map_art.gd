@@ -19,6 +19,8 @@ static func _n(x: float, y: float) -> float:
 
 ## 地面高度（只影響畫面，不影響移動）：丘陵隆起、河床凹下
 static func height(p: Vector2) -> float:
+	if WorldDefs.grid:
+		return WorldDefs.grid.height(p)
 	var h := 0.0
 	for r in WorldDefs.REGIONS:
 		if r["type"] != BattleTerrain.Type.HILLS:
@@ -42,7 +44,7 @@ static func _sites() -> Array:
 	if _flat.is_empty() and not _measuring:
 		_measuring = true
 		var out: Array = []
-		for s in WorldDefs.SETTLEMENTS:
+		for s in WorldDefs.settlements:
 			var up := 1.3 if s["kind"] == "castle" else 0.0
 			out.append([s["at"], SettlementModels.RADIUS[s["kind"]] + 0.8, height(s["at"]) + up])
 		for v in VILLAGES:
@@ -55,8 +57,13 @@ static func _sites() -> Array:
 static var _measuring := false
 
 
+## 軍隊站的高度：橋上站在橋面，其他地方就是地面
+static func stand(p: Vector2) -> float:
+	return WorldGrid.DECK_Y if WorldDefs.grid and WorldDefs.grid.on_bridge(p) else height(p)
+
+
 static func at3(p: Vector2, up := 0.0) -> Vector3:
-	return Vector3(p.x, height(p) + up, p.y)
+	return Vector3(p.x, stand(p) + up, p.y)
 
 
 static func _mat(c: Color) -> StandardMaterial3D:
@@ -128,14 +135,14 @@ static func _in_field(p: Vector2, grow := 0.0) -> bool:
 
 ## 地面著色器查的圖，每單位 1 格：R 離河多遠（÷16）、G 森林與 B 丘陵（0.5 = 邊界，往裡面變大）、A 離路多遠（÷8）
 static func splat() -> ImageTexture:
-	var w := int(WorldDefs.SIZE.x)
-	var h := int(WorldDefs.SIZE.y)
+	var w := int(WorldDefs.size.x)
+	var h := int(WorldDefs.size.y)
 	var buf := PackedByteArray()
 	buf.resize(w * h * 4)
 	var o := 0
 	for y in h:
 		for x in w:
-			var p := Vector2(x + 0.5, y + 0.5) - WorldDefs.SIZE * 0.5
+			var p := Vector2(x + 0.5, y + 0.5) - WorldDefs.size * 0.5
 			var inside := {BattleTerrain.Type.FOREST: -8.0, BattleTerrain.Type.HILLS: -8.0}
 			for r in WorldDefs.REGIONS:
 				inside[r["type"]] = maxf(inside[r["type"]], float(r["r"]) - p.distance_to(r["at"]))
@@ -150,23 +157,32 @@ static func splat() -> ImageTexture:
 static func ground() -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var nx := int(WorldDefs.SIZE.x / CELL)
-	var ny := int(WorldDefs.SIZE.y / CELL)
+	var nx := int(WorldDefs.size.x / CELL)
+	var ny := int(WorldDefs.size.y / CELL)
 	for j in ny + 1:
 		for i in nx + 1:
-			st.add_vertex(at3(Vector2(i, j) * CELL - WorldDefs.SIZE * 0.5))
+			st.add_vertex(at3(Vector2(i, j) * CELL - WorldDefs.size * 0.5))
 	for j in ny:
 		for i in nx:
 			var a := j * (nx + 1) + i
 			for k in [a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1]:
 				st.add_index(k)
 	st.generate_normals()
+	var m := ground_material()
+	m.set_shader_parameter("splat", splat())
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	return mi
+
+
+## 地面材質，還沒給 splat（哪裡是河、林、丘、路）
+static func ground_material() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/world_ground.gdshader")
 	for t in [["t_grass", "plains/grass"], ["t_dirt", "plains/dirt"], ["t_rock", "plains/rock"], ["t_forest", "field/litter"], ["t_sand", "field/sand"]]:
 		m.set_shader_parameter(t[0], HdField.texture(t[1]))
-	m.set_shader_parameter("splat", splat())
-	m.set_shader_parameter("size", WorldDefs.SIZE)
+	m.set_shader_parameter("size", WorldDefs.size)
 	m.set_shader_parameter("tint", MOOD)
 	m.set_shader_parameter("dirt_tint", Color(0.74, 0.79, 0.80))
 	m.set_shader_parameter("river_water", WorldDefs.RIVER_WATER)
@@ -179,10 +195,18 @@ static func ground() -> MeshInstance3D:
 	m.set_shader_parameter("fields", boxes)
 	m.set_shader_parameter("field_turn", turns)
 	m.set_shader_parameter("field_count", FIELDS.size())
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = m
-	return mi
+	return m
+
+
+## 三種闊葉樹、兩種松樹
+static func tree_meshes() -> Array[Mesh]:
+	var wood := _hd_solid("plains/wood")
+	var kinds: Array[Mesh] = []
+	for k in 3:
+		kinds.append(HdField._tree_mesh(20 + k, 6, 1.25, _leaf("plains/leaf"), wood, 1.0 + 0.12 * k))
+	for k in 2:
+		kinds.append(HdField._pine_mesh(30 + k, true, _leaf("field/needle"), wood))
+	return kinds
 
 
 ## 樹（跟戰場同一套樹形）、丘陵上的岩石、過河的橋
@@ -190,15 +214,10 @@ static func scenery() -> Node3D:
 	var root := Node3D.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	var wood := _hd_solid("plains/wood")
-	var kinds: Array[Mesh] = []
-	for k in 3:
-		kinds.append(HdField._tree_mesh(20 + k, 6, 1.25, _leaf("plains/leaf"), wood, 1.0 + 0.12 * k))
-	for k in 2:
-		kinds.append(HdField._pine_mesh(30 + k, true, _leaf("field/needle"), wood))
+	var kinds := tree_meshes()
 	var spots: Array[Array] = [[], [], [], [], []]
 	var stones: Array[Transform3D] = []
-	var half := WorldDefs.SIZE * 0.5
+	var half := WorldDefs.size * 0.5
 	for i in 5200:
 		var p := Vector2(rng.randf_range(-half.x, half.x), rng.randf_range(-half.y, half.y))
 		var t := WorldDefs.terrain_at(p)
