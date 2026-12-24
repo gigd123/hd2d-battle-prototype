@@ -44,7 +44,7 @@ func setup_layout(l: Dictionary) -> void:
 		for p: Vector2 in t[0]:
 			var s := TownLayouts.at(l, p)
 			poly.append(Vector2(s.x, s.z))
-		_terraces.append([poly, t[1]])
+		_terraces.append([poly, t[1], t[2] if t.size() > 2 else Vector2(1e6, 2e6)])
 	var lo := Vector2(INF, INF)
 	var hi := -lo
 	for p: Array in l["parts_list"]:
@@ -70,7 +70,8 @@ func _height_at(x: float, z: float) -> float:
 	h += pow(smoothstep(0.8, 1.0, maxf(absf(x), absf(z)) / _half), 2.0) * 18.0
 	for t: Array in _terraces:
 		if Geometry2D.is_point_in_polygon(Vector2(x, z), t[0]):
-			h = t[1]
+			h = t[1] + h if t[2].x < 1e5 else float(t[1])
+			h *= 1.0 - smoothstep(t[2].x, t[2].y, absf(x))      # 山壁往兩側慢慢變矮
 	if not _stream.is_empty():
 		# 有小溪的地方別低於水面，再把河道挖下去
 		h = maxf(h, 0.0)
