@@ -359,7 +359,7 @@ func _play(sound: StringName, pitch: float, db: float) -> void:
 	a.stream = stream
 	a.pitch_scale = pitch
 	a.volume_db = db + SoundBank.trim(sound)
-	a.play()
+	SoundBank.start(a)
 
 
 func _make_sparks() -> CPUParticles3D:

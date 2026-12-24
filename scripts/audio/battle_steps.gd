@@ -63,7 +63,7 @@ func _play_own(slot: int, name: StringName, db: float) -> void:
 	a.stream = stream
 	a.volume_db = db + SoundBank.trim(name)
 	a.pitch_scale = randf_range(0.92, 1.08)
-	a.play()
+	SoundBank.start(a)
 
 
 func _soldier_steps() -> void:
