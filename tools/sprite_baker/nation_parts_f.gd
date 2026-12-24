@@ -798,20 +798,21 @@ static func lance_leaf(root: Node3D) -> void:
 		_ball(w, "Lance__FurTuft", Vector3(0.10, 0.17, 0.10), Vector3(0.02 * (k - 1), 1.42 - 0.04 * k, 0), F_FUR if k % 2 == 0 else F_FUR_D)
 
 
-## 帶鐵耳的重騎槍、一條松綠破旗（黑林甲騎）
+## 帶鐵耳的重騎槍、槍頭下一圈棕毛（黑林甲騎）
 static func lance_hooked(root: Node3D) -> void:
 	var w := _f_spear(root, "Lance__", WOOD.darkened(0.52), 0.036, 0.066, 0.105)
 	_cyl(w, "Lance__MetalVamplate", 0.040, 0.095, 0.10, Vector3(0, 0.17, 0), F_IRON)
-	_box(w, "Lance__PennonCloth", Vector3(0.22, 0.13, 0.014), Vector3(0.13, 1.40, 0), F_PINE)
-	_box(w, "Lance__PennonCloth", Vector3(0.12, 0.06, 0.014), Vector3(0.29, 1.43, 0), F_PINE)
+	for k in 4:      # 槍頭下一圈毛皮。不掛三角旗：從正面看旗子會剛好蓋住頭盔
+		var a := TAU * k / 4.0
+		_ball(w, "Lance__Fur", Vector3(0.075, 0.14, 0.075), Vector3(cos(a) * 0.035, 1.43, sin(a) * 0.035), F_FUR)
 
 
-## 黑鐵重騎槍：銅箍、喇叭形護手、破黑旗（鐵角重騎，照概念圖）
+## 黑鐵重騎槍：銅箍、喇叭形護手、槍頭下深淺毛皮（鐵角重騎，照概念圖）
 static func lance_ironhorn(root: Node3D) -> void:
 	var w := _f_spear(root, "Lance__", F_IRON_D, 0.040, 0.072, 0.120)
 	_cyl(w, "Lance__MetalVamplate", 0.045, 0.125, 0.14, Vector3(0, 0.17, 0), F_COPPER)
 	for y in [0.55, 0.95, 1.30]:
 		_cyl(w, "Lance__MetalRing", 0.044, 0.046, 0.06, Vector3(0, y, 0), F_COPPER)
-	_box(w, "Lance__PennonCloth", Vector3(0.24, 0.17, 0.014), Vector3(0.145, 1.42, 0), F_FUR_B)
-	_box(w, "Lance__PennonCloth", Vector3(0.15, 0.06, 0.014), Vector3(0.33, 1.47, 0), F_FUR_B, Vector3(0, 0, -8))
-	_box(w, "Lance__PennonCloth", Vector3(0.10, 0.05, 0.014), Vector3(0.30, 1.37, 0), F_FUR_B, Vector3(0, 0, 10))
+	for k in 5:      # 槍頭下一圈毛皮。不掛三角旗：從正面看旗子會剛好蓋住頭盔
+		var a := TAU * k / 5.0
+		_ball(w, "Lance__Fur", Vector3(0.075, 0.20, 0.075), Vector3(cos(a) * 0.035, 1.40, sin(a) * 0.035), F_FUR_D if k % 2 == 0 else F_FUR)
