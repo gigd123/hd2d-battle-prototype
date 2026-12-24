@@ -92,6 +92,10 @@ const SHIELDS := {
 	"large_shield": {"name": "大盾", "shield": true,
 		"block": 0.2, "arrow_mult": 0.65, "guard_arrow": 0.22, "guard_block": 0.52, "guard_charge": 0.42,
 		"shield_hp": 170.0, "shield_mat": "wood", "break_fx": "splinter", "block_angle_deg": 80.0},
+	# 盾女圓盾（2026-12-25）：比大盾多擋一點，角度也寬一點；D 國盾女專用
+	"maiden_shield": {"name": "盾女圓盾", "shield": true,
+		"block": 0.25, "arrow_mult": 0.6, "guard_arrow": 0.2, "guard_block": 0.6, "guard_charge": 0.38,
+		"shield_hp": 180.0, "shield_mat": "wood", "break_fx": "splinter", "block_angle_deg": 85.0},
 	"cav_small": {"name": "小型騎兵盾", "shield": true,
 		"block": 0.1, "arrow_mult": 0.8, "guard_arrow": 0.4, "guard_block": 0.35, "guard_charge": 0.75,
 		"shield_hp": 80.0, "shield_mat": "wood", "break_fx": "splinter", "block_angle_deg": 70.0},
