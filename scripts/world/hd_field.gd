@@ -13,7 +13,7 @@ const GRASS_AREA := 70.0
 ## grass／dirt／alt：地面主貼圖、裸土貼圖、第二種地面（alt_mode 1 = 林地依樹叢分布、2 = 雪地的草地露頭）
 ## tint：地面主貼圖的色調；steep：坡度（1 − 法線 y）超過多少露土、露岩
 ## trees：樹形與比重（round 闊葉、tall 高瘦闊葉、pine 針葉、snow_pine 積雪針葉）；leaf：葉子色調
-## plants：[貼圖, 數量, 寬, 高, 只長在離水面多高以內（0 = 不限）]
+## plants：[貼圖, 數量, 寬, 高, 只長在離水面多高以內（0 = 不限）, 色調（可省）]
 ## sun：[俯角, 水平角]；energy、ambient、exposure 是亮度；fog_d 霧濃度；shaft 是電影感的空氣光束濃度
 const LOOKS := [
 	{"grass": "plains/grass", "dirt": "plains/dirt", "alt": "plains/dirt", "alt_mode": 0, "tint": Color(1, 1, 1), "steep": Vector2(0.10, 0.22),
@@ -65,8 +65,12 @@ var _rng := RandomNumberGenerator.new()
 const SIEGE_LOOK := {"energy": 1.62, "ambient": 0.84, "amb_c": Color(0.74, 0.76, 0.92), "sun": Vector2(-38, -58), "fog_d": 0.0016, "shaft": 0.0012, "sun_c": Color(1.0, 0.88, 0.70)}
 
 
+## 據點實景可以換掉其中幾項（格局檔的 look，TownScene 進出場時設定）；時段（黃昏、夜晚）仍然蓋過它
+static var over := {}
+
+
 static func look(type: int) -> Dictionary:
-	var lk := (LOOKS[type] as Dictionary).merged(LOOKS[0])
+	var lk := over.merged((LOOKS[type] as Dictionary).merged(LOOKS[0]))
 	if GameConfig.siege_mode:
 		lk = SIEGE_LOOK.merged(lk)
 	var tm: Dictionary = (TIMES[time_of_day] as Dictionary).duplicate()
@@ -404,7 +408,9 @@ func _build_grass() -> void:
 		m.set_shader_parameter("shore_m", kind[4])
 		m.set_shader_parameter("siege", terrain.siege_layout)
 		m.set_shader_parameter("siege_at", terrain.siege_at)
-		if kind[0] == "plains/tuft":
+		if kind.size() > 5:
+			m.set_shader_parameter("tint", mood_tint(kind[5]))
+		elif kind[0] == "plains/tuft":
 			m.set_shader_parameter("tint", mood_tint(_look["tint"] if _look["alt_mode"] == 0 else Color(0.80, 0.90, 0.82)))
 		m.set_shader_parameter("area", GRASS_AREA)
 		_grass.append(m)

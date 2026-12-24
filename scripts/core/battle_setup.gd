@@ -51,6 +51,8 @@ var nation := ["", ""]
 ## 攻城戰（2026-12-13）：true = 開打時進攻城戰，armies[0] 是攻方（城外）、armies[1] 是守方（城內）；
 ## 攻城的 AI、地圖、規則照舊，只把原本固定的 400／200 人與預設兵種換成這裡的編成
 var siege := false
+## 攻城戰打哪一座城（SiegeLayout.of 的編號）
+var siege_id := SiegeLayout.PROTO
 
 
 static func make_default() -> BattleSetup:
@@ -165,6 +167,7 @@ func to_dict() -> Dictionary:
 		"hero_style": hero_style.duplicate(),
 		"nation": nation.duplicate(),
 		"siege": siege,
+		"siege_id": siege_id,
 	}
 
 
@@ -190,6 +193,7 @@ static func from_dict(d: Dictionary) -> BattleSetup:
 				rows.append({"unit": u, "loadout": UnitDefs.get_def(lo)["id"], "count": clampi(int(r.get("count", 0)), 0, 2000)})
 			s.armies[side] = rows
 	s.siege = bool(d.get("siege", false))
+	s.siege_id = str(d.get("siege_id", SiegeLayout.PROTO))
 	var na = d.get("nation", null)
 	if na is Array and (na as Array).size() == 2:
 		s.nation = [str(na[0]), str(na[1])]
