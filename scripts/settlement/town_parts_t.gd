@@ -482,7 +482,7 @@ static func cairn(k: TownKit, o: Dictionary) -> void:
 # ---------------------------------------------------------------------------
 # 岩石與高低差
 # ---------------------------------------------------------------------------
-const ROCKS := {"grey": Color(0.80, 0.80, 0.80), "sand": Color(0.94, 0.62, 0.35), "brown": Color(0.86, 0.66, 0.46)}
+const ROCKS := {"grey": Color(0.98, 0.96, 0.93), "sand": Color(1.0, 0.76, 0.50), "brown": Color(0.94, 0.82, 0.66)}
 
 
 static func rock(k: TownKit, o: Dictionary) -> void:
@@ -490,7 +490,7 @@ static func rock(k: TownKit, o: Dictionary) -> void:
 	var c: Color = ROCKS[o.get("c", "grey")]
 	for i in 3:
 		var r: float = s * [1.0, 0.6, 0.38][i]
-		k.blob(L.ROCK, Vector3([0.0, 1.15, -1.0][i] * s, r * 0.18, [0.0, 0.4, 0.5][i] * s), Vector3(r, r * k.rng.randf_range(0.7, 1.0), r * 0.85), c * k.rng.randf_range(0.88, 1.05), 7, 5)
+		k.blob(L.CRAG, Vector3([0.0, 1.15, -1.0][i] * s, r * 0.18, [0.0, 0.4, 0.5][i] * s), Vector3(r, r * k.rng.randf_range(0.7, 1.0), r * 0.85), c * k.rng.randf_range(0.88, 1.05), 7, 5)
 	k.col_hull(PackedVector3Array([Vector3(-0.9, -0.5, -0.6) * s, Vector3(1.4, -0.5, -0.6) * s, Vector3(-0.9, -0.5, 0.7) * s, Vector3(1.4, -0.5, 0.7) * s, Vector3(-0.4, 0.8, 0) * s, Vector3(0.9, 0.6, 0.1) * s]))
 
 
@@ -499,18 +499,22 @@ static func peak(k: TownKit, o: Dictionary) -> void:
 	var r: float = o.get("r", 7.0)
 	var h: float = o.get("h", 16.0)
 	var c: Color = ROCKS[o.get("c", "grey")] * 0.92
-	const SEG := 11
+	const SEG := 14
 	const ROWS := 7
 	var off := Vector3(k.rng.randf_range(-0.25, 0.25), 0, k.rng.randf_range(-0.2, 0.1)) * r
+	# 每個方位一道稜或一道溝，從山腳通到山頂，看起來才是岩山不是圓錐
+	var rib := PackedFloat32Array()
+	for j in SEG:
+		rib.append(k.rng.randf_range(1.02, 1.28) if j % 2 == 0 else k.rng.randf_range(0.66, 0.90))
 	var rows: Array = []
 	for i in ROWS + 1:
 		var t := float(i) / ROWS
 		var row: Array = []
-		var tw := k.rng.randf_range(-0.12, 0.12)
+		var ledge := k.rng.randf_range(0.88, 1.10)
 		for j in SEG:
-			var a := TAU * j / SEG + tw
-			var rr := r * (1.0 - pow(t, 1.5) * 0.80) * k.rng.randf_range(0.80, 1.14)
-			row.append(Vector3(sin(a) * rr, -2.0 + (h + 2.0) * t + (k.rng.randf_range(-0.05, 0.05) * h if i > 0 and i < ROWS else 0.0), cos(a) * rr) + off * t)
+			var a := TAU * j / SEG + k.rng.randf_range(-0.10, 0.10)
+			var rr := r * (1.0 - pow(t, 1.25) * 0.86) * lerpf(1.0, rib[j], 0.95) * ledge * k.rng.randf_range(0.92, 1.08)
+			row.append(Vector3(sin(a) * rr, -2.0 + (h + 2.0) * t * (0.90 + 0.10 * rib[j]) + (k.rng.randf_range(-0.04, 0.04) * h if i > 0 else 0.0), cos(a) * rr) + off * t)
 		rows.append(row)
 	var tip := Vector3(0, h * 1.07, 0) + off * 1.2
 	for i in ROWS + 1:
@@ -523,7 +527,7 @@ static func peak(k: TownKit, o: Dictionary) -> void:
 				if n.dot(Vector3(mid.x, 0, mid.z) - off * mid.y / h) + n.y * 0.5 < 0.0:
 					n = -n
 				var uv := q.map(func(p: Vector3) -> Vector2: return Vector2(p.z, -p.y) if absf(n.x) > absf(n.z) else Vector2(p.x, -p.y))
-				k.tri(L.ROCK, q[0], q[1], q[2], n, uv[0], uv[1], uv[2], c * k.rng.randf_range(0.80, 1.04))
+				k.tri(L.CRAG, q[0], q[1], q[2], n, uv[0], uv[1], uv[2], c * k.rng.randf_range(0.80, 1.04))
 	for i: int in [0, 2, 4]:
 		var pts := PackedVector3Array()
 		for v: Vector3 in rows[i]:
@@ -556,25 +560,25 @@ static func cliff(k: TownKit, o: Dictionary) -> void:
 			var x := (i + 0.5 - n * 0.5) * ln / n
 			var y := h * k.rng.randf_range(0.05, 0.7)
 			if k.rng.randf() < 0.45:
-				k.blob(L.ROCK, Vector3(x, y, lerpf(1.2, 0.2, y / h)), Vector3(0.42, 0.30, 0.34) * k.rng.randf_range(0.6, 1.4), Color(0.86, 0.80, 0.72) * k.rng.randf_range(0.8, 1.0), 6, 4)
+				k.blob(L.CRAG, Vector3(x, y, lerpf(1.2, 0.2, y / h)), Vector3(0.42, 0.30, 0.34) * k.rng.randf_range(0.6, 1.4), Color(0.86, 0.80, 0.72) * k.rng.randf_range(0.8, 1.0), 6, 4)
 			# 垂下來的草皮
 			var d := k.rng.randf_range(0.25, 0.75)
 			k.quad(L.PLASTER, [Vector3(x - ln / n * 0.55, h + 0.02, 0.16), Vector3(x + ln / n * 0.55, h + 0.02, 0.16), Vector3(x + ln / n * 0.35, h - d, 0.20 + d * 0.5), Vector3(x - ln / n * 0.4, h - d * 0.8, 0.20 + d * 0.45)], Vector3(0, 0.4, 1), [Vector2(x, 0), Vector2(x + 1, 0), Vector2(x + 1, d), Vector2(x, d)], grass * k.rng.randf_range(0.8, 1.05))
 		k.box(L.PLASTER, Vector3(-hl - 0.25, h - 0.12, -1.7), Vector3(hl + 0.25, h + 0.02, 0.2), grass, -1, "-y")
 	else:
-		k.frustum(L.ROCK, Vector2(-hl - 0.5, -1.7), Vector2(hl + 0.5, 1.15), -0.6, Vector2(-hl - 0.25, -1.7), Vector2(hl + 0.25, 0.15), h, c * 0.88)
-		var n := maxi(roundi(ln / 1.9), 1)
+		k.frustum(L.CRAG, Vector2(-hl - 0.5, -1.7), Vector2(hl + 0.5, 1.15), -0.6, Vector2(-hl - 0.25, -1.7), Vector2(hl + 0.25, 0.15), h, c * 0.62)
+		var n := maxi(roundi(ln / 1.5), 1)
 		var rows := maxi(roundi(h / 2.4), 1)
 		for r in rows:
 			for i in n:
 				var x := (i + 0.5 - n * 0.5) * ln / n + k.rng.randf_range(-0.5, 0.5)
 				var y := (r + 0.45) * h / rows
-				var out := lerpf(0.75, 0.05, y / h)
-				k.blob(L.ROCK, Vector3(clampf(x, -hl, hl), y, out - 0.35), Vector3(k.rng.randf_range(0.9, 1.5), h / rows * k.rng.randf_range(0.42, 0.62), k.rng.randf_range(0.55, 0.85)), c * k.rng.randf_range(0.80, 1.05), 6, 5)
+				var out := lerpf(1.25, 0.30, y / h)
+				k.blob(L.CRAG, Vector3(clampf(x, -hl, hl), y, out - 0.35), Vector3(k.rng.randf_range(0.8, 1.35), h / rows * k.rng.randf_range(0.48, 0.70), k.rng.randf_range(0.6, 0.95)), c * k.rng.randf_range(0.74, 1.08), 6, 4)
 		for i in n:
 			if k.rng.randf() < 0.55:
 				var r := k.rng.randf_range(0.25, 0.6)
-				k.blob(L.ROCK, Vector3((i + 0.5 - n * 0.5) * ln / n, 0.08, 1.45), Vector3(r * 1.2, r * 0.9, r), c * k.rng.randf_range(0.85, 1.05), 6, 4)
+				k.blob(L.CRAG, Vector3((i + 0.5 - n * 0.5) * ln / n, 0.08, 1.45), Vector3(r * 1.2, r * 0.9, r), c * k.rng.randf_range(0.85, 1.05), 6, 4)
 		k.box(L.PLASTER, Vector3(-hl - 0.25, h - 0.12, -1.7), Vector3(hl + 0.25, h + 0.02, 0.2), grass, -1, "-y")
 	match o.get("top", ""):
 		"stakes":

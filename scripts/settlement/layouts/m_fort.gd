@@ -18,7 +18,7 @@ const LAYOUT := {
 	"dirt_tint": Color(0.9, 0.88, 0.86),
 	"rock_tint": Color(0.95, 0.95, 0.95),
 	"steep": 0.22,
-	"look": {"tint": Color(0.92, 0.92, 0.84), "trees": {"pine": 3, "round": 1}, "leaf": Color(0.8, 0.86, 0.8), "plants": [["plains/tuft", 7000, 0.75, 0.75, 0], ["field/dry", 2600, 0.75, 0.75, 0], ["plains/flower", 500, 0.7, 0.7, 0]], "energy": 1.75, "ambient": 0.8, "amb_c": Color(0.66, 0.74, 0.88), "fog": Color(0.74, 0.79, 0.84), "fog_d": 0, "sky": [Color(0.36, 0.48, 0.64), Color(0.8, 0.84, 0.86), Color(0.46, 0.47, 0.46), Color(0.98, 0.98, 0.98), Color(0.66, 0.71, 0.77)], "cloud": 0.6},
+	"look": {"tint": Color(0.92, 0.92, 0.84), "trees": {"pine": 3, "round": 1}, "leaf": Color(0.8, 0.86, 0.8), "plants": [["plains/tuft", 7000, 0.75, 0.75, 0], ["field/dry", 2600, 0.75, 0.75, 0], ["plains/flower", 500, 0.7, 0.7, 0]], "energy": 1.75, "ambient": 1, "amb_c": Color(0.66, 0.74, 0.88), "fog": Color(0.74, 0.79, 0.84), "fog_d": 0, "sky": [Color(0.36, 0.48, 0.64), Color(0.8, 0.84, 0.86), Color(0.46, 0.47, 0.46), Color(0.98, 0.98, 0.98), Color(0.66, 0.71, 0.77)], "cloud": 0.6},
 	"terraces": [
 		[[Vector2(23, -7), Vector2(-21, -7), Vector2(-24, -34), Vector2(26, -34)], 7],
 	],

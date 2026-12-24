@@ -198,7 +198,7 @@ static func keep(k: TownKit, o: Dictionary) -> void:
 	k.box(L.RUBBLE, Vector3(-1.6, -0.6, -0.4), Vector3(1.6, 3.5, 0.6), TRIM, -1, "-y-z")
 	k.decor("arch_door", Vector3(0, 1.5, 0.62))
 	k.col_box(Vector3(-1.6, 0, -0.4), Vector3(1.6, 3.5, 0.6))
-	TownPartsT.cloth(k, Vector3(-0.7, 8.2, -0.28), 1.4, 3.6, Vector3.RIGHT, 1)
+	TownPartsT.cloth(k, Vector3(-0.7, h * 0.5 - 0.25, -0.28), 1.4, 2.5, Vector3.RIGHT, 1)
 	k.pop()
 	k.push_at(Vector3(-hw + 2.0, h + rise + 1.5, 0))
 	TownPartsT.flag(k, {"h": 4.2, "bare": true})

@@ -35,6 +35,7 @@ PAL = {
     "sandstone": ["6c5640", "8c7254", "a48866", "b59a76", "c4ab88", "d5bf9e"],
     "gold": ["4c3414", "785426", "a07632", "bc9142", "d2ac5a", "ecd08a"],
     "slab": ["2c2a28", "42403d", "575450", "6b6863", "807c76", "989389"],
+    "crag": ["46464a", "5e5e60", "75746f", "8a8880", "9e9a90", "b4aea2"],
     "cloth": ["8f8468", "aa9e80", "c2b798", "d4caac", "e2dac0", "efe9d6"],
 }
 
@@ -525,3 +526,10 @@ for x in range(2, 110):
             xx = min(111, x + int(j * .75)); c = [(48, 66, 34), (66, 88, 42), (88, 110, 52)][min(2, (j * 3) // max(1, int(w)) if x % 2 else 1)]
             d.point((xx, 110 - j), fill=c); d.point((xx, 113 + j), fill=c)
 im.save(OUT / "decor_oasis.png")
+
+# 山岩：蠻族據點的岩壁與岩峰，對比比 plains/rock 低，斜斜的岩層與裂縫（自己的亂數，不影響前面的圖）
+rc = np.random.default_rng(152)
+f = fbm(rc, N, 4, 4); g = fbm(rc, N, 5, 3); yy, xx = np.mgrid[0:N, 0:N]
+layer = np.sin((yy * 5 + xx * 2 + g * 60) / N * 2 * np.pi)
+s = 2.5 + (f > .56) - (f < .38) + (layer > .72) * .9 - (layer < -.80) * 1.2
+save("crag", "crag", np.where(np.abs(g - .5) < .012, 0, s))

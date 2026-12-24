@@ -10,8 +10,8 @@ const LAYERS := ["town/ashlar", "town/rubble", "town/plaster", "town/timber", "t
 	"town/pave", "town/hay", "town/cloth", "town/soil", "plains/rock", "town/decor_window", "town/decor_door", "town/decor_sign", "town/decor_crop",
 	"town/brick", "town/redwall", "town/water", "town/decor_east",
 	"field/snow", "town/ice", "town/metal", "town/redbrick",
-	"town/felt", "town/adobe", "town/sandstone", "town/gold", "town/slab", "town/decor_tribe", "town/decor_oasis"]
-enum L { ASHLAR, RUBBLE, PLASTER, WOOD, PLANK, SLATE, SHAKE, THATCH, TILE, PAVE, HAY, CLOTH, SOIL, ROCK, WINDOW, DOOR, SIGN, CROP, BRICK, REDWALL, WATER, EAST, SNOW, ICE, METAL, REDBRICK, FELT, ADOBE, SANDSTONE, GOLD, SLAB, TRIBE, OASIS }
+	"town/felt", "town/adobe", "town/sandstone", "town/gold", "town/slab", "town/decor_tribe", "town/decor_oasis", "town/crag"]
+enum L { ASHLAR, RUBBLE, PLASTER, WOOD, PLANK, SLATE, SHAKE, THATCH, TILE, PAVE, HAY, CLOTH, SOIL, ROCK, WINDOW, DOOR, SIGN, CROP, BRICK, REDWALL, WATER, EAST, SNOW, ICE, METAL, REDBRICK, FELT, ADOBE, SANDSTONE, GOLD, SLAB, TRIBE, OASIS, CRAG }
 const WEATHER := [L.ASHLAR, L.RUBBLE, L.PLASTER, L.BRICK, L.REDWALL, L.REDBRICK]
 ## 牆上小圖在貼圖裡的位置（像素，32 像素 = 1 公尺）；跟 tools/sprite_baker/town_textures.py 對應
 const DECOR := {
