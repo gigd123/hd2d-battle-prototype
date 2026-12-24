@@ -90,8 +90,41 @@ def gate(d):
     d.rectangle(u(3.4, 6, 8.6, 12), fill=0)
 
 
+def horseshoe(d):
+    d.arc(u(1.4, 0.6, 10.6, 11.4), 125, 415, fill=255, width=S // 5)
+    d.rectangle(u(1.6, 9.6, 5.0, 11.6), fill=255)
+    d.rectangle(u(7.0, 9.6, 10.4, 11.6), fill=255)
+
+
+def arrows(d):
+    for x in (2.2, 6, 9.8):
+        d.rectangle(u(x - 0.5, 2.5, x + 0.5, 11.8), fill=255)
+        d.polygon(u(x, 0, x + 1.8, 3.6, x - 1.8, 3.6), fill=255)
+        d.polygon(u(x, 8.0, x + 1.6, 10.2, x + 1.6, 12, x, 10.4, x - 1.6, 12, x - 1.6, 10.2), fill=255)
+
+
+def pine(d):
+    for k, w in enumerate((2.6, 4.0, 5.6)):
+        d.polygon(u(6, 0.2 + 2.6 * k, 6 + w, 4.6 + 2.6 * k, 6 - w, 4.6 + 2.6 * k), fill=255)
+    d.rectangle(u(5.1, 9.4, 6.9, 12), fill=255)
+
+
+def horns(d):
+    for s in (0, 1):
+        q = lambda x: x if s == 0 else 12 - x
+        pts = [(5.0, 8.2), (2.4, 6.8), (0.9, 4.0), (1.2, 0.4), (2.6, 3.0), (4.0, 4.8), (5.4, 5.2)]
+        d.polygon([v for x, y in pts for v in u(q(x), y)], fill=255)
+    d.polygon(u(3.8, 4.8, 8.2, 4.8, 7.4, 9.6, 6, 12, 4.6, 9.6), fill=255)
+
+
+def snake(d):
+    d.line([v for k in range(0, 41) for v in u(6 + 3.6 * math.sin(k / 40 * 5.6), 1.6 + 9.2 * k / 40)], fill=255, width=S // 6)
+    d.ellipse(u(4.6, 0, 9.2, 3.4), fill=255)
+
+
 # 順序：每個國家兩個（同國對打時兩邊的領主不同徽），見 battle_flags.gd
-CRESTS = [star4, gate, tower, sun, crescent, waves, mountain, antler, cross_axes, leaf, anvil, key]
+CRESTS = [star4, gate, tower, sun, crescent, waves, mountain, antler, cross_axes, leaf, anvil, key,
+          horseshoe, arrows, pine, horns, snake]      # 蠻族四群，國家檔的 flag.crests 直接指定編號
 
 out = Image.new("LA", (21 * len(CRESTS), 34), (255, 0))
 for i, fn in enumerate(CRESTS):

@@ -80,8 +80,8 @@ func _init() -> void:
 
 	# A、B、D 三國（世界設定 V0.2 第一階段）
 	var nats := TroopTree.nations()
-	chk("五國（A、B、D、C、E）都在測試選單的國家清單", nats.size() == 5, str(nats.map(func(f): return f["id"])))
-	for nid in ["a", "b", "d", "c", "e"]:
+	chk("五國（A、B、D、C、E）都在測試選單的國家清單", ["a", "b", "d", "c", "e"].all(func(n): return nats.any(func(f): return f["id"] == n)), str(nats.map(func(f): return f["id"])))
+	for nid in nats.map(func(f): return f["id"]):      # 五國與蠻族各群
 		var f := TroopTree.faction(nid)
 		chk("%s 國讀得到、不含通用樹" % nid, not f.is_empty() and not f["troops"].has("inf_recruit"))
 		var rows := TroopTree.army_rows(nid, 100)

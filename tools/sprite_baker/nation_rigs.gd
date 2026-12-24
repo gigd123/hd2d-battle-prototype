@@ -16,7 +16,12 @@ const D_JAV_KEEP := D_SIDE_KEEP + ["Jav_"]
 const D_BOW_KEEP := D_SIDE_KEEP + ["Bow_"]
 const KEEP := {"e_xbow": ["Xbow_"], "d_berserker": ["AxeTS_", "MaceTL_", "GSword_"], "d_elite_berserker": ["MaceTL_", "GSword_"], "d_skirmisher": D_JAV_KEEP, "d_javelin": D_JAV_KEEP, "d_heavy_javelin": D_JAV_KEEP, "d_archer": D_BOW_KEEP, "d_elite_archer": D_BOW_KEEP, "c_militia_archer": ["Bow_"], "c_archer": C_BOW_KEEP, "c_strongbow": C_BOW_KEEP, "c_royal_bow": C_BOW_KEEP, "c_ranger": C_BOW_KEEP, "c_reindeer_scout": ["Bow_"], "c_snow_deer": ["Bow_"], "c_heavy_inf": ["AxeHL_"], "c_bear": ["AxeTS_", "MaceTS_", "AxeHL_"], "b_modao": ["Modao_"], "b_levy_archer": ["Bow_"], "b_strongbow": ["Bow_"], "b_crossbow": ["Xbow_"], "b_heavy_xbow": ["Xbow_"], "a_militia": ["Spear_"], "a_spearman": ["Spear_"], "a_militia_archer": ["Bow_"], "a_crossbow": ["Xbow_"], "a_archer": ["Bow_"], "a_squire": CAV_KEEP, "a_noble_cav": CAV_KEEP, "a_knight": CAV_KEEP, "a_heavy_knight": CAV_KEEP}
 ## 每一國的零件：外型名稱開頭 → 零件檔（檔案裡的 SETS 寫每個兵種穿哪幾件）
-const PARTS := {"a_": "res://tools/sprite_baker/nation_parts_a.gd", "b_": "res://tools/sprite_baker/nation_parts_b.gd", "c_": "res://tools/sprite_baker/nation_parts_c.gd", "d_": "res://tools/sprite_baker/nation_parts_d.gd", "e_": "res://tools/sprite_baker/nation_parts_e.gd"}
+const PARTS := {"a_": "res://tools/sprite_baker/nation_parts_a.gd", "b_": "res://tools/sprite_baker/nation_parts_b.gd", "c_": "res://tools/sprite_baker/nation_parts_c.gd", "d_": "res://tools/sprite_baker/nation_parts_d.gd", "e_": "res://tools/sprite_baker/nation_parts_e.gd",
+	# 蠻族四個文化群（2026-12-24）：兵種名單就是各檔的 SETS，沿用的通用兵器寫在各檔的 KEEP_PARTS
+	"n_": "res://tools/sprite_baker/nation_parts_n.gd",
+	"o_": "res://tools/sprite_baker/nation_parts_o.gd",
+	"f_": "res://tools/sprite_baker/nation_parts_f.gd",
+	"m_": "res://tools/sprite_baker/nation_parts_m.gd"}
 
 const TEAM := Color(0.92, 0.92, 0.92)
 const SKIN := Color(0.90, 0.68, 0.52)
@@ -82,6 +87,15 @@ const PATTERNS := [
 static var _k := 0
 
 
+static func has_look(look: String) -> bool:
+	return LOOKS.has(look) or _tribe_const(look, "SETS").has(look)
+
+
+## 蠻族零件檔裡的 SETS、KEEP_PARTS（五國的 KEEP 在上面）
+static func _tribe_const(look: String, n: String) -> Dictionary:
+	return load(PARTS[look.left(2)]).get_script_constant_map().get(n, {}) if PARTS.has(look.left(2)) else {}
+
+
 static func build(look: String) -> Node3D:
 	_k = 0
 	var root := ProceduralRigs.build_knight()
@@ -105,7 +119,7 @@ static func build(look: String) -> Node3D:
 
 
 static func _kept(look: String, n: String) -> bool:
-	return KEEP.get(look, []).any(func(k: String) -> bool: return n.begins_with(k))
+	return (KEEP.get(look, []) + _tribe_const(look, "KEEP_PARTS").get(look, [])).any(func(k: String) -> bool: return n.begins_with(k))
 
 
 ## 只放大零件，不縮放關節，手上的武器與盾才不會跟著變形

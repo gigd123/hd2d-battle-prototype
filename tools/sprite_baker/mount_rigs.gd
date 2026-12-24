@@ -70,7 +70,7 @@ const KINDS := {
 
 
 static func build(kind: String) -> Node3D:
-	var k: Dictionary = KINDS[kind]
+	var k: Dictionary = KINDS.get(kind, KINDS["horse"])      # 蠻族的馬（TribeTacks）體型同一般戰馬
 	var root := Node3D.new()
 	root.name = kind.to_pascal_case()
 	var rig := ProceduralRigs._joint(root, "Rig", Vector3.ZERO)
@@ -154,8 +154,10 @@ static func build(kind: String) -> Node3D:
 		"horse_a_royal":
 			_horse_body(root, A_COAT, A_COAT_D, A_COAT_D)
 			_a_royal_tack(root)
-		_:
+		"reindeer", "snow_deer":
 			_deer(root, kind == "snow_deer")
+		_:
+			TribeTacks.dress(root, kind)
 	ProceduralRigs._add_player(root, {
 		"idle": [_idle.bind(k), 1.6, true],
 		"trot": [_trot.bind(k), 0.7, true],

@@ -307,6 +307,23 @@ const ALL := [
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
 		"troop": {"range": 52.0, "shot_cd_min": 6.1, "shot_cd_max": 7.3, "shot_anim": 5.0, "reload": true, "proj_dmg": 2.3, "pierce": 0.5,
 			"spread": 0.022, "ammo": 30, "proj_shield": 1.4, "proj": "bolt"}},
+	# ===== 2026-12-24 蠻族（兵種線草案的起始值，待量測）=====
+	# 長距騎弓（蒼原遊牧的鷹眼騎射）：優質騎弓的射程再遠一點、準一點
+	{"id": "horse_bow_long", "prof": "bow", "name": "長距騎弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
+		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
+		"troop": {"range": 44.0, "proj_dmg": 1.3, "pierce": 0.15, "spread": 0.035, "ammo": 25}},
+	# 輕弩、精製輕弩（裂海山嶺）：射程短一點、上弦快，單發與穿甲比弩低
+	{"id": "light_crossbow", "prof": "crossbow", "name": "輕弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
+		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
+		"troop": {"range": 40.0, "shot_cd_min": 3.4, "shot_cd_max": 4.2, "shot_anim": 2.8, "reload": true, "proj_dmg": 1.3, "pierce": 0.3,
+			"spread": 0.022, "ammo": 30, "proj_shield": 0.8, "proj": "bolt"}},
+	{"id": "light_crossbow_fine", "prof": "crossbow", "name": "精製輕弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
+		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
+		"troop": {"range": 46.0, "shot_cd_min": 3.4, "shot_cd_max": 4.2, "shot_anim": 2.8, "reload": true, "proj_dmg": 1.45, "pierce": 0.35,
+			"spread": 0.02, "ammo": 30, "proj_shield": 0.8, "proj": "bolt"}},
+	# 破甲短刃（裂海山嶺的蛇影刺客）：距離短、出手快、破甲一半，專打重甲步兵
+	{"id": "piercing_blade", "name": "破甲短刃", "layer": "sword", "player": false, "armor_pierce": 0.5,
+		"troop": {"reach": 1.4, "dmg_min": 10.0, "dmg_max": 14.0, "cd_min": 0.75, "cd_max": 1.05, "arc_deg": 90.0, "max_targets": 1}},
 ]
 static var _resolved: Array = []
 

@@ -29,6 +29,7 @@ extends RefCounted
 ##   look      專屬外型，只影響畫面：讀 art/hd/look_<名稱>/（tools/sprite_baker/nation_rigs.gd 烘的）；沒寫 = 照武器選通用外型
 ##   horse     騎的馬（TroopDefs.HORSES 的 id；沒寫 = 兵種原本的馬）
 ##   tags      AI 行為標籤（TAGS 的 id 陣列），例如 ["avoid_spears"]；行為寫在 BattleManager，不寫死在國家裡
+##   special   true = 特色兵，可以跳階升級（蠻族：第 3 階直接升第 5 階）
 ##   origin    起點說明（只給選單看），例如 A 國騎士線的 "貴族"
 ##   snow      雪地適應（2026-12-16 C 國）：{"move": 移動倍率, "atk": 近戰出手間隔倍率, "shot": 放箭間隔倍率}。
 ##             戰場是雪地時才生效：先抵消雪地的全軍減速（步 0.88／騎 0.80），再乘上這些倍率；其他地形完全不影響。
@@ -127,6 +128,14 @@ const FACTION_FILES := [
 	"res://scripts/battle/factions/nation_d.gd",
 	"res://scripts/battle/factions/nation_c.gd",
 	"res://scripts/battle/factions/nation_e.gd",
+	# 蠻族四個文化群：外型做好一群、打開一群
+	"res://scripts/battle/factions/tribe_n.gd",
+	"res://scripts/battle/factions/tribe_o.gd",
+	# 黑林鐵騎（外型做好後拿掉註解）
+	# "res://scripts/battle/factions/tribe_f.gd",
+	#
+	# 裂海山嶺（外型做好後拿掉註解）
+	# "res://scripts/battle/factions/tribe_m.gd",
 ]
 
 ## 雪地適應欄位（見檔頭 snow）
@@ -211,7 +220,7 @@ static func _build(id: String, fname: String, f: Dictionary) -> Dictionary:
 			troops.erase(tid)
 	return {"id": id, "name": fname, "tier_rules": rules, "troops": troops, "order": kept,
 		"desc": str(f.get("desc", "")), "army": f.get("army", []), "terrain_speed": f.get("terrain_speed", {}),
-		"weapon_art": f.get("weapon_art", {}), "flag": f.get("flag", {})}
+		"weapon_art": f.get("weapon_art", {}), "flag": f.get("flag", {}), "lines": f.get("lines", LINES.keys())}
 
 
 ## 兵種的能力（階級規則＋兵種自己的覆寫）：
@@ -601,11 +610,11 @@ static func validate() -> Array:
 					errs.append("%s：AI 標籤 %s 不存在" % [tag, tg])
 			for u in t["upgrades"]:
 				var ut: Dictionary = fac["troops"][u]
-				if int(ut["tier"]) != tier + 1:
+				if int(ut["tier"]) != tier + 1 and not (ut.get("special", false) and int(ut["tier"]) > tier):
 					errs.append("%s → %s：升級要剛好高一階" % [tag, u])
 				if ut["line"] != t["line"]:
 					errs.append("%s → %s：不能跨兵種線升級" % [tag, u])
-		for line in LINES:
+		for line in fac["lines"]:
 			if not roots.has(line):
 				errs.append("%s：%s線沒有第 1 階" % [fac["id"], LINE_NAMES[line]])
 		# 預設混合軍團：兵種要存在、比例加起來 > 0
