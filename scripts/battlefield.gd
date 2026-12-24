@@ -107,7 +107,7 @@ func _ready() -> void:
 		horse.battle = battle
 		player.battle = battle
 		player.hit_landed.connect(_on_hit_landed)
-		player.arrow_hit_confirmed.connect(func(p: Vector3, d: float, k: bool): hud.on_arrow_hit(p, d, k))
+		player.arrow_hit_confirmed.connect(func(p: Vector3, d: float, k: bool): hud.on_arrow_hit(p, d, k, player.last_arrow_crit))
 		player.weapon_changed.connect(func(_n: String): hud.toast(HeroDefs.summary(player.hero_bow) if player.hero else WeaponDefs.summary(player.wdef), 3.0))
 		player.died.connect(_on_player_died)
 		player.slam_result.connect(func(t: String): hud.toast(t, 1.0))
