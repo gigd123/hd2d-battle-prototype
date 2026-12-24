@@ -30,6 +30,7 @@ extends RefCounted
 ##   horse     騎的馬（TroopDefs.HORSES 的 id；沒寫 = 兵種原本的馬）
 ##   tags      AI 行為標籤（TAGS 的 id 陣列），例如 ["avoid_spears"]；行為寫在 BattleManager，不寫死在國家裡
 ##   special   true = 特色兵，可以跳階升級（蠻族：第 3 階直接升第 5 階）
+##   rare      true = 不能從一般兵升級、也沒有下一階（赤日的戰象）；不檢查從第 1 階走不走得到
 ##   origin    起點說明（只給選單看），例如 A 國騎士線的 "貴族"
 ##   snow      雪地適應（2026-12-16 C 國）：{"move": 移動倍率, "atk": 近戰出手間隔倍率, "shot": 放箭間隔倍率}。
 ##             戰場是雪地時才生效：先抵消雪地的全軍減速（步 0.88／騎 0.80），再乘上這些倍率；其他地形完全不影響。
@@ -204,7 +205,7 @@ static func _build(id: String, fname: String, f: Dictionary) -> Dictionary:
 	var reach := {}
 	var stack: Array = []
 	for tid in troops:
-		if int(troops[tid]["tier"]) == 1:
+		if int(troops[tid]["tier"]) == 1 or troops[tid].get("rare", false):
 			stack.append(tid)
 	while not stack.is_empty():
 		var tid: String = stack.pop_back()

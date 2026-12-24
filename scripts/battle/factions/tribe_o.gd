@@ -1,6 +1,6 @@
 extends RefCounted
 ## 赤日綠洲（蠻族文化群，兵種線草案 V0.3，2026-12-23）。數值是草案起始值，還沒做平衡量測。
-## 步兵 B+、遠程 A、騎兵 A。用五國沒有的方盾與長柄刀區隔；戰象（第 5 階）要新的兵種類型，另外做。
+## 步兵 B+、遠程 A、騎兵 A。用五國沒有的方盾與長柄刀區隔；戰象（第 5 階）外型已做，戰鬥先照騎射兵的規則，不進預設軍團。
 
 const FACTION := {
 	"id": "o",
@@ -38,6 +38,9 @@ const FACTION := {
 			"horse": "barded_horse_o", "tags": ["avoid_spears"], "upgrades": ["o_iron_cav"]},
 		{"id": "o_iron_cav", "name": "新月鐵騎", "look": "o_iron_cav", "line": "cavalry", "tier": 4, "kit": {"lance": "lance_heavy", "weapon": "cav_mace", "shield": "cav_fine"}, "armor": TroopTree.A_C_ELITE,
 			"horse": "royal_horse_o", "tags": ["avoid_spears"], "origin": "鱗甲騎兵升級（特色兵）", "upgrades": []},
+		# 戰象：銅日部才有，不能升級取得。盔甲是象背弓手的，象的血量與減傷在 TroopDefs.HORSES
+		{"id": "o_elephant", "name": "戰象", "look": "o_elephant", "line": "cavalry", "tier": 5, "kit": {"weapon": "horse_bow", "sidearm": "cav_sword", "bags_add": 1}, "armor": TroopTree.A_MEDIUM,
+			"horse": "war_elephant", "tags": ["avoid_spears"], "rare": true, "origin": "銅日部的戰象（不能升級取得）", "upgrades": []},
 	],
 	"army": [
 		["o_spearman", 14], ["o_pavise", 10], ["o_scimitar", 12], ["o_glaive", 8], ["o_dune_archer", 14],

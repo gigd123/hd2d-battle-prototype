@@ -1,0 +1,11 @@
+{
+  "extends": "hd_horse.json",
+  "name": "elephant_o",
+  "source": "hd:elephant_o",
+  "frame_size": [256, 256],
+  "bottom_margin": 64,
+  "layers": [
+    {"name": "horse", "include": ["*"], "team": ["*Team*"]},
+    {"name": "front", "copy": ["HeadMesh*", "Trunk*", "Tusk*", "Eye*", "Ear*", "MetalChanfron*", "TeamHeadPlume*", "Mahout*"], "team": ["*Team*"], "occluded_by": ["horse"], "columns": [0, 1, 7], "skip_actions": ["death", "graze"]}
+  ]
+}
