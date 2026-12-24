@@ -9,7 +9,7 @@ const LOOKS := {
 }
 const FOLK := ["look_a_militia", "look_a_squire", "look_a_militia_archer"]
 const FOLK_TINTS := [Color(0.46, 0.32, 0.22), Color(0.34, 0.42, 0.28), Color(0.56, 0.30, 0.24), Color(0.52, 0.48, 0.38), Color(0.30, 0.36, 0.50)]
-const CLOTH_TINTS := [Color(0.92, 0.76, 0.56), Color(0.80, 0.70, 0.58), Color(0.98, 0.86, 0.66), Color(0.78, 0.80, 0.62)]
+const CLOTH_TINTS := [Color(1.0, 0.86, 0.68), Color(0.94, 0.84, 0.74), Color(1.0, 0.93, 0.78), Color(0.90, 0.93, 0.78)]
 const SPEED := 1.25
 const STRIDE := 1.9
 const SEE := 75.0                        # 比這更遠的人不更新

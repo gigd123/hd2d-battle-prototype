@@ -5,7 +5,7 @@ extends RefCounted
 
 const LAYOUT := {
 	"id": "a_town", "name": "騎士王國城鎮", "kind": "城鎮", "nation": "a", "parts": "a",
-	"scale": 0.135, "center": Vector2(662, 378), "map": 240, "sun": -52.0,
+	"scale": 0.135, "center": Vector2(662, 378), "map": 240, "sun": -28.0,
 	"spawn": Vector2(662, 700), "face": Vector2(0, -1), "horse": Vector2(700, 712),
 	"wall_h": 6.0,
 	"paint": [
@@ -97,9 +97,9 @@ const LAYOUT := {
 	"people": [
 		["guard", [Vector2(631, 652)], Vector2(0, 1)], ["guard", [Vector2(693, 652)], Vector2(0, 1)], ["guard", [Vector2(975, 285)], Vector2(-1, 0)], ["guard", [Vector2(975, 338)], Vector2(-1, 0)],
 		["folk", [Vector2(740, 398)], Vector2(-1, 0)], ["folk", [Vector2(866, 437)], Vector2(1, 0)], ["folk", [Vector2(772, 505)], Vector2(0, -1)], ["folk", [Vector2(850, 508)], Vector2(0, -1)],
-		["folk", [Vector2(790, 422)], Vector2(1, -1)], ["folk", [Vector2(642, 452)], Vector2(-1, 0)],
+		["folk", [Vector2(790, 422)], Vector2(1, -1)], ["folk", [Vector2(657, 452)], Vector2(-1, 0)],
 		["folk", [Vector2(672, 600), Vector2(676, 300), Vector2(650, 170)]], ["folk", [Vector2(650, 250), Vector2(655, 390), Vector2(420, 392)]],
-		["folk", [Vector2(700, 531), Vector2(905, 528), Vector2(913, 320), Vector2(700, 290)]], ["folk", [Vector2(760, 375), Vector2(850, 380), Vector2(845, 455), Vector2(770, 460)]],
+		["folk", [Vector2(700, 531), Vector2(912, 515), Vector2(908, 325), Vector2(700, 290)]], ["folk", [Vector2(760, 375), Vector2(850, 380), Vector2(845, 455), Vector2(770, 460)]],
 	],
 	"horses": [[870, 175, 0], [927, 175, 0], [830, 270, 90]],
 }

@@ -4,7 +4,7 @@ extends Node3D
 ## 地形、鏡頭、玩家、馬、光影都跟戰場同一套，沒有 BattleManager。格局在 TownLayouts，建築零件在 TownPartsA。
 ## 進場：TownScene.enter(tree, 格局 id)。之後大地圖的進城按鈕也呼叫這個。
 ## 開發用：直接開 res://scenes/settlement.tscn，參數 --town=a_castle、--time=dusk，截圖參數跟戰場相同；
-##   --town-shot=x,y,z 把玩家放在這個位置（世界座標）
+##   --town-shot=x,y,z 把玩家放在這個位置（世界座標），不顯示操作說明
 
 const SCENE := "res://scenes/settlement.tscn"
 const PLACE_RANGE := 6.0
@@ -25,6 +25,7 @@ var _toast: Label
 var _toast_t := 0.0
 var _menu: Control = null
 var _vignette: CanvasLayer
+var _time0 := HdField.time_of_day     # 離開時還原，不影響戰場的時段
 
 
 ## 進某一座據點。建築要現場蓋，先蓋一張「讀取中」再換場景
@@ -77,11 +78,12 @@ func _ready() -> void:
 	apply_light()
 	GameConfig.light_quality_changed.connect(apply_light)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	toast("%s　WASD 走動、滑鼠轉鏡頭、滾輪遠近、靠近馬按 %s 上馬、Esc 選單" % [lay["name"], InputBindings.key_text("interact")], 7.0)
+	if not " ".join(OS.get_cmdline_user_args()).contains("--town-shot="):
+		toast("%s　WASD 走動、滑鼠轉鏡頭、滾輪遠近、靠近馬按 %s 上馬、Esc 選單" % [lay["name"], InputBindings.key_text("interact")], 7.0)
 
 
 func _exit_tree() -> void:
-	HdField.time_of_day = "day"
+	HdField.time_of_day = _time0
 	TownKit.material().set_shader_parameter("occl_target", Vector3(0, -1000, 0))
 
 
@@ -120,6 +122,7 @@ func _build_actors() -> void:
 	cam_rig.name = "CameraRig"
 	cam_rig.terrain = terrain
 	cam_rig.max_distance = 32.0
+	cam_rig.far_clear = 45.0
 	add_child(cam_rig)
 	var face := (lay["face"] as Vector2).normalized()
 	horse = Horse.new()
@@ -298,7 +301,7 @@ class TownMenu extends Control:
 	var _box: VBoxContainer
 
 	func _ready() -> void:
-		set_anchors_preset(Control.PRESET_FULL_RECT)
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		var bg := ColorRect.new()
 		bg.color = Color(0, 0, 0, 0.5)
 		bg.set_anchors_preset(Control.PRESET_FULL_RECT)

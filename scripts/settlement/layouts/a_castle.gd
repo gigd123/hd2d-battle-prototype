@@ -22,7 +22,7 @@ const LAYOUT := {
 	],
 	"walls": [
 		[Vector2(335, 290), Vector2(320, 305), {"h": 7.0}], [Vector2(478, 138), Vector2(495, 124)],
-		[Vector2(495, 124), Vector2(552, 124)], [Vector2(622, 124), Vector2(852, 124), {"rail": true, "gap_plan": [832, 846], "t": 2.8}],
+		[Vector2(495, 124), Vector2(552, 124)], [Vector2(622, 124), Vector2(852, 124), {"rail": true, "gap_plan": [826, 848], "t": 2.8}],
 		[Vector2(852, 124), Vector2(890, 160)], [Vector2(1000, 270), Vector2(1030, 298)], [Vector2(1030, 298), Vector2(1030, 342), {}],
 		[Vector2(1030, 418), Vector2(1030, 460)], [Vector2(1030, 460), Vector2(985, 505)], [Vector2(915, 572), Vector2(842, 636)],
 		[Vector2(842, 636), Vector2(772, 636)], [Vector2(556, 636), Vector2(343, 636), {"hoard": true}], [Vector2(316, 604), Vector2(316, 417), {"hoard": true}], [Vector2(316, 342), Vector2(316, 305)],
@@ -69,7 +69,7 @@ const LAYOUT := {
 		["內門樓", 440, 255, "目前關著"], ["城牆走道", 700, 126, ""], ["補給場", 770, 545, ""],
 	],
 	"people": [
-		["guard", [Vector2(640, 672)], Vector2(0, 1)], ["guard", [Vector2(688, 672)], Vector2(0, 1)], ["guard", [Vector2(862, 278)], Vector2(-1, 1)], ["guard", [Vector2(893, 310)], Vector2(-1, 1)],
+		["guard", [Vector2(640, 672)], Vector2(0, 1)], ["guard", [Vector2(688, 672)], Vector2(0, 1)], ["guard", [Vector2(853, 284)], Vector2(-1, 1)], ["guard", [Vector2(893, 310)], Vector2(-1, 1)],
 		["swordsman", [Vector2(652, 226)], Vector2(1, -1)], ["swordsman", [Vector2(690, 240)], Vector2(0, -1)], ["archer", [Vector2(640, 262)], Vector2(-1, 0)], ["archer", [Vector2(632, 206)], Vector2(-1, 0)],
 		["swordsman", [Vector2(725, 262)], Vector2(-1, 0)], ["guard", [Vector2(712, 262)], Vector2(1, 0)],
 		["folk", [Vector2(700, 450), Vector2(660, 560), Vector2(662, 620)]], ["guard", [Vector2(500, 345), Vector2(790, 345), Vector2(700, 440), Vector2(560, 390)]],

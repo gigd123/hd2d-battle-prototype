@@ -8,7 +8,7 @@ const L := TownKit.L
 const STONE := Color(0.96, 0.94, 0.90)
 const TRIM := Color(1.0, 1.0, 0.98)
 const PLASTERS := [Color(1.0, 0.98, 0.94), Color(0.94, 0.90, 0.82), Color(0.90, 0.88, 0.86), Color(0.98, 0.92, 0.80)]
-const CLOTHS := [Color(0.98, 0.94, 0.86), Color(0.72, 0.42, 0.34), Color(0.52, 0.60, 0.74), Color(0.86, 0.74, 0.50)]
+const CLOTHS := [Color(0.80, 0.70, 0.54), Color(0.62, 0.28, 0.19), Color(0.36, 0.44, 0.58), Color(0.74, 0.54, 0.27)]
 const ROOFS := {"slate": L.SLATE, "shake": L.SHAKE, "thatch": L.THATCH}
 
 

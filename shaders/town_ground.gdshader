@@ -46,7 +46,7 @@ void fragment() {
 	if (k.a > 0.5) { c = mix(dirt, texture(t_hay, uv / 4.0).rgb, n > 0.52 ? 0.75 : 0.25); }
 	if (k.b > 0.5) { c = texture(t_soil, uv / 4.0).rgb; }
 	if (k.g > 0.5) {
-		c = texture(t_pave, uv / 4.0).rgb * dirt_tint;
+		c = texture(t_pave, uv / 4.0).rgb * dirt_tint * 0.88;
 		// 鋪石之間積土，邊緣長草
 		if (k.g < 0.66 && n > 0.45) { c = mix(c, dirt, 0.6); }
 		else if (vnoise(q * 0.6 + 60.0) > 0.70) { c *= vec3(0.84, 0.82, 0.78); }
