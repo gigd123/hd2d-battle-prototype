@@ -4,7 +4,8 @@ extends RefCounted
 ## 冰面、獸皮架。寫法同 TownPartsA：函式 (k, o)、地面 y = 0、正面朝 +Z；各國的石頭色、材質替換由呼叫端的 build 先設好。
 
 const L := TownKit.L
-const OWN := ["windmill", "longship", "slipway", "cog", "crane", "breakwater", "beacon", "graves", "monument", "tent", "icehole", "sawpit", "ice", "hides", "watch"]
+const OWN := ["windmill", "longship", "slipway", "cog", "crane", "breakwater", "beacon", "graves", "monument", "tent", "icehole", "sawpit", "ice", "hides", "watch",
+	"chains", "barrels", "spring", "pavilion", "lighthouse", "waterfall"]
 const LOG := Color(0.66, 0.54, 0.44)
 const PLANKS := Color(0.86, 0.78, 0.70)
 const CANVAS := [Color(0.80, 0.74, 0.62), Color(0.70, 0.64, 0.54), Color(0.74, 0.70, 0.64)]
@@ -434,3 +435,118 @@ static func tent(k: TownKit, o: Dictionary) -> void:
 		for s: float in [-1.0, 1.0]:
 			k.tri(L.CLOTH, Vector3(s * hw, 0, hd), Vector3(s * hw * 0.42, 0, hd), Vector3(0, h, hd), Vector3(0, 0, f), Vector2(0, 0), Vector2(1, 0), Vector2(1, h), c * 0.86)
 	k.col_box(Vector3(-hw, 0, -hd), Vector3(hw, h * 0.8, hd))
+
+
+# ---------------------------------------------------------------------------
+# 第二批據點（2026-12-25）：吊橋鐵鍊、酒桶、溫泉、涼亭、燈塔、瀑布
+# ---------------------------------------------------------------------------
+## 吊橋的兩條鐵鍊：從城門上方斜拉到橋頭（+Z 是城外）；ln 橋頭離城門多遠、h 掛點高度
+static func chains(k: TownKit, o: Dictionary) -> void:
+	var ln: float = o["ln"]
+	var h: float = o["h"]
+	for s: float in [-2.7, 2.7]:
+		var n := 9
+		for i in n:
+			var a := float(i) / n
+			var b := float(i + 1) / n
+			var sag := func(t: float) -> float: return lerpf(h, 0.5, t) - 0.9 * sin(PI * t)
+			k.beam(Vector3(s, sag.call(a), lerpf(2.2, ln, a)), Vector3(s, sag.call(b), lerpf(2.2, ln, b)), 0.13, 0.13, TownKit.IRON, L.ROCK)
+
+
+## 一排橡木桶（躺著、兩層）
+static func barrels(k: TownKit, o: Dictionary) -> void:
+	var n: int = o.get("n", 6)
+	for i in n:
+		var top := i >= ceili(n * 0.6)
+		var j := i - ceili(n * 0.6) if top else i
+		var x := (j - ceili(n * 0.6) * 0.5 + (1.0 if top else 0.5)) * 0.98
+		k.push(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(x, 1.28 if top else 0.46, -0.6)))
+		k.cyl(L.PLANK, Vector3.ZERO, 0.38, 0.47, 0.6, 10, Color(0.80, 0.60, 0.42))
+		k.cyl(L.PLANK, Vector3(0, 0.6, 0), 0.47, 0.38, 0.6, 10, Color(0.80, 0.60, 0.42))
+		for y: float in [0.16, 1.0]:
+			k.cyl(L.ROCK, Vector3(0, y, 0), 0.46, 0.46, 0.07, 10, TownKit.IRON)
+		k.pop()
+	k.col_box(Vector3(-n * 0.32, 0, -0.7), Vector3(n * 0.32, 1.2, 0.7))
+
+
+## 溫泉：石頭圍起來的熱水池，水面冒白煙
+static func spring(k: TownKit, o: Dictionary) -> void:
+	var rx: float = o["rx"]
+	var rz: float = o["rz"]
+	k.push(Transform3D(Basis.from_scale(Vector3(1.0, 1.0, rz / rx)), Vector3.ZERO))
+	k.cyl(L.WATER, Vector3(0, 0.02, 0), rx, rx, 0.2, 20, Color(0.56, 0.92, 0.90))
+	k.pop()
+	var n := int(TAU * (rx + rz) * 0.5 / 0.95)
+	for i in n:
+		var a := TAU * i / n
+		var r := k.rng.randf_range(0.5, 0.8)
+		k.blob(L.ROCK, Vector3(cos(a) * (rx + 0.2), 0.12, sin(a) * (rz + 0.2)), Vector3(r, r * 0.8, r), Color(0.72, 0.70, 0.68) * k.rng.randf_range(0.8, 1.1), 6, 4)
+	for i in 3:
+		var f := TownFx.smoke(1.5, Color(0.95, 0.97, 1.0, 0.9))
+		f.position = k.xf * Vector3((i - 1) * rx * 0.55, 0.4, k.rng.randf_range(-0.4, 0.4) * rz)
+		k.extra.append(f)
+	k.col_box(Vector3(-rx, 0, -rz), Vector3(rx, 1.0, rz))
+
+
+## 涼亭：石台、一圈紅柱、飛簷頂
+static func pavilion(k: TownKit, o: Dictionary) -> void:
+	var w: float = o.get("w", 5.6)
+	var hw := w * 0.5
+	k.box(L.ASHLAR, Vector3(-hw, -0.6, -hw), Vector3(hw, 0.45, hw), Color(0.9, 0.89, 0.86))
+	for x: float in [-1.0, 0.0, 1.0]:
+		for z: float in [-1.0, 0.0, 1.0]:
+			if x != 0.0 or z != 0.0:
+				TownPartsB._column(k, x * (hw - 0.5), z * (hw - 0.5), 0.45, 3.3)
+	TownPartsB._roof(k, w - 0.6, w - 0.6, 3.3, w * 0.42, 1.2, 0.45, 0.7)
+	k.box(L.PAVE, Vector3(-0.6, 0.45, -0.6), Vector3(0.6, 1.2, 0.6), Color(0.88, 0.87, 0.84))
+	k.col_box(Vector3(-hw, 0, -hw), Vector3(hw, 3.0, hw))
+
+
+## 燈塔：高圓石塔、外圈走道、上面亮著火的燈室
+static func lighthouse(k: TownKit, o: Dictionary) -> void:
+	var h: float = o.get("h", 15.0)
+	k.cyl(L.RUBBLE, Vector3(0, -1.0, 0), 3.2, 2.9, 2.4, 16, k.stone, false)
+	k.cyl(L.ASHLAR, Vector3(0, 1.4, 0), 2.6, 1.8, h - 1.4, 16, k.stone, false)
+	k.cyl(L.PAVE, Vector3(0, h, 0), 2.5, 2.5, 0.3, 16, Color(0.86, 0.85, 0.82))
+	for i in 12:
+		var a := TAU * i / 12.0
+		k.beam(Vector3(sin(a) * 2.35, h + 0.3, cos(a) * 2.35), Vector3(sin(a) * 2.35, h + 1.2, cos(a) * 2.35), 0.09, 0.09, TownKit.IRON, L.ROCK)
+	for i in 6:
+		var a := TAU * i / 6.0
+		k.beam(Vector3(sin(a) * 1.25, h + 0.3, cos(a) * 1.25), Vector3(sin(a) * 1.25, h + 2.7, cos(a) * 1.25), 0.2, 0.2, LOG)
+	k.cyl(L.SLATE, Vector3(0, h + 2.7, 0), 1.9, 0.1, 1.9, 16, Color.WHITE, false)
+	for i in 3:
+		k.push_at(Vector3.ZERO, i * 120.0)
+		k.decor("slit", Vector3(0, 3.6 + i * 2.6, 2.42 - i * 0.18))
+		k.pop()
+	k.decor("door", Vector3(0, 0.0, 3.1), Vector3.RIGHT, 1.0)
+	k.col_cyl(Vector3.ZERO, 3.0, h)
+	var f := TownFx.fire(1.1, true)
+	f.position = k.xf * Vector3(0, h + 0.9, 0)
+	k.extra.append(f)
+
+
+## 瀑布：好幾片一條條的水簾，底下一圈白色水花與水霧；ww 寬、h 高，水往 +Z 落
+static func waterfall(k: TownKit, o: Dictionary) -> void:
+	var w: float = o["ww"]
+	var h: float = o["h"]
+	var n := int(w / 0.8)
+	for i in n:
+		var x := (i + 0.5) * w / n - w * 0.5
+		var z := 1.6 + k.rng.randf_range(-0.25, 0.35)
+		var foam := i % 5 in [1, 3]
+		var c := Color(0.90, 0.95, 1.0, 0.1) if foam else Color(1.0, 0.92, 1.0) * k.rng.randf_range(0.85, 1.0)
+		var sheet: int = L.SNOW if foam else L.WATER
+		var hw := w / n * (0.34 if foam else 0.62)
+		z += 0.12 if foam else 0.0
+		k.quad(sheet, [Vector3(x - hw, 0, z + 0.9), Vector3(x + hw, 0, z + 0.9), Vector3(x + hw, h * 0.8, z), Vector3(x - hw, h * 0.8, z)], Vector3(0, 0.1, 1).normalized(), [Vector2(x, 0), Vector2(x + 1.2, 0), Vector2(x + 1.2, h * 0.35), Vector2(x, h * 0.35)], c)
+		k.quad(sheet, [Vector3(x - hw, h * 0.8, z), Vector3(x + hw, h * 0.8, z), Vector3(x + hw, h, z - 2.6), Vector3(x - hw, h, z - 2.6)], Vector3(0, 0.6, 0.8), [Vector2(x, 0), Vector2(x + 1.2, 0), Vector2(x + 1.2, 1.2), Vector2(x, 1.2)], c)
+		k.blob(L.SNOW, Vector3(x, 0.1, z + 1.2), Vector3(0.9, 0.5, 0.8), Color(0.94, 0.98, 1.0, 0.1), 7, 4)
+	for s: float in [-1.0, 1.0]:
+		for i in 4:
+			var r := k.rng.randf_range(0.9, 1.7)
+			k.blob(L.ROCK, Vector3(s * (w * 0.5 + 0.7), i * h * 0.24, 1.0 - i * 0.4), Vector3(r, h * 0.17, r), Color(0.66, 0.65, 0.64) * k.rng.randf_range(0.85, 1.05), 6, 4)
+	for i in 3:
+		var f := TownFx.smoke(2.6, Color(0.95, 0.98, 1.0, 0.8))
+		f.position = k.xf * Vector3((i - 1) * w * 0.32, 0.6, 3.0)
+		k.extra.append(f)

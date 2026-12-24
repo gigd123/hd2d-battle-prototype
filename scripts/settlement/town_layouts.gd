@@ -20,7 +20,8 @@ const FILES := ["a_town", "a_castle", "a_village", "b_town", "b_castle", "b_vill
 	"n_town", "n_fort", "n_camp", "o_town", "o_fort", "o_camp",
 	"f_town", "f_fort", "f_camp", "m_town", "m_fort", "m_camp"] + RECIPES
 ## 用模組拼的據點：recipes/〔編號〕.gd 的 const RECIPE，由 TownCompose 展開成同樣的格局。一國一排：城鎮、城堡、村莊
-const RECIPES := ["a_town_gold", "a_town_river", "a_castle_hazel", "a_castle_north", "a_castle_bridge", "a_village_cross",
+const RECIPES := ["a_town_gold", "a_town_river", "a_castle_hazel", "a_castle_north", "a_castle_bridge",
+	"a_town_port", "a_town_silver", "a_castle_moat", "a_castle_vine", "a_castle_cross", "a_castle_falls", "a_castle_coast", "a_village_cross",
 	"b_wall_town", "b_town_craft", "b_wall_south", "b_wall_castle", "b_castle_lake",
 	"c_town_lake", "c_town_herd", "c_castle_west", "c_castle_east", "c_village_pond",
 	"d_town_fjord", "d_town_cape", "d_castle_west", "d_castle_south", "d_town_hill",

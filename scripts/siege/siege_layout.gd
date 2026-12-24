@@ -270,11 +270,13 @@ func town_layout() -> Dictionary:
 		return not (_on_front(TownLayouts.at(t, w[0])) and _on_front(TownLayouts.at(t, w[1]))))
 	t["parts_list"] = (t["parts_list"] as Array).filter(func(p: Array) -> bool:
 		var at := TownLayouts.at(t, Vector2(p[1], p[2]))
-		if p[0] == "gate" and _on_front(at):
-			return false
+		if (p[0] == "gate" and _on_front(at)) or (p[4] as Dictionary).has("front"):
+			return false                   # 正面城門、護城河的橋由 SiegeMap 蓋
 		if p[0] == "field" and SiegeTownTerrain.FIELD.has_point(Vector2(at.x, at.z)):
 			return false                   # 城前的田：攻城時收掉作物，免得擋路
 		return KEEP_PARTS.has(p[0]) or not _cleared(at))
+	if t.has("waters"):
+		t["waters"] = (t["waters"] as Array).filter(func(w: Dictionary) -> bool: return not w.has("front"))
 	t["fences"] = (t["fences"] as Array).filter(func(f: Array) -> bool:
 		return not (f[1] as Array).any(func(p: Vector2) -> bool: return _cleared(TownLayouts.at(t, p))))
 	return t

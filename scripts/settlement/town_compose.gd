@@ -18,6 +18,9 @@ extends RefCounted
 ##   wards     城裡、城外的另一圈牆（雙重城牆、甕城、內城）：{"pts": 順時針的點, "loop": 是否圍成一圈, "gates": [[第幾段, 0～1, 是否關著, 名稱]],
 ##             "towers": {編號: 選項或 null}, "h": 牆高, "climb": 沿著山坡往上爬}。只有正面那道牆能攻打，這些在攻城戰是背景
 ##   waters    海、湖：{"poly", "depth", "soft": 岸邊緩坡幾公尺, "ice": 結冰（走得上去）}；water_y 水面高度（海崖上的城寫負很多）
+##   moat      護城河：{"w": 寬, "gap": 離城牆幾公尺, "river": true = 一條橫過城前的河，不寫 = 繞城一圈}；城門前自動有橋。攻城戰直接用 SiegeLayout.moat 的玩法（橋與填平）
+##   berms     土堤：[[點…], 高, 半寬]，沿線隆起（別橫過城門前的路）
+##   look      蓋掉戰場的草木、光、天空（HdField.over，荒漠用）；hills 後面的小山 [x, y, 半徑, 高]
 ##   open      這幾段不築牆（靠湖、靠海的那一面）；wood 這幾段改成木柵（C 國森林堡）
 ##   woods     密林：[多邊形…]，裡面每 6～7 公尺一棵樹，自動避開房子與路
 ##   hill      true = 只有城牆裡是高地（mound），城外的莊園、田在坡下
@@ -29,7 +32,7 @@ extends RefCounted
 ##   ladders   雲梯幾道（1～4）；yard 城門內空地的深度（公尺，預設 34，裡面不擺房子）
 ##   其他（map、sun、mound、bumps、stream、forest、trees、terraces、people…）原樣放進格局
 
-const PASS := ["map", "sun", "mound", "bumps", "stream", "forest", "terraces", "dirt_tint", "grass_tint", "note", "waters", "water_y", "slopes"]
+const PASS := ["map", "sun", "mound", "bumps", "stream", "forest", "terraces", "dirt_tint", "grass_tint", "note", "waters", "water_y", "slopes", "look", "hills", "berms"]
 
 const WARD := ["塔", "內牆", "內門"]           # 第二圈牆自己的零件本來就接在一起
 
@@ -84,6 +87,8 @@ func _run(r: Dictionary) -> void:
 		_ward(w)
 	for s: Array in r.get("scarps", []):
 		_scarp(s[0], s[1], s[2] if s.size() > 2 else 0.0, s[3] if s.size() > 3 else 0.0)
+	if r.has("moat"):
+		_moat(r)
 	for w: Dictionary in r.get("waters", []):
 		if w.get("ice", false):
 			# 冰面底下塗成泥地，草才不會從冰裡長出來（往內縮，岸邊照樣是雪）
@@ -293,7 +298,7 @@ func _ring(r: Dictionary) -> void:
 				_stairs(a.lerp(b, t0), a.lerp(b, t1), a.lerp(b, up[1]), o)
 			elif style == "e":
 				o["rail"] = true
-			if i in r.get("wood", []):
+			if i in r.get("wood", []) or r.get("palisade", false):
 				o["palisade"] = true
 			lay["walls"].append([a.lerp(b, t0), a.lerp(b, t1), o])
 	# 正面：由東往西走（城內在右手邊），中間留給城門
@@ -350,6 +355,35 @@ func _crag_line(a: Vector2, b: Vector2, ta: float, tb: float, hs: Vector2) -> vo
 		var o2: Dictionary = o.duplicate()
 		o2["h"] = float(o["h"]) + rng.randf_range(2.5, 5.0)
 		lay["parts_list"].append(["cliff" if style == "d" else "crag", c.x, c.y, _deg_of(inw), o2])
+
+
+## 護城河：沿著城牆外側一段一段的水面（轉角互相重疊），加城門前的橋。正面那一段標 "front"，攻城戰換成 SiegeMap 自己的
+func _moat(r: Dictionary) -> void:
+	var ring: Array = r["ring"]
+	var m: Dictionary = r["moat"]
+	var w: float = m["w"]
+	var gap: float = m["gap"]
+	var n := ring.size()
+	var fy: float = ring[0].y
+	var gx: float = r.get("gate", 0.0)
+	var depth: float = m.get("depth", 1.7)
+	if not lay.has("waters"):
+		lay["waters"] = []
+	var far := float(r.get("map", 240)) * 0.5 + 6.0
+	var fx := Vector2(ring[0].x - gap - w, ring[n - 1].x + gap + w)
+	if m.get("river", false):
+		fx = Vector2(-far, far)
+	else:
+		for i in n - 1:
+			var a: Vector2 = ring[i]
+			var b: Vector2 = ring[i + 1]
+			var out := -_inward(a, b)
+			var d := (b - a).normalized() * (gap + w * 0.6)
+			lay["waters"].append({"poly": [a - d + out * gap, a - d + out * (gap + w), b + d + out * (gap + w), b + d + out * gap], "depth": depth, "soft": 1.4})
+	lay["waters"].append({"poly": [Vector2(fx.x, fy + gap), Vector2(fx.y, fy + gap), Vector2(fx.y, fy + gap + w), Vector2(fx.x, fy + gap + w)], "depth": depth, "soft": 1.4, "front": true})
+	lay["parts_list"].append(["bridge", gx, fy + gap + w * 0.5, 90, {"ln": w + 2.4, "w": 5.6, "y": 0.0, "front": true, "arch": m.get("arch", false)}])
+	if not m.get("arch", false):
+		lay["parts_list"].append(["chains", gx, fy, 0, {"ln": gap + w * 0.35, "h": 6.0, "front": true}])
 
 
 ## 高台：地形抬高，每條邊放擋土牆（B 國石欄杆）或岩壁（D 國），一條邊開大石階
@@ -436,6 +470,8 @@ func _ward(w: Dictionary) -> void:
 				continue
 			var o := _wall_opt()
 			o["h"] = h
+			if w.get("wood", false):
+				o["palisade"] = true
 			if w.get("climb", false):
 				# 沿山往上：切成短段，一階一階往上（高度由 TownBuilder 看地形決定）
 				o["climb"] = true
@@ -563,6 +599,8 @@ func _siege(r: Dictionary) -> Dictionary:
 		var z := q.x - gx + s * (tr + 2.0)
 		fl.append([Vector2(x, z), Vector2(minf(x, 14.0), z + s * 18.0), Vector2(minf(x, 14.0), s * half + 0.0 if absf(z) + 20.0 < half else z + s * 24.0)])
 	f["flanks"] = fl
+	if r.has("moat"):
+		f["moat"] = {"x": Vector2(8.0 - float(r["moat"]["gap"]) - float(r["moat"]["w"]), 8.0 - float(r["moat"]["gap"]))}
 	f.merge(r.get("siege", {}), true)
 	return f
 

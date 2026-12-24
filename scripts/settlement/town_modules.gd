@@ -17,7 +17,8 @@ static func add(c: TownCompose, id: String, o: Dictionary) -> void:
 static func has(id: String) -> bool:
 	return id in ["row", "house", "shop", "lord", "keep", "barracks", "stable", "smithy", "barn", "farmstead", "market", "training", "supply", "field", "pen", "green", "pond", "orchard",
 		"tower", "bridge", "crag", "dock", "mill", "part",
-		"office", "plaza", "windmill", "manor", "tents", "shipyard", "harbor", "fishery", "graveyard", "lumber", "hunters", "beacon", "mine", "armoury", "watch"]
+		"office", "plaza", "windmill", "manor", "tents", "shipyard", "harbor", "fishery", "graveyard", "lumber", "hunters", "beacon", "mine", "armoury", "watch",
+		"winery", "springs", "garden", "lighthouse", "waterfall"]
 
 
 # ---------------------------------------------------------------------------
@@ -148,7 +149,7 @@ static func stable(c: TownCompose, o: Dictionary) -> void:
 	for i in n:
 		if i % 3 != 2:
 			c.horse(-w * 0.5 + (i + 0.5) * w / n, -d * 0.45, 0)
-	c.place("馬廄", 0, 2.5, "")
+	c.place(o.get("name", "馬廄"), 0, 2.5, "")
 
 
 ## 鐵匠鋪。E 國是鍛造廠房＋熔爐
@@ -182,7 +183,7 @@ static func barn(c: TownCompose, o: Dictionary) -> void:
 		_building(c, e, 0.0, o.get("opt", {}))
 	c.part("cart", 7.6, 1.4, 60, {})
 	c.part("bales", -7.6, 0.6, 20, {})
-	c.place("穀倉", 0, 2.6, "")
+	c.place(o.get("name", "穀倉"), 0, 2.6, "")
 
 
 ## 一戶農家：農舍、籬笆菜園、柴堆、幾隻雞。garden 菜園在哪一側（−1 左、1 右）
@@ -560,7 +561,7 @@ static func hunters(c: TownCompose, _o: Dictionary) -> void:
 static func beacon(c: TownCompose, o: Dictionary) -> void:
 	c.part("beacon", 0, 0, 0, {"h": o.get("h", 5.0), "w": 6.0, "d": 6.0})
 	c.foot("烽火台", 0, 0, 6.0, 6.0)
-	c.place("海岸烽火台", 0, 5.0, "")
+	c.place(o.get("name", "海岸烽火台"), 0, 5.0, "")
 
 
 ## 礦坑口：背後是山壁（前面朝 +y），木板道通出來
@@ -592,3 +593,46 @@ static func watch(c: TownCompose, o: Dictionary) -> void:
 	c.foot("瞭望塔", 0, 0, 4.6, 4.6)
 	c.person("archer", [Vector2(2.6, 3.4)], FACE)
 	c.place("瞭望塔", 0, 4.4, "")
+
+
+## 酒窖：倉房、門前一排橡木桶與推車
+static func winery(c: TownCompose, o: Dictionary) -> void:
+	var w := _building(c, c.st("barn"), 0.0)
+	c.part("barrels", -w * 0.5 + 2.4, 1.8, 0, {"n": 6})
+	c.part("barrels", w * 0.5 + 2.2, -1.6, 90, {"n": 8})
+	c.person("folk", [Vector2(0.6, 3.0)], Vector2(-1, -0.6))
+	c.place(o.get("name", "酒窖"), 0, 2.8, "")
+
+
+## 溫泉浴場：兩三池冒煙的熱泉、池邊木棧台與長凳；原點 = 正中
+static func springs(c: TownCompose, o: Dictionary) -> void:
+	c.ground("pave", [Vector2(-12, -7), Vector2(12, -7), Vector2(12, 6), Vector2(-12, 6)], 0.9)
+	c.part("spring", -6.0, -1.4, 0, {"rx": 4.6, "rz": 3.4, "w": 9.6, "d": 7.4})
+	c.part("spring", 5.4, -2.6, 0, {"rx": 3.8, "rz": 2.8, "w": 8.0, "d": 6.2})
+	c.part("spring", 6.6, 3.4, 0, {"rx": 1.9, "rz": 1.5, "w": 4.2, "d": 3.4})
+	c.foot("溫泉", 0, -0.6, 21.0, 11.0)
+	c.part("bench", 0.2, 2.6, 180, {})
+	c.person("folk", [Vector2(0.6, 4.4)], Vector2(-1, -0.6))
+	c.place(o.get("name", "溫泉浴場"), 0, 5.6, "")
+
+
+## 宮苑：亭子、池子（格局另外寫 waters）、樹；原點 = 亭子
+static func garden(c: TownCompose, o: Dictionary) -> void:
+	c.part("pavilion", 0, 0, 0, {"w": 5.6, "d": 5.6})
+	c.foot("亭子", 0, 0, 5.6, 5.6)
+	for q: Vector2 in [Vector2(-5.4, -3.6), Vector2(5.2, -4.4), Vector2(-5.8, 3.4)]:
+		c.tree(q.x, q.y, 0.75)
+	c.place(o.get("name", "涼亭"), 0, 4.6, "")
+
+
+static func lighthouse(c: TownCompose, o: Dictionary) -> void:
+	c.part("lighthouse", 0, 0, 0, {"h": o.get("h", 15.0), "w": 6.0, "d": 6.0})
+	c.foot("燈塔", 0, 0, 6.0, 6.0)
+	c.place(o.get("name", "燈塔"), 0, 5.0, "")
+
+
+## 瀑布：背後靠岩壁，水往前（+y）落；w 寬、h 高
+static func waterfall(c: TownCompose, o: Dictionary) -> void:
+	c.part("waterfall", 0, 0, 0, {"ww": o.get("w", 8.0), "h": o.get("h", 14.0), "y": o.get("y", -0.4)})
+	if o.has("name"):
+		c.place(o["name"], 0, float(o.get("look", 9.0)), "")
