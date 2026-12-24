@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dbbekm1msnlfd"
+path="res://.godot/imported/body.png-af6491f35ee261a057047a5db99173e9.image"
+
+[deps]
+
+source_file="res://art/hd/player/body.png"
+dest_files=["res://.godot/imported/body.png-af6491f35ee261a057047a5db99173e9.image"]
+
+[params]
+

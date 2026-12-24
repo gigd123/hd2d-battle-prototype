@@ -3,6 +3,7 @@ extends NationRigs
 ## 有名字的人物（領主、英雄）的裝備零件，格式同 nation_parts_a.gd：一個函式 = 一件裝備，SETS = 每套外型穿哪幾件。
 ##
 ## h_guhong      孤鴻（B 國第一大將、長城守軍統帥；規格：Leo 2026-12-24）戰場版，戴盔
+## h_player      玩家預設的騎士（2026-12-24，取代最早的通用騎士圖），烘到 art/hd/player/
 ## h_guhong_bare 同一套盔甲、不戴盔，城鎮裡用
 ## 設計：深灰黑鐵札甲、暗紅及膝披風；胸甲、肩甲鑲暗金與暗紅的邊（Leo 2026-12-24：要更像威嚴的將軍），不放獸面、龍紋、寶石。
 ## 遠看靠「鴻翼盔＋暗紅披風＋寬彎刀」認出是他。
@@ -10,7 +11,10 @@ extends NationRigs
 const SETS := {
 	"h_guhong": ["armor_guhong", "cape_guhong", "helm_guhong", "quiver_guhong", "weapon_guhong_zhan", "bow_zhentian"],
 	"h_guhong_bare": ["armor_guhong", "cape_guhong", "head_guhong", "weapon_guhong_zhan"],
+	"h_player": ["armor_player", "helm_player", "shield_player"],
 }
+## 玩家（預設的騎士）拿得到所有兵器，兵器沿用通用模型
+const KEEP_PARTS := {"h_player": ["Sword_", "Spear_", "GSword_", "AxeHS_", "AxeHL_", "AxeTS_", "AxeTL_", "MaceHS_", "MaceHL_", "MaceTS_", "MaceTL_", "Bow_", "Xbow_", "Jav_", "Glaive_", "Modao_"]}
 
 const IRON := Color(0.185, 0.19, 0.215)
 const IRON_L := Color(0.275, 0.28, 0.31)
@@ -323,3 +327,61 @@ static func _blade(p: Node3D, n: String, st: Array, c: Color, t0: float, t1: flo
 	mi.mesh = tool.commit()
 	mi.mesh.surface_set_material(0, ProceduralRigs._mat(c))
 	p.add_child(mi)
+
+
+# ---------------------------------------------------------------------------
+# 玩家預設的騎士：不屬於任何一國的流浪騎士。舊鐵甲、褪色罩袍（陣營色）、素面盾，沒有國徽
+# ---------------------------------------------------------------------------
+const PLAYER_CLOTH := Color(0.58, 0.58, 0.58)      # 罩袍乘陣營色後是舊布的深藍／暗紅，不會比旁邊的人亮
+
+
+## 鎖甲長袖＋胸甲、及膝罩袍、毛領短披肩
+static func armor_player(root: Node3D) -> void:
+	var hips := _j(root, "Hips")
+	var spine := _j(root, "Spine")
+	_limbs(root, {"arm": MAIL, "arm_n": "Mail", "fore": A_PLATE, "fore_n": "MetalBracer", "glove": LEATHER_D, "thigh": MAIL.darkened(0.15), "shin": A_PLATE_D, "shin_n": "MetalGreave", "boot": LEATHER_D, "w": 1.02})
+	_loft(spine, "TeamTabard", [[0.46, 0.15, 0.125], [0.40, 0.205, 0.155], [0.25, 0.212, 0.180], [0.06, 0.186, 0.160], [-0.03, 0.190, 0.164]], PLAYER_CLOTH)
+	_loft(hips, "MailSkirt", [[0.05, 0.17, 0.15], [-0.36, 0.250, 0.220]], MAIL)
+	_loft(hips, "TeamTabard", [[0.08, 0.190, 0.166], [-0.14, 0.236, 0.208], [-0.33, 0.276, 0.245]], PLAYER_CLOTH, Vector2(0.20, TAU - 0.20), 18)
+	_loft(hips, "SkirtHem", [[-0.31, 0.277, 0.246], [-0.355, 0.285, 0.254]], LEATHER_D, Vector2(0.20, TAU - 0.20), 18)
+	_loft(hips, "Belt", [[0.12, 0.200, 0.176], [0.04, 0.206, 0.182]], LEATHER)
+	_box(hips, "MetalBuckle", Vector3(0.08, 0.075, 0.03), Vector3(0, 0.08, 0.186), OLD_GOLD)
+	_box(spine, "Strap", Vector3(0.05, 0.52, 0.38), Vector3(0, 0.18, 0), LEATHER, Vector3(0, 0, 34))
+	for s in ["L", "R"]:
+		var sh := _j(root, "Shoulder" + s)
+		var side := 1.0 if s == "L" else -1.0
+		_ball(sh, "MetalPauldron", Vector3(0.25, 0.19, 0.27), Vector3(0.01 * side, 0.03, 0), A_PLATE)
+		_loft(sh, "MetalLame", [[-0.03, 0.112, 0.117], [-0.13, 0.102, 0.107]], A_PLATE_D)
+		_ball(_j(root, "Elbow" + s), "MetalElbow", Vector3(0.165, 0.13, 0.165), Vector3(0, 0.02, 0), A_PLATE)
+		_ball(_j(root, "Knee" + s), "MetalKnee", Vector3(0.185, 0.155, 0.185), Vector3(0, 0.01, 0.03), A_PLATE)
+	# 短披肩：深褐毛皮，跟各國的騎士分得開
+	for k in 11:
+		var a := TAU * k / 11.0
+		_ball(spine, "Pelt", Vector3(0.155, 0.12, 0.15), Vector3(0.185 * sin(a), 0.475, 0.135 * cos(a)), D_PELT if k % 2 == 0 else D_PELT_D)
+
+
+## 舊鐵全罩盔、橫窺孔，一束陣營色盔纓
+static func helm_player(root: Node3D) -> void:
+	var head := _j(root, "Head")
+	_loft(head, "MetalSkull", [[0.42, 0.01, 0.01, -0.02], [0.37, 0.085, 0.092, -0.01], [0.27, 0.146, 0.154], [0.04, 0.152, 0.160], [-0.05, 0.128, 0.134]], A_PLATE)
+	_loft(head, "MetalGorget", [[0.02, 0.146, 0.152], [-0.08, 0.185, 0.165]], A_PLATE_D)
+	_box(head, "Slit", Vector3(0.20, 0.034, 0.05), Vector3(0, 0.180, 0.143), DARK)
+	_box(head, "MetalNasal", Vector3(0.034, 0.27, 0.03), Vector3(0, 0.145, 0.158), OLD_GOLD)
+	_loft(head, "MetalBrow", [[0.250, 0.151, 0.160], [0.212, 0.156, 0.165]], OLD_GOLD)
+	for s in [1.0, -1.0]:
+		for y in [0.09, 0.045]:
+			_box(head, "Breath", Vector3(0.052, 0.016, 0.03), Vector3(0.062 * s, y, 0.146), DARK)
+	for k in 6:
+		var t := k / 5.0
+		_ball(head, "TeamPlume", Vector3(0.10, 0.16 - 0.04 * t, 0.15), Vector3(0, 0.45 + 0.06 * sin(t * 2.6) - 0.34 * t * t, -0.05 - 0.25 * t), PLAYER_CLOTH)
+
+
+## 木底鐵邊的騎士盾：陣營色盾面，中間一道皮褐直條，沒有徽章
+static func shield_player(root: Node3D) -> void:
+	var mt := _j(root, "ShieldMount")
+	var heater := [[-0.27, 0.32], [0.27, 0.32], [0.28, 0.06], [0.19, -0.24], [0.0, -0.48], [-0.19, -0.24], [-0.28, 0.06]]
+	_slab(mt, "Back", _scaled(heater, 0.94), WOOD, "shield", 0.015, 0.02)
+	_slab(mt, "MetalRim", heater, A_PLATE_D, "shield", 0.03, 0.03)
+	_slab(mt, "TeamFace", _scaled(heater, 0.86), PLAYER_CLOTH, "shield", 0.045, 0.03)
+	_box(mt, "HaftPale", Vector3(0.02, 0.10, 0.62), Vector3(0.074, 0, -0.03), LEATHER)
+	_ball(mt, "MetalBoss", Vector3(0.05, 0.15, 0.15), Vector3(0.080, 0, 0.03), A_PLATE)

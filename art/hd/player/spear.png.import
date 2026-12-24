@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b5s8f1vgt28jc"
+path="res://.godot/imported/spear.png-5d9923828981e710b3e60a3a17335848.image"
+
+[deps]
+
+source_file="res://art/hd/player/spear.png"
+dest_files=["res://.godot/imported/spear.png-5d9923828981e710b3e60a3a17335848.image"]
+
+[params]
+

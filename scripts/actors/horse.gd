@@ -50,6 +50,7 @@ var terrain: BattleTerrain
 var battle: Node = null                # BattleManager（階段 2 起）
 var visual: LayeredActorVisual
 const CLOTH_TINT := Color(0.25, 0.45, 0.85)
+const PLAYER_CLOTH := 0.58           # 玩家騎士的馬衣壓暗，跟他的罩袍（hero_parts.gd 的 PLAYER_CLOTH）同一塊布
 var _baked: BakedSpriteSet = null
 
 var _desired := Vector3.ZERO
@@ -93,13 +94,15 @@ func _build_visual() -> void:
 	visual = LayeredActorVisual.new()
 	visual.name = "HorseVisual"
 	_baked = TroopDefs.mount_set(kind)
-	var rider_set := GameConfig.baked_set(_owner_player.call("art_set_name") if _owner_player and _owner_player.has_method("art_set_name") else "knight")
+	var rider_name: String = _owner_player.call("art_set_name") if _owner_player and _owner_player.has_method("art_set_name") else "knight"
+	var rider_set := GameConfig.baked_set(rider_name)
 	# 馬衣與騎士的陣營色跟著主人（紅軍玩家是紅色）
 	var cloth: Color = CLOTH_TINT
 	if _owner_player and "tint" in _owner_player:
 		cloth = _owner_player.get("tint")
 	if _baked and rider_set:
-		visual.setup_main_baked(_baked, ["horse", "front"] if _baked.has_layer("front") else ["horse"], cloth, 2.4)
+		var mount_cloth := Color(cloth * PLAYER_CLOTH, cloth.a) if rider_name == "player" else cloth
+		visual.setup_main_baked(_baked, ["horse", "front"] if _baked.has_layer("front") else ["horse"], mount_cloth, 2.4)
 		# 騎士的圖層跟著騎手目前的武器（身體＋盾＋武器）；沒有騎手時先用預設武器
 		var layers: Array = ["body", "sword"]
 		if _owner_player and _owner_player.has_method("visual_layers"):

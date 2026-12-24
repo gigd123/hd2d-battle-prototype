@@ -220,7 +220,7 @@ func _build_visual() -> void:
 ## 預渲染圖集名稱：英雄用自己的圖集，其餘是騎士（馬上的騎士圖也跟著換）
 func art_set_name() -> String:
 	if not hero:
-		return "knight"
+		return "player" if GameConfig.hd_units() else "knight"       # 舊美術沒有玩家專屬的圖
 	if peaceful and GameConfig.baked_set(HeroDefs.HERO["art_bare"]):
 		return HeroDefs.HERO["art_bare"]          # 城鎮裡不戴盔
 	return HeroDefs.HERO["art"]
