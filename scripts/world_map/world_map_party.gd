@@ -88,27 +88,32 @@ static func _single(mat: Material) -> MultiMeshInstance3D:
 
 ## 每位領主一個家徽；邊框玩家金色、其他國家色
 func _add_flag(p: Dictionary, me: bool) -> void:
-	var crests := (load(CRESTS) as Texture2D).get_image()
-	if crests.is_compressed():
-		crests.decompress()
 	var idx := 0
 	for k in WorldDefs.PARTIES.size():
 		if WorldDefs.PARTIES[k]["id"] == p["id"]:
 			idx = k
+	_flag = flag_node(p["nation"], idx, 0.03125 * FLAG_SCALE, me)
+	_flag.name = "Flag"
+	add_child(_flag)
+
+
+## 一面旗（桿底在原點）：國家底色＋家徽 crest。據點的旗也用這個。px = 一格像素多大
+static func flag_node(nation: String, crest: int, px: float, gold_edge: bool) -> MultiMeshInstance3D:
+	var crests := (load(CRESTS) as Texture2D).get_image()
+	if crests.is_compressed():
+		crests.decompress()
 	var img := Image.create(BattleFlags.CELL.x, BattleFlags.CELL.y, false, Image.FORMAT_RGBA8)
-	BattleFlags.paint_flag(img, 0, p["nation"], Color(0.95, 0.72, 0.25) if me else BattleFlags.EDGE[0 if p["nation"] == "a" else 1],
-		idx % BattleFlags.CREST_COUNT, true, crests)
+	BattleFlags.paint_flag(img, 0, nation, Color(0.95, 0.72, 0.25) if gold_edge else BattleFlags.EDGE[0 if nation == "a" else 1],
+		crest % BattleFlags.CREST_COUNT, true, crests)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/battle_flag.gdshader")
 	mat.set_shader_parameter("atlas", ImageTexture.create_from_image(img))
 	mat.set_shader_parameter("cell", Vector2(BattleFlags.CELL))
 	mat.set_shader_parameter("pole_x", float(BattleFlags.POLE_X))
-	mat.set_shader_parameter("pixel_size", 0.03125 * FLAG_SCALE)
+	mat.set_shader_parameter("pixel_size", px)
 	mat.set_shader_parameter("pitch_comp", GameConfig.pitch_compensation)
 	mat.set_shader_parameter("lit", GameConfig.hd_units())
-	_flag = _single(mat)
-	_flag.name = "Flag"
-	add_child(_flag)
+	return _single(mat)
 
 
 ## 每幀：朝著移動方向、走路或站著；交戰中朝對手揮武器
