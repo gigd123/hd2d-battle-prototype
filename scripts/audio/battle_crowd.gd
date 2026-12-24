@@ -57,7 +57,7 @@ func _process(delta: float) -> void:
 	else:
 		if _calm >= ROAR_CALM:
 			_roar.stream = SoundBank.pick(&"roar")
-			_roar.play()
+			SoundBank.start(_roar)
 		_calm = 0.0
 	var cam := get_viewport().get_camera_3d()
 	for k in _players:
@@ -66,7 +66,7 @@ func _process(delta: float) -> void:
 		var on: bool = _level[k] > 0.003
 		if on != a.playing:
 			if on:
-				a.play(randf() * a.stream.get_length())
+				SoundBank.start(a, randf() * a.stream.get_length())
 			else:
 				a.stop()
 		if on:

@@ -94,6 +94,6 @@ func play(kind: StringName, name: StringName, at: Vector3, pitch := 1.0, db := 0
 	a.stream = stream
 	a.pitch_scale = pitch
 	a.volume_db = db + SoundBank.trim(name)
-	a.play()
+	SoundBank.start(a)
 	played += 1
 	return true

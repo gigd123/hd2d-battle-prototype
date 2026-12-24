@@ -22,6 +22,17 @@ static var _cache: Dictionary = {}      # 名稱 → Array[AudioStream]
 static var _last: Dictionary = {}       # 名稱 → 上次放第幾個（不連續放同一個）
 
 
+## 沒有畫面的執行（--headless：批次測試、檢查）不真的播放。本來就沒有人聽，而且會碰到 Godot 4.7.2 的錯誤：
+## 播放中的聲音改音量時，混音執行緒可能讀到剛釋放的記憶體而當掉（godotengine/godot#124217，批次測試約 1/100）
+static var silent := DisplayServer.get_name() == "headless"
+
+
+## 所有音效都從這裡開始播
+static func start(player: Node, from := 0.0) -> void:
+	if not silent:
+		player.call(&"play", from)
+
+
 static func variants(name: StringName) -> Array:
 	if not _cache.has(name):
 		var list: Array = []
