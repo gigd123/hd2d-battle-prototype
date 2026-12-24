@@ -482,7 +482,7 @@ static func cairn(k: TownKit, o: Dictionary) -> void:
 # ---------------------------------------------------------------------------
 # 岩石與高低差
 # ---------------------------------------------------------------------------
-const ROCKS := {"grey": Color(0.98, 0.96, 0.93), "sand": Color(1.0, 0.76, 0.50), "brown": Color(0.94, 0.82, 0.66)}
+const ROCKS := {"grey": Color(0.98, 0.96, 0.93), "sand": Color(0.86, 0.56, 0.32), "brown": Color(0.94, 0.82, 0.66), "moss": Color(0.56, 0.57, 0.48)}
 
 
 static func rock(k: TownKit, o: Dictionary) -> void:
