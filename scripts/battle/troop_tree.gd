@@ -132,9 +132,7 @@ const FACTION_FILES := [
 	# 蠻族四個文化群：外型做好一群、打開一群
 	"res://scripts/battle/factions/tribe_n.gd",
 	"res://scripts/battle/factions/tribe_o.gd",
-	# 黑林鐵騎（外型做好後拿掉註解）
-	# "res://scripts/battle/factions/tribe_f.gd",
-	# 裂海山嶺
+	"res://scripts/battle/factions/tribe_f.gd",
 	"res://scripts/battle/factions/tribe_m.gd",
 ]
 

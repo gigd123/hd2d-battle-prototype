@@ -124,7 +124,9 @@ const ALL := [
 		"troop": {"reach": 1.3, "dmg_min": 10.0, "dmg_max": 14.0, "cd_min": 0.85, "cd_max": 1.2, "arc_deg": 90.0, "max_targets": 2, "knock": 2.0}},
 	{"id": "mace_hl", "name": "單手長柄錘", "shield_dmg": 1.5, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hl",
 		"reach_foot": 1.5, "reach_mounted": 1.95, "damage": 20.0,
-		"windup": 0.20, "swing": 0.16, "recover": 0.26, "arc_deg": 100.0, "max_targets": 2, "knockback": 2.2},
+		"windup": 0.20, "swing": 0.16, "recover": 0.26, "arc_deg": 100.0, "max_targets": 2, "knockback": 2.2,
+		# 士兵的單手長柄錘（2026-12-24）：黑林鐵騎的錘盾兵。距離同單手戰斧，傷害低一點、擊退多（起始值，待量測）
+		"troop": {"reach": 1.55, "dmg_min": 11.0, "dmg_max": 15.0, "cd_min": 0.95, "cd_max": 1.35, "arc_deg": 100.0, "max_targets": 2, "knock": 2.2}},
 	{"id": "mace_ts", "prof": "two_hand", "name": "雙手短柄錘", "shield_dmg": 1.9, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_ts", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "block_reduce": 0.5, "block_angle_deg": 55.0,
 		"reach_foot": 1.6, "reach_mounted": 2.0, "damage": 30.0,

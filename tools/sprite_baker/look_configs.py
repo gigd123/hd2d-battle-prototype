@@ -74,6 +74,18 @@ T = {
         ('o_elephant', ['bow', 'sword'], None, 'elephant_o'),
     ],
     'f': [  # 黑林鐵騎
+        ('f_militia', ['spear'], 'block'),
+        ('f_spearman', ['spear'], 'block'),
+        ('f_pikeman', ['pike']),
+        ('f_mace', ['mace_hl'], 'block'),
+        ('f_heavy_mace', ['mace_hl'], 'block'),
+        ('f_frost_guard', ['pike']),
+        ('f_hunter', ['bow', 'dagger']),
+        ('f_archer', ['bow', 'axe_hs']),
+        ('f_rider', ['sword'], 'block', 'horse_f_rider'),
+        ('f_armored_cav', ['axe_hl', 'lance'], 'block', 'horse_f_armored'),
+        ('f_heavy_cav', ['axe_hl', 'lance'], 'block', 'horse_f_heavy'),
+        ('f_iron_horn', ['mace_hl', 'mace_hs', 'lance'], 'block', 'horse_f_iron_horn'),
     ],
     'm': [  # 裂海山嶺
         ('m_militia', ['sword'], 'block'),
