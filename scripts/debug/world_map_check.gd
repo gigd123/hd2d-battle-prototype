@@ -262,4 +262,9 @@ func _travels() -> void:
 			w.tick()
 			v.tick()
 		chk("讀檔後再跑 150 小時仍相同", v.to_dict() == w.to_dict() and w.player()["inside"] == "a_castle")
+	# 舊存檔裡已經拿掉的兵種（2026-12-24 長戟兵）：併進接手兵種那一列
+	var old := w.to_dict()
+	old["parties"][0]["troops"] = [{"loadout": "tt:b:b_heavy_spear", "unit": 0, "cap": 8, "n": 7, "w": 1}, {"loadout": "tt:b:b_halberd", "unit": 0, "cap": 6, "n": 4, "w": 2}]
+	var mr: Array = WorldState.from_dict(old).parties[0]["troops"]
+	chk("舊存檔的長戟兵併進重裝長槍兵", mr.size() == 1 and mr[0]["cap"] == 14 and mr[0]["n"] == 11 and mr[0]["w"] == 3, str(mr))
 	chk("壞檔回傳 null", WorldState.from_dict({"version": 1, "ticks": 0, "parties": []}) == null)

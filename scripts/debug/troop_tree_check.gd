@@ -1,6 +1,6 @@
-extends SceneTree
+extends Node
 ## 兵種升級樹檢查（2026-12-10）：
-##   godot --headless --path . -s res://scripts/debug/troop_tree_check.gd
+##   godot --headless --path . res://scenes/troop_tree_check.tscn
 ## 檢查：樹的結構（每條線有第 1 階、升級剛好高一階、不跨線、配置與盔甲存在）、第 1 階跟原本預設配置逐欄位相同、
 ## 階級帶出的熟練度與生命倍率、落馬／破盾配置帶著盔甲、國家檔覆寫（改名、刪分支連帶拿掉、加兵種、階級規則）。
 ## 最後印出整棵樹，結尾一行 PASS／FAIL。
@@ -21,7 +21,7 @@ func _count_lance(mx: PackedInt32Array) -> int:
 	return n
 
 
-func _init() -> void:
+func _ready() -> void:
 	var errs := TroopTree.validate()
 	chk("樹的結構沒有問題", errs.is_empty(), "；".join(errs))
 
@@ -94,6 +94,19 @@ func _init() -> void:
 		for r in rows7:
 			sum7 += int(r["count"])
 		chk("%s 國混合軍團 37 人剛好分完" % nid, sum7 == 37, str(sum7))
+	# 2026-12-24 精簡：B 拿掉長戟兵、D 騎兵只剩一階（從第 2 階起）；舊設定、舊存檔的 id 換成接手的兵種
+	var tb: Dictionary = TroopTree.faction("b")["troops"]
+	var td: Dictionary = TroopTree.faction("d")["troops"]
+	var d_cav: Array = td.keys().filter(func(k): return td[k]["line"] == "cavalry")
+	chk("B 沒有長戟兵、D 騎兵只有氏族親騎（第 2 階起點）", not tb.has("b_halberd") and d_cav == ["d_clan_rider"]
+		and int(td["d_clan_rider"]["tier"]) == 2, str(d_cav))
+	var hs := UnitDefs.get_def(UnitDefs.index_of("tt:b:b_heavy_spear"))
+	var hsb := UnitDefs.get_def(int(hs["broken"]))
+	chk("B 重裝長槍兵：盔甲 54%、對騎兵加強（盾破後也是）", is_equal_approx(hs["armor_reduce"], 0.54) and float(hs["vs_cavalry"]) > 1.0
+		and is_equal_approx(hsb["armor_reduce"], 0.54) and hsb["vs_cavalry"] == hs["vs_cavalry"])
+	for old in TroopTree.REPLACED:
+		var ni := UnitDefs.index_of(TroopTree.REPLACED[old])
+		chk("舊兵種 %s 換成接手的兵種" % old, UnitDefs.index_of(old) < 0 and ni >= 0 and UnitDefs.resolve(old, int(UnitDefs.get_def(ni)["unit"])) == ni)
 	var ta: Dictionary = TroopTree.faction("a")["troops"]
 	chk("A 國騎士線從貴族侍從起步（不是民兵）", int(ta["a_squire"]["tier"]) == 1 and (ta["a_squire"]["upgrades"] as Array).has("a_noble_cav"))
 	var royal := UnitDefs.get_def(UnitDefs.index_of("tt:a:a_heavy_knight"))
@@ -206,7 +219,7 @@ func _init() -> void:
 	print(TroopTree.dump("generic"))
 	print(TroopTree.dump("example"))
 	print("[troop_tree] %s" % ("PASS" if ok else "FAIL"))
-	quit(0 if ok else 1)
+	get_tree().quit(0 if ok else 1)
 
 
 ## mix 裡每個配置（含落馬、盾破、丟完的衍生配置）盔甲都是 a

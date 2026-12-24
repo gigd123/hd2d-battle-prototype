@@ -451,7 +451,7 @@ static func default_for(unit: int) -> int:
 
 ## 配置 id 轉編號；找不到或不屬於該兵種時退回該兵種的預設（升級樹的兵種雖然是隱藏配置，也可以選）
 static func resolve(id: String, unit: int) -> int:
-	var i := index_of(id)
+	var i := index_of(TroopTree.current_id(id))
 	if i < 0:
 		return default_for(unit)
 	var c: Dictionary = configs()[i]

@@ -59,9 +59,8 @@ const HORSES := {
 	"warhorse_c": {"name": "戰馬", "hp": 90.0, "armor_reduce": 0.0, "art": "horse_c_cav"},
 	"barded_horse_c": {"name": "披甲戰馬", "hp": 110.0, "armor_reduce": 0.25, "art": "horse_c_knight"},
 	"heavy_horse_c": {"name": "重型戰馬", "hp": 110.0, "armor_reduce": 0.25, "speed": 0.95, "art": "horse_c_noble"},
-	# D 騎兵線的馬（2026-12-23）：數值跟 light_horse 一模一樣（要改一起改），只換毛色與馬具的圖
-	"light_horse_d_tribal": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12, "art": "horse_d_tribal"},
-	"light_horse_d": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12, "art": "horse_d_light"},
+	# D 氏族親騎的馬（2026-12-24）：數值跟 warhorse 一模一樣（要改一起改），只換毛色與馬具的圖
+	"warhorse_d": {"name": "戰馬", "hp": 90.0, "armor_reduce": 0.0, "art": "horse_d_light"},
 	# E 騎兵線前四階的馬（2026-12-23）：數值跟 light_horse、warhorse、heavy_horse、royal_horse 一模一樣（要改一起改），只換毛色與馬具的圖
 	"light_horse_e": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12, "art": "horse_e_light"},
 	"warhorse_e": {"name": "戰馬", "hp": 90.0, "armor_reduce": 0.0, "art": "horse_e_cav"},
