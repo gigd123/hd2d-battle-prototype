@@ -66,9 +66,22 @@ const AUTO_PENALTY := 0.9                  # 坐鎮、自動結算時我方兵�
 ## 2026-12-24 B 國精簡兵種後 100 對 100 打 20 場 A 贏 9 場，A 從 1.13 改 1.0（人數不等的組合還沒重量）
 const NATION_WORTH := {"a": 1.0, "b": 1.0}
 ## 兩國相剋（WorldBattle.edge）："ab" = a 對 b，五種地形各一個倍率，順序同 BattleTerrain.Type
-const MATCHUP := {}
-const AUTO_LUCK := 0.08                    # 運氣：雙方兵力各上下浮動
-const AUTO_WIN_LOSS := 0.65                # 勢均力敵時勝方倒下的比例
+## 2026-12-25 用預設軍團電腦對打 496 場校正（人數相近、五種地形、兩邊換邊）：大約 100 名 A = 98 名 B = 111 名 C = 98 名 D = 74 名 E
+## 換兵種數值後要重量，做法與資料在專案資料夾 bench/2026-12-25_五國自動結算
+const MATCHUP := {
+	"ab": [1.0, 0.98, 0.97, 1.02, 1.02],
+	"ac": [1.23, 1.25, 1.22, 1.13, 1.06],
+	"ad": [1.11, 1.17, 1.07, 1.09, 1.07],
+	"ae": [0.9, 0.89, 0.96, 0.91, 0.92],
+	"bc": [1.08, 1.17, 1.12, 1.13, 1.06],
+	"bd": [1.19, 1.17, 1.06, 1.08, 1.11],
+	"be": [0.89, 0.89, 0.93, 0.89, 0.86],
+	"cd": [1.03, 1.03, 1.0, 1.08, 1.15],
+	"ce": [0.78, 0.79, 0.77, 0.77, 0.86],
+	"de": [0.78, 0.78, 0.8, 0.81, 0.81],
+}
+const AUTO_LUCK := 0.13                    # 運氣：雙方兵力各上下浮動
+const AUTO_WIN_LOSS := 0.72                # 勢均力敵時勝方倒下的比例
 const AUTO_WIN_POW := 4.0                  # 兵力差越大勝方倒下越少：上面的數字 × (敗方÷勝方兵力) 的幾次方
 const AUTO_LOSE_DEAD := 0.85               # 敗方倒下的比例，其餘逃走
 # --- 被俘機率（打輸而且玩家倒下，或兵力懸殊時退出）---
@@ -129,25 +142,25 @@ const HOME_HOURS := 12.0                   # 回駐地待幾小時
 const FIVE_LORDS := [
 	{"name": "國王 奧德里克", "nation": "a", "size": 110, "seat": "a_capital"},
 	{"name": "葛蘭特伯爵", "nation": "a", "size": 80, "seat": "a_capital", "field": true},
-	{"name": "艾德蒙伯爵", "nation": "a", "size": 90, "seat": "a_town"},
-	{"name": "海瑟男爵", "nation": "a", "size": 70, "seat": "a_castle_bridge"},
-	{"name": "雷納德男爵", "nation": "a", "size": 70, "seat": "a_castle_north"},
-	{"name": "柯文男爵", "nation": "a", "size": 70, "seat": "a_castle_east"},
+	{"name": "大元帥 雷恩哈特", "nation": "a", "size": 90, "seat": "a_town"},
+	{"name": "海瑟男爵", "nation": "a", "size": 80, "seat": "a_castle_bridge"},
+	{"name": "雷納德男爵", "nation": "a", "size": 80, "seat": "a_castle_north"},
+	{"name": "柯文男爵", "nation": "a", "size": 80, "seat": "a_castle_east"},
 	{"name": "皇帝 陸承衍", "nation": "b", "size": 110, "seat": "b_capital", "keep": true},
-	{"name": "賀朔", "nation": "b", "size": 70, "seat": "b_capital", "field": true},
+	{"name": "賀朔", "nation": "b", "size": 80, "seat": "b_capital", "field": true},
 	{"name": "孤鴻", "nation": "b", "size": 85, "seat": "b_wall_town", "army": "b:guhong", "keep": true},            # 長城北段主將
 	{"name": "沈嵐", "nation": "b", "size": 85, "seat": "b_wall_castle", "army": "b:wall", "keep": true},          # 長城派系
 	{"name": "曹令則", "nation": "b", "size": 80, "seat": "b_wall_south", "keep": true},         # 皇帝親信
 	{"name": "衛長風", "nation": "b", "size": 90, "seat": "b_castle_lake"},
 	{"name": "國王 伊瓦爾", "nation": "c", "size": 110, "seat": "c_capital", "keep": true},
 	{"name": "哈康", "nation": "c", "size": 90, "seat": "c_capital", "field": true},
-	{"name": "托倫", "nation": "c", "size": 90, "seat": "c_castle_west"},
+	{"name": "部落領袖 赫洛德", "nation": "c", "size": 90, "seat": "c_castle_west"},
 	{"name": "西格妮", "nation": "c", "size": 90, "seat": "c_castle_east"},
-	{"name": "國王 烏洛克", "nation": "d", "size": 100, "seat": "d_capital"},
-	{"name": "拉格恩", "nation": "d", "size": 80, "seat": "d_capital", "field": true},
-	{"name": "布蘭卡", "nation": "d", "size": 75, "seat": "d_castle_north"},
-	{"name": "戈爾姆", "nation": "d", "size": 75, "seat": "d_castle_west"},
-	{"name": "希爾達", "nation": "d", "size": 70, "seat": "d_castle_south"},
+	{"name": "國王 烏洛克", "nation": "d", "size": 110, "seat": "d_capital"},
+	{"name": "拉格恩", "nation": "d", "size": 90, "seat": "d_capital", "field": true},
+	{"name": "布蘭卡", "nation": "d", "size": 85, "seat": "d_castle_north"},
+	{"name": "戈爾姆", "nation": "d", "size": 85, "seat": "d_castle_west"},
+	{"name": "希格麗德", "nation": "d", "size": 80, "seat": "d_castle_south"},
 	{"name": "國王 奧托卡", "nation": "e", "size": 90, "seat": "e_capital", "also": "e_castle", "keep": true},
 	{"name": "瑪蒂爾德女伯爵", "nation": "e", "size": 75, "seat": "e_town", "keep": true},
 ]
