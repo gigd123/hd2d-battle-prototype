@@ -63,12 +63,7 @@
    },
    {
     "unit": 2,
-    "loadout": "tt:d:d_tribal_rider",
-    "count": 10
-   },
-   {
-    "unit": 2,
-    "loadout": "tt:d:d_light_cav",
+    "loadout": "tt:d:d_clan_rider",
     "count": 10
    }
   ],
@@ -130,12 +125,7 @@
    },
    {
     "unit": 2,
-    "loadout": "tt:d:d_tribal_rider",
-    "count": 10
-   },
-   {
-    "unit": 2,
-    "loadout": "tt:d:d_light_cav",
+    "loadout": "tt:d:d_clan_rider",
     "count": 10
    }
   ]
