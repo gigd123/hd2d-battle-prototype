@@ -8,10 +8,13 @@ render_mode cull_back, specular_disabled;
 uniform sampler2DArray tex : source_color, filter_nearest_mipmap, repeat_enable;
 uniform int roof_from = 100;         // 這個編號以後的材質是屋頂（長苔）
 uniform int roof_to = 100;
+uniform int snow_layer = 100;         // 屋頂上那層雪
+uniform float snow = 0.0;             // 1 = 雪國：朝上的面積雪（頂點色 alpha < 0.4 的不積，火堆旁用）
 varying flat int layer;
 varying flat float weather;
 varying float high;
 varying vec3 wp;
+varying float up;
 
 float hash(vec2 v) { return fract(sin(dot(v, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 v) {
@@ -25,6 +28,7 @@ void vertex() {
 	weather = UV2.y > -0.5 ? 1.0 : 0.0;
 	high = UV2.y;
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	up = normalize(MODEL_NORMAL_MATRIX * NORMAL).y;
 }
 void fragment() {
 	if (!IN_SHADOW_PASS && occl_target.y > -900.0) {
@@ -39,6 +43,11 @@ void fragment() {
 	if (t.a < 0.5) {
 		discard;
 	}
+	vec2 sq = (floor(wp.xz * TEXELS) + 0.5) / TEXELS;
+	float sn = vnoise(sq * 0.5) * 0.65 + vnoise(sq * 2.4) * 0.35;
+	if (layer == snow_layer && up > 0.2 && sn > 0.72 && COLOR.a > 0.4) {
+		discard;                     // 雪化掉、露出屋瓦的地方
+	}
 	vec3 c = t.rgb * COLOR.rgb;
 	vec2 q = (floor(UV * TEXELS) + 0.5) / TEXELS + floor(wp.xz / 16.0) * 7.0;
 	if (layer >= roof_from && layer < roof_to) {
@@ -52,6 +61,12 @@ void fragment() {
 		else if (vnoise(vec2(q.x * 2.2, q.y * 0.22)) > 0.72) { c *= vec3(0.87, 0.87, 0.88); }
 		float big = vnoise(q * 0.3 + 3.0);
 		c *= big > 0.62 ? vec3(1.07, 1.04, 0.98) : (big < 0.36 ? vec3(0.91, 0.91, 0.93) : vec3(1.0));
+	}
+	if (snow > 0.5 && layer <= 13 && layer != 10 && layer != 11 && up > 0.6 && sn < 0.66 && COLOR.a > 0.4) {
+		c = texture(tex, vec3(wp.xz / 4.0, float(snow_layer))).rgb;      // 牆頭、箱子、木欄的積雪（乾草、布除外）
+	}
+	if (layer == snow_layer) {
+		c *= mix(0.70, 0.95, smoothstep(0.75, 1.0, up));      // 低斜的太陽正對屋頂，不壓暗會整片死白
 	}
 	ALBEDO = c;
 	ROUGHNESS = 1.0;

@@ -11,14 +11,16 @@ const TIMBER := Color(0.74, 0.66, 0.60)
 const STONE := Color(0.80, 0.80, 0.80)
 const BRICK := Color(0.80, 0.80, 0.81)
 const WHITES := [Color(0.98, 0.96, 0.92), Color(0.90, 0.88, 0.84), Color(0.94, 0.90, 0.82)]
-## 城牆的兩種外皮：城鎮朱紅、城堡深灰磚
-const SKINS := {"red": [L.REDWALL, Color(0.60, 0.48, 0.46)], "grey": [L.BRICK, Color(0.52, 0.53, 0.57)]}
+## 城牆的外皮：城鎮朱紅、城堡深灰磚；rock 是 C 國的毛石
+const SKINS := {"red": [L.REDWALL, Color(0.60, 0.48, 0.46)], "grey": [L.BRICK, Color(0.52, 0.53, 0.57)], "rock": [L.RUBBLE, Color.WHITE]}
 
 
 static func build(id: String, k: TownKit, o: Dictionary) -> void:
 	if id in OWN:
 		Callable(TownPartsB, id).call(k, o)
 	else:
+		if id == "rack":
+			o["tint"] = Color(1.0, 0.46, 0.26)      # A 國的藍盾壓成暗紅褐
 		TownPartsA.build(id, k, o)
 
 
@@ -469,7 +471,7 @@ static func wall(k: TownKit, o: Dictionary) -> void:
 			if x > skip.x and x < skip.y:
 				continue
 			k.push_at(Vector3(x, h, ht - 0.12))
-			_rail(k, ln / m, L.ASHLAR, STONE, 0.9)
+			_rail(k, ln / m, L.WOOD if o.get("skin") == "rock" else L.ASHLAR, STONE, 0.9)
 			k.col_box(Vector3(-ln / m * 0.5, 0, -0.08), Vector3(ln / m * 0.5, 1.1, 0.08))
 			k.pop()
 

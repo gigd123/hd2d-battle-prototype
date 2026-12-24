@@ -8,8 +8,9 @@ extends RefCounted
 ## 材質編號 = 這個清單的順序。名稱是 art/hd/ 底下的貼圖；ROOFS 是會長苔的屋頂；WEATHER 是會發潮、有雨痕的牆
 const LAYERS := ["town/ashlar", "town/rubble", "town/plaster", "town/timber", "town/plank", "town/slate", "town/shake", "town/thatch", "town/tile",
 	"town/pave", "town/hay", "town/cloth", "town/soil", "plains/rock", "town/decor_window", "town/decor_door", "town/decor_sign", "town/decor_crop",
-	"town/brick", "town/redwall", "town/water", "town/decor_east"]
-enum L { ASHLAR, RUBBLE, PLASTER, WOOD, PLANK, SLATE, SHAKE, THATCH, TILE, PAVE, HAY, CLOTH, SOIL, ROCK, WINDOW, DOOR, SIGN, CROP, BRICK, REDWALL, WATER, EAST }
+	"town/brick", "town/redwall", "town/water", "town/decor_east",
+	"field/snow", "town/ice"]
+enum L { ASHLAR, RUBBLE, PLASTER, WOOD, PLANK, SLATE, SHAKE, THATCH, TILE, PAVE, HAY, CLOTH, SOIL, ROCK, WINDOW, DOOR, SIGN, CROP, BRICK, REDWALL, WATER, EAST, SNOW, ICE }
 const WEATHER := [L.ASHLAR, L.RUBBLE, L.PLASTER, L.BRICK, L.REDWALL]
 ## 牆上小圖在貼圖裡的位置（像素，32 像素 = 1 公尺）；跟 tools/sprite_baker/town_textures.py 對應
 const DECOR := {
@@ -37,7 +38,11 @@ var _uv := PackedVector2Array()
 var _uv2 := PackedVector2Array()
 var _cols: Array = []                        # [形狀, 位置, 碰撞層]
 var rng := RandomNumberGenerator.new()
-var extra: Array[Node3D] = []                # 會動的附件（水車輪子），commit 時掛上去
+var extra: Array[Node3D] = []                # 會動的附件（水車輪子、煙、火），commit 時掛上去
+# 整棟換材質：雪國沿用 A 國零件時用（TownPartsC）
+var stone := Color.WHITE                     # 石牆（ASHLAR、RUBBLE）再乘這個色調
+var remap := {}                              # 材質編號 → 換成哪一種
+var snowy := false                           # 屋頂鋪一層雪、屋簷掛冰柱，煙囪冒煙
 
 
 static func material() -> ShaderMaterial:
@@ -53,6 +58,7 @@ static func material() -> ShaderMaterial:
 		_material = ShaderMaterial.new()
 		_material.shader = load("res://shaders/town_build.gdshader")
 		_material.set_shader_parameter("tex", arr)
+		_material.set_shader_parameter("snow_layer", L.SNOW)
 		_material.set_shader_parameter("roof_from", L.SLATE)
 		_material.set_shader_parameter("roof_to", L.TILE + 1)
 		_material.set_shader_parameter("occl_radius", 3.0)
@@ -83,6 +89,9 @@ func is_empty() -> bool:
 # ---------------------------------------------------------------------------
 ## 三角形；n = 朝外的法線（頂點順序自動轉成正面朝外）
 func tri(layer: int, a: Vector3, b: Vector3, c: Vector3, n: Vector3, ua: Vector2, ub: Vector2, uc: Vector2, tint := Color.WHITE) -> void:
+	layer = remap.get(layer, layer)
+	if layer == L.ASHLAR or layer == L.RUBBLE:
+		tint *= stone
 	if (b - a).cross(c - a).dot(n) > 0.0:
 		var t := b
 		b = c
@@ -219,7 +228,39 @@ func slab(layer: int, a: Vector3, b: Vector3, c: Vector3, d: Vector3, thick: flo
 			out = -out
 		var ln := (q - p).length()
 		quad(layer, [p, q, q + down, p + down], out, [Vector2(0, 0), Vector2(ln, 0), Vector2(ln, thick), Vector2(0, thick)], tint * 0.82)
+	if snowy and layer in [L.SHAKE, L.SLATE, L.THATCH]:
+		_snow_slab(a, b, c, d, n)
 
+
+## 屋頂上的一層雪與屋簷的冰柱
+func _snow_slab(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3) -> void:
+	var up := n * 0.17
+	var p := [a, b, c, d]
+	quad(L.SNOW, [a + up, b + up, c + up, d + up], n, p.map(func(v: Vector3) -> Vector2: return Vector2(v.x, v.z)))
+	for i in 4:
+		var q: Vector3 = p[i]
+		var r: Vector3 = p[(i + 1) % 4]
+		var out := (r - q).cross(n)
+		if out.dot((q + r) * 0.5 - (a + b + c + d) * 0.25) < 0.0:
+			out = -out
+		quad(L.SNOW, [q, r, r + up, q + up], out, [Vector2(0, 0), Vector2((r - q).length(), 0), Vector2((r - q).length(), 0.17), Vector2(0, 0.17)], Color(0.86, 0.90, 0.97))
+	var ln := a.distance_to(b)
+	var x := 0.2
+	var side := (b - a).normalized().cross(Vector3.UP)
+	while x < ln - 0.2:
+		var e := a.lerp(b, x / ln)
+		var h := rng.randf_range(0.12, 0.5)
+		for s: float in [-1.0, 1.0]:
+			tri(L.SNOW, e - (b - a) / ln * 0.05, e + (b - a) / ln * 0.05, e + Vector3(0, -h, 0), side * s, Vector2(0, 0), Vector2(0.1, 0), Vector2(0.05, h), Color(0.74, 0.86, 0.98))
+		x += rng.randf_range(0.16, 0.9)
+
+
+## 煙囪口冒煙（雪國才有）
+func smoke(p: Vector3) -> void:
+	if snowy:
+		var s := TownFx.smoke()
+		s.position = xf * p
+		extra.append(s)
 
 ## 人字屋頂：屋脊沿 x。ln 屋脊長（含出簷）、span 屋簷到屋簷的寬（不含出簷）、y 屋簷高、rise 屋脊高出多少、over 出簷
 func gable(layer: int, ln: float, span: float, y: float, rise: float, over: float, thick: float, tint := Color.WHITE) -> void:
@@ -247,7 +288,12 @@ func hip(layer: int, w: float, d: float, y: float, rise: float, r := 0.0, tint :
 		quad(layer, e, Vector3(0, d * 0.5, sg * rise), [Vector2(e[0].x, lz), Vector2(e[1].x, lz), Vector2(q.x, 0), Vector2(p.x, 0)], tint)
 		var f: Array = [a[1], a[2], q] if s == 0 else [a[3], a[0], p]
 		tri(layer, f[0], f[1], f[2], Vector3(sg * rise, (w - r) * 0.5, 0), Vector2(f[0].z, lx), Vector2(f[1].z, lx), Vector2(0, 0), tint)
+	if layer == L.SNOW:
+		return
 	box(L.WOOD, Vector3(-w * 0.5, y - 0.18, -d * 0.5), Vector3(w * 0.5, y, d * 0.5), DARK, 0, "+y")
+	if snowy:
+		box(L.SNOW, Vector3(-w * 0.5, y - 0.02, -d * 0.5), Vector3(w * 0.5, y + 0.17, d * 0.5), Color(0.86, 0.90, 0.97), -1, "-y+y")
+		hip(L.SNOW, w, d, y + 0.17, rise, r)
 
 
 ## 牆上的小圖：p = 中心、right = 圖的右邊方向；凸出牆面一點點

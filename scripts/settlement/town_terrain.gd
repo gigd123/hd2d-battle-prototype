@@ -18,7 +18,7 @@ var _core: Array[Vector2] = []           # 據點範圍（世界座標的矩形�
 func setup_layout(l: Dictionary) -> void:
 	lay = l
 	name = "Terrain"
-	terrain_type = Type.PLAINS
+	terrain_type = Type.SNOW if l.get("snow", false) else Type.PLAINS
 	size_m = int(l["map"])
 	clear_field = true
 	seed_value = hash(l["id"]) % 100000
@@ -77,6 +77,11 @@ func _height_at(x: float, z: float) -> float:
 		var sd := stream_dist(x, z)
 		var w: float = lay["stream"]["w"] * 0.5
 		h = lerpf(-1.0, h, smoothstep(w * 0.45, w + 1.2, sd))
+	for p: Array in lay["parts_list"]:
+		if p[0] == "pond":
+			# 池塘四周整平，冰面才不會被小起伏埋掉
+			var c := TownLayouts.at(lay, Vector2(p[1], p[2]))
+			h *= smoothstep(1.3, 1.9, Vector2((x - c.x) / float(p[4]["rx"]), (z - c.z) / float(p[4]["rz"])).length())
 	return h
 
 

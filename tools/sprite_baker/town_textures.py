@@ -27,6 +27,7 @@ PAL = {
     "brick": ["45433f", "65615b", "837e76", "9b968c", "b0aba0", "c6c0b4"],
     "redwall": ["4e241c", "743529", "8f4334", "a05040", "b06250", "c07c68"],
     "water": ["1c3438", "28484c", "36605f", "467674", "64948c", "a4c4b4"],
+    "ice": ["56666e", "687a82", "7c8e95", "92a3a8", "aebcbe", "dfe8e8"],
     "cloth": ["8f8468", "aa9e80", "c2b798", "d4caac", "e2dac0", "efe9d6"],
 }
 
@@ -394,3 +395,16 @@ for x0 in (71, 88):
 d.line((87, 42, 87, 103), fill=W0)
 im.save(OUT / "decor_east.png")
 print("ok")
+
+# ---------------------------------------------------------------------------
+# C 國（雪國）：結冰的池面，裂紋是幾條折線
+# ---------------------------------------------------------------------------
+rc = np.random.default_rng(91)
+f = fbm(rc, N, 4); s = 1 + (f > .36) + (f > .58) + (f > .8) + 0.0
+for _ in range(9):
+    x, y = rc.integers(0, N, 2).astype(float); a = rc.random() * 6.28
+    for _k in range(int(rc.integers(3, 6))):
+        a += rc.normal(0, .5)
+        for _i in range(int(rc.integers(8, 22))):
+            x += np.cos(a); y += np.sin(a); s[int(y) % N, int(x) % N] = 5
+save("ice", "ice", s)

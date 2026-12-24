@@ -7,8 +7,9 @@ var _paint_tex: ImageTexture
 
 func _build_ground() -> void:
 	_paint_tex = (terrain as TownTerrain).paint_texture()
-	_ground_mat = _material("town_ground", {"t_grass": "plains/grass", "t_dirt": "town/mud", "t_pave": "town/pave", "t_soil": "town/soil", "t_hay": "town/hay"})
+	_ground_mat = _material("town_ground", {"t_grass": _look["grass"], "t_dirt": "town/mud", "t_pave": "town/pave", "t_soil": "town/soil", "t_hay": "town/hay"})
 	_ground_mat.set_shader_parameter("tint", mood_tint(_look["tint"]))
+	_ground_mat.set_shader_parameter("snow", 1.0 if terrain.terrain_type == BattleTerrain.Type.SNOW else 0.0)
 	_ground_mat.set_shader_parameter("dirt_tint", Color.WHITE)
 	_ground_mat.set_shader_parameter("paint", _paint_tex)
 	_ground_mat.set_shader_parameter("size_m", float(terrain.size_m))

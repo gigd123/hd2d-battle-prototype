@@ -9,9 +9,12 @@ const LOOKS := {
 		"archer": ["look_a_archer", ["body", "bow"]], "folk": ["", ["body"]]},
 	"b": {"guard": ["look_b_spearman", ["body", "shield", "spear"]], "swordsman": ["look_b_dao_shield", ["body", "shield", "sword"]],
 		"archer": ["look_b_strongbow", ["body", "bow"]], "folk": ["", ["body"]]},
+	"c": {"guard": ["look_c_infantry", ["body", "shield", "spear"]], "swordsman": ["look_c_heavy_inf", ["body", "shield", "axe_hl"]],
+		"archer": ["look_c_archer", ["body", "bow"]], "folk": ["", ["body"]]},
 }
-const FOLK := {"a": ["look_a_militia", "look_a_squire", "look_a_militia_archer"], "b": ["look_b_levy", "look_b_levy_archer", "look_b_levy_rider"]}
-const GUARD_TINTS := {"a": PlayerController.PLAYER_TINT, "b": Color(0.62, 0.16, 0.12)}
+const FOLK := {"a": ["look_a_militia", "look_a_squire", "look_a_militia_archer"], "b": ["look_b_levy", "look_b_levy_archer", "look_b_levy_rider"],
+	"c": ["look_c_militia", "look_c_militia_archer"]}
+const GUARD_TINTS := {"a": PlayerController.PLAYER_TINT, "b": Color(0.62, 0.16, 0.12), "c": Color(0.34, 0.33, 0.33)}
 const FOLK_TINTS := [Color(0.46, 0.32, 0.22), Color(0.34, 0.42, 0.28), Color(0.56, 0.30, 0.24), Color(0.52, 0.48, 0.38), Color(0.30, 0.36, 0.50)]
 const CLOTH_TINTS := [Color(1.0, 0.86, 0.68), Color(0.94, 0.84, 0.74), Color(1.0, 0.93, 0.78), Color(0.90, 0.93, 0.78)]
 const SPEED := 1.25

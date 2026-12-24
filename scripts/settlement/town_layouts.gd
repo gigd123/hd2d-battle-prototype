@@ -12,9 +12,11 @@ extends RefCounted
 ##   trees     樹：[x, y, 大小]；forest 外圍自動撒的樹
 ##   terraces 高平台：[多邊形, 高度]；stream 小溪：{"pts", "w" 寬（公尺）}；wall_opt 每段城牆共用的選項；wall_walk 檢查用：從樓梯口走上城牆的路線
 ##   places    地點：[名稱, x, y, 備註]，走近時顯示；以後的商店、對話、任務掛在這裡
-##   people    人：[外觀, 路線, 站著時的面向]；horses 拴著的馬：[x, y, 角度]
+##   people    人：[外觀, 路線, 站著時的面向]；horses 拴著的馬：[x, y, 角度, 圖集（不寫 = 馬；reindeer 馴鹿、snow_deer 雪鹿）]
+##   snow      true = 雪地（地面、光、樹、牆頭積雪）
 
-const FILES := ["a_town", "a_castle", "a_village", "b_town", "b_castle", "b_village"]
+const FILES := ["a_town", "a_castle", "a_village", "b_town", "b_castle", "b_village",
+	"c_town", "c_castle", "c_village"]
 
 
 static func layout(id: String) -> Dictionary:
