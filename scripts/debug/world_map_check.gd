@@ -254,12 +254,17 @@ func _five() -> void:
 	for p in g.info["places"]:
 		spot[p["name"]] = WorldGrid.vec(p["at"])
 	var at := func(id: String) -> Vector2: return WorldState.gate(WorldDefs.settlement(id))
-	# B 國首都、甚至 B 國北部，過北橋走 A 國平地到東南寬口都比較快（雪地慢），所以從入口南邊不遠測
 	var north: Vector2 = spot["C 國西南入口"] + Vector2(-6, 20)
 	chk("B 國北境 → C 走西南入口", g.nation_at(north) == "b" and _through(north, g.find_path(north, at.call("c_capital")), spot["C 國西南入口"]))
 	# 東南寬口：C 國從首都南邊的山到東邊海岸，跟 A、E、D 交界一路排開的點
 	var east := [Vector2(1368, 278), Vector2(1395, 292), Vector2(1425, 306), Vector2(1450, 335), Vector2(1550, 330), Vector2(1572, 290), Vector2(1590, 255)] \
 		.map(func(p): return Vector2((p.x - 204.0) / 2.0 - 424.0, (p.y + 10.0) / 2.0 - 250.0))
+	var home: Vector2 = at.call("b_capital")
+	var goal: Vector2 = at.call("c_capital")
+	var pass_at: Vector2 = spot["C 國西南入口"]
+	var best := g.path_cost(home, g.find_path(home, goal))
+	var own := g.path_cost(home, g.find_path(home, pass_at)) + g.path_cost(pass_at, g.find_path(pass_at, goal))
+	chk("B 國首都 → C 國首都走自己的西南山口不會吃虧", own < best * 1.03, "山口／最快 = %.3f" % (own / best))
 	for id in ["a_capital", "d_capital"]:
 		var way := g.find_path(at.call(id), at.call("c_capital"))
 		chk("%s → C 直接走東南寬口，不經過 B" % id, east.any(func(q): return _through(at.call(id), way, q)) and not _through(at.call(id), way, spot["C 國西南入口"]))

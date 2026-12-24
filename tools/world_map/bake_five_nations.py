@@ -95,6 +95,7 @@ FORESTS = [
     ((1700, 350), 28), ((1690, 500), 34), ((1715, 525), 24), ((1580, 440), 8),
     ((430, 240), 40), ((380, 265), 28), ((330, 640), 44), ((560, 470), 28), ((620, 130), 34), ((480, 780), 30),
 ]
+DRAW_ROADS = False              # Leo 2026-12-24：先拿掉道路。改成 True 重跑就會畫回來，支流上的小橋也一起
 # --- 道路：起點、終點，中途點 ---
 ROADS = [
     ("b_capital", "a_capital", [(1121, 604)]), ("b_capital", "c_capital", [(1006, 292)]), ("a_capital", "e_castle", []), ("e_castle", "e_capital", []),
@@ -325,7 +326,7 @@ def ends(k):
     return gate_of(sites[k]) if k in sites else gates[k]
 
 
-for a, b, via in ROADS:
+for a, b, via in ROADS if DRAW_ROADS else []:
     stops = [ends(a)] + via + [ends(b)]
     path = []
     for p, q in zip(stops, stops[1:]):
@@ -343,7 +344,7 @@ for a, b, via in ROADS:
         if all(np.hypot(*(np.array(unit((at[0] + X0, at[1] + Y0))) - e["at"])) > 10 for e in bridges):
             t = pts[min(i + 2, len(pts) - 1)] - pts[max(i - 2, 0)]
             deck |= add_bridge("", (at[0] + X0, at[1] + Y0), np.degrees(np.arctan2(t[1], t[0])), water_d < 0)
-road_d = ndi.distance_transform_edt(np.array(road_px)) / PX
+road_d = ndi.distance_transform_edt(np.array(road_px)) / PX if DRAW_ROADS else np.full(land.shape, 99.0)
 
 # ---------------------------------------------------------------------------
 # 高度

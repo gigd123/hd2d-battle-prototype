@@ -22,7 +22,8 @@ const SIZE_SLOW := 0.0015                  # 每多一人慢 0.15%，最多慢�
 const SIZE_SLOW_MAX := 0.30
 const CAV_FAST := 0.30                     # 全騎兵時快三成，照比例算
 ## 各地形的移動倍率，順序同 BattleTerrain.Type（平原、丘陵、森林、河谷、雪地）
-const TERRAIN_SPEED := [1.0, 0.75, 0.7, 0.6, 0.7]
+## 雪地 0.7 → 0.85（Leo 2026-12-24：雪地減速調低，B 國走西南山口才不會比繞道 A 國慢）
+const TERRAIN_SPEED := [1.0, 0.75, 0.7, 0.6, 0.85]
 const CONTACT := 3.0                       # 兩支軍隊多近算碰上
 const TOWN_REACH := 9.5                    # 離據點中心多近算抵達（模型的城牆外）
 
