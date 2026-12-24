@@ -114,11 +114,11 @@ func _height_at(x: float, z: float) -> float:
 		var sd := stream_dist(x, z)
 		var w: float = lay["stream"]["w"] * 0.5
 		h = lerpf(-float(lay["stream"].get("depth", 1.0)), h, smoothstep(w * 0.45, w + 1.2, sd))
+	if not _waters.is_empty() and water_level != -INF:
+		h = maxf(h, water_level + 0.5)         # 岸上的起伏別低於水面，免得平地冒出水窪
 	for w: Array in _waters:
 		var sd := _shore(w[0], x, z)
 		if sd < 3.0:
-			if not w[3]:
-				h = maxf(h, water_level + 0.5)
 			h = lerpf(-float(w[1]), h * smoothstep(-1.0, 3.0, sd) if w[3] else h, smoothstep(-float(w[2]), 0.8, sd))
 	for p: Array in lay["parts_list"]:
 		if p[0] == "pond":
