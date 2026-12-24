@@ -17,7 +17,7 @@ extends RefCounted
 
 const FILES := ["a_town", "a_castle", "a_village", "b_town", "b_castle", "b_village",
 	"c_town", "c_castle", "c_village", "d_town", "d_castle", "d_village", "e_town", "e_castle", "e_village",
-	"n_town", "n_fort", "n_camp"]
+	"n_town", "n_fort", "n_camp", "o_town", "o_fort", "o_camp"]
 
 
 static func layout(id: String) -> Dictionary:
