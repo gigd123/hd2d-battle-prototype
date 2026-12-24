@@ -207,7 +207,14 @@
 | M | 騎兵下馬／上馬：選取的部隊有人騎著馬就全隊下馬（馬牽到後方，不算馬死），都下馬了就上馬（城牆、雲梯上不能上馬）。野戰、攻城都能用 |
 | Esc | 選單（遊戲暫停、滑鼠釋放）：繼續戰鬥／按鍵操作說明／測試功能／重新開始戰鬥／返回初始選單 |
 
-大地圖美術（2026-12-23）：地面、樹、岩石用戰場同一批貼圖與樹形，另加道路、田地、橋（只有畫面，不影響速度），位置在 `scripts/world_map/world_map_art.gd` 的 `ROADS`、`FIELDS`、`BRIDGE`。軍隊是騎馬的領主（名冊裡最高階的騎兵）加兩名跟班，每位領主一個家徽（`world_map_party.gd`）；`--art=placeholder` 時只有底座與旗子。據點模型還是佔位的方塊，等五國城鎮造型定案再換。
+大地圖美術（2026-12-23）：地面、樹、岩石用戰場同一批貼圖與樹形，另加道路、田地、橋（只有畫面，不影響速度），位置在 `scripts/world_map/world_map_art.gd` 的 `ROADS`、`FIELDS`、`BRIDGE`。軍隊是騎馬的領主（名冊裡最高階的騎兵）加兩名跟班，每位領主一個家徽（`world_map_party.gd`）；`--art=placeholder` 時只有底座與旗子。
+
+大地圖據點模型（2026-12-24，A～E 五國；目前地圖上只擺 A、B）：城鎮、城堡、村莊的模型由程式組成，放在 `scripts/world_map/settlements/`。
+- `settlement_kit.gd` 共用零件（城牆、圓塔、方塔、城門、尖頂、山牆頂、四坡頂、飛簷頂、民房、圍籬、田、會轉的風車與水車、旗），同一座據點合併成一個網格，`shaders/world_build.gdshader` 畫石材、磚、瓦、木頭等像素紋理。
+- `style_a.gd`～`style_e.gd` 是各國的配置：A 白石藍尖頂、B 斜面朱紅牆與重簷（城牆下寬上窄）、C 灰岩石＋木頭＋積雪、D 石基原木牆與長屋、E 黑石稜堡與金屬屋頂。零件的 `snow` 決定朝上的面積多少雪。新增國家只要加一個 `style_<國家 id>.gd`，寫 `city`、`castle`、`village` 三個函式。
+- 據點換主人時模型維持原國風格，只換旗（`SettlementKit.set_owner_flag`）。佔領規則還沒做。
+- 四座村莊只是裝飾，不能進入；名稱與位置是暫定的（`world_map_art.gd` 的 `VILLAGES`）。軍隊走到據點邊緣就算抵達（`WorldDefs.TOWN_REACH`）。
+- 單看一國的三種據點：`godot --path . res://scenes/settlement_shot.tscn -- --style=a --out=檔案.png`（加 `--pitch=22` 從低角度看）。
 
 大地圖（2026-12-23，第 4 步：領主行動）：領主每半小時判斷一次（`scripts/world_map/world_lords.gd`）：附近有強很多的敵軍就逃回據點 → 兵力低於一半就回去補滿 → 附近有打得贏的敵軍就追（18 小時追不上就放棄）→ 都沒有就在己方據點、國境與對方境內巡邏。領主碰上敵方領主會在地圖上打 4 小時，再用公式算結果，敗方退回最近的據點休整 3 天；戰況列在左下角。領主也會追玩家，追上時跳出「開戰／自動結算／撤離」，撤離時跑得比較慢會走散約一成的人；打完或撤離後 8 小時內不會再被追。玩家還不能加入別人的戰鬥。自動結算公式（`WorldBattle.resolve`）照 A、B 預設軍團電腦對打的結果校正（80 對 80、95、110、65，四種地形），數值都在 `world_defs.gd`。檢查可以分開跑：`godot --headless --path . res://scenes/world_map_check.tscn -- lords`（另有 `travel`、`battles`，不加就全部）。
 

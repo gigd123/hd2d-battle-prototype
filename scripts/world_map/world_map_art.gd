@@ -1,6 +1,6 @@
 class_name WorldMapArt
 extends RefCounted
-## 大地圖的場景：地面、道路、田地、樹、岩石、橋，用戰場同一批貼圖與樹形。據點模型還是佔位的方塊。軍隊見 WorldMapParty。
+## 大地圖的場景：地面、道路、田地、樹、岩石、橋，用戰場同一批貼圖與樹形。據點模型見 SettlementModels，軍隊見 WorldMapParty。
 ## 外觀跟 WorldDefs 的地形區域一致，所以看得出來腳下是哪種地形。
 
 const CELL := 2.0                          # 地面網格每格幾單位
@@ -26,7 +26,33 @@ static func height(p: Vector2) -> float:
 		var k := 1.0 - p.distance_to(r["at"]) / float(r["r"])
 		if k > 0.0:
 			h = maxf(h, smoothstep(0.0, 0.7, k) * HILL_H * (0.75 + 0.6 * _n(p.x * 1.6, p.y * 1.6)))
+	# 據點底下整平；城堡再墊高一點，邊坡會露出岩石
+	for s in _sites():
+		var d := p.distance_to(s[0]) - float(s[1])
+		if d < 4.0:
+			h = lerpf(s[2], h, smoothstep(0.0, 4.0, d))
 	return h - 1.2 * (1.0 - smoothstep(WorldDefs.RIVER_WATER, WorldDefs.RIVER_WATER + 3.0, river_dist(p)))
+
+
+## 要整平的地方：[中心, 半徑, 高度]
+static var _flat: Array = []
+
+
+static func _sites() -> Array:
+	if _flat.is_empty() and not _measuring:
+		_measuring = true
+		var out: Array = []
+		for s in WorldDefs.SETTLEMENTS:
+			var up := 1.3 if s["kind"] == "castle" else 0.0
+			out.append([s["at"], SettlementModels.RADIUS[s["kind"]] + 0.8, height(s["at"]) + up])
+		for v in VILLAGES:
+			out.append([v["at"], SettlementModels.RADIUS["village"], height(v["at"])])
+		_flat = out
+		_measuring = false
+	return _flat
+
+
+static var _measuring := false
 
 
 static func at3(p: Vector2, up := 0.0) -> Vector3:
@@ -45,9 +71,9 @@ static func _mat(c: Color) -> StandardMaterial3D:
 # ---------------------------------------------------------------------------
 ## 道路（只有畫面，不影響速度）：城與堡之間，中間那條在 BRIDGE 過河
 const ROADS := [
-	[Vector2(-88, 17), Vector2(-74, -6), Vector2(-60, -26), Vector2(-50, -37)],
-	[Vector2(-84, 16), Vector2(-62, 8), Vector2(-32, 3), Vector2(-12, 7), Vector2(1, 6), Vector2(20, 5), Vector2(48, -1), Vector2(72, -3), Vector2(90, -7)],
-	[Vector2(88, -7), Vector2(78, 10), Vector2(64, 26), Vector2(54, 40)],
+	[Vector2(-88, 22), Vector2(-77, 11), Vector2(-74, -6), Vector2(-60, -26), Vector2(-58, -34), Vector2(-50, -36)],
+	[Vector2(-88, 22), Vector2(-77, 17), Vector2(-62, 10), Vector2(-32, 3), Vector2(-12, 7), Vector2(1, 6), Vector2(20, 5), Vector2(48, -1), Vector2(72, -3), Vector2(90, -4)],
+	[Vector2(90, -4), Vector2(80, 12), Vector2(66, 32), Vector2(60, 44), Vector2(52, 44)],
 ]
 const BRIDGE := Vector2(1, 6)
 ## 田地：[中心, 半長, 半寬, 轉幾度]
@@ -55,6 +81,12 @@ const FIELDS := [
 	[Vector2(-100, 26), 5.0, 3.2, 8], [Vector2(-89, 28), 4.4, 3.4, 8], [Vector2(-99, 34), 4.6, 3.0, 8], [Vector2(-76, 24), 4.0, 3.0, -12], [Vector2(-104, 6), 3.4, 4.2, 4],
 	[Vector2(78, -22), 4.4, 3.0, -8], [Vector2(80, -30), 4.8, 3.2, -8], [Vector2(104, -4), 4.6, 3.4, 6], [Vector2(102, 5), 4.4, 3.0, 6], [Vector2(92, 6), 3.6, 3.2, 6],
 ]
+## 村莊（只有畫面）。名字與位置都是暫定，等 Leo 的世界地圖
+const VILLAGES := [
+	{"name": "磨坊村", "nation": "a", "at": Vector2(-65, 27)}, {"name": "白石村", "nation": "a", "at": Vector2(-90, -22)},
+	{"name": "柳渠村", "nation": "b", "at": Vector2(67, 13)}, {"name": "稻香村", "nation": "b", "at": Vector2(98, 24)},
+]
+const PITCH := 52.0                        # 鏡頭俯角
 const TREE := 0.72                         # 樹比戰場的小多少
 const MOOD := Color(0.80, 0.70, 0.53)      # 草木往橄欖褐（跟戰場的復古光影同一個色調）
 
@@ -178,7 +210,7 @@ static func scenery() -> Node3D:
 		var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.2)), at3(p))
 		if river_dist(p) < WorldDefs.RIVER_WATER + 1.6 or road_dist(p) < 2.0 or _in_field(p, 0.8):
 			continue
-		if WorldDefs.SETTLEMENTS.any(func(q): return p.distance_to(q["at"]) < 9.0):
+		if _sites().any(func(q): return p.distance_to(q[0]) < float(q[1]) + 0.8 or p.distance_to(q[0] + Vector2(0, q[1])) < 4.5):
 			continue
 		if roll < keep:
 			spots[kind].append(xf.scaled_local(Vector3.ONE * TREE))
@@ -228,6 +260,16 @@ static func _leaf(tex: String) -> ShaderMaterial:
 	return m
 
 
+static func _box(parent: Node3D, size: Vector3, at: Vector3, c: Color) -> void:
+	var b := BoxMesh.new()
+	b.size = size
+	var mi := MeshInstance3D.new()
+	mi.mesh = b
+	mi.position = at
+	mi.material_override = _mat(c)
+	parent.add_child(mi)
+
+
 static func _bridge() -> Node3D:
 	var wood := _mat(Color(0.25, 0.19, 0.13))
 	var n := Node3D.new()
@@ -252,65 +294,53 @@ static func _bridge() -> Node3D:
 
 
 # ---------------------------------------------------------------------------
-# 據點與旗子
+# 據點與標籤
 # ---------------------------------------------------------------------------
-static func _box(parent: Node3D, size: Vector3, at: Vector3, c: Color) -> void:
-	var b := BoxMesh.new()
-	b.size = size
-	_add(parent, b, at, c)
-
-
-static func _add(parent: Node3D, mesh: Mesh, at: Vector3, c: Color) -> void:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.position = at
-	mi.material_override = _mat(c)
-	parent.add_child(mi)
-
-
-static func _roof(parent: Node3D, w: float, h: float, at: Vector3, c: Color) -> void:
-	var m := CylinderMesh.new()
-	m.top_radius = 0.0
-	m.bottom_radius = w
-	m.height = h
-	m.radial_segments = 4
-	m.rings = 0
-	var mi := MeshInstance3D.new()
-	mi.mesh = m
-	mi.position = at + Vector3(0, h * 0.5, 0)
-	mi.rotation.y = PI * 0.25
-	mi.material_override = _mat(c)
-	parent.add_child(mi)
-
-
-## 城：一圈城牆、四座塔、裡面有房子。堡：較小，中間一座高主樓。屋頂是國家顏色
 static func settlement(s: Dictionary) -> Node3D:
-	var n := Node3D.new()
-	var stone := Color(0.47, 0.44, 0.39)
-	var team: Color = WorldDefs.NATION_COLOR[s["nation"]]
-	var roof := team.darkened(0.35)
-	var city: bool = s["kind"] == "city"
-	var r := 4.4 if city else 2.7
-	for k in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-		_box(n, Vector3(1.3, 3.0, 1.3), Vector3(k.x * r, 1.5, k.y * r), stone)
-		_roof(n, 1.1, 1.1, Vector3(k.x * r, 3.0, k.y * r), roof)
-	for sgn in [-1.0, 1.0]:
-		_box(n, Vector3(0.6, 1.8, r * 2.0), Vector3(sgn * r, 0.9, 0), stone.darkened(0.08))
-	_box(n, Vector3(r * 2.0, 1.8, 0.6), Vector3(0, 0.9, -r), stone.darkened(0.08))
-	for sgn in [-1.0, 1.0]:                      # 南面留城門
-		_box(n, Vector3(r - 0.9, 1.8, 0.6), Vector3(sgn * (r * 0.5 + 0.45), 0.9, r), stone.darkened(0.04))
-	_box(n, Vector3(1.8, 0.7, 0.8), Vector3(0, 2.0, r), stone)
-	if city:
-		for h in [Vector2(-2.3, -2.2), Vector2(0.2, -2.6), Vector2(2.5, -1.9), Vector2(-2.5, 0.6), Vector2(2.4, 1.0), Vector2(-1.9, 2.6), Vector2(2.0, 3.0)]:
-			_box(n, Vector3(1.4, 1.1, 1.2), Vector3(h.x, 0.55, h.y), Color(0.58, 0.51, 0.39))
-			_roof(n, 1.15, 0.8, Vector3(h.x, 1.1, h.y), Color(0.42, 0.24, 0.17))
-		_box(n, Vector3(1.8, 3.6, 1.8), Vector3(0, 1.8, 0), stone.lightened(0.1))
-		_roof(n, 1.5, 1.6, Vector3(0, 3.6, 0), roof)
-	else:
-		_box(n, Vector3(2.4, 4.6, 2.4), Vector3(0, 2.3, -0.3), stone.lightened(0.1))
-		_roof(n, 2.0, 1.6, Vector3(0, 4.6, -0.3), roof)
-	n.add_child(label(s["name"], 7.6, 44, team.lightened(0.55)))
+	var n := SettlementModels.make(s["nation"], s["kind"], s["nation"])
+	n.position = at3(s["at"])
+	n.add_child(label(s["name"], SettlementModels.LABEL_Y[s["kind"]] / float(SettlementModels.SCALE[s["kind"]]), 44, (WorldDefs.NATION_COLOR[s["nation"]] as Color).lightened(0.55)))
 	return n
+
+
+## 村莊目前只有畫面，不能進去
+static func village(v: Dictionary) -> Node3D:
+	var n := SettlementModels.make(v["nation"], "village", v["nation"])
+	n.position = at3(v["at"])
+	n.add_child(label(v["name"], SettlementModels.LABEL_Y["village"], 30, (WorldDefs.NATION_COLOR[v["nation"]] as Color).lightened(0.7)))
+	return n
+
+
+## 光影：跟戰場一樣的傍晚斜陽與復古色調（暗部深、亮部米黃、對比高、顏色收斂）
+static func light(root: Node3D) -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.05, 0.05, 0.05)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.63, 0.70, 0.95)
+	env.ambient_light_energy = 0.95
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_white = 4.0
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 0.76
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.25, 0.6, 1.0])
+	g.colors = PackedColorArray([Color(0.015, 0.02, 0.03), Color(0.235, 0.225, 0.225), Color(0.61, 0.58, 0.51), Color(1.0, 0.95, 0.84)])
+	var tex := GradientTexture1D.new()
+	tex.gradient = g
+	env.adjustment_color_correction = tex
+	var we := WorldEnvironment.new()
+	we.environment = env
+	root.add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-40, -42, 0)
+	sun.light_color = Color(1.0, 0.86, 0.66)
+	sun.light_energy = 1.9
+	sun.shadow_enabled = true
+	sun.shadow_normal_bias = 1.0
+	sun.directional_shadow_max_distance = 220.0
+	root.add_child(sun)
 
 
 static func label(text: String, y: float, size: int, c: Color) -> Label3D:

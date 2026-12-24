@@ -14,7 +14,8 @@ const SIZE_SLOW_MAX := 0.30
 const CAV_FAST := 0.30                     # 全騎兵時快三成，照比例算
 ## 各地形的移動倍率，順序同 BattleTerrain.Type（平原、丘陵、森林、河谷、雪地）
 const TERRAIN_SPEED := [1.0, 0.75, 0.7, 0.6, 0.7]
-const CONTACT := 3.0                       # 兩支軍隊多近算碰上、多近算抵達據點
+const CONTACT := 3.0                       # 兩支軍隊多近算碰上
+const TOWN_REACH := 9.5                    # 離據點中心多近算抵達（模型的城牆外）
 
 # --- 補兵與傷兵 ---
 const REFILL_PER_HOUR := 2.0               # 在己方據點每小時補幾人（補到原本編成）
@@ -91,7 +92,7 @@ const PARTIES := [
 	{"id": PLAYER, "name": "你", "nation": "a", "size": 80, "at": Vector2(-76, 20)},
 	{"id": "a_lord1", "name": "艾德蒙伯爵", "nation": "a", "size": 75, "at": Vector2(-96, 26)},
 	{"id": "a_lord2", "name": "海瑟男爵", "nation": "a", "size": 60, "at": Vector2(-42, -34)},
-	{"id": "b_lord1", "name": "衛長風", "nation": "b", "size": 100, "at": Vector2(80, -2)},
+	{"id": "b_lord1", "name": "衛長風", "nation": "b", "size": 100, "at": Vector2(76, -1)},
 	{"id": "b_lord2", "name": "沈嵐", "nation": "b", "size": 85, "at": Vector2(98, -24)},
 	{"id": "b_lord3", "name": "賀朔", "nation": "b", "size": 70, "at": Vector2(44, 46)},
 ]

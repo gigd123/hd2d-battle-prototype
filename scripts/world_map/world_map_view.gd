@@ -10,7 +10,7 @@ const BATTLE_SCENE := "res://scenes/battlefield.tscn"
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 const HOURS_PER_SEC := 1.0                 # 一倍速時，現實 1 秒 = 遊戲幾小時
 const SPEEDS := [1, 2, 4]
-const PITCH := 52.0
+const PITCH := WorldMapArt.PITCH
 const PICK_PX := 42.0                      # 滑鼠離軍隊、據點多近（畫面像素）算點到
 const PAN_SPEED := 55.0
 
@@ -79,10 +79,10 @@ func _build_scene() -> void:
 	add_child(WorldMapArt.ground())
 	add_child(WorldMapArt.scenery())
 	for s in WorldDefs.SETTLEMENTS:
-		var n := WorldMapArt.settlement(s)
-		n.position = WorldMapArt.at3(s["at"])
-		add_child(n)
-	_build_light()
+		add_child(WorldMapArt.settlement(s))
+	for s in WorldMapArt.VILLAGES:
+		add_child(WorldMapArt.village(s))
+	WorldMapArt.light(self)
 	_cam = Camera3D.new()
 	_cam.fov = 38.0
 	_cam.far = 500.0
@@ -99,38 +99,6 @@ func _build_scene() -> void:
 	_dest.material_override = m
 	_dest.visible = false
 	add_child(_dest)
-
-
-## 光影：跟戰場一樣的傍晚斜陽與復古色調（暗部深、亮部米黃、對比高、顏色收斂）
-func _build_light() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.05, 0.05, 0.05)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.63, 0.70, 0.95)
-	env.ambient_light_energy = 0.95
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_white = 4.0
-	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.06
-	env.adjustment_saturation = 0.76
-	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.25, 0.6, 1.0])
-	g.colors = PackedColorArray([Color(0.015, 0.02, 0.03), Color(0.235, 0.225, 0.225), Color(0.61, 0.58, 0.51), Color(1.0, 0.95, 0.84)])
-	var tex := GradientTexture1D.new()
-	tex.gradient = g
-	env.adjustment_color_correction = tex
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-40, -42, 0)
-	sun.light_color = Color(1.0, 0.86, 0.66)
-	sun.light_energy = 1.9
-	sun.shadow_enabled = true
-	sun.shadow_normal_bias = 1.0
-	sun.directional_shadow_max_distance = 220.0
-	add_child(sun)
 
 
 # ---------------------------------------------------------------------------
@@ -327,8 +295,12 @@ func pick(at: Vector2) -> Dictionary:
 	if not best.is_empty():
 		return best
 	for s in WorldDefs.SETTLEMENTS:
-		var d := _screen_dist(at, WorldMapArt.at3(s["at"], 2.0))
-		if d < maxf(PICK_PX, 3600.0 / _dist):
+		# 整座據點都點得到：半徑用畫面上實際看到的大小（跟視窗大小、鏡頭遠近無關）
+		var mid := WorldMapArt.at3(s["at"], 2.0)
+		if _cam.is_position_behind(mid):
+			continue
+		var r := _screen_dist(_cam.unproject_position(mid), mid + Vector3(SettlementModels.RADIUS[s["kind"]], 0, 0))
+		if _screen_dist(at, mid) < maxf(PICK_PX, r):
 			return {"kind": "town", "id": s["id"]}
 	return {}
 
