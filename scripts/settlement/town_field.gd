@@ -1,0 +1,22 @@
+class_name TownField
+extends HdField
+## 據點實景的地面與草木：樹、草、光點、光影都沿用 HdField（平原），只把地面換成看 paint 圖的版本，草也避開路與鋪石。
+
+var _paint_tex: ImageTexture
+
+
+func _build_ground() -> void:
+	_paint_tex = (terrain as TownTerrain).paint_texture()
+	_ground_mat = _material("town_ground", {"t_grass": "plains/grass", "t_dirt": "town/mud", "t_pave": "town/pave", "t_soil": "town/soil", "t_hay": "town/hay"})
+	_ground_mat.set_shader_parameter("tint", mood_tint(_look["tint"]))
+	_ground_mat.set_shader_parameter("dirt_tint", Color.WHITE)
+	_ground_mat.set_shader_parameter("paint", _paint_tex)
+	_ground_mat.set_shader_parameter("size_m", float(terrain.size_m))
+
+
+func _build_grass() -> void:
+	super()
+	for m in _grass:
+		m.set_shader_parameter("road_on", false)
+		m.set_shader_parameter("paint_on", true)
+		m.set_shader_parameter("paint", _paint_tex)

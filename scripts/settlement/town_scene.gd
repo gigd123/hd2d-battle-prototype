@@ -1,0 +1,349 @@
+class_name TownScene
+extends Node3D
+## 可以走進去的城鎮、城堡、村莊（第一版：只有走動與外觀，室內、買賣、任務、街道戰之後再加）。
+## 地形、鏡頭、玩家、馬、光影都跟戰場同一套，沒有 BattleManager。格局在 TownLayouts，建築零件在 TownPartsA。
+## 進場：TownScene.enter(tree, 格局 id)。之後大地圖的進城按鈕也呼叫這個。
+## 開發用：直接開 res://scenes/settlement.tscn，參數 --town=a_castle、--time=dusk，截圖參數跟戰場相同；
+##   --town-shot=x,y,z 把玩家放在這個位置（世界座標）
+
+const SCENE := "res://scenes/settlement.tscn"
+const PLACE_RANGE := 6.0
+const TIME_NAMES := {"day": "白天", "dusk": "黃昏", "night": "夜晚"}
+
+static var layout_id := "a_town"
+
+var lay: Dictionary
+var terrain: TownTerrain
+var cam_rig: OrbitFollowCamera
+var player: PlayerController
+var horse: Horse
+var sun: DirectionalLight3D
+var env: Environment
+var _place: Label
+var _prompt: Label
+var _toast: Label
+var _toast_t := 0.0
+var _menu: Control = null
+var _vignette: CanvasLayer
+
+
+## 進某一座據點。建築要現場蓋，先蓋一張「讀取中」再換場景
+static func enter(tree: SceneTree, id: String) -> void:
+	layout_id = id
+	GameConfig.parade = false
+	var cover := CanvasLayer.new()
+	cover.layer = 100
+	var bg := ColorRect.new()
+	bg.color = Color(0.07, 0.08, 0.1)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cover.add_child(bg)
+	var l := Label.new()
+	l.text = "前往%s…" % TownLayouts.layout(id)["name"]
+	l.add_theme_font_size_override("font_size", 30)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cover.add_child(l)
+	tree.root.add_child(cover)
+	for i in 2:
+		await tree.process_frame
+	tree.paused = false
+	tree.change_scene_to_file(SCENE)
+	for i in 3:
+		await tree.process_frame
+	cover.queue_free()
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--town="):
+			layout_id = a.get_slice("=", 1)
+	lay = TownLayouts.layout(layout_id)
+	GameConfig.siege_mode = false
+	GameConfig.hd_scene = true             # 這裡只有新美術
+	RenderingServer.directional_shadow_atlas_set_size(8192, true)
+	GameConfig.apply_light_quality()
+	terrain = TownTerrain.new()
+	terrain.setup_layout(lay)
+	add_child(terrain)
+	terrain.build()
+	terrain.set_hd_look(true)
+	add_child(TownBuilder.build(lay, terrain))
+	terrain.occluder_materials.append(TownKit.material())
+	_build_light()
+	_build_actors()
+	_build_people()
+	_build_ui()
+	apply_light()
+	GameConfig.light_quality_changed.connect(apply_light)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	toast("%s　WASD 走動、滑鼠轉鏡頭、滾輪遠近、靠近馬按 %s 上馬、Esc 選單" % [lay["name"], InputBindings.key_text("interact")], 7.0)
+
+
+func _exit_tree() -> void:
+	HdField.time_of_day = "day"
+	TownKit.material().set_shader_parameter("occl_target", Vector3(0, -1000, 0))
+
+
+func at(p: Vector2, up := 0.0) -> Vector3:
+	var w := TownLayouts.at(lay, p)
+	w.y = terrain.get_height(w.x, w.z) + up
+	return w
+
+
+# ---------------------------------------------------------------------------
+func _build_light() -> void:
+	var sky_mat := ShaderMaterial.new()
+	sky_mat.shader = preload("res://shaders/sky_clouds.gdshader")
+	env = Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = Sky.new()
+	env.sky.sky_material = sky_mat
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	sun = DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	add_child(sun)
+
+
+func apply_light() -> void:
+	HdField.apply_light(env, sun, BattleTerrain.Type.PLAINS, GameConfig.light_quality, GameConfig.postfx_enabled)
+	# 太陽從玩家進門時的左後方來，主街兩側的門面才受光
+	sun.rotation_degrees.y = float(lay["sun"])
+	cam_rig.apply_postfx(GameConfig.postfx_enabled)
+	_vignette.visible = GameConfig.postfx_enabled and GameConfig.light_quality != GameConfig.LightQuality.SIMPLE
+
+
+func _build_actors() -> void:
+	cam_rig = OrbitFollowCamera.new()
+	cam_rig.name = "CameraRig"
+	cam_rig.terrain = terrain
+	cam_rig.max_distance = 32.0
+	add_child(cam_rig)
+	var face := (lay["face"] as Vector2).normalized()
+	horse = Horse.new()
+	horse.name = "Horse"
+	horse.terrain = terrain
+	add_child(horse)
+	horse.collision_mask |= TownKit.HORSE_LAYER
+	horse.teleport(at(lay["horse"], 0.1), atan2(face.x, face.y))
+	player = PlayerController.new()
+	player.name = "Player"
+	player.terrain = terrain
+	player.horse = horse
+	player.cam_rig = cam_rig
+	player.peaceful = true
+	player.spawn_point = at(lay["spawn"], 0.1)
+	add_child(player)
+	player.global_position = player.spawn_point
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--town-shot="):
+			var v := a.get_slice("=", 1).split_floats(",")
+			player.global_position = Vector3(v[0], maxf(terrain.get_height(v[0], v[2]), v[1]) + 0.1, v[2])
+	player.facing = Vector3(face.x, 0, face.y)
+	horse.set_owner_player(player)
+	cam_rig.target = player
+	cam_rig.yaw = atan2(-face.x, -face.y)
+	cam_rig.set("_focus", player.global_position)
+
+
+func _build_people() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(lay["id"])
+	for e: Array in lay["people"]:
+		var path: Array[Vector3] = []
+		for p: Vector2 in e[1]:
+			path.append(at(p))
+		var f := TownFolk.new()
+		f.terrain = terrain
+		f.player = player
+		if f.setup(e[0], path, e[2] if e.size() > 2 else Vector2.ZERO, rng):
+			add_child(f)
+	var bs := GameConfig.baked_set("horse")
+	if bs == null:
+		return
+	for h: Array in lay["horses"]:
+		var t := TownHorse.new()
+		t.setup(bs, at(Vector2(h[0], h[1])), deg_to_rad(h[2]), rng.randf() * 5.0)
+		add_child(t)
+
+
+## 拴在馬廄、門口的馬（只有畫面＋碰撞）
+class TownHorse extends StaticBody3D:
+	var _vis: LayeredActorVisual
+	var _set: BakedSpriteSet
+	var _t := 0.0
+
+	func setup(bs: BakedSpriteSet, p: Vector3, heading: float, t: float) -> void:
+		_set = bs
+		_t = t
+		position = p
+		rotation.y = heading
+		_vis = LayeredActorVisual.new()
+		_vis.setup_main_baked(bs, ["horse", "front"] if bs.has_layer("front") else ["horse"], Color(0.42, 0.34, 0.26), 2.4)
+		add_child(_vis)
+		var s := BoxShape3D.new()
+		s.size = Vector3(0.8, 1.7, 2.2)
+		var cs := CollisionShape3D.new()
+		cs.shape = s
+		cs.position.y = 0.85
+		add_child(cs)
+
+	func _process(delta: float) -> void:
+		_t += delta
+		_vis.update_visual(global_position, Vector3(sin(rotation.y), 0, cos(rotation.y)), get_viewport().get_camera_3d(), _set.row_at_time("idle", _t))
+
+
+# ---------------------------------------------------------------------------
+# 畫面文字與 Esc 選單
+# ---------------------------------------------------------------------------
+func _label(parent: Node, y_anchor: float, y: float, size: int, c: Color) -> Label:
+	var l := Label.new()
+	l.anchor_left = 0.5
+	l.anchor_right = 0.5
+	l.anchor_top = y_anchor
+	l.anchor_bottom = y_anchor
+	l.offset_left = -500
+	l.offset_right = 500
+	l.offset_top = y
+	l.offset_bottom = y + size * 1.6
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", c)
+	l.add_theme_constant_override("outline_size", 7)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	parent.add_child(l)
+	return l
+
+
+func _build_ui() -> void:
+	_vignette = CanvasLayer.new()
+	_vignette.layer = -1
+	var r := ColorRect.new()
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/vignette.gdshader")
+	m.set_shader_parameter("strength", 0.42 * HdField.mood)
+	r.material = m
+	_vignette.add_child(r)
+	add_child(_vignette)
+	var ui := CanvasLayer.new()
+	ui.name = "UI"
+	ui.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(ui)
+	_toast = _label(ui, 0.0, 28, 20, Color(1, 1, 1))
+	_place = _label(ui, 1.0, -120, 26, Color(1.0, 0.88, 0.60))
+	_prompt = _label(ui, 1.0, -76, 20, Color(1.0, 0.95, 0.75))
+
+
+func toast(t: String, sec := 3.0) -> void:
+	_toast.text = t
+	_toast_t = sec
+
+
+## 玩家附近的地點（沒有回傳空字典）
+func place_near() -> Dictionary:
+	var best := {}
+	var bd := PLACE_RANGE
+	for p: Array in lay["places"]:
+		var d := at(Vector2(p[1], p[2])) - player.global_position
+		if absf(d.y) > 3.5 and p[0] != "城牆走道":
+			continue
+		d.y = 0.0
+		if d.length() < bd:
+			bd = d.length()
+			best = {"name": p[0], "note": p[3]}
+	return best
+
+
+func _process(delta: float) -> void:
+	_toast_t -= delta
+	_toast.visible = _toast_t > 0.0
+	var pl := place_near()
+	_place.text = "" if pl.is_empty() else (pl["name"] + ("" if pl["note"] == "" else "（%s）" % pl["note"]))
+	_prompt.text = Interaction.prompt(player)
+	var vp: Vector3 = horse.visual_position() if player.mounted else player.visual_position()
+	terrain.set_occlusion_target(vp + Vector3(0, 1.9 if player.mounted else 1.0, 0))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("menu"):
+		_open_menu()
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _open_menu() -> void:
+	if _menu != null:
+		return
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_menu = TownMenu.new()
+	(_menu as TownMenu).town = self
+	get_node("UI").add_child(_menu)
+
+
+func close_menu() -> void:
+	if _menu != null:
+		_menu.queue_free()
+		_menu = null
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+class TownMenu extends Control:
+	var town: TownScene
+	var _box: VBoxContainer
+
+	func _ready() -> void:
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+		var bg := ColorRect.new()
+		bg.color = Color(0, 0, 0, 0.5)
+		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(bg)
+		var c := CenterContainer.new()
+		c.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(c)
+		_box = VBoxContainer.new()
+		_box.add_theme_constant_override("separation", 10)
+		c.add_child(_box)
+		_fill()
+
+	func _fill() -> void:
+		for n in _box.get_children():
+			n.queue_free()
+		var t := Label.new()
+		t.text = town.lay["name"]
+		t.add_theme_font_size_override("font_size", 30)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_box.add_child(t)
+		_button("繼續", town.close_menu)
+		for id: String in TownLayouts.FILES:
+			if id != town.lay["id"]:
+				_button("前往：%s" % TownLayouts.layout(id)["name"], func(): TownScene.enter(town.get_tree(), id))
+		_button("時段：%s" % TownScene.TIME_NAMES[HdField.time_of_day], func():
+			var ks := TownScene.TIME_NAMES.keys()
+			HdField.time_of_day = ks[(ks.find(HdField.time_of_day) + 1) % ks.size()]
+			town.apply_light()
+			_fill())
+		_button("光影畫質：%s" % GameConfig.LIGHT_NAMES[GameConfig.light_quality], func():
+			GameConfig.cycle_light_quality()
+			_fill())
+		_button("回初始選單", func():
+			get_tree().paused = false
+			get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
+
+	func _button(text: String, cb: Callable) -> void:
+		var b := Button.new()
+		b.text = text
+		b.custom_minimum_size = Vector2(340, 46)
+		b.add_theme_font_size_override("font_size", 20)
+		b.pressed.connect(cb)
+		_box.add_child(b)
+
+	func _input(event: InputEvent) -> void:
+		if event.is_action_pressed("menu"):
+			get_viewport().set_input_as_handled()
+			town.close_menu()

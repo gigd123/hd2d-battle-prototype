@@ -117,6 +117,11 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 	add.call("盾牌耐久與破盾：%s" % _on_off(GameConfig.shield_hp_enabled), run.bind("shield_hp"))
 	add.call("平舉騎槍衝刺：%s" % _on_off(GameConfig.couch_enabled), run.bind("couch"))
 	add.call("弓術也加箭的飛行速度：%s" % _on_off(CharacterStats.archery_arrow_speed), run.bind("archery_speed"))
+	# 可以走進去的據點實景（TownLayouts.FILES，加一座城就多一個按鈕）
+	for id: String in TownLayouts.FILES:
+		add.call("走進%s（實景）" % TownLayouts.layout(id)["name"], func():
+			TownScene.enter(parent.get_tree(), id)
+			after.call(true))
 	if bf == null:
 		add.call("兵種閱兵場（各國所有兵種）", func():
 			TroopParade.enter(parent.get_tree())

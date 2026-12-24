@@ -1,0 +1,370 @@
+class_name TownKit
+extends RefCounted
+## 蓋房子的積木：方塊、斜樑、斜屋頂、圓柱、圓錐、拱門、牆上的小圖，外加碰撞。
+## 一個 TownKit 蓋一棟（或一組道具），最後 commit() 成一個節點：一個網格＋一個 StaticBody3D。
+## 全部材質共用一個貼圖陣列（shaders/town_build.gdshader），所以一棟只要畫一次。
+## 各國零件（TownPartsA…）只呼叫這裡的函式，不直接碰頂點。座標：建築自己的座標，地面 y = 0，正面朝 +Z。
+
+## 材質編號 = 這個清單的順序。名稱是 art/hd/ 底下的貼圖；ROOFS 是會長苔的屋頂；WEATHER 是會發潮、有雨痕的牆
+const LAYERS := ["town/ashlar", "town/rubble", "town/plaster", "town/timber", "town/plank", "town/slate", "town/shake", "town/thatch",
+	"town/pave", "town/hay", "town/cloth", "town/soil", "plains/rock", "town/decor_window", "town/decor_door", "town/decor_sign", "town/decor_crop"]
+enum L { ASHLAR, RUBBLE, PLASTER, WOOD, PLANK, SLATE, SHAKE, THATCH, PAVE, HAY, CLOTH, SOIL, ROCK, WINDOW, DOOR, SIGN, CROP }
+const WEATHER := [L.ASHLAR, L.RUBBLE, L.PLASTER]
+## 牆上小圖在貼圖裡的位置（像素，32 像素 = 1 公尺）；跟 tools/sprite_baker/town_textures.py 對應
+const DECOR := {
+	"window": [L.WINDOW, Rect2(0, 0, 30, 38)], "shutters": [L.WINDOW, Rect2(32, 0, 62, 38)], "small": [L.WINDOW, Rect2(96, 0, 22, 24)],
+	"gothic": [L.WINDOW, Rect2(0, 42, 40, 58)], "slit": [L.WINDOW, Rect2(44, 42, 14, 40)], "stone_window": [L.WINDOW, Rect2(60, 42, 26, 34)],
+	"ivy": [L.WINDOW, Rect2(88, 42, 38, 62)],
+	"door": [L.DOOR, Rect2(0, 0, 40, 68)], "arch_door": [L.DOOR, Rect2(44, 0, 78, 96)],
+	"sword": [L.SIGN, Rect2(0, 0, 28, 28)], "shield": [L.SIGN, Rect2(32, 0, 28, 28)], "mug": [L.SIGN, Rect2(64, 0, 28, 28)],
+	"horseshoe": [L.SIGN, Rect2(96, 0, 28, 28)], "wheat": [L.SIGN, Rect2(0, 32, 28, 28)], "target": [L.SIGN, Rect2(32, 32, 32, 32)],
+	"clock": [L.SIGN, Rect2(66, 32, 40, 40)], "crest": [L.SIGN, Rect2(0, 76, 30, 36)], "goods": [L.SIGN, Rect2(34, 76, 64, 24)],
+}
+const DARK := Color(0.80, 0.76, 0.74)        # 深色木樑
+const IRON := Color(0.42, 0.42, 0.47)
+
+static var _material: ShaderMaterial = null
+
+var xf := Transform3D.IDENTITY
+var _stack: Array[Transform3D] = []
+var _v := PackedVector3Array()
+var _n := PackedVector3Array()
+var _c := PackedColorArray()
+var _uv := PackedVector2Array()
+var _uv2 := PackedVector2Array()
+var _cols: Array = []                        # [形狀, 位置, 碰撞層]
+var rng := RandomNumberGenerator.new()
+
+
+static func material() -> ShaderMaterial:
+	if _material == null:
+		var imgs: Array[Image] = []
+		for n: String in LAYERS:
+			var img: Image = (load(HdField.TEX + n + ".png") as Texture2D).get_image()
+			img.convert(Image.FORMAT_RGBA8)
+			img.generate_mipmaps()
+			imgs.append(img)
+		var arr := Texture2DArray.new()
+		arr.create_from_images(imgs)
+		_material = ShaderMaterial.new()
+		_material.shader = load("res://shaders/town_build.gdshader")
+		_material.set_shader_parameter("tex", arr)
+		_material.set_shader_parameter("roof_from", L.SLATE)
+		_material.set_shader_parameter("roof_to", L.THATCH + 1)
+		_material.set_shader_parameter("occl_radius", 3.0)
+		_material.set_shader_parameter("occl_strength", 1.0)
+	return _material
+
+
+func push(t: Transform3D) -> void:
+	_stack.append(xf)
+	xf = xf * t
+
+
+## 移到 at、水平轉 deg 度
+func push_at(at: Vector3, deg := 0.0) -> void:
+	push(Transform3D(Basis(Vector3.UP, deg_to_rad(deg)), at))
+
+
+func pop() -> void:
+	xf = _stack.pop_back()
+
+
+func is_empty() -> bool:
+	return _v.is_empty()
+
+
+# ---------------------------------------------------------------------------
+# 面
+# ---------------------------------------------------------------------------
+## 三角形；n = 朝外的法線（頂點順序自動轉成正面朝外）
+func tri(layer: int, a: Vector3, b: Vector3, c: Vector3, n: Vector3, ua: Vector2, ub: Vector2, uc: Vector2, tint := Color.WHITE) -> void:
+	if (b - a).cross(c - a).dot(n) > 0.0:
+		var t := b
+		b = c
+		c = t
+		var u := ub
+		ub = uc
+		uc = u
+	var nn := (xf.basis * n).normalized()
+	var w := layer in WEATHER
+	for i in 3:
+		var p: Vector3 = xf * (a if i == 0 else (b if i == 1 else c))
+		_v.append(p)
+		_n.append(nn)
+		_c.append(tint)
+		_uv.append(ua if i == 0 else (ub if i == 1 else uc))
+		_uv2.append(Vector2(layer, maxf(p.y, 0.0) if w else -1.0))
+
+
+func quad(layer: int, p: Array, n: Vector3, uv: Array, tint := Color.WHITE) -> void:
+	tri(layer, p[0], p[1], p[2], n, uv[0], uv[1], uv[2], tint)
+	tri(layer, p[0], p[2], p[3], n, uv[0], uv[2], uv[3], tint)
+
+
+## 方塊。grain ≥ 0：木紋沿那一軸；skip：不畫的面（"-y" 之類，貼地或靠牆看不到的面可以省）
+func box(layer: int, lo: Vector3, hi: Vector3, tint := Color.WHITE, grain := -1, skip := "") -> void:
+	const NAMES := ["x", "y", "z"]
+	for ax in 3:
+		for s: int in [-1, 1]:
+			if skip != "" and skip.contains(("-" if s < 0 else "+") + NAMES[ax]):
+				continue
+			var n := Vector3.ZERO
+			n[ax] = s
+			var a := (ax + 1) % 3
+			var b := (ax + 2) % 3
+			var p: Array = []
+			var uv: Array = []
+			for k: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				var v := Vector3.ZERO
+				v[ax] = hi[ax] if s > 0 else lo[ax]
+				v[a] = hi[a] if k.x else lo[a]
+				v[b] = hi[b] if k.y else lo[b]
+				p.append(v)
+				uv.append(_box_uv(v, ax, grain))
+			quad(layer, p, n, uv, tint)
+
+
+static func _box_uv(v: Vector3, ax: int, grain: int) -> Vector2:
+	if grain >= 0:
+		if ax == grain:
+			return Vector2(v[(ax + 1) % 3], v[(ax + 2) % 3])
+		return Vector2(v[grain], v[3 - ax - grain])
+	return Vector2(v.x, v.z) if ax == 1 else (Vector2(v.z, -v.y) if ax == 0 else Vector2(v.x, -v.y))
+
+
+## 兩點之間的木樑：w 寬、h 厚
+func beam(a: Vector3, b: Vector3, w: float, h: float, tint := DARK, layer: int = L.WOOD) -> void:
+	var d := b - a
+	var x := d.normalized()
+	var z := x.cross(Vector3.UP)
+	z = Vector3.BACK if z.length_squared() < 0.001 else z.normalized()
+	push(Transform3D(Basis(x, z.cross(x), z), a))
+	box(layer, Vector3(0, -h * 0.5, -w * 0.5), Vector3(d.length(), h * 0.5, w * 0.5), tint, 0)
+	pop()
+
+
+## 立著的圓柱／圓台／圓錐（r1 = 0）；seg 個邊。c = 底面中心
+func cyl(layer: int, c: Vector3, r0: float, r1: float, h: float, seg := 12, tint := Color.WHITE, cap := true, vflip := false) -> void:
+	var slope := (r0 - r1) / maxf(h, 0.01)
+	var ln := Vector2(r0 - r1, h).length()
+	for i in seg:
+		var a0 := TAU * i / seg
+		var a1 := TAU * (i + 1) / seg
+		var d0 := Vector3(sin(a0), 0, cos(a0))
+		var d1 := Vector3(sin(a1), 0, cos(a1))
+		var n := (d0 + d1).normalized() + Vector3(0, slope, 0)
+		var u0 := a0 * r0
+		var u1 := a1 * r0
+		var um := (u0 + u1) * 0.5
+		var k := r1 / maxf(r0, 0.001)
+		var up := Vector3(0, h, 0)
+		var y := c.y if not vflip else 0.0
+		var ua := Vector2(u0, -y)
+		var ub := Vector2(u1, -y)
+		var uc := Vector2(lerpf(um, u1, k), -y - ln)
+		var ud := Vector2(lerpf(um, u0, k), -y - ln)
+		if r1 < 0.001:
+			tri(layer, c + d0 * r0, c + d1 * r0, c + up, n, ua, ub, uc, tint)
+		else:
+			quad(layer, [c + d0 * r0, c + d1 * r0, c + d1 * r1 + up, c + d0 * r1 + up], n, [ua, ub, uc, ud], tint)
+			if cap:
+				var p0 := d0 * r1
+				var p1 := d1 * r1
+				tri(layer, c + up, c + up + p0, c + up + p1, Vector3.UP, Vector2.ZERO, Vector2(p0.x, p0.z), Vector2(p1.x, p1.z), tint)
+
+
+## 橢圓球（草堆、葉叢、動物身體）
+func blob(layer: int, c: Vector3, r: Vector3, tint := Color.WHITE, seg := 8, rings := 5, half := false) -> void:
+	for i in rings:
+		for k in seg:
+			var p: Array = []
+			var uv: Array = []
+			for e: Vector2i in [Vector2i(i, k), Vector2i(i, k + 1), Vector2i(i + 1, k + 1), Vector2i(i + 1, k)]:
+				var b := (PI * 0.5 if half else PI) * e.x / rings
+				var a := TAU * e.y / seg
+				p.append(c + Vector3(sin(b) * sin(a), cos(b), sin(b) * cos(a)) * r)
+				uv.append(Vector2(a * maxf(r.x, r.z), b * r.y))
+			var n: Vector3 = ((p[0] + p[1] + p[2] + p[3]) * 0.25 - c) / r / r
+			if i == 0:
+				tri(layer, p[0], p[2], p[3], n, uv[0], uv[2], uv[3], tint)
+			elif i == rings - 1 and not half:
+				tri(layer, p[0], p[1], p[2], n, uv[0], uv[1], uv[2], tint)
+			else:
+				quad(layer, p, n, uv, tint)
+
+
+## 有厚度的斜板（屋頂的一面）：a→b 是屋簷、d→c 是屋脊那一邊
+func slab(layer: int, a: Vector3, b: Vector3, c: Vector3, d: Vector3, thick: float, tint := Color.WHITE, under: int = L.WOOD) -> void:
+	var u := (b - a).normalized()
+	var n := u.cross(d - a).normalized()
+	if n.y < 0.0:
+		n = -n
+	var down := n * -thick
+	# 貼圖往下坡方向走：v = 離屋脊多遠
+	var f := func(p: Vector3) -> Vector2:
+		var r := p - d
+		return Vector2(r.dot(u), (r - u * r.dot(u)).length())
+	quad(layer, [a, b, c, d], n, [f.call(a), f.call(b), f.call(c), f.call(d)], tint)
+	quad(under, [a + down, b + down, c + down, d + down], -n, [f.call(a), f.call(b), f.call(c), f.call(d)], DARK)
+	for e: Array in [[a, b], [b, c], [c, d], [d, a]]:
+		var p: Vector3 = e[0]
+		var q: Vector3 = e[1]
+		var out := (q - p).cross(n)
+		if out.dot((p + q) * 0.5 - (a + b + c + d) * 0.25) < 0.0:
+			out = -out
+		var ln := (q - p).length()
+		quad(layer, [p, q, q + down, p + down], out, [Vector2(0, 0), Vector2(ln, 0), Vector2(ln, thick), Vector2(0, thick)], tint * 0.82)
+
+
+## 人字屋頂：屋脊沿 x。ln 屋脊長（含出簷）、span 屋簷到屋簷的寬（不含出簷）、y 屋簷高、rise 屋脊高出多少、over 出簷
+func gable(layer: int, ln: float, span: float, y: float, rise: float, over: float, thick: float, tint := Color.WHITE) -> void:
+	var s := span * 0.5
+	var k := rise / s
+	var h := ln * 0.5
+	for sg: float in [-1.0, 1.0]:
+		var ze := sg * (s + over)
+		var ye := y - over * k
+		slab(layer, Vector3(-h, ye, ze), Vector3(h, ye, ze), Vector3(h, y + rise, 0), Vector3(-h, y + rise, 0), thick, tint)
+	# 屋脊瓦
+	box(layer, Vector3(-h - 0.02, y + rise - 0.10, -0.16), Vector3(h + 0.02, y + rise + 0.09, 0.16), tint * 0.78, -1, "-y")
+
+
+## 四坡屋頂（w × d，屋脊沿長邊；r = 屋脊長，0 = 金字塔）
+func hip(layer: int, w: float, d: float, y: float, rise: float, r := 0.0, tint := Color.WHITE) -> void:
+	var a := [Vector3(-w * 0.5, y, d * 0.5), Vector3(w * 0.5, y, d * 0.5), Vector3(w * 0.5, y, -d * 0.5), Vector3(-w * 0.5, y, -d * 0.5)]
+	var p := Vector3(-r * 0.5, y + rise, 0)
+	var q := Vector3(r * 0.5, y + rise, 0)
+	var lz := Vector2(d * 0.5, rise).length()
+	var lx := Vector2((w - r) * 0.5, rise).length()
+	for s: int in [0, 2]:
+		var sg := 1.0 if s == 0 else -1.0
+		var e: Array = [a[0], a[1], q, p] if s == 0 else [a[3], a[2], q, p]
+		quad(layer, e, Vector3(0, d * 0.5, sg * rise), [Vector2(e[0].x, lz), Vector2(e[1].x, lz), Vector2(q.x, 0), Vector2(p.x, 0)], tint)
+		var f: Array = [a[1], a[2], q] if s == 0 else [a[3], a[0], p]
+		tri(layer, f[0], f[1], f[2], Vector3(sg * rise, (w - r) * 0.5, 0), Vector2(f[0].z, lx), Vector2(f[1].z, lx), Vector2(0, 0), tint)
+	box(L.WOOD, Vector3(-w * 0.5, y - 0.18, -d * 0.5), Vector3(w * 0.5, y, d * 0.5), DARK, 0, "+y")
+
+
+## 牆上的小圖：p = 中心、right = 圖的右邊方向；凸出牆面一點點
+func decor(id: String, p: Vector3, right := Vector3.RIGHT, scale := 1.0, tint := Color.WHITE, up := Vector3.UP) -> void:
+	var r: Rect2 = DECOR[id][1]
+	var n := right.cross(up).normalized()
+	var x := right * r.size.x / 64.0 * scale
+	var y := up * r.size.y / 64.0 * scale
+	var o := p + n * 0.035
+	var u0 := r.position / 32.0
+	var u1 := r.end / 32.0
+	quad(DECOR[id][0], [o - x - y, o + x - y, o + x + y, o - x + y], n, [Vector2(u0.x, u1.y), u1, Vector2(u1.x, u0.y), u0], tint)
+
+
+## 一排作物的一段，從 a 到 b：row 0 菜、1 麥、2 豆架；off = 貼圖從哪裡開始（相鄰的段要接得起來）
+func crop_row(row: int, a: Vector3, b: Vector3, off: float, tint := Color.WHITE) -> void:
+	var top: float = [0.0, 24.0, 72.0][row] / 32.0
+	var bot: float = [20.0, 64.0, 120.0][row] / 32.0
+	var h := bot - top
+	var ln := b.x - a.x
+	for lean: float in [-0.16, 0.16]:
+		for s: float in [-1.0, 1.0]:      # 背面不畫，所以正反各一張
+			quad(L.CROP, [a + Vector3(0, 0, -lean), b + Vector3(0, 0, -lean), b + Vector3(0, h, lean), a + Vector3(0, h, lean)], Vector3(0, 0.6, s),
+				[Vector2(off, bot - 0.01), Vector2(off + ln, bot - 0.01), Vector2(off + ln, top + 0.01), Vector2(off, top + 0.01)], tint)
+
+
+## 開了尖拱門洞的牆塊：寬 w、高 h、厚 d（z 從 −d/2 到 d/2），門洞寬 ow、直牆高 spring、拱頂高 apex
+func arch_wall(layer: int, w: float, h: float, d: float, ow: float, spring: float, apex: float, tint := Color.WHITE) -> void:
+	var hw := w * 0.5
+	var ho := ow * 0.5
+	var hd := d * 0.5
+	for s: float in [-1.0, 1.0]:
+		box(layer, Vector3(minf(s * ho, s * hw), 0, -hd), Vector3(maxf(s * ho, s * hw), h, hd), tint, -1, "-y")
+		const SEG := 7
+		var prev := Vector2(ho, spring)
+		for i in range(1, SEG + 1):
+			var t := float(i) / SEG
+			var cur := Vector2(ho * (1.0 - pow(t, 1.7)), spring + (apex - spring) * sin(t * PI * 0.5))
+			for z: float in [-hd, hd]:
+				quad(layer, [Vector3(s * prev.x, prev.y, z), Vector3(s * cur.x, cur.y, z), Vector3(s * cur.x, h, z), Vector3(s * prev.x, h, z)], Vector3(0, 0, signf(z)),
+					[Vector2(s * prev.x, -prev.y), Vector2(s * cur.x, -cur.y), Vector2(s * cur.x, -h), Vector2(s * prev.x, -h)], tint)
+				# 拱圈石
+				var o := Vector3(0, 0, signf(z) * 0.07)
+				var e := Vector2(cur.y - prev.y, prev.x - cur.x).normalized() * 0.42
+				quad(L.ASHLAR, [Vector3(s * prev.x, prev.y, z) + o, Vector3(s * cur.x, cur.y, z) + o, Vector3(s * (cur.x + e.x), cur.y + e.y, z) + o, Vector3(s * (prev.x + e.x), prev.y + e.y, z) + o],
+					Vector3(0, 0, signf(z)), [Vector2(i, 0), Vector2(i + 1, 0), Vector2(i + 1, 0.42), Vector2(i, 0.42)], Color(1.12, 1.10, 1.06))
+			var n := Vector3(-s * (cur.y - prev.y), -(prev.x - cur.x), 0)
+			quad(layer, [Vector3(s * prev.x, prev.y, -hd), Vector3(s * cur.x, cur.y, -hd), Vector3(s * cur.x, cur.y, hd), Vector3(s * prev.x, prev.y, hd)], n,
+				[Vector2(-hd, prev.y), Vector2(-hd, cur.y), Vector2(hd, cur.y), Vector2(hd, prev.y)], tint * 0.8)
+			prev = cur
+		col_box(Vector3(minf(s * ho, s * hw), 0, -hd), Vector3(maxf(s * ho, s * hw), h, hd))
+	box(layer, Vector3(-ho, h - 0.02, -hd), Vector3(ho, h, hd), tint, -1, "-y-x+x-z+z")
+	col_box(Vector3(-ho, apex, -hd), Vector3(ho, h, hd))
+
+
+## 城垛：沿 x 從 x0 到 x1 的一排（厚 t，靠在 z）；底下一圈矮胸牆
+func crenels(layer: int, x0: float, x1: float, y: float, z: float, t := 0.45, tint := Color.WHITE) -> void:
+	box(layer, Vector3(x0, y, z - t * 0.5), Vector3(x1, y + 0.55, z + t * 0.5), tint, -1, "-y")
+	var n := maxi(roundi((x1 - x0) / 1.7), 1)
+	var step := (x1 - x0) / n
+	for i in n:
+		var c := x0 + (i + 0.5) * step
+		box(layer, Vector3(c - step * 0.29, y + 0.5, z - t * 0.5), Vector3(c + step * 0.29, y + 1.25, z + t * 0.5), tint, -1, "-y")
+		box(layer, Vector3(c - step * 0.33, y + 1.25, z - t * 0.62), Vector3(c + step * 0.33, y + 1.36, z + t * 0.62), tint * 1.08, -1, "-y")
+
+
+# ---------------------------------------------------------------------------
+# 碰撞
+# ---------------------------------------------------------------------------
+## horse_only：只擋馬（樓梯口用），人走得過去
+func col_box(lo: Vector3, hi: Vector3, horse_only := false) -> void:
+	var s := BoxShape3D.new()
+	s.size = (hi - lo).max(Vector3.ONE * 0.05)
+	_cols.append([s, xf * Transform3D(Basis.IDENTITY, (lo + hi) * 0.5), horse_only])
+
+
+func col_cyl(c: Vector3, r: float, h: float) -> void:
+	var s := CylinderShape3D.new()
+	s.radius = r
+	s.height = h
+	_cols.append([s, xf * Transform3D(Basis.IDENTITY, c + Vector3(0, h * 0.5, 0)), false])
+
+
+## 斜坡（樓梯）：沿 +x 從地面升到 h
+func col_ramp(lo: Vector3, hi: Vector3) -> void:
+	var s := ConvexPolygonShape3D.new()
+	s.points = PackedVector3Array([Vector3(lo.x, lo.y, lo.z), Vector3(lo.x, lo.y, hi.z), Vector3(hi.x, lo.y, lo.z), Vector3(hi.x, lo.y, hi.z), Vector3(hi.x, hi.y, lo.z), Vector3(hi.x, hi.y, hi.z)])
+	_cols.append([s, xf, false])
+
+
+const HORSE_LAYER := 1 << 4                 # 只有馬會撞的碰撞層
+
+
+## 做成節點。occl = false：腳邊的小東西不用挖洞也不會擋到（目前全部共用同一種材質）
+func commit(name := "Part") -> Node3D:
+	var root := Node3D.new()
+	root.name = name
+	if not _v.is_empty():
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = _v
+		arr[Mesh.ARRAY_NORMAL] = _n
+		arr[Mesh.ARRAY_COLOR] = _c
+		arr[Mesh.ARRAY_TEX_UV] = _uv
+		arr[Mesh.ARRAY_TEX_UV2] = _uv2
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		mesh.surface_set_material(0, material())
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		root.add_child(mi)
+	var bodies := {}
+	for c: Array in _cols:
+		if not bodies.has(c[2]):
+			var b := StaticBody3D.new()
+			if c[2]:
+				b.collision_layer = HORSE_LAYER
+			bodies[c[2]] = b
+			root.add_child(b)
+		var cs := CollisionShape3D.new()
+		cs.shape = c[0]
+		cs.transform = c[1]
+		bodies[c[2]].add_child(cs)
+	return root

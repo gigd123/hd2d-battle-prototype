@@ -1,0 +1,26 @@
+class_name TownLayouts
+extends RefCounted
+## 據點格局清單，與格局資料的讀法。一座據點一個檔（layouts/*.gd 的 const LAYOUT），加進 FILES 就會出現在選單。
+##
+## 座標是平面圖的像素（center = 世界原點、scale = 一像素幾公尺；圖的上方 = 北 = −Z），換一張平面圖照著描就能做出另一座城。
+##   map 地圖邊長（公尺）；wall_h 城牆高；mound 城堡下的土丘高；bumps 地面起伏；sun 太陽水平角
+##   spawn／face／horse 玩家起點、面向、馬的位置
+##   paint     地面：[種類, "line", 寬（公尺）, 點] 或 [種類, "poly", 點, 濃度]；種類 dirt 泥、pave 鋪石、soil 田、straw 乾草地、grass 擦回草地；後面的蓋過前面的
+##   walls     城牆：[起點, 終點, 選項]，順著走時城內在右手邊
+##   parts_list 建築與道具：[零件, x, y, 轉幾度（0 = 正面朝南、90 朝東、180 朝北、−90 朝西）, 選項]；零件見 town_parts_a.gd
+##   fences    圍籬：[種類, 點]
+##   trees     樹：[x, y, 大小]；forest 外圍自動撒的樹
+##   places    地點：[名稱, x, y, 備註]，走近時顯示；以後的商店、對話、任務掛在這裡
+##   people    人：[外觀, 路線, 站著時的面向]；horses 拴著的馬：[x, y, 角度]
+
+const FILES := ["a_town", "a_castle", "a_village"]
+
+
+static func layout(id: String) -> Dictionary:
+	return (load("res://scripts/settlement/layouts/%s.gd" % id) as GDScript).get_script_constant_map()["LAYOUT"]
+
+
+## 平面圖座標 → 世界座標（y = 0）
+static func at(lay: Dictionary, p: Vector2) -> Vector3:
+	var q: Vector2 = (p - (lay["center"] as Vector2)) * float(lay["scale"])
+	return Vector3(q.x, 0, q.y)

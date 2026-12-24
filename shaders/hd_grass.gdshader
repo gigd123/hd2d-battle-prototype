@@ -13,6 +13,8 @@ uniform vec3 tint : source_color = vec3(1.0);
 uniform float water_level = -1000.0;
 uniform bool siege = false;
 #include "res://shaders/siege_ground.gdshaderinc"
+uniform bool paint_on = false;        // 據點實景：路、鋪石、田上不長草（見 TownTerrain）
+uniform sampler2D paint : filter_linear, repeat_disable;
 uniform float shore_m = 0.0;          // > 0：水邊的植物，只長在水面上下這個高度以內
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -35,6 +37,10 @@ void vertex() {
 	if (siege) {
 		vec2 sg = siege_ground(p);
 		gone = gone || max(sg.x, sg.y) > rnd * 0.5 + 0.05 || (p.x > 7.0 && p.x < 13.0);
+	}
+	if (paint_on) {
+		vec4 k = textureLod(paint, p / (half_m * 2.0) + 0.5, 0.0);
+		gone = gone || max(max(k.r, k.g), max(k.b, k.a)) > 0.30 + rnd * 0.40;
 	}
 	gone = gone || (shore_m > 0.0 ? h - water_level > shore_m || h - water_level < -0.35 : h - water_level < 0.6);
 	gone = gone || abs(height_at(p + vec2(1.0, 0.0)) - h) + abs(height_at(p + vec2(0.0, 1.0)) - h) > 0.6;
