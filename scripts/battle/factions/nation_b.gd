@@ -13,7 +13,7 @@ const HEAVY_SPEAR_OVER := {"armor_reduce": 0.60, "vs_cavalry": 1.3, "set_spear":
 
 ## 鴻翼背嵬：精製札甲，比 E 國第 4 階（70%、72%）低一點
 const A_HONGYI := {"head": "great_helm", "body": "brigandine", "hands": "gauntlets", "legs": "greaves"}
-const HONGYI_OVER := {"armor_reduce": 0.67}    # 部件湊不出來，直接寫
+const HONGYI_OVER := {"armor_reduce": 0.66}    # 部件湊不出來，直接寫
 const HONGYI_CAV_OVER := {"armor_reduce": 0.70}
 const WALL_LORDS := "孤鴻與長城派系的領主"
 
