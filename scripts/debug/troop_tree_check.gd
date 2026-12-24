@@ -249,26 +249,28 @@ func _ready() -> void:
 	get_tree().quit(0 if ok else 1)
 
 
-## 國王與領主（LordDefs，2026-12-24）：只換外觀，數值跟底子兵種那一組裝備逐欄位相同；圖都有烘；不在兵種選單
+## 國王與領主（LordDefs，2026-12-24）：只換外觀，數值跟底子兵種那一組裝備逐欄位相同（自己拼裝備的國王只比盔甲、生命、熟練度、馬）；圖都有烘；不在兵種選單
 func _check_lords() -> void:
 	var skip := ["id", "name", "tree", "look", "mix"]
 	var bad: Array[String] = []
 	var no_art: Array[String] = []
 	for l: Dictionary in LordDefs.LORDS:
 		var cid := LordDefs.config_id(l["id"])
-		var base_id := TroopTree.config_id(l["fac"], l["troop"]) + ("#%d" % l["kit"] if int(l["kit"]) > 0 else "")
+		var own_kit: bool = l["kit"] is Dictionary
+		var kit := 0 if own_kit else int(l["kit"])
+		var base_id := TroopTree.config_id(l["fac"], l["troop"]) + ("#%d" % kit if kit > 0 else "")
 		var pairs := [[cid, base_id]]
 		for c: Dictionary in UnitDefs.configs():      # 落馬、破盾、換武器的衍生配置
 			if str(c["id"]).begins_with(cid + "@"):
 				pairs.append([c["id"], base_id + "@" + str(c["id"]).get_slice("@", 1)])
 		for p: Array in pairs:
 			var a := UnitDefs.get_def(UnitDefs.index_of(p[0]))
-			var b := UnitDefs.get_def(UnitDefs.index_of(p[1]))
-			if a["id"] != p[0] or b["id"] != p[1]:
+			var b := UnitDefs.get_def(UnitDefs.index_of(base_id if own_kit else p[1]))
+			if a["id"] != p[0] or (not own_kit and b["id"] != p[1]):
 				bad.append("%s 找不到對應的 %s" % p)
 				continue
 			for k: String in a:
-				if skip.has(k):
+				if skip.has(k) or (own_kit and not k in ["armor_reduce", "hp_mult", "prof", "horse", "skills", "tier"]):
 					continue
 				if k == "horse":
 					var ha: Dictionary = TroopDefs.HORSES.get(a[k], {}).duplicate()
@@ -280,7 +282,7 @@ func _check_lords() -> void:
 				elif k in ["dismount", "broken", "spent", "alt", "ws_main", "ws_bow", "ws_close"]:
 					if (int(a[k]) < 0) != (int(b[k]) < 0):
 						bad.append("%s %s" % [p[0], k])
-				elif k != "ws" and p[0] == cid and k in ["faction", "troop", "tier"] and int(l["kit"]) > 0:
+				elif k != "ws" and p[0] == cid and k in ["faction", "troop", "tier"] and kit > 0:
 					continue                            # 隨機裝備的第二組以後沒有帶兵種資訊
 				elif k != "ws" and str(a[k]) != str(b[k]):
 					bad.append("%s %s：%s≠%s" % [p[0], k, a[k], b[k]])
