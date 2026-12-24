@@ -122,7 +122,8 @@ static func _set_ladder_params(mat: ShaderMaterial, bm: BattleManager) -> void:
 		return
 	var lz := Vector4(1e9, 1e9, 1e9, 1e9)
 	for k in mini(sg.lay.ladder_z.size(), SiegeLayout.MAX_LADDERS):
-		lz[k] = sg.lay.ladder_z[k]
+		if not sg.belfry[k]:            # 攻城塔裡的人本來就該被塔身遮住
+			lz[k] = sg.lay.ladder_z[k]
 	mat.set_shader_parameter("ladder_z", lz)
 	mat.set_shader_parameter("ladder_geo", Vector4(sg.lay.ladder_foot_x(), sg.lay.wall_x0, sg.base_y, sg.lay.wall_h))
 

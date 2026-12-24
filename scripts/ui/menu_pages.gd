@@ -131,6 +131,7 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 		add.call("兵種閱兵場（各國所有兵種）", func():
 			TroopParade.enter(parent.get_tree())
 			after.call(true))
+		add.call("攻城器械：%s" % GameConfig.engine_kit_name(GameConfig.siege_engines), run.bind("siege_engines"))
 		# 初始選單：直接進攻城戰（場地、英雄等在「戰鬥設定」裡選）
 		for c: Array in SiegeLayout.choices():
 			var row := HBoxContainer.new()
@@ -141,8 +142,9 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 			t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(t)
 			for side in 2:
+				var men: int = GameConfig.RAID_MEN[side] if BattleTownAI.has_raid(c[0]) else [400, 200][side]
 				var b := Button.new()
-				b.text = "攻方 400 人" if side == 0 else "守方 200 人"
+				b.text = "%s %d 人" % [["攻方", "守方"][side], men]
 				b.pressed.connect(func():
 					GameConfig.siege_mode = true
 					GameConfig.siege_id = c[0]
@@ -156,19 +158,23 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 	add.call("離開閱兵場" if bf.parade else "兵種閱兵場（各國所有兵種）", run.bind("parade"))
 	add.call("下一個場地（目前：%s）" % bf.terrain.type_name(), run.bind("next_terrain"))
 	add.call("隨機場地", run.bind("random_terrain"))
-	if bf.siege_map:
+	if GameConfig.siege_mode:
 		add.call("切換到野戰", run.bind("siege"))
 	for c: Array in SiegeLayout.choices():
-		if bf.siege_map == null or bf.siege_lay.id != c[0]:
-			add.call("攻城戰：%s" % c[1], run.bind("siege:" + str(c[0])))
-	if bf.siege_map:
-		add.call("攻城戰換邊（目前：%s）" % ("攻方" if GameConfig.siege_side == 0 else "守方"), run.bind("siege_side"))
+		if not GameConfig.siege_mode or GameConfig.siege_id != c[0]:
+			add.call("%s：%s" % [c[2], c[1]], run.bind("siege:" + str(c[0])))
+	if GameConfig.siege_mode and bf.siege_map:
+		add.call("攻城器械：%s（換一種會重開）" % GameConfig.engine_kit_name(GameConfig.siege_engines), run.bind("siege_engines"))
+	if GameConfig.siege_mode:
+		add.call("攻守換邊（目前：%s）" % ["攻方", "守方", "觀戰"][GameConfig.siege_side], run.bind("siege_side"))
 	add.call("重開戰鬥", run.bind("restart"))
 
 
 ## 初始選單用：只改全域設定（進戰場後生效）
 static func _apply_global(id: String) -> void:
 	match id:
+		"siege_engines":
+			GameConfig.next_engine_kit()
 		"directions":
 			GameConfig.cycle_direction_mode()
 		"debug_draw":

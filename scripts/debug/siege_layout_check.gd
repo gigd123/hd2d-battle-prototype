@@ -14,6 +14,12 @@ func _ready() -> void:
 		print("%s：%d 道雲梯、牆高 %.1f m、城門 z = %.1f" % [id, l.ladder_z.size(), l.wall_h, l.gate_z])
 		for p in l.problems():
 			_expect(false, "%s：%s" % [id, p])
+		for kit: Array in GameConfig.ENGINE_KITS:
+			GameConfig.siege_id = id
+			GameConfig.siege_engines = kit[0]
+			for p in GameConfig.siege_layout().problems():
+				_expect(false, "%s 加 %s：%s" % [id, kit[1], p])
+		GameConfig.siege_engines = ""
 		if l.has_town():
 			_check_spots(id, l)
 	_check_town_frame()

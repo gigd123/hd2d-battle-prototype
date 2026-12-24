@@ -61,6 +61,7 @@ var _phase := 0.0
 var _t := 0.0
 var _speed := SPEED
 var _stride := STRIDE
+var fallen := -1.0                       # 倒下多久了（投石機的人手會被殺）；< 0 = 站著
 
 
 ## 回傳 false = 沒有圖（舊美術或檔案不在），這個人不出現。no = 這座據點的第幾個居民：男女、服裝、布色都輪流，旁邊的人才不會撞衫
@@ -94,6 +95,10 @@ func _process(delta: float) -> void:
 	if cam == null:
 		return
 	_t += delta
+	if fallen >= 0.0:
+		fallen += delta
+		_vis.update_visual(_pos, _face, cam, _set.row_at_time("death", fallen))
+		return
 	var moving := false
 	if _path.size() > 1:
 		_wait -= delta
@@ -115,6 +120,10 @@ func _process(delta: float) -> void:
 		return
 	_pos.y = terrain.get_height(_pos.x, _pos.z)
 	_vis.update_visual(_pos, _face, cam, _set.row_at_progress("walk", fmod(_phase, 1.0)) if moving else _set.row_at_time("idle", _t))
+
+
+func fall() -> void:
+	fallen = 0.0
 
 
 ## 玩家擋在前面就停下來等

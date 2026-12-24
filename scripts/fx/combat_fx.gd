@@ -52,6 +52,7 @@ func setup(p_player: PlayerController, p_cam: OrbitFollowCamera, p_battle: Battl
 		battle.cavalry_impact.connect(_on_cavalry_impact)
 		battle.shield_broken.connect(_on_soldier_shield_broken)
 		battle.gate_struck.connect(_on_gate_struck)
+		battle.stone_landed.connect(_on_stone_landed)
 		battle.soldier_died.connect(func(pt: Vector3): voices.play(&"voice", &"death", pt, randf_range(0.9, 1.1), -6.0))
 		battle.horse_died.connect(func(pt: Vector3): voices.play(&"horse", &"whinny", pt, randf_range(0.92, 1.08), -2.0))
 	player.swing_started.connect(_on_swing_started)
@@ -210,6 +211,13 @@ func _on_gate_struck(point: Vector3, broken: bool) -> void:
 	voices.play(&"key", &"gate_break" if broken else &"gate_ram", point, randf_range(0.94, 1.05), 4.0, 2.0)
 	if cam_rig and player and point.distance_to(player.global_position) < 12.0 and cam_rig.shake < 0.2:
 		cam_rig.add_shake(0.15)
+
+
+## 投石機的石頭落地：借用撞門的聲音放低一點
+func _on_stone_landed(point: Vector3) -> void:
+	voices.play(&"key", &"gate_ram", point, randf_range(0.68, 0.76), 5.0, 2.0)
+	if cam_rig and player and point.distance_to(player.global_position) < 15.0 and cam_rig.shake < 0.3:
+		cam_rig.add_shake(0.25)
 
 
 ## 玩家受擊：鏡頭震動、短暫停頓、受傷音效、畫面邊緣泛紅、紅色傷害數字（閃紅與擊退在玩家身上）

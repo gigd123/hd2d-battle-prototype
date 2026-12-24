@@ -56,6 +56,34 @@ func setup(scenario: String) -> void:
 				[71.0, "report", ""],
 				[71.5, "quit", ""],
 			]
+		"belfry_shots":
+			# 攻城塔（配 --engines=belfry:0）：推進中、靠牆後從城外斜後方、從城內往外
+			steps = [
+				[0.2, "camview", "-10,-30,26,-0.9,38"], [0.3, "render", "0"],
+				[21.5, "render", "1"], [22.0, "shot", "b1_push"],
+				[22.1, "camview", "4,-30,24,-0.8,38"], [22.2, "render", "0"],
+				[45.5, "render", "1"], [46.0, "shot", "b2_dock"],
+				[46.1, "camview", "9,-30,20,1.1,48"],
+				[48.0, "shot", "b3_wall"],
+				[48.2, "quit", ""],
+			]
+		"moat_shots":
+			# 護城河（配 --engines=moat）：正在填、橋與城門、填好以後
+			steps = [
+				[0.2, "camview", "-4,-22,30,-0.9,40"], [0.3, "render", "0"],
+				[13.5, "render", "1"], [14.0, "shot", "m1_fill"],
+				[14.1, "camview", "-3,2,26,-0.7,36"], [14.2, "render", "0"],
+				[39.5, "render", "1"], [40.0, "shot", "m2_bridge"],
+				[40.1, "camview", "-3,-14,34,-1.2,42"],
+				[42.0, "shot", "m3_filled"],
+				[42.2, "quit", ""],
+			]
+		"catapult_shots":
+			# 投石機（配 --engines=catapult）：投石機與人手、落點的影子
+			steps = [
+				[0.2, "camview", "-41,-22,14,-0.6,34"], [0.3, "render", "0"],
+				[0.4, "stoneshots", "16,-1.1,46"],
+			]
 		"ladder_angles":
 			# 雲梯各角度截圖（2026-12-19 檢查梯上士兵時有時無、斜角變扁）：三道雲梯，城內往外（Leo 影片的角度）與城外往內
 			steps = [[0.2, "camview", "4,-14,26,1.5708,50"]]
@@ -1349,6 +1377,28 @@ func _run(step: Array) -> void:
 			_qs[2] += qt
 			_qs[3] += qw
 			print("[queue] t=%.0f 梯腳 %d 人　速度 %.2f　切向 %.2f" % [_t, qn, qv / maxf(qn, 1.0), qt / maxf(qn, 1.0)])
+		"stoneshots":
+			# 投石機第一發：發射、快落地、砸到各拍一張（後兩張鏡頭看落點；參數 "距離,方位,俯角"）
+			var cat: SiegeCatapult = get_tree().current_scene.battle.siege.catapults[0]
+			while cat._fly < 0.0 and cat._t > 0.6:
+				await get_tree().physics_frame
+			await _run([0.0, "render", "1"])
+			while cat._fly < 0.2:
+				await get_tree().physics_frame
+			await _run([0.0, "shot", "c1_throw"])
+			await _run([0.0, "camview", "%f,%f,%s" % [cat._to.x, cat._to.z, arg]])
+			var srig: OrbitFollowCamera = get_tree().current_scene.get("cam_rig")
+			srig.auto_orbit_center = cat._to
+			srig.set("_focus", cat._to)
+			while cat._fly < SiegeCatapult.FLIGHT - 0.5:
+				await get_tree().physics_frame
+			await _run([0.0, "shot", "c2_shadow"])
+			while cat._fly >= 0.0:
+				await get_tree().physics_frame
+			for k in 12:
+				await get_tree().physics_frame
+			await _run([0.0, "shot", "c3_hit"])
+			await _run([0.0, "quit", ""])
 		"camview":
 			# 參數：中心 x, z, 距離, yaw, 俯角（鏡頭不轉）
 			var cv := arg.split(",")
@@ -1824,6 +1874,9 @@ func _run(step: Array) -> void:
 		"cam":
 			var rig: Node = get_tree().current_scene.get("cam_rig")
 			rig.set("distance", float(arg))
+		"render":
+			# 截圖劇本的等待時間不畫畫面（雲端沒有顯示卡，畫一張要很久）
+			get_viewport().disable_3d = arg != "1"
 		"shot":
 			await RenderingServer.frame_post_draw
 			DirAccess.make_dir_recursive_absolute(shots_dir)
