@@ -148,6 +148,8 @@ func _build_actors() -> void:
 			var v := a.get_slice("=", 1).split_floats(",")
 			player.global_position = Vector3(v[0], maxf(terrain.get_height(v[0], v[2]), v[1]) + 0.1, v[2])
 	player.facing = Vector3(face.x, 0, face.y)
+	if GameConfig.setup.player_hero:
+		player.set_hero(true)               # 以孤鴻出戰時，城鎮裡走的也是孤鴻（不戴盔）
 	horse.set_owner_player(player)
 	cam_rig.target = player
 	cam_rig.yaw = atan2(-face.x, -face.y)

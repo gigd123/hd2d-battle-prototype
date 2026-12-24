@@ -230,7 +230,7 @@ func save_progress() -> void:
 ##   --no-horse-hp      關掉馬匹獨立血量與落馬（比較用）
 ##   --no-remount       落馬騎兵不會重新騎上空馬（比較用）
 ##   --no-shield-hp     關掉盾牌耐久與破盾（比較用）
-##   --hero             玩家以英雄「孤鴻」（方天畫戟）出戰
+##   --hero             玩家以英雄「孤鴻」（孤鴻斬）出戰
 ##   --skills=run:5,power:10   玩家（騎士和英雄都套）的人物技能點數：run 跑速、riding 騎術、archery 弓術、physique 體魄、shield 盾防、power 強擊
 ##   --prof=one_hand:50        玩家的武器熟練度：one_hand、two_hand、polearm、bow、crossbow
 ##   --no-aim-spread    關掉弓的準心散布（比較用）

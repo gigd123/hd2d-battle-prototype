@@ -371,13 +371,24 @@ func setup(scenario: String) -> void:
 		"growth_bench":
 			# 人物成長量測（2026-12-17）：玩家自動駕駛打一整場野戰（要搭配 --print-results，分出勝負時印結算＋成長行）。
 			# --bot=casual|active|expert（一般／積極／高手：出手間隔、找敵距離、會不會先挑落單或正在跟別人打的敵人、低血退後）
-			# --gb-weapon=sword|greatsword|spear|axe_ts|bow（--hero 用方天畫戟）。玩家陣亡會重生
+			# --gb-weapon=sword|greatsword|spear|axe_ts|bow（--hero 用孤鴻斬）。玩家陣亡會重生
 			steps = [[0.3, "gbstart", ""], [900.0, "quit", ""]]
 		"aim_view_shots":
 			# 弓的準心（2026-12-22）：拉弓不放，剛開始／收縮中／收緊／手痠散開各截一張，再切第一人稱截一張。弓術用 --skills=archery:N
 			steps = [[0.2, "isolate", ""], [0.25, "weapon", str(WeaponDefs.index_of("bow"))], [0.3, "playercam", "-1.5708,6.5,8"],
 				[0.5, "hold", "attack"], [0.75, "shot", "a0_start"], [1.1, "shot", "a1_shrink"], [2.0, "shot", "a2_steady"], [6.5, "shot", "a3_tired"],
 				[6.6, "release", "attack"], [7.8, "hold", "aim_view"], [7.95, "release", "aim_view"], [8.1, "hold", "attack"], [9.6, "shot", "a4_first_person"], [9.8, "quit", ""]]
+		"hero_bow":
+			# 孤鴻的震天弓（2026-12-24）：換弓、對敵陣連射（命中數看 report）
+			steps = [[0.5, "hero", "on"], [0.7, "hold", "switch_weapon"], [0.9, "release", "switch_weapon"], [1.0, "teleport", "-10,2"], [1.1, "charge_team", "1"],
+				[1.2, "playercam", "-1.5708,6.5,8"], [1.3, "shot", "hb0_hold"], [1.4, "aimbot", "on"]]
+			for k in 8:
+				steps += [[2.0 + k * 1.6, "hold", "attack"], [3.1 + k * 1.6, "release", "attack"]]
+			steps += [[2.9, "shot", "hb1_draw"], [3.2, "shot", "hb2_release"], [15.0, "report", ""], [15.1, "quit", ""]]
+		"hero_bow_ride":
+			# 騎馬拉震天弓
+			steps = [[0.5, "hero", "on"], [0.7, "hold", "switch_weapon"], [0.9, "release", "switch_weapon"], [1.0, "tap", "mount"],
+				[2.6, "playercam", "-0.6,6.5,8"], [2.8, "hold", "attack"], [4.0, "shot", "hb3_ride"], [4.1, "release", "attack"], [4.4, "quit", ""]]
 		"skills_test":
 			# 人物技能點數與武器熟練度（2026-12-08）：直接改 GameConfig.char_stats 檢查每項效果、上限、切換英雄、0 點跟原本一樣
 			steps = [[0.05, "isolate", ""], [0.3, "skillstest", ""], [1.0, "quit", ""]]
@@ -907,8 +918,19 @@ func _skills_test() -> void:
 	GameConfig.char_stats["hero"].set_skill("physique", 5)
 	pl.refresh_stats()
 	chk.call("英雄體魄 5：480", pl.max_hp, 480.0)
-	chk.call("方天畫戟算長桿", 1.0 if CharacterStats.weapon_class(pl.wdef) == "polearm" else 0.0, 1.0)
+	chk.call("孤鴻斬算雙手", 1.0 if CharacterStats.weapon_class(pl.wdef) == "two_hand" else 0.0, 1.0)
+	# 震天弓：切換武器鍵和孤鴻斬互換；比玩家一般弓和士兵最好的弓（頂級強弓的傷害倍率）都重
+	pl.call("_switch_weapon")
+	var plain := WeaponDefs.by_id("bow")
+	chk.call("英雄換成震天弓", 1.0 if pl.wdef["id"] == "zhentian_bow" and pl.is_bow() and pl.hero else 0.0, 1.0)
+	chk.call("震天弓拉滿傷害是一般弓的 1.6 倍", float(pl.wdef["arrow_dmg_max"]) / float(plain["arrow_dmg_max"]), 1.6)
+	chk.call("震天弓的倍率高於頂級強弓", 1.0 if float(pl.wdef["arrow_dmg_max"]) / float(plain["arrow_dmg_max"]) > float(WeaponDefs.by_id("bow_strong_fine")["troop"]["proj_dmg"]) else 0.0, 1.0)
+	chk.call("震天弓吃弓熟練度", 1.0 if CharacterStats.weapon_class(pl.wdef) == "bow" else 0.0, 1.0)
+	pl.call("_switch_weapon")
+	chk.call("再換回孤鴻斬", 1.0 if pl.wdef["id"] == "guhong_zhan" else 0.0, 1.0)
+	pl.call("_switch_weapon")
 	pl.set_hero(false)
+	chk.call("拿著弓切回騎士：武器是騎士自己的", 1.0 if pl.wdef["id"] == WeaponDefs.ALL[pl.weapon]["id"] else 0.0, 1.0)
 	chk.call("切回騎士：350", pl.max_hp, 350.0)
 	# 歸零
 	GameConfig.char_stats["knight"] = CharacterStats.from_profile("knight")

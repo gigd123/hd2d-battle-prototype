@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://018xd6iuavps"
+path="res://.godot/imported/body.png-303d005f9237872729c28b96b1556fb3.image"
+
+[deps]
+
+source_file="res://art/hd/hero_bare/body.png"
+dest_files=["res://.godot/imported/body.png-303d005f9237872729c28b96b1556fb3.image"]
+
+[params]
+

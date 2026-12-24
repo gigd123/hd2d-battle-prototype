@@ -21,7 +21,9 @@ const PARTS := {"a_": "res://tools/sprite_baker/nation_parts_a.gd", "b_": "res:/
 	"n_": "res://tools/sprite_baker/nation_parts_n.gd",
 	"o_": "res://tools/sprite_baker/nation_parts_o.gd",
 	"f_": "res://tools/sprite_baker/nation_parts_f.gd",
-	"m_": "res://tools/sprite_baker/nation_parts_m.gd"}
+	"m_": "res://tools/sprite_baker/nation_parts_m.gd",
+	# 有名字的人物（領主、英雄）
+	"h_": "res://tools/sprite_baker/hero_parts.gd"}
 
 const TEAM := Color(0.92, 0.92, 0.92)
 const SKIN := Color(0.90, 0.68, 0.52)

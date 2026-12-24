@@ -33,7 +33,7 @@ var player_weapons: Array = ["sword", "spear", "bow"]
 var player_counts := false
 ## 玩家陣亡後：true = 4 秒後在後方重生；false = 改成觀戰直到分出勝負
 var player_respawn := false
-## 玩家以英雄「孤鴻」（HeroDefs，方天畫戟）出戰；戰場中也可以按 J 切換
+## 玩家以英雄「孤鴻」（HeroDefs，孤鴻斬）出戰；戰場中也可以按 J 切換
 var player_hero := false
 ## 時間上限（秒），0 = 不限；時間到以剩餘人數判勝負
 var time_limit := 0.0
