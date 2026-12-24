@@ -79,7 +79,7 @@
 - **國家 = 一個資料檔** `scripts/battle/factions/*.gd`（一個 `const FACTION`），加進 `TroopTree.FACTION_FILES`。只寫跟通用樹不同的地方：`tier_rules`（改某階能力）、`override`（逐兵種改名字、裝備、升級路線）、`remove`（刪兵種，底下走不到的自動拿掉）、`add`（特色兵）。目前只有示範用的 `example_faction.gd`（範例國，不是正式國家）。
 - **怎麼接進戰鬥**：每個兵種生成一個隱藏的 UnitDefs 武器配置（id `tt:國家:兵種`，接在 `ALL` 後面，原本配置的編號不變），落馬、破盾後的配置也各複製一份並帶著盔甲與熟練度。所以戰鬥、C++、存檔、結算、圖集都照原本的「配置」流程。新增的配置欄位：`prof`、`hp_mult`、`horse`（手寫配置 = 兵種表原值）。新馬 `barded_horse`（披甲戰馬，生命 110、減傷 25%，示意）。
 - **選單**：戰鬥設定的配置下拉選單，分隔線「兵種升級樹」以下是各階兵種，滑鼠停著看階級、能力、盔甲與升級路線。存檔 JSON 的 `loadout` 填 `tt:generic:inf_spearman` 這種 id 就行（例：`tools/tree_t1_vs_t2.json`、`tools/tree_t1_vs_t3.json`）。
-- **檢查**：`godot --headless --path . -s res://scripts/debug/troop_tree_check.gd`（樹的結構、第 1 階跟原本相同、階級數值、落馬破盾帶盔甲、國家覆寫；最後印出整棵樹與 PASS／FAIL）。
+- **檢查**：`godot --headless --path . res://scenes/troop_tree_check.tscn`（樹的結構、第 1 階跟原本相同、階級數值、落馬破盾帶盔甲、國家覆寫；最後印出整棵樹與 PASS／FAIL）。
 - 還沒做：升級的遊戲流程（經驗、花錢升級，要等大地圖）、盔甲的外觀圖層、各階走路速度（速度目前跟著兵種線）。
 
 ### A、B、D 三國兵種樹（世界設定 V0.2 第一階段，2026-12-13）

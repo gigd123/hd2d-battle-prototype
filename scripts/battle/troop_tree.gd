@@ -31,6 +31,7 @@ extends RefCounted
 ##   tags      AI 行為標籤（TAGS 的 id 陣列），例如 ["avoid_spears"]；行為寫在 BattleManager，不寫死在國家裡
 ##   special   true = 特色兵，可以跳階升級（蠻族：第 3 階直接升第 5 階）
 ##   rare      true = 不能從一般兵升級、也沒有下一階（赤日的戰象）；不檢查從第 1 階走不走得到
+##   start     true = 起點兵種，可以直接從第 2 階以上開始（D 國氏族親騎）；沒寫 = 只有第 1 階是起點
 ##   origin    起點說明（只給選單看），例如 A 國騎士線的 "貴族"
 ##   snow      雪地適應（2026-12-16 C 國）：{"move": 移動倍率, "atk": 近戰出手間隔倍率, "shot": 放箭間隔倍率}。
 ##             戰場是雪地時才生效：先抵消雪地的全軍減速（步 0.88／騎 0.80），再乘上這些倍率；其他地形完全不影響。
@@ -198,11 +199,11 @@ static func _build(id: String, fname: String, f: Dictionary) -> Dictionary:
 			if troops.has(u):
 				ups.append(u)
 		troops[tid]["upgrades"] = ups
-	# 拿掉從第 1 階走不到的兵種（例如刪掉第 2 階後，它底下的第 3 階）
+	# 拿掉從起點走不到的兵種（例如刪掉第 2 階後，它底下的第 3 階）
 	var reach := {}
 	var stack: Array = []
 	for tid in troops:
-		if int(troops[tid]["tier"]) == 1 or troops[tid].get("rare", false):
+		if is_start(troops[tid]) or troops[tid].get("rare", false):
 			stack.append(tid)
 	while not stack.is_empty():
 		var tid: String = stack.pop_back()
@@ -312,6 +313,23 @@ static func _focus_skills(troop: Dictionary) -> Array:
 ## 投擲武器（投矛）：吃投擲技能，不吃弓術
 static func is_thrown(w: Dictionary) -> bool:
 	return w["kind"] == "bow" and str(w.get("troop", {}).get("proj", "")) in ["javelin", "axe"]
+
+
+## 起點兵種：第 1 階，或自己標了 start
+static func is_start(t: Dictionary) -> bool:
+	return int(t.get("tier", 0)) == 1 or t.get("start", false)
+
+
+## 已經拿掉的兵種 → 接手的兵種（舊的戰鬥設定、大地圖存檔裡還會有）
+const REPLACED := {
+	"tt:b:b_halberd": "tt:b:b_heavy_spear",
+	"tt:d:d_tribal_rider": "tt:d:d_clan_rider",
+	"tt:d:d_light_cav": "tt:d:d_clan_rider",
+}
+
+
+static func current_id(loadout: String) -> String:
+	return REPLACED.get(loadout, loadout)
 
 
 static func config_id(fac_id: String, troop_id: String) -> String:
@@ -560,7 +578,7 @@ static func validate() -> Array:
 			var tier := int(t.get("tier", 0))
 			if tier < 1 or tier > MAX_TIER:
 				errs.append("%s：tier %d 超出 1～%d" % [tag, tier, MAX_TIER])
-			if tier == 1:
+			if is_start(t):
 				roots[t["line"]] = true
 			var kits := kits_of(t)
 			if kits.is_empty():
@@ -614,7 +632,7 @@ static func validate() -> Array:
 					errs.append("%s → %s：不能跨兵種線升級" % [tag, u])
 		for line in fac["lines"]:
 			if not roots.has(line):
-				errs.append("%s：%s線沒有第 1 階" % [fac["id"], LINE_NAMES[line]])
+				errs.append("%s：%s線沒有起點兵種" % [fac["id"], LINE_NAMES[line]])
 		# 預設混合軍團：兵種要存在、比例加起來 > 0
 		var sum := 0.0
 		for row in fac["army"]:
@@ -778,7 +796,7 @@ static func dump(fac_id: String) -> String:
 		lines.append("%s線" % LINE_NAMES[line])
 		for tid in fac["order"]:
 			var t: Dictionary = fac["troops"][tid]
-			if t["line"] == line and int(t["tier"]) == 1:
+			if t["line"] == line and is_start(t):
 				_dump_node(fac, tid, 1, lines)
 	return "\n".join(lines)
 

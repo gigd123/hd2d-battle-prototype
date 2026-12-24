@@ -303,10 +303,27 @@ static func from_dict(d: Dictionary) -> WorldState:
 		for r in p["troops"]:
 			for k in ["unit", "cap", "n", "w"]:
 				r[k] = int(r[k])          # JSON 的數字讀回來都是小數
+		p["troops"] = _merge_replaced(p["troops"])
 		w.parties.append(p)
 	for f in d["fights"]:
 		w.fights.append({"a": f["a"], "b": f["b"], "until": int(f["until"])})
 	return null if w.player().is_empty() else w
+
+
+## 舊存檔的名冊：已經拿掉的兵種換成接手的兵種，跟原本就有的那一列併在一起（戰後回寫用 loadout 對列，不能重複）
+static func _merge_replaced(rows: Array) -> Array:
+	var out: Array = []
+	var at := {}
+	for r in rows:
+		var id := TroopTree.current_id(str(r["loadout"]))
+		if at.has(id):
+			for k in ["cap", "n", "w"]:
+				out[at[id]][k] += r[k]
+			continue
+		r["loadout"] = id
+		at[id] = out.size()
+		out.append(r)
+	return out
 
 
 func save_json(path: String) -> bool:

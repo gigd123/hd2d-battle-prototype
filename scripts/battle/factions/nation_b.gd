@@ -3,7 +3,13 @@ extends RefCounted
 ## 文化參考多種亞洲文明融合的虛構帝國：官僚體系、邊境軍鎮、長城防線。騎兵 B+、步兵 A、遠程 A。
 ## 成熟均衡的軍事體系：步兵種類完整，弓與弩都發達，騎兵負責支援。所有線都從徵召兵（民兵）開始。
 ## 第二輪（Leo 2026-12-13）：長槍兵 → 重裝長槍兵（有盾）／長戟兵；長柄刀線拿掉；劍盾兵改刀盾兵 → 大盾刀兵／陌刀兵
+## 2026-12-24 Leo：長戟兵拿掉（跟重裝長槍兵、陌刀兵重複；戟的圖 look_b_halberd 與武器 axe_tl 留著給之後的兵種），
+## 重裝長槍兵接手反騎兵：盔甲 54% → 60%、對騎兵傷害加強（HEAVY_SPEAR_OVER）。
 ## （陌刀：雙手，範圍比大劍大、比戟小；刀比劍慢、傷害高；陌刀兵盔甲普通、以輸出為主）。遠程兵近身一律用刀，弓弩兵都帶小盾（Leo 2026-12-16）。
+
+## 重裝長槍兵的數值覆寫：盔甲部件湊不出 60%，直接寫；其他三項只對騎兵有效（打騎兵、截停衝鋒的傷害倍率、對騎士破甲），打步兵不變。
+## 比原本的長戟兵（1.6／1.6／0.35）低，因為他有大盾、盔甲又厚
+const HEAVY_SPEAR_OVER := {"armor_reduce": 0.60, "vs_cavalry": 1.3, "set_spear": 1.3, "cav_pierce": 0.2}
 
 const FACTION := {
 	"id": "b",
@@ -21,9 +27,8 @@ const FACTION := {
 		{"id": "b_levy", "name": "徵召步兵", "look": "b_levy", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_NONE,
 			"upgrades": ["b_spearman", "b_dao_shield"]},
 		{"id": "b_spearman", "name": "長槍兵", "look": "b_spearman", "line": "infantry", "tier": 2, "kit": {"weapon": "spear", "shield": "large_shield"}, "armor": TroopTree.A_MEDIUM,
-			"upgrades": ["b_heavy_spear", "b_halberd"]},
-		{"id": "b_heavy_spear", "name": "重裝長槍兵", "look": "b_heavy_spear", "line": "infantry", "tier": 3, "kit": {"weapon": "spear", "shield": "large_shield"}, "armor": TroopTree.A_HEAVY, "upgrades": []},
-		{"id": "b_halberd", "name": "長戟兵", "look": "b_halberd", "line": "infantry", "tier": 3, "kit": {"weapon": "axe_tl"}, "armor": TroopTree.A_MED_HEAVY, "upgrades": []},
+			"upgrades": ["b_heavy_spear"]},
+		{"id": "b_heavy_spear", "name": "重裝長槍兵", "look": "b_heavy_spear", "line": "infantry", "tier": 3, "kit": {"weapon": "spear", "shield": "large_shield", "over": HEAVY_SPEAR_OVER}, "armor": TroopTree.A_HEAVY, "upgrades": []},
 		{"id": "b_dao_shield", "name": "刀盾兵", "look": "b_dao_shield", "line": "infantry", "tier": 2, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": TroopTree.A_MEDIUM,
 			"upgrades": ["b_heavy_dao", "b_modao"]},
 		{"id": "b_heavy_dao", "name": "大盾刀兵", "look": "b_heavy_dao", "line": "infantry", "tier": 3, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": TroopTree.A_HEAVY, "upgrades": []},
@@ -48,7 +53,7 @@ const FACTION := {
 			"armor": TroopTree.A_MED_HEAVY, "horse": "heavy_horse_b", "tags": ["avoid_spears"], "upgrades": []},
 	],
 	"army": [
-		["b_spearman", 12], ["b_heavy_spear", 8], ["b_halberd", 6], ["b_dao_shield", 10], ["b_heavy_dao", 6], ["b_modao", 6],
+		["b_spearman", 12], ["b_heavy_spear", 11], ["b_dao_shield", 10], ["b_heavy_dao", 6], ["b_modao", 9],
 		["b_strongbow", 14], ["b_crossbow", 10], ["b_heavy_xbow", 8],
 		["b_light_cav", 8], ["b_armored_cav", 8], ["b_elite_cav", 4],
 	],
