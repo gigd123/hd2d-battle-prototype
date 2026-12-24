@@ -25,6 +25,7 @@ extends RefCounted
 ##   vs_cavalry    打騎兵的傷害倍率（長槍類較高；不管騎兵在幹嘛都算）
 ##   vs_charge / charge_stop   砍中「正朝自己衝鋒」的騎兵：傷害 × vs_charge、馬速剩 charge_stop（陌刀；追著跑走的騎兵不算）
 ##   cav_pierce    只對騎兵的近戰破甲（長戟的槍尖對騎士的盔甲；和 armor_pierce 取大的）
+##   crit / pcrit  穿隙爆擊率：近戰（WeaponDefs 上層欄位）／投射物（troop 欄位）。爆擊無視盔甲，倍率見 BattleManager.CRIT_MULT
 ##   armor_pierce  近戰破甲：打到有盔甲的人時，盔甲減傷只剩 (1 − armor_pierce)（雙手斧的重擊；WeaponDefs 上層欄位，玩家也用）
 ##   charge_mult   騎兵衝撞的傷害倍率（騎槍較高）
 ##   guard_arrow   舉盾時，從舉盾方向（左右各 60° 內）射來的箭的傷害倍率（有盾的配置才有）
@@ -58,11 +59,11 @@ const DEFAULT := {
 	"range": 42.0, "shot_cd_min": 2.4, "shot_cd_max": 3.2, "shot_anim": 0.6, "proj_dmg": 1.0, "pierce": 0.0,
 	"spread": 0.035, "ammo": 0, "proj_shield": -1.0, "proj": "arrow", "reload": false,
 	# 雙手武器重新定位（2026-12-14；欄位說明見 WeaponDefs）。預設 = 沒有效果
-	"armor_pierce": 0.0, "vs_charge": 1.0, "charge_stop": 1.0, "cav_pierce": 0.0,
+	"armor_pierce": 0.0, "crit": 0.0, "pcrit": 0.0, "vs_charge": 1.0, "charge_stop": 1.0, "cav_pierce": 0.0,
 }
 
 ## 配置的 "throw"（近戰兵帶的投擲武器）從那把武器拿的欄位
-const THROW_KEYS := ["range", "shot_cd_min", "shot_cd_max", "shot_anim", "proj_dmg", "pierce", "spread", "ammo", "proj_shield", "proj"]
+const THROW_KEYS := ["range", "shot_cd_min", "shot_cd_max", "shot_anim", "proj_dmg", "pierce", "pcrit", "spread", "ammo", "proj_shield", "proj"]
 
 ## 盾。同一面盾配什麼武器都擋得一樣（2026-12-03 Leo 決定）；數值沿用原本預設配置（長槍＋盾、騎槍＋盾）的盾
 ## 盾牌耐久（2026-12-08，第一版數值待試玩）：
@@ -268,7 +269,7 @@ static func _flatten(c: Dictionary) -> Dictionary:
 	r["anim"] = w["anim"]
 	# 破盾能力：近戰用的那把武器（弓兵用副武器）
 	var mw: Dictionary = WeaponDefs.by_id(side) if (side != "" and w["kind"] == "bow") else w
-	for k in ["shield_dmg", "break_dmg", "break_react", "armor_pierce"]:
+	for k in ["shield_dmg", "break_dmg", "break_react", "armor_pierce", "crit"]:
 		r[k] = mw[k]
 	for k in ["charge_shield", "charge_break", "couch_dmg", "couch_per_speed", "couch_shield", "couch_break"]:
 		r[k] = w[k]

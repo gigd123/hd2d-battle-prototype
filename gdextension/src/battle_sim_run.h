@@ -157,7 +157,7 @@ struct DecideRun {
 	double trample_speed = 0.0, trample_cooldown = 0.0;
 	// 輸出
 	PackedFloat64Array events;
-	int counters[18] = { 0 };   // 近戰擊殺 ×2、放箭 ×2、箭命中 ×2、箭擊殺 ×2、箭插在城牆上 ×2、弓兵拔短刀 ×2、盾擋下 ×2（擋的那一方）、陌刀斬中衝鋒騎兵 ×2、其中斬死 ×2
+	int counters[20] = { 0 };   // 近戰擊殺 ×2、放箭 ×2、箭命中 ×2、箭擊殺 ×2、箭插在城牆上 ×2、弓兵拔短刀 ×2、盾擋下 ×2（擋的那一方）、陌刀斬中衝鋒騎兵 ×2、其中斬死 ×2、穿隙爆擊 ×2
 
 	explicit DecideRun(BattleSim &p_b) :
 			b(p_b) {}
@@ -630,6 +630,10 @@ struct DecideRun {
 				if (siege && lvl[i] == 2) {
 					pd *= b.k_ladder_deal_mult;
 				}
+				if (b.lr_crit(l) > 0.0 && (double)b._g_randf() < b.lr_crit(l)) {
+					pd *= b.k_crit_mult_lord;
+					counters[18 + team[i]] += 1;
+				}
 				ev(3, pd, l, p);
 				ev(0, 1, 0, fx_point);
 			} else {
@@ -723,6 +727,10 @@ struct DecideRun {
 				pr = std::max(pr, b.lr_cav_pierce(l));
 			}
 			double pm = pr > 0.0 ? armor_pierce_mult(pr, j) : 1.0;
+			if (b.lr_crit(l) > 0.0 && (double)b._g_randf() < b.lr_crit(l)) {
+				pm = crit_mult(j);   // 穿隙爆擊：不算盔甲與破甲
+				counters[18 + my_team] += 1;
+			}
 			dmg *= pm;
 			bool killed = apply_damage(j, dmg, dir * (real_t)0.15 * (real_t)b.l_knock[l], b.src_melee, pm);
 			if (killed) {
@@ -755,6 +763,16 @@ struct DecideRun {
 		double dz = (double)p.z - (double)pos[j].z;
 		double d = std::sqrt(dx * dx + dz * dz);
 		return d > 0.001 && ((double)v.x * dx + (double)v.z * dz) > 0.5 * sp * d;
+	}
+	// GDScript _crit_mult：先除掉盔甲（apply_damage 會再乘回來）
+	double crit_mult(int hit) const {
+		double a = b.l_armor.empty() ? 1.0 : (double)b.l_armor[lo[hit]];
+		return (tslot(hit) >= 0 ? b.k_crit_mult_lord : b.k_crit_mult) / std::max(a, 0.01);
+	}
+	// GDScript _proj_crit：士兵射的箭的爆擊率
+	double proj_crit(int k) const {
+		int src = a_src[k];
+		return (a_dmg[k] > 0.0f || src < 0 || src >= cnt) ? 0.0 : b.lr_pcrit(lo[src]);
 	}
 	// GDScript _armor_pierce_mult：近戰破甲
 	double armor_pierce_mult(double pierce, int hit) const {
@@ -1382,9 +1400,16 @@ struct DecideRun {
 				}
 			} else if (a_dmg[k] > 0.0f) {
 				double pdmg = (double)a_dmg[k] * cover;
-				bool killed = apply_damage(hit, pdmg, flat * (real_t)0.35, b.src_player);
+				double ppm = 1.0;
+				if (a_mult[k] > 1.0f) {
+					ppm = crit_mult(hit);   // 玩家的箭射出時就擲好爆擊
+					pdmg *= ppm;
+					counters[18 + tm] += 1;
+				}
+				bool killed = apply_damage(hit, pdmg, flat * (real_t)0.35, b.src_player, ppm);
 				if (pl_exists) {
-					ev(5, pdmg, killed ? 1 : 0, p);
+					const bool crit = ppm != 1.0;
+					ev(5, crit ? pdmg * (b.l_armor.empty() ? 1.0 : (double)b.l_armor[lo[hit]]) : pdmg, (killed ? 1 : 0) + (crit ? 2 : 0), p);
 				}
 			} else {
 				counters[4 + tm] += 1;
@@ -1392,6 +1417,11 @@ struct DecideRun {
 					arc_blocked[a_src[k]] = 0;
 				}
 				double apm = pierce_mult(k, hit);
+				double pc = proj_crit(k);
+				if (pc > 0.0 && (double)b._g_randf() < pc) {
+					apm = crit_mult(hit);
+					counters[18 + tm] += 1;
+				}
 				double adm = (double)b._g_range(b.k_arrow_dmg_min, b.k_arrow_dmg_max) * (double)a_mult[k] * cover * apm;
 				if (tslot(a_src[k]) >= 0) {
 					adm *= tr_adm[tslot(a_src[k])];   // 主將弓術
@@ -1412,7 +1442,13 @@ struct DecideRun {
 			return;
 		}
 		if (pl_ok && tm != pl_team && (double)p.distance_to(pl_center) < pl_r) {
-			ev(4, b.k_arrow_dmg_player * (double)a_mult[k], 0, p - v.normalized());
+			double ad = b.k_arrow_dmg_player * (double)a_mult[k];
+			double pc = proj_crit(k);
+			if (pc > 0.0 && (double)b._g_randf() < pc) {
+				ad *= b.k_crit_mult_lord;
+				counters[18 + tm] += 1;
+			}
+			ev(4, ad, 0, p - v.normalized());
 			a_state[k] = 0;
 			ev(2, 1, 0, p);
 		}
@@ -1612,7 +1648,7 @@ struct ArrowCopies {
 // 計數：[近戰擊殺 ×2, 放箭 ×2, 箭命中 ×2, 箭擊殺 ×2, c8, c9, 箭插在城牆上 ×2]
 inline PackedInt32Array bsrun_counters(const DecideRun &r, int c8, int c9) {
 	PackedInt32Array counters;
-	counters.resize(20);
+	counters.resize(22);
 	for (int k = 0; k < 8; k++) {
 		counters[k] = r.counters[k];
 	}
@@ -1624,7 +1660,7 @@ inline PackedInt32Array bsrun_counters(const DecideRun &r, int c8, int c9) {
 	counters[13] = r.counters[11];
 	counters[14] = r.counters[12];
 	counters[15] = r.counters[13];
-	for (int k = 16; k < 20; k++) {
+	for (int k = 16; k < 22; k++) {
 		counters[k] = r.counters[k - 2];
 	}
 	return counters;
