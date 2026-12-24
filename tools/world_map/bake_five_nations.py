@@ -98,7 +98,7 @@ FORESTS = [
 # --- 道路：起點、終點，中途點 ---
 ROADS = [
     ("b_capital", "a_capital", [(1121, 604)]), ("b_capital", "c_capital", [(1006, 292)]), ("a_capital", "e_castle", []), ("e_castle", "e_capital", []),
-    ("e_capital", "e_town", []), ("e_town", "c_capital", [(1577, 357), (1560, 300)]), ("a_capital", "c_capital", [(1420, 300)]), ("e_town", "d_capital", [(1577, 357)]), ("a_capital", "d_capital", [(1628, 482)]),
+    ("e_capital", "e_town", []), ("e_town", "c_capital", [(1577, 357), (1560, 300)]), ("a_capital", "c_capital", [(1375, 420), (1400, 340), (1405, 290)]), ("e_town", "d_capital", [(1577, 357)]), ("a_capital", "d_capital", [(1628, 482)]),
     ("b_capital", "b_wall_town", []), ("b_wall_town", "北關城口", []), ("b_wall_town", "b_wall_castle", []), ("b_wall_castle", "北關堡口", []), ("b_capital", "南關", [(765, 655)]), ("b_capital", "a_capital", [(1108, 432)]), ("b_capital", "a_capital", [(992, 757)]),
 ]
 
