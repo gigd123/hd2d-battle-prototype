@@ -243,7 +243,7 @@ private:
 		   sg_gate_tunnel_h = 4.9, sg_ladder_run = 3.4, sg_ladder_half = 0.7, sg_ladder_speed = 1.0, sg_ramp_run = 9.0,
 		   sg_ramp_half = 1.5, sg_bastion_x0 = 5.4, sg_bastion_x1 = 8.0, sg_bastion_z0 = 3.0, sg_bastion_z1 = 6.6,
 		   sg_ram_len = 4.4, sg_ram_half_w = 0.8;
-	double sg_gate_z = 0.0, sg_inner_x = 30.0, sg_inner_half = 20.0;    // 城門中線、攻方進城後的目標（SiegeLayout）
+	double sg_gate_z = 0.0, sg_inner_x = 30.0, sg_inner_half = 20.0; bool sg_nav_fix = false; int role_yard = -1;    // 城門中線、攻方進城後的目標（SiegeLayout）
 	std::vector<double> sg_ladder_z, sg_ramp_z;
 	double k_fall_vx = 1.5, k_fall_vy = 0.9, k_fall_g = 14.0;
 	// 城門塔樓頂與樓梯（2026-12-16）：consts[31..35]，舊版沒傳就用預設值

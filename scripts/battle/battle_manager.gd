@@ -332,7 +332,7 @@ const ALT_SWITCH := 0.6
 enum Guard { NONE, ARROW, STEADY, WALL }   # guard[i].y：0 沒舉、1 擋箭（步兵減速）、2 舉盾不減速（騎兵擋箭、步兵擋衝鋒）、3 盾牆
 
 ## 攻城戰的小隊任務
-enum Role { NORMAL, RAM, RESERVE, WALLGUARD, GATE }
+enum Role { NORMAL, RAM, RESERVE, WALLGUARD, GATE, YARD }
 
 const TARGET_PLAYER := -2
 const NO_TARGET := -1
@@ -1259,6 +1259,7 @@ func _clear() -> void:
 	siege_started = false
 	sortie = false
 	_gate_event_done = false
+	_yard_done = false
 
 
 func _add_squad(t: int, anchor: Vector3, fwd: Vector3, ut: int = UnitType.INFANTRY, loadout := -1) -> int:
@@ -1678,8 +1679,7 @@ func _apply_command(cmd: Dictionary) -> void:
 			for s in sel:
 				_set_stand(s, false)     # 換別的命令就解除堅守
 				if siege != null and squad_role[s] == Role.RAM and order != Order.CHARGE:
-					squad_role[s] = Role.NORMAL
-					squad_ladder[s] = -1    # RAM 用這欄存推槌槽位偏移（0／10），轉成一般隊要清掉，不然會被當成梯子編號
+					_ram_release(s)
 				var f := fwd if fwd.length() > 0.1 else squad_facing[s]
 				match order:
 					Order.HOLD:
@@ -1714,8 +1714,7 @@ func _apply_stand(sel: Array[int], on: bool, fwd: Vector3) -> void:
 	for s in sel:
 		_set_stand(s, true)
 		if siege != null and squad_role[s] == Role.RAM:
-			squad_role[s] = Role.NORMAL
-			squad_ladder[s] = -1
+			_ram_release(s)
 		if squad_order[s] == Order.MOVE:
 			squad_order[s] = Order.HOLD
 		elif squad_order[s] != Order.HOLD:
@@ -3678,7 +3677,7 @@ func _move_and_fight(delta: float) -> void:
 					nav = true
 					tp = siege.waypoint(lvl[i], p, tp, _target_zone(tg), _ladder_pref(i), ut == UnitType.CAVALRY)
 					climb = siege.last_climb
-					nav_queue = siege.last_queue
+					nav_queue = siege.last_queue and not _ladder_open(p)
 				elif lvl[i] == 0 and tg >= 0 and lvl[tg] == 1:
 					# 敵人站在坡道下段、就在攻擊距離內：邊打邊往坡道上擠（以前只能站在坡道口打，
 					# 牆上的守軍一個接一個下來補位，一兩個人就能擋住上百人）
@@ -3809,10 +3808,10 @@ func _move_and_fight(delta: float) -> void:
 				var far := false
 				var queue := false
 				if siege != null and (lvl[i] == 2 or siege.zone_of(lvl[i], p.x) != goal_zone \
-						or (lvl[i] == 1 and siege.tower_split(p, goal))):
+						or (lvl[i] == 1 and (siege.tower_split(p, goal) or siege.tower_detour(p, goal) != goal))):
 					goal = siege.waypoint(lvl[i], p, goal, goal_zone, _ladder_pref(i), ut == UnitType.CAVALRY)
 					climb = siege.last_climb
-					queue = siege.last_queue
+					queue = siege.last_queue and not _ladder_open(p)
 					far = true
 				elif siege != null and lvl[i] == 0 and goal_zone == SiegeMap.Zone.IN:
 					var dt2 := siege.ramp_detour(p, goal, rad[i])
@@ -4025,7 +4024,7 @@ func _native_siege_ready() -> bool:
 			siege.lay.tower_h, siege.lay.tower_x0, siege.lay.tower_x1, siege.lay.stair_run, siege.lay.stair_z1,
 			GameConfig.ram_roof, SiegeMap.RAM_ROOF_RIDGE, SiegeMap.RAM_ROOF_EAVE_Y,
 			1.0 if GameConfig.crenel_block else 0.0, SiegeMap.LADDER_SILL_H, SiegeMap.STRIKE_H,
-			siege.lay.gate_z, siege.lay.inner_x, siege.lay.inner_half]),
+			siege.lay.gate_z, siege.lay.inner_x, siege.lay.inner_half, 1.0 if siege.lay.nav_fix else 0.0, Role.YARD]),
 		PackedFloat64Array(siege.lay.ladder_z), PackedFloat64Array(siege.lay.ramp_z))
 	_sg_ready = 1
 	return true
@@ -6552,6 +6551,11 @@ func _siege_can_target(i: int, j: int) -> bool:
 		return false            # 牆頂弓兵被城門塔樓擋住，射不到（不要一直把箭插在塔樓上）
 	if team[i] == siege_attacker or utype[i] == UnitType.ARCHER or sortie:
 		return true
+	if squad_role[squad[i]] == Role.YARD and zj != SiegeMap.Zone.IN:
+		# 退守內院：不回頭追牆上的人，只還手貼身的
+		var dx := pos[j].x - pos[i].x
+		var dz := pos[j].z - pos[i].z
+		return lvl[i] == lvl[j] and dx * dx + dz * dz < YARD_FIGHT * YARD_FIGHT
 	if zj == SiegeMap.Zone.OUT:
 		return false            # 守方近戰不出城（城門破了也是在門內列陣堵門）
 	if zj == SiegeMap.Zone.LADDER:
@@ -6614,6 +6618,9 @@ func _siege_mode(i: int, tg: int, tp: Vector3) -> int:
 			tl = 1 if zp == SiegeMap.Zone.WALL else (2 if zp == SiegeMap.Zone.LADDER else 0)
 		if (tl != lvl[i] or (tl == 1 and siege.tower_split(p, tp))) and hd > _l_reach[lo[i]] + 0.6:
 			return 1
+		if siege.lay.nav_fix and tl == 1 and (lvl[i] == 2 and siege.strike_blocked(p, tp) \
+				or lvl[i] == 1 and hd > _l_reach[lo[i]] and siege.tower_detour(p, tp) != tp):
+			return 1            # 梯上被城垛擋住打不到 → 再往上爬；牆頂上隔著塔樓 → 走走道繞過去
 		return 0
 	if order != Order.CHARGE and squad_role[sq] != Role.NORMAL and hd > engage_radius:
 		return 2
@@ -7005,6 +7012,8 @@ func _on_gate_broken() -> void:
 	for s in squad_count:
 		if squad_team[s] == siege_attacker:
 			if squad_role[s] == Role.RAM or squad_role[s] == Role.RESERVE:
+				if squad_role[s] == Role.RAM:
+					_ram_release(s)
 				squad_role[s] = Role.NORMAL
 				squad_order[s] = Order.CHARGE
 				squad_ladder[s] = -1
@@ -7022,9 +7031,108 @@ func _on_gate_broken() -> void:
 			g += 1
 
 
+## 推槌的人手（2026-12-24 Leo：騎兵要下馬推槌）：
+## 1. 前排有人倒下，後排的推槌兵往前補（攻城槌旁只有前 RAM_SLOTS 個位置算在推，以前後排一直站在槌後面，剩 4 個人卻推不動）
+## 2. 推槌的剩不到 RAM_CREW_FULL 人（槌會變慢）：叫一隊騎兵預備隊下馬去推，其他的騎著馬在城外等城門破了衝進城
+## 3. 沒有騎兵可以補、剩的人又推不動（不到 2 人）：改去爬梯
+const RAM_SLOTS := 12
+
+
+## 推槌隊改回一般隊：squad_ladder 不再是推槌位置的偏移，槽位重新從 0 排（推槌時跨隊排位置，會留空號）
+func _ram_release(s: int) -> void:
+	squad_role[s] = Role.NORMAL
+	squad_ladder[s] = -1
+	var k := 0
+	for i in count:
+		if squad[i] == s and state[i] != State.DEAD:
+			slot[i] = k
+			k += 1
+
+
+func _siege_ram_fill(att: int) -> void:
+	if siege.gate_broken:
+		return
+	# 推槌的位置跨隊一起排：把每隊的偏移（0／10）併進槽位編號
+	var men: Array[int] = []
+	for i in count:
+		if state[i] != State.DEAD and squad_role[squad[i]] == Role.RAM:
+			slot[i] += maxi(squad_ladder[squad[i]], 0)
+			men.append(i)
+	for s in squad_count:
+		if squad_role[s] == Role.RAM:
+			squad_ladder[s] = 0
+	if siege_started and men.size() < SiegeMap.RAM_CREW_FULL:
+		for s in squad_count:
+			if squad_team[s] != att or squad_type[s] != UnitType.CAVALRY or squad_role[s] != Role.RESERVE or squad_alive[s] == 0 \
+					or not _ai_mount(s) or squad_dismount(s, false) == 0:
+				continue
+			squad_role[s] = Role.RAM
+			squad_order[s] = Order.CHARGE
+			squad_ladder[s] = 0
+			for i in count:
+				if squad[i] == s and state[i] != State.DEAD:
+					slot[i] = count      # 還沒有位置，下面排
+					men.append(i)
+			siege_event.emit("攻方騎兵下馬推攻城槌")
+			break
+	if siege_started and men.size() < 2:
+		for i in men:
+			_ram_release(squad[i])
+		return
+	# 站在後面的往前補到最前面的空位
+	var used := {}
+	for i in men:
+		used[slot[i]] = true
+	var free := 0
+	for i in men:
+		if slot[i] < RAM_SLOTS:
+			continue
+		while used.has(free):
+			free += 1
+		if free < RAM_SLOTS or slot[i] >= count:
+			used[free] = true
+			slot[i] = free
+
+
 ## 這一隊下不下馬由電腦決定：攻城 AI 本來就指揮雙方所有小隊；玩家對這隊按過下馬／上馬鍵，之後就照玩家的，電腦不再動它
 func _ai_mount(s: int) -> bool:
 	return not _mount_by_player.has(s)
+
+
+## 退守內院（SiegeLayout.yard，2026-12-24 A 國城堡守城戰）：攻方在牆頂與城內的人數 ≥ YARD_MIN，而且不少於還在牆上的守軍 × YARD_RATIO
+## → 守方小隊離開城牆，到內院列陣。玩家下過命令的小隊（Role.NORMAL）照玩家的，不退
+const YARD_MIN := 10
+const YARD_RATIO := 0.35
+const YARD_FIGHT := 2.5       # 往內院退的路上，只還手這麼近的敵人
+var _yard_done := false
+
+
+func _siege_yard_check(att: int) -> void:
+	if _yard_done or siege.lay.yard.is_empty() or sortie:
+		return
+	var foes := 0
+	var mine := 0
+	for i in count:
+		if state[i] == State.DEAD or lvl[i] == 2:
+			continue
+		if team[i] == att:
+			foes += int(siege.zone_of(lvl[i], pos[i].x) != SiegeMap.Zone.OUT)
+		elif lvl[i] == 1:
+			mine += 1
+	if foes < YARD_MIN or foes < mine * YARD_RATIO:
+		return
+	_yard_done = true
+	siege_event.emit("城牆失守，守軍退守內院！")
+	var k := 0
+	for s in squad_count:
+		if squad_team[s] == att or squad_alive[s] == 0 or squad_order[s] != Order.HOLD or squad_role[s] == Role.NORMAL:
+			continue
+		var y: Vector2 = siege.lay.yard[k % siege.lay.yard.size()]
+		squad_role[s] = Role.YARD
+		squad_zone[s] = SiegeMap.Zone.IN
+		squad_anchor[s] = Vector3(y.x + (k / siege.lay.yard.size()) * 3.0, 0, siege.lay.gate_z + y.y)
+		squad_facing[s] = Vector3(-1, 0, 0)
+		k += 1
 
 
 ## 雙方指揮官（攻城戰版）
@@ -7043,6 +7151,7 @@ func _siege_army_tick(delta: float) -> void:
 		siege_event.emit("攻城開始！")
 	if siege.gate_broken:
 		_on_gate_broken()
+	_siege_yard_check(att)
 	# 守方：哪道梯子有攻方爬上牆，就從城內預備隊派一隊上去
 	var on_wall := PackedInt32Array()
 	on_wall.resize(siege.lay.ladder_z.size())
@@ -7076,24 +7185,7 @@ func _siege_army_tick(delta: float) -> void:
 			squad_zone[pick] = SiegeMap.Zone.WALL
 			squad_anchor[pick] = Vector3(siege.lay.walk_x0 + 1.0, 0, siege.lay.ladder_z[lk] + rng.randf_range(-5.0, 5.0))
 			siege_event.emit("守軍增援第 %d 道雲梯" % (lk + 1))
-	# 攻方騎兵（電腦指揮）：城門破之前騎兵進不了城。攻城槌還有人推就騎著馬在城外等城門破（騎兵下馬爬梯很虧，
-	# 量測 A 國 1.5:1 攻城會從全勝變全敗）；攻城槌沒人推了（城門破不了）或步行近戰兵死光，才每次決策叫一隊騎兵下馬去爬梯
-	if siege_started and not siege.gate_broken:
-		var foot := 0
-		for i in count:
-			if state[i] != State.DEAD and team[i] == att and utype[i] != UnitType.CAVALRY and utype[i] != UnitType.ARCHER:
-				foot += 1
-		var ram_idle := siege.ram_crew == 0 and battle_time > siege_start_delay + 20.0
-		if foot == 0 or ram_idle:
-			for s in squad_count:
-				if squad_team[s] == att and squad_type[s] == UnitType.CAVALRY and squad_role[s] == Role.RESERVE and squad_alive[s] > 0 \
-						and _ai_mount(s):
-					if squad_dismount(s, false) > 0:
-						squad_role[s] = Role.NORMAL
-						squad_order[s] = Order.CHARGE
-						squad_ladder[s] = -1
-						siege_event.emit("攻方騎兵下馬爬梯")
-						break
+	_siege_ram_fill(att)
 	if _ds_wall_t < 0.0:
 		for i in count:
 			if team[i] == att and state[i] != State.DEAD and lvl[i] == 1:
@@ -7122,12 +7214,16 @@ func _siege_army_tick(delta: float) -> void:
 
 
 const SORTIE_POWER := 1.5     # 守方戰力是攻方的幾倍才出城
+const SORTIE_MEN := 0.5       # 而且攻方人數剩不到守方的幾倍（2026-12-24 Leo）：騎兵多的守方光看戰力，一開戰就會丟下城牆衝出去
 
 
 func _sortie_ready(att: int, dfd: int) -> bool:
 	if not ai_team[dfd] and player != null and not player.dead:
 		return false
-	return alive_count[att] == 0 or _team_power(dfd, MASK_ALL) >= SORTIE_POWER * _team_power(att, MASK_ALL)
+	if alive_count[att] == 0:
+		return true
+	return alive_count[att] <= alive_count[dfd] * SORTIE_MEN \
+		and _team_power(dfd, MASK_ALL) >= SORTIE_POWER * _team_power(att, MASK_ALL)
 
 
 func _siege_stats_text() -> String:
@@ -7272,6 +7368,16 @@ func _ladder_foot_busy(z: float) -> bool:
 		if state[j] != State.DEAD and pos[j].x < foot + LADDER_GAP * 1.5:
 			return true
 	return false
+
+
+## 人就在梯腳排隊點旁邊、梯子架好了、梯腳又空著：不用再等，直接走到梯腳上去爬（以前圍成一圈的人都在「排隊距離」內，沒有人上前）
+func _ladder_open(p: Vector3) -> bool:
+	if not siege.lay.nav_fix:
+		return false
+	var k := siege.nearest_ladder(p.z)
+	var dx := p.x - (siege.lay.ladder_foot_x() - 1.0)
+	var dz: float = p.z - siege.lay.ladder_z[k]
+	return siege.ladder_up[k] and dx * dx + dz * dz < 2.9 and not _ladder_foot_busy(siege.lay.ladder_z[k])
 
 
 func _ladder_ahead_limit(i: int) -> float:

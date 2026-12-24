@@ -27,5 +27,20 @@ static func layout(id: String) -> Dictionary:
 
 ## 平面圖座標 → 世界座標（y = 0）
 static func at(lay: Dictionary, p: Vector2) -> Vector3:
+	return place(lay, plan(lay, p))
+
+
+## 平面圖像素 → 公尺，還沒套 "xf"
+static func plan(lay: Dictionary, p: Vector2) -> Vector3:
 	var q: Vector2 = (p - (lay["center"] as Vector2)) * float(lay["scale"])
 	return Vector3(q.x, 0, q.y)
+
+
+## 整座據點搬到別的座標：走動時沒有 "xf"；攻城戰由 SiegeLayout.town_layout() 填，把城轉到「攻方在西」的攻城座標
+static func place(lay: Dictionary, p: Vector3) -> Vector3:
+	return (lay["xf"] as Transform3D) * p if lay.has("xf") else p
+
+
+## 平面圖上的角度（度）加上整座據點轉了幾度
+static func turn(lay: Dictionary, deg: float) -> float:
+	return deg + (rad_to_deg((lay["xf"] as Transform3D).basis.get_euler().y) if lay.has("xf") else 0.0)

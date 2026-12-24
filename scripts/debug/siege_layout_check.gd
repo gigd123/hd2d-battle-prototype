@@ -14,9 +14,31 @@ func _ready() -> void:
 		print("%s：%d 道雲梯、牆高 %.1f m、城門 z = %.1f" % [id, l.ladder_z.size(), l.wall_h, l.gate_z])
 		for p in l.problems():
 			_expect(false, "%s：%s" % [id, p])
+		if l.has_town():
+			_check_spots(id, l)
 	_check_town_frame()
 	print("PASS" if _bad == 0 else "FAIL（%d 項）" % _bad)
 	get_tree().quit(0 if _bad == 0 else 1)
+
+
+## 據點變成戰場以後：守軍站位、坡道口、門洞後面不能壓在城內建築上（士兵不會找路，會卡住）
+func _check_spots(id: String, l: SiegeLayout) -> void:
+	var t := SiegeTownTerrain.new()
+	t.setup_siege(l, l.town_layout())
+	t._build_obstacles()
+	var spots := {"城門後": Vector2(l.wall_x1 + 2.0, l.gate_z), "守方的馬": l.def_horse}
+	for z in l.ramp_z:
+		spots["坡道口 %.1f" % z] = Vector2(l.wall_x1 + l.ramp_run + 1.2, z)
+	for k in l.reserve_z.size():
+		spots["預備隊 %d" % k] = Vector2(l.reserve_spot(k).x, l.reserve_spot(k).z)
+	for k in l.yard.size():
+		spots["退守位置 %d" % k] = Vector2(l.yard[k].x, l.gate_z + l.yard[k].y)
+	for z in l.ladder_z:
+		spots["梯腳 %.1f" % z] = Vector2(l.ladder_foot_x() - 1.0, z)
+	for s: String in spots:
+		for ob in t.obstacles:
+			_expect((spots[s] as Vector2).distance_to(Vector2(ob.x, ob.y)) > ob.z + 0.5, "%s：%s 壓在建築上" % [id, s])
+	t.free()
 
 
 ## 借 A 國城堡的南門當例子：城門對到城門，城外那一側朝南（據點世界的 +Z），來回換算回到原點

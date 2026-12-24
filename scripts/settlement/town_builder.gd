@@ -43,14 +43,14 @@ static func build(lay: Dictionary, terrain: TownTerrain) -> Node3D:
 		root.add_child(_part(lay, terrain, "wall", (a + b) * 0.5, rad_to_deg(atan2(a.z - b.z, b.x - a.x)), o, n))
 	for p: Array in lay["parts_list"]:
 		var o: Dictionary = (p[4] as Dictionary).duplicate()
-		var at := TownLayouts.at(lay, Vector2(p[1], p[2]))
+		var at := TownLayouts.plan(lay, Vector2(p[1], p[2]))
 		if o.has("along_wall"):
 			# 貼著城牆內側：離城牆中線 = 牆半厚＋樓梯半寬
-			at.z = TownLayouts.at(lay, Vector2(0, o["along_wall"])).z + 1.4 + float(o["w"]) * 0.5
+			at.z = TownLayouts.plan(lay, Vector2(0, o["along_wall"])).z + 1.4 + float(o["w"]) * 0.5
 		if p[0] == "wall_stairs":
 			o["h"] = lay["wall_h"]
 		n += 1
-		root.add_child(_part(lay, terrain, p[0], at, float(p[3]), o, n))
+		root.add_child(_part(lay, terrain, p[0], TownLayouts.place(lay, at), TownLayouts.turn(lay, float(p[3])), o, n))
 	for f: Array in lay["fences"]:
 		n += 1
 		root.add_child(_fence(lay, terrain, f, n))

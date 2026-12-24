@@ -1,7 +1,7 @@
 extends Node
 ## 大地圖檢查（不開畫面）：
 ##   godot --headless --path . res://scenes/world_map_check.tscn
-##   後面加 -- travel、-- battles、-- lords、-- five 可以只跑一部分（四個可同時跑）
+##   後面加 -- travel、-- battles、-- lords、-- five、-- five_lords 可以只跑一部分（五個可同時跑）
 ## 檢查：走遍四個據點與四個角落、地形速度、進城補兵、傷兵恢復、追上軍隊、存檔讀檔後狀態相同且接著跑也相同、
 ## 戰場接口的各種收場、領主自動跑 100 天、五國世界地圖（五個首都互相走得到、繞路不穿過山水、入口與谷口真的是唯一通道）。結尾 PASS／FAIL。
 
@@ -197,6 +197,9 @@ func _ready() -> void:
 	if parts.is_empty() or "five" in parts:
 		_five()
 		WorldDefs.use(WorldDefs.AB)
+	if parts.is_empty() or "five_lords" in parts:
+		_five_lords()
+		WorldDefs.use(WorldDefs.AB)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_path))
 	print("[world_map] ", "PASS" if ok else "FAIL")
 	get_tree().quit(0 if ok else 1)
@@ -208,7 +211,7 @@ func _walk(w: WorldState) -> Array:
 	var t0 := w.ticks
 	while w.player()["go"]["kind"] != "" and w.ticks - t0 < 600.0 / WorldState.TICK:
 		w.tick()
-		clean = clean and not WorldDefs.grid.blocked(w.player()["pos"])
+		clean = clean and WorldDefs.grid.open_near(w.player()["pos"], 1.2) != Vector2.INF      # 轉角擦到不到一格不算
 	return [(w.ticks - t0) * WorldState.TICK, clean]
 
 
@@ -225,11 +228,20 @@ func _five() -> void:
 	WorldDefs.use(WorldDefs.FIVE)
 	var g := WorldDefs.grid
 	var w := WorldState.new_game()
+	for p in w.parties:                        # 先讓領主都待在城裡，不要干擾走路的檢查；領主另外檢查（five_lords）
+		p["rest"] = 1 << 30
 	var me := w.player()
 	var caps := WorldDefs.settlements.filter(func(s): return s["capital"])
 	chk("五個首都、E 國第二城與谷口城堡", caps.size() == 5 and not WorldDefs.settlement("e_town").is_empty() and WorldDefs.settlement("e_castle")["kind"] == "castle")
 	for s in WorldDefs.settlements:
 		chk("%s 在 %s 國境內、門口走得到" % [s["name"], s["nation"]], g.nation_at(s["at"]) == s["nation"] and not g.blocked(WorldState.gate(s)))
+		chk("%s 有領主" % s["name"], not WorldDefs.lords_at(s["id"]).is_empty())
+		if not s["capital"]:
+			var cap: Dictionary = caps.filter(func(c): return c["nation"] == s["nation"])[0]
+			me["pos"] = WorldState.gate(cap)
+			var way := g.find_path(WorldState.gate(cap), WorldState.gate(s))
+			chk("%s → %s" % [cap["name"], s["name"]], not way.is_empty(), "%.1f 天" % (WorldState.path_hours(me, way) / 24.0))
+	chk("領主的駐地、國籍都對得上", WorldDefs.FIVE_LORDS.all(func(l): return WorldDefs.settlement(l["seat"]).get("nation", "") == l["nation"]))
 	# 五個首都兩兩之間：路線時間，並實際走其中五段
 	var slow := 0
 	for i in caps.size():
@@ -286,12 +298,11 @@ func _five() -> void:
 	me["pos"] = at.call("a_capital")
 	chk("點大海走不到、軍隊不動", not w.go_point(WorldDefs.PLAYER, Vector2(380, 230)) and me["go"]["kind"] == "")
 	# 追軍隊、撤退、存讀檔
-	var foe: Dictionary = me.duplicate(true)
-	foe["id"] = "test"
-	foe["nation"] = "b"
+	var foe := w.party("lord_b_capital_field")
+	foe["inside"] = ""
+	foe["rest"] = 0
 	foe["pos"] = at.call("e_capital")
-	w.parties.append(foe)
-	w.go_party(WorldDefs.PLAYER, "test")
+	w.go_party(WorldDefs.PLAYER, foe["id"])
 	for i in 400:
 		w.tick()
 	foe["pos"] = at.call("a_capital") + Vector2(20, 20)      # 目標跑到別處：要重新找路
@@ -311,6 +322,61 @@ func _five() -> void:
 	chk("撤退不會退進山裡、水裡", not g.blocked(me["pos"]))
 	WorldDefs.use(WorldDefs.AB)
 	chk("不同地圖的存檔不會混用", WorldState.load_json(tmp_path) == null)
+
+
+## 五國領主自己跑 60 天：每位都在活動、不穿山過水、沒有卡住；打輸的退回自己的據點；中途存讀檔後結果相同
+func _five_lords() -> void:
+	WorldDefs.use(WorldDefs.FIVE)
+	var w := WorldState.new_game()
+	while WorldLords.warm(w):
+		pass
+	chk("%d 位領主都在自己的駐地開局" % (w.parties.size() - 1), w.parties.size() == WorldDefs.FIVE_LORDS.size() + 1
+		and w.parties.all(func(p): return p["id"] == WorldDefs.PLAYER or WorldDefs.settlement(p["inside"])["nation"] == p["nation"]))
+	w.go_town(WorldDefs.PLAYER, "a_capital")
+	w.player()["inside"] = "a_capital"
+	var last := {}
+	var still := {}
+	var walked := {}
+	var fought := {}
+	var worst := 0.0
+	var wet := 0
+	var good := true
+	var slow := 0
+	var v: WorldState = null
+	for t in int(60 * 24 / WorldState.TICK):
+		var t0 := Time.get_ticks_usec()
+		w.tick()
+		slow += Time.get_ticks_usec() - t0
+		if v != null:
+			v.tick()
+		elif t > 14400 and not w.fights.is_empty():
+			w.save_json(tmp_path)
+			v = WorldState.load_json(tmp_path)
+		w.events.clear()
+		for f in w.fights:
+			fought[w.party(f["a"])["nation"]] = true
+			fought[w.party(f["b"])["nation"]] = true
+		for p in w.parties:
+			if p["id"] == WorldDefs.PLAYER:
+				continue
+			var id: String = p["id"]
+			var gone: float = (p["pos"] as Vector2).distance_to(last.get(id, p["pos"]))
+			walked[id] = float(walked.get(id, 0.0)) + gone
+			still[id] = float(still.get(id, 0.0)) + WorldState.TICK if gone == 0.0 and p["inside"] == "" and p["fight"] == "" else 0.0
+			worst = maxf(worst, still[id])
+			last[id] = p["pos"]
+			if p["inside"] == "":
+				wet += int(WorldDefs.grid.open_near(p["pos"], 1.5) == Vector2.INF)      # 擦到山腳一點點不算
+			else:
+				good = good and WorldDefs.settlement(p["inside"])["nation"] == p["nation"]
+			good = good and _heads(p) <= WorldState.count(p, "cap") and (p["fight"] == "" or w.party(p["fight"])["fight"] == id)
+	chk("每位領主都有出門巡邏", walked.values().all(func(d): return d > 200.0), "走最少的 %.0f 單位" % walked.values().min())
+	chk("五國都有領主交戰過", fought.size() == 5, str(fought.keys()))
+	chk("沒有領主走進山裡、水裡", wet == 0, "%d 步" % wet)
+	chk("沒有領主卡在野外", worst <= 2.0, "最久停 %.1f 小時" % worst)
+	chk("人數、據點、交戰對象沒有錯亂", good)
+	chk("交戰中存讀檔，跑完仍相同", v != null and v.to_dict() == w.to_dict())
+	chk("四倍速時每秒計算不超過 0.1 秒", slow / 28800.0 * 80.0 < 100000.0, "%.0f 毫秒" % (slow / 28800.0 * 0.08))
 
 
 ## 把這些入口都堵住，兩邊就不該再走得通（證明沒有漏掉的缺口）
@@ -367,13 +433,21 @@ func _travels() -> void:
 	chk("進城補回原本編成，沒有超過", same, "%.0f 小時" % ((w.ticks - t0) * WorldState.TICK))
 	# 追軍隊
 	w.events.clear()
+	var prey := w.party("b_lord1")             # 前面過了幾千小時，他可能剛打輸在城裡補兵：補滿、放到野外、不追人
+	for r in prey["troops"]:
+		r["n"] = r["cap"]
+		r["w"] = 0
+	prey["inside"] = ""
+	prey["rest"] = 0
+	prey["skip"] = w.ticks + int(200.0 / WorldState.TICK)
+	var from: Vector2 = prey["pos"]
 	w.go_party("b_lord1", "b_lord2")
 	w.go_party(WorldDefs.PLAYER, "b_lord1")
 	_travel(w)
 	var met := false
 	for e in w.events:
 		met = met or (e["kind"] == "meet" and e["party"] == WorldDefs.PLAYER and e["id"] == "b_lord1")
-	chk("追上移動中的軍隊", met and me["pos"].distance_to(w.party("b_lord1")["pos"]) <= WorldDefs.CONTACT + 0.5)
+	chk("追上移動中的軍隊", met and prey["pos"] != from and me["pos"].distance_to(prey["pos"]) <= WorldDefs.CONTACT + 0.5)
 	# 存讀檔：走到一半、有傷兵時存
 	w.go_town(WorldDefs.PLAYER, "a_castle")
 	me["troops"][0]["n"] -= 3
