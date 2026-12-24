@@ -39,12 +39,14 @@ static func _building(c: TownCompose, e: Array, x: float, more := {}, setback :=
 	return p["w"]
 
 
-## 沿街一排房子：ln 街長；shops 店招牌清單（排在最前面；"left"／"right" 決定從哪頭開始）、gap 房子間距
+## 沿街一排房子：ln 街長；v 整排用第幾種房子；shops 店招牌清單（排在最前面；"left"／"right" 決定從哪頭開始）、gap 房子間距
 static func row(c: TownCompose, o: Dictionary) -> void:
 	var ln: float = o["ln"]
 	var gap: float = o.get("gap", 1.4)
 	var farm: bool = o.get("farm", c.kind == "村莊")
 	var pool: Array = c.st("farms" if farm else "houses")
+	if o.has("v"):
+		pool = [pool[int(o["v"])]]            # 整排同一種房子（整齊的官街）
 	var pick: Array = []
 	var used := 0.0
 	for s: String in o.get("shops", []):

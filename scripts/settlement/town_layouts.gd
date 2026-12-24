@@ -24,7 +24,7 @@ const RECIPES := ["a_town_gold", "a_town_river", "a_castle_hazel", "a_castle_nor
 	"b_wall_town", "b_town_craft", "b_wall_south", "b_wall_castle", "b_castle_lake",
 	"c_town_lake", "c_town_herd", "c_castle_west", "c_castle_east", "c_village_pond",
 	"d_town_fjord", "d_town_cape", "d_castle_west", "d_castle_south", "d_town_hill",
-	"e_castle_gorge", "e_village_mine"]
+	"e_town_royal", "e_town_valley", "e_castle_old", "e_castle_kin", "e_castle_gorge", "e_village_mine"]
 
 static var _made := {}               # 展開過的配方
 

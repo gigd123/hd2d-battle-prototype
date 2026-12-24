@@ -487,7 +487,7 @@ func _scarp(pts: Array, h: float, top: float, shift: float) -> void:
 		for j in n:
 			var c := a.lerp(b, (j + 0.5) / n) + out * shift
 			var ln := a.distance_to(b) / n
-			lay["parts_list"].append(["cliff", c.x, c.y, _deg_of(out), {"ln": ln + 0.8, "h": h, "y": top - h, "stakes": false, "w": ln + 0.8, "d": 2.4, "edge": true}])
+			lay["parts_list"].append(["cliff", c.x, c.y, _deg_of(out), {"ln": ln + 0.8 + shift * 0.8, "h": h, "y": top - h, "stakes": false, "w": ln + 0.8, "d": 2.4, "edge": true}])
 			lay["parts_list"].append(["cliff", c.x + out.x * 2.2, c.y + out.y * 2.2, _deg_of(out), {"ln": ln + 0.8, "h": h * rng.randf_range(0.45, 0.7), "y": top - h, "stakes": false, "w": ln + 0.8, "d": 2.4}])
 
 
