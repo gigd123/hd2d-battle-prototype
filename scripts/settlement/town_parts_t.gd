@@ -623,3 +623,37 @@ static func camel(k: TownKit, o: Dictionary) -> void:
 		for s: float in [-1.0, 1.0]:
 			k.blob(L.CLOTH, Vector3(s * 0.52, y + 0.10, -0.08), Vector3(0.24, 0.32, 0.46), Color(0.70, 0.54, 0.36), 8, 5)
 	k.col_box(Vector3(-0.45, 0, -0.95), Vector3(0.45, 1.9, 1.5))
+
+
+# ---------------------------------------------------------------------------
+# 城牆共用
+# ---------------------------------------------------------------------------
+## 走道內側的木欄杆，樓梯口（o.rail_gap）留空
+static func walk_rail(k: TownKit, o: Dictionary, h: float, z: float) -> void:
+	if not o.get("rail", false):
+		return
+	var hl: float = o["ln"] * 0.5
+	var skip: Vector2 = o.get("rail_gap", Vector2(999, 999))
+	for e: Vector2 in [Vector2(-hl, minf(skip.x, hl)), Vector2(skip.y, hl)]:
+		if e.y - e.x < 0.3:
+			continue
+		var n := maxi(roundi((e.y - e.x) / 1.8), 1)
+		for i in n + 1:
+			var x := lerpf(e.x, e.y, float(i) / n)
+			k.box(L.WOOD, Vector3(x - 0.07, h, z - 0.07), Vector3(x + 0.07, h + 1.05, z + 0.07), LOG, 1, "-y")
+		for y: float in [0.5, 0.96]:
+			k.box(L.WOOD, Vector3(e.x, h + y, z - 0.05), Vector3(e.y, h + y + 0.11, z + 0.05), LOG, 0)
+		k.col_box(Vector3(e.x, h, z - 0.08), Vector3(e.y, h + 1.2, z + 0.08))
+
+
+## 一對大獸角：從 p 往兩側彎上去，寬約 2 × s 公尺（黑林、蒼原的門與屋脊裝飾）
+static func horns(k: TownKit, p: Vector3, s := 1.0, tint := Color(0.86, 0.78, 0.62)) -> void:
+	for d: float in [-1.0, 1.0]:
+		var prev := p
+		for i in range(1, 7):
+			var t := i / 6.0
+			var q := p + Vector3(d * sin(t * 1.9) * 1.0 * s, (t * t * 1.15 - 0.12 * sin(t * PI)) * s, 0)
+			var r := lerpf(0.22, 0.05, t) * s
+			k.beam(prev, q, r, r, tint * lerpf(0.75, 1.1, t), L.PLASTER)
+			prev = q
+	k.blob(L.ROCK, p, Vector3(0.24, 0.2, 0.2) * s, IRON, 7, 5)
