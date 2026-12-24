@@ -164,7 +164,7 @@ const ALL := [
 			# 2026-12-06 野戰長槍調強時，攻城保留舊數值（攻城平衡另外調過）
 			"dmg_min": 9.0, "dmg_max": 14.0, "cd_min": 1.2, "cd_max": 1.8, "min_dist": 1.0, "close_mult": 0.5}},
 	{"id": "siege_lance", "name": "騎槍＋盾（攻城）", "unit": 2, "weapon": "lance", "shield": "siege_plain", "armor": NO_ARMOR, "sidearm": "",
-		"hidden": true, "over": {"charge_mult": 1.0}},
+		"hidden": true, "over": {"charge_mult": 1.0}, "dismount": "dis_lance"},
 	# --- 落馬的騎兵（hidden）：步兵身體，拿原本的騎槍或劍、原本的騎兵盾 ---
 	{"id": "dis_lance", "name": "落馬騎兵（騎槍＋盾）", "unit": 0, "weapon": "lance", "shield": "cav_shield", "armor": NO_ARMOR, "sidearm": "",
 		"hidden": true, "broken": "br_dis_lance"},
