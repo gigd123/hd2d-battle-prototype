@@ -21,7 +21,7 @@ const FACTION := {
 		{"id": "m_pass_guard", "name": "隘口守衛", "look": "m_pass_guard", "line": "infantry", "tier": 3, "kit": {"weapon": "spear", "shield": "large_shield"}, "armor": TroopTree.A_MEDIUM,
 			"upgrades": []},
 		{"id": "m_serpent", "name": "蛇影刺客", "look": "m_serpent", "line": "infantry", "tier": 4, "kit": {"weapon": "piercing_blade"}, "armor": TroopTree.A_ARCHER3,
-			"skills": {"run": 10}, "origin": "山嶺突擊兵升級（特色兵）", "upgrades": []},
+			"prof_level": 150, "skills": {"run": 10}, "origin": "山嶺突擊兵升級（特色兵）", "upgrades": []},
 		# --- 弩兵線 ---
 		{"id": "m_xbow", "name": "山地弩手", "look": "m_xbow", "line": "archer", "tier": 1, "kit": {"weapon": "crossbow", "sidearm": "dagger"}, "armor": TroopTree.A_NONE,
 			"upgrades": ["m_light_xbow"]},

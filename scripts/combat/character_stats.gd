@@ -35,7 +35,7 @@ extends RefCounted
 ##   存檔     user://character_progress.json（騎士、英雄各一份），戰後結算時存、開遊戲時讀；headless 批次測試不讀不寫
 
 const SKILL_MAX := 10
-const PROF_MAX := 120          # 2026-12-13：100 → 120（精銳狂戰士 120）
+const PROF_MAX := 150          # 2026-12-13：100 → 120；2026-12-24 Leo：→ 150
 const PROF_STEP := 10
 
 const RUN_PER := 0.015          # 10 點：步行 5.0 → 5.75、奔跑 8.5 → 9.8 m/s
@@ -70,9 +70,9 @@ const SHIELD_ANGLE_PER := 1.5   # 10 點：75° → 90°
 const POWER_PER := 0.03         # 10 點：近戰 +30%（騎砍式每點 +3%）
 ## 強擊＋指揮官戰士型（×1.2）合計最多 +40%：滿點強擊再加戰士型是 1.4，不是 1.3 × 1.2 = 1.56
 const MELEE_BONUS_CAP := 0.4
-const PROF_SPEED_PER := 0.0015  # 一般士兵（兵種階級）：100：動作時間 ×0.85（快 15%）；120：×0.82
+const PROF_SPEED_PER := 0.0015  # 一般士兵（兵種階級）：100：動作時間 ×0.85（快 15%）；120：×0.82；150：×0.775
 ## 玩家、英雄的熟練度每點加速（2026-12-17 Leo 要提高）。士兵不變，平衡不動
-const HERO_PROF_SPEED_PER := 0.002     # 第四版建議 0.2%（100 快 20%、120 快 24%）；第三版 0.25%
+const HERO_PROF_SPEED_PER := 0.002     # 第四版建議 0.2%（100 快 20%、120 快 24%、150 快 30%）；第三版 0.25%
 
 # --- 成長（第四版 2026-12-17，照成長模擬報告的方案；都還可以調）---
 # 量測（--scenario=growth_bench，100v100 第 1 階）：每場擊殺 一般 7.5／積極 11.5／高手 20.2
@@ -81,7 +81,7 @@ const PROF_RAW_HIT := 1.0       # 每有效打中一人（一刀掃到兩人算�
 const PROF_RAW_KILL := 10.0     # 每打死一人再加（主要來源）
 const PROF_COST := 20.9         # 熟練度 0 時，升 1 點要的練習量
 const PROF_SOFT := 3.6          # 需求 ≈ 跟熟練度成正比：0→50 共 8160、0→100 共 30840
-const PROF_HIGH_FROM := 100     # 100 以上（大師段）每點需求再 × PROF_HIGH_MULT：0→120 共 57110
+const PROF_HIGH_FROM := 100     # 100 以上（大師段）每點需求再 × PROF_HIGH_MULT：0→120 共 57110、0→150 約 105000
 const PROF_HIGH_MULT := 2.0
 const PROF_GROW_MAX := PROF_MAX # 戰鬥中自然成長的上限
 const XP_PER_DMG := 0.0         # 第四版：傷害不給經驗（舊 0.2）
