@@ -3630,7 +3630,7 @@ func _move_and_fight(delta: float) -> void:
 					nav = true
 					tp = siege.waypoint(lvl[i], p, tp, _target_zone(tg), _ladder_pref(i), ut == UnitType.CAVALRY)
 					climb = siege.last_climb
-					nav_queue = siege.last_queue
+					nav_queue = siege.last_queue and not _ladder_open(p)
 				elif lvl[i] == 0 and tg >= 0 and lvl[tg] == 1:
 					# 敵人站在坡道下段、就在攻擊距離內：邊打邊往坡道上擠（以前只能站在坡道口打，
 					# 牆上的守軍一個接一個下來補位，一兩個人就能擋住上百人）
@@ -3761,10 +3761,10 @@ func _move_and_fight(delta: float) -> void:
 				var far := false
 				var queue := false
 				if siege != null and (lvl[i] == 2 or siege.zone_of(lvl[i], p.x) != goal_zone \
-						or (lvl[i] == 1 and siege.tower_split(p, goal))):
+						or (lvl[i] == 1 and (siege.tower_split(p, goal) or siege.tower_detour(p, goal) != goal))):
 					goal = siege.waypoint(lvl[i], p, goal, goal_zone, _ladder_pref(i), ut == UnitType.CAVALRY)
 					climb = siege.last_climb
-					queue = siege.last_queue
+					queue = siege.last_queue and not _ladder_open(p)
 					far = true
 				elif siege != null and lvl[i] == 0 and goal_zone == SiegeMap.Zone.IN:
 					var dt2 := siege.ramp_detour(p, goal, rad[i])
@@ -3973,7 +3973,7 @@ func _native_siege_ready() -> bool:
 			siege.lay.tower_h, siege.lay.tower_x0, siege.lay.tower_x1, siege.lay.stair_run, siege.lay.stair_z1,
 			GameConfig.ram_roof, SiegeMap.RAM_ROOF_RIDGE, SiegeMap.RAM_ROOF_EAVE_Y,
 			1.0 if GameConfig.crenel_block else 0.0, SiegeMap.LADDER_SILL_H, SiegeMap.STRIKE_H,
-			siege.lay.gate_z, siege.lay.inner_x, siege.lay.inner_half]),
+			siege.lay.gate_z, siege.lay.inner_x, siege.lay.inner_half, 1.0 if siege.lay.nav_fix else 0.0]),
 		PackedFloat64Array(siege.lay.ladder_z), PackedFloat64Array(siege.lay.ramp_z))
 	_sg_ready = 1
 	return true
@@ -6517,6 +6517,9 @@ func _siege_mode(i: int, tg: int, tp: Vector3) -> int:
 			tl = 1 if zp == SiegeMap.Zone.WALL else (2 if zp == SiegeMap.Zone.LADDER else 0)
 		if (tl != lvl[i] or (tl == 1 and siege.tower_split(p, tp))) and hd > _l_reach[lo[i]] + 0.6:
 			return 1
+		if siege.lay.nav_fix and tl == 1 and (lvl[i] == 2 and siege.strike_blocked(p, tp) \
+				or lvl[i] == 1 and hd > _l_reach[lo[i]] and siege.tower_detour(p, tp) != tp):
+			return 1            # 梯上被城垛擋住打不到 → 再往上爬；牆頂上隔著塔樓 → 走走道繞過去
 		return 0
 	if order != Order.CHARGE and squad_role[sq] != Role.NORMAL and hd > engage_radius:
 		return 2
@@ -7129,6 +7132,16 @@ func _ladder_foot_busy(z: float) -> bool:
 		if state[j] != State.DEAD and pos[j].x < foot + LADDER_GAP * 1.5:
 			return true
 	return false
+
+
+## 人就在梯腳排隊點旁邊、梯子架好了、梯腳又空著：不用再等，直接走到梯腳上去爬（以前圍成一圈的人都在「排隊距離」內，沒有人上前）
+func _ladder_open(p: Vector3) -> bool:
+	if not siege.lay.nav_fix:
+		return false
+	var k := siege.nearest_ladder(p.z)
+	var dx := p.x - (siege.lay.ladder_foot_x() - 1.0)
+	var dz: float = p.z - siege.lay.ladder_z[k]
+	return siege.ladder_up[k] and dx * dx + dz * dz < 2.9 and not _ladder_foot_busy(siege.lay.ladder_z[k])
 
 
 func _ladder_ahead_limit(i: int) -> float:

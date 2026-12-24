@@ -49,6 +49,8 @@ var ramp_half := 1.5
 var keep := true            # 主堡（佈景＋障礙，位置固定在 x 48～60）
 var inner_x := 30.0         # 攻方進城後往哪裡打：x，z 限制在城門中線 ± inner_half
 var inner_half := 20.0
+var nav_fix := true         # 士兵僵住的修正（2026-12-24）：梯腳空著時旁邊等的人就上去爬；梯上的人被城垛擋住打不到就再往上爬一步；
+	# 牆頂上繞過城門塔樓。proto 先關著，維持原本的戰果，要不要一起改等 Leo 決定
 # --- 守方站位 ---
 var def_archers: Array = ["gate", "tower-", "tower+", -38.0, -22.0, 26.0, 34.0, -48.0, 46.0]
 	# 遠程隊依序上哪裡："gate" 城門正上方、"tower-"／"tower+" 兩座塔頂、數字 = 牆頂的 z；隊數多於位置就從頭再排

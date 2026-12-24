@@ -177,6 +177,7 @@ void BattleSim::siege_setup(const PackedFloat64Array &p_consts, const PackedFloa
 		sg_inner_x = c[43];
 		sg_inner_half = c[44];
 	}
+	sg_nav_fix = p_consts.size() >= 46 && c[45] != 0.0;
 	sg_ladder_z.assign(p_ladder_z.ptr(), p_ladder_z.ptr() + p_ladder_z.size());
 	sg_ramp_z.assign(p_ramp_z.ptr(), p_ramp_z.ptr() + p_ramp_z.size());
 	sg_ready = dc_ready;
@@ -320,6 +321,31 @@ int DecideRun::best_ladder(double z, double goal_z) const {
 }
 
 Vector3 DecideRun::waypoint(int level, const Vector3 &p, Vector3 goal, int goal_zone, int p_ladder_pref, bool no_ladder) {
+	Vector3 w = waypoint_raw(level, p, goal, goal_zone, p_ladder_pref, no_ladder);
+	return level == 1 && last_climb == 0 ? tower_detour(p, w) : w;
+}
+
+// SiegeMap.tower_detour：牆頂上直走會撞到城門塔樓 → 先靠到城內那側的走道再走過去
+Vector3 DecideRun::tower_detour(const Vector3 &p, const Vector3 &goal) const {
+	if (!b.sg_nav_fix || (double)p.x > b.sg_wall_x1 || on_tower(p)) {
+		return goal;
+	}
+	double zc = (b.sg_bastion_z0 + b.sg_stair_z1) * 0.5;
+	double half = (b.sg_stair_z1 - b.sg_bastion_z0) * 0.5;
+	double lane = (b.sg_tower_x1 + b.sg_wall_x1) * 0.5;
+	for (int si = 0; si < 2; si++) {
+		double c = b.sg_gate_z + (si == 0 ? -1.0 : 1.0) * zc;
+		if (segment_hits_box(p.x, (double)p.z - c, goal.x, (double)goal.z - c, b.sg_tower_x0 - 1.0, b.sg_tower_x1 + 0.4, half + 0.4)) {
+			if ((double)p.x < lane - 0.3) {
+				return v3(lane, 0, p.z);
+			}
+			return v3(lane, 0, c + signd((double)goal.z - (double)p.z) * (half + 1.0));
+		}
+	}
+	return goal;
+}
+
+Vector3 DecideRun::waypoint_raw(int level, const Vector3 &p, Vector3 goal, int goal_zone, int p_ladder_pref, bool no_ladder) {
 	last_climb = 0;
 	last_queue = false;
 	int z = zone_of(level, p.x);
@@ -914,6 +940,11 @@ int DecideRun::siege_mode(int i, int tg, const Vector3 &tp) const {
 		if ((tl != lvl[i] || (tl == 1 && tower_split(p, tp))) && hd > (double)b.l_reach[lo[i]] + 0.6) {
 			return 1;
 		}
+		// 梯上被城垛擋住打不到 → 再往上爬；牆頂上隔著塔樓 → 走走道繞過去（GDScript 同）
+		if (b.sg_nav_fix && tl == 1 && ((lvl[i] == 2 && strike_blocked(p, tp)) ||
+				(lvl[i] == 1 && hd > (double)b.l_reach[lo[i]] && tower_detour(p, tp) != tp))) {
+			return 1;
+		}
 		return 0;
 	}
 	if (order != b.or_charge && sq_role[sq] != b.role_normal && hd > b.k_engage_radius) {
@@ -948,6 +979,17 @@ void DecideRun::build_ladder_queue() {
 			lad_ids[nearest_ladder(pos[i].z)].push_back(i);
 		}
 	}
+}
+
+// GDScript _ladder_open：人就在梯腳排隊點旁邊、梯子架好、梯腳空著 → 不用等，上去爬
+bool DecideRun::ladder_open(const Vector3 &p) const {
+	if (!b.sg_nav_fix) {
+		return false;
+	}
+	int k = nearest_ladder(p.z);
+	double dx = (double)p.x - (b.sg_wall_x0 - b.sg_ladder_run - 1.0);
+	double dz = (double)p.z - b.sg_ladder_z[k];
+	return sg_lad_up[k] && dx * dx + dz * dz < 2.9 && !ladder_foot_busy(b.sg_ladder_z[k]);
 }
 
 bool DecideRun::ladder_foot_busy(double z) const {
@@ -1074,7 +1116,7 @@ void DecideRun::siege_one(int i, double delta) {
 			nav = true;
 			tp = waypoint(lvl[i], p, tp, target_zone(tg), ladder_pref(i), cav);
 			climb = last_climb;
-			nav_queue = last_queue;
+			nav_queue = last_queue && !ladder_open(p);
 		} else if (lvl[i] == 0 && tg >= 0 && lvl[tg] == 1) {
 			// 敵人站在坡道下段、就在攻擊距離內：邊打邊往坡道上擠
 			(void)waypoint(0, p, tp, b.zn_wall, ladder_pref(i), cav);
@@ -1165,10 +1207,10 @@ void DecideRun::siege_one(int i, double delta) {
 		if (has_goal) {
 			bool far = false;
 			bool queue = false;
-			if (lvl[i] == 2 || zone_of(lvl[i], p.x) != goal_zone || (lvl[i] == 1 && tower_split(p, goal))) {
+			if (lvl[i] == 2 || zone_of(lvl[i], p.x) != goal_zone || (lvl[i] == 1 && (tower_split(p, goal) || tower_detour(p, goal) != goal))) {
 				goal = waypoint(lvl[i], p, goal, goal_zone, ladder_pref(i), cav);
 				climb = last_climb;
-				queue = last_queue;
+				queue = last_queue && !ladder_open(p);
 				far = true;
 			} else if (lvl[i] == 0 && goal_zone == b.zn_in) {
 				Vector3 dt2 = ramp_detour(p, goal, rad[i]);

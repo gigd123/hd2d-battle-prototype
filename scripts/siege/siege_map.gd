@@ -269,6 +269,27 @@ func nearest_ramp(z: float, goal_z: float) -> int:
 ## 跨層導航：從 (level, p) 要到 goal（所在區域 goal_zone），下一個要直走過去的點。
 ## ladder_pref：小隊指定的梯子（-1 = 自己挑最近的）。結果的 last_climb 表示是否要換層。
 func waypoint(level: int, p: Vector3, goal: Vector3, goal_zone: int, ladder_pref := -1, no_ladder := false) -> Vector3:
+	var w := _waypoint(level, p, goal, goal_zone, ladder_pref, no_ladder)
+	return tower_detour(p, w) if level == 1 and last_climb == 0 else w
+
+
+## 牆頂上從 p 直走到 goal 會不會撞上城門塔樓（含樓梯）。會的話先靠到城內那側的走道，再沿走道走過塔樓；人在塔樓上不管（tower_route 處理）
+func tower_detour(p: Vector3, goal: Vector3) -> Vector3:
+	if not lay.nav_fix or p.x > lay.wall_x1 or on_tower(p):
+		return goal
+	var zc := (lay.bastion_z.x + lay.stair_z1) * 0.5
+	var half := (lay.stair_z1 - lay.bastion_z.x) * 0.5
+	var lane := (lay.tower_x1 + lay.wall_x1) * 0.5
+	for s: float in [-1.0, 1.0]:
+		var c := lay.gate_z + s * zc
+		if _segment_hits_box(p.x, p.z - c, goal.x, goal.z - c, lay.tower_x0 - 1.0, lay.tower_x1 + 0.4, half + 0.4):
+			if p.x < lane - 0.3:
+				return Vector3(lane, 0, p.z)
+			return Vector3(lane, 0, c + signf(goal.z - p.z) * (half + 1.0))
+	return goal
+
+
+func _waypoint(level: int, p: Vector3, goal: Vector3, goal_zone: int, ladder_pref: int, no_ladder: bool) -> Vector3:
 	last_climb = 0
 	last_queue = false
 	var z := zone_of(level, p.x)

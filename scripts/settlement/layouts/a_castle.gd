@@ -80,7 +80,7 @@ const LAYOUT := {
 	"siege": {"faces": [{
 		"plan_gate": Vector2(664, 653), "plan_out": Vector2(0, 1),
 		"wall_h": 7.0, "wall_ends": Vector2(-38.6, 21.5), "end_towers": [], "wall_tex": "town/ashlar",
-		"bastion_z": Vector2(3.0, 7.2), "tower_h": 3.4, "stair_run": 5.6, "stair_z1": 12.8, "tower_spot": Vector2(7.9, 3.8),
+		"tower_h": 3.0,
 		"ladder_z": [-31.0, -19.0, 16.6], "ladder_run": 3.6, "ramp_z": [-9.0, 19.4],
 		"keep": false, "inner_x": 34.0, "inner_half": 14.0,
 		"def_archers": ["gate", "tower-", "tower+", -25.0, 18.5, -15.0, -35.0],
