@@ -35,9 +35,12 @@ func _init() -> void:
 			var t: Dictionary = fac["troops"][tid]
 			var unit := int(TroopTree.LINES[t["line"]])
 			var w: float = 4.0 * float(TroopDefs.get_def(unit)["spacing"])
+			var big := float(TroopDefs.HORSES.get(t.get("horse", ""), {}).get("radius", 0.0)) > 1.2      # 戰象：只站一頭
+			if big:
+				w *= 0.5
 			groups.append({"fac": fac["id"], "troop": tid, "unit": unit,
 				"loadout": UnitDefs.index_of(TroopTree.config_id(fac["id"], tid)),
-				"count": PER_TROOP_MIX if TroopTree.kits_of(t).size() > 1 else PER_TROOP,
+				"count": 1 if big else (PER_TROOP_MIX if TroopTree.kits_of(t).size() > 1 else PER_TROOP), "big": big,
 				"anchor": Vector3(x + w * 0.5, 0, z), "width": w})
 			x += w + GAP
 		var len := x - GAP
@@ -82,6 +85,8 @@ func build_labels(terrain: BattleTerrain) -> void:
 	for g in groups:
 		var t: Dictionary = TroopTree.faction(g["fac"])["troops"][g["troop"]]
 		var up := 3.9 if TroopDefs.get_def(g["unit"])["mounted"] else 2.9
+		if g["big"]:
+			up = 5.6
 		_label("%s\n%d 階" % [t["name"], int(t["tier"])], g["anchor"], up, 36, Color(1.0, 0.97, 0.88), terrain)
 	for r in rows:
 		_label(r["name"], Vector3(r["x0"] - 7.0, 0, r["z"]), 3.2, 84, Color(1.0, 0.84, 0.45), terrain)

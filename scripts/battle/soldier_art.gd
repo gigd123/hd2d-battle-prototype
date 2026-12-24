@@ -404,6 +404,7 @@ func _compose_cavalry_hd(horse: BakedSpriteSet, knight: BakedSpriteSet, plan: Ar
 			parts.append(cell)
 	hd = _build_hd(parts)
 	hd.mount = true
+	hd.set_name = horse.set_name
 
 
 ## 武器蓋住的像素不換陣營色（用武器的透明度當遮罩，把一張全黑圖貼上去）

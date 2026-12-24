@@ -16,8 +16,14 @@ func _ready() -> void:
 	add_child(env)
 	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-52, 35, 0); sun.light_energy = 1.5; add_child(sun)
 	var items := list.split(",")
-	var horses := list.contains("horse")
+	var horses := list.contains("horse") or list.contains("elephant")
 	var gap := 2.7 if horses else 1.35
+	var anim := "idle"                       # --anim= 坐騎的動作、--at= 秒
+	var at := 0.0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--anim="): anim = a.substr(7)
+		if a.begins_with("--at="): at = float(a.substr(5))
+		if a.begins_with("--gap="): gap = float(a.substr(6))
 	for i in items.size():
 		var p := items[i].split(":")
 		var hold := Node3D.new(); hold.position.x = (i - (items.size() - 1) * 0.5) * gap; add_child(hold)
@@ -34,6 +40,8 @@ func _ready() -> void:
 			for m in h.find_children("*", "MeshInstance3D", true, false):
 				if String(m.name).contains("Team"): (m.mesh.surface_get_material(0) as BaseMaterial3D).albedo_color = Color(0.2, 0.42, 0.9)
 			ap.play("ride_idle"); ap.advance(0.01)
+			var hp: AnimationPlayer = h.find_children("*", "AnimationPlayer", true, false)[0]
+			hp.play(anim); hp.advance(at); hp.pause()
 			await get_tree().process_frame
 			r.global_position += (h.find_child("Saddle", true, false) as Node3D).global_position - (r.find_child("Seat", true, false) as Node3D).global_position
 		else:
@@ -44,7 +52,7 @@ func _ready() -> void:
 	var w: float = items.size() * gap + 0.4
 	var vs := get_viewport().get_visible_rect().size
 	cam.size = w * vs.y / vs.x; add_child(cam)
-	cam.rotation_degrees = Vector3(-20, 0, 0); cam.position = Vector3(0, 1.35 if horses else 1.0, 0) + cam.basis.z * 20.0
+	cam.rotation_degrees = Vector3(-20, 0, 0); cam.position = Vector3(0, 2.0 if list.contains("elephant") else (1.35 if horses else 1.0), 0) + cam.basis.z * 20.0
 	cam.current = true
 	for k in 6: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(out)
