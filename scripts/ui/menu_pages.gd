@@ -85,7 +85,13 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 8)
-	parent.add_child(grid)
+	# 放不下就捲動（能打的城會越來越多）
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.add_child(grid)
+	parent.add_child(sc)
+	grid.minimum_size_changed.connect(func():
+		sc.custom_minimum_size.y = minf(grid.get_combined_minimum_size().y, sc.get_viewport_rect().size.y - 250.0))
 	var add := func(text: String, cb: Callable, enabled := true) -> void:
 		var b := Button.new()
 		b.text = text
@@ -127,13 +133,23 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 			after.call(true))
 		# 初始選單：直接進攻城戰（場地、英雄等在「戰鬥設定」裡選）
 		for c: Array in SiegeLayout.choices():
+			var row := HBoxContainer.new()
+			grid.add_child(row)
+			var t := Label.new()
+			t.text = c[1]
+			t.clip_text = true
+			t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(t)
 			for side in 2:
-				add.call("%s：%s" % [c[1], "攻方 400 人" if side == 0 else "守方 200 人"], func():
+				var b := Button.new()
+				b.text = "攻方 400 人" if side == 0 else "守方 200 人"
+				b.pressed.connect(func():
 					GameConfig.siege_mode = true
 					GameConfig.siege_id = c[0]
 					GameConfig.siege_side = side
 					after.call(true)
 					parent.get_tree().change_scene_to_file("res://scenes/battlefield.tscn"))
+				row.add_child(b)
 		return
 	if bf.player and not bf.spectator:
 		add.call("英雄「孤鴻」（孤鴻斬）：%s" % _on_off(bf.player.hero), run.bind("hero"))

@@ -33,7 +33,7 @@ const S := {
 		"name": "東方王朝", "wall_h": {"城鎮": 7.0, "城堡": 7.5}, "t": 2.8, "wall": {"skin": "grey"}, "wall_town": {"skin": "red"}, "street": "pave", "fence": "yard", "retain": "terrace",
 		"gate": {"城鎮": {"w": 17.0, "h": 8.4, "gap": 5.0, "r": 6.0}, "城堡": {"skin": "grey", "w": 13.0, "h": 8.8, "gap": 5.0, "r": 4.0}}, "gate_half": {"城鎮": 9.6, "城堡": 7.8},
 		"tower": {"城鎮": {"r": 3.4, "h": 9.0}, "城堡": {"skin": "grey", "r": 3.4, "h": 9.6}},
-		"tower2": {"skin": "grey", "top": "flat", "h": 9.6, "r": 2.9},
+		"tower2": {"城鎮": {"top": "flat", "h": 9.2, "r": 2.9}, "城堡": {"skin": "grey", "top": "flat", "h": 9.6, "r": 2.9}},
 		"hall": ["hall", {"w": 18.0, "d": 9.0, "base": 1.5, "h": 5.0}, 7.5], "keep": ["hall", {"w": 19.0, "d": 10.0, "base": 1.8, "h": 5.6}, 7.8],
 		"barracks": ["court", {"kind": "barracks", "w": 20.0, "d": 14.0}],
 		"stable": {"d": 4.6, "roof": "shake"}, "barn": ["farm", {"w": 13.0, "d": 6.0, "roof": "shake", "shed": "shake"}],

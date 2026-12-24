@@ -53,7 +53,12 @@ static func build(p_lay: SiegeLayout) -> Node3D:
 		f._stairs(sd)
 	f._ramps()
 	f.k._cols.clear()          # 只有畫面
-	return f.k.commit("SiegeFront")
+	var node := f.k.commit("SiegeFront")
+	# 自己一份材質：據點的牆擋在鏡頭與玩家之間會變網點透明，正面城牆跟原本的攻城戰一樣不變（站在牆上的士兵才不會像浮在空中）
+	var mat := TownKit.material().duplicate() as ShaderMaterial
+	mat.set_shader_parameter("occl_target", Vector3(0, -1000, 0))
+	(node.get_child(0) as MeshInstance3D).material_override = mat
+	return node
 
 
 ## 塔樓正面的旗子要往外挪多少（斜牆才不會把旗子吃掉）
@@ -222,7 +227,7 @@ func _gate() -> void:
 		_box(L.WOOD, x0 - 0.12, x0 + 0.1, h - 0.35, h, g - w, g + w, LOG * 0.86, 2)
 		# 門樑上的盾牌
 		for z: float in [-1.5, 0.0, 1.5]:
-			k.decor("shield", Vector3(x0 - 0.02, (th + 0.42 + h - 0.35) * 0.5 + 0.05, g + z), Vector3.BACK, 1.0, Color(1.0, 0.62, 0.34))
+			k.decor("shield", Vector3(x0 - 0.02, (th + 0.42 + h - 0.35) * 0.5 + 0.05, g + z), Vector3.BACK, 1.0, Color(1.0, 0.46, 0.20))
 		return
 	# 拱門牆：TownKit 的拱門是朝 ±Z 開的，轉 90 度
 	k.push_at(Vector3((x0 + x1) * 0.5, 0, g), -90.0)

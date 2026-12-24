@@ -13,7 +13,8 @@ const ROOFS := {"slate": L.SLATE, "shake": L.SHAKE, "thatch": L.THATCH}
 
 
 static func build(id: String, k: TownKit, o: Dictionary) -> void:
-	Callable(TownPartsA, id).call(k, o)
+	# 碼頭、木船、曬魚架各國共用 D 國的木造版
+	Callable(TownPartsD if id in ["dock", "boat", "fishrack"] else TownPartsA, id).call(k, o)
 
 
 # ---------------------------------------------------------------------------

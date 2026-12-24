@@ -227,7 +227,7 @@ static func market(c: TownCompose, o: Dictionary) -> void:
 		side += 1
 	c.part("clutter", -hw + 2.0, hd - 1.4, 0, {"n": 5})
 	c.part("clutter", hw - 2.0, -hd + 1.4, 0, {"n": 4})
-	c.part("cart", hw - 3.4, hd - 1.8, 25, {"load": "crate"})
+	c.part("cart", hw - 7.2, -hd + 1.6, 12, {"load": "crate"})
 	c.place("市集", -hw + 5.4, 0, "之後開放買賣")
 	c.person("folk", [Vector2(-3.4, 3.4), Vector2(3.4, 3.8), Vector2(3.8, -3.4), Vector2(-3.4, -3.8)])
 

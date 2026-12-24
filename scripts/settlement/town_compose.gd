@@ -142,14 +142,14 @@ func horse(x: float, y: float, deg: float, set := "") -> void:
 	lay["horses"].append([p.x, p.y, _deg + deg] if set == "" else [p.x, p.y, _deg + deg, set])
 
 
-## 地點名稱；同名的第二個起加編號，免得兩間店分不出來
+## 地點名稱；同名的兩個改叫「西〇〇」「東〇〇」，免得分不出來
 func place(nm: String, x: float, y: float, note: String) -> void:
 	var p := pt(Vector2(x, y))
-	var n := 1
 	for e: Array in lay["places"]:
-		if e[0] == nm or (e[0] as String).trim_suffix(str(n)) == nm:
-			n += 1
-	lay["places"].append([nm if n == 1 else nm + str(n), p.x, p.y, note])
+		if e[0] == nm:
+			e[0] = ("西" if float(e[1]) < p.x else "東") + nm
+			nm = ("東" if float(e[1]) < p.x else "西") + nm
+	lay["places"].append([nm, p.x, p.y, note])
 
 
 func person(k: String, pts: Array, face := Vector2.ZERO) -> void:

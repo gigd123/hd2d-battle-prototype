@@ -110,7 +110,7 @@ static func choices() -> Array:
 	for t: String in TownLayouts.FILES:
 		var d := TownLayouts.layout(t)
 		if d.has("siege"):
-			out.append([t, d["name"]])
+			out.append([t, d["name"] if not t in TownLayouts.RECIPES else "%s（%s%s）" % [d["name"], TownStyle.S[d["nation"]]["name"], d["kind"]]])
 	return out
 
 

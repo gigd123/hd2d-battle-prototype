@@ -303,24 +303,28 @@ func close_menu() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
-## 選一座據點：每國一排，三個按鈕（城鎮、城堡、村莊）。here = 現在這座，不能按
+## 選一座據點：每國一排，三個按鈕（城鎮、城堡、村莊）；模組拼的樣本接在後面，一排四座，按鈕寫名稱。here = 現在這座，不能按
 static func pick_rows(parent: Control, font: int, cb: Callable, here := "") -> void:
 	var row: HBoxContainer
 	var last := ""
 	for id: String in TownLayouts.FILES:
-		var l := TownLayouts.layout(id)
-		if l["nation"] != last:
-			last = l["nation"]
+		var k := TownLayouts.RECIPES.find(id)
+		var l := TownLayouts.layout(id) if k < 0 else TownLayouts.recipe(id)
+		var group: String = l["nation"] if k < 0 else "模組樣本 %d" % (k / 4 + 1)
+		if group != last:
+			last = group
 			row = HBoxContainer.new()
 			row.add_theme_constant_override("separation", 8)
 			parent.add_child(row)
 			var t := Label.new()
-			t.text = "走進" + (l["name"] as String).trim_suffix(l["kind"])
+			t.text = "走進" + (l["name"] as String).trim_suffix(l["kind"]) if k < 0 else group
 			t.add_theme_font_size_override("font_size", font)
 			t.custom_minimum_size.x = font * 6.5
 			row.add_child(t)
 		var b := Button.new()
-		b.text = l["kind"]
+		b.text = l["kind"] if k < 0 else l["name"]
+		if k >= 0:
+			b.tooltip_text = "%s%s：%s" % [TownStyle.S[l["nation"]]["name"], l["kind"], l.get("note", "")]
 		b.disabled = id == here
 		b.custom_minimum_size = Vector2(font * 4.2, font * 1.9)
 		b.add_theme_font_size_override("font_size", font)
