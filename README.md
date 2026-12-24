@@ -672,7 +672,7 @@ D 國重裝劍盾兵、精銳重裝步兵帶這個標籤。攻城時當攻方，
 
 城牆（高度、厚度、長度）、城門（位置、寬度、血量）、兩側塔樓、雲梯（位置、1～4 道）、登城坡道、攻守雙方站位，以前寫死在 `SiegeMap` 與 `BattleManager`，現在都從一份 `SiegeLayout` 讀；碰撞、士兵走法、C++、新美術外觀、士兵著色器讀同一份。爬梯速度、攻城槌、城垛擋近戰這些規則不分城，仍是 `SiegeMap` 的常數。
 
-- **現有攻城戰**是 `scripts/siege/layouts/proto.gd`，每個數字都寫出來，當成新城的範本；打起來和改版前逐值相同。
+- **現有攻城戰**是 `scripts/siege/layouts/proto.gd`，每個數字都寫出來，當成新城的範本。
 - **據點走動和攻城共用一個檔**：在 `scripts/settlement/layouts/*.gd` 的 `LAYOUT` 加 `"siege"` 欄位就好（欄位說明在 `siege_layout.gd` 開頭）。`plan_gate`、`plan_out` 指出打哪一座城門、城外朝哪邊，`to_town()`／`from_town()` 換算兩邊的座標。目前只有 A 國城堡（`a_castle`）填了。
 - `faces` 可以寫好幾面城牆，現在只打第一面；`moat`（護城河）、`engines`（投石機、攻城塔）是保留欄位，還沒做，填了檢查會提醒。
 - 還不能換的：城牆只能是一道直牆、只有一座城門。
