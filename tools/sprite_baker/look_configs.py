@@ -49,8 +49,7 @@ def civil(n):
     dump({'extends':'civil.json','name':'look_'+n,'source':'hd:'+n},D+f'look_{n}.json')
     return [f'look_{n} body']
 # 體型不同的坐騎：幀大小與「正面時擋在騎士前面」的零件（象連駕象人一起）
-MOUNT={'snow_deer_queen':{'frame_size':[320,288],'bottom_margin':92},
-    'elephant_o':{'frame_size':[256,256],'bottom_margin':64,'layers':[{'name':'horse','include':['*'],'team':['*Team*']},
+MOUNT={'elephant_o':{'frame_size':[256,256],'bottom_margin':64,'layers':[{'name':'horse','include':['*'],'team':['*Team*']},
     {'name':'front','copy':['HeadMesh*','Trunk*','Tusk*','Eye*','Ear*','MetalChanfron*','TeamHeadPlume*','Mahout*'],'team':['*Team*'],'occluded_by':['horse'],'columns':[0,1,7],'skip_actions':['death','graze']}]}}
 # (外型, [武器圖層], 盾 None／'block'／'pavise'（方盾）, 馬)；武器圖層對到哪些零件見 W
 T = {
@@ -116,18 +115,18 @@ T = {
 
 KN = ['sword', 'lance']
 LORDS = [
-    ('l_a_king', KN, 'block', 'horse_l_a_king', 1.05),
+    ('l_a_king', KN, 'block', 'horse_l_a_king', 1.10),
     ('l_a_grant', KN, 'block', 'horse_l_a_grant', 1.04),
     ('l_a_edmund', ['greatsword'], None, 'horse_l_a_edmund', 1.04),
     ('l_a_hesser', ['mace_cav', 'mace_hs', 'lance'], 'block', 'horse_l_a_hesser', 1.04),
     ('l_a_reynard', KN, 'block', 'horse_l_a_reynard', 1.04),
     ('l_a_corwin', ['axe_hl'], 'block', 'horse_l_a_corwin', 1.04),
-    ('l_b_emperor', KN, 'block', 'horse_l_b_emperor', 1.05),
+    ('l_b_emperor', KN, 'block', 'horse_l_b_emperor', 1.03),
     ('l_b_heshuo', KN, 'block', 'horse_b_elite', 1.04),
     ('l_b_shenlan', ['bow'] + KN, 'block', 'horse_b_hongyi', 1.07),
     ('l_b_cao', ['sword'], 'block', None, 1.04),
     ('l_b_wei', ['modao'], None, None, 1.05),
-    ('l_c_queen', ['bow', 'sword'], None, 'snow_deer_queen', 1.09),
+    ('l_c_king', ['bow', 'greatsword'], None, 'horse_l_c_king', 1.05),
     ('l_c_haakon', KN, 'block', 'horse_c_noble', 1.05),
     ('l_c_torren', ['axe_ts'], None, None, 1.09),
     ('l_c_signe', ['sword'], 'block', None, 1.08),
@@ -136,7 +135,7 @@ LORDS = [
     ('l_d_branka', ['axe_hl'], 'block', None, 1.08),
     ('l_d_gorm', ['axe_hl'], 'block', None, 1.05),
     ('l_d_hilda', ['javelin', 'sword'], 'block', None, 1.08),
-    ('l_e_king', KN, 'block', 'horse_l_e_king', 1.05),
+    ('l_e_king', ['sword'], 'block', 'horse_l_e_king', 1.05),
     ('l_e_matilda', KN, 'block', 'horse_e_royal', 1.08),
 ]
 
@@ -148,7 +147,7 @@ if __name__ == '__main__':
     if sys.argv[1] == 'l':       # 國王與領主：(外型, 武器圖層, 盾, 馬, 放大倍率)，外型在 lord_parts.gd；專屬坐騎（LordTacks）才要另外烘
         jobs = []
         for n, ws, sh, horse, scale in LORDS:
-            own = bool(horse) and ('_l_' in horse or horse.endswith('_queen'))
+            own = bool(horse) and '_l_' in horse
             jobs += look(n, ws, sh, horse, scale=scale, mount=own)
             if own:
                 jobs.append('hd_%s horse,front' % horse)

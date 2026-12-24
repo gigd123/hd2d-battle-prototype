@@ -1,5 +1,5 @@
 class_name LordTacks
-## 國王與領主專屬坐騎的毛色與馬具（2026-12-24）。體型同一般戰馬／雪鹿，只換外觀；數值沿用原本那匹（TroopDefs.HORSES）。
+## 國王與領主專屬坐騎的毛色與馬具（2026-12-24）。體型同一般戰馬，只換外觀；數值沿用原本那匹（TroopDefs.HORSES）。
 ## A 國領主照騎士的習慣，馬衣用自己的家色；其他國只有國王有專屬坐騎。積木沿用 MountRigs。
 
 const M := preload("res://tools/sprite_baker/mount_rigs.gd")
@@ -7,8 +7,8 @@ const C := preload("res://tools/art_sample/sample_rigs.gd")
 const N := preload("res://tools/sprite_baker/nation_rigs.gd")
 const L := preload("res://tools/sprite_baker/lord_parts.gd")
 
-const GREY_WHITE := Color(0.60, 0.59, 0.57)
-const GOLDEN := Color(0.46, 0.27, 0.10)      # 皇帝的馬：金棕色、黑鬃
+const SNOW_DUN := Color(0.52, 0.48, 0.42)    # C 國王的馬：灰米色、深鬃
+const GOLDEN := Color(0.40, 0.24, 0.10)      # 皇帝的馬：金棕色、黑鬃
 const LIVER := Color(0.23, 0.14, 0.10)
 
 
@@ -19,8 +19,8 @@ static func has(kind: String) -> bool:
 static func dress(root: Node3D, kind: String) -> void:
 	match kind:
 		"horse_l_a_king":
-			M._horse_body(root, GREY_WHITE, M.DAPPLE, M.DAPPLE)
-			_caparison(root, N.A_IVORY.darkened(0.16), N.A_BLUE, C.GOLD, C.GOLD.darkened(0.12), C.GOLD)
+			M._horse_body(root, M.B_COAT, M.B_COAT_D, M.B_COAT_D)
+			_caparison(root, N.A_IVORY.darkened(0.18), N.A_BLUE, C.GOLD, N.A_PLATE, C.GOLD.darkened(0.12))
 			_crownlet(root, C.GOLD)
 		"horse_l_a_grant":
 			M._horse_body(root, M.B_COAT_D, C.DARK, C.DARK)
@@ -40,6 +40,9 @@ static func dress(root: Node3D, kind: String) -> void:
 		"horse_l_b_emperor":
 			M._horse_body(root, GOLDEN, C.DARK, C.CREAM)
 			_emperor(root)
+		"horse_l_c_king":
+			M._horse_body(root, SNOW_DUN, M.C_PONY_D, M.C_PONY_D)
+			_snow_king(root)
 		"horse_l_e_king":
 			M._horse_body(root, M.E_BLACK, C.DARK, C.DARK)
 			_steel_king(root)
@@ -91,7 +94,7 @@ static func _crownlet(root: Node3D, c: Color) -> void:
 		C.cyl(head, "MetalChanfronTip%d" % k, 0.0, 0.028, 0.15, Vector3(sin(a) * 0.105, 0.215, 0.02 + cos(a) * 0.07), c, Vector3(20, 0, -16 * sin(a)))
 
 
-## 皇帝：金色甲片與黑鐵片交錯的馬甲、明黃底、朱紅滾邊
+## 皇帝：黑鐵甲片壓一排金片的馬甲、黑布底、暗紅與金的滾邊
 static func _emperor(root: Node3D) -> void:
 	var body := M.j(root, "Body")
 	var cl := [[-0.94, 0.06, 0.20, -0.06], [-0.90, 0.22, 0.32, -0.26], [-0.70, 0.335, 0.42, -0.38], [-0.40, 0.345, 0.41, -0.32], [-0.05, 0.345, 0.37, -0.20],
@@ -100,10 +103,10 @@ static func _emperor(root: Node3D) -> void:
 	for i in rows:
 		var out := 0.035 * (1.0 - float(i) / rows)
 		var nm := "MetalBard%d" % i
-		M.cloth(body, nm, cl.map(func(r): return [r[0] * (1.0 + out * 0.6), r[1] + out, r[2], r[3]]), L.OLD_GOLD if i % 2 == 0 else N.B_IRON, float(i) / rows, float(i + 1) / rows)
+		M.cloth(body, nm, cl.map(func(r): return [r[0] * (1.0 + out * 0.6), r[1] + out, r[2], r[3]]), (L.OLD_GOLD if i in [0, 5] else (N.B_IRON if i % 2 == 0 else N.B_IRON_L)), float(i) / rows, float(i + 1) / rows)
 		body.get_node(nm).set_meta("pattern", 8)
 	M.cloth(body, "BardCloth", cl.map(func(r): return [r[0] * 1.02, r[1] + 0.030, r[2], r[3] - 0.10]), L.IMPERIAL, 0.0, 0.20)
-	M.cloth(body, "BardHem", cl.map(func(r): return [r[0] * 1.03, r[1] + 0.040, r[2], r[3] - 0.13]), N.B_RED, 0.0, 0.08)
+	M.cloth(body, "BardHem", cl.map(func(r): return [r[0] * 1.03, r[1] + 0.040, r[2], r[3] - 0.13]), L.OLD_GOLD, 0.0, 0.08)
 	M._team_saddle_cloth(body, C.GOLD, -0.04, 0.392)
 	M._saddle(body, N.B_RED_D, C.GOLD, N.B_RED_D)
 	var nl: float = M.KINDS["horse"]["neck_len"]
@@ -113,7 +116,7 @@ static func _emperor(root: Node3D) -> void:
 		var b: Array = prof[i + 1].duplicate()
 		b[1] += 0.016
 		b[2] += 0.016
-		C.loft(neck, "MetalCrinet%d" % i, [prof[i], b], L.OLD_GOLD if i % 2 == 0 else N.B_IRON).set_meta("pattern", 2)
+		C.loft(neck, "MetalCrinet%d" % i, [prof[i], b], L.OLD_GOLD if i == 0 else (N.B_IRON if i % 2 == 0 else N.B_IRON_L)).set_meta("pattern", 2)
 	C.loft(neck, "CrinetHem", [[nl * 0.90, 0.128, 0.188, -0.02], [nl * 0.80, 0.138, 0.202, -0.02]], N.B_RED)
 	# 胸前一排紅纓
 	for k in 5:
@@ -139,22 +142,26 @@ static func _steel_king(root: Node3D) -> void:
 	C.ball(head, "TeamHeadPlume", Vector3(0.11, 0.30, 0.16), Vector3(0, 0.29, -0.06), C.TEAM, Vector3(-32, 0, 0))
 
 
-## 女王的雪鹿：白毛大鞍毯、冰藍胸飾與銀鏈，額前一枚銀冰晶（底子同雪鹿）
-static func queen_deer(root: Node3D) -> void:
-	var w: float = M.KINDS["snow_deer"]["w"]
+## C 國王的馬：粗壯的雪地馬，灰白毛氈鞍毯鑲厚毛、銀胸甲，鬃毛編辮
+static func _snow_king(root: Node3D) -> void:
 	var body := M.j(root, "Body")
-	for n in ["TeamSaddleCloth", "ClothHem"]:      # 雪鹿原本的鞍布，會從大鞍毯底下穿出來
-		body.get_node(n).free()
-	var cl := [[-0.72, 0.330 * w, 0.42, -0.30], [-0.40, 0.350 * w, 0.42, -0.36], [-0.05, 0.358 * w, 0.39, -0.24], [0.36, 0.350 * w, 0.42, -0.36], [0.56, 0.320 * w, 0.42, -0.30]]
-	M.cloth(body, "QueenCloth", cl, N.C_ICE_D)
-	M.cloth(body, "QueenFur", cl.map(func(r): return [r[0] * 1.03, r[1] + 0.030, r[2], r[3] - 0.05]), L.WHITE_FUR, 0.0, 0.17)
-	body.get_node("QueenFur").set_meta("pattern", 5)
-	var tc := [[-0.34, 0.366 * w, 0.43, -0.02], [-0.05, 0.370 * w, 0.40, -0.02], [0.28, 0.366 * w, 0.42, -0.02]]
-	M.cloth(body, "TeamQueenCloth", tc, C.TEAM)
-	M.cloth(body, "MetalQueenHem", tc.map(func(r): return [r[0] * 1.03, r[1] + 0.010, r[2], r[3] - 0.03]), N.C_SILVER, 0.0, 0.16)
+	var cl := [[-0.62, 0.350, 0.42, -0.22], [-0.30, 0.356, 0.40, -0.26], [-0.05, 0.356, 0.385, -0.22], [0.25, 0.356, 0.395, -0.26], [0.50, 0.336, 0.41, -0.30], [0.72, 0.275, 0.37, -0.32], [0.86, 0.14, 0.24, -0.26], [0.89, 0.03, 0.12, -0.10]]
+	M.cloth(body, "KingCloth", cl, Color(0.42, 0.43, 0.45))
+	M.cloth(body, "KingBand", cl.map(func(r): return [r[0], r[1] + 0.008, r[2], r[3]]), N.C_ICE_D, 0.20, 0.32)
+	M.cloth(body, "KingFur", cl.map(func(r): return [r[0] * 1.02, r[1] + 0.034, r[2], r[3] - 0.06]), L.WHITE_FUR, 0.0, 0.20)
+	body.get_node("KingFur").set_meta("pattern", 5)
+	var pt := [[0.46, 0.360, 0.40, 0.04], [0.60, 0.335, 0.40, 0.0], [0.74, 0.285, 0.36, -0.02], [0.86, 0.165, 0.26, 0.0], [0.905, 0.04, 0.14, 0.04]]
+	M.cloth(body, "MetalPeytral", pt, N.C_SILVER.darkened(0.15))
+	M.cloth(body, "MetalPeytralHem", pt.map(func(r): return [r[0] * 1.01, r[1] + 0.014, r[2], r[3] - 0.03]), N.C_SILVER, 0.0, 0.20)
+	M._team_saddle_cloth(body, N.C_SILVER, 0.0, 0.372)
+	M._saddle(body, C.LEATHER, C.LEATHER_D, C.LEATHER_D)
+	M._bridle(root)
+	var nl: float = M.KINDS["horse"]["neck_len"]
 	var neck := M.j(root, "Neck")
-	C.loft(neck, "MetalCollar", [[0.30, 0.225, 0.335, 0.02], [0.22, 0.240, 0.350, 0.03]], N.C_SILVER)
-	C.loft(neck, "QueenCollar", [[0.22, 0.238, 0.348, 0.03], [0.08, 0.262, 0.372, 0.05]], N.C_ICE_D)
+	C.loft(neck, "FurCollar", [[0.20, 0.196, 0.310, -0.03], [0.10, 0.238, 0.352, -0.02], [0.0, 0.232, 0.350, -0.02]], L.WHITE_FUR).set_meta("pattern", 5)
+	for sx in [1.0, -1.0]:
+		for k in 3:
+			for m in 4:
+				C.ball(neck, "Braid%d_%d_%d" % [sx, k, m], Vector3(0.06, 0.085, 0.06), Vector3((0.115 + 0.020 * m) * sx, nl * (0.80 - 0.20 * k) - 0.075 * m, -0.10 - 0.02 * k), C.DARK.lightened(0.06))
 	var head := M.j(root, "HeadJ")
-	C.box(head, "MetalChanfron", Vector3(0.10, 0.035, 0.26), Vector3(0, 0.135, 0.12), N.C_SILVER, Vector3(12, 0, 0))
-	C.ball(head, "MetalChanfronGem", Vector3(0.07, 0.06, 0.10), Vector3(0, 0.165, 0.10), N.C_ICE)
+	C.ball(head, "TeamHeadPlume", Vector3(0.08, 0.22, 0.13), Vector3(0, 0.25, -0.02), C.TEAM, Vector3(-35, 0, 0))
