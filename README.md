@@ -270,7 +270,7 @@ B 國長城派系領主專屬的兩種第 4 階精兵，資料在 `factions/nati
 - 材質 `art/hd/town/` 由 `python3 tools/sprite_baker/town_textures.py` 產生（全部原創）。擋在鏡頭與玩家之間的牆與屋頂會變成網點透明（`shaders/town_build.gdshader`）。
 - 檢查：`godot --headless --fixed-fps 60 --path . res://scenes/town_check.tscn`（後面加 `-- a_town` 只跑一座）：真的操作玩家從入口走到每個地點。截圖：`godot --path . res://scenes/settlement.tscn -- --town=a_town --town-shot=x,y,z --screenshot=檔案.png --screenshot-cam=距離,俯角,水平角`。
 
-五國世界地圖（2026-12-24，試走版）：初始選單「五國世界地圖（試走）」。照 Leo 的草圖做成可以走的大地圖，用來看格局、試首都之間的距離；玩家之外有 23 位領主會自己活動。據點 20 座（鎮／堡 A 2/3、B 2/3、C 1/2、D 1/3、E 2/1，首都算城鎮），名字與位置暫定。「大地圖（試作）」的 A、B 原型照舊，存檔分開（`user://world_save_five_nations.json`）。
+五國世界地圖（2026-12-24，試走版）：初始選單「五國世界地圖（試走）」。照 Leo 的草圖做成可以走的大地圖，用來看格局、試首都之間的距離；玩家之外有 23 位領主會自己活動。據點 24 座（鎮／堡 A 3/3、B 3/3、C 2/2、D 2/3、E 2/1，首都算城鎮），名字與位置暫定；其中河灣鎮、鍛山城、鹿原鎮、長灣港照據點文案加的，還沒決定要不要，由機動領主兼管（`also`）。「大地圖（試作）」的 A、B 原型照舊，存檔分開（`user://world_save_five_nations.json`）。
 - 山、海、大河、湖、長城過不去，軍隊會自己繞路；大河走三座橋，長城北段兩個關口（北關城、北關堡各守一個）、南段一個（南關），支流可以涉水（河谷速度）。C 國只有西南山口（接 B）與東南寬廣平地（接 A、D、E），E 國只有西、東北兩個谷口。M 看全圖；Esc 可以換到別國首都出發；停下時滑鼠指著據點會顯示走過去要幾天。
 - 資料由草圖烘焙：`python3 tools/world_map/bake_five_nations.py`（需要 numpy、pillow、scipy、scikit-image）讀 `tools/world_map/sketch.png`，輸出到 `art/world/`。河、湖、海岸、國界取自草圖顏色；山、入口、橋、長城、據點、道路、森林是腳本最上面的座標表，改格局就改那裡再重跑。加據點就加進 `SITES`，附近的小山丘會自動讓開。草圖沒畫的小山丘與小樹林由固定種子撒在平地上，D 國境內特別密、丘比較高。道路目前拿掉（`DRAW_ROADS`，改成 True 重跑會畫回來）。
 - 領主（`WorldDefs.FIVE_LORDS`，名字、駐地、人數暫定）：規則跟 A、B 原型同一套（逃、補兵、追、巡邏），巡邏點從駐地算（`WorldLords._beat`），據點搬家不用改。駐守的領主在駐地外圍兩圈巡邏，每四段回駐地待 12 小時，中間那段看國王作風（`WorldDefs.STANCE`）：A、D 會去最近的敵國據點外面騷擾，B、C 只有機動領主去，E 不去、也不追出國境；`field` 的機動領主輪流去各國邊境；`keep` 的（B、C、E 國王，守長城的）不出國境。隔著山、河、牆看不到對方，不會追。五國目前互相敵對，停戰、結盟以後改 `WorldDefs.hostile`。滑鼠指著據點看得到城主，全圖按「改看領主現在的位置」。

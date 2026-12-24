@@ -223,6 +223,50 @@
 				96.0
 			],
 			"capital": false
+		},
+		{
+			"id": "a_town_river",
+			"name": "河灣鎮",
+			"kind": "city",
+			"nation": "a",
+			"at": [
+				57.0,
+				58.0
+			],
+			"capital": false
+		},
+		{
+			"id": "b_town_forge",
+			"name": "鍛山城",
+			"kind": "city",
+			"nation": "b",
+			"at": [
+				-150.0,
+				33.0
+			],
+			"capital": false
+		},
+		{
+			"id": "c_town_deer",
+			"name": "鹿原鎮",
+			"kind": "city",
+			"nation": "c",
+			"at": [
+				28.0,
+				-147.0
+			],
+			"capital": false
+		},
+		{
+			"id": "d_town_bay",
+			"name": "長灣港",
+			"kind": "city",
+			"nation": "d",
+			"at": [
+				366.0,
+				33.0
+			],
+			"capital": false
 		}
 	],
 	"walls": [
