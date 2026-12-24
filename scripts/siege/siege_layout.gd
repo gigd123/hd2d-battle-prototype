@@ -61,6 +61,7 @@ var reserve_dx := 6.0
 var reserve_z: Array[float] = [-14.0, 0.0, 14.0]
 var gate_block: Array[Vector2] = [Vector2(15.5, -3.6), Vector2(15.5, 3.6), Vector2(19.0, -6.5), Vector2(19.0, 0.0),
 	Vector2(19.0, 6.5), Vector2(22.5, -3.6), Vector2(22.5, 3.6)]   # 城門破了以後堵門的位置：x、離城門中線多遠
+var yard: Array[Vector2] = []                  # 城牆守不住時退守內院的位置：x、離城門中線多遠；空的 = 不退，全部死守城牆
 var def_player := Vector2(10.0, -9.0)          # 玩家當守方的起點（牆頂）
 var def_horse := Vector2(22.0, -9.0)           # 玩家當守方時的馬（城內）
 # --- 攻方站位 ---
@@ -98,6 +99,16 @@ static func of(p_id: String) -> SiegeLayout:
 	elif TownLayouts.FILES.has(p_id):
 		d = TownLayouts.layout(p_id)
 	return from_layout(d)
+
+
+## 目前能打的城：[編號, 名稱]，第一個是攻城測試場（選單用）
+static func choices() -> Array:
+	var out := [[PROTO, "攻城測試場"]]
+	for t: String in TownLayouts.FILES:
+		var d := TownLayouts.layout(t)
+		if d.has("siege"):
+			out.append([t, d["name"]])
+	return out
 
 
 static func from_layout(d: Dictionary) -> SiegeLayout:

@@ -85,6 +85,7 @@ const LAYOUT := {
 		"keep": false, "inner_x": 34.0, "inner_half": 14.0,
 		"def_archers": ["gate", "tower-", "tower+", -25.0, 18.5, -15.0, -35.0],
 		"reserve_x": 28.0, "reserve_z": [-13.0, 0.0, 13.0],
+		"yard": [Vector2(34, -5), Vector2(34, 5), Vector2(37, -11), Vector2(37, 11), Vector2(40, -4), Vector2(40, 5)],
 		"def_player": Vector2(10.0, -15.0), "def_horse": Vector2(26.0, -10.0),
 		"att_archer_z": [-37.0, -25.0, -13.0, -6.0, 6.0, 11.0, 23.0, 30.0, -45.0, 38.0],
 		"clear": [Rect2(12, -20, 34, 44)],

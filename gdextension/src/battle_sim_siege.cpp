@@ -178,6 +178,7 @@ void BattleSim::siege_setup(const PackedFloat64Array &p_consts, const PackedFloa
 		sg_inner_half = c[44];
 	}
 	sg_nav_fix = p_consts.size() >= 46 && c[45] != 0.0;
+	role_yard = p_consts.size() >= 47 ? (int)c[46] : -1;
 	sg_ladder_z.assign(p_ladder_z.ptr(), p_ladder_z.ptr() + p_ladder_z.size());
 	sg_ramp_z.assign(p_ramp_z.ptr(), p_ramp_z.ptr() + p_ramp_z.size());
 	sg_ready = dc_ready;
@@ -828,6 +829,12 @@ bool DecideRun::siege_can_target(int i, int j) const {
 	}
 	if (team[i] == sg_attacker || utype[i] == b.ut_arc || sg_sortie) {
 		return true;
+	}
+	if (sq_role[squad[i]] == b.role_yard && zj != b.zn_in) {
+		// 退守內院：不回頭追牆上的人，只還手貼身的（GDScript YARD_FIGHT）
+		double dx = (double)pos[j].x - (double)pos[i].x;
+		double dz = (double)pos[j].z - (double)pos[i].z;
+		return lvl[i] == lvl[j] && dx * dx + dz * dz < 2.5 * 2.5;
 	}
 	if (zj == b.zn_out) {
 		return false;

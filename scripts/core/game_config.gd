@@ -342,6 +342,8 @@ func _parse_setup_args() -> void:
 		siege_mode = true
 		siege_side = 1 if setup.player_side == 1 else 0
 		siege_armies = [setup.armies[0].duplicate(true), setup.armies[1].duplicate(true)]
+		if siege_id == SiegeLayout.PROTO:
+			siege_id = setup.siege_id       # --siege-layout 優先
 		battle_seed = setup.seed_value
 
 

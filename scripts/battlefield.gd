@@ -187,10 +187,11 @@ func _ready() -> void:
 		if _picker == null:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		if siege_map:
+			var siege_name: String = town.get("name", "攻城戰")
 			if GameConfig.siege_side == 0:
-				hud.toast("攻城戰：你是攻方（400 人）。三道雲梯已架好，攻城槌往城門推進（Esc → 測試功能可換守方）", 5.0)
+				hud.toast("%s：你是攻方（%d 人）。扛雲梯上牆、推攻城槌撞開城門（Esc → 測試功能可換守方）" % [siege_name, battle.alive_count[0]], 5.0)
 			else:
-				hud.toast("攻城戰：你是守方（200 人）。守住城牆與城門 10 分鐘（Esc → 測試功能可換攻方）", 5.0)
+				hud.toast("%s：你是守方（%d 人）。守住城牆與城門 10 分鐘（Esc → 測試功能可換攻方）" % [siege_name, battle.alive_count[0]], 5.0)
 		else:
 			hud.toast("場地：%s　%s（%d m）　Esc 暫停／回選單" % [terrain.type_name(), BattleTerrain.TYPE_HINTS[terrain.terrain_type], terrain.size_m], 4.0)
 
@@ -249,6 +250,13 @@ func _unhandled_input(event: InputEvent) -> void:
 # 回傳 true = 場景會重新載入（選單要關掉）
 # ---------------------------------------------------------------------------
 func run_test(id: String) -> bool:
+	if id.begins_with("siege:"):            # 攻打指定的城
+		GameConfig.parade = false
+		GameConfig.siege_mode = true
+		GameConfig.siege_id = id.get_slice(":", 1)
+		GameConfig.siege_side = -1
+		_reload_scene()
+		return true
 	match id:
 		"directions":
 			GameConfig.cycle_direction_mode()

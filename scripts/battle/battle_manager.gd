@@ -326,7 +326,7 @@ const ALT_SWITCH := 0.6
 enum Guard { NONE, ARROW, STEADY, WALL }   # guard[i].y：0 沒舉、1 擋箭（步兵減速）、2 舉盾不減速（騎兵擋箭、步兵擋衝鋒）、3 盾牆
 
 ## 攻城戰的小隊任務
-enum Role { NORMAL, RAM, RESERVE, WALLGUARD, GATE }
+enum Role { NORMAL, RAM, RESERVE, WALLGUARD, GATE, YARD }
 
 const TARGET_PLAYER := -2
 const NO_TARGET := -1
@@ -1231,6 +1231,7 @@ func _clear() -> void:
 	siege_started = false
 	sortie = false
 	_gate_event_done = false
+	_yard_done = false
 
 
 func _add_squad(t: int, anchor: Vector3, fwd: Vector3, ut: int = UnitType.INFANTRY, loadout := -1) -> int:
@@ -3973,7 +3974,7 @@ func _native_siege_ready() -> bool:
 			siege.lay.tower_h, siege.lay.tower_x0, siege.lay.tower_x1, siege.lay.stair_run, siege.lay.stair_z1,
 			GameConfig.ram_roof, SiegeMap.RAM_ROOF_RIDGE, SiegeMap.RAM_ROOF_EAVE_Y,
 			1.0 if GameConfig.crenel_block else 0.0, SiegeMap.LADDER_SILL_H, SiegeMap.STRIKE_H,
-			siege.lay.gate_z, siege.lay.inner_x, siege.lay.inner_half, 1.0 if siege.lay.nav_fix else 0.0]),
+			siege.lay.gate_z, siege.lay.inner_x, siege.lay.inner_half, 1.0 if siege.lay.nav_fix else 0.0, Role.YARD]),
 		PackedFloat64Array(siege.lay.ladder_z), PackedFloat64Array(siege.lay.ramp_z))
 	_sg_ready = 1
 	return true
@@ -6455,6 +6456,11 @@ func _siege_can_target(i: int, j: int) -> bool:
 		return false            # 牆頂弓兵被城門塔樓擋住，射不到（不要一直把箭插在塔樓上）
 	if team[i] == siege_attacker or utype[i] == UnitType.ARCHER or sortie:
 		return true
+	if squad_role[squad[i]] == Role.YARD and zj != SiegeMap.Zone.IN:
+		# 退守內院：不回頭追牆上的人，只還手貼身的
+		var dx := pos[j].x - pos[i].x
+		var dz := pos[j].z - pos[i].z
+		return lvl[i] == lvl[j] and dx * dx + dz * dz < YARD_FIGHT * YARD_FIGHT
 	if zj == SiegeMap.Zone.OUT:
 		return false            # 守方近戰不出城（城門破了也是在門內列陣堵門）
 	if zj == SiegeMap.Zone.LADDER:
@@ -6915,6 +6921,42 @@ func _ai_mount(s: int) -> bool:
 	return not _mount_by_player.has(s)
 
 
+## 退守內院（SiegeLayout.yard，2026-12-24 A 國城堡守城戰）：攻方在牆頂與城內的人數 ≥ YARD_MIN，而且不少於還在牆上的守軍 × YARD_RATIO
+## → 守方小隊離開城牆，到內院列陣。玩家下過命令的小隊（Role.NORMAL）照玩家的，不退
+const YARD_MIN := 10
+const YARD_RATIO := 0.35
+const YARD_FIGHT := 2.5       # 往內院退的路上，只還手這麼近的敵人
+var _yard_done := false
+
+
+func _siege_yard_check(att: int) -> void:
+	if _yard_done or siege.lay.yard.is_empty() or sortie:
+		return
+	var foes := 0
+	var mine := 0
+	for i in count:
+		if state[i] == State.DEAD or lvl[i] == 2:
+			continue
+		if team[i] == att:
+			foes += int(siege.zone_of(lvl[i], pos[i].x) != SiegeMap.Zone.OUT)
+		elif lvl[i] == 1:
+			mine += 1
+	if foes < YARD_MIN or foes < mine * YARD_RATIO:
+		return
+	_yard_done = true
+	siege_event.emit("城牆失守，守軍退守內院！")
+	var k := 0
+	for s in squad_count:
+		if squad_team[s] == att or squad_alive[s] == 0 or squad_order[s] != Order.HOLD or squad_role[s] == Role.NORMAL:
+			continue
+		var y: Vector2 = siege.lay.yard[k % siege.lay.yard.size()]
+		squad_role[s] = Role.YARD
+		squad_zone[s] = SiegeMap.Zone.IN
+		squad_anchor[s] = Vector3(y.x + (k / siege.lay.yard.size()) * 3.0, 0, siege.lay.gate_z + y.y)
+		squad_facing[s] = Vector3(-1, 0, 0)
+		k += 1
+
+
 ## 雙方指揮官（攻城戰版）
 func _siege_army_tick(delta: float) -> void:
 	_army_timer -= delta
@@ -6931,6 +6973,7 @@ func _siege_army_tick(delta: float) -> void:
 		siege_event.emit("攻城開始！")
 	if siege.gate_broken:
 		_on_gate_broken()
+	_siege_yard_check(att)
 	# 守方：哪道梯子有攻方爬上牆，就從城內預備隊派一隊上去
 	var on_wall := PackedInt32Array()
 	on_wall.resize(siege.lay.ladder_z.size())
