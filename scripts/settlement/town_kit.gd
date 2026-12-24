@@ -9,9 +9,9 @@ extends RefCounted
 const LAYERS := ["town/ashlar", "town/rubble", "town/plaster", "town/timber", "town/plank", "town/slate", "town/shake", "town/thatch", "town/tile",
 	"town/pave", "town/hay", "town/cloth", "town/soil", "plains/rock", "town/decor_window", "town/decor_door", "town/decor_sign", "town/decor_crop",
 	"town/brick", "town/redwall", "town/water", "town/decor_east",
-	"field/snow", "town/ice"]
-enum L { ASHLAR, RUBBLE, PLASTER, WOOD, PLANK, SLATE, SHAKE, THATCH, TILE, PAVE, HAY, CLOTH, SOIL, ROCK, WINDOW, DOOR, SIGN, CROP, BRICK, REDWALL, WATER, EAST, SNOW, ICE }
-const WEATHER := [L.ASHLAR, L.RUBBLE, L.PLASTER, L.BRICK, L.REDWALL]
+	"field/snow", "town/ice", "town/metal", "town/redbrick"]
+enum L { ASHLAR, RUBBLE, PLASTER, WOOD, PLANK, SLATE, SHAKE, THATCH, TILE, PAVE, HAY, CLOTH, SOIL, ROCK, WINDOW, DOOR, SIGN, CROP, BRICK, REDWALL, WATER, EAST, SNOW, ICE, METAL, REDBRICK }
+const WEATHER := [L.ASHLAR, L.RUBBLE, L.PLASTER, L.BRICK, L.REDWALL, L.REDBRICK]
 ## 牆上小圖在貼圖裡的位置（像素，32 像素 = 1 公尺）；跟 tools/sprite_baker/town_textures.py 對應
 const DECOR := {
 	"window": [L.WINDOW, Rect2(0, 0, 30, 38)], "shutters": [L.WINDOW, Rect2(32, 0, 62, 38)], "small": [L.WINDOW, Rect2(96, 0, 22, 24)],
@@ -93,6 +93,8 @@ func tri(layer: int, a: Vector3, b: Vector3, c: Vector3, n: Vector3, ua: Vector2
 	layer = remap.get(layer, layer)
 	if layer == L.ASHLAR or layer == L.RUBBLE:
 		tint *= stone
+	elif layer == L.METAL:
+		tint *= Color(0.62, 0.64, 0.68)
 	if (b - a).cross(c - a).dot(n) > 0.0:
 		var t := b
 		b = c

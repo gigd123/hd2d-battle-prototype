@@ -2,7 +2,7 @@ class_name TownBuilder
 extends RefCounted
 ## 把格局資料（TownLayouts）蓋成場景：每筆建築做成一個節點，圍籬每條一個。只在進場時跑一次。
 
-static var PARTS := {"a": TownPartsA, "b": TownPartsB, "c": TownPartsC, "d": TownPartsD}           # 國家零件；新國家加一筆
+static var PARTS := {"a": TownPartsA, "b": TownPartsB, "c": TownPartsC, "d": TownPartsD, "e": TownPartsE}           # 國家零件；新國家加一筆
 
 
 static func build(lay: Dictionary, terrain: TownTerrain) -> Node3D:

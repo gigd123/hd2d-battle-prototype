@@ -28,6 +28,8 @@ PAL = {
     "redwall": ["4e241c", "743529", "8f4334", "a05040", "b06250", "c07c68"],
     "water": ["1c3438", "28484c", "36605f", "467674", "64948c", "a4c4b4"],
     "ice": ["56666e", "687a82", "7c8e95", "92a3a8", "aebcbe", "dfe8e8"],
+    "metal": ["2c2f33", "44494e", "5a6067", "6d747b", "828a91", "9aa2a8"],
+    "redbrick": ["2f1a16", "4e2a22", "66382c", "7c4636", "905644", "a56c56"],
     "cloth": ["8f8468", "aa9e80", "c2b798", "d4caac", "e2dac0", "efe9d6"],
 }
 
@@ -408,3 +410,24 @@ for _ in range(9):
         for _i in range(int(rc.integers(8, 22))):
             x += np.cos(a); y += np.sin(a); s[int(y) % N, int(x) % N] = 5
 save("ice", "ice", s)
+
+# ---------------------------------------------------------------------------
+# E 國（鋼鐵王國）：立縫鐵皮屋頂（每 0.5 公尺一道縫、幾塊鏽斑）與紅磚
+# ---------------------------------------------------------------------------
+re_ = np.random.default_rng(113)
+f = fbm(re_, N, 5, 4); s = np.zeros((N, N))
+for c in range(N // 16):
+    s[:, c * 16:c * 16 + 16] = 2 + (re_.random() > .6) - (re_.random() > .85)
+s += (f > .62) * 1.0 - (f < .28)
+for y in (0, 61):
+    s[y] = 1; s[y + 1] += 1                       # 橫向接縫
+s[:, ::16] = 0; s[:, 1::16] = 4; s[:, 2::16] = 1   # 立起來的縫：亮邊與影子
+save("metal", "metal", s)
+im = np.array(Image.open(OUT / "metal.png")); g = fbm(re_, N, 9, 4); streak = noise(re_, N, 32) * .5 + g * .5
+rust = (g > .76) & (streak > .5)
+for lv, col in ((0, (58, 38, 30)), (1, (86, 54, 38)), (2, (112, 72, 50)), (3, (130, 88, 62))):
+    m = rust & (np.clip(s, 0, 3).astype(int) == lv); im[m, :3] = col
+Image.fromarray(im).save(OUT / "metal.png")
+v, gap, top, bot = bricks(re_, 20, 8, .05); f = fbm(re_, N, 5)
+save("redbrick", "redbrick", np.where(gap, 0, 2 + (v > .5) + (v > .85) - (v < .2) + (f > .75) - (f < .22)))
+

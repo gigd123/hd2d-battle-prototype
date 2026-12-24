@@ -63,9 +63,8 @@ static func _emitter(n: int, life: float, size: float, ramp: Array, scales: Vect
 	return p
 
 
-static func smoke(size := 0.55) -> GPUParticles3D:
-	var c := Color(0.62, 0.63, 0.67)
-	return _emitter(14, 5.0, size, [Color(c, 0.0), Color(c, 0.42), Color(c, 0.22), Color(c, 0.0)], Vector2(0.7, 3.2), Vector2(0.8, 1.2), false)
+static func smoke(size := 0.55, c := Color(0.62, 0.63, 0.67)) -> GPUParticles3D:
+	return _emitter(14, 5.0, size, [Color(c, 0.0), Color(c, 0.42 * c.a), Color(c, 0.22 * c.a), Color(c, 0.0)], Vector2(0.7, 3.2), Vector2(0.8, 1.2), false)
 
 
 ## 火：s = 大小（1 = 營火）；light = 加一盞照亮附近的燈
