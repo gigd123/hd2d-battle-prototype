@@ -29,8 +29,8 @@ const RECIPES := ["a_town_gold", "a_town_river", "a_castle_hazel", "a_castle_nor
 	"c_town_spring", "c_castle_isle", "c_castle_cliff", "c_castle_bay", "c_castle_ring", "c_castle_steps",
 	"d_castle_ring", "d_castle_isle", "d_castle_pass", "d_castle_cape", "d_castle_falls",
 	"d_castle_bog", "d_castle_wood", "d_castle_ship", "d_castle_barrow", "d_castle_iron",
-	"c_town_lake", "c_town_herd", "c_castle_west", "c_castle_east", "c_village_pond",
-	"d_town_fjord", "d_town_cape", "d_castle_west", "d_castle_south", "d_town_hill",
+	"c_town_lake", "c_town_herd", "c_castle_west", "c_castle_east", "c_village_pond", "c_village_pine",
+	"d_town_fjord", "d_town_cape", "d_castle_west", "d_castle_south", "d_town_hill", "d_village_fire", "d_village_shore",
 	"e_town_royal", "e_town_valley", "e_castle_old", "e_castle_kin", "e_castle_gorge", "e_village_mine"]
 ## 用同一個村莊模板變出來的村莊：town_variants.gd 的 const V，由 TownVary 展開
 const VARIANTS := ["a_village_ring_river", "a_village_ring_wood", "a_village_ring_hill", "b_village_court_lake", "b_village_court_wood", "b_village_court_hill"]
