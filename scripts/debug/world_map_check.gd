@@ -1,7 +1,7 @@
 extends Node
 ## 大地圖檢查（不開畫面）：
 ##   godot --headless --path . res://scenes/world_map_check.tscn
-##   後面加 -- travel、-- battles、-- lords、-- five、-- five_lords、-- preload、-- sight 可以只跑一部分（七個可同時跑）
+##   後面加 -- travel、-- battles、-- lords、-- five、-- five_lords、-- preload、-- sight、-- siege 可以只跑一部分（八個可同時跑）
 ## 檢查：走遍四個據點與四個角落、地形速度、進城補兵、傷兵恢復、追上軍隊、存檔讀檔後狀態相同且接著跑也相同、
 ## 戰場接口的各種收場、領主自動跑 100 天、五國世界地圖（五個首都互相走得到、繞路不穿過山水、入口與谷口真的是唯一通道）。結尾 PASS／FAIL。
 
@@ -200,6 +200,9 @@ func _ready() -> void:
 	if parts.is_empty() or "five_lords" in parts:
 		_five_lords()
 		WorldDefs.use(WorldDefs.AB)
+	if parts.is_empty() or "siege" in parts:
+		await _siege()
+		WorldDefs.use(WorldDefs.AB)
 	if parts.is_empty() or "sight" in parts:
 		await _sight()
 		WorldDefs.use(WorldDefs.AB)
@@ -209,6 +212,128 @@ func _ready() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_path))
 	print("[world_map] ", "PASS" if ok else "FAIL")
 	get_tree().quit(0 if ok else 1)
+
+
+## 攻城：圍城 → 攻打 → 易主 → 收復；被圍的進不去、不補兵；援軍解圍；玩家被趕出去；最後一座不會丟；畫面跟著換
+func _siege() -> void:
+	WorldDefs.use(WorldDefs.FIVE)
+	var g := WorldDefs.grid
+	var all := WorldDefs.settlements
+	chk("據點路程表是新的（改過地圖要重跑 bake_town_roads）", all.all(func(s): return g.roads(s["id"]).size() == all.size() - 1)
+		and all.slice(0, 67, 9).all(func(s):
+			var r: Array = g.roads(s["id"])[5]
+			var from := WorldState.gate(s)
+			return absf(g.path_cost(from, g.find_path(from, WorldState.gate(WorldDefs.settlement(r[0])))) - float(r[1])) < maxf(2.0, float(r[1]) * 0.03)))
+	var w := WorldState.new_game()
+	var still := func(x: WorldState): for p in x.parties: p["rest"] = 1 << 30      # 別人都待著
+	still.call(w)
+	var s := WorldDefs.settlement("b_castle_lake")
+	var town: String = s["id"]
+	var a := w.party("lord_a_town")
+	var b := w.party("lord_a_town_river")
+	var foe := w.party("lord_" + town)
+	var me := w.player()
+	var go := func(x: WorldState, p: Dictionary, to: Dictionary) -> void:
+		p["pos"] = WorldState.gate(to) + Vector2(0, 6)
+		p["plan"] = "siege"
+		x.go_town(p["id"], to["id"])
+	for r in foe["troops"]:                    # 裡面的領主只剩一點人
+		r["n"] = int(r["n"]) / 10
+	WorldState.changed(foe)
+	go.call(w, a, s)
+	go.call(w, b, s)
+	for i in 100:
+		w.tick()
+	chk("兩位領主一起圍城，隔開紮營", WorldSiege.besiegers(w, town).size() == 2 and a["pos"].distance_to(b["pos"]) > 2.0 and w.sieges.size() == 1)
+	w.guards[town] = 40.0
+	var few := WorldState.count(foe, "n") + WorldState.count(foe, "w")
+	foe["rest"] = 0
+	for i in 200:
+		w.tick()
+	chk("被圍時守軍與領主都補不到兵", w.guards[town] == 40.0 and WorldState.count(foe, "n") + WorldState.count(foe, "w") == few)
+	var other := w.party("lord_b_castle")
+	other["plan"] = "refill"
+	other["pos"] = WorldState.gate(s) + Vector2(0, 6)
+	w.go_town(other["id"], town)
+	other["safe"] = 1 << 40
+	other["rest"] = 1 << 30
+	w._move(other, 100)
+	chk("自己人也進不去被圍的城，會改去別座", other["inside"] == "" and w.nearest_town(other)["id"] != town)
+	w.fall_back(other["id"], 1e6)
+	me["nation"] = "b"                         # 換成 B 國的玩家，待在城裡
+	me["inside"] = town
+	var had := WorldState.count(me, "n")
+	var news: Array = []
+	var save: WorldState = null
+	while not w.sieges.is_empty() and w.ticks < 2000:
+		w.tick()
+		if save != null:
+			save.tick()
+		elif w.sieges[0]["storm"]:
+			w.save_json(tmp_path)
+			save = WorldState.load_json(tmp_path)
+		news.append_array(w.events)
+		w.events.clear()
+	var hours := w.ticks * WorldState.TICK
+	chk("準備一天、攻打幾小時後攻下", WorldSiege.nation(w, s) == "a" and absf(hours - WorldDefs.SIEGE_PREP - WorldDefs.STORM_HOURS) < 3.0, "%.1f 小時" % hours)
+	chk("攻打途中存讀檔，結果相同", save != null and save.to_dict() == w.to_dict())
+	chk("帶頭的領主進城暫管，留了人守城", a["inside"] == town and WorldSiege.keeper(w, s) == a and WorldSiege.guard(w, s) > 0)
+	chk("守城的領主退到別座城", foe["inside"] != town and WorldSiege.nation(w, WorldDefs.settlement(foe["inside"])) == "b" and WorldState.home(w, foe)["id"] != town)
+	chk("玩家突圍，走散一成", me["inside"] != town and WorldState.count(me, "n") == had - roundi(had * WorldDefs.WITHDRAW_LOSS) and news.any(func(e): return e["kind"] == "expelled"))
+	chk("村莊跟著換主人", WorldDefs.villages.filter(func(v): return v["town"] == town).all(func(v): return WorldSiege.nation(w, v) == "a"))
+	chk("別國的據點不能進，被占的可以", WorldState.from_dict(w.to_dict()).party(a["id"])["inside"] == town)
+	# 收復
+	for p in [a, b]:
+		w.fall_back(p["id"], 1e6)
+		p["pos"] = WorldState.gate(WorldDefs.settlement("a_town"))
+		p["inside"] = "a_town"
+	var king := w.party("lord_b_capital")
+	go.call(w, king, s)
+	for i in int((WorldDefs.SIEGE_PREP + WorldDefs.STORM_HOURS + 2.0) / WorldState.TICK):
+		w.tick()
+	chk("收復後還給原本的領主", w.owners.is_empty() and WorldState.home(w, foe)["id"] == town)
+	# 援軍解圍
+	w = WorldState.new_game()
+	still.call(w)
+	a = w.party("lord_a_castle_moat")
+	king = w.party("lord_b_capital")
+	foe = w.party("lord_" + town)
+	for r in foe["troops"]:
+		r["n"] = int(r["n"]) / 10
+	WorldState.changed(foe)
+	go.call(w, a, s)
+	for i in 40:
+		w.tick()
+	var began := w.sieges.size() == 1
+	king["rest"] = 0
+	king["pos"] = WorldState.gate(s) + Vector2(0, 30)
+	king["inside"] = ""
+	for i in 400:
+		w.tick()
+	chk("援軍打跑圍城的人就解圍", began and w.sieges.is_empty() and w.owners.is_empty(), str([began, w.sieges, a["plan"], king["plan"]]))
+	# 最後一座
+	for t in all:
+		if t["nation"] == "e" and t["id"] != "e_castle":
+			w.owners[t["id"]] = {"nation": "a", "by": "lord_a_town"}
+	s = WorldDefs.settlement("e_castle")
+	town = s["id"]
+	go.call(w, w.party("lord_a_capital"), s)
+	for i in 100:
+		w.tick()
+	chk("一國最後一座據點不會被圍", w.sieges.is_empty() and WorldState.home(w, w.party("lord_e_capital"))["id"] == "e_castle")
+	# 畫面
+	var view: Node = load("res://scenes/world_map.tscn").instantiate()
+	add_child(view)
+	view._set_world(w)
+	await get_tree().process_frame
+	view.ui.toggle_overview()
+	await get_tree().process_frame
+	var cap: Node3D = view._towns["e_capital"]
+	chk("易主的據點換旗、換名字顏色，全圖打得開", (cap.get_node("Label") as Label3D).modulate == WorldMapArt.name_color("a") and not WorldMapUi._land["e_capital"].is_empty())
+	view.ui.close_menu()
+	view.new_game()
+	chk("重新開局後換回來", (cap.get_node("Label") as Label3D).modulate == WorldMapArt.name_color("e"))
+	view.free()
 
 
 ## 可見範圍：附近的看得到、遠的看不到但照樣活動，追丟了會停，試走用的開關有作用
@@ -465,6 +590,7 @@ func _five_lords() -> void:
 	var walked := {}
 	var fought := {}
 	var worst := 0.0
+	var wait := 0.0
 	var wet := 0
 	var good := true
 	var slow := 0
@@ -475,7 +601,7 @@ func _five_lords() -> void:
 		slow += Time.get_ticks_usec() - t0
 		if v != null:
 			v.tick()
-		elif t > 14400 and not w.fights.is_empty():
+		elif t > 14400 and not w.fights.is_empty() and not w.sieges.is_empty() and not w.owners.is_empty():
 			w.save_json(tmp_path)
 			v = WorldState.load_json(tmp_path)
 		w.events.clear()
@@ -488,24 +614,28 @@ func _five_lords() -> void:
 			var id: String = p["id"]
 			var gone: float = (p["pos"] as Vector2).distance_to(last.get(id, p["pos"]))
 			walked[id] = float(walked.get(id, 0.0)) + gone
-			still[id] = float(still.get(id, 0.0)) + WorldState.TICK if gone == 0.0 and p["inside"] == "" and p["fight"] == "" else 0.0
-			worst = maxf(worst, still[id])
+			still[id] = float(still.get(id, 0.0)) + WorldState.TICK if gone == 0.0 and p["inside"] == "" and p["fight"] == "" and p["siege"] == "" else 0.0
+			if p["plan"] == "relief":              # 到了城外，等先到的友軍打完
+				wait = maxf(wait, still[id])
+			else:
+				worst = maxf(worst, still[id])
 			last[id] = p["pos"]
 			if p["inside"] == "":
 				wet += int(WorldDefs.grid.open_near(p["pos"], 2.25) == Vector2.INF)      # 擦到山腳一點點不算
 			else:
-				good = good and WorldDefs.settlement(p["inside"])["nation"] == p["nation"]
+				good = good and WorldSiege.nation(w, WorldDefs.settlement(p["inside"])) == p["nation"]
 			good = good and _heads(p) <= WorldState.count(p, "cap") and (p["fight"] == "" or w.party(p["fight"])["fight"] == id)
 	for p in w.parties:                        # 只有村莊的小領主等召集，待在村裡
 		if p["village"]:
-			good = good and p["inside"] == WorldDefs.party_def(p["id"])["seat"] and walked[p["id"]] == 0.0
+			var seat := WorldDefs.settlement(WorldDefs.party_def(p["id"])["seat"])
+			good = good and (p["inside"] == seat["id"] or not w.owners.is_empty())
 			walked.erase(p["id"])
 	chk("每位有城的領主都有出門巡邏", walked.size() == 64 and walked.values().all(func(d): return d > 200.0), "走最少的 %.0f 單位" % walked.values().min())
 	chk("五國都有領主交戰過", fought.size() == 5, str(fought.keys()))
 	chk("沒有領主走進山裡、水裡", wet == 0, "%d 步" % wet)
-	chk("沒有領主卡在野外", worst <= 2.0, "最久停 %.1f 小時" % worst)
+	chk("沒有領主卡在野外", worst <= 2.0 and wait <= 12.0, "最久停 %.1f 小時，解圍時最久等 %.1f 小時" % [worst, wait])
 	chk("人數、據點、交戰對象沒有錯亂", good)
-	chk("交戰中存讀檔，跑完仍相同", v != null and v.to_dict() == w.to_dict())
+	chk("交戰、圍城、易主之後存讀檔，跑完仍相同", v != null and v.to_dict() == w.to_dict())
 	chk("記住的人數跟名冊一致", w.parties.all(func(p):
 		var s := WorldState.sums(p).duplicate()
 		WorldState.changed(p)

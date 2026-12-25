@@ -14,6 +14,7 @@ extends RefCounted
 ##   safe    到第幾個 tick 為止不會被追（玩家打完、撤離之後）
 ##   plan／since／skip／leg／stay  領主行動用：在做什麼、從何時開始追、到何時不追人、巡邏第幾段、在駐地待到何時
 ##   scout   隊伍技能「斥侯」的等級，影響玩家看得到多遠（技能還沒做，都是 0）
+##   siege   正在圍哪座據點（"" = 沒有），見 WorldSiege
 ##   sum     人數與速度的暫存，見 sums()；不存檔
 ##   refill／heal  補兵、療傷不到一人的零頭
 
@@ -30,7 +31,12 @@ var fights: Array = []
 ## 這一步發生的事，畫面讀完自己清掉。不存檔：
 ##   {"kind": "arrive"｜"meet"｜"busy"｜"stop", "party": id, "id": 對象 id}；meet 的 party 不是玩家時 = 玩家被追上
 ##   {"kind": "news", "text": 發生什麼事}
+##   {"kind": "expelled", "id": 據點, "to": 退到哪}：玩家待的據點被攻下
 var events: Array = []
+## 據點易主、守軍、圍城（WorldSiege）
+var owners := {}
+var guards := {}
+var sieges: Array = []
 
 
 static func save_path() -> String:
@@ -50,7 +56,7 @@ static func _new_party(d: Dictionary) -> Dictionary:
 		troops.append({"loadout": r["loadout"], "unit": r["unit"], "cap": r["count"], "n": r["count"], "w": 0})
 	return {"id": d["id"], "name": d["name"], "nation": d["nation"], "pos": d["at"],
 		"go": _no_go(), "inside": d.get("inside", ""), "troops": troops, "refill": 0.0, "heal": 0.0, "rest": 0,
-		"fight": "", "safe": 0, "plan": "", "since": 0, "skip": 0, "leg": 0, "stay": 0, "scout": 0, "village": d.get("village", false)}
+		"fight": "", "safe": 0, "plan": "", "since": 0, "skip": 0, "leg": 0, "stay": 0, "scout": 0, "siege": "", "village": d.get("village", false)}
 
 
 static func _no_go() -> Dictionary:
@@ -161,6 +167,7 @@ func _go(id: String, kind: String, at: Vector2, target: String) -> bool:
 		if kind == "point":
 			go["at"] = go["path"][-1]
 	p["inside"] = ""
+	p["siege"] = ""
 	p["go"] = go
 	return true
 
@@ -198,6 +205,8 @@ func tick() -> void:
 	for f in fights.duplicate():
 		if ticks >= int(f["until"]):
 			_end_fight(f)
+	if WorldSiege.on():
+		WorldSiege.tick(self)
 
 
 # ---------------------------------------------------------------------------
@@ -237,7 +246,10 @@ func pass_hours(h: float) -> void:
 
 ## 最近的己方據點。有烘焙地圖時，直線最近的三座再比誰走過去比較快（隔著山或河的不算近）
 func nearest_town(p: Dictionary) -> Dictionary:
-	var own := WorldDefs.settlements.filter(func(s): return s["nation"] == p["nation"])
+	var own := WorldDefs.settlements.filter(func(s): return WorldSiege.nation(self, s) == p["nation"])
+	if not sieges.is_empty():                  # 被圍的進不去，除非只剩那些
+		var open := own.filter(func(s): return WorldSiege.at(self, s["id"]).is_empty())
+		own = own if open.is_empty() else open
 	own.sort_custom(func(a, b): return p["pos"].distance_to(a["at"]) < p["pos"].distance_to(b["at"]))
 	if WorldDefs.grid == null:
 		return own[0]
@@ -253,11 +265,24 @@ func nearest_town(p: Dictionary) -> Dictionary:
 	return best
 
 
+## 領主的駐地；丟了就暫時以最近的己方據點為家，收復後自動回來
+static func home(w: WorldState, p: Dictionary) -> Dictionary:
+	var s := WorldDefs.settlement(WorldDefs.party_def(p["id"]).get("seat", ""))
+	if s.is_empty() or WorldSiege.nation(w, s) == p["nation"]:
+		return s
+	var town := WorldDefs.settlement(s.get("town", s["id"]))
+	for r in WorldDefs.grid.roads(town["id"]):
+		if WorldSiege.nation(w, WorldDefs.settlement(r[0])) == p["nation"]:
+			return WorldDefs.settlement(r[0])
+	return s
+
+
 ## 戰敗：直接回到最近的己方據點，休整 h 小時。回傳那個據點
 func fall_back(id: String, h: float) -> Dictionary:
 	var p := party(id)
 	var s := nearest_town(p)
 	p["go"] = _no_go()
+	p["siege"] = ""
 	p["pos"] = gate(s)
 	p["inside"] = s["id"]
 	p["rest"] = ticks + int(h / TICK)
@@ -307,13 +332,16 @@ func _move(p: Dictionary, steps: int) -> void:
 			events.append({"kind": "stop", "party": p["id"], "id": ""})
 		"town":
 			var s := WorldDefs.settlement(go["id"])
-			if s["nation"] == p["nation"] and s["kind"] != "village":
-				p["pos"] = gate(s)              # 進城；敵方據點、村莊就停在外面
+			var mine: bool = WorldSiege.nation(self, s) == p["nation"]
+			if mine and (p["village"] or s["kind"] != "village") and WorldSiege.at(self, s["id"]).is_empty():
+				p["pos"] = gate(s)              # 進城；敵方據點、被圍的、村莊就停在外面
 				p["inside"] = go["id"]
+			elif p["plan"] == "siege" and p["id"] != WorldDefs.PLAYER:
+				WorldSiege.arrive(self, p, s)
 			events.append({"kind": "arrive", "party": p["id"], "id": go["id"]})
 		"party":
 			var q := party(go["id"])
-			if q["fight"] != "":
+			if q["fight"] != "" or WorldSiege.storming(self, q):
 				events.append({"kind": "busy", "party": p["id"], "id": q["id"]})
 			elif p["id"] == WorldDefs.PLAYER or q["id"] == WorldDefs.PLAYER:
 				events.append({"kind": "meet", "party": p["id"], "id": q["id"]})
@@ -363,7 +391,7 @@ func _recover(p: Dictionary, steps: int) -> void:
 			changed(p)
 	else:
 		p["heal"] = 0.0
-	if town and missing(p) > 0 and ticks >= int(p["rest"]):
+	if town and missing(p) > 0 and ticks >= int(p["rest"]) and (sieges.is_empty() or WorldSiege.at(self, p["inside"]).is_empty()):
 		p["refill"] += WorldDefs.REFILL_PER_HOUR * TICK * steps
 		p["refill"] = snappedf(p["refill"], GRAIN)
 		while p["refill"] >= 1.0 and missing(p) > 0:
@@ -401,7 +429,8 @@ func to_dict() -> Dictionary:
 		if d["go"].has("path"):
 			d["go"]["path"] = Array(p["go"]["path"]).map(func(q): return [q.x, q.y])
 		out.append(d)
-	return {"version": VERSION, "map": WorldDefs.map, "size": [WorldDefs.size.x, WorldDefs.size.y], "ticks": ticks, "parties": out, "fights": fights.duplicate(true)}
+	return {"version": VERSION, "map": WorldDefs.map, "size": [WorldDefs.size.x, WorldDefs.size.y], "ticks": ticks, "parties": out, "fights": fights.duplicate(true),
+		"owners": owners.duplicate(true), "guards": guards.duplicate(), "sieges": sieges.duplicate(true)}
 
 
 ## 格式不對（壞檔、版本不同、別張地圖的、地圖大小變了、少了玩家）回傳 null
@@ -422,6 +451,7 @@ static func from_dict(d: Dictionary) -> WorldState:
 		for k in ["rest", "safe", "since", "skip", "leg", "stay", "scout"]:
 			p[k] = int(p.get(k, 0))
 		p["village"] = bool(p.get("village", false))
+		p["siege"] = str(p.get("siege", ""))
 		for k in ["heal", "refill"]:
 			p[k] = snappedf(p[k], GRAIN)
 		for r in p["troops"]:
@@ -431,13 +461,22 @@ static func from_dict(d: Dictionary) -> WorldState:
 		w.parties.append(p)
 	for f in d["fights"]:
 		w.fights.append({"a": f["a"], "b": f["b"], "until": int(f["until"])})
+	for id in d.get("owners", {}):             # 據點改名、拿掉之後，舊的紀錄不要留著
+		if not WorldDefs.settlement(id).is_empty():
+			w.owners[id] = d["owners"][id].duplicate()
+	for id in d.get("guards", {}):
+		if not WorldDefs.settlement(id).is_empty():
+			w.guards[id] = snappedf(d["guards"][id], 0.01)
+	for g in d.get("sieges", []):
+		if not WorldDefs.settlement(g["town"]).is_empty():
+			w.sieges.append({"town": g["town"], "nation": g["nation"], "since": int(g["since"]), "until": int(g["until"]), "storm": bool(g["storm"])})
 	if w.player().is_empty():
 		return null
 	for e in WorldDefs.parties:                # 存檔之後才加進地圖的領主
 		if w.party(e["id"]).is_empty():
 			w.parties.append(_new_party(e))
 	for p in w.parties:                        # 據點被拿掉、改到別國：不要卡在不存在的地方
-		if p["inside"] != "" and WorldDefs.settlement(p["inside"]).get("nation", "") != p["nation"]:
+		if p["inside"] != "" and (WorldDefs.settlement(p["inside"]).is_empty() or WorldSiege.nation(w, WorldDefs.settlement(p["inside"])) != p["nation"]):
 			w.fall_back(p["id"], 0.0)
 		if p["go"]["kind"] == "town" and WorldDefs.settlement(p["go"]["id"]).is_empty():
 			p["go"] = _no_go()
