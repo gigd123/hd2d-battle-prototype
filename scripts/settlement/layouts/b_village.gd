@@ -36,7 +36,7 @@ const LAYOUT := {
 		["well", 885, 446, 0, {}],
 		# 水田與旱田
 		["paddy", 605, 549, 0, {"w": 11.0, "d": 7.0}], ["paddy", 575, 640, 0, {"w": 11.0, "d": 7.6}], ["paddy", 690, 640, 0, {"w": 11.0, "d": 7.6}], ["paddy", 575, 720, 0, {"w": 11.0, "d": 8.0}], ["paddy", 690, 720, 0, {"w": 11.0, "d": 8.0}],
-		["field", 555, 187, 0, {"w": 13.0, "d": 6.4, "crop": 0}], ["field", 115, 402, 0, {"w": 13.0, "d": 7.4, "crop": 2}], ["field", 1155, 217, 0, {"w": 20.0, "d": 11.0, "crop": 1}], ["field", 870, 638, 0, {"w": 19.0, "d": 6.0, "crop": 0}],
+		["field", 555, 187, 0, {"w": 13.0, "d": 6.4, "crop": 0}], ["field", 110, 402, 0, {"w": 13.0, "d": 7.4, "crop": 2}], ["field", 1155, 217, 0, {"w": 20.0, "d": 11.0, "crop": 1}], ["field", 870, 638, 0, {"w": 19.0, "d": 6.0, "crop": 0}],
 		# 道具與牲畜
 		["cart", 1000, 385, 20, {"load": "hay"}], ["haystack", 1105, 350, 0, {}], ["bales", 985, 345, 60, {}], ["woodpile", 620, 384, 0, {}], ["clutter", 700, 392, 0, {"n": 4}], ["clutter", 390, 300, 0, {"n": 4}],
 		["drying", 800, 540, 10, {}], ["clutter", 900, 535, 0, {"n": 4}], ["drying", 250, 490, 0, {}], ["clutter", 330, 482, 0, {"n": 3}], ["signpost", 372, 452, 20, {}], ["clutter", 505, 610, 0, {"n": 3}], ["cart", 160, 640, -20, {}], ["trough", 1100, 470, 0, {"w": 2.4}],
@@ -61,4 +61,12 @@ const LAYOUT := {
 		["folk", [Vector2(600, 474), Vector2(760, 440), Vector2(895, 402), Vector2(985, 330)]], ["folk", [Vector2(120, 632), Vector2(330, 540), Vector2(395, 490)]], ["folk", [Vector2(425, 400), Vector2(480, 292), Vector2(640, 207)]],
 	],
 	"horses": [[1000, 378, 90]],
+	# 村莊戰（欄位說明在 scripts/battle/battle_town_ai.gd）
+	"raid": {
+		"clear": Rect2(-120, -20, 46, 72),
+		"lanes": [{"from": Vector2(-90, 700), "to": [Vector2(60, 655), Vector2(230, 590), Vector2(330, 540), Vector2(400, 487), Vector2(518, 484), Vector2(650, 470)]}, {"from": Vector2(-90, 310), "to": [Vector2(60, 318), Vector2(200, 335), Vector2(330, 372), Vector2(425, 400), Vector2(450, 470), Vector2(540, 482)]}],
+		"lane_order": [0, 1, 0, 0, 1], "cav_lane": {"from": Vector2(-130, 500), "to": [Vector2(0, 490), Vector2(110, 555), Vector2(235, 585), Vector2(340, 535), Vector2(410, 490), Vector2(600, 474)]},
+		"foot": [[Vector2(395, 462), Vector2(300, 550)], [Vector2(415, 508), Vector2(300, 550)], [Vector2(455, 478), Vector2(330, 540)], [Vector2(390, 362), Vector2(250, 345)], [Vector2(575, 474), Vector2(450, 480)], [Vector2(620, 474), Vector2(450, 480)], [Vector2(720, 452), Vector2(520, 484)]],
+		"arc": [[Vector2(470, 440), Vector2(330, 540)], [Vector2(655, 462), Vector2(520, 484)], [Vector2(690, 455), Vector2(520, 484)]], "cav": [[Vector2(700, 510), Vector2(520, 484)], [Vector2(730, 520), Vector2(520, 484)]], "sortie": [Vector2(620, 474), Vector2(480, 490), Vector2(420, 500)], "player": [Vector2(-150, 700), Vector2(600, 450)],
+	},
 }

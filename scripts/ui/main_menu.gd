@@ -198,7 +198,7 @@ func _build() -> void:
 
 	# --- 左：地圖與玩家 ---
 	var left := _section(cols, "地圖", 400, true)
-	_sieges = SiegeLayout.choices()
+	_sieges = SiegeLayout.choices(true)
 	_mode_opt = _option(left, "戰場", ["野戰"] + _sieges.map(func(c: Array) -> String: return "%s：%s" % [c[2], c[1]]), func(i):
 		setup.siege = i > 0
 		if i > 0:

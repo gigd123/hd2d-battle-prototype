@@ -28,6 +28,9 @@ static func build(id: String, k: TownKit, o: Dictionary) -> void:
 # 城牆與塔
 # ---------------------------------------------------------------------------
 static func wall(k: TownKit, o: Dictionary) -> void:
+	if o.get("palisade", false):
+		TownPartsD.wall(k, o)              # 森林木石堡的木柵
+		return
 	o["skin"] = "rock"
 	TownPartsB.wall(k, o)
 
