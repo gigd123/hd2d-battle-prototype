@@ -74,9 +74,8 @@ static func wall(k: TownKit, r: Dictionary, side: String) -> void:
 				k.cyl(L.ASHLAR, Vector3(x, 0, 0), 0.34, 0.34, h, 8, stone * 1.02, false)
 				k.box(L.ASHLAR, Vector3(x - 0.45, 0, 0), Vector3(x + 0.45, 0.7, 0.45), stone, -1, "-y-z")
 				k.box(L.ASHLAR, Vector3(x - 0.45, h * 0.62, 0), Vector3(x + 0.45, h * 0.62 + 0.28, 0.45), stone * 1.08, -1, "-z")
-		"tavern":                                   # A 旅店：石頭牆腳、白灰泥、木骨架
-			_face(k, L.RUBBLE, hl, 0, 1.2, stone * 0.9)
-			_face(k, L.PLASTER, hl, 1.2, h, Color(0.86, 0.80, 0.70))
+		"tavern":                                   # A 旅店：粗石牆、木骨架
+			_face(k, L.RUBBLE, hl, 0, h, stone * 0.9)
 			_posts(k, hl, bays, 0, h, wood * 0.72, 0.13)
 			for y: float in [1.2, h - 0.16]:
 				k.box(L.WOOD, Vector3(-hl, y - 0.1, 0), Vector3(hl, y + 0.1, 0.12), wood * 0.72, 0, "-z")
