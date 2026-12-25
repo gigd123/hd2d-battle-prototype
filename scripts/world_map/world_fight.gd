@@ -74,7 +74,7 @@ static func clear(w: WorldState, f: Dictionary) -> void:
 
 ## 「某某」或「某某等 3 支軍隊」
 static func title(team_: Array, who := func(p): return p["name"]) -> String:
-	return who.call(team_[0]) + ("等 %d 支軍隊" % team_.size() if team_.size() > 1 else "")
+	return Lang.t("{0}等 {1} 支軍隊", [who.call(team_[0]), team_.size()]) if team_.size() > 1 else Lang.t(who.call(team_[0]))
 
 
 # ---------------------------------------------------------------------------

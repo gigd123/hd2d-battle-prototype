@@ -162,7 +162,7 @@ static func _advance(w: WorldState, c: Dictionary) -> void:
 	c["pace"] = here.map(func(p): return WorldState.sums(p)["speed"]).min()
 	if not c["by"] in c["who"]:
 		c["by"] = WorldSiege._lead(here)["id"]
-	w.events.append({"kind": "news", "text": "%s 率領 %d 支軍隊（共 %d 人）從%s出發" % [WorldState._who(w.party(c["by"])), here.size(), _men(here), WorldDefs.settlement(c["rally"])["name"]]})
+	w.events.append({"kind": "news", "text": Lang.t("{0} 率領 {1} 支軍隊（共 {2} 人）從{3}出發", [WorldState._who(w.party(c["by"])), here.size(), _men(here), WorldDefs.settlement(c["rally"])["name"]])})
 
 
 static func _end(w: WorldState, c: Dictionary) -> void:
@@ -224,7 +224,7 @@ static func _call(w: WorldState, nation: String, kind: String, town: Dictionary,
 		"who": ids, "spots": ids.duplicate(), "since": w.ticks, "march": -1, "pace": 0.0}
 	w.campaigns.append(c)
 	var where: String = WorldDefs.settlement(rally)["name"]
-	w.events.append({"kind": "call", "nation": nation, "text": "%s 召集 %d 位領主在%s集結%s" % [w.party(king)["name"] + "（%s）" % TroopTree.faction(nation)["name"], who.size(), where, "，要救%s" % town["name"] if kind == "relief" else ""], "target": town["id"]})
+	w.events.append({"kind": "call", "nation": nation, "text": Lang.t("{0} 召集 {1} 位領主在{2}集結{3}", [Lang.t("{0}（{1}）", [w.party(king)["name"], TroopTree.faction(nation)["name"]]), who.size(), where, Lang.t("，要救{0}", [town["name"]]) if kind == "relief" else ""]), "target": town["id"]})
 
 
 ## 出兵：在邊境附近挑最值得、打得下的。大據點優先，自己的失土更優先
