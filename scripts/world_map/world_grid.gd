@@ -18,6 +18,7 @@ var _w := 0
 var _h := 0
 var _data := PackedByteArray()             # 每單位一格：地形｜擋路 8｜國家×16｜橋 128、高度高位、高度低位
 var _astar: AStarGrid2D
+var _roads := {}                           # 據點 id → [[別座據點 id, 走過去等於平原上幾單位]…]，近的在前
 
 
 static func open(map_id: String) -> WorldGrid:
@@ -32,6 +33,7 @@ static func open(map_id: String) -> WorldGrid:
 	g._data = img.get_data()
 	g._wall_off_towns()
 	g._build_nav()
+	g._load_roads()
 	return g
 
 
@@ -108,6 +110,17 @@ func _build_nav() -> void:
 				_astar.set_point_weight_scale(Vector2i(x, y), 1.0 / float(WorldDefs.TERRAIN_SPEED[v & 7]))
 
 
+## 據點之間的路程先算好（scenes/bake_town_roads.tscn），領主挑要打哪座時不用找路
+func _load_roads() -> void:
+	var path := DIR + id + "_roads.json"
+	if FileAccess.file_exists(path):
+		_roads = JSON.parse_string(FileAccess.get_file_as_string(path))
+
+
+func roads(town: String) -> Array:
+	return _roads.get(town, [])
+
+
 func _cell(p: Vector2) -> Vector2i:
 	return Vector2i(((p + size * 0.5) / CELL).floor())
 
@@ -168,18 +181,17 @@ func find_path(a: Vector2, b: Vector2) -> PackedVector2Array:
 		pts.insert(pts.size() - 1, _center(ids[-1]))
 	if _line_cost(a, pts[1]) == INF:
 		pts.insert(1, _center(ids[0]))
+	var sum := PackedFloat64Array([0.0])       # 沿格子路線走到第幾點的時間
+	for i in range(1, pts.size()):
+		sum.append(sum[-1] + minf(_line_cost(pts[i - 1], pts[i]), 1e9))
 	var at := 0
 	while at < pts.size() - 1:
-		var next := at + 1
-		var along := _line_cost(pts[at], pts[next])
-		var k := next + 1
-		while k < mini(pts.size(), at + LOOK_AHEAD):
-			along += _line_cost(pts[k - 1], pts[k])
-			if _line_cost(pts[at], pts[k]) <= along + 0.01:
-				next = k
-			k += 1
-		out.append(pts[next])
-		at = next
+		var k := mini(pts.size(), at + LOOK_AHEAD) - 1      # 從最遠的試起，第一個走得直的就是答案，不用每格都試
+		while k > at + 1 and _line_cost(pts[at], pts[k]) > sum[k] - sum[at] + 0.01:
+			k -= 1
+		k = maxi(k, at + 1)
+		out.append(pts[k])
+		at = k
 	return out
 
 

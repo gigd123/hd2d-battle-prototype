@@ -322,8 +322,12 @@ static func settlement(s: Dictionary, made := {}) -> Node3D:
 		made[key] = SettlementModels.make(s["nation"], s["kind"], s["nation"])
 	var n: Node3D = made[key].duplicate()
 	n.position = at3(s["at"])
-	n.add_child(label(s["name"], SettlementModels.LABEL_Y[s["kind"]] / float(SettlementModels.SCALE[s["kind"]]), 30 if s["kind"] == "village" else 44, (WorldDefs.NATION_COLOR[s["nation"]] as Color).lightened(0.55)))
+	n.add_child(label(s["name"], SettlementModels.LABEL_Y[s["kind"]] / float(SettlementModels.SCALE[s["kind"]]), 30 if s["kind"] == "village" else 44, name_color(s["nation"])))
 	return n
+
+
+static func name_color(nation: String) -> Color:
+	return (WorldDefs.NATION_COLOR[nation] as Color).lightened(0.55)
 
 
 ## 村莊目前只有畫面，不能進去

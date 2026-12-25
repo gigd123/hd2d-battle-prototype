@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://ccrjxf73toa0t"
-path="res://.godot/imported/spear.png-914ffa70ba915b5ccd265c7a59957044.image"
+path="res://.godot/imported/spear.png-914ffa70ba915b5ccd265c7a59957044.ctex"
 
 [deps]
 
 source_file="res://art/hd/knight/spear.png"
-dest_files=["res://.godot/imported/spear.png-914ffa70ba915b5ccd265c7a59957044.image"]
+dest_files=["res://.godot/imported/spear.png-914ffa70ba915b5ccd265c7a59957044.ctex"]
 
 [params]
 
