@@ -322,6 +322,15 @@ const ALL := [
 	{"id": "cav_hard_bow", "prof": "bow", "name": "硬弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
 		"troop": {"range": 40.0, "proj_dmg": 1.35, "pcrit": 0.02, "pierce": 0.2, "spread": 0.04, "ammo": 8}},
+	# ===== 2026-12-25 謝冬、許忠的武器（Leo 指定「梨花開山斧」與「藏在背後的弩，精準無比」；數值是起始值，待量測）=====
+	# 開山斧：馬上掄的雙手大斧。跟騎兵大劍同一級，揮得慢一點、範圍小一點，換來雙手斧的破盾與破甲
+	{"id": "cav_great_axe", "prof": "two_hand", "name": "開山斧", "shield_dmg": 2.2, "armor_pierce": 0.2, "break_dmg": 0.6, "break_react": "heavy", "layer": "axe_ts", "anim": "heavy", "hands": 2,
+		"shield": false, "block": "weapon", "player": false,
+		"troop": {"reach": 2.2, "dmg_min": 17.0, "dmg_max": 24.0, "cd_min": 1.8, "cd_max": 2.4, "arc_deg": 130.0, "max_targets": 2, "knock": 1.5}},
+	# 騎弩：馬上用的輕弩，射得準、能穿甲，上弦比弓慢很多，箭帶得少。動作與圖層借用騎射的弓（馬背上沒有踩鐙上弦的動作）
+	{"id": "cav_xbow", "prof": "crossbow", "name": "騎弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
+		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
+		"troop": {"range": 42.0, "shot_cd_min": 4.4, "shot_cd_max": 5.4, "proj_dmg": 1.7, "pcrit": 0.03, "pierce": 0.5, "spread": 0.012, "ammo": 12, "proj_shield": 1.0, "proj": "bolt"}},
 	# 精製戟：長戟的好鋼版。截得住騎兵但沒有反騎兵加成（專剋騎兵的是長槍兵），打步兵、騎兵都行
 	{"id": "ji_fine", "prof": "polearm", "name": "精製長戟", "shield_dmg": 1.6, "break_dmg": 0.5, "break_react": "heavy", "armor_pierce": 0.05, "layer": "axe_tl", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "player": false,

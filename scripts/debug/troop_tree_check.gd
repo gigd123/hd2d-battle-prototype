@@ -230,6 +230,16 @@ func _ready() -> void:
 			if String(r["loadout"]).contains("hongyi"):
 				n += int(r["count"])
 		chk("領主編成 %s：100 人裡背嵬 %d 人" % q, all == 100 and n == q[1], "%d／%d" % [n, all])
+	# Leo 2026-12-25 指定的三位：騎兵比例（謝冬 40%、許忠 25%、愛德華 50%）與背嵬
+	for q in [["b:xiedong", 40, 20], ["b:xuzhong", 25, 20], ["a:edward", 50, 0]]:
+		var sum := 0
+		var cav := 0
+		var elite := 0
+		for r: Dictionary in TroopTree.army_rows(q[0], 100):
+			sum += int(r["count"])
+			cav += int(r["count"]) if int(r["unit"]) == 2 else 0
+			elite += int(r["count"]) if String(r["loadout"]).contains("hongyi") else 0
+		chk("領主編成 %s：100 人裡騎兵 %d 人、背嵬 %d 人" % q, sum == 100 and cav == q[1] and elite == q[2], "%d %d %d" % [sum, cav, elite])
 	var gu := 0
 	var gh := 0
 	for r: Dictionary in TroopTree.army_rows("b:guhong", TroopTree.army_size("b:guhong")):
