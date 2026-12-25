@@ -171,12 +171,22 @@ func begin_world_battle(b: WorldBattle) -> void:
 		_setup_before_world = setup
 	world_battle = b
 	setup = b.setup
-	siege_mode = false
+	siege_mode = b.town != ""
+	if siege_mode:                         # 玩家攻城或守城：進那座據點的實景
+		siege_id = b.siege_scene()
+		siege_side = 1 if b.defend else 0
+		siege_engines = ""
+		siege_armies = [b.setup.armies[1], b.setup.armies[0]] if b.defend else b.setup.armies      # [攻方, 守方]
+		battle_seed = b.setup.seed_value
 	legacy_layout = false
 
 
 func end_world_battle() -> void:
 	if world_battle != null:
+		if world_battle.town != "":
+			siege_mode = false
+			siege_side = -1
+			siege_armies = []
 		world_battle = null
 		setup = _setup_before_world
 const LAST_SETUP_PATH := "user://last_setup.json"

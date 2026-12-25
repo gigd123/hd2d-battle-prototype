@@ -2078,3 +2078,104 @@ msgstr "Siege Test Field"
 
 msgid "{0}（{1}）：左鍵橫掃 {2}°、最多 {3} 人，連按第三下突刺 {4} m；奔跑中出手直接突刺；右鍵用刀格擋"
 msgstr "{0} ({1}): left mouse sweeps {2}°, up to {3} targets, third press thrusts {4} m; attacks while running thrust at once; right mouse parries"
+
+# ---- 大地圖攻城 ----
+
+msgid "{0}：你是攻方（{1} 人）。扛雲梯上牆、推攻城槌撞開城門"
+msgstr "{0}: you are attacking ({1} men). Climb the ladders and ram the gate"
+
+msgid "攻下{0}"
+msgstr "{0} taken"
+
+msgid "攻打{0}失敗"
+msgstr "The assault on {0} failed"
+
+msgid "從{0}撤退"
+msgstr "Retreated from {0}"
+
+msgid "攻打{0}失敗，你被俘了"
+msgstr "The assault on {0} failed and you were captured"
+
+msgid "{0}由 {1} 暫管，留下 {2} 人守城"
+msgstr "{0} is held by {1}. Garrison left: {2}"
+
+msgid "攻方 {0} 支軍隊"
+msgstr "Attackers (armies: {0})"
+
+msgid "守方 {0} 支軍隊"
+msgstr "Defenders (armies: {0})"
+
+msgid "兵力評估（算進城牆）：{0}"
+msgstr "Odds (walls included): {0}"
+
+msgid "加入圍城（還要準備 {0} 小時）"
+msgstr "Join the siege (hours of preparation left: {0})"
+
+msgid "開始圍城（準備 {0} 小時後可以進攻）"
+msgstr "Lay siege (hours before an assault: {0})"
+
+msgid "在{0}外紮營。準備好會通知你，點這座據點可以撤圍"
+msgstr "Camped outside {0}. You will be told when ready. Click the settlement to lift the siege"
+
+msgid "還要準備 {0} 小時才能進攻"
+msgstr "Hours of preparation left before an assault: {0}"
+
+msgid "還有 {0} 位領主在路上"
+msgstr "Lords still on the way: {0}"
+
+msgid "進攻（進戰場）"
+msgstr "Assault (fight the battle)"
+
+msgid "繼續圍城"
+msgstr "Keep Besieging"
+
+msgid "撤圍"
+msgstr "Lift the Siege"
+
+msgid "你帶著剩下的人退下來"
+msgstr "You pull back with the men you have left"
+
+msgid "這是這個國家最後一座據點，外交做好之前還不能攻打"
+msgstr "This is the realm's last stronghold and cannot be attacked until diplomacy is in the game"
+
+msgid "別國的軍隊正在圍這座據點"
+msgstr "Another realm is already besieging this place"
+
+msgid "友軍正在攻打城牆，等他們打完"
+msgstr "Your allies are storming the walls. Wait until they finish"
+
+msgid "{0}：你是守方（{1} 人）。守住城牆與城門 10 分鐘"
+msgstr "{0}: you are defending ({1} men). Hold the walls and the gate for 10 minutes"
+
+msgid "{0}{1}：你是{2}（{3} 人）。{4}"
+msgstr "{0}{1}: You lead the {2} ({3} troops). {4}"
+
+msgid "守住{0}"
+msgstr "{0} held"
+
+msgid "{0}失守"
+msgstr "{0} has fallen"
+
+msgid "{0}失守，你突圍離開"
+msgstr "{0} has fallen. You broke out"
+
+msgid "{0}失守，你被俘了"
+msgstr "{0} has fallen and you were captured"
+
+msgid "你帶著剩下的人退到{0}"
+msgstr "You fall back to {0} with the men you have left"
+
+msgid "敵軍包圍了{0}，約 {1} 小時後攻城。你可以留下來守城，或先出城"
+msgstr "The enemy has surrounded {0}. Hours before the assault: {1}. Stay and defend, or leave now"
+
+msgid "你從{0}突圍，走散一成的人，退到{1}"
+msgstr "You broke out of {0}, lost a tenth of your men and fell back to {1}"
+
+msgid "敵軍開始攻打{0}"
+msgstr "The enemy is storming {0}"
+
+msgid "守城（進戰場）"
+msgstr "Defend (fight the battle)"
+
+msgid "突圍（走散約一成的人）"
+msgstr "Break out (about a tenth of your men are lost)"

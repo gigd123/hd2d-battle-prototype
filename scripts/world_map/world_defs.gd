@@ -75,6 +75,10 @@ const GUARD_GROW := 0.5                    # 守軍每小時補幾人（被圍�
 ## 城牆讓守方兵力乘幾倍，看據點原本是哪一國蓋的。照 2026-12-25 五國攻守城電腦對打：100 人守得住 100 人、多半守不住 150 人；B 守得比較穩，E 最難打
 const WALL := {"a": 1.25, "b": 1.4, "c": 1.3, "d": 1.2, "e": 1.5}
 const SIEGE_PREP := {"capital": 72.0, "city": 48.0, "castle": 24.0}      # 圍城準備（做雲梯、衝車）幾小時才攻打；越大座越久，援軍才來得及
+const SIEGE_ASK := 24.0                    # 玩家圍城準備好之後說「再圍一陣子」，幾小時後再問
+## 還沒有攻城戰場的六座：玩家攻打時先借同一國、同一種據點的戰場
+const SIEGE_SCENE := {"b_town": "b_town_canal", "c_town": "c_town_herd", "d_town": "d_town_fjord",
+	"b_castle": "b_castle_ridge", "c_castle": "c_castle_west", "d_castle": "d_castle_west"}
 const STORM_HOURS := 6.0                   # 攻打幾小時
 const SIEGE_PATIENCE := 72.0               # 一直不夠強，圍多久就撤
 const SIEGE_DARE := 1.15                   # 兵力比（已算城牆）多少才去圍城
