@@ -15,12 +15,14 @@ const S := {
 	"a": {"wall": L.ASHLAR, "tint": Color(0.96, 0.94, 0.90), "trim": Color(1.0, 1.0, 0.98), "foot": Color(0.88, 0.86, 0.83), "top": L.PAVE, "butt": 7.0},
 	"b": {"wall": L.BRICK, "tint": Color(0.52, 0.53, 0.57), "trim": Color(0.80, 0.78, 0.75), "foot": Color(0.70, 0.69, 0.67), "top": L.PAVE, "top_tint": Color(0.9, 0.9, 0.9), "batter": 0.7},
 	"b_red": {"wall": L.REDWALL, "tint": Color(0.60, 0.48, 0.46), "trim": Color(0.80, 0.78, 0.75), "foot": Color(0.70, 0.69, 0.67), "top": L.PAVE, "top_tint": Color(0.9, 0.9, 0.9), "batter": 0.7},
+	"b_earth": {"wall": L.ADOBE, "tint": Color(0.94, 0.84, 0.68), "trim": Color(0.92, 0.84, 0.72), "foot": Color(0.82, 0.74, 0.62), "top": L.PAVE, "top_tint": Color(0.95, 0.88, 0.76), "batter": 0.7},
 	"c": {"wall": L.RUBBLE, "tint": W, "trim": W, "foot": Color(0.86, 0.86, 0.88), "top": L.PLANK, "top_tint": Color(0.80, 0.72, 0.66), "batter": 0.6, "stone": Color(0.66, 0.68, 0.73), "cut": 1.0, "snow": true},
 	"d": {"wall": L.RUBBLE, "tint": Color(0.72, 0.71, 0.70), "trim": Color(0.72, 0.71, 0.70), "foot": Color(0.66, 0.65, 0.64), "top": L.PLANK, "top_tint": Color(0.86, 0.76, 0.66), "batter": 0.35, "stone": Color(0.80, 0.79, 0.78), "log": true},
+	"c_wood": {"wall": L.RUBBLE, "tint": Color(0.92, 0.92, 0.94), "trim": Color(0.92, 0.92, 0.94), "foot": Color(0.84, 0.84, 0.87), "top": L.PLANK, "top_tint": Color(0.86, 0.76, 0.66), "batter": 0.35, "stone": Color(0.94, 0.94, 0.96), "log": true, "snow": true},
 	"e": {"wall": L.ASHLAR, "tint": W, "trim": W, "foot": Color(0.86, 0.86, 0.86), "top": L.PAVE, "top_tint": Color(0.56, 0.56, 0.59), "stone": Color(0.47, 0.48, 0.51), "butt": 6.0, "iron": true},
 }
 ## 城門板（SiegeMap 的木門）在各國的顏色
-const DOOR := {"b": Color(0.92, 0.40, 0.34), "b_red": Color(0.92, 0.40, 0.34), "c": Color(0.72, 0.64, 0.62), "d": Color(1.05, 0.92, 0.80), "e": Color(0.46, 0.46, 0.52)}
+const DOOR := {"b": Color(0.92, 0.40, 0.34), "b_red": Color(0.92, 0.40, 0.34), "b_earth": Color(0.80, 0.60, 0.46), "c": Color(0.72, 0.64, 0.62), "c_wood": Color(0.72, 0.64, 0.62), "d": Color(1.05, 0.92, 0.80), "e": Color(0.46, 0.46, 0.52)}
 const LOG := Color(0.80, 0.68, 0.56)
 const SNOW := Color(0.96, 0.98, 1.0)
 

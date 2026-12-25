@@ -41,4 +41,12 @@ const LAYOUT := {
 		["folk", [Vector2(270, 632), Vector2(400, 563), Vector2(590, 445), Vector2(640, 397)]], ["folk", [Vector2(455, 245), Vector2(505, 292), Vector2(595, 343)]],
 	],
 	"horses": [[1000, 590, 60, "reindeer"], [1070, 610, -110, "reindeer"], [1130, 560, 200, "reindeer"], [1080, 474, 0, "reindeer"]],
+	# 村莊戰（欄位說明在 scripts/battle/battle_town_ai.gd）
+	"raid": {
+		"clear": Rect2(-120, -50, 56, 126),
+		"lanes": [{"from": Vector2(-130, 820), "to": [Vector2(120, 710), Vector2(260, 640), Vector2(400, 565), Vector2(500, 500), Vector2(590, 445), Vector2(680, 405)]}, {"from": Vector2(-130, 110), "to": [Vector2(60, 50), Vector2(240, 95), Vector2(370, 150), Vector2(440, 225), Vector2(500, 290), Vector2(600, 345)]}],
+		"lane_order": [0, 1, 0, 0, 1], "cav_lane": {"from": Vector2(-190, 960), "to": [Vector2(60, 860), Vector2(300, 740), Vector2(520, 660), Vector2(515, 570), Vector2(540, 490)]},
+		"foot": [[Vector2(478, 490), Vector2(300, 610)], [Vector2(500, 530), Vector2(300, 610)], [Vector2(540, 478), Vector2(400, 565)], [Vector2(480, 300), Vector2(370, 150)], [Vector2(545, 315), Vector2(440, 225)], [Vector2(610, 430), Vector2(500, 500)], [Vector2(640, 360), Vector2(500, 290)]],
+		"arc": [[Vector2(600, 470), Vector2(400, 565)], [Vector2(645, 435), Vector2(500, 500)], [Vector2(625, 335), Vector2(500, 290)]], "cav": [[Vector2(740, 510), Vector2(540, 490)], [Vector2(780, 495), Vector2(540, 490)]], "sortie": [Vector2(700, 640), Vector2(600, 690), Vector2(420, 700)], "player": [Vector2(-240, 830), Vector2(700, 420)],
+	},
 }

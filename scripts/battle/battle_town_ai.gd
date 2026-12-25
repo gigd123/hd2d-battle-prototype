@@ -64,12 +64,12 @@ func _init(p_bm: BattleManager, lay: Dictionary, p_nav: TownNav) -> void:
 
 
 static func has_raid(id: String) -> bool:
-	return TownLayouts.FILES.has(id) and TownLayouts.layout(id).has("raid") and not TownLayouts.layout(id).has("siege")
+	return TownLayouts.FILES.has(id) and TownLayouts.card(id)["fight"] == "raid"
 
 
 ## 兩段式的城鎮：城牆失守後還有街道戰
 static func has_streets(id: String) -> bool:
-	return TownLayouts.FILES.has(id) and TownLayouts.layout(id).has("raid") and TownLayouts.layout(id).has("siege")
+	return TownLayouts.FILES.has(id) and TownLayouts.card(id)["fight"] == "both"
 
 
 ## 陣營 t 是攻方（0）還是守方（1）

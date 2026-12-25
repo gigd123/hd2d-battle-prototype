@@ -109,18 +109,24 @@ func _height_at(x: float, z: float) -> float:
 		var far := Vector2(x - float(m[0]), z - float(m[1])).length() / float(m[2])
 		if far < 1.0:
 			h += float(m[3]) * pow(1.0 - far * far, 1.6) * (1.0 + 0.55 * _noise.get_noise_2d(x * 4.0, z * 4.0))
+	for m: Array in lay.get("berms", []):
+		var q4 := _inv * Vector3(x, 0, z)
+		var d2 := INF
+		for i in (m[0] as Array).size() - 1:
+			d2 = minf(d2, Vector2(q4.x, q4.z).distance_to(Geometry2D.get_closest_point_to_segment(Vector2(q4.x, q4.z), m[0][i], m[0][i + 1])))
+		h += float(m[1]) * (1.0 - smoothstep(float(m[2]) * 0.3, float(m[2]), d2))
 	for t: Array in _terraces:
 		if Geometry2D.is_point_in_polygon(Vector2(x, z), t[0]):
 			h = t[1] + h if t[2].x < 1e5 else float(t[1])
 			h *= 1.0 - smoothstep(t[2].x, t[2].y, absf(x))      # 山壁往兩側慢慢變矮
+	if not _waters.is_empty() and water_level != -INF:
+		h = maxf(h, water_level + 0.5)         # 岸上的起伏別低於水面，免得平地冒出水窪
 	if not _stream.is_empty():
 		# 有小溪的地方別低於水面，再把河道挖下去
 		h = maxf(h, 0.0)
 		var sd := stream_dist(x, z)
 		var w: float = lay["stream"]["w"] * 0.5
 		h = lerpf(-float(lay["stream"].get("depth", 1.0)), h, smoothstep(w * 0.45, w + 1.2, sd))
-	if not _waters.is_empty() and water_level != -INF:
-		h = maxf(h, water_level + 0.5)         # 岸上的起伏別低於水面，免得平地冒出水窪
 	for w: Array in _waters:
 		var sd := _shore(w[0], x, z)
 		if sd < 3.0:

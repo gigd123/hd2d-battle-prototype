@@ -42,6 +42,17 @@ func _open(c: Vector2i) -> bool:
 	return _free[c]
 
 
+## 從 a 格往上走到 b 格會不會太陡（玩家爬得上約 46 度；斜著爬時要看整個坡面，不能只看這一步）
+func _steep(a: Vector2i, b: Vector2i) -> bool:
+	var h := func(c: Vector2i) -> float: return town.terrain.get_height(c.x * STEP, c.y * STEP)
+	var up: float = h.call(b) - h.call(a)
+	if up < STEP * 0.4:
+		return false
+	var side := Vector2i(b.y - a.y, a.x - b.x)
+	var across: float = (h.call(b + side) - h.call(b - side)) * 0.5
+	return Vector2(up, across).length() > STEP * 0.9
+
+
 static func _cell(p: Vector3) -> Vector2i:
 	return Vector2i(roundi(p.x / STEP), roundi(p.z / STEP))
 
@@ -55,7 +66,7 @@ func _flood(from: Vector2i) -> Dictionary:
 		var c := q[i]
 		i += 1
 		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			if not prev.has(c + d) and _open(c + d):
+			if not prev.has(c + d) and _open(c + d) and not _steep(c, c + d):      # 太陡的岸走不上去，要繞橋或緩坡
 				prev[c + d] = c
 				q.append(c + d)
 	return prev

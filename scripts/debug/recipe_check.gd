@@ -5,11 +5,11 @@ extends Node
 
 func _ready() -> void:
 	var bad := 0
-	for id: String in TownLayouts.RECIPES:
+	for id: String in TownLayouts.RECIPES + TownLayouts.VARIANTS:
 		var args := Array(OS.get_cmdline_user_args())
-		if args.any(func(a: String) -> bool: return TownLayouts.RECIPES.has(a)) and not args.has(id):
+		if args.any(func(a: String) -> bool: return TownLayouts.FILES.has(a)) and not args.has(id):
 			continue
-		var r := TownLayouts.recipe(id)
+		var r := TownLayouts.recipe(id) if id in TownLayouts.RECIPES else {}
 		var l := TownLayouts.layout(id)
 		var out := TownCompose.problems(l, r)
 		var s := SiegeLayout.of(id)

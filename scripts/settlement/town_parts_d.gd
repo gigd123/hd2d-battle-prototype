@@ -17,6 +17,8 @@ static func build(id: String, k: TownKit, o: Dictionary) -> void:
 	k.smoky = true
 	if id in OWN:
 		Callable(TownPartsD, id).call(k, o)
+	elif id == "bridge":
+		TownPartsB.bridge(k, o)               # 木橋（A 國那座是石造的）
 	else:
 		if id == "stable" and not o.has("roof"):
 			o["roof"] = "thatch"

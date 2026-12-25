@@ -18,7 +18,12 @@ extends RefCounted
 ##   wards     城裡、城外的另一圈牆（雙重城牆、甕城、內城）：{"pts": 順時針的點, "loop": 是否圍成一圈, "gates": [[第幾段, 0～1, 是否關著, 名稱]],
 ##             "towers": {編號: 選項或 null}, "h": 牆高, "climb": 沿著山坡往上爬}。只有正面那道牆能攻打，這些在攻城戰是背景
 ##   waters    海、湖：{"poly", "depth", "soft": 岸邊緩坡幾公尺, "ice": 結冰（走得上去）}；water_y 水面高度（海崖上的城寫負很多）
+##   moat      護城河：{"w": 寬, "gap": 離城牆幾公尺, "river": true = 一條橫過城前的河，不寫 = 繞城一圈，"arch": 石拱橋、"chains": false = 不要吊橋鐵鍊}；城門前自動有橋。攻城戰直接用 SiegeLayout.moat 的玩法（橋與填平）
+##   berms     土堤：[[點…], 高, 半寬]，沿線隆起（別橫過城門前的路）
+##   skin      城牆、塔、城門換一種牆面（B 國 "earth" 夯土）
+##   look      蓋掉戰場的草木、光、天空（HdField.over，荒漠用）；hills 後面的小山 [x, y, 半徑, 高]
 ##   open      這幾段不築牆（靠湖、靠海的那一面）；wood 這幾段改成木柵（C 國森林堡）
+##   palisade  true = 每一面都是木柵（正面攻城外觀另外寫 siege 的 wall_style，C 國用 "c_wood"）
 ##   woods     密林：[多邊形…]，裡面每 6～7 公尺一棵樹，自動避開房子與路
 ##   hill      true = 只有城牆裡是高地（mound），城外的莊園、田在坡下
 ##   slopes    城外的山：[{"dir": 往哪邊變高, "from", "to": 沿那個方向幾公尺開始、到頂, "h": 多高, "fade": Vector2（城南 y 從哪到哪變平）, "back": Vector2（城後 y 從哪到哪變平，谷口用）}]，不會蓋進城牆裡
@@ -27,9 +32,10 @@ extends RefCounted
 ##   mods      模組：[名稱, x, y, 轉幾度, 選項]，見 town_modules.gd
 ##   siege     攻城面要改的欄位（見 siege_layout.gd）；不寫的由 _siege() 依牆長、牆高算。設 false = 不能攻打
 ##   ladders   雲梯幾道（1～4）；yard 城門內空地的深度（公尺，預設 34，裡面不擺房子）
+##   raid      村莊戰的路線與守軍位置（沒有城牆的據點；有城牆的寫了就是兩段式攻城，見 battle_town_ai.gd），座標跟配方一樣
 ##   其他（map、sun、mound、bumps、stream、forest、trees、terraces、people…）原樣放進格局
 
-const PASS := ["map", "sun", "mound", "bumps", "stream", "forest", "terraces", "dirt_tint", "grass_tint", "note", "waters", "water_y", "slopes"]
+const PASS := ["map", "sun", "mound", "bumps", "stream", "forest", "terraces", "dirt_tint", "grass_tint", "note", "waters", "water_y", "slopes", "look", "hills", "berms"]
 
 const WARD := ["塔", "內牆", "內門"]           # 第二圈牆自己的零件本來就接在一起
 
@@ -66,7 +72,7 @@ func _run(r: Dictionary) -> void:
 	for k in ["dirt_tint", "grass_tint"]:
 		if TownStyle.S[style].has(k):
 			lay[k] = TownStyle.S[style][k]
-	for k: String in PASS:
+	for k: String in PASS:          # 色調也可以由配方蓋掉
 		if r.has(k):
 			lay[k] = r[k].duplicate() if r[k] is Array else r[k]
 	if r.get("hill", false):
@@ -84,6 +90,8 @@ func _run(r: Dictionary) -> void:
 		_ward(w)
 	for s: Array in r.get("scarps", []):
 		_scarp(s[0], s[1], s[2] if s.size() > 2 else 0.0, s[3] if s.size() > 3 else 0.0)
+	if r.has("moat"):
+		_moat(r)
 	for w: Dictionary in r.get("waters", []):
 		if w.get("ice", false):
 			# 冰面底下塗成泥地，草才不會從冰裡長出來（往內縮，岸邊照樣是雪）
@@ -110,8 +118,16 @@ func _run(r: Dictionary) -> void:
 	_deg = 0.0
 	for t: Array in r.get("trees", []):
 		lay["trees"].append(t)
+	if r.has("raid"):          # 密林要避開村莊戰的路線，所以先放
+		lay["raid"] = (r["raid"] as Dictionary).duplicate(true)
 	for w: Array in r.get("woods", []):
 		_wood(w)
+	if r.has("skin"):                    # 整座城的城牆、塔、城門換一種牆面（B 國荒漠的夯土）
+		for q: Array in lay["walls"]:
+			q[2]["skin"] = r["skin"]
+		for q: Array in lay["parts_list"]:
+			if q[0] in ["tower", "gate"]:
+				q[4]["skin"] = r["skin"]
 	lay["people"].append_array(r.get("people", []))
 	lay["places"].append_array(r.get("places", []))
 	if r.has("ring"):
@@ -293,20 +309,26 @@ func _ring(r: Dictionary) -> void:
 				_stairs(a.lerp(b, t0), a.lerp(b, t1), a.lerp(b, up[1]), o)
 			elif style == "e":
 				o["rail"] = true
-			if i in r.get("wood", []):
+			if i in r.get("wood", []) or r.get("palisade", false):
 				o["palisade"] = true
 			lay["walls"].append([a.lerp(b, t0), a.lerp(b, t1), o])
 	# 正面：由東往西走（城內在右手邊），中間留給城門
 	var e := Vector2(ring[n - 1].x - trim[n - 1], fy)
 	var w := Vector2(ring[0].x + trim[0], fy)
-	lay["walls"].append([e, Vector2(gx + gh - 0.6, fy), _wall_opt()])
-	lay["walls"].append([Vector2(gx - gh + 0.6, fy), w, _wall_opt()])
+	for ab: Array in [[e, Vector2(gx + gh - 0.6, fy)], [Vector2(gx - gh + 0.6, fy), w]]:
+		var o := _wall_opt()
+		if r.get("palisade", false):
+			o["palisade"] = true
+		lay["walls"].append([ab[0], ab[1], o])
 	var g: Dictionary = (st("gate") as Dictionary).duplicate()
 	g["wall_h"] = lay["wall_h"]
 	lay["parts_list"].append(["gate", gx, fy, 180, g])
-	lay["spawn"] = Vector2(gx, fy + 13.0)
+	var off := 13.0
+	if r.has("moat"):                    # 有護城河：人和馬從橋的外側開始，不要站在河裡
+		off = maxf(off, float(r["moat"]["gap"]) + float(r["moat"]["w"]) + 5.0)
+	lay["spawn"] = Vector2(gx, fy + off)
 	lay["face"] = Vector2(0, -1)
-	lay["horse"] = Vector2(gx + 4.0, fy + 15.0)
+	lay["horse"] = Vector2(gx + 4.0, fy + off + 2.0)
 	lay["places"].append(["城門", gx, fy + 7.5, "出口：之後接大地圖"])
 	for s: float in [-1.0, 1.0]:
 		lay["people"].append(["guard", [Vector2(gx + s * 4.4, fy + 7.6)], Vector2(0, 1)])
@@ -350,6 +372,35 @@ func _crag_line(a: Vector2, b: Vector2, ta: float, tb: float, hs: Vector2) -> vo
 		var o2: Dictionary = o.duplicate()
 		o2["h"] = float(o["h"]) + rng.randf_range(2.5, 5.0)
 		lay["parts_list"].append(["cliff" if style == "d" else "crag", c.x, c.y, _deg_of(inw), o2])
+
+
+## 護城河：沿著城牆外側一段一段的水面（轉角互相重疊），加城門前的橋。正面那一段標 "front"，攻城戰換成 SiegeMap 自己的
+func _moat(r: Dictionary) -> void:
+	var ring: Array = r["ring"]
+	var m: Dictionary = r["moat"]
+	var w: float = m["w"]
+	var gap: float = m["gap"]
+	var n := ring.size()
+	var fy: float = ring[0].y
+	var gx: float = r.get("gate", 0.0)
+	var depth: float = m.get("depth", 1.7)
+	if not lay.has("waters"):
+		lay["waters"] = []
+	var far := float(r.get("map", 240)) * 0.5 + 6.0
+	var fx := Vector2(ring[0].x - gap - w, ring[n - 1].x + gap + w)
+	if m.get("river", false):
+		fx = Vector2(-far, far)
+	else:
+		for i in n - 1:
+			var a: Vector2 = ring[i]
+			var b: Vector2 = ring[i + 1]
+			var out := -_inward(a, b)
+			var d := (b - a).normalized() * (gap + w * 0.6)
+			lay["waters"].append({"poly": [a - d + out * gap, a - d + out * (gap + w), b + d + out * (gap + w), b + d + out * gap], "depth": depth, "soft": 1.4})
+	lay["waters"].append({"poly": [Vector2(fx.x, fy + gap), Vector2(fx.y, fy + gap), Vector2(fx.y, fy + gap + w), Vector2(fx.x, fy + gap + w)], "depth": depth, "soft": 1.4, "front": true})
+	lay["parts_list"].append(["bridge", gx, fy + gap + w * 0.5, 90, {"ln": w + 2.4, "w": 5.6, "y": 0.0, "front": true, "arch": m.get("arch", false)}])
+	if not m.get("arch", false) and m.get("chains", true):
+		lay["parts_list"].append(["chains", gx, fy, 0, {"ln": gap + w * 0.35, "h": 6.0, "front": true}])
 
 
 ## 高台：地形抬高，每條邊放擋土牆（B 國石欄杆）或岩壁（D 國），一條邊開大石階
@@ -436,6 +487,8 @@ func _ward(w: Dictionary) -> void:
 				continue
 			var o := _wall_opt()
 			o["h"] = h
+			if w.get("wood", false):
+				o["palisade"] = true
 			if w.get("climb", false):
 				# 沿山往上：切成短段，一階一階往上（高度由 TownBuilder 看地形決定）
 				o["climb"] = true
@@ -453,6 +506,14 @@ func _wood(poly: Array) -> void:
 	var box := Rect2(poly[0], Vector2.ZERO)
 	for p: Vector2 in poly:
 		box = box.expand(p)
+	# 村莊戰：攻方集結的空地、進村的路線、守軍的位置不種樹
+	var keep: Array = []                 # [點, 離這條線幾公尺內]
+	for ln: Dictionary in (lay["raid"]["lanes"] + [lay["raid"]["cav_lane"]] if lay.has("raid") else []):
+		keep.append([[ln["from"], ln["from"]], 17.0])
+		keep.append([[ln["from"]] + ln["to"], 6.0])
+	for k: String in (["foot", "arc", "cav"] if lay.has("raid") else []):
+		for q: Array in lay["raid"][k]:
+			keep.append([[q[0], q[0]], 7.0])
 	var y := box.position.y
 	while y < box.end.y:
 		var x := box.position.x
@@ -465,6 +526,8 @@ func _wood(poly: Array) -> void:
 			if feet.any(func(f: Array) -> bool: return _overlap(f, spot, 0.0)):
 				continue
 			if (lay["paint"] as Array).any(func(e: Array) -> bool: return e[1] == "line" and _near_line(p, e[3], float(e[2]) * 0.5 + 1.6)):
+				continue
+			if keep.any(func(e: Array) -> bool: return _near_line(p, e[0], e[1])):
 				continue
 			lay["trees"].append([p.x, p.y, rng.randf_range(0.95, 1.4)])
 		y += STEP
@@ -563,6 +626,10 @@ func _siege(r: Dictionary) -> Dictionary:
 		var z := q.x - gx + s * (tr + 2.0)
 		fl.append([Vector2(x, z), Vector2(minf(x, 14.0), z + s * 18.0), Vector2(minf(x, 14.0), s * half + 0.0 if absf(z) + 20.0 < half else z + s * 24.0)])
 	f["flanks"] = fl
+	if r.has("moat"):
+		f["moat"] = {"x": Vector2(8.0 - float(r["moat"]["gap"]) - float(r["moat"]["w"]), 8.0 - float(r["moat"]["gap"]))}
+	if r.has("skin"):
+		f["wall_style"] = "%s_%s" % [style, r["skin"]]
 	if TownStyle.S[nation].has("gate_hp"):      # E 國的城門比較厚
 		f["gate_hp"] = TownStyle.S[nation]["gate_hp"]
 	f.merge(r.get("siege", {}), true)

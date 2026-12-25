@@ -106,15 +106,16 @@ static func of(p_id: String) -> SiegeLayout:
 	return from_layout(d)
 
 
-## 目前能打的城：[編號, 名稱, 哪一種戰鬥]，第一個是攻城測試場（選單用）
-static func choices() -> Array:
+## 目前能打的城：[編號, 名稱, 哪一種戰鬥]，第一個是攻城測試場（選單用，不展開格局）；variants = 連同一模板的變化版村莊一起列
+static func choices(variants := false) -> Array:
 	var out := [[PROTO, "攻城測試場", "攻城戰"]]
 	for t: String in TownLayouts.FILES:
-		var d := TownLayouts.layout(t)
-		if d.has("siege"):
-			out.append([t, d["name"] if not t in TownLayouts.RECIPES else "%s（%s%s）" % [d["name"], TownStyle.S[d["nation"]]["name"], d["kind"]], "兩段式攻城" if d.has("raid") else "攻城戰"])
-		elif d.has("raid"):
-			out.append([t, d["name"], "村莊戰"])
+		if t in TownLayouts.VARIANTS and not variants:
+			continue
+		var d := TownLayouts.card(t)
+		if d["fight"] != "":
+			var nm: String = "%s（%s%s）" % [d["name"], d["group"], d["kind"]] if t in TownLayouts.RECIPES or t in TownLayouts.VARIANTS else TownLayouts.layout(t)["name"]
+			out.append([t, nm, {"siege": "攻城戰", "both": "兩段式攻城", "raid": "村莊戰"}[d["fight"]]])
 	return out
 
 
@@ -277,7 +278,9 @@ func town_layout() -> Dictionary:
 		return not (_on_front(TownLayouts.at(t, w[0])) and _on_front(TownLayouts.at(t, w[1]))))
 	t["parts_list"] = (t["parts_list"] as Array).filter(func(p: Array) -> bool:
 		var at := TownLayouts.at(t, Vector2(p[1], p[2]))
-		return not (p[0] == "gate" and _on_front(at)))
+		return not ((p[0] == "gate" and _on_front(at)) or (p[4] as Dictionary).has("front")))      # 正面城門、護城河的橋由 SiegeMap 蓋
+	if t.has("waters"):
+		t["waters"] = (t["waters"] as Array).filter(func(w: Dictionary) -> bool: return not w.has("front"))
 	clear_town(t)
 	return t
 

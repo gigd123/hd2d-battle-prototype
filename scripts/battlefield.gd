@@ -65,6 +65,7 @@ func _ready() -> void:
 		terrain = TownBattleTerrain.new()
 	else:
 		terrain = BattleTerrain.new()
+	HdField.over = town.get("look", {})          # 據點自己的草木、光、天空（荒漠）；沒寫的照一般戰場
 	terrain.name = "Terrain"
 	terrain.seed_value = GameConfig.battle_seed
 	terrain.terrain_type = GameConfig.terrain_type
