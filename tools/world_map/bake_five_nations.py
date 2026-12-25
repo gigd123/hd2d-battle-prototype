@@ -3,28 +3,36 @@
 需要 numpy、pillow、scipy、scikit-image。改格局（山、入口、橋、據點、道路）改這個檔，再重跑一次。
 
 河、湖、海岸、國界直接取自草圖的顏色；山、長城、入口、橋照草圖的位置用下面的座標描，座標一律是草圖的像素。
+據點與村莊的位置在 five_sites.py。整張圖在草圖解析度上算好，輸出時放大 SCALE 倍：格局不變，只是同一段路變長、據點之間變寬。
 輸出到 art/world/：
   five_nations.json        據點、橋、長城、道路、地名（單位 = 大地圖座標）
   five_nations_data.png    每單位一格。R = 地形 | 擋路 8 | 國家×16 | 橋 128；G、B = 高度（16 位元，見 H_MIN、H_MAX）
   five_nations_splat.png   地面著色器用：R 離水多遠、G 森林、B 丘陵
   five_nations_splat2.png  地面著色器用：R 離路多遠、G 山、B 雪
+  five_nations_extra.png   R 荒漠、G 冰湖、B 雪地的樹林
   five_nations_border.png  國界的顏色（黑 = 沒有），每單位兩格
   five_nations_overview.png 全圖（按 M）
 """
 import json
 import os
+import sys
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
 from skimage.graph import route_through_array
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.dont_write_bytecode = True
+sys.path.insert(0, HERE)
+from five_sites import SITES, VILLAGES
 OUT = os.path.join(HERE, "../../art/world/five_nations")
-W, H = 848, 500                 # 大地圖幾單位
+W, H = 848, 500                 # 計算時的格子（放大前的單位），下面註解的「單位」都是這個
 PX = 2                          # 草圖幾像素 = 1 單位
+SCALE = 1.5                     # 放大幾倍（Leo 2026-12-25：67 座城、94 座村莊放得下）；輸出的大小要整除 NAV
+OW, OH = int(W * SCALE), int(H * SCALE)      # 大地圖幾單位
 X0, Y0 = 204, -10               # 草圖上的哪一點是地圖左上角
 H_MIN, H_MAX = -2.0, 18.0
-NAV = 2                         # 尋路格子幾單位（跟 WorldGrid.CELL 相同）
+NAV = 2                         # 尋路格子幾單位（× SCALE = WorldGrid.CELL）
 PLAINS, HILLS, FOREST, RIVER, SNOW = range(5)
 BLOCK, BRIDGE = 8, 128
 NATIONS = " abcde"
@@ -74,41 +82,10 @@ WALLS = [
 ]
 # --- 大河的橋：中心、方向（度，0 = 東西向）---
 BRIDGES = [("北橋", (1108, 432), 0), ("湖口橋", (1121, 604), 0), ("南橋", (992, 757), 0)]
-SITES = [
-    ("a_capital", "騎士王國首都", "city", "a", (1366, 566), True),
-    ("b_capital", "東方王朝首都", "city", "b", (893, 554), True),
-    ("c_capital", "北方雪國首都", "city", "c", (1326, 224), True),
-    ("d_capital", "部落王國首都", "city", "d", (1766, 430), True),
-    ("e_capital", "鋼鐵王國首都", "city", "e", (1520, 424), True),
-    ("e_town", "東北谷口城鎮", "city", "e", (1557, 374), False),
-    ("b_wall_town", "北關城", "city", "b", (738, 429), False),
-    ("b_wall_castle", "北關堡", "castle", "b", (806, 345), False),
-    ("e_castle", "西谷口城堡", "castle", "e", (1477, 394), False),
-]
-FIRST_SITES = len(SITES)        # 小山丘的隨機只看上面這 9 座：以後加據點，其他地方的地形不會跟著變
-# 第一版其餘的城鎮、城堡（Leo 2026-12-24 說先排看看）。名字、位置都是暫定
-SITES += [
-    ("a_town", "金穗城", "city", "a", (1120, 762), False),              # 南部平原，看著南橋
-    ("a_castle_bridge", "石渡堡", "castle", "a", (1158, 428), False),   # 北橋東岸
-    ("a_castle_north", "望雪堡", "castle", "a", (1388, 340), False),    # C 國東南入口外
-    ("a_castle_east", "榛丘堡", "castle", "a", (1580, 545), False),     # A、D 邊界
-    ("b_castle_lake", "臨湖堡", "castle", "b", (1066, 604), False),     # 湖口橋西岸
-    ("b_wall_south", "南關堡", "castle", "b", (640, 690), False),       # 長城南段的關口後面
-    ("c_castle_west", "霜門堡", "castle", "c", (1012, 246), False),     # C 國西南入口
-    ("c_castle_east", "寒原堡", "castle", "c", (1450, 262), False),     # C 國東南入口
-    ("d_castle_north", "松岡堡", "castle", "d", (1692, 356), False),    # 接 C、E 的河谷
-    ("d_castle_west", "赤木堡", "castle", "d", (1668, 505), False),     # A、D 邊界
-    ("d_castle_south", "南岬堡", "castle", "d", (1731, 682), False),    # 南部山海之間的窄路
-]
-# 照據點文案多加的 4 座城鎮（2026-12-25，Leo 還沒決定要不要）。不要就刪掉這一段重跑
-SITES += [
-    ("a_town_river", "河灣鎮", "city", "a", (1166, 606), False),        # 湖口橋東岸
-    ("b_town_forge", "鍛山城", "city", "b", (752, 556), False),         # 兩段長城之間的山腳
-    ("c_town_deer", "鹿原鎮", "city", "c", (1108, 196), False),         # 雪原中部
-    ("d_town_bay", "長灣港", "city", "d", (1784, 556), False),          # 東岸，首都與南岬堡之間
-]
-FLAT = {"city": 9.0, "castle": 6.2}
-REACH = 9.5                     # WorldDefs.TOWN_REACH：門口在據點正南
+FIRST_SITES = 9                 # 小山丘的隨機只避開最早的 9 座，第一版的 24 座再把壓到的拿掉；之後加的據點直接蓋在丘上，地形不會跟著變
+OLD_SITES = 24
+FLAT = {"city": 9.0, "castle": 6.2, "village": 5.0}          # 據點下面整平多大（大地圖單位）
+REACH = {"city": 9.5, "castle": 9.5, "village": 6.5}         # WorldDefs.reach()：門口在據點正南多遠（大地圖單位）
 PLACES = [("C 國西南入口", (1006, 292)), ("C 國東南入口", (1428, 312)), ("E 國西谷口", (1450, 401)), ("E 國東北谷口", (1577, 357)), ("大湖", (1065, 520))]
 # --- 森林：中心、半徑。草圖沒畫，位置是隨意加的；山腳、河谷、雪地、據點旁邊不會變成森林 ---
 FORESTS = [
@@ -117,6 +94,14 @@ FORESTS = [
     ((1700, 350), 28), ((1690, 500), 34), ((1715, 525), 24), ((1580, 440), 8),
     ((430, 240), 40), ((380, 265), 28), ((330, 640), 44), ((560, 470), 28), ((620, 130), 34), ((480, 780), 30),
 ]
+# --- 照據點實景加的地形（Leo 2026-12-25 同意）。圓 = 中心、橫半徑、直半徑 ---
+ICE = ((1194, 210), 42, 21)     # C 國的冰湖：結冰，走得上去（霜湖鎮、霜島堡）
+BAY = [(1612, 196), (1584, 202), (1566, 210), (1560, 220), (1572, 226), (1588, 224), (1612, 222)]      # C 國東岸的冰灣：是水，兩側還是山
+DESERT = [(824, 290), (880, 234), (940, 270), (948, 320), (928, 370), (874, 380), (840, 366), (824, 326)]      # B 國北部的荒漠（沙月城、沙泉堡）
+PONDS = [((948, 536), 9, 6), ((1768, 398), 8, 5), ((1534, 392), 8, 5)]                                  # 村莊旁邊的小湖
+SNOW_WOODS = [((1084, 122), 40), ((1468, 230), 30), ((1374, 134), 28), ((1034, 214), 20), ((1244, 110), 28)]
+# 水中的島：中心、陸地橫直半徑、周圍挖開的水（橫、直半徑）、淺灘接到哪裡（只接自己國家那一側）
+ISLES = [((1010, 718), (14, 19), (28, 28), (976, 718)), ((1828, 502), (21, 25), (0, 0), (1786, 502))]
 DRAW_ROADS = False              # Leo 2026-12-24：先拿掉道路。改成 True 重跑就會畫回來，支流上的小橋也一起
 # --- 道路：起點、終點，中途點 ---
 ROADS = [
@@ -131,7 +116,12 @@ SX, SY = xx + X0, yy + Y0       # 每一格對應的草圖座標
 
 def unit(p):
     """草圖像素 → 大地圖座標（中心為原點）"""
-    return [round((p[0] - X0) / PX - W / 2, 2), round((p[1] - Y0) / PX - H / 2, 2)]
+    return [round(((p[0] - X0) / PX - W / 2) * SCALE, 2), round(((p[1] - Y0) / PX - H / 2) * SCALE, 2)]
+
+
+def oval(c, rx, ry, rough=0.0):
+    """橢圓：< 1 是裡面"""
+    return np.hypot((SX - c[0]) / rx, (SY - c[1]) / ry) + rough
 
 
 def cell(p):
@@ -162,8 +152,18 @@ def signed(m):
     return (ndi.distance_transform_edt(~m) - ndi.distance_transform_edt(m)) / PX
 
 
+OY, OX = np.mgrid[0:OH, 0:OW]
+OY, OX = (OY + 0.5) * PX / SCALE - 0.5, (OX + 0.5) * PX / SCALE - 0.5      # 輸出的每一格在計算格子上的位置
+
+
 def down(a):
-    return a.reshape(H, PX, W, PX).mean((1, 3))
+    """連續的值：縮到大地圖每單位一格"""
+    return ndi.map_coordinates(a.astype(float), [OY, OX], order=1, mode="nearest")
+
+
+def pick(a):
+    """種類、編號：取最近的一格"""
+    return a[np.clip(np.rint(OY), 0, H * PX - 1).astype(int), np.clip(np.rint(OX), 0, W * PX - 1).astype(int)]
 
 
 # ---------------------------------------------------------------------------
@@ -196,12 +196,25 @@ near_i = ndi.distance_transform_edt(land_of == 0, return_indices=True)[1]
 nation = np.where(home, land_of[near_i[0], near_i[1]], 0)
 land = home | poly(WEST) | poly(NORTH)
 land = ndi.gaussian_filter(land.astype(float), 3) > 0.5
+land &= ~(ndi.gaussian_filter(poly(BAY).astype(float), 3) > 0.45)
 # 大片的水（大河、湖）過不去；細的支流可以涉水
 big = ndi.binary_opening(cyan, structure=ndi.iterate_structure(ndi.generate_binary_structure(2, 1), 5))
 big = ndi.binary_dilation(big, iterations=2) & cyan
 lab, n = ndi.label(big)
 big = np.isin(lab, [i + 1 for i, k in enumerate(ndi.sum(big, lab, range(1, n + 1))) if k > 1000])
 small = cyan & ~big
+for c, rx, ry in PONDS:
+    big |= oval(c, rx, ry, noise(8, 41) * 0.12) < 1
+for c, dry, wet, shore in ISLES:
+    if wet[0]:
+        big |= (oval(c, *wet) < 1) & (SX > c[0] - 4)      # 靠自己國家那一側不挖
+    ground = oval(c, *dry, noise(8, 43) * 0.08) < 1
+    ground |= (np.abs(SY - c[1]) < 6) & (SX > min(c[0], shore[0])) & (SX < max(c[0], shore[0]))      # 淺灘
+    small &= ~ground
+    big &= ~ground
+    land |= ground
+    nation[ground] = nation[int(shore[1] - Y0), int(shore[0] - X0)]
+cyan = big | small
 water_d = ndi.gaussian_filter(np.minimum(signed(big), signed(~land)), 1.6)
 water_d = np.minimum(water_d, ndi.gaussian_filter(signed(small), 1.0) - 0.7)      # 支流很細，畫寬一點才不會斷
 sea = ~land & ~cyan
@@ -249,10 +262,10 @@ def add_bridge(name, at, turn, wet):
     run = [k for k in line if all(j in line for j in range(min(k, 0), max(k, 0) + 1))] or [0]
     mid = (run[0] + run[-1]) / 2
     at = (at[0] + c * mid, at[1] + s * mid)
-    length = (run[-1] - run[0]) / PX + 3.0
+    length = (run[-1] - run[0]) / PX * SCALE + 3.0           # 大地圖單位
     along = (SX - at[0]) * c + (SY - at[1]) * s
     across = -(SX - at[0]) * s + (SY - at[1]) * c
-    m = (np.abs(along) < length * PX / 2 + 2) & (np.abs(across) < 6)
+    m = (np.abs(along) < length / SCALE * PX / 2 + 2) & (np.abs(across) < 6)
     bridges.append({"name": name, "at": unit(at), "turn": round(float(turn), 1), "len": round(length, 1), "big": name != ""})
     return m
 
@@ -272,17 +285,22 @@ sites = {s[0]: s for s in SITES}
 
 
 def nav_of(p):
-    u = unit(p)
-    return int((u[1] + H / 2) // NAV), int((u[0] + W / 2) // NAV)
+    return int((p[1] - Y0) / PX // NAV), int((p[0] - X0) / PX // NAV)
+
+
+def door(kind, at):
+    return at[0], at[1] + REACH[kind] * PX / SCALE
 
 
 def gate_of(s):
-    return s[4][0], s[4][1] + REACH * PX
+    return door(s[2], s[4])
 
 
 main = lab[nav_of(gate_of(sites["a_capital"]))]
 for s in SITES:
     assert lab[nav_of(gate_of(s))] == main, "走不到 " + s[1]
+for v in VILLAGES:
+    assert lab[nav_of(door("village", v[3]))] == main, "走不到 " + v[1]
 for g in gates:
     assert lab[nav_of(gates[g])] == main, "走不到 " + g
 nav |= lab != main
@@ -316,7 +334,7 @@ for _ in range(6000):
         continue
     d_spots.append((x, y, r, min(rng.uniform(3.6, 6.0), r / PX * 0.36) if len(d_spots) % 2 else 0.0))
 spots += d_spots
-spots = [q for q in spots if all(np.hypot(q[0] - s[4][0], q[1] - s[4][1]) >= q[2] * 0.6 + 26 for s in SITES[FIRST_SITES:])]
+spots = [q for q in spots if all(np.hypot(q[0] - s[4][0], q[1] - s[4][1]) >= q[2] * 0.6 + 26 for s in SITES[FIRST_SITES:OLD_SITES])]
 knolls = [q for q in spots if q[3] > 0]
 bumpy = noise(18, 31) * 5
 knoll_d = np.min([np.hypot(SX - x, SY - y) - r for x, y, r, _ in knolls], 0) + bumpy       # 草圖像素，裡面是負的
@@ -327,20 +345,24 @@ print("knolls", len(knolls), "woods", len(spots) - len(knolls))
 # ---------------------------------------------------------------------------
 kind = np.full(land.shape, PLAINS)
 wood_d = np.min([np.hypot(SX - x, SY - y) - r for (x, y), r in FORESTS + [((q[0], q[1]), q[2]) for q in spots if q[3] == 0]], 0) + noise(16, 21) * 9      # 草圖像素，裡面是負的
-wood_d = np.maximum(wood_d, 14 * PX - np.min([np.hypot(SX - s[4][0], SY - s[4][1]) for s in SITES], 0))
+snow_wood = (np.min([np.hypot(SX - x, SY - y) - r for (x, y), r in SNOW_WOODS], 0) + noise(16, 23) * 9 < 0) & (nation == 3)
+near_site = [(s[4], 14.0) for s in SITES[:OLD_SITES]] + [(s[4], FLAT[s[2]] / SCALE + 2.0) for s in SITES[OLD_SITES:]] + [(v[3], FLAT["village"] / SCALE + 1.0) for v in VILLAGES]
+wood_d = np.maximum(wood_d, np.max([r * PX - np.hypot(SX - x, SY - y) for (x, y), r in near_site], 0))
+desert = (ndi.gaussian_filter(poly(DESERT).astype(float), 8) + noise(20, 45) * 0.12 > 0.5) & (nation == 2) & (mount_d > 1.0)
+wood_d = np.where(desert, np.maximum(wood_d, 4.0), wood_d)
+ice = (oval(*ICE, noise(14, 47) * 0.1) < 1) & ~np.any([oval(ICE[0], 14, 14) < 1], 0)        # 中間留一座小島給霜島堡
 kind[wood_d < 0] = FOREST
 kind[(mount_d < 7.0) | (knoll_d < 0)] = HILLS
 kind[nation == 3] = SNOW
 kind[beyond] = SNOW
 inland = signed(cyan)
 kind[inland < 5.0] = RIVER
-kind = kind[::PX, ::PX]
 
 # ---------------------------------------------------------------------------
 # 道路：尋路後修圓；過支流的地方自動架橋
 # ---------------------------------------------------------------------------
 cost = np.where(nav, -1.0, 1.0)
-kn = kind[::NAV, ::NAV]
+kn = kind[::PX * NAV, ::PX * NAV]
 cost = np.where(cost > 0, 1.0 + 1.5 * np.clip(0.5 + noise(44, 33)[::PX * NAV, ::PX * NAV], 0, 1.6), cost)      # 起伏不平：路不會拉成直線
 cost = np.where((cost > 0) & (kn == RIVER), 1.8, cost)
 cost = np.where((cost > 0) & (water_d[::PX * NAV, ::PX * NAV] < 0.8), 9.0, cost)          # 過水的地方貴：路會垂直過河，橋才短
@@ -351,7 +373,7 @@ cost = np.where((cost > 0) & (wide < 3), cost + 0.8, cost)
 for s in SITES:                                                      # 路繞過據點，不從城裡穿過去
     r0, c0 = nav_of(s[4])
     rr, cc = np.ogrid[:nav.shape[0], :nav.shape[1]]
-    ring = (np.hypot(rr - r0, cc - c0) * NAV < FLAT[s[2]] - 0.5) & (rr < r0 + REACH / NAV - 1)
+    ring = (np.hypot(rr - r0, cc - c0) * NAV < FLAT[s[2]] / SCALE - 0.5) & (rr < r0 + REACH[s[2]] / SCALE / NAV - 1)
     cost = np.where((cost > 0) & ring, 30.0, cost)
 roads = []
 road_px = Image.new("L", (W * PX, H * PX), 1)
@@ -396,10 +418,14 @@ for x, y, r, top in knolls:
     h += top * k * k * (3 - 2 * k)
 h *= np.clip(water_d / 4.0, 0, 1)
 h -= 1.2 * (1 - np.clip((water_d + 0.2) / 2.0, 0, 1))
-for s in SITES:
-    d = np.hypot(SX - s[4][0], SY - s[4][1]) / PX
-    up = 1.2 if s[2] == "castle" else 0.1
-    k = np.clip((d - FLAT[s[2]]) / 4.0, 0, 1)
+h = np.where(ndi.binary_dilation(ice, iterations=2), 0.05, h)
+for i, (at, what) in enumerate([(s[4], s[2]) for s in SITES] + [(v[3], "village") for v in VILLAGES]):
+    d = np.hypot(SX - at[0], SY - at[1]) / PX * SCALE                # 大地圖單位
+    up = 1.2 if what == "castle" else 0.1
+    if i >= OLD_SITES:                                               # 之後加的可能在丘上：整平在丘的高度，不挖洞
+        up += max(float(h[(d < FLAT[what]) & (water_d > 1)].mean()), 0.0)
+    k = np.clip((d - FLAT[what]) / 4.0, 0, 1)
+    k = np.where(water_d < 0.5, 1.0, k)
     h = up * (1 - k) + h * k
 h = np.clip(down(h), H_MIN, H_MAX)
 h16 = ((h - H_MIN) / (H_MAX - H_MIN) * 65535).astype(int)
@@ -407,8 +433,10 @@ h16 = ((h - H_MIN) / (H_MAX - H_MIN) * 65535).astype(int)
 # ---------------------------------------------------------------------------
 # 輸出
 # ---------------------------------------------------------------------------
-deck_u = deck[::PX, ::PX]
-nat_u = nation[::PX, ::PX]
+deck_u = pick(deck)
+nat_u = pick(nation)
+kind = pick(kind)
+bl = np.repeat(np.repeat(nav, int(NAV * SCALE), 0), int(NAV * SCALE), 1)
 r = kind | (bl * BLOCK) | (nat_u << 4) | (deck_u * BRIDGE)
 
 
@@ -419,10 +447,11 @@ def png(name, *ch):
 
 
 png("_data", r, h16 >> 8, h16 & 255)
-wd = down(water_d)
-png("_splat", np.clip((WATER_EDGE + wd) / 16, 0, 1) * 255, np.clip(0.5 - down(wood_d) / PX / 16, 0, 1) * 255 * (nat_u != 3), np.clip(np.maximum(7.0 - down(mount_d), -down(knoll_d) / PX) / 16 + 0.5, 0, 1) * 255 * (nat_u != 3))
+wd = down(water_d) * SCALE
+png("_splat", np.clip((WATER_EDGE + wd) / 16, 0, 1) * 255, np.clip(0.5 - down(wood_d) / PX * SCALE / 16, 0, 1) * 255 * (nat_u != 3), np.clip(np.maximum(7.0 - down(mount_d), -down(knoll_d) / PX) * SCALE / 16 + 0.5, 0, 1) * 255 * (nat_u != 3))
 snow = ndi.gaussian_filter(((nation == 3) | beyond).astype(float), 5)
-png("_splat2", np.clip(down(road_d) / 8, 0, 1) * 255, np.clip(0.5 - down(mount_d) / 16, 0, 1) * 255, down(snow) * 255)
+png("_splat2", np.clip(down(road_d) * SCALE / 8, 0, 1) * 255, np.clip(0.5 - down(mount_d) * SCALE / 16, 0, 1) * 255, down(snow) * 255)
+png("_extra", *[down(ndi.gaussian_filter(m.astype(float), 2)) * 255 for m in (desert, ice, snow_wood)])
 edge = np.zeros((H * PX, W * PX, 3))                                # 國界比較細，用草圖的解析度；山上不畫
 for k in range(1, 6):
     m = nation == k
@@ -431,34 +460,40 @@ for k in range(1, 6):
 png("_border", *np.moveaxis(edge, 2, 0))
 
 # 全圖：淡彩底色＋山的陰影
-base = np.empty((H, W, 3))
+base = np.empty((OH, OW, 3))
 base[:] = (196, 178, 138)
 for k in range(1, 6):
     base[nat_u == k] = np.array(COLORS[NATIONS[k]]) * 0.45 + np.array((226, 210, 172)) * 0.55
 base[kind == FOREST] *= (0.74, 0.84, 0.70)
-base[beyond[::PX, ::PX]] = (214, 216, 214)
+base[pick(snow_wood)] *= (0.70, 0.80, 0.74)
+base[pick(desert)] = (232, 200, 124)
+base[pick(beyond)] = (214, 216, 214)
 gy, gx = np.gradient(h)
 base *= np.clip(1.0 - (gx + gy) * 0.22, 0.45, 1.35)[..., None]
 rk = down(rock.astype(float))[..., None]
 base = base * (1 - rk * 0.45) + np.array((92, 80, 70)) * rk * 0.45 * np.clip(1.0 - (gx + gy) * 0.3, 0.3, 1.8)[..., None]
 base[down(road_d) < 0.7] = (122, 92, 60)
+base[pick(ice)] = (176, 214, 230)
 base[wd < 0] = (96, 146, 166)
 base[(wd < 0) & (wd > -1)] = (62, 104, 124)
 im = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
 d = ImageDraw.Draw(im)
 for w in walls:
-    d.line([(x + W / 2, y + H / 2) for x, y in w["at"]], fill=(120, 62, 36), width=3)
+    d.line([(x + OW / 2, y + OH / 2) for x, y in w["at"]], fill=(120, 62, 36), width=5)
 for b in bridges:
     if b["big"]:
-        x, y = b["at"][0] + W / 2, b["at"][1] + H / 2
-        d.line([(x - b["len"] / 2, y), (x + b["len"] / 2, y)], fill=(70, 46, 28), width=3)
+        x, y = b["at"][0] + OW / 2, b["at"][1] + OH / 2
+        d.line([(x - b["len"] / 2, y), (x + b["len"] / 2, y)], fill=(70, 46, 28), width=4)
 im.save(OUT + "_overview.png")
 
 json.dump({
-    "size": [W, H],
-    "settlements": [{"id": s[0], "name": s[1], "kind": s[2], "nation": s[3], "at": unit(s[4]), "capital": s[5]} for s in SITES],
+    "size": [OW, OH],
+    "settlements": [{"id": s[0], "name": s[1], "kind": s[2], "nation": s[3], "at": unit(s[4]), "capital": s[5], "scene": s[6]} for s in SITES],
+    "villages": [{"id": v[0], "name": v[1], "town": v[2], "at": unit(v[3])} for v in VILLAGES],
     "walls": walls, "bridges": bridges,
     "roads": [[unit((p[0] + X0, p[1] + Y0)) for p in r[::2]] for r in roads],
     "places": [{"name": n, "at": unit(p)} for n, p in PLACES],
 }, open(OUT + ".json", "w"), ensure_ascii=False, indent="\t")
+for a, b in [(i, j) for i in range(len(SITES)) for j in range(i)]:
+    assert np.hypot(SITES[a][4][0] - SITES[b][4][0], SITES[a][4][1] - SITES[b][4][1]) / PX * SCALE > 30, SITES[a][1] + SITES[b][1]
 print("bridges", len(bridges), "open", (~nav).mean().round(3))

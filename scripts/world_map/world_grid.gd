@@ -4,11 +4,11 @@ extends RefCounted
 ## 山、海、大河、湖、長城過不去；支流可以涉水（河谷速度）；大河走橋，長城走關口。
 
 const DIR := "res://art/world/"
-const CELL := 2                            # 尋路格子幾單位（跟烘焙的 NAV 相同）
+const CELL := 3                            # 尋路格子幾單位（跟烘焙的 NAV × SCALE 相同）
 const H_MIN := -2.0
 const H_MAX := 18.0
 const DECK_Y := 0.55                       # 橋面高度
-const TOWN_BLOCK := {"city": 7.5, "castle": 5.0}     # 據點中心多近過不去
+const TOWN_BLOCK := {"city": 7.5, "castle": 5.0, "village": 3.0}     # 據點中心多近過不去
 const LOOK_AHEAD := 60                     # 拉直路線時最多往前看幾格
 
 var id := ""
@@ -37,9 +37,9 @@ static func open(map_id: String) -> WorldGrid:
 
 ## 據點本身過不去：軍隊從外面繞，不會從城裡踩過去。門口（正南 TOWN_REACH）在範圍外
 func _wall_off_towns() -> void:
-	for s in info["settlements"]:
+	for s in info["settlements"] + info["villages"]:
 		var mid := _cell(vec(s["at"]))
-		var r: float = TOWN_BLOCK[s["kind"]]
+		var r: float = TOWN_BLOCK[s.get("kind", "village")]
 		for y in range(-5, 6):
 			for x in range(-5, 6):
 				if _center(mid + Vector2i(x, y)).distance_to(vec(s["at"])) > r:
@@ -117,7 +117,7 @@ func _center(c: Vector2i) -> Vector2:
 
 
 ## 離 p 最近的走得到的地方；within 單位內都沒有就回傳 Vector2.INF
-func open_near(p: Vector2, within := 12.0) -> Vector2:
+func open_near(p: Vector2, within := 18.0) -> Vector2:
 	if not blocked(p):
 		return p
 	var c := _cell(p)
@@ -138,7 +138,7 @@ func clear(a: Vector2, b: Vector2) -> bool:
 
 ## 走直線要幾倍的時間（各地形速度不同）；中間有過不去的地方回傳 INF
 func _line_cost(a: Vector2, b: Vector2) -> float:
-	var n := maxi(int(ceil(a.distance_to(b) / 0.35)), 1)
+	var n := maxi(int(ceil(a.distance_to(b) / 0.5)), 1)
 	var sum := 0.0
 	for i in n:
 		var v := _data[_index(a.lerp(b, (i + 0.5) / n))]

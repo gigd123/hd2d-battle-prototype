@@ -315,10 +315,14 @@ static func _bridge() -> Node3D:
 # ---------------------------------------------------------------------------
 # 據點與標籤
 # ---------------------------------------------------------------------------
-static func settlement(s: Dictionary) -> Node3D:
-	var n := SettlementModels.make(s["nation"], s["kind"], s["nation"])
+## made = 做過的模型（自己清掉）：同一國同一種只蓋一次，其餘複製
+static func settlement(s: Dictionary, made := {}) -> Node3D:
+	var key: String = s["nation"] + s["kind"]
+	if not made.has(key):
+		made[key] = SettlementModels.make(s["nation"], s["kind"], s["nation"])
+	var n: Node3D = made[key].duplicate()
 	n.position = at3(s["at"])
-	n.add_child(label(s["name"], SettlementModels.LABEL_Y[s["kind"]] / float(SettlementModels.SCALE[s["kind"]]), 44, (WorldDefs.NATION_COLOR[s["nation"]] as Color).lightened(0.55)))
+	n.add_child(label(s["name"], SettlementModels.LABEL_Y[s["kind"]] / float(SettlementModels.SCALE[s["kind"]]), 30 if s["kind"] == "village" else 44, (WorldDefs.NATION_COLOR[s["nation"]] as Color).lightened(0.55)))
 	return n
 
 

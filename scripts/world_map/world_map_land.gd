@@ -5,6 +5,8 @@ extends RefCounted
 
 const CHUNK := 106                         # 地面一塊幾單位寬
 const TREE_CHUNK := 106.0
+const PLANT_TRIES := 0.1                   # 每平方單位試種幾棵
+const TAKEN_CELL := 16.0
 const CELL := WorldMapArt.CELL
 const STEP := 6.0                          # 長城每段多長：順著地形起伏
 const TOWER_EVERY := 3                     # 每幾段一座敵樓
@@ -44,6 +46,7 @@ static func _ground(root: Node3D, g: WorldGrid) -> void:
 	m.set_shader_parameter("splat", load(path + "_splat.png"))
 	m.set_shader_parameter("splat2", load(path + "_splat2.png"))
 	m.set_shader_parameter("border", load(path + "_border.png"))
+	m.set_shader_parameter("extra", load(path + "_extra.png"))
 	m.set_shader_parameter("t_snow", HdField.texture("field/snow"))
 	m.set_shader_parameter("wide", true)
 	m.set_shader_parameter("field_count", 0)
@@ -89,6 +92,22 @@ static func _patch(g: WorldGrid, x0: int, y0: int, w: int, h: int) -> ArrayMesh:
 # ---------------------------------------------------------------------------
 # 樹與岩石（只有畫面；森林裡樹密，其他地方零星幾叢）
 # ---------------------------------------------------------------------------
+## 據點、門口、村莊不種樹的地方：格子 → [[中心, 半徑]…]。幾萬棵樹各跟一百多座據點比太慢，先分格
+static func _taken() -> Dictionary:
+	var out := {}
+	for s in WorldDefs.settlements + WorldDefs.villages:
+		for e in [[s["at"], float(SettlementModels.RADIUS[s["kind"]]) + 1.6], [WorldState.gate(s), 4.0]]:
+			var a := Vector2i(((e[0] - Vector2(e[1], e[1])) / TAKEN_CELL).floor())
+			var b := Vector2i(((e[0] + Vector2(e[1], e[1])) / TAKEN_CELL).floor())
+			for y in range(a.y, b.y + 1):
+				for x in range(a.x, b.x + 1):
+					var c := Vector2i(x, y)
+					if not out.has(c):
+						out[c] = []
+					out[c].append(e)
+	return out
+
+
 static func _plants(root: Node3D, g: WorldGrid) -> void:
 	var kinds := WorldMapArt.tree_meshes()
 	var wood := WorldMapArt._hd_solid("plains/wood")
@@ -103,7 +122,9 @@ static func _plants(root: Node3D, g: WorldGrid) -> void:
 	var half := g.size * 0.5
 	var road := (load(WorldGrid.DIR + g.id + "_splat2.png") as Texture2D).get_image()
 	var wet := (load(WorldGrid.DIR + g.id + "_splat.png") as Texture2D).get_image()
-	for i in 42000:
+	var extra := (load(WorldGrid.DIR + g.id + "_extra.png") as Texture2D).get_image()
+	var taken := _taken()
+	for i in int(g.size.x * g.size.y * PLANT_TRIES):
 		var p := Vector2(rng.randf_range(-half.x, half.x), rng.randf_range(-half.y, half.y))
 		var roll := rng.randf()
 		var kind := rng.randi() % 3
@@ -112,7 +133,10 @@ static func _plants(root: Node3D, g: WorldGrid) -> void:
 		var px := Vector2i(p + half)
 		if g.on_bridge(p) or wet.get_pixelv(px).r * 16.0 < WorldDefs.RIVER_WATER + 1.6 or road.get_pixelv(px).r * 8.0 < 2.0:
 			continue
-		if WorldDefs.settlements.any(func(s): return p.distance_to(s["at"]) < float(SettlementModels.RADIUS[s["kind"]]) + 1.6 or p.distance_to(WorldState.gate(s)) < 4.0):
+		if taken.get(Vector2i((p / TAKEN_CELL).floor()), []).any(func(e): return p.distance_to(e[0]) < e[1]):
+			continue
+		var odd := extra.get_pixelv(px)          # R 荒漠、G 冰湖、B 雪地的樹林
+		if odd.g > 0.4:
 			continue
 		var t := g.type_at(p)
 		var nation := g.nation_at(p)
@@ -122,6 +146,8 @@ static func _plants(root: Node3D, g: WorldGrid) -> void:
 			keep *= 0.25                   # 境外草原樹少
 		if t == BattleTerrain.Type.SNOW or nation == "c":
 			kind = 5
+			if odd.b > 0.5:
+				keep = 0.85
 		elif t == BattleTerrain.Type.HILLS:
 			kind = 3 + kind % 2
 			keep = 0.4 if nation == "d" else 0.12      # D 國的丘陵也長滿樹
@@ -129,6 +155,8 @@ static func _plants(root: Node3D, g: WorldGrid) -> void:
 			keep = 0.85
 			if big > 1.08:                 # 三成松樹
 				kind = 3 + kind % 2
+		if odd.r > 0.5:
+			keep = 0.012
 		if g.blocked(p):                   # 山上：山腳有樹，往上只有岩石
 			keep = 0.22 if g.height(p) < 4.0 else 0.0
 			if roll > 0.45:

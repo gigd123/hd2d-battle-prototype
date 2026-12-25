@@ -352,7 +352,7 @@ func _close(how: End, res: BattleResult) -> void:
 		End.RETREAT:
 			report.append(_settle(me, res.sides[0], WorldDefs.LOSER_BACK, WorldDefs.RETREAT_BACK))
 			report.append(_settle(foe, res.sides[1], 1.0, 1.0))
-			world.step_back(WorldDefs.PLAYER, WorldDefs.RETREAT_DIST)
+			world.step_back(WorldDefs.PLAYER, WorldDefs.RETREAT_DIST * WorldDefs.stretch)
 			report.append("你帶著剩下的人脫離戰場")
 	me["safe"] = world.ticks + int(WorldDefs.SAFE_HOURS / WorldState.TICK)
 	if can_save:
@@ -396,7 +396,7 @@ static func withdraw(w: WorldState, enemy: String, caught: bool) -> int:
 			r["n"] -= k
 			lost += k
 	if caught:
-		w.step_back(WorldDefs.PLAYER, WorldDefs.RETREAT_DIST)
+		w.step_back(WorldDefs.PLAYER, WorldDefs.RETREAT_DIST * WorldDefs.stretch)
 	me["go"] = WorldState._no_go()
 	me["safe"] = w.ticks + int(WorldDefs.SAFE_HOURS / WorldState.TICK)
 	return lost

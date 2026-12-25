@@ -50,7 +50,7 @@ static func _new_party(d: Dictionary) -> Dictionary:
 		troops.append({"loadout": r["loadout"], "unit": r["unit"], "cap": r["count"], "n": r["count"], "w": 0})
 	return {"id": d["id"], "name": d["name"], "nation": d["nation"], "pos": d["at"],
 		"go": _no_go(), "inside": d.get("inside", ""), "troops": troops, "refill": 0.0, "heal": 0.0, "rest": 0,
-		"fight": "", "safe": 0, "plan": "", "since": 0, "skip": 0, "leg": 0, "stay": 0, "scout": 0}
+		"fight": "", "safe": 0, "plan": "", "since": 0, "skip": 0, "leg": 0, "stay": 0, "scout": 0, "village": d.get("village", false)}
 
 
 static func _no_go() -> Dictionary:
@@ -119,13 +119,13 @@ static func speed(p: Dictionary) -> float:
 static func _flat_speed(p: Dictionary) -> float:
 	var n := count(p, "n") + count(p, "w")
 	var cav := float(by_unit(p)[2]) / maxf(n, 1)
-	return WorldDefs.BASE_SPEED * (1.0 - minf(n * WorldDefs.SIZE_SLOW, WorldDefs.SIZE_SLOW_MAX)) \
+	return WorldDefs.BASE_SPEED * WorldDefs.pace * (1.0 - minf(n * WorldDefs.SIZE_SLOW, WorldDefs.SIZE_SLOW_MAX)) \
 		* (1.0 + WorldDefs.CAV_FAST * cav)
 
 
 ## 看得到多遠：基本距離＋斥侯
 static func sight(p: Dictionary) -> float:
-	return WorldDefs.SIGHT + WorldDefs.SCOUT_SIGHT * int(p.get("scout", 0))
+	return (WorldDefs.SIGHT + WorldDefs.SCOUT_SIGHT * int(p.get("scout", 0))) * WorldDefs.stretch
 
 
 # ---------------------------------------------------------------------------
@@ -182,7 +182,7 @@ func tick() -> void:
 	ticks += 1
 	var every := int(WorldDefs.LORD_THINK / TICK)
 	var me: Vector2 = player()["pos"]
-	var far_from := maxf(WorldDefs.FAR_FROM_PLAYER, sight(player()) + WorldDefs.FAR_MARGIN)
+	var far_from := maxf(WorldDefs.FAR_FROM_PLAYER * WorldDefs.stretch, sight(player()) + WorldDefs.FAR_MARGIN * WorldDefs.stretch)
 	for k in parties.size():
 		var p: Dictionary = parties[k]
 		var far: bool = save_far and WorldDefs.grid != null and me.distance_to(p["pos"]) > far_from
@@ -276,7 +276,7 @@ func step_back(id: String, dist: float) -> void:
 
 ## 據點的入口在南側：停在門口，出城時不會卡在城裡
 static func gate(s: Dictionary) -> Vector2:
-	return (s["at"] as Vector2) + Vector2(0, WorldDefs.TOWN_REACH)
+	return (s["at"] as Vector2) + Vector2(0, WorldDefs.reach(s))
 
 
 ## steps = 一次走幾步的量
@@ -292,7 +292,7 @@ func _move(p: Dictionary, steps: int) -> void:
 			events.append({"kind": "stop", "party": p["id"], "id": go["id"]})
 			return
 		go["at"] = q["pos"]
-	var reach: float = {"point": 0.0, "town": WorldDefs.TOWN_REACH}.get(go["kind"], WorldDefs.CONTACT)
+	var reach: float = WorldDefs.CONTACT if go["kind"] == "party" else (0.0 if go["kind"] == "point" else WorldDefs.reach(WorldDefs.settlement(go["id"])))
 	var step: float = sums(p)["speed"] * float(WorldDefs.TERRAIN_SPEED[WorldDefs.terrain_at(p["pos"])]) * TICK * steps
 	if go.has("path"):
 		if _follow_path(p, reach, step):
@@ -306,8 +306,9 @@ func _move(p: Dictionary, steps: int) -> void:
 			p["pos"] = go["at"]
 			events.append({"kind": "stop", "party": p["id"], "id": ""})
 		"town":
-			if WorldDefs.settlement(go["id"])["nation"] == p["nation"]:
-				p["pos"] = gate(WorldDefs.settlement(go["id"]))      # 進城；敵方據點就停在城外
+			var s := WorldDefs.settlement(go["id"])
+			if s["nation"] == p["nation"] and s["kind"] != "village":
+				p["pos"] = gate(s)              # 進城；敵方據點、村莊就停在外面
 				p["inside"] = go["id"]
 			events.append({"kind": "arrive", "party": p["id"], "id": go["id"]})
 		"party":
@@ -400,14 +401,16 @@ func to_dict() -> Dictionary:
 		if d["go"].has("path"):
 			d["go"]["path"] = Array(p["go"]["path"]).map(func(q): return [q.x, q.y])
 		out.append(d)
-	return {"version": VERSION, "map": WorldDefs.map, "ticks": ticks, "parties": out, "fights": fights.duplicate(true)}
+	return {"version": VERSION, "map": WorldDefs.map, "size": [WorldDefs.size.x, WorldDefs.size.y], "ticks": ticks, "parties": out, "fights": fights.duplicate(true)}
 
 
-## 格式不對（壞檔、版本不同、別張地圖的、少了玩家）回傳 null
+## 格式不對（壞檔、版本不同、別張地圖的、地圖大小變了、少了玩家）回傳 null
 static func from_dict(d: Dictionary) -> WorldState:
 	if int(d.get("version", 0)) != VERSION or not (d.get("parties") is Array) \
 			or d.get("map", WorldDefs.AB) != WorldDefs.map:
 		return null
+	if WorldGrid.vec(d.get("size", [WorldDefs.AB_SIZE.x, WorldDefs.AB_SIZE.y])) != WorldDefs.size:
+		return null                            # 地圖放大之前存的，位置都對不上
 	var w := WorldState.new()
 	w.ticks = int(d["ticks"])
 	for s in d["parties"]:
@@ -418,6 +421,7 @@ static func from_dict(d: Dictionary) -> WorldState:
 			p["go"]["path"] = PackedVector2Array(s["go"]["path"].map(WorldGrid.vec))
 		for k in ["rest", "safe", "since", "skip", "leg", "stay", "scout"]:
 			p[k] = int(p.get(k, 0))
+		p["village"] = bool(p.get("village", false))
 		for k in ["heal", "refill"]:
 			p[k] = snappedf(p[k], GRAIN)
 		for r in p["troops"]:

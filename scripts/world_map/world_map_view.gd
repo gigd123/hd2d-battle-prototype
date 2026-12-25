@@ -40,6 +40,8 @@ static var sight_test := -1.0:
 	set(r):
 		sight_test = r
 		WorldState.save_far = r != INF         # 全部看得到時遠處也要走得順，所以不省算
+const TAGS_WITHIN := 95.0                  # 鏡頭比這個遠就不寫村莊名字，才不會擠在一起
+var _village_tags: Array[Node] = []
 var _warm := false                         # 領主的巡邏點都算好了
 
 
@@ -69,7 +71,7 @@ func _ready() -> void:
 	else:
 		var saved := WorldState.load_json(WorldState.save_path()) if _can_save else null
 		_set_world(saved if saved else WorldState.new_game())
-		ui.toast("讀取上次的進度" if saved else ("點地面移動，會自己繞路；M 看全圖，Esc 可以換出發的首都" if WorldDefs.grid else "點地面移動，點據點進城，點敵軍追上去開戰"), 4.0)
+		ui.toast("讀取上次的進度" if saved else "地圖換成新版，舊進度不能用，重新開局" if _can_save and FileAccess.file_exists(WorldState.save_path()) else ("點地面移動，會自己繞路；M 看全圖，Esc 可以換出發的首都" if WorldDefs.grid else "點地面移動，點據點進城，點敵軍追上去開戰"), 4.0)
 	for a in args:
 		if a.begins_with("--world-shot="):
 			_shot(a.get_slice("=", 1), args)
@@ -139,8 +141,14 @@ func _build_scene() -> void:
 		add_child(WorldMapArt.scenery())
 		for s in WorldMapArt.VILLAGES:
 			add_child(WorldMapArt.village(s))
-	for s in WorldDefs.settlements:
-		add_child(WorldMapArt.settlement(s))
+	var made := {}                         # 同一國同一種據點用同一個模型，一百多座才不會開場卡很久
+	for s in WorldDefs.settlements + WorldDefs.villages:
+		var n := WorldMapArt.settlement(s, made)
+		add_child(n)
+		if s["kind"] == "village":
+			_village_tags.append(n.get_node("Label"))
+	for m: Node in made.values():
+		m.free()
 	WorldMapArt.light(self)
 	_cam = Camera3D.new()
 	_cam.fov = 38.0
@@ -213,6 +221,8 @@ func _read_events() -> void:
 				if world.player()["inside"] != "":
 					ui.show_town(e["id"])
 					save()
+				elif s["kind"] == "village":
+					ui.toast("抵達%s（進村之後才做）" % s["name"])
 				else:
 					ui.toast("抵達%s（別國據點，進城與攻城之後才做）" % s["name"] if WorldDefs.grid else "%s 是敵方據點，進不去（攻城之後才做）" % s["name"])
 			"meet":
@@ -378,15 +388,18 @@ func pick(at: Vector2) -> Dictionary:
 			best = {"kind": "party", "id": p["id"]}
 	if not best.is_empty():
 		return best
-	for s in WorldDefs.settlements:
+	best_d = 1.0
+	for s in WorldDefs.settlements + WorldDefs.villages:
 		# 整座據點都點得到：半徑用畫面上實際看到的大小（跟視窗大小、鏡頭遠近無關）
 		var mid := WorldMapArt.at3(s["at"], 2.0)
 		if _cam.is_position_behind(mid):
 			continue
 		var r := _screen_dist(_cam.unproject_position(mid), mid + Vector3(SettlementModels.RADIUS[s["kind"]], 0, 0))
-		if _screen_dist(at, mid) < maxf(PICK_PX, r):
-			return {"kind": "town", "id": s["id"]}
-	return {}
+		var d := _screen_dist(at, mid) / maxf(PICK_PX, r)
+		if d < best_d:                         # 村莊跟據點靠得近：取比較靠近的那一個
+			best_d = d
+			best = {"kind": "town", "id": s["id"]}
+	return best
 
 
 func _screen_dist(at: Vector2, w: Vector3) -> float:
@@ -424,7 +437,7 @@ func _draw_parties() -> void:
 	for p in world.parties:
 		var close: bool = p["inside"] == "" and (WorldDefs.grid == null or _focus.distance_to(p["pos"]) < _dist * SEE)
 		var near: bool = close and _seen.has(p["id"])
-		if close and not near and not _nodes.has(p["id"]) and me.distance_to(p["pos"]) < sight() + SOON:
+		if close and not near and not _nodes.has(p["id"]) and me.distance_to(p["pos"]) < sight() + SOON * WorldDefs.stretch:
 			_preload.picture_ready(_men_of(p))     # 快看得到了：先讀圖，走進範圍馬上就能出現
 		if near and not _nodes.has(p["id"]):
 			if not _preload.picture_ready(_men_of(p)) or _preload.planning() or made:
@@ -469,6 +482,8 @@ func _move_camera(delta: float) -> void:
 		_focus = _focus.lerp(Vector2(n.position.x, n.position.z), 1.0 - exp(-6.0 * delta))
 	var a := deg_to_rad(PITCH)
 	var to := Vector3(_focus.x, 0, _focus.y)
+	for t in _village_tags:
+		t.visible = _dist < TAGS_WITHIN
 	_cam.position = to + Vector3(0, sin(a), cos(a)) * _dist
 	_cam.look_at(to)
 

@@ -150,10 +150,10 @@ func _refresh_tip() -> void:
 		for p in view.world.parties:
 			if p["inside"] == s["id"] and view.sees(p):      # 遠處的城裡有誰，玩家不會知道
 				inside.append(p["name"])
-		_tip_text.text = "%s（%s・%s）%s" % [s["name"], _nation(s["nation"]), "城" if s["kind"] == "city" else "堡",
+		_tip_text.text = "%s（%s・%s）%s" % [s["name"], _nation(s["nation"]), {"city": "城", "castle": "堡", "village": "村莊，屬於" + WorldDefs.settlement(s.get("town", s["id"]))["name"]}[s["kind"]],
 			"\n駐留：" + "、".join(inside) if not inside.is_empty() else ""]
 		for l in WorldDefs.lords_at(s["id"]):
-			_tip_text.text += "\n%s：%s（編成 %d 人）" % ["機動" if l.get("field", false) else "鎮守", l["name"], l["size"]]
+			_tip_text.text += "\n%s：%s（編成 %d 人）" % ["機動" if l.get("field", false) else ("領主" if s["kind"] == "village" else "鎮守"), l["name"], l["size"]]
 		if WorldDefs.grid and not view.running():
 			_tip_text.text += _walk_to(s)
 	else:
@@ -351,15 +351,32 @@ func toggle_overview() -> void:
 	box.add_child(pic)
 	var all: bool = view.sight() == INF        # 有可見範圍時附近只有幾支部隊，跟據點名字一起寫；全部看得到時太擠，用按鈕切換
 	var pos := func(p: Vector2) -> Vector2: return (p + WorldDefs.size * 0.5) * k
+	for s in WorldDefs.villages:
+		_mark(pic, pos.call(s["at"]), "•", "", Color(1.0, 0.95, 0.75, 0.8), 12)
 	for s in WorldDefs.settlements:
 		var at: Vector2 = pos.call(s["at"])
 		var text: String = "" if show_lords and all else s["name"]
 		if s.get("capital", false):
-			_mark(pic, at, "◉", text, Color(1.0, 0.95, 0.75))
+			_mark(pic, at, "◉", "", Color(1.0, 0.95, 0.75))
+			# 名字放圖示上面或下面、可以偏一點，挑壓到鄰近據點的圖示與名字最少的位置
+			var half := Vector2(9.0 * String(s["name"]).length(), 8.0)
+			var best := Vector2.ZERO
+			var least := INF
+			for off: Vector2 in [Vector2(0, -20), Vector2(0, 19), Vector2(20, -20), Vector2(-20, -20), Vector2(20, 19), Vector2(-20, 19)]:
+				var here := Rect2(at + off - half, half * 2.0)
+				var covered := 0.0
+				for o in WorldDefs.settlements:
+					if o != s:
+						covered += here.intersection(Rect2(pos.call(o["at"]) - Vector2(18.0, 20.0), Vector2(36.0, 26.0))).get_area()
+				if covered < least:
+					least = covered
+					best = off
+			_mark(pic, at + best, "", text, Color(1.0, 0.95, 0.75))
 			continue
-		# 首都以外的名字寫在圖示上方，不會跟首都的名字疊在一起
-		_mark(pic, at, "■" if s["kind"] == "city" else "▲", "", Color(1.0, 0.95, 0.75))
-		_mark(pic, at - Vector2(26.0 if s["kind"] == "castle" else 0.0, 17.0), "", text, Color(1.0, 0.95, 0.75))
+		# 其他據點的名字寫在圖示上方
+		var city: bool = s["kind"] == "city"
+		_mark(pic, at, "■" if city else "▲", "", Color(1.0, 0.95, 0.75), 14)
+		_mark(pic, at - Vector2(0.0, 13.0), "", text, Color(1.0, 0.95, 0.75) if city else Color(0.92, 0.90, 0.84), 14 if city else 12)
 	for w in WorldDefs.grid.info["walls"]:
 		for e in w["gates"]:
 			_mark(pic, pos.call(WorldGrid.vec(e["at"])), "◆", e["name"] if e["show"] else "", Color(1.0, 0.85, 0.65))
@@ -386,11 +403,11 @@ func toggle_overview() -> void:
 			show_lords = not show_lords
 			close_menu()
 			toggle_overview(), 260)
-	_label(box, 16).text = ("" if all else "只標出你看得到的部隊。") + "點地圖：鏡頭移過去（F 回到自己）　★ 你　◉ 首都　■ 城鎮　▲ 城堡　◆ 長城關口　M 或 Esc 關閉"
+	_label(box, 16).text = ("" if all else "只標出你看得到的部隊。") + "點地圖：鏡頭移過去（F 回到自己）　★ 你　◉ 首都　■ 城鎮　▲ 城堡　• 村莊　◆ 長城關口　M 或 Esc 關閉"
 
 
-func _mark(parent: Control, at: Vector2, icon: String, text: String, c: Color) -> void:
-	var l := _label(parent, 17)
+func _mark(parent: Control, at: Vector2, icon: String, text: String, c: Color, size := 17) -> void:
+	var l := _label(parent, size)
 	l.text = icon + ("\n" if icon != "" and text != "" else "") + text
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_constant_override("outline_size", 7)
@@ -398,7 +415,7 @@ func _mark(parent: Control, at: Vector2, icon: String, text: String, c: Color) -
 	l.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.05, 0.9))
 	l.modulate = c
 	l.reset_size()
-	l.position = at - Vector2(l.size.x * 0.5, 12.0)
+	l.position = at - Vector2(l.size.x * 0.5, size * 0.7)
 
 
 func toggle_menu() -> void:
@@ -431,7 +448,7 @@ func toggle_menu() -> void:
 		_label(box, 16).text = "測試：看得到多遠的部隊（全部 = 跟以前一樣，遠處也不省算）"
 		var sr := HBoxContainer.new()
 		box.add_child(sr)
-		for r: float in [30.0, -1.0, 60.0, 90.0, INF]:
+		for r: float in [45.0, -1.0, 90.0, 135.0, INF]:
 			var sb := _button(sr, "全部" if r == INF else ("%d" % (WorldState.sight(view.world.player()) if r < 0.0 else r)), func():
 				view.sight_test = r
 				toggle_menu(), 64)

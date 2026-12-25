@@ -10,9 +10,15 @@ static var map := AB
 static var grid: WorldGrid = null          # 烘焙的地圖（過不去的地方、繞路）；A、B 原型沒有，直線走
 static var size := AB_SIZE                 # 地圖範圍，中心在原點（x 往東、y 對應 3D 的 z 往南）
 static var settlements: Array = AB_SETTLEMENTS
+static var villages: Array = []            # 村莊（五國地圖）：town = 屬於哪座據點，其他欄位同據點。只能路過，不能進去補兵
 static var parties: Array = AB_PARTIES     # 開局的軍隊，第一筆是玩家
 
 const AB_SIZE := Vector2(240, 160)
+## 五國地圖 2026-12-25 放大 1.5 倍（Leo）：看的距離、追的距離跟著放大；速度只加 1.2 倍，因為以後還有行軍技能會再加快
+static var stretch := 1.0                  # 距離類的數值乘幾倍（SIGHT、LORD_SIGHT、FAR_*、BEAT_RINGS…）
+static var pace := 1.0                     # 移動速度乘幾倍
+const FIVE_STRETCH := 1.5
+const FIVE_PACE := 1.2
 const EDGE := 4.0                          # 離地圖邊緣至少這麼遠
 const PLAYER := "player"
 
@@ -26,6 +32,7 @@ const CAV_FAST := 0.30                     # 全騎兵時快三成，照比例�
 const TERRAIN_SPEED := [1.0, 0.75, 0.7, 0.6, 0.85]
 const CONTACT := 3.0                       # 兩支軍隊多近算碰上
 const TOWN_REACH := 9.5                    # 離據點中心多近算抵達（模型的城牆外）
+const VILLAGE_REACH := 6.5
 
 # --- 補兵與傷兵 ---
 const REFILL_PER_HOUR := 2.0               # 在己方據點每小時補幾人（補到原本編成）
@@ -47,7 +54,7 @@ const LORD_FEAR_RANGE := 15.0              # 多近會怕
 const LORD_FEAR := 1.5                     # 對方兵力是自己幾倍以上就逃
 const LORD_DARE := 0.95                    # 自己兵力是對方幾倍以上才追
 const LORD_REFILL_AT := 0.5                # 剩不到編成的幾成就回去補兵
-const LORD_CHASE_HOURS := 18.0             # 追多久還追不上就放棄，並且同樣久不再追人
+const LORD_CHASE_HOURS := 18.0             # 追多久還追不上就放棄，並且同樣久不再追人（× stretch ÷ pace）
 # --- 省算：離玩家遠的軍隊算得粗一點，照樣巡邏、交戰、補兵（WorldState.tick）---
 const FAR_FROM_PLAYER := 100.0             # 離玩家多遠算遠處；可見範圍更大時自動往外推（FAR_MARGIN）
 const FAR_MARGIN := 40.0
@@ -143,56 +150,110 @@ const STANCE := {
 	"b": {"field": 2, "guard": 0, "out": true}, "c": {"field": 2, "guard": 0, "out": true},
 	"e": {"field": 0, "guard": 0, "out": false},
 }
+const GUARD_MIN := 4                       # 直直走得到的巡邏點少於幾個，就加上要繞路的
+const BORDER_SPOTS := 6                    # 機動的領主輪流去最靠近敵國的幾座己方據點
 const HOME_SHARE := 4                      # 每幾段巡邏回駐地一次，中間那段去騷擾敵國
 const HOME_HOURS := 12.0                   # 回駐地待幾小時
 
 ## 五國世界地圖的領主（2026-12-24，名字、駐地、人數全部暫定）。army = 用國家檔 lord_armies 的哪一份編成，不寫就是國家預設軍團
 ## look = LordDefs 的 id：大地圖上騎馬帶旗的人、戰場上的敵方主將都用他的外型（孤鴻還沒有士兵用的配置，不寫）
-## seat = 駐守哪座據點；also = 兼管哪座（只是城主，不會特地去守）；field = 不守據點、去各國邊境的機動部隊；keep = 只在自己國境內巡邏（B、C、E 的國王，守長城的）
-## E 國刻意只有三位，一座據點一位（以少打多）
+## seat = 駐守哪座據點；also = 兼管哪座（只是城主，不會特地去守）；field = 平時不守自己的據點、去各國邊境的機動部隊；village = 只有村莊的小領主，seat 是村莊，待在村裡等國王召集（召集還沒做，所以現在不出門）；
+## 2026-12-25 加到 77 位，一座據點一位（D 國三位各管兩座）。第二批照 LordDefs 的 home；其餘駐地是 Claude 排的，暫定。
+## keep = 只在自己國境內巡邏（B、C、E 的國王，守長城的）
+## E 國刻意只有五位（以少打多）
 ## size = 開局的帶兵數，也是補兵補到的人數。各級範圍（2026-12-25 Leo）：
 ##   A、B：國王 200～250、城鎮 150～200、城堡 100～150、村莊 70～100
 ##   C、D：國王 190～230、城鎮 140～190、城堡 90～130、村莊 60～90
 ##   E：國王 180～220、城鎮 130～180、城堡 90～120、村莊 70～90
-## 級別看 seat；機動的領主（field）沒有自己的城，照城鎮：照城堡的話 C 國 100 天勝率只有兩成多，照城鎮 A、B、C 都約五成
+## 級別看 seat
 const FIVE_LORDS := [
 	{"name": "國王 奧德里克", "look": "a_king", "nation": "a", "size": 230, "seat": "a_capital"},
-	{"name": "葛蘭特伯爵", "look": "a_grant", "nation": "a", "size": 165, "seat": "a_capital", "field": true},
 	{"name": "大元帥 雷恩哈特", "look": "a_marshal", "nation": "a", "size": 190, "seat": "a_town"},
+	{"name": "艾德溫子爵", "look": "a_edwin", "nation": "a", "size": 160, "seat": "a_town_river"},
+	{"name": "馬塞爾男爵", "look": "a_marcel", "nation": "a", "size": 155, "seat": "a_town_port"},
+	{"name": "葛爾文男爵", "look": "a_gerwin", "nation": "a", "size": 160, "seat": "a_town_silver"},
+	{"name": "克萊門子爵", "look": "a_clement", "nation": "a", "size": 165, "seat": "a_town_abbey"},
+	{"name": "葛蘭特伯爵", "look": "a_grant", "nation": "a", "size": 145, "seat": "a_castle", "field": true},
 	{"name": "海瑟男爵", "look": "a_hesser", "nation": "a", "size": 115, "seat": "a_castle_bridge"},
 	{"name": "雷納德男爵", "look": "a_reynard", "nation": "a", "size": 120, "seat": "a_castle_north"},
 	{"name": "柯文男爵", "look": "a_corwin", "nation": "a", "size": 120, "seat": "a_castle_east"},
-	{"name": "艾德溫子爵", "look": "a_edwin", "nation": "a", "size": 160, "seat": "a_town_river"},
+	{"name": "魯珀特男爵", "look": "a_rupert", "nation": "a", "size": 110, "seat": "a_castle_moat"},
+	{"name": "博蒙子爵", "look": "a_beaumont", "nation": "a", "size": 130, "seat": "a_castle_vine"},
+	{"name": "狄恩男爵", "look": "a_deane", "nation": "a", "size": 125, "seat": "a_castle_cross"},
+	{"name": "艾許林男爵", "look": "a_ashlin", "nation": "a", "size": 110, "seat": "a_castle_falls"},
+	{"name": "奧斯溫男爵", "look": "a_oswin", "nation": "a", "size": 110, "seat": "a_castle_coast"},
+	{"name": "霍巴特子爵", "look": "a_hobart", "nation": "a", "size": 130, "seat": "a_castle_motte"},
+	{"name": "杜蘭男爵", "look": "a_durand", "nation": "a", "size": 115, "seat": "a_castle_bend"},
+	{"name": "愛德華男爵", "look": "a_edward", "nation": "a", "size": 125, "seat": "a_castle_hunt", "army": "a:edward"},
+	{"name": "奧爾本騎士", "look": "a_alban", "nation": "a", "size": 85, "seat": "a_village_mill", "village": true},
+	{"name": "托賓騎士", "look": "a_tobin", "nation": "a", "size": 80, "seat": "a_village_river", "village": true},
+	{"name": "傑洛姆騎士", "look": "a_jerome", "nation": "a", "size": 85, "seat": "a_village_cross", "village": true},
+	{"name": "威伯莊園主", "look": "a_wilbur", "nation": "a", "size": 75, "seat": "a_village_manor_lake", "village": true},
+	{"name": "葛倫莊園主", "look": "a_glenn", "nation": "a", "size": 75, "seat": "a_village_manor_hill", "village": true},
 	{"name": "皇帝 陸承衍", "look": "b_emperor", "nation": "b", "size": 230, "seat": "b_capital", "keep": true},
-	{"name": "賀朔", "look": "b_heshuo", "nation": "b", "size": 165, "seat": "b_capital", "field": true},
 	{"name": "孤鴻", "nation": "b", "size": 150, "seat": "b_wall_town", "army": "b:guhong", "keep": true},            # 長城北段主將
-	{"name": "許忠", "look": "b_xuzhong", "nation": "b", "size": 130, "seat": "b_wall_castle", "army": "b:xuzhong", "keep": true},       # 孤鴻的親信，擅長防守（Leo 2026-12-25；原本的沈嶽先離開地圖，等有新的駐地）
-	{"name": "曹令則", "look": "b_cao", "nation": "b", "size": 120, "seat": "b_wall_south", "keep": true},         # 皇帝親信
-	{"name": "衛長風", "look": "b_wei", "nation": "b", "size": 140, "seat": "b_castle_lake"},
 	{"name": "石崇山", "look": "b_shi", "nation": "b", "size": 160, "seat": "b_town_forge"},
+	{"name": "蘇衡", "look": "b_suheng", "nation": "b", "size": 155, "seat": "b_town_terrace"},
+	{"name": "方仲和", "look": "b_fang", "nation": "b", "size": 165, "seat": "b_town_canal"},
+	{"name": "顧行遠", "look": "b_gu", "nation": "b", "size": 155, "seat": "b_town_oasis"},
+	{"name": "許忠", "look": "b_xuzhong", "nation": "b", "size": 130, "seat": "b_wall_castle", "army": "b:xuzhong", "keep": true},            # 孤鴻的親信，擅長防守（Leo 2026-12-25）
+	{"name": "曹令則", "look": "b_cao", "nation": "b", "size": 120, "seat": "b_wall_south", "keep": true},            # 皇帝親信
+	{"name": "謝冬", "look": "b_xiedong", "nation": "b", "size": 125, "seat": "b_castle_ridge", "army": "b:xiedong", "keep": true},            # 孤鴻的親信，被派系丟來丟去、流落到長城（Leo 2026-12-25）
+	{"name": "衛長風", "look": "b_wei", "nation": "b", "size": 140, "seat": "b_castle_lake"},
+	{"name": "賀朔", "look": "b_heshuo", "nation": "b", "size": 145, "seat": "b_castle", "field": true},
+	{"name": "周巨川", "look": "b_zhou", "nation": "b", "size": 120, "seat": "b_castle_isle"},
+	{"name": "霍遠", "look": "b_huoyuan", "nation": "b", "size": 110, "seat": "b_castle_desert"},
+	{"name": "裴玄度", "look": "b_pei", "nation": "b", "size": 130, "seat": "b_castle_palace"},
+	{"name": "薛鎮", "look": "b_xue", "nation": "b", "size": 120, "seat": "b_castle_lock"},
+	{"name": "秦牧野", "look": "b_qin", "nation": "b", "size": 130, "seat": "b_castle_eight"},
+	{"name": "沈嶽", "look": "b_shenyue", "nation": "b", "size": 125, "seat": "b_castle_sea"},
+	{"name": "韓烈", "look": "b_hanlie", "nation": "b", "size": 120, "seat": "b_castle_karst"},
+	{"name": "田大成", "look": "b_tian", "nation": "b", "size": 75, "seat": "b_village_terrace", "village": true},
+	{"name": "杜九", "look": "b_du", "nation": "b", "size": 80, "seat": "b_village_road", "village": true},
 	{"name": "國王 伊瓦爾", "look": "c_king", "nation": "c", "size": 210, "seat": "c_capital", "keep": true},
-	{"name": "哈康", "look": "c_haakon", "nation": "c", "size": 160, "seat": "c_capital", "field": true},
+	{"name": "艾琳", "look": "c_elin", "nation": "c", "size": 155, "seat": "c_town_deer"},
+	{"name": "哈康", "look": "c_haakon", "nation": "c", "size": 160, "seat": "c_town_lake", "field": true},
+	{"name": "烏莎", "look": "c_usha", "nation": "c", "size": 145, "seat": "c_town_spring"},
 	{"name": "部落領袖 赫洛德", "look": "c_herold", "nation": "c", "size": 120, "seat": "c_castle_west"},
 	{"name": "西格妮", "look": "c_signe", "nation": "c", "size": 115, "seat": "c_castle_east"},
-	{"name": "艾琳", "look": "c_elin", "nation": "c", "size": 155, "seat": "c_town_deer"},
-	{"name": "羅德馬伯爵", "look": "c_rodmar", "nation": "c", "size": 160, "seat": "c_castle_east", "field": true},      # 貴族騎士派系
-	{"name": "烏爾法", "look": "c_ulfar", "nation": "c", "size": 160, "seat": "c_town_deer", "field": true},          # 雪熊部落
-	{"name": "國王 烏洛克", "look": "d_chief", "nation": "d", "size": 210, "seat": "d_capital"},
-	{"name": "拉格恩", "look": "d_ragn", "nation": "d", "size": 160, "seat": "d_capital", "field": true},
+	{"name": "羅德馬伯爵", "look": "c_rodmar", "nation": "c", "size": 130, "seat": "c_castle", "field": true},            # 貴族騎士派系
+	{"name": "烏爾法", "look": "c_ulfar", "nation": "c", "size": 130, "seat": "c_castle_steps", "field": true},            # 雪熊部落
+	{"name": "阿達爾貝伯爵", "look": "c_adalbert", "nation": "c", "size": 115, "seat": "c_castle_isle"},
+	{"name": "托爾本男爵", "look": "c_torben", "nation": "c", "size": 105, "seat": "c_castle_cliff"},
+	{"name": "奈瑪", "look": "c_naima", "nation": "c", "size": 105, "seat": "c_castle_bay"},
+	{"name": "尤爾格男爵", "look": "c_jorg", "nation": "c", "size": 110, "seat": "c_castle_ring"},
+	{"name": "安塞姆騎士", "look": "c_anselm", "nation": "c", "size": 70, "seat": "c_village_river", "village": true},
+	{"name": "提伯騎士", "look": "c_tibor", "nation": "c", "size": 75, "seat": "c_village_hill", "village": true},
+	{"name": "赫伯騎士", "look": "c_herbert", "nation": "c", "size": 75, "seat": "c_village_pond_hill", "village": true},
+	{"name": "國王 烏洛克", "look": "d_chief", "nation": "d", "size": 210, "seat": "d_capital", "also": "d_castle_bog"},
+	{"name": "哈爾瓦", "look": "d_harvar", "nation": "d", "size": 155, "seat": "d_town_bay"},
+	{"name": "古德蒙", "look": "d_gudmund", "nation": "d", "size": 130, "seat": "d_castle_cape", "also": "d_castle_ship"},
+	{"name": "希格麗德", "look": "d_sigrid", "nation": "d", "size": 130, "seat": "d_castle_south", "also": "d_castle_iron", "army": "d:sigrid"},
 	{"name": "布蘭卡", "look": "d_branka", "nation": "d", "size": 110, "seat": "d_castle_north"},
 	{"name": "戈爾姆", "look": "d_gorm", "nation": "d", "size": 115, "seat": "d_castle_west"},
-	{"name": "希格麗德", "look": "d_sigrid", "nation": "d", "size": 110, "seat": "d_castle_south", "army": "d:sigrid"},
-	{"name": "哈爾瓦", "look": "d_harvar", "nation": "d", "size": 155, "seat": "d_town_bay"},
-	{"name": "托克爾", "look": "d_torkel", "nation": "d", "size": 160, "seat": "d_castle_west", "field": true},
+	{"name": "拉格恩", "look": "d_ragn", "nation": "d", "size": 130, "seat": "d_castle_barrow", "field": true},
+	{"name": "托克爾", "look": "d_torkel", "nation": "d", "size": 130, "seat": "d_castle_wood", "field": true},
+	{"name": "哈爾斯坦", "look": "d_halstein", "nation": "d", "size": 120, "seat": "d_castle_ring"},
+	{"name": "茵格薇", "look": "d_ingvi", "nation": "d", "size": 100, "seat": "d_castle_isle"},
+	{"name": "艾斯基爾", "look": "d_eskil", "nation": "d", "size": 115, "seat": "d_castle_pass"},
+	{"name": "茹娜", "look": "d_runa", "nation": "d", "size": 105, "seat": "d_castle_falls"},
+	{"name": "斯文", "look": "d_sven", "nation": "d", "size": 75, "seat": "d_village", "village": true},
+	{"name": "歐妮", "look": "d_oddny", "nation": "d", "size": 70, "seat": "d_village_shore_wood", "village": true},
 	{"name": "國王 奧托卡", "look": "e_king", "nation": "e", "size": 200, "seat": "e_capital", "keep": true},
 	{"name": "瑪蒂爾德女伯爵", "look": "e_matilda", "nation": "e", "size": 150, "seat": "e_town", "keep": true},
-	{"name": "康拉德伯爵", "look": "e_konrad", "nation": "e", "size": 105, "seat": "e_castle", "keep": true},        # 國王的堂弟
+	{"name": "康拉德伯爵", "look": "e_konrad", "nation": "e", "size": 115, "seat": "e_castle", "keep": true},            # 國王的堂弟
+	{"name": "魯道夫男爵", "look": "e_rudolf", "nation": "e", "size": 100, "seat": "e_castle_kin", "keep": true},
+	{"name": "葛蕾塔騎士", "look": "e_greta", "nation": "e", "size": 80, "seat": "e_village_mine", "village": true},
 ]
 
 
 ## 這座據點的領主（建議），A、B 原型沒有。第一位是城主
 static func lords_at(id: String) -> Array:
-	return FIVE_LORDS.filter(func(l): return id in [l["seat"], l.get("also", "")]) if map == FIVE else []
+	if map != FIVE:
+		return []
+	var out := FIVE_LORDS.filter(func(l): return id in [l["seat"], l.get("also", "")])
+	var town: String = settlement(id).get("town", "")
+	return out if town == "" or not out.is_empty() else lords_at(town)      # 沒有自己的小領主的村莊，歸那座據點的領主
 
 
 ## 換地圖。要在建立或讀取 WorldState 之前呼叫
@@ -200,6 +261,10 @@ static func use(id: String) -> void:
 	if id == map:
 		return
 	map = id
+	_index = {}
+	villages = []
+	stretch = FIVE_STRETCH if id == FIVE else 1.0
+	pace = FIVE_PACE if id == FIVE else 1.0
 	grid = null if id == AB else WorldGrid.open(id)
 	if grid == null:
 		size = AB_SIZE
@@ -212,6 +277,11 @@ static func use(id: String) -> void:
 		var d: Dictionary = s.duplicate()
 		d["at"] = WorldGrid.vec(s["at"])
 		settlements.append(d)
+	for v in grid.info["villages"]:
+		var d: Dictionary = v.duplicate()
+		d.merge({"at": WorldGrid.vec(v["at"]), "kind": "village", "capital": false, "scene": v["id"], "nation": settlement(v["town"])["nation"]}, true)
+		villages.append(d)
+	_index = {}
 	parties = [{"id": PLAYER, "name": "你", "nation": "a", "size": 80, "at": WorldState.gate(settlement("a_capital"))}]
 	for l in FIVE_LORDS:
 		var d: Dictionary = l.duplicate()
@@ -223,7 +293,7 @@ static func use(id: String) -> void:
 
 ## 領主的 id 跟著駐地走：改名字不會讓存檔對不上
 static func lord_id(l: Dictionary) -> String:
-	return "lord_" + l["seat"] + ("_field" if l.get("field", false) else "")
+	return "lord_" + l["seat"]
 
 
 static func party_def(id: String) -> Dictionary:
@@ -238,11 +308,20 @@ static func hostile(a: String, b: String) -> bool:
 	return a != b
 
 
+static var _index := {}                    # 編號 → 據點或村莊
+
+
+## 據點或村莊；沒有這個編號就是空的
 static func settlement(id: String) -> Dictionary:
-	for s in settlements:
-		if s["id"] == id:
-			return s
-	return {}
+	if _index.is_empty():
+		for s in settlements + villages:
+			_index[s["id"]] = s
+	return _index.get(id, {})
+
+
+## 離中心多近算抵達，門口也在正南方這麼遠
+static func reach(s: Dictionary) -> float:
+	return VILLAGE_REACH if s["kind"] == "village" else TOWN_REACH
 
 
 static func river_dist(p: Vector2) -> float:
