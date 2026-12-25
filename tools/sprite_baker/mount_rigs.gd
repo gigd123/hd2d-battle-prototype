@@ -163,7 +163,10 @@ static func build(kind: String) -> Node3D:
 		"reindeer", "snow_deer":
 			_deer(root, kind == "snow_deer")
 		_:
-			TribeTacks.dress(root, kind)
+			if LordTacks.has(kind):
+				LordTacks.dress(root, kind)
+			else:
+				TribeTacks.dress(root, kind)
 	ProceduralRigs._add_player(root, {
 		"idle": [_idle.bind(k), 1.6, true],
 		"trot": [_trot.bind(k), 0.7, true],

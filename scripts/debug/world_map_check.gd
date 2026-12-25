@@ -241,6 +241,7 @@ func _five() -> void:
 			me["pos"] = WorldState.gate(cap)
 			var way := g.find_path(WorldState.gate(cap), WorldState.gate(s))
 			chk("%s → %s" % [cap["name"], s["name"]], not way.is_empty(), "%.1f 天" % (WorldState.path_hours(me, way) / 24.0))
+	_check_lord_battle()
 	chk("領主的駐地、國籍都對得上", WorldDefs.FIVE_LORDS.all(func(l): return WorldDefs.settlement(l["seat"]).get("nation", "") == l["nation"]))
 	# 五個首都兩兩之間：路線時間，並實際走其中五段
 	var slow := 0
@@ -468,3 +469,32 @@ func _travels() -> void:
 	var mr: Array = WorldState.from_dict(old).parties[0]["troops"]
 	chk("舊存檔的長戟兵併進重裝長槍兵", mr.size() == 1 and mr[0]["cap"] == 14 and mr[0]["n"] == 11 and mr[0]["w"] == 3, str(mr))
 	chk("壞檔回傳 null", WorldState.from_dict({"version": 1, "ticks": 0, "parties": []}) == null)
+
+
+## 領主本人上戰場：佔名冊一個位置，總人數不變；打完併回名冊，人數對得上
+func _check_lord_battle() -> void:
+	var bad: Array = []
+	for l in WorldDefs.FIVE_LORDS:
+		if not l.has("look"):
+			continue
+		var w := WorldState.new_game()
+		var id := WorldDefs.lord_id(l)
+		var foe := w.party(id)
+		var n := WorldState.count(foe, "n")
+		var b := WorldBattle.create(w, id)
+		var rows: Array = b.setup.armies[1]
+		var sum := 0
+		for r in rows:
+			sum += int(r["count"])
+		if rows[0]["loadout"] != LordDefs.config_id(l["look"]) or sum != n:
+			bad.append("%s 出場 %s，%d／%d 人" % [l["name"], rows[0]["loadout"], sum, n])
+		# 只有領主倒下：名冊少一個人（變傷兵或陣亡）。不走 finish：打輸會休養幾天，其他領主又打起來
+		var res: Array = []
+		for r in rows:
+			var down := 1 if LordDefs.is_lord(r["loadout"]) else 0
+			res.append({"loadout": r["loadout"], "unit": r["unit"], "name": "", "start": r["count"], "dead": down, "fled": 0, "alive": int(r["count"]) - down})
+		WorldBattle._fold_lord(foe, res)
+		WorldBattle._settle(foe, res, 1.0, 1.0)
+		if WorldState.count(foe, "n") != n - 1:
+			bad.append("%s 打完剩 %d，應該 %d" % [l["name"], WorldState.count(foe, "n"), n - 1])
+	chk("領主本人帶隊出戰，總人數不變、打完人數對得上", bad.is_empty(), "、".join(bad.slice(0, 6)))

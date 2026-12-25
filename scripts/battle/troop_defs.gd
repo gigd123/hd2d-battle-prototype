@@ -102,6 +102,17 @@ const HORSES := {
 	# snow_move（2026-12-18 Leo）：坐騎的雪地加成——雪地不受減速（不看騎手國家），再乘這個；誰騎都一樣（玩家也是）。1.4 → 1.3（2026-12-24 Leo：太快）
 	"reindeer": {"name": "馴鹿", "hp": 75.0, "armor_reduce": 0.0, "speed": 0.9, "radius": 0.68, "snow_move": 1.3, "art": "reindeer"},
 	"snow_deer": {"name": "雪鹿", "hp": 100.0, "armor_reduce": 0.0, "speed": 0.96, "radius": 0.82, "snow_move": 1.3, "art": "snow_deer"},
+	# 國王與領主的專屬坐騎（2026-12-24，LordDefs）：數值跟 royal_horse_a、heavy_horse_b、steel_horse、heavy_horse_c 一模一樣（要改一起改），只換圖
+	"royal_horse_a_king": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_l_a_king"},
+	"royal_horse_a_grant": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_l_a_grant"},
+	"royal_horse_a_edwin": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_l_a_edwin"},
+	"royal_horse_a_marshal": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_l_a_marshal"},
+	"royal_horse_a_hesser": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_l_a_hesser"},
+	"royal_horse_a_reynard": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_l_a_reynard"},
+	"royal_horse_a_corwin": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_l_a_corwin"},
+	"heavy_horse_b_emperor": {"name": "重型戰馬", "hp": 110.0, "armor_reduce": 0.25, "speed": 0.95, "art": "horse_l_b_emperor"},
+	"steel_horse_king": {"name": "鋼鐵披甲戰馬", "hp": 140.0, "armor_reduce": 0.38, "speed": 1.0, "art": "horse_l_e_king"},
+	"heavy_horse_c_king": {"name": "重型戰馬", "hp": 110.0, "armor_reduce": 0.25, "speed": 0.95, "art": "horse_l_c_king"},
 }
 
 const ALL := [
