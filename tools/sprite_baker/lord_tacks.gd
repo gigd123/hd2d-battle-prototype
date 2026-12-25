@@ -10,6 +10,8 @@ const L := preload("res://tools/sprite_baker/lord_parts.gd")
 const SNOW_DUN := Color(0.52, 0.48, 0.42)    # C 國王的馬：灰米色、深鬃
 const GOLDEN := Color(0.40, 0.24, 0.10)      # 皇帝的馬：金棕色、黑鬃
 const L2 := preload("res://tools/sprite_baker/lord_parts_2.gd")
+const L3 := preload("res://tools/sprite_baker/lord_parts_3.gd")
+const L4 := preload("res://tools/sprite_baker/lord_parts_4.gd")
 const LIVER := Color(0.23, 0.14, 0.10)
 
 
@@ -50,6 +52,33 @@ static func dress(root: Node3D, kind: String) -> void:
 		"horse_l_a_deane":
 			M._horse_body(root, M.B_COAT, M.B_COAT_D, C.DARK)
 			_caparison(root, L2.ROAD, N.A_IVORY.darkened(0.16), C.LEATHER_D, N.A_PLATE, N.A_PLATE_D)
+		"horse_l_a_hobart":
+			M._horse_body(root, C.DARK.lightened(0.05), C.DARK, C.CREAM)
+			_caparison(root, L3.COAL, N.A_IVORY.darkened(0.20), N.STEEL_D, N.A_PLATE, N.A_PLATE_D)
+		"horse_l_a_durand":
+			M._horse_body(root, M.B_COAT, M.B_COAT_D, M.B_COAT_D)
+			_caparison(root, L3.BRICK, C.LEATHER_D, L.COPPER, N.A_PLATE_D, N.A_PLATE_D)
+		"horse_l_a_edward":
+			M._horse_body(root, M.DAPPLE, M.DAPPLE_D, C.CREAM)
+			_caparison(root, N.A_IVORY.darkened(0.14), L3.SUNRISE, L3.SUNRISE, N.A_PLATE, N.A_PLATE_D)
+		"horse_l_b_xiedong":
+			M._horse_body(root, C.DARK.lightened(0.05), C.DARK, C.DARK)
+			M._b_hongyi_tack(root)
+			# 比背嵬的馬多一層：胸前整片鐵札甲與一排紅纓
+			var body := M.j(root, "Body")
+			for i in 3:
+				var pt := [[0.50, 0.385, 0.44, 0.10 - 0.15 * i], [0.66, 0.345, 0.42, 0.08 - 0.15 * i], [0.82, 0.225, 0.32, 0.06 - 0.15 * i], [0.93, 0.05, 0.16, 0.06 - 0.15 * i]]
+				M.cloth(body, "MetalPeytral%d" % i, pt.map(func(r): return [r[0] * (1.0 - 0.012 * i), r[1] - 0.012 * i, r[2], r[3]]), NationPartsB.HY_IRON_L if i % 2 == 0 else NationPartsB.HY_IRON)
+			for k in 5:
+				var x := -0.20 + 0.10 * k
+				C.ball(body, "Tassel%d" % k, Vector3(0.075, 0.17, 0.075), Vector3(x, -0.10, 0.95 - absf(x) * 0.5), NationPartsB.HY_RED)
+		"horse_l_f_moragh":
+			# 蠻族盟主：鐵角重騎的馬具，胸前多四色穗（四個文化群）
+			M._horse_body(root, C.DARK.lightened(0.03), C.DARK, Color(0.30, 0.29, 0.28))
+			preload("res://tools/sprite_baker/tribe_tacks_f.gd")._f_iron_horn(root)
+			for k in 8:
+				var x := -0.245 + 0.07 * k
+				C.ball(M.j(root, "Body"), "Tassel%d" % k, Vector3(0.060, 0.24, 0.055), Vector3(x, -0.20, 0.97 - absf(x) * 0.55), L4.PACT[k % 4])
 		"horse_l_b_emperor":
 			M._horse_body(root, GOLDEN, C.DARK, C.CREAM)
 			_emperor(root)

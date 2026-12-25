@@ -81,5 +81,16 @@ const FACTION := {
 			["b_hongyi_guard", 8], ["b_hongyi_rider", 4],
 			["b_spearman", 10], ["b_heavy_spear", 11], ["b_dao_shield", 9], ["b_heavy_dao", 7], ["b_modao", 7],
 			["b_strongbow", 13], ["b_crossbow", 8], ["b_heavy_xbow", 8], ["b_light_cav", 6], ["b_armored_cav", 6], ["b_elite_cav", 3]]},
+		# 孤鴻的兩位親信（Leo 2026-12-25），背嵬各 20%（比長城派系其他領主多，孤鴻的一半；佔比是我們先訂的）
+		# 謝冬：騎兵 40%，多是重騎，步兵當陣線
+		{"id": "xiedong", "name": "謝冬的軍團", "army": [
+			["b_hongyi_guard", 8], ["b_hongyi_rider", 12],
+			["b_heavy_spear", 14], ["b_heavy_dao", 14], ["b_modao", 12], ["b_strongbow", 6], ["b_crossbow", 6],
+			["b_light_cav", 6], ["b_armored_cav", 12], ["b_elite_cav", 10]]},
+		# 許忠：弓弩為主、騎兵 25%，擅長防守
+		{"id": "xuzhong", "name": "許忠的軍團", "army": [
+			["b_hongyi_guard", 14], ["b_hongyi_rider", 6],
+			["b_heavy_spear", 11], ["b_heavy_dao", 8], ["b_strongbow", 20], ["b_crossbow", 10], ["b_heavy_xbow", 12],
+			["b_light_cav", 9], ["b_armored_cav", 7], ["b_elite_cav", 3]]},
 	],
 }

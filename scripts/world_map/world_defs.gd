@@ -48,6 +48,15 @@ const LORD_FEAR := 1.5                     # 對方兵力是自己幾倍以上�
 const LORD_DARE := 0.95                    # 自己兵力是對方幾倍以上才追
 const LORD_REFILL_AT := 0.5                # 剩不到編成的幾成就回去補兵
 const LORD_CHASE_HOURS := 18.0             # 追多久還追不上就放棄，並且同樣久不再追人
+# --- 省算：離玩家遠的軍隊算得粗一點，照樣巡邏、交戰、補兵（WorldState.tick）---
+const FAR_FROM_PLAYER := 100.0             # 離玩家多遠算遠處；可見範圍更大時自動往外推（FAR_MARGIN）
+const FAR_MARGIN := 40.0
+const FAR_THINK := 2.0                     # 遠處的領主每幾小時判斷一次（附近的是 LORD_THINK）
+const FAR_STEP := 5                        # 遠處幾步併成一步走（5 步 = 15 分鐘）
+# --- 玩家看得到多遠（只影響畫面，看不到的軍隊照樣活動）---
+const SIGHT := 45.0                        # 離玩家幾單位以內的軍隊才看得到，約半天的路程。暫定，改這裡就好；要大於 LORD_SIGHT，才來得及看到追過來的敵軍
+const SCOUT_SIGHT := 10.0                  # 隊伍技能「斥侯」每一級多看幾單位（技能還沒做，party 的 scout 都是 0）
+const SIGHT_KEEP := 1.1                    # 看到之後要再遠幾倍才消失，在邊緣才不會閃
 const FIGHT_HOURS := 4.0                   # 領主對領主在地圖上打幾小時
 const SAFE_HOURS := 8.0                    # 玩家打完、撤離後多久不會被追
 const WITHDRAW_LOSS := 0.10                # 被比自己快的敵軍追上還要撤離時，走散多少人
@@ -157,7 +166,7 @@ const FIVE_LORDS := [
 	{"name": "皇帝 陸承衍", "look": "b_emperor", "nation": "b", "size": 230, "seat": "b_capital", "keep": true},
 	{"name": "賀朔", "look": "b_heshuo", "nation": "b", "size": 165, "seat": "b_capital", "field": true},
 	{"name": "孤鴻", "nation": "b", "size": 150, "seat": "b_wall_town", "army": "b:guhong", "keep": true},            # 長城北段主將
-	{"name": "沈嶽", "look": "b_shenyue", "nation": "b", "size": 130, "seat": "b_wall_castle", "army": "b:wall", "keep": true},          # 長城派系
+	{"name": "許忠", "look": "b_xuzhong", "nation": "b", "size": 130, "seat": "b_wall_castle", "army": "b:xuzhong", "keep": true},       # 孤鴻的親信，擅長防守（Leo 2026-12-25；原本的沈嶽先離開地圖，等有新的駐地）
 	{"name": "曹令則", "look": "b_cao", "nation": "b", "size": 120, "seat": "b_wall_south", "keep": true},         # 皇帝親信
 	{"name": "衛長風", "look": "b_wei", "nation": "b", "size": 140, "seat": "b_castle_lake"},
 	{"name": "石崇山", "look": "b_shi", "nation": "b", "size": 160, "seat": "b_town_forge"},

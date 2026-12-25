@@ -85,4 +85,11 @@ const FACTION := {
 		["a_archer", 12], ["a_crossbow", 10],
 		["a_light_cav", 6], ["a_noble_cav", 16], ["a_knight", 12], ["a_heavy_knight", 6],
 	],
+	# 領主自己的編成（代號 "a:edward"）
+	"lord_armies": [
+		# 愛德華（Leo 2026-12-25）：騎兵 50%，擅長快速行軍與進攻，步兵、弓弩都少
+		{"id": "edward", "name": "愛德華的軍團", "army": [
+			["a_spearman", 14], ["a_swordsman", 14], ["a_heavy_inf", 6], ["a_archer", 9], ["a_crossbow", 7],
+			["a_light_cav", 12], ["a_noble_cav", 20], ["a_knight", 12], ["a_heavy_knight", 6]]},
+	],
 }

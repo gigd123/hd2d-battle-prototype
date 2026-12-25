@@ -15,13 +15,13 @@ static func think(w: WorldState, p: Dictionary) -> void:
 	if p["fight"] != "":
 		return
 	if p["inside"] != "":
-		if w.ticks >= maxi(int(p["rest"]), int(p["stay"])) and WorldState.missing(p) == 0 and WorldState.count(p, "w") == 0 and _worst_threat(w, p).is_empty():
+		if w.ticks >= maxi(int(p["rest"]), int(p["stay"])) and WorldState.sums(p)["n"] >= WorldState.sums(p)["cap"] and _worst_threat(w, p).is_empty():
 			_patrol(w, p)
 		return
 	if not _worst_threat(w, p).is_empty():
 		_to_town(w, p, "flee")
 		return
-	if p["plan"] == "refill" or WorldState.count(p, "n") < WorldState.count(p, "cap") * WorldDefs.LORD_REFILL_AT:
+	if p["plan"] == "refill" or WorldState.sums(p)["n"] < WorldState.sums(p)["cap"] * WorldDefs.LORD_REFILL_AT:
 		_to_town(w, p, "refill")
 		return
 	if _chase(w, p):
@@ -33,9 +33,10 @@ static func think(w: WorldState, p: Dictionary) -> void:
 ## 看得到的敵軍。在據點裡、交戰中、剛脫身的不算
 static func _enemies(w: WorldState, p: Dictionary, within: float) -> Array:
 	var out: Array = []
-	for q in w.parties:
-		if WorldDefs.hostile(p["nation"], q["nation"]) and q["inside"] == "" and q["fight"] == "" and w.ticks >= int(q["safe"]) \
-				and p["pos"].distance_to(q["pos"]) <= within \
+	var at: Vector2 = p["pos"]
+	for q in w.parties:                        # 先比距離：大多數在這裡就排除了
+		if at.distance_to(q["pos"]) <= within and WorldDefs.hostile(p["nation"], q["nation"]) \
+				and q["inside"] == "" and q["fight"] == "" and w.ticks >= int(q["safe"]) \
 				and (WorldDefs.grid == null or WorldDefs.grid.clear(p["pos"], q["pos"])):      # 隔著山、河、牆的不管
 			out.append(q)
 	return out
@@ -45,7 +46,7 @@ static func _enemies(w: WorldState, p: Dictionary, within: float) -> Array:
 static func _worst_threat(w: WorldState, p: Dictionary) -> Dictionary:
 	var best := {}
 	for q in _enemies(w, p, WorldDefs.LORD_FEAR_RANGE):
-		if WorldBattle.odds(p, q) * WorldDefs.LORD_FEAR < 1.0 and WorldState.count(q, "n") > 0 \
+		if WorldBattle.odds(p, q) * WorldDefs.LORD_FEAR < 1.0 and WorldState.sums(q)["n"] > 0 \
 				and (best.is_empty() or p["pos"].distance_to(q["pos"]) < p["pos"].distance_to(best["pos"])):
 			best = q
 	return best
