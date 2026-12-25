@@ -1,7 +1,7 @@
 extends Node
 ## 大地圖檢查（不開畫面）：
 ##   godot --headless --path . res://scenes/world_map_check.tscn
-##   後面加 -- travel、-- battles、-- lords、-- five、-- five_lords、-- preload 可以只跑一部分（六個可同時跑）
+##   後面加 -- travel、-- battles、-- lords、-- five、-- five_lords、-- preload、-- sight 可以只跑一部分（七個可同時跑）
 ## 檢查：走遍四個據點與四個角落、地形速度、進城補兵、傷兵恢復、追上軍隊、存檔讀檔後狀態相同且接著跑也相同、
 ## 戰場接口的各種收場、領主自動跑 100 天、五國世界地圖（五個首都互相走得到、繞路不穿過山水、入口與谷口真的是唯一通道）。結尾 PASS／FAIL。
 
@@ -200,12 +200,57 @@ func _ready() -> void:
 	if parts.is_empty() or "five_lords" in parts:
 		_five_lords()
 		WorldDefs.use(WorldDefs.AB)
+	if parts.is_empty() or "sight" in parts:
+		await _sight()
+		WorldDefs.use(WorldDefs.AB)
 	if parts.is_empty() or "preload" in parts:
 		await _preload()
 		WorldDefs.use(WorldDefs.AB)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_path))
 	print("[world_map] ", "PASS" if ok else "FAIL")
 	get_tree().quit(0 if ok else 1)
+
+
+## 可見範圍：附近的看得到、遠的看不到但照樣活動，追丟了會停，試走用的開關有作用
+func _sight() -> void:
+	WorldDefs.use(WorldDefs.FIVE)
+	var view: Node = load("res://scenes/world_map.tscn").instantiate()
+	add_child(view)
+	var w: WorldState = view.world
+	var me := w.player()
+	me["inside"] = ""
+	me["pos"] = WorldState.gate(WorldDefs.settlement("a_town"))
+	var foe := w.party("lord_b_castle_lake")
+	foe["inside"] = ""
+	var r := WorldState.sight(me)
+	chk("比領主看到你的距離遠", r > WorldDefs.LORD_SIGHT and WorldDefs.FAR_FROM_PLAYER > r * WorldDefs.SIGHT_KEEP)
+	var shown := func(d: float) -> bool:
+		foe["pos"] = me["pos"] + Vector2(d, 0)
+		view.look(me["pos"])
+		var n := 0
+		var t0 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t0 < 20000 and not (view._nodes.has(foe["id"]) and view._nodes[foe["id"]].visible) and (n < 5 or view.sees(foe)):
+			await get_tree().process_frame
+			n += 1
+		return view._nodes.has(foe["id"]) and view._nodes[foe["id"]].visible
+	chk("範圍外看不到", not await shown.call(r + 1.0))
+	chk("走進範圍就出現", await shown.call(r - 1.0))
+	chk("在邊緣不會閃", await shown.call(r * WorldDefs.SIGHT_KEEP - 0.5))
+	w.go_party(WorldDefs.PLAYER, foe["id"])
+	await get_tree().process_frame
+	chk("看得到就能追", me["go"]["kind"] == "party")
+	foe["pos"] = me["pos"] + Vector2(r * 1.5, 0)
+	for i in 3:
+		await get_tree().process_frame
+	chk("離開視線就停下、看不到、點不到", me["go"]["kind"] == "" and not view.sees(foe) and not view._nodes[foe["id"]].visible)
+	me["scout"] = 3
+	chk("斥侯每級看得更遠", is_equal_approx(view.sight(), r + 3 * WorldDefs.SCOUT_SIGHT) and WorldState.from_dict(JSON.parse_string(JSON.stringify(w.to_dict()))).player()["scout"] == 3)
+	me["scout"] = 0
+	view.sight_test = INF
+	chk("試走：全部看得到", w.parties.all(func(p): return view.sees(p)) and not WorldState.save_far)
+	view.sight_test = -1.0
+	chk("試走：改回來", not view.sees(foe) and WorldState.save_far)
+	view.free()
 
 
 ## 背景預讀：靠近敵軍會讀好，讀的正好是戰場要用的，走遠會放掉，做到一半開戰也不出錯
@@ -442,6 +487,10 @@ func _five_lords() -> void:
 	chk("沒有領主卡在野外", worst <= 2.0, "最久停 %.1f 小時" % worst)
 	chk("人數、據點、交戰對象沒有錯亂", good)
 	chk("交戰中存讀檔，跑完仍相同", v != null and v.to_dict() == w.to_dict())
+	chk("記住的人數跟名冊一致", w.parties.all(func(p):
+		var s := WorldState.sums(p).duplicate()
+		WorldState.changed(p)
+		return s == WorldState.sums(p)))
 	chk("四倍速時每秒計算不超過 0.1 秒", slow / 28800.0 * 80.0 < 100000.0, "%.0f 毫秒" % (slow / 28800.0 * 0.08))
 
 
@@ -503,6 +552,7 @@ func _travels() -> void:
 	for r in prey["troops"]:
 		r["n"] = r["cap"]
 		r["w"] = 0
+	WorldState.changed(prey)
 	prey["inside"] = ""
 	prey["rest"] = 0
 	prey["skip"] = w.ticks + int(200.0 / WorldState.TICK)
