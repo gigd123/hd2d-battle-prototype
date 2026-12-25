@@ -357,13 +357,21 @@ func toggle_overview() -> void:
 		var at: Vector2 = pos.call(s["at"])
 		var text: String = "" if show_lords and all else s["name"]
 		if s.get("capital", false):
-			# 名字放上面，會壓到鄰近據點的圖示或名字才放下面
-			var half := Vector2(9.0 * String(s["name"]).length(), 10.0)
-			var here := Rect2(at - Vector2(0.0, 20.0) - half, half * 2.0)
-			var hit := WorldDefs.settlements.any(func(o): return o != s and here.intersects(Rect2(pos.call(o["at"]) - Vector2(24.0, 22.0), Vector2(48.0, 30.0))))
-			_mark(pic, at, "◉", text if hit else "", Color(1.0, 0.95, 0.75))
-			if not hit:
-				_mark(pic, at - Vector2(0.0, 20.0), "", text, Color(1.0, 0.95, 0.75))
+			_mark(pic, at, "◉", "", Color(1.0, 0.95, 0.75))
+			# 名字放圖示上面或下面、可以偏一點，挑壓到鄰近據點的圖示與名字最少的位置
+			var half := Vector2(9.0 * String(s["name"]).length(), 8.0)
+			var best := Vector2.ZERO
+			var least := INF
+			for off: Vector2 in [Vector2(0, -20), Vector2(0, 19), Vector2(20, -20), Vector2(-20, -20), Vector2(20, 19), Vector2(-20, 19)]:
+				var here := Rect2(at + off - half, half * 2.0)
+				var covered := 0.0
+				for o in WorldDefs.settlements:
+					if o != s:
+						covered += here.intersection(Rect2(pos.call(o["at"]) - Vector2(18.0, 20.0), Vector2(36.0, 26.0))).get_area()
+				if covered < least:
+					least = covered
+					best = off
+			_mark(pic, at + best, "", text, Color(1.0, 0.95, 0.75))
 			continue
 		# 其他據點的名字寫在圖示上方
 		var city: bool = s["kind"] == "city"
