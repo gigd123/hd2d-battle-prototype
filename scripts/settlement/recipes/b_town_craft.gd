@@ -23,4 +23,21 @@ const RECIPE := {
 		["mine", -14, -53.5, 0, {"ln": 7.0, "y": 9.0}], ["mine", 16, -54.5, 0, {"ln": 7.0, "y": 9.0}], ["part", 1, -51, 0, {"id": "furnace", "opt": {"w": 5.0, "d": 4.4}}], ["part", 30, -48, 0, {"id": "furnace", "opt": {"w": 5.0, "d": 4.4}}], ["part", -25, -46, 0, {"id": "coal", "opt": {"s": 1.0, "ore": true}}],
 	],
 	"forest": {"count": 260, "keep_out": 9.0},
+	# 街道戰：山坡上一層一層的工坊。第一道石階頂守一批，後面那道石階錯開在西邊，再守一批，弓兵站在兩層的邊上
+	"raid": {
+		"clear": Rect2(-60, -24, 66, 48), "stand": true,
+		"lanes": [
+			{"from": Vector2(0, 41), "cols": 1, "to": [Vector2(6, 31), Vector2(0, 18), Vector2(0, 10), Vector2(0, 1), Vector2(-15, -1), Vector2(-17, -10), Vector2(-17, -20)]},
+			{"from": Vector2(-28, 41), "cols": 1, "to": [Vector2(-28, 17), Vector2(-4, 18), Vector2(0, 10), Vector2(0, 1), Vector2(-15, -1), Vector2(-17, -10), Vector2(-17, -20)]},
+			{"from": Vector2(28, 41), "cols": 1, "to": [Vector2(28, 17), Vector2(4, 18), Vector2(0, 10), Vector2(0, 1), Vector2(-15, -1), Vector2(-17, -10), Vector2(-17, -20)]},
+		],
+		"lane_order": [0, 1, 2, 0, 1],
+		"cav_lane": {"from": Vector2(0, 64), "cols": 1, "to": [Vector2(6, 31), Vector2(0, 18), Vector2(0, 10), Vector2(0, 1), Vector2(-15, -1)]},
+		"foot": [[Vector2(0, 3), Vector2(0, 20)], [Vector2(-7, 2), Vector2(0, 14)], [Vector2(7, 2), Vector2(0, 14)],
+			[Vector2(0, -1), Vector2(0, 16)], [Vector2(-14, 1), Vector2(0, 14)], [Vector2(-17, -20), Vector2(-17, -6)], [Vector2(14, 3), Vector2(0, 14)]],
+		"arc": [[Vector2(-11, 5), Vector2(-4, 22)], [Vector2(11, 5), Vector2(4, 22)], [Vector2(-26, -19.5), Vector2(-16, -2)], [Vector2(-8, -19.5), Vector2(-8, 0)]],
+		"cav": [[Vector2(-30, 1), Vector2(-10, 4)], [Vector2(30, 1), Vector2(10, 4)], [Vector2(-38, 1), Vector2(-16, 3)], [Vector2(38, 1), Vector2(16, 3)]],
+		"sortie": [Vector2(0, 3)],
+		"player": [Vector2(0, 60), Vector2(0, 0)],
+	},
 }

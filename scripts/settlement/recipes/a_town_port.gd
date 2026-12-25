@@ -20,4 +20,21 @@ const RECIPE := {
 		["farmstead", 92, 2, 0], ["farmstead", 116, -2, 0], ["farmstead", 104, 34, 180], ["dock", 112, -57, 180, {"ln": 8.0}],
 	],
 	"forest": {"count": 130, "keep_out": 9.0},
+	# 街道戰：前半城不守，全部退到碼頭。海邊一排大倉庫只留三個開口通碼頭，一個開口堵一隊，騎兵沿著碼頭來回補
+	"raid": {
+		"clear": Rect2(-60, -24, 66, 48), "stand": true,
+		"lanes": [
+			{"from": Vector2(-2, 42), "cols": 1, "to": [Vector2(4, 29), Vector2(-1, 12), Vector2(0, -2), Vector2(0, -12)]},
+			{"from": Vector2(-32, 42), "cols": 1, "to": [Vector2(-32, 14), Vector2(-31, 0), Vector2(-31, -12)]},
+			{"from": Vector2(28, 42), "cols": 1, "to": [Vector2(28, 14), Vector2(30, 0), Vector2(30, -12)]},
+		],
+		"lane_order": [0, 1, 2, 0, 1],
+		"cav_lane": {"from": Vector2(-2, 64), "cols": 1, "to": [Vector2(4, 29), Vector2(-1, 12), Vector2(0, -2), Vector2(0, -12)]},
+		"foot": [[Vector2(0, -9), Vector2(0, 10)], [Vector2(-31, -8), Vector2(-31, 12)], [Vector2(30, -8), Vector2(29, 12)],
+			[Vector2(-7, -12), Vector2(0, 2)], [Vector2(8, -12), Vector2(0, 2)], [Vector2(-26, -13), Vector2(-31, 2)], [Vector2(24, -13), Vector2(30, 2)]],
+		"arc": [[Vector2(2, -15), Vector2(0, 10)], [Vector2(-10, -15), Vector2(-2, 4)], [Vector2(-36, -12), Vector2(-32, 10)], [Vector2(35, -12), Vector2(30, 10)]],
+		"cav": [[Vector2(16, -15), Vector2(2, -8)], [Vector2(-18, -15), Vector2(-3, -8)], [Vector2(44, -21), Vector2(31, -8)], [Vector2(-44, -19), Vector2(-32, -8)]],
+		"sortie": [Vector2(0, -9)],
+		"player": [Vector2(-2, 58), Vector2(0, -15)],
+	},
 }

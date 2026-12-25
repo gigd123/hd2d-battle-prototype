@@ -22,7 +22,7 @@ const RECIPE := {
 	"forest": {"count": 170, "keep_out": 9.0},
 	# 街道戰：三座橋。守軍退到運河北岸堵橋頭，弓兵隔著河射；涉水過得去，但走得很慢。東橋過去還要再過一座橋才到主街
 	"raid": {
-		"clear": Rect2(-60, -24, 66, 48), "stand": true,
+		"clear": Rect2(-60, -24, 66, 48), "stand": true, "deep": true,
 		"lanes": [
 			{"from": Vector2(-2, 42), "cols": 1, "to": [Vector2(-2, 12), Vector2(-2, -12), Vector2(-2, -28)]},
 			{"from": Vector2(-34, 40), "cols": 1, "to": [Vector2(-36, 10), Vector2(-36, -12), Vector2(-16, -10), Vector2(-3, -14)]},

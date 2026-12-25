@@ -87,7 +87,7 @@ func _tree_ok(x: float, z: float) -> bool:
 ## 找路用的地圖：地面、障礙、樹都蓋好之後呼叫一次
 func build_nav() -> void:
 	nav = TownNav.new()
-	nav.build(self, _roofs)
+	nav.build(self, _roofs, (lay["raid"] as Dictionary).get("deep", false))
 
 
 ## 把屋頂的高度疊到士兵與箭矢用的高度圖（畫面和玩家碰撞已經蓋好，不受影響）。

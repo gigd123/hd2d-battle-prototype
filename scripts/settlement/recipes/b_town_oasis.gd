@@ -18,4 +18,21 @@ const RECIPE := {
 	"trees": [[-30, -4, 1.0], [-14, 1, 0.9], [14, 0, 1.0], [30, -6, 1.1], [38, -20, 0.9], [-38, -22, 1.0], [-6, -21, 0.8], [14, -20, 0.8]],
 	"places": [["月牙湖", 0, 0, ""]],
 	"forest": {"count": 26, "keep_out": 14.0},
+	# 街道戰：守軍退到月牙湖的北岸。弓兵隔著湖射，敵人只能從湖的東西兩端繞過來，步兵就排在城主府前
+	"raid": {
+		"clear": Rect2(-60, -24, 66, 48), "stand": true, "deep": true,
+		"lanes": [
+			{"from": Vector2(0, 41), "cols": 1, "to": [Vector2(6, 32), Vector2(0, 16), Vector2(-32, 2), Vector2(-40, -10), Vector2(-38, -26), Vector2(-10, -28)]},
+			{"from": Vector2(-32, 42), "cols": 1, "to": [Vector2(-32, 16), Vector2(-40, 2), Vector2(-40, -10), Vector2(-38, -26), Vector2(-10, -28)]},
+			{"from": Vector2(32, 42), "cols": 1, "to": [Vector2(33, 16), Vector2(39, 2), Vector2(40, -10), Vector2(38, -26), Vector2(10, -28)]},
+		],
+		"lane_order": [0, 2, 1, 0, 2],
+		"cav_lane": {"from": Vector2(0, 64), "cols": 1, "to": [Vector2(6, 32), Vector2(0, 16), Vector2(32, 2), Vector2(40, -10), Vector2(38, -26), Vector2(10, -28)]},
+		"foot": [[Vector2(-22, -27), Vector2(-40, -20)], [Vector2(22, -27), Vector2(40, -20)], [Vector2(-15, -27), Vector2(-40, -22)],
+			[Vector2(15, -27), Vector2(40, -22)], [Vector2(0, -26), Vector2(0, -10)], [Vector2(-19, -32), Vector2(-40, -24)], [Vector2(19, -33), Vector2(40, -24)]],
+		"arc": [[Vector2(-5, -20), Vector2(0, 6)], [Vector2(6, -20), Vector2(2, 6)], [Vector2(-15, -22), Vector2(-14, 6)], [Vector2(17, -22), Vector2(16, 6)]],
+		"cav": [[Vector2(-12, -34), Vector2(-36, -20)], [Vector2(27, -40), Vector2(36, -20)], [Vector2(-20, -42), Vector2(-30, -26)], [Vector2(20, -44), Vector2(30, -26)]],
+		"sortie": [Vector2(-22, -27)],
+		"player": [Vector2(0, 60), Vector2(0, -23)],
+	},
 }

@@ -12,6 +12,7 @@ extends RefCounted
 ##   sortie   守方騎兵的出擊路線：[路上的點…]，走完就衝；繞到攻方側面，不從自己步兵中間擠過去
 ##   player   玩家的起點：[當攻方, 當守方]
 ##   stand    true = 守軍守著橋頭、石階這種窄口：敵人到面前才打，不會因為旁邊打起來就全部衝出去；追遠了自己回來；弓兵射不到也不往前走（街道戰用）
+##   deep     true = 深水走不過去，士兵只能走橋或繞岸邊（百橋城的運河、沙月城的湖）；沒寫的話會涉水
 ## 街道戰的攻方分批進場（WAVE_*）；
 ## 守方守在各個街口不衝出去，附近的隊伍打起來才支援（在窄街上一隊一隊往城門口衝只會被吃掉），所以不讀 sortie
 ## 路線可以再加 "cols"：幾隊並排（預設 3）。街道窄的地方寫 1，後面的隊伍一路排到城門外，輪流進場
@@ -33,6 +34,7 @@ const WAVE_ARC := 1
 const WAVE_EVERY := 25.0          # 隔幾秒進一批
 const STREET_CAV_R := 14.0        # 街道戰：守方騎兵等敵隊這麼近才衝
 const STAND_R := 12.0             # 守窄口的步兵最多離開原位這麼遠，超過而且沒被纏住就回去
+const LURE := 0.5                 # 守窄口的步兵：靠近的攻方不到自己這隊人數的這個比例，就留在原位打，不追出去（落單的人引不走整隊）
 const FRONT := 3                  # 守軍前幾隊步兵守正面；攻方逼近時，其他隊附近沒敵人就先靠過來
 const CONTACT := 5.0
 const ROW := 5.0
@@ -322,15 +324,25 @@ func _defend(s: int, near: PackedFloat32Array, foe: int) -> void:
 
 ## 守窄口的步兵：敵人到面前才打，追遠了就回原位；一直挨射才衝出去
 func _stand(s: int, d: float, order: int) -> void:
+	var few := _foes_near(s) < bm.squad_alive[s] * LURE
 	if order == BattleManager.Order.CHARGE:
-		if d > CONTACT and bm.squad_center[s].distance_to(_home[s]) > STAND_R:
+		if (few or d > CONTACT) and bm.squad_center[s].distance_to(_home[s]) > (CONTACT if few else STAND_R):
 			bm.squad_anchor[s] = bm.squad_center[s]
 			_go(s, _home[s])
 		return
 	if order == BattleManager.Order.HOLD:
 		bm.squad_facing[s] = _home_f[s]
-	if d < HOLD_R or (d < ARC_R and bm.squad_alive[s] < _size0[s] * PRESS_LOSS):
+	if (d < HOLD_R and not few) or (d < ARC_R and bm.squad_alive[s] < _size0[s] * PRESS_LOSS):
 		_charge(s)
+
+
+## HOLD_R 內的攻方總人數（以隊計）
+func _foes_near(s: int) -> int:
+	var n := 0
+	for e in bm.squad_count:
+		if bm.squad_team[e] == att and bm.squad_alive[e] > 0 and bm.squad_order[e] != BattleManager.Order.ROUT and bm._sq_gap(s, e) < HOLD_R:
+			n += bm.squad_alive[e]
+	return n
 
 
 ## 旁邊（HELP_R 內）有自己人打起來了

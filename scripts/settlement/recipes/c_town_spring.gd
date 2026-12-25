@@ -17,4 +17,21 @@ const RECIPE := {
 		["tents", 66, 76, -90, {"nx": 2, "ny": 2, "name": "商隊營地"}], ["springs", -70, 78, 20, {"name": "谷口野泉"}], ["hunters", -58, 104, 180],
 	],
 	"forest": {"count": 260, "keep_out": 8.0},
+	# 街道戰：溫泉谷裡的小鎮，中間兩棟長屋擋住直路。步兵守長屋的東西兩側，騎兵在大廳後面，看哪一邊撐不住就從那邊衝出去
+	"raid": {
+		"clear": Rect2(-60, -24, 66, 48), "stand": true,
+		"lanes": [
+			{"from": Vector2(0, 42), "cols": 1, "to": [Vector2(0, 18), Vector2(8, 8), Vector2(10, -8)]},
+			{"from": Vector2(-25.5, 42), "cols": 1, "to": [Vector2(-25.5, 16), Vector2(-26, 2), Vector2(-26, -10), Vector2(-10, -14)]},
+			{"from": Vector2(26, 42), "cols": 1, "to": [Vector2(26, 16), Vector2(27, 2), Vector2(26, -10), Vector2(12, -17)]},
+		],
+		"lane_order": [0, 1, 2, 0, 2],
+		"cav_lane": {"from": Vector2(0, 64), "cols": 1, "to": [Vector2(0, 18), Vector2(8, 8), Vector2(10, -8)]},
+		"foot": [[Vector2(9, -5), Vector2(8, 18)], [Vector2(-26, -4), Vector2(-26, 16)], [Vector2(27, -6), Vector2(26, 16)],
+			[Vector2(17, -7), Vector2(14, 16)], [Vector2(-24, -10), Vector2(-26, 8)], [Vector2(6, -11), Vector2(8, 8)], [Vector2(20, -13), Vector2(20, 8)]],
+		"arc": [[Vector2(4, -13), Vector2(7, 10)], [Vector2(13, -13), Vector2(12, 10)], [Vector2(-20, -14), Vector2(-25, 6)], [Vector2(28, -13), Vector2(26, 8)]],
+		"cav": [[Vector2(20, -26), Vector2(14, -8)], [Vector2(-20, -26), Vector2(-24, -8)], [Vector2(22, -36), Vector2(20, -16)], [Vector2(-24, -36), Vector2(-24, -16)]],
+		"sortie": [Vector2(9, -5)],
+		"player": [Vector2(0, 58), Vector2(2, -15)],
+	},
 }
