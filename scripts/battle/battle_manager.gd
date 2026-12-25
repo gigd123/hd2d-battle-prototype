@@ -675,6 +675,7 @@ var siege_attacker := 1                 # 攻方陣營；守方 = 1 - siege_atta
 var siege_start_delay := 6.0            # 開局幾秒後攻方開始進攻
 var siege_time_limit := 600.0           # 時間到攻方還沒打下來 → 守方勝
 var siege_started := false
+var _spent_go := {}                     # 守方箭用完、正在過去打城內敵人的小隊（_siege_spent_defenders）
 var sortie := false                     # 守方出城追擊（攻方快死光時）
 var _gate_event_done := false
 var _siege_start_counts := PackedInt32Array([0, 0])
@@ -1267,6 +1268,7 @@ func _clear() -> void:
 	_army_timer = 0.0
 	siege_started = false
 	sortie = false
+	_spent_go.clear()
 	_gate_event_done = false
 	_yard_done = false
 
@@ -7299,6 +7301,7 @@ func _siege_army_tick(delta: float) -> void:
 		for s in squad_count:
 			if squad_team[s] == att and squad_order[s] != Order.CHARGE:
 				squad_order[s] = Order.CHARGE
+	_siege_spent_defenders(dfd)
 	# 守方出城追擊（2026-12-22 Leo）：守方戰力（人數 × 品質，_team_power）明顯勝過攻方才出城。
 	# 玩家是守方而且還在場上 → 由玩家下令（AI 不自動出城）；玩家倒下 → 交給 AI。
 	# 以前是「攻方活人數不多於守方」：150 對 100 時攻方死 50 人就全軍出城，被城外完整的騎兵屠殺
@@ -7308,6 +7311,43 @@ func _siege_army_tick(delta: float) -> void:
 		for s in squad_count:
 			if squad_team[s] == dfd:
 				squad_order[s] = Order.CHARGE
+
+
+## 守方箭、投矛用完的弓兵隊（已經拿副武器，2026-12-25 Leo）：不出城；攻方上了牆或進了城、隊裡一半以上的人沒有對手時，過去打，
+## 裡面沒有敵人了就回原位。以前守位只看 16 公尺內，同一段牆另一頭在打也站著看。
+## 用衝鋒令：會找全場的敵人，但 _siege_can_target 不讓守方近戰去打城外的人，所以不會衝出去。下過堅守、退守內院的不動
+func _siege_spent_defenders(dfd: int) -> void:
+	var foes := false
+	for i in count:
+		if team[i] != dfd and state[i] != State.DEAD:
+			var z := siege.zone_of(lvl[i], pos[i].x)
+			if z == SiegeMap.Zone.WALL or z == SiegeMap.Zone.IN:
+				foes = true
+				break
+	for s in squad_count:
+		if squad_team[s] != dfd or squad_alive[s] <= 0:
+			_spent_go.erase(s)
+			continue
+		if _spent_go.has(s):
+			if squad_order[s] != Order.CHARGE:
+				_spent_go.erase(s)              # 潰散，或玩家改下別的命令
+			elif not foes and not sortie:
+				_spent_go.erase(s)
+				squad_order[s] = Order.HOLD
+			continue
+		if not foes or sortie or squad_order[s] != Order.HOLD or squad_role[s] != Role.WALLGUARD \
+				or squad_type[s] != UnitType.INFANTRY or is_standing(s):
+			continue
+		var spent := false
+		var busy := 0
+		var j := _sq_head[s]
+		while j != -1:
+			spent = spent or _l_ammo[lo_spawn[j]] > 0
+			busy += int(target[j] != NO_TARGET)
+			j = _sq_next[j]
+		if spent and busy * 2 < squad_alive[s]:
+			squad_order[s] = Order.CHARGE
+			_spent_go[s] = true
 
 
 const SORTIE_POWER := 1.5     # 守方戰力是攻方的幾倍才出城
