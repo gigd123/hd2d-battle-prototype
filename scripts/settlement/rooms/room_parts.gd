@@ -445,7 +445,7 @@ static func rug(k: TownKit, o: Dictionary) -> void:
 
 ## 地上的獸皮、織紋毛毯
 static func furrug(k: TownKit, o: Dictionary) -> void:
-	k.decor(o.get("id", "hide"), Vector3(0, -0.012, 0), Vector3.RIGHT, o.get("s", 2.4), o.get("c", Color(0.95, 0.92, 0.88)), Vector3.FORWARD)
+	k.decor(o.get("id", "hide"), Vector3(0, -0.012, 0), Vector3.RIGHT, o.get("s", 2.4), o.get("c", Color(0.62, 0.60, 0.62)), Vector3.FORWARD)
 
 
 ## 掛旗（靠牆；free = 掛在樑上，兩面都看得到）：w 寬、ln 長、y 上緣高
@@ -773,7 +773,7 @@ static func sandtable(k: TownKit, o: Dictionary) -> void:
 	for i in 4:
 		var p := Vector3(-1.3 if i % 2 else 1.3, 0, -0.8 if i < 2 else 0.8)
 		k.box(L.WOOD, p + Vector3(-0.1, 0, -0.1), p + Vector3(0.1, 0.5, 0.1), c * 0.8, 1, "-y")
-	k.box(L.SOIL, Vector3(-1.4, 0.8, -0.9), Vector3(1.4, 0.82, 0.9), Color(1.1, 0.95, 0.7))
+	k.box(L.PLASTER, Vector3(-1.4, 0.8, -0.9), Vector3(1.4, 0.82, 0.9), Color(0.64, 0.54, 0.37))
 	for e: Array in [[-0.9, -0.5, 0.34, 0.26], [-0.55, -0.62, 0.3, 0.18], [0.8, 0.45, 0.42, 0.2], [0.1, 0.1, 0.3, 0.1]]:
 		k.blob(L.CRAG if e[3] > 0.17 else L.THATCH, Vector3(e[0], 0.8, e[1]), Vector3(e[2], e[3], e[2]), Color(0.62, 0.66, 0.46), 8, 4, true)
 	k.box(L.CLOTH, Vector3(-0.15, 0.82, -0.9), Vector3(0.05, 0.835, 0.9), Color(0.26, 0.40, 0.52))
