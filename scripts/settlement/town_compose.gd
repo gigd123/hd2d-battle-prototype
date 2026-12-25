@@ -320,9 +320,12 @@ func _ring(r: Dictionary) -> void:
 	var g: Dictionary = (st("gate") as Dictionary).duplicate()
 	g["wall_h"] = lay["wall_h"]
 	lay["parts_list"].append(["gate", gx, fy, 180, g])
-	lay["spawn"] = Vector2(gx, fy + 13.0)
+	var off := 13.0
+	if r.has("moat"):                    # 有護城河：人和馬從橋的外側開始，不要站在河裡
+		off = maxf(off, float(r["moat"]["gap"]) + float(r["moat"]["w"]) + 5.0)
+	lay["spawn"] = Vector2(gx, fy + off)
 	lay["face"] = Vector2(0, -1)
-	lay["horse"] = Vector2(gx + 4.0, fy + 15.0)
+	lay["horse"] = Vector2(gx + 4.0, fy + off + 2.0)
 	lay["places"].append(["城門", gx, fy + 7.5, "出口：之後接大地圖"])
 	for s: float in [-1.0, 1.0]:
 		lay["people"].append(["guard", [Vector2(gx + s * 4.4, fy + 7.6)], Vector2(0, 1)])
