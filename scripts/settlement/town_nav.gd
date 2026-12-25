@@ -6,6 +6,7 @@ extends RefCounted
 ## 因此 C++ 引擎與 GDScript 參考版共用同一份結果，沒有這張地圖的場地（野戰、現有的攻城）完全不經過這裡。
 
 const PAD := 0.45                 # 障礙往外留多少（士兵的半徑）
+const DEEP := 0.6                  # 水深超過這麼多公尺算深水
 const TIGHT := 1.2                # 離障礙這麼近的格子比較貴：盡量走路中間
 const COST_ROAD := 1.0
 const COST_OPEN := 1.6
@@ -41,7 +42,8 @@ var stat_us := 0
 var stat_max := 0
 
 
-func build(t: TownTerrain, roofs: Array[Vector4]) -> void:
+## deep = true：水深超過 DEEP 的地方走不過去，只能走橋或繞岸邊（格局 raid 的 "deep"）
+func build(t: TownTerrain, roofs: Array[Vector4], deep := false) -> void:
 	n = t.size_m
 	_half = t.half_extent()
 	solid.resize(n * n)
@@ -53,6 +55,11 @@ func build(t: TownTerrain, roofs: Array[Vector4]) -> void:
 		_stamp(tight, ob.x, ob.y, ob.z + TIGHT)
 	for r in roofs:
 		_stamp(roof, r.x, r.y, r.z - 1.0)
+	if deep:
+		for c in n * n:
+			var p := _center(c)
+			if t.get_height(p.x, p.y) < t.water_level - DEEP:
+				solid[c] = 1
 	# 地圖邊緣走不到
 	for k in n:
 		for c: int in [k * n, k * n + n - 1, k, (n - 1) * n + k]:
