@@ -15,4 +15,21 @@ const RECIPE := {
 		["row", -12, 30, 90, {"ln": 24.0, "shops": ["sword", "mug"]}], ["row", 16, 30, -90, {"ln": 24.0, "shops": ["shield", "wheat"]}],
 		["lord", 0, -25.5, -4], ["row", -20, -1, 0, {"ln": 22.0}], ["row", 22, -4, 0, {"ln": 22.0}], ["barn", -24, 12, 180],
 	],
+	# 街道戰：長屋圍著一塊空地。盾牆橫在兩排長屋中間，正好擋住上高地的石階，弓兵站在領主長屋前的高地往下射
+	"raid": {
+		"clear": Rect2(-60, -24, 66, 48), "stand": true,
+		"lanes": [
+			{"from": Vector2(2, 38), "cols": 1, "to": [Vector2(8, 28), Vector2(2, 12), Vector2(1, -2)]},
+			{"from": Vector2(-25, 38), "cols": 1, "to": [Vector2(-25, 20), Vector2(-10, 14), Vector2(-2, 2)]},
+			{"from": Vector2(28, 38), "cols": 1, "to": [Vector2(28, 14), Vector2(12, 6), Vector2(4, 2)]},
+		],
+		"lane_order": [0, 1, 2, 0, 1],
+		"cav_lane": {"from": Vector2(2, 62), "cols": 1, "to": [Vector2(8, 28), Vector2(2, 12), Vector2(1, -2)]},
+		"foot": [[Vector2(1, 0), Vector2(2, 22)], [Vector2(-6, 0), Vector2(-6, 20)], [Vector2(8, 0), Vector2(10, 20)],
+			[Vector2(1, -5), Vector2(2, 20)], [Vector2(-6, -5), Vector2(-6, 20)], [Vector2(8, -5), Vector2(10, 20)], [Vector2(2, -24), Vector2(2, -6)]],
+		"arc": [[Vector2(-7, -21.5), Vector2(-3, 8)], [Vector2(10, -22.5), Vector2(7, 8)], [Vector2(-14, -21), Vector2(-10, 8)], [Vector2(17, -23.5), Vector2(14, 8)]],
+		"cav": [[Vector2(-30, -14), Vector2(-34, 4)], [Vector2(30, -18), Vector2(37, 0)], [Vector2(-27, -24), Vector2(-32, -4)], [Vector2(32, -28), Vector2(34, -8)]],
+		"sortie": [Vector2(1, 0)],
+		"player": [Vector2(2, 56), Vector2(1, -8)],
+	},
 }

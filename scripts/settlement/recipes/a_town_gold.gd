@@ -27,4 +27,21 @@ const RECIPE := {
 		["orchard", 104, 40, 0, {"w": 16.0, "d": 10.0}], ["orchard", -110, -8, 0, {"w": 14.0, "d": 16.0}],
 	],
 	"forest": {"count": 90, "keep_out": 6.0},
+	# 街道戰：平原上的大城，街又寬又直。步兵在糧倉前的廣場排成一線，騎兵藏在東邊大路和西邊巷子，等敵人進廣場再從兩頭衝
+	"raid": {
+		"clear": Rect2(-60, -24, 66, 48), "stand": true,
+		"lanes": [
+			{"from": Vector2(0, 40), "cols": 1, "to": [Vector2(6, 25), Vector2(0, 12), Vector2(0, 2)]},
+			{"from": Vector2(-28, 40), "cols": 1, "to": [Vector2(-28, 24), Vector2(-27, 8), Vector2(-8, 3)]},
+			{"from": Vector2(28, 40), "cols": 1, "to": [Vector2(28, 24), Vector2(27, 8), Vector2(8, 3)]},
+		],
+		"lane_order": [0, 1, 2, 0, 0],
+		"cav_lane": {"from": Vector2(0, 64), "cols": 1, "to": [Vector2(6, 25), Vector2(0, 12), Vector2(0, 2)]},
+		"foot": [[Vector2(0, 3), Vector2(0, 24)], [Vector2(-9, 3), Vector2(-6, 24)], [Vector2(9, 3), Vector2(6, 24)],
+			[Vector2(-18, 3), Vector2(-26, 20)], [Vector2(18, 3), Vector2(26, 20)], [Vector2(0, -2), Vector2(0, 20)], [Vector2(-9, -2), Vector2(-6, 20)]],
+		"arc": [[Vector2(0, -8), Vector2(0, 20)], [Vector2(6, -8), Vector2(6, 20)], [Vector2(-3, -10), Vector2(-6, 20)], [Vector2(4, -13), Vector2(4, 20)]],
+		"cav": [[Vector2(38, 0), Vector2(26, 4)], [Vector2(-28, -10), Vector2(-26, 4)], [Vector2(46, 0), Vector2(30, 3)], [Vector2(-28, -18), Vector2(-28, 0)]],
+		"sortie": [Vector2(0, 3)],
+		"player": [Vector2(0, 58), Vector2(2, -5)],
+	},
 }

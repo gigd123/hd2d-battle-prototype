@@ -22,4 +22,21 @@ const RECIPE := {
 	],
 	"trees": [[-10.5, 46, 0.7], [10.5, 46, 0.7], [-17, -20, 0.75], [17, -20, 0.75], [-17, -30, 0.75], [17, -30, 0.75]],
 	"forest": {"count": 160, "keep_out": 10.0},
+	# 街道戰：四大家族的宅邸圍出王宮前的大廣場。重裝步兵守南邊的廣場口，宅邸中間的兩條窄巷也各堵一隊，攻方有兩路會從外側的大路繞到窄巷
+	"raid": {
+		"clear": Rect2(-60, -24, 66, 48), "stand": true,
+		"lanes": [
+			{"from": Vector2(0, 45), "cols": 1, "to": [Vector2(0, 24), Vector2(5, 8), Vector2(3, -8)]},
+			{"from": Vector2(-25, 45), "cols": 1, "to": [Vector2(-25, 20), Vector2(-41, 18), Vector2(-41, -1), Vector2(-20, -1.5), Vector2(-4, -6)]},
+			{"from": Vector2(25, 45), "cols": 1, "to": [Vector2(25, 20), Vector2(41, 18), Vector2(41, -1), Vector2(20, -1.5), Vector2(4, -6)]},
+		],
+		"lane_order": [0, 1, 2, 0, 0],
+		"cav_lane": {"from": Vector2(0, 68), "cols": 1, "to": [Vector2(0, 24), Vector2(5, 8), Vector2(3, -8)]},
+		"foot": [[Vector2(0, 15), Vector2(0, 36)], [Vector2(-20, -1.5), Vector2(-40, -1)], [Vector2(20, -1.5), Vector2(40, -1)],
+			[Vector2(-8, 15), Vector2(-5, 36)], [Vector2(8, 15), Vector2(5, 36)], [Vector2(-15, -3), Vector2(-30, -1)], [Vector2(15, -3), Vector2(30, -1)]],
+		"arc": [[Vector2(0, 9), Vector2(0, 32)], [Vector2(-7, 8), Vector2(-4, 32)], [Vector2(7, 8), Vector2(4, 32)], [Vector2(0, -8), Vector2(0, 20)]],
+		"cav": [[Vector2(-16, -24), Vector2(-12, -6)], [Vector2(16, -24), Vector2(12, -6)], [Vector2(-22, -30), Vector2(-16, -14)], [Vector2(22, -30), Vector2(16, -14)]],
+		"sortie": [Vector2(0, 15)],
+		"player": [Vector2(0, 62), Vector2(0, 4)],
+	},
 }

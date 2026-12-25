@@ -18,4 +18,21 @@ const RECIPE := {
 		["mine", 104, -42, 0, {"ln": 9.0}], ["crag", 88, -44, 4, {"ln": 22.0, "h": 12.0}], ["crag", 120, -44, -4, {"ln": 22.0, "h": 13.0}], ["part", 112, -26, 0, {"id": "coal", "opt": {"s": 1.4, "ore": true}}], ["lumber", 86, -14, 90], ["farmstead", 112, 18, -90],
 	],
 	"forest": {"count": 220, "keep_out": 9.0},
+	# 街道戰：工匠街全部讓出來，守軍退到城後礦坑口的空地。攻方得從官署兩旁或熔爐外側擠過去，一出來就碰上排好的步兵，騎兵再從兩邊衝
+	"raid": {
+		"clear": Rect2(-60, -24, 66, 48), "stand": true,
+		"lanes": [
+			{"from": Vector2(2, 42), "cols": 1, "to": [Vector2(8, 26), Vector2(2, 12), Vector2(8, -3), Vector2(14, -12), Vector2(14, -22)]},
+			{"from": Vector2(-29, 42), "cols": 1, "to": [Vector2(-29, 24), Vector2(-33, 10), Vector2(-33, -8), Vector2(-20, -20)]},
+			{"from": Vector2(31, 42), "cols": 1, "to": [Vector2(31, 24), Vector2(32, 10), Vector2(33, -8), Vector2(20, -20)]},
+		],
+		"lane_order": [0, 1, 2, 0, 0],
+		"cav_lane": {"from": Vector2(2, 64), "cols": 1, "to": [Vector2(8, 26), Vector2(2, 12), Vector2(-7, -3), Vector2(-14, -12), Vector2(-14, -22)]},
+		"foot": [[Vector2(14, -23), Vector2(13, -6)], [Vector2(-14, -23), Vector2(-13, -6)], [Vector2(26, -20), Vector2(32, -4)],
+			[Vector2(-26, -20), Vector2(-32, -4)], [Vector2(6, -25), Vector2(12, -8)], [Vector2(-6, -25), Vector2(-12, -8)], [Vector2(0, -30), Vector2(0, -20)]],
+		"arc": [[Vector2(10, -31), Vector2(13, -8)], [Vector2(-6, -32), Vector2(-13, -8)], [Vector2(24, -28), Vector2(30, -6)], [Vector2(-23, -29), Vector2(-30, -6)]],
+		"cav": [[Vector2(43, -26), Vector2(33, -10)], [Vector2(-43, -24), Vector2(-33, -10)], [Vector2(38, -31), Vector2(30, -14)], [Vector2(-37, -31), Vector2(-30, -14)]],
+		"sortie": [Vector2(14, -23)],
+		"player": [Vector2(2, 58), Vector2(0, -27)],
+	},
 }

@@ -24,4 +24,21 @@ const RECIPE := {
 		["row", -28, 0, 180, {"ln": 26.0}], ["row", 32.6, 26, 90, {"ln": 28.0}], ["row", 17.5, -12, 0, {"ln": 12.0}], ["beacon", -7, -42.5, 0, {"h": 5.0}],
 	],
 	"forest": {"count": 110, "keep_out": 8.0},
+	# 街道戰：三面環海的岬角。盾牆堵在港口街上，弓兵站在西邊的岬角高台，從側面往港口射
+	"raid": {
+		"clear": Rect2(-60, -24, 66, 48), "stand": true,
+		"lanes": [
+			{"from": Vector2(4, 39), "cols": 1, "to": [Vector2(10, 27), Vector2(6, 12), Vector2(10, 0), Vector2(12, -12)]},
+			{"from": Vector2(-24, 39), "cols": 1, "to": [Vector2(-24, 12), Vector2(0, 12), Vector2(8, 3), Vector2(12, -12)]},
+			{"from": Vector2(37, 40), "cols": 1, "to": [Vector2(37, 20), Vector2(37, 6), Vector2(36, -6), Vector2(20, -10)]},
+		],
+		"lane_order": [0, 1, 2, 0, 1],
+		"cav_lane": {"from": Vector2(4, 62), "cols": 1, "to": [Vector2(10, 27), Vector2(6, 12), Vector2(10, 0), Vector2(12, -12)]},
+		"foot": [[Vector2(8, 5), Vector2(6, 24)], [Vector2(37, 3), Vector2(37, 24)], [Vector2(12, 0), Vector2(8, 20)],
+			[Vector2(2, 11), Vector2(-16, 12)], [Vector2(14, -7), Vector2(10, 14)], [Vector2(35, -6), Vector2(37, 14)], [Vector2(22, -9), Vector2(30, 8)]],
+		"arc": [[Vector2(-9, 2), Vector2(4, 16)], [Vector2(-6, -4), Vector2(8, 12)], [Vector2(0, -19), Vector2(14, 0)], [Vector2(1.5, -24), Vector2(16, -4)]],
+		"cav": [[Vector2(10, -20), Vector2(12, 0)], [Vector2(36, -16), Vector2(36, 2)], [Vector2(15, -27), Vector2(14, -8)], [Vector2(25, -34), Vector2(24, -14)]],
+		"sortie": [Vector2(8, 5)],
+		"player": [Vector2(4, 56), Vector2(12, -5)],
+	},
 }

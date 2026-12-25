@@ -30,4 +30,21 @@ const RECIPE := {
 		["farmstead", -82, 40, 0], ["farmstead", -106, 42, 0], ["farmstead", 82, 40, 0], ["farmstead", 106, 42, 0], ["green", -94, 56, 0], ["green", 94, 56, 0],
 	],
 	"forest": {"count": 230, "keep_out": 7.0},
+	# 街道戰：三道石階左右錯開，敵人上了第一層還要橫著走一段才找得到第二道。第一道只留一隊拖時間，主力和弓兵在第二層
+	"raid": {
+		"clear": Rect2(-60, -24, 66, 48), "stand": true,
+		"lanes": [
+			{"from": Vector2(2, 44), "cols": 1, "to": [Vector2(8, 34), Vector2(2, 17), Vector2(1, 6), Vector2(4, -8), Vector2(20, -9), Vector2(22, -19), Vector2(-8, -19), Vector2(-10, -41)]},
+			{"from": Vector2(-25, 45), "cols": 1, "to": [Vector2(-25, 16), Vector2(-3, 17), Vector2(1, 6), Vector2(4, -8), Vector2(20, -9), Vector2(22, -19), Vector2(-8, -19), Vector2(-10, -41)]},
+			{"from": Vector2(29.5, 45), "cols": 1, "to": [Vector2(29.5, 16), Vector2(6, 17), Vector2(1, 6), Vector2(4, -8), Vector2(20, -9), Vector2(22, -19), Vector2(-8, -19), Vector2(-10, -41)]},
+		],
+		"lane_order": [0, 1, 2, 0, 1],
+		"cav_lane": {"from": Vector2(2, 66), "cols": 1, "to": [Vector2(8, 34), Vector2(2, 17), Vector2(1, 6), Vector2(4, -8), Vector2(20, -9), Vector2(22, -19)]},
+		"foot": [[Vector2(22, -19), Vector2(20, -6)], [Vector2(1, 3), Vector2(2, 20)], [Vector2(14, -19), Vector2(20, -8)],
+			[Vector2(30, -19), Vector2(22, -8)], [Vector2(5, -18.5), Vector2(18, -8)], [Vector2(22, -29), Vector2(22, -12)], [Vector2(-10, -41), Vector2(-10, -24)]],
+		"arc": [[Vector2(9, -18), Vector2(4, 2)], [Vector2(0, -18), Vector2(2, 4)], [Vector2(-9, -18), Vector2(0, 4)], [Vector2(37, -18), Vector2(24, -6)]],
+		"cav": [[Vector2(-14, -19), Vector2(8, -19)], [Vector2(-2, -27), Vector2(14, -20)], [Vector2(-22, -19), Vector2(0, -19)], [Vector2(-10, -26), Vector2(6, -20)]],
+		"sortie": [Vector2(22, -19)],
+		"player": [Vector2(2, 60), Vector2(18, -20)],
+	},
 }

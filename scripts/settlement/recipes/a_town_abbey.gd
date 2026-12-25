@@ -17,4 +17,21 @@ const RECIPE := {
 		["manor", -92, 10, 90], ["field", -96, -24, 0, {"w": 26.0, "d": 22.0}], ["windmill", 88, -20, -90], ["field", 96, 16, 0, {"w": 24.0, "d": 24.0, "crop": 1}],
 	],
 	"forest": {"count": 150, "keep_out": 9.0},
+	# 街道戰：全鎮繞著一座丘，上丘只有正面一道石階。步兵守在石階頂，弓兵分站兩層平台往下射，騎兵躲在丘腳環路的兩側
+	"raid": {
+		"clear": Rect2(-60, -24, 66, 48), "stand": true,
+		"lanes": [
+			{"from": Vector2(0, 42), "cols": 1, "to": [Vector2(6, 33), Vector2(1, 20), Vector2(0.5, 10), Vector2(0.5, -2)]},
+			{"from": Vector2(-30, 42), "cols": 1, "to": [Vector2(-30, 24), Vector2(-20, 19), Vector2(-2, 18), Vector2(0.5, 10), Vector2(0.5, -2)]},
+			{"from": Vector2(30, 42), "cols": 1, "to": [Vector2(30, 24), Vector2(20, 19), Vector2(3, 18), Vector2(0.5, 10), Vector2(0.5, -2)]},
+		],
+		"lane_order": [0, 1, 2, 0, 1],
+		"cav_lane": {"from": Vector2(0, 64), "cols": 1, "to": [Vector2(6, 33), Vector2(1, 20), Vector2(0.5, 10), Vector2(0.5, -2)]},
+		"foot": [[Vector2(0.5, -2), Vector2(0.5, 18)], [Vector2(-7, -1), Vector2(0, 14)], [Vector2(8, -1), Vector2(1, 14)],
+			[Vector2(0.5, -6), Vector2(0.5, 18)], [Vector2(-14, 0), Vector2(0, 14)], [Vector2(15, 0), Vector2(1, 14)], [Vector2(0.5, -16), Vector2(0.5, 10)]],
+		"arc": [[Vector2(-12, 4.5), Vector2(-6, 24)], [Vector2(13, 4.5), Vector2(7, 24)], [Vector2(-9, -14), Vector2(-3, 18)], [Vector2(10, -14), Vector2(4, 18)]],
+		"cav": [[Vector2(-29, 14), Vector2(-6, 18)], [Vector2(30, 14), Vector2(8, 18)], [Vector2(-37, 6), Vector2(-24, 18)], [Vector2(38, 6), Vector2(26, 18)]],
+		"sortie": [Vector2(0.5, -2)],
+		"player": [Vector2(0, 58), Vector2(0.5, -5)],
+	},
 }

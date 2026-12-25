@@ -23,4 +23,21 @@ const RECIPE := {
 	"people": [["folk", [Vector2(-18.6, -46.4)], Vector2(0.3, -1)], ["folk", [Vector2(12.6, -44.6)], Vector2(0.4, -1)], ["folk", [Vector2(33.0, -56.2)], Vector2(0.4, -1)], ["folk", [Vector2(-10, -36), Vector2(6, -52), Vector2(20, -38)]]],
 	"places": [["結冰的湖面", 0, -42, "走得上去"]],
 	"forest": {"count": 220, "keep_out": 9.0},
+	# 街道戰：木屋一直蓋到冰湖邊，湖岸沒有牆。步兵守大屋兩旁通往湖岸的路，騎兵等在冰面上，從外側繞回城裡夾擊
+	"raid": {
+		"clear": Rect2(-60, -24, 66, 48), "stand": true,
+		"lanes": [
+			{"from": Vector2(-8, 40), "cols": 1, "to": [Vector2(-8, 20), Vector2(-6, 4)]},
+			{"from": Vector2(-38, 38), "cols": 1, "to": [Vector2(-38, 16), Vector2(-41, -2), Vector2(-40, -16), Vector2(-16, -14)]},
+			{"from": Vector2(22, 40), "cols": 1, "to": [Vector2(22, 16), Vector2(20, -2), Vector2(19, -14)]},
+		],
+		"lane_order": [0, 1, 2, 0, 1],
+		"cav_lane": {"from": Vector2(-8, 62), "cols": 1, "to": [Vector2(-8, 20), Vector2(-6, 4)]},
+		"foot": [[Vector2(-6, 3), Vector2(-8, 22)], [Vector2(-41, -4), Vector2(-39, 16)], [Vector2(20, -6), Vector2(22, 14)],
+			[Vector2(2, 4), Vector2(-2, 22)], [Vector2(-12, -9), Vector2(-10, 10)], [Vector2(-37, -10), Vector2(-38, 8)], [Vector2(18, -12), Vector2(21, 8)]],
+		"arc": [[Vector2(4, -3), Vector2(0, 18)], [Vector2(17, -17), Vector2(21, 4)], [Vector2(-15, -13), Vector2(-10, 8)], [Vector2(-33, -9), Vector2(-38, 10)]],
+		"cav": [[Vector2(-46, -32), Vector2(-44, -10)], [Vector2(30, -34), Vector2(24, -12)], [Vector2(-36, -40), Vector2(-42, -16)], [Vector2(20, -42), Vector2(20, -18)]],
+		"sortie": [Vector2(-6, 3)],
+		"player": [Vector2(-8, 56), Vector2(-3, -3)],
+	},
 }
