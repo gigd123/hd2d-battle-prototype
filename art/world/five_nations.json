@@ -1,7 +1,7 @@
 {
 	"size": [
-		848,
-		500
+		1272,
+		750
 	],
 	"settlements": [
 		{
@@ -10,10 +10,11 @@
 			"kind": "city",
 			"nation": "a",
 			"at": [
-				157.0,
-				38.0
+				235.5,
+				57.0
 			],
-			"capital": true
+			"capital": true,
+			"scene": "a_town"
 		},
 		{
 			"id": "b_capital",
@@ -21,10 +22,11 @@
 			"kind": "city",
 			"nation": "b",
 			"at": [
-				-79.5,
-				32.0
+				-119.25,
+				48.0
 			],
-			"capital": true
+			"capital": true,
+			"scene": "b_town"
 		},
 		{
 			"id": "c_capital",
@@ -32,10 +34,11 @@
 			"kind": "city",
 			"nation": "c",
 			"at": [
-				137.0,
-				-133.0
+				205.5,
+				-199.5
 			],
-			"capital": true
+			"capital": true,
+			"scene": "c_town"
 		},
 		{
 			"id": "d_capital",
@@ -43,10 +46,11 @@
 			"kind": "city",
 			"nation": "d",
 			"at": [
-				357.0,
-				-30.0
+				535.5,
+				-45.0
 			],
-			"capital": true
+			"capital": true,
+			"scene": "d_town"
 		},
 		{
 			"id": "e_capital",
@@ -54,21 +58,23 @@
 			"kind": "city",
 			"nation": "e",
 			"at": [
-				234.0,
-				-33.0
+				351.0,
+				-49.5
 			],
-			"capital": true
+			"capital": true,
+			"scene": "e_town_royal"
 		},
 		{
 			"id": "e_town",
-			"name": "東北谷口城鎮",
+			"name": "谷口鎮",
 			"kind": "city",
 			"nation": "e",
 			"at": [
-				252.5,
-				-58.0
+				378.75,
+				-87.0
 			],
-			"capital": false
+			"capital": false,
+			"scene": "e_town_valley"
 		},
 		{
 			"id": "b_wall_town",
@@ -76,10 +82,11 @@
 			"kind": "city",
 			"nation": "b",
 			"at": [
-				-157.0,
-				-30.5
+				-235.5,
+				-45.75
 			],
-			"capital": false
+			"capital": false,
+			"scene": "b_wall_town"
 		},
 		{
 			"id": "b_wall_castle",
@@ -87,21 +94,23 @@
 			"kind": "castle",
 			"nation": "b",
 			"at": [
-				-123.0,
-				-72.5
+				-184.5,
+				-108.75
 			],
-			"capital": false
+			"capital": false,
+			"scene": "b_wall_castle"
 		},
 		{
 			"id": "e_castle",
-			"name": "西谷口城堡",
+			"name": "鐵峽堡",
 			"kind": "castle",
 			"nation": "e",
 			"at": [
-				212.5,
-				-48.0
+				318.75,
+				-72.0
 			],
-			"capital": false
+			"capital": false,
+			"scene": "e_castle_gorge"
 		},
 		{
 			"id": "a_town",
@@ -109,10 +118,11 @@
 			"kind": "city",
 			"nation": "a",
 			"at": [
-				34.0,
-				136.0
+				51.0,
+				204.0
 			],
-			"capital": false
+			"capital": false,
+			"scene": "a_town_gold"
 		},
 		{
 			"id": "a_castle_bridge",
@@ -120,10 +130,11 @@
 			"kind": "castle",
 			"nation": "a",
 			"at": [
-				53.0,
-				-31.0
+				79.5,
+				-46.5
 			],
-			"capital": false
+			"capital": false,
+			"scene": "a_castle_bridge"
 		},
 		{
 			"id": "a_castle_north",
@@ -131,10 +142,11 @@
 			"kind": "castle",
 			"nation": "a",
 			"at": [
-				168.0,
-				-75.0
+				252.0,
+				-112.5
 			],
-			"capital": false
+			"capital": false,
+			"scene": "a_castle_north"
 		},
 		{
 			"id": "a_castle_east",
@@ -142,10 +154,11 @@
 			"kind": "castle",
 			"nation": "a",
 			"at": [
-				264.0,
-				27.5
+				396.0,
+				41.25
 			],
-			"capital": false
+			"capital": false,
+			"scene": "a_castle_hazel"
 		},
 		{
 			"id": "b_castle_lake",
@@ -153,10 +166,11 @@
 			"kind": "castle",
 			"nation": "b",
 			"at": [
-				7.0,
-				57.0
+				10.5,
+				85.5
 			],
-			"capital": false
+			"capital": false,
+			"scene": "b_castle_lake"
 		},
 		{
 			"id": "b_wall_south",
@@ -164,10 +178,11 @@
 			"kind": "castle",
 			"nation": "b",
 			"at": [
-				-206.0,
-				100.0
+				-309.0,
+				150.0
 			],
-			"capital": false
+			"capital": false,
+			"scene": "b_wall_south"
 		},
 		{
 			"id": "c_castle_west",
@@ -175,10 +190,11 @@
 			"kind": "castle",
 			"nation": "c",
 			"at": [
-				-20.0,
-				-122.0
+				-30.0,
+				-183.0
 			],
-			"capital": false
+			"capital": false,
+			"scene": "c_castle_west"
 		},
 		{
 			"id": "c_castle_east",
@@ -186,10 +202,11 @@
 			"kind": "castle",
 			"nation": "c",
 			"at": [
-				199.0,
-				-114.0
+				298.5,
+				-171.0
 			],
-			"capital": false
+			"capital": false,
+			"scene": "c_castle_east"
 		},
 		{
 			"id": "d_castle_north",
@@ -197,10 +214,11 @@
 			"kind": "castle",
 			"nation": "d",
 			"at": [
-				320.0,
-				-67.0
+				480.0,
+				-100.5
 			],
-			"capital": false
+			"capital": false,
+			"scene": "d_castle"
 		},
 		{
 			"id": "d_castle_west",
@@ -208,10 +226,11 @@
 			"kind": "castle",
 			"nation": "d",
 			"at": [
-				308.0,
-				7.5
+				462.0,
+				11.25
 			],
-			"capital": false
+			"capital": false,
+			"scene": "d_castle_west"
 		},
 		{
 			"id": "d_castle_south",
@@ -219,10 +238,11 @@
 			"kind": "castle",
 			"nation": "d",
 			"at": [
-				339.5,
-				96.0
+				509.25,
+				144.0
 			],
-			"capital": false
+			"capital": false,
+			"scene": "d_castle_south"
 		},
 		{
 			"id": "a_town_river",
@@ -230,10 +250,11 @@
 			"kind": "city",
 			"nation": "a",
 			"at": [
-				57.0,
-				58.0
+				85.5,
+				87.0
 			],
-			"capital": false
+			"capital": false,
+			"scene": "a_town_river"
 		},
 		{
 			"id": "b_town_forge",
@@ -241,10 +262,11 @@
 			"kind": "city",
 			"nation": "b",
 			"at": [
-				-150.0,
-				33.0
+				-225.0,
+				49.5
 			],
-			"capital": false
+			"capital": false,
+			"scene": "b_town_craft"
 		},
 		{
 			"id": "c_town_deer",
@@ -252,10 +274,11 @@
 			"kind": "city",
 			"nation": "c",
 			"at": [
-				28.0,
-				-147.0
+				42.0,
+				-220.5
 			],
-			"capital": false
+			"capital": false,
+			"scene": "c_town_herd"
 		},
 		{
 			"id": "d_town_bay",
@@ -263,10 +286,1375 @@
 			"kind": "city",
 			"nation": "d",
 			"at": [
-				366.0,
-				33.0
+				549.0,
+				49.5
 			],
-			"capital": false
+			"capital": false,
+			"scene": "d_town_fjord"
+		},
+		{
+			"id": "a_town_port",
+			"name": "白帆港",
+			"kind": "city",
+			"nation": "a",
+			"at": [
+				187.5,
+				220.5
+			],
+			"capital": false,
+			"scene": "a_town_port"
+		},
+		{
+			"id": "a_town_silver",
+			"name": "銀脈城",
+			"kind": "city",
+			"nation": "a",
+			"at": [
+				213.0,
+				124.5
+			],
+			"capital": false,
+			"scene": "a_town_silver"
+		},
+		{
+			"id": "a_town_abbey",
+			"name": "鐘丘城",
+			"kind": "city",
+			"nation": "a",
+			"at": [
+				402.0,
+				186.0
+			],
+			"capital": false,
+			"scene": "a_town_abbey"
+		},
+		{
+			"id": "a_castle_moat",
+			"name": "環水堡",
+			"kind": "castle",
+			"nation": "a",
+			"at": [
+				136.5,
+				40.5
+			],
+			"capital": false,
+			"scene": "a_castle_moat"
+		},
+		{
+			"id": "a_castle_vine",
+			"name": "葡藤堡",
+			"kind": "castle",
+			"nation": "a",
+			"at": [
+				204.0,
+				-46.5
+			],
+			"capital": false,
+			"scene": "a_castle_vine"
+		},
+		{
+			"id": "a_castle_cross",
+			"name": "四道堡",
+			"kind": "castle",
+			"nation": "a",
+			"at": [
+				316.5,
+				70.5
+			],
+			"capital": false,
+			"scene": "a_castle_cross"
+		},
+		{
+			"id": "a_castle_falls",
+			"name": "懸瀑堡",
+			"kind": "castle",
+			"nation": "a",
+			"at": [
+				273.0,
+				-46.5
+			],
+			"capital": false,
+			"scene": "a_castle_falls"
+		},
+		{
+			"id": "a_castle_coast",
+			"name": "望潮堡",
+			"kind": "castle",
+			"nation": "a",
+			"at": [
+				39.0,
+				283.5
+			],
+			"capital": false,
+			"scene": "a_castle_coast"
+		},
+		{
+			"id": "a_castle_bend",
+			"name": "河曲堡",
+			"kind": "castle",
+			"nation": "a",
+			"at": [
+				430.5,
+				123.0
+			],
+			"capital": false,
+			"scene": "a_castle_bend"
+		},
+		{
+			"id": "a_castle_hunt",
+			"name": "鹿林堡",
+			"kind": "castle",
+			"nation": "a",
+			"at": [
+				138.0,
+				150.0
+			],
+			"capital": false,
+			"scene": "a_castle_hunt"
+		},
+		{
+			"id": "a_castle_motte",
+			"name": "丘塔堡",
+			"kind": "castle",
+			"nation": "a",
+			"at": [
+				319.5,
+				159.0
+			],
+			"capital": false,
+			"scene": "a_castle_motte"
+		},
+		{
+			"id": "a_castle",
+			"name": "鷹崖堡",
+			"kind": "castle",
+			"nation": "a",
+			"at": [
+				148.5,
+				-88.5
+			],
+			"capital": false,
+			"scene": "a_castle"
+		},
+		{
+			"id": "b_town_canal",
+			"name": "百橋城",
+			"kind": "city",
+			"nation": "b",
+			"at": [
+				-142.5,
+				228.0
+			],
+			"capital": false,
+			"scene": "b_town_canal"
+		},
+		{
+			"id": "b_town_terrace",
+			"name": "雲階城",
+			"kind": "city",
+			"nation": "b",
+			"at": [
+				-330.0,
+				210.0
+			],
+			"capital": false,
+			"scene": "b_town_terrace"
+		},
+		{
+			"id": "b_town_oasis",
+			"name": "沙月城",
+			"kind": "city",
+			"nation": "b",
+			"at": [
+				-129.0,
+				-162.0
+			],
+			"capital": false,
+			"scene": "b_town_oasis"
+		},
+		{
+			"id": "b_castle_ridge",
+			"name": "盤龍堡",
+			"kind": "castle",
+			"nation": "b",
+			"at": [
+				-273.0,
+				90.0
+			],
+			"capital": false,
+			"scene": "b_castle_ridge"
+		},
+		{
+			"id": "b_castle_isle",
+			"name": "江心寨",
+			"kind": "castle",
+			"nation": "b",
+			"at": [
+				-31.5,
+				171.0
+			],
+			"capital": false,
+			"scene": "b_castle_isle"
+		},
+		{
+			"id": "b_castle_desert",
+			"name": "沙泉堡",
+			"kind": "castle",
+			"nation": "b",
+			"at": [
+				-118.5,
+				-100.5
+			],
+			"capital": false,
+			"scene": "b_castle_desert"
+		},
+		{
+			"id": "b_castle_palace",
+			"name": "翠微行宮",
+			"kind": "castle",
+			"nation": "b",
+			"at": [
+				-153.0,
+				123.0
+			],
+			"capital": false,
+			"scene": "b_castle_palace"
+		},
+		{
+			"id": "b_castle_lock",
+			"name": "鎖雲關",
+			"kind": "castle",
+			"nation": "b",
+			"at": [
+				-31.5,
+				-135.0
+			],
+			"capital": false,
+			"scene": "b_castle_lock"
+		},
+		{
+			"id": "b_castle_eight",
+			"name": "八方堡",
+			"kind": "castle",
+			"nation": "b",
+			"at": [
+				-81.0,
+				-49.5
+			],
+			"capital": false,
+			"scene": "b_castle_eight"
+		},
+		{
+			"id": "b_castle_sea",
+			"name": "鎮海堡",
+			"kind": "castle",
+			"nation": "b",
+			"at": [
+				-183.0,
+				280.5
+			],
+			"capital": false,
+			"scene": "b_castle_sea"
+		},
+		{
+			"id": "b_castle_karst",
+			"name": "石林堡",
+			"kind": "castle",
+			"nation": "b",
+			"at": [
+				-286.5,
+				262.5
+			],
+			"capital": false,
+			"scene": "b_castle_karst"
+		},
+		{
+			"id": "b_castle",
+			"name": "赤嶺關",
+			"kind": "castle",
+			"nation": "b",
+			"at": [
+				16.5,
+				-60.0
+			],
+			"capital": false,
+			"scene": "b_castle"
+		},
+		{
+			"id": "c_town_lake",
+			"name": "霜湖鎮",
+			"kind": "city",
+			"nation": "c",
+			"at": [
+				145.5,
+				-199.5
+			],
+			"capital": false,
+			"scene": "c_town_lake"
+		},
+		{
+			"id": "c_town_spring",
+			"name": "暖泉鎮",
+			"kind": "city",
+			"nation": "c",
+			"at": [
+				249.0,
+				-312.0
+			],
+			"capital": false,
+			"scene": "c_town_spring"
+		},
+		{
+			"id": "c_castle_isle",
+			"name": "霜島堡",
+			"kind": "castle",
+			"nation": "c",
+			"at": [
+				106.5,
+				-210.0
+			],
+			"capital": false,
+			"scene": "c_castle_isle"
+		},
+		{
+			"id": "c_castle_cliff",
+			"name": "寒崖堡",
+			"kind": "castle",
+			"nation": "c",
+			"at": [
+				24.0,
+				-300.0
+			],
+			"capital": false,
+			"scene": "c_castle_cliff"
+		},
+		{
+			"id": "c_castle_bay",
+			"name": "冰灣堡",
+			"kind": "castle",
+			"nation": "c",
+			"at": [
+				375.0,
+				-213.0
+			],
+			"capital": false,
+			"scene": "c_castle_bay"
+		},
+		{
+			"id": "c_castle_ring",
+			"name": "雪環寨",
+			"kind": "castle",
+			"nation": "c",
+			"at": [
+				255.0,
+				-240.0
+			],
+			"capital": false,
+			"scene": "c_castle_ring"
+		},
+		{
+			"id": "c_castle_steps",
+			"name": "雪階堡",
+			"kind": "castle",
+			"nation": "c",
+			"at": [
+				330.0,
+				-289.5
+			],
+			"capital": false,
+			"scene": "c_castle_steps"
+		},
+		{
+			"id": "c_castle",
+			"name": "白嶺堡",
+			"kind": "castle",
+			"nation": "c",
+			"at": [
+				121.5,
+				-304.5
+			],
+			"capital": false,
+			"scene": "c_castle"
+		},
+		{
+			"id": "d_castle_falls",
+			"name": "急瀑寨",
+			"kind": "castle",
+			"nation": "d",
+			"at": [
+				409.5,
+				-160.5
+			],
+			"capital": false,
+			"scene": "d_castle_falls"
+		},
+		{
+			"id": "d_castle_cape",
+			"name": "高岬王寨",
+			"kind": "castle",
+			"nation": "d",
+			"at": [
+				534.0,
+				-88.5
+			],
+			"capital": false,
+			"scene": "d_castle_cape"
+		},
+		{
+			"id": "d_castle_isle",
+			"name": "孤礁寨",
+			"kind": "castle",
+			"nation": "d",
+			"at": [
+				582.0,
+				7.5
+			],
+			"capital": false,
+			"scene": "d_castle_isle"
+		},
+		{
+			"id": "d_castle_ship",
+			"name": "船塢寨",
+			"kind": "castle",
+			"nation": "d",
+			"at": [
+				462.0,
+				-133.5
+			],
+			"capital": false,
+			"scene": "d_castle_ship"
+		},
+		{
+			"id": "d_castle_ring",
+			"name": "圓環寨",
+			"kind": "castle",
+			"nation": "d",
+			"at": [
+				439.5,
+				-70.5
+			],
+			"capital": false,
+			"scene": "d_castle_ring"
+		},
+		{
+			"id": "d_castle_bog",
+			"name": "泥沼寨",
+			"kind": "castle",
+			"nation": "d",
+			"at": [
+				480.0,
+				-60.0
+			],
+			"capital": false,
+			"scene": "d_castle_bog"
+		},
+		{
+			"id": "d_castle_wood",
+			"name": "巨木寨",
+			"kind": "castle",
+			"nation": "d",
+			"at": [
+				496.5,
+				-19.5
+			],
+			"capital": false,
+			"scene": "d_castle_wood"
+		},
+		{
+			"id": "d_castle_pass",
+			"name": "鷹道堡",
+			"kind": "castle",
+			"nation": "d",
+			"at": [
+				481.5,
+				67.5
+			],
+			"capital": false,
+			"scene": "d_castle_pass"
+		},
+		{
+			"id": "d_castle_iron",
+			"name": "鐵砂寨",
+			"kind": "castle",
+			"nation": "d",
+			"at": [
+				493.5,
+				108.0
+			],
+			"capital": false,
+			"scene": "d_castle_iron"
+		},
+		{
+			"id": "d_castle_barrow",
+			"name": "石塚寨",
+			"kind": "castle",
+			"nation": "d",
+			"at": [
+				436.5,
+				42.0
+			],
+			"capital": false,
+			"scene": "d_castle_barrow"
+		},
+		{
+			"id": "e_castle_kin",
+			"name": "黑爐堡",
+			"kind": "castle",
+			"nation": "e",
+			"at": [
+				390.0,
+				-52.5
+			],
+			"capital": false,
+			"scene": "e_castle_kin"
+		}
+	],
+	"villages": [
+		{
+			"id": "a_village_lake",
+			"name": "鵝湖村",
+			"town": "a_town_river",
+			"at": [
+				66.0,
+				87.0
+			]
+		},
+		{
+			"id": "a_village_cross_lake",
+			"name": "白鷺村",
+			"town": "a_castle_bridge",
+			"at": [
+				61.5,
+				-39.0
+			]
+		},
+		{
+			"id": "a_village_mill_lake",
+			"name": "雁湖村",
+			"town": "a_town_river",
+			"at": [
+				67.5,
+				100.5
+			]
+		},
+		{
+			"id": "a_village_manor_lake",
+			"name": "天鵝村",
+			"town": "a_town_river",
+			"at": [
+				63.0,
+				73.5
+			]
+		},
+		{
+			"id": "a_village_mill",
+			"name": "磨坊村",
+			"town": "a_capital",
+			"at": [
+				235.5,
+				37.5
+			]
+		},
+		{
+			"id": "a_village_ring_river",
+			"name": "柳岸村",
+			"town": "a_capital",
+			"at": [
+				222.0,
+				43.5
+			]
+		},
+		{
+			"id": "a_village_river",
+			"name": "蘆灣村",
+			"town": "a_capital",
+			"at": [
+				216.0,
+				57.0
+			]
+		},
+		{
+			"id": "a_village_cross_river",
+			"name": "石灘村",
+			"town": "a_capital",
+			"at": [
+				223.5,
+				69.0
+			]
+		},
+		{
+			"id": "a_village_manor_river",
+			"name": "楓岸村",
+			"town": "a_castle_moat",
+			"at": [
+				136.5,
+				21.0
+			]
+		},
+		{
+			"id": "a_village_ring_hill",
+			"name": "石坡村",
+			"town": "a_town",
+			"at": [
+				39.0,
+				189.0
+			]
+		},
+		{
+			"id": "a_village_hill",
+			"name": "礫丘村",
+			"town": "a_town_port",
+			"at": [
+				186.0,
+				204.0
+			]
+		},
+		{
+			"id": "a_village_cross_hill",
+			"name": "灰岩村",
+			"town": "a_town_silver",
+			"at": [
+				213.0,
+				105.0
+			]
+		},
+		{
+			"id": "a_village_mill_hill",
+			"name": "鷹岩村",
+			"town": "a_town_abbey",
+			"at": [
+				402.0,
+				166.5
+			]
+		},
+		{
+			"id": "a_village_manor_hill",
+			"name": "葡萄嶺村",
+			"town": "a_town_port",
+			"at": [
+				174.0,
+				211.5
+			]
+		},
+		{
+			"id": "a_village_ring_wood",
+			"name": "橡林村",
+			"town": "a_town_abbey",
+			"at": [
+				384.0,
+				180.0
+			]
+		},
+		{
+			"id": "a_village_wood",
+			"name": "榛樹村",
+			"town": "a_castle_east",
+			"at": [
+				396.0,
+				21.0
+			]
+		},
+		{
+			"id": "a_village_cross_wood",
+			"name": "獐林村",
+			"town": "a_castle_vine",
+			"at": [
+				217.5,
+				-48.0
+			]
+		},
+		{
+			"id": "a_village_mill_wood",
+			"name": "赤楊村",
+			"town": "a_castle_cross",
+			"at": [
+				331.5,
+				58.5
+			]
+		},
+		{
+			"id": "a_village_manor_wood",
+			"name": "獵苑村",
+			"town": "a_castle_falls",
+			"at": [
+				273.0,
+				-66.0
+			]
+		},
+		{
+			"id": "a_village",
+			"name": "榆下村",
+			"town": "a_town",
+			"at": [
+				52.5,
+				186.0
+			]
+		},
+		{
+			"id": "a_village_cross",
+			"name": "十字村",
+			"town": "a_town",
+			"at": [
+				66.0,
+				192.0
+			]
+		},
+		{
+			"id": "a_village_ring",
+			"name": "環綠村",
+			"town": "a_town_silver",
+			"at": [
+				199.5,
+				111.0
+			]
+		},
+		{
+			"id": "a_village_manor",
+			"name": "莊園村",
+			"town": "a_castle_north",
+			"at": [
+				259.5,
+				-129.0
+			]
+		},
+		{
+			"id": "a_village_farm",
+			"name": "麥浪村",
+			"town": "a_castle_coast",
+			"at": [
+				49.5,
+				300.0
+			]
+		},
+		{
+			"id": "a_village_cross_orchard",
+			"name": "紅果村",
+			"town": "a_castle_bend",
+			"at": [
+				430.5,
+				103.5
+			]
+		},
+		{
+			"id": "a_village_ring_farm",
+			"name": "金穗村",
+			"town": "a_castle_hunt",
+			"at": [
+				138.0,
+				130.5
+			]
+		},
+		{
+			"id": "a_village_mill_orchard",
+			"name": "梨園村",
+			"town": "a_castle_motte",
+			"at": [
+				333.0,
+				145.5
+			]
+		},
+		{
+			"id": "a_village_manor_farm",
+			"name": "牧野村",
+			"town": "a_castle",
+			"at": [
+				148.5,
+				-108.0
+			]
+		},
+		{
+			"id": "b_village_court_lake",
+			"name": "荷塘村",
+			"town": "b_castle_lake",
+			"at": [
+				3.0,
+				67.5
+			]
+		},
+		{
+			"id": "b_village_lake",
+			"name": "菱湖村",
+			"town": "b_castle_isle",
+			"at": [
+				-46.5,
+				165.0
+			]
+		},
+		{
+			"id": "b_village_road_lake",
+			"name": "柳塘村",
+			"town": "b_castle",
+			"at": [
+				31.5,
+				-69.0
+			]
+		},
+		{
+			"id": "b_village_canal_lake",
+			"name": "蓮渚村",
+			"town": "b_castle_eight",
+			"at": [
+				-61.5,
+				-42.0
+			]
+		},
+		{
+			"id": "b_village_terrace_lake",
+			"name": "鏡湖村",
+			"town": "b_capital",
+			"at": [
+				-88.5,
+				37.5
+			]
+		},
+		{
+			"id": "b_village_canal",
+			"name": "水巷村",
+			"town": "b_capital",
+			"at": [
+				-118.5,
+				28.5
+			]
+		},
+		{
+			"id": "b_village_road_river",
+			"name": "渡頭村",
+			"town": "b_town_canal",
+			"at": [
+				-162.0,
+				228.0
+			]
+		},
+		{
+			"id": "b_village_court_river",
+			"name": "清渡村",
+			"town": "b_capital",
+			"at": [
+				-132.0,
+				34.5
+			]
+		},
+		{
+			"id": "b_village_terrace_river",
+			"name": "曲水村",
+			"town": "b_town_forge",
+			"at": [
+				-225.0,
+				30.0
+			]
+		},
+		{
+			"id": "b_village_terrace",
+			"name": "梯田村",
+			"town": "b_town_canal",
+			"at": [
+				-142.5,
+				208.5
+			]
+		},
+		{
+			"id": "b_village_court_hill",
+			"name": "望嶺村",
+			"town": "b_town_terrace",
+			"at": [
+				-342.0,
+				195.0
+			]
+		},
+		{
+			"id": "b_village_hill",
+			"name": "石澗村",
+			"town": "b_town_oasis",
+			"at": [
+				-120.0,
+				-177.0
+			]
+		},
+		{
+			"id": "b_village_road_hill",
+			"name": "關山村",
+			"town": "b_town_terrace",
+			"at": [
+				-336.0,
+				223.5
+			]
+		},
+		{
+			"id": "b_village_canal_hill",
+			"name": "翠屏村",
+			"town": "b_town_canal",
+			"at": [
+				-129.0,
+				214.5
+			]
+		},
+		{
+			"id": "b_village_terrace_hill",
+			"name": "雲腳村",
+			"town": "b_wall_castle",
+			"at": [
+				-177.0,
+				-126.0
+			]
+		},
+		{
+			"id": "b_village_court_wood",
+			"name": "松下村",
+			"town": "b_castle_palace",
+			"at": [
+				-153.0,
+				103.5
+			]
+		},
+		{
+			"id": "b_village_wood",
+			"name": "松溪村",
+			"town": "b_castle_lock",
+			"at": [
+				-49.5,
+				-136.5
+			]
+		},
+		{
+			"id": "b_village_road_wood",
+			"name": "槐林村",
+			"town": "b_castle_karst",
+			"at": [
+				-294.0,
+				246.0
+			]
+		},
+		{
+			"id": "b_village_terrace_wood",
+			"name": "茶嶺村",
+			"town": "b_castle_desert",
+			"at": [
+				-118.5,
+				-79.5
+			]
+		},
+		{
+			"id": "b_village",
+			"name": "溪橋村",
+			"town": "b_wall_town",
+			"at": [
+				-235.5,
+				-64.5
+			]
+		},
+		{
+			"id": "b_village_road",
+			"name": "驛道村",
+			"town": "b_capital",
+			"at": [
+				-102.0,
+				48.0
+			]
+		},
+		{
+			"id": "b_village_court",
+			"name": "合院村",
+			"town": "b_wall_town",
+			"at": [
+				-222.0,
+				-58.5
+			]
+		},
+		{
+			"id": "b_village_orchard",
+			"name": "杏園村",
+			"town": "b_town_forge",
+			"at": [
+				-238.5,
+				36.0
+			]
+		},
+		{
+			"id": "b_village_road_farm",
+			"name": "豐禾村",
+			"town": "b_wall_south",
+			"at": [
+				-298.5,
+				136.5
+			]
+		},
+		{
+			"id": "b_village_canal_wood",
+			"name": "桑林村",
+			"town": "b_castle_ridge",
+			"at": [
+				-268.5,
+				72.0
+			]
+		},
+		{
+			"id": "b_village_canal_farm",
+			"name": "稻香村",
+			"town": "b_castle_sea",
+			"at": [
+				-198.0,
+				273.0
+			]
+		},
+		{
+			"id": "b_village_terrace_farm",
+			"name": "梨坡村",
+			"town": "b_town_oasis",
+			"at": [
+				-111.0,
+				-166.5
+			]
+		},
+		{
+			"id": "c_village_lake",
+			"name": "霜泊村",
+			"town": "c_town_lake",
+			"at": [
+				138.0,
+				-217.5
+			]
+		},
+		{
+			"id": "c_village_pond_lake",
+			"name": "凍湖村",
+			"town": "c_town_lake",
+			"at": [
+				127.5,
+				-207.0
+			]
+		},
+		{
+			"id": "c_village_pine_lake",
+			"name": "冰釣村",
+			"town": "c_castle_isle",
+			"at": [
+				106.5,
+				-229.5
+			]
+		},
+		{
+			"id": "c_village_river",
+			"name": "冰河村",
+			"town": "c_capital",
+			"at": [
+				205.5,
+				-219.0
+			]
+		},
+		{
+			"id": "c_village_pond_river",
+			"name": "銀溪村",
+			"town": "c_capital",
+			"at": [
+				192.0,
+				-213.0
+			]
+		},
+		{
+			"id": "c_village_pine_river",
+			"name": "寒渡村",
+			"town": "c_capital",
+			"at": [
+				186.0,
+				-199.5
+			]
+		},
+		{
+			"id": "c_village_hill",
+			"name": "雪嶺村",
+			"town": "c_town_deer",
+			"at": [
+				24.0,
+				-214.5
+			]
+		},
+		{
+			"id": "c_village_pond_hill",
+			"name": "寒岩村",
+			"town": "c_town_spring",
+			"at": [
+				234.0,
+				-324.0
+			]
+		},
+		{
+			"id": "c_village_pine_hill",
+			"name": "狼嶺村",
+			"town": "c_town_deer",
+			"at": [
+				34.5,
+				-205.5
+			]
+		},
+		{
+			"id": "c_village_pine",
+			"name": "雪林村",
+			"town": "c_castle_west",
+			"at": [
+				-30.0,
+				-202.5
+			]
+		},
+		{
+			"id": "c_village_wood",
+			"name": "白樺村",
+			"town": "c_castle_east",
+			"at": [
+				298.5,
+				-190.5
+			]
+		},
+		{
+			"id": "c_village_pond_wood",
+			"name": "雲杉村",
+			"town": "c_castle_cliff",
+			"at": [
+				36.0,
+				-306.0
+			]
+		},
+		{
+			"id": "c_village",
+			"name": "灰松村",
+			"town": "c_castle_bay",
+			"at": [
+				361.5,
+				-226.5
+			]
+		},
+		{
+			"id": "c_village_pond",
+			"name": "冰池村",
+			"town": "c_castle_ring",
+			"at": [
+				255.0,
+				-259.5
+			]
+		},
+		{
+			"id": "c_village_herd",
+			"name": "鹿苑村",
+			"town": "c_castle_steps",
+			"at": [
+				312.0,
+				-295.5
+			]
+		},
+		{
+			"id": "c_village_pond_herd",
+			"name": "雪原村",
+			"town": "c_castle",
+			"at": [
+				103.5,
+				-310.5
+			]
+		},
+		{
+			"id": "c_village_pine_herd",
+			"name": "鹿徑村",
+			"town": "c_town_spring",
+			"at": [
+				271.5,
+				-307.5
+			]
+		},
+		{
+			"id": "d_village_shore",
+			"name": "漁岸村",
+			"town": "d_capital",
+			"at": [
+				546.0,
+				-60.0
+			]
+		},
+		{
+			"id": "d_village_shore_wood",
+			"name": "鯡灣村",
+			"town": "d_town_bay",
+			"at": [
+				561.0,
+				34.5
+			]
+		},
+		{
+			"id": "d_village_shore_hill",
+			"name": "海鷹村",
+			"town": "d_castle_north",
+			"at": [
+				480.0,
+				-120.0
+			]
+		},
+		{
+			"id": "d_village_shore_ship",
+			"name": "船木村",
+			"town": "d_castle_south",
+			"at": [
+				523.5,
+				142.5
+			]
+		},
+		{
+			"id": "d_village_shore_farm",
+			"name": "石灣村",
+			"town": "d_castle_falls",
+			"at": [
+				420.0,
+				-168.0
+			]
+		},
+		{
+			"id": "d_village_shore_river",
+			"name": "河口村",
+			"town": "d_castle_cape",
+			"at": [
+				520.5,
+				-102.0
+			]
+		},
+		{
+			"id": "d_village_fire_lake",
+			"name": "黑水村",
+			"town": "d_capital",
+			"at": [
+				528.0,
+				-63.0
+			]
+		},
+		{
+			"id": "d_village",
+			"name": "鴉灣村",
+			"town": "d_capital",
+			"at": [
+				516.0,
+				-45.0
+			]
+		},
+		{
+			"id": "d_village_wood",
+			"name": "黑松村",
+			"town": "d_castle_ring",
+			"at": [
+				439.5,
+				-90.0
+			]
+		},
+		{
+			"id": "d_village_hill",
+			"name": "灰石村",
+			"town": "d_castle_bog",
+			"at": [
+				465.0,
+				-72.0
+			]
+		},
+		{
+			"id": "d_village_lake",
+			"name": "霧湖村",
+			"town": "d_castle_wood",
+			"at": [
+				496.5,
+				-39.0
+			]
+		},
+		{
+			"id": "d_village_farm",
+			"name": "燕麥村",
+			"town": "d_castle_ship",
+			"at": [
+				444.0,
+				-124.5
+			]
+		},
+		{
+			"id": "d_village_fire_river",
+			"name": "鮭河村",
+			"town": "d_castle_isle",
+			"at": [
+				550.5,
+				-7.5
+			]
+		},
+		{
+			"id": "d_village_mere",
+			"name": "鴉丘村",
+			"town": "d_town_bay",
+			"at": [
+				541.5,
+				31.5
+			]
+		},
+		{
+			"id": "d_village_fire_hill",
+			"name": "狼岩村",
+			"town": "d_castle_west",
+			"at": [
+				480.0,
+				18.0
+			]
+		},
+		{
+			"id": "d_village_fire_wood",
+			"name": "熊林村",
+			"town": "d_castle_pass",
+			"at": [
+				468.0,
+				55.5
+			]
+		},
+		{
+			"id": "d_village_fire",
+			"name": "圍火村",
+			"town": "d_castle_iron",
+			"at": [
+				489.0,
+				121.5
+			]
+		},
+		{
+			"id": "d_village_fire_farm",
+			"name": "羊圈村",
+			"town": "d_castle_barrow",
+			"at": [
+				438.0,
+				24.0
+			]
+		},
+		{
+			"id": "e_village_lake",
+			"name": "冷泉村",
+			"town": "e_capital",
+			"at": [
+				351.0,
+				-69.0
+			]
+		},
+		{
+			"id": "e_village_mine",
+			"name": "石坑村",
+			"town": "e_capital",
+			"at": [
+				333.0,
+				-42.0
+			]
+		},
+		{
+			"id": "e_village_mine_wood",
+			"name": "炭林村",
+			"town": "e_town",
+			"at": [
+				399.0,
+				-90.0
+			]
+		},
+		{
+			"id": "e_village",
+			"name": "鐵坡村",
+			"town": "e_castle",
+			"at": [
+				321.0,
+				-87.0
+			]
 		}
 	],
 	"walls": [
@@ -274,47 +1662,47 @@
 			"name": "長城北段",
 			"at": [
 				[
-					-119.0,
-					-92.0
+					-178.5,
+					-138.0
 				],
 				[
-					-126.0,
-					-80.0
+					-189.0,
+					-120.0
 				],
 				[
-					-138.5,
-					-69.0
+					-207.75,
+					-103.5
 				],
 				[
-					-157.5,
-					-58.0
+					-236.25,
+					-87.0
 				],
 				[
-					-165.0,
-					-37.5
+					-247.5,
+					-56.25
 				],
 				[
-					-170.0,
-					-19.0
+					-255.0,
+					-28.5
 				],
 				[
-					-168.0,
+					-252.0,
 					0.0
 				],
 				[
-					-174.0,
-					15.0
+					-261.0,
+					22.5
 				],
 				[
-					-180.0,
-					24.0
+					-270.0,
+					36.0
 				]
 			],
 			"gates": [
 				{
 					"at": [
-						-169.46,
-						-20.99
+						-254.19,
+						-31.48
 					],
 					"name": "北關城口",
 					"show": false,
@@ -322,8 +1710,8 @@
 				},
 				{
 					"at": [
-						-148.0,
-						-63.5
+						-222.0,
+						-95.25
 					],
 					"name": "北關堡口",
 					"show": false,
@@ -335,27 +1723,27 @@
 			"name": "長城南段",
 			"at": [
 				[
-					-210.0,
-					80.0
+					-315.0,
+					120.0
 				],
 				[
-					-220.0,
-					92.0
+					-330.0,
+					138.0
 				],
 				[
-					-232.5,
-					103.0
+					-348.75,
+					154.5
 				],
 				[
-					-242.0,
-					110.0
+					-363.0,
+					165.0
 				]
 			],
 			"gates": [
 				{
 					"at": [
-						-226.11,
-						97.38
+						-339.16,
+						146.06
 					],
 					"name": "南關",
 					"show": true,
@@ -368,31 +1756,31 @@
 		{
 			"name": "北橋",
 			"at": [
-				28.25,
-				-29.0
+				42.38,
+				-43.5
 			],
 			"turn": 0.0,
-			"len": 10.5,
+			"len": 14.2,
 			"big": true
 		},
 		{
 			"name": "湖口橋",
 			"at": [
-				34.0,
-				57.0
+				51.0,
+				85.5
 			],
 			"turn": 0.0,
-			"len": 12.0,
+			"len": 16.5,
 			"big": true
 		},
 		{
 			"name": "南橋",
 			"at": [
-				-31.5,
-				133.5
+				-47.25,
+				200.25
 			],
 			"turn": 0.0,
-			"len": 10.0,
+			"len": 13.5,
 			"big": true
 		}
 	],
@@ -401,36 +1789,36 @@
 		{
 			"name": "C 國西南入口",
 			"at": [
-				-23.0,
-				-99.0
+				-34.5,
+				-148.5
 			]
 		},
 		{
 			"name": "C 國東南入口",
 			"at": [
-				188.0,
-				-89.0
+				282.0,
+				-133.5
 			]
 		},
 		{
 			"name": "E 國西谷口",
 			"at": [
-				199.0,
-				-44.5
+				298.5,
+				-66.75
 			]
 		},
 		{
 			"name": "E 國東北谷口",
 			"at": [
-				262.5,
-				-66.5
+				393.75,
+				-99.75
 			]
 		},
 		{
 			"name": "大湖",
 			"at": [
-				6.5,
-				15.0
+				9.75,
+				22.5
 			]
 		}
 	]

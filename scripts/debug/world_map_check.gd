@@ -223,7 +223,7 @@ func _sight() -> void:
 	var foe := w.party("lord_b_castle_lake")
 	foe["inside"] = ""
 	var r := WorldState.sight(me)
-	chk("比領主看到你的距離遠", r > WorldDefs.LORD_SIGHT and WorldDefs.FAR_FROM_PLAYER > r * WorldDefs.SIGHT_KEEP)
+	chk("比領主看到你的距離遠", r > WorldDefs.LORD_SIGHT * WorldDefs.stretch and WorldDefs.FAR_FROM_PLAYER * WorldDefs.stretch > r * WorldDefs.SIGHT_KEEP)
 	var shown := func(d: float) -> bool:
 		foe["pos"] = me["pos"] + Vector2(d, 0)
 		view.look(me["pos"])
@@ -244,7 +244,7 @@ func _sight() -> void:
 		await get_tree().process_frame
 	chk("離開視線就停下、看不到、點不到", me["go"]["kind"] == "" and not view.sees(foe) and not view._nodes[foe["id"]].visible)
 	me["scout"] = 3
-	chk("斥侯每級看得更遠", is_equal_approx(view.sight(), r + 3 * WorldDefs.SCOUT_SIGHT) and WorldState.from_dict(JSON.parse_string(JSON.stringify(w.to_dict()))).player()["scout"] == 3)
+	chk("斥侯每級看得更遠", is_equal_approx(view.sight(), r + 3 * WorldDefs.SCOUT_SIGHT * WorldDefs.stretch) and WorldState.from_dict(JSON.parse_string(JSON.stringify(w.to_dict()))).player()["scout"] == 3)
 	me["scout"] = 0
 	view.sight_test = INF
 	chk("試走：全部看得到", w.parties.all(func(p): return view.sees(p)) and not WorldState.save_far)
@@ -321,14 +321,14 @@ func _walk(w: WorldState) -> Array:
 	var t0 := w.ticks
 	while w.player()["go"]["kind"] != "" and w.ticks - t0 < 600.0 / WorldState.TICK:
 		w.tick()
-		clean = clean and WorldDefs.grid.open_near(w.player()["pos"], 1.2) != Vector2.INF      # 轉角擦到不到一格不算
+		clean = clean and WorldDefs.grid.open_near(w.player()["pos"], 2.2) != Vector2.INF      # 轉角擦到不到一格不算
 	return [(w.ticks - t0) * WorldState.TICK, clean]
 
 
 ## 路線有沒有經過某個入口附近
 func _through(from: Vector2, path: PackedVector2Array, at: Vector2) -> bool:
 	for q in path:
-		if at.distance_to(Geometry2D.get_closest_point_to_segment(at, from, q)) < 18.0:      # 最寬的山口約 20 單位
+		if at.distance_to(Geometry2D.get_closest_point_to_segment(at, from, q)) < 27.0:      # 最寬的山口約 30 單位
 			return true
 		from = q
 	return false
@@ -351,7 +351,22 @@ func _five() -> void:
 			me["pos"] = WorldState.gate(cap)
 			var way := g.find_path(WorldState.gate(cap), WorldState.gate(s))
 			chk("%s → %s" % [cap["name"], s["name"]], not way.is_empty(), "%.1f 天" % (WorldState.path_hours(me, way) / 24.0))
+	chk("67 座城、94 座村莊", WorldDefs.settlements.size() == 67 and WorldDefs.villages.size() == 94)
+	var lost: Array = []
+	for v in WorldDefs.villages:
+		var town := WorldDefs.settlement(v["town"])
+		var near: Array = WorldDefs.settlements.map(func(s): return [(s["at"] as Vector2).distance_to(v["at"]), s["id"]])
+		if g.nation_at(v["at"]) != town["nation"] or g.blocked(WorldState.gate(v)) or near.min()[1] != town["id"] \
+				or g.find_path(WorldState.gate(town), WorldState.gate(v)).is_empty() or WorldDefs.lords_at(v["id"]).is_empty():
+			lost.append(v["name"])
+	chk("每座村莊都在自己國家、走得到、離所屬的據點最近、有領主", lost.is_empty(), "、".join(lost))
+	chk("每座據點與村莊都有對應的實景", (WorldDefs.settlements + WorldDefs.villages).all(func(s): return s["scene"] in TownLayouts.FILES))
+	w.go_town(WorldDefs.PLAYER, "a_village_mill")
+	_walk(w)
+	chk("自己的村莊走得到，停在村外", me["inside"] == "" and me["pos"].distance_to(WorldDefs.settlement("a_village_mill")["at"]) < WorldDefs.VILLAGE_REACH + 0.5)
+	w.events.clear()
 	_check_lord_battle()
+	chk("77 位領主，一座據點或村莊最多一位住", WorldDefs.FIVE_LORDS.size() == 77 and WorldDefs.parties.size() == 78 and w.parties.map(func(p): return p["id"]).all(func(id): return w.parties.filter(func(q): return q["id"] == id).size() == 1))
 	chk("領主的駐地、國籍都對得上", WorldDefs.FIVE_LORDS.all(func(l): return WorldDefs.settlement(l["seat"]).get("nation", "") == l["nation"]))
 	# 五個首都兩兩之間：路線時間，並實際走其中五段
 	var slow := 0
@@ -381,7 +396,7 @@ func _five() -> void:
 	chk("B 國北境 → C 走西南入口", g.nation_at(north) == "b" and _through(north, g.find_path(north, at.call("c_capital")), spot["C 國西南入口"]))
 	# 東南寬口：C 國從首都南邊的山到東邊海岸，跟 A、E、D 交界一路排開的點
 	var east := [Vector2(1368, 278), Vector2(1395, 292), Vector2(1425, 306), Vector2(1450, 335), Vector2(1550, 330), Vector2(1572, 290), Vector2(1590, 255)] \
-		.map(func(p): return Vector2((p.x - 204.0) / 2.0 - 424.0, (p.y + 10.0) / 2.0 - 250.0))
+		.map(func(p): return Vector2((p.x - 204.0) / 2.0 - 424.0, (p.y + 10.0) / 2.0 - 250.0) * 1.5)
 	var home: Vector2 = at.call("b_capital")
 	var goal: Vector2 = at.call("c_capital")
 	var pass_at: Vector2 = spot["C 國西南入口"]
@@ -391,10 +406,10 @@ func _five() -> void:
 	for id in ["a_capital", "d_capital"]:
 		var way := g.find_path(at.call(id), at.call("c_capital"))
 		chk("%s → C 直接走東南寬口，不經過 B" % id, east.any(func(q): return _through(at.call(id), way, q)) and not _through(at.call(id), way, spot["C 國西南入口"]))
-	chk("森林地形有出現", range(0, 40000, 7).any(func(i): return g.type_at(Vector2(i % 800 - 400, i / 800 * 9 - 220)) == BattleTerrain.Type.FOREST))
+	chk("森林地形有出現", range(0, 40000, 7).any(func(i): return g.type_at(Vector2(i % 1200 - 600, i / 1200 * 20 - 330)) == BattleTerrain.Type.FOREST))
 	chk("A → E 走西谷口", _through(at.call("a_capital"), g.find_path(at.call("a_capital"), at.call("e_capital")), spot["E 國西谷口"]))
 	chk("D → E 走東北谷口", _through(at.call("d_capital"), g.find_path(at.call("d_capital"), at.call("e_capital")), spot["E 國東北谷口"]))
-	var west := Vector2(-300, 0)
+	var west := Vector2(-450, 0)
 	var gates: Array = []
 	for e in g.info["walls"]:
 		gates.append_array(e["gates"].map(func(q): return WorldGrid.vec(q["at"])))
@@ -407,9 +422,9 @@ func _five() -> void:
 	_shut(bridges + [spot["C 國西南入口"]], "大河與湖", at.call("b_capital"), at.call("a_capital"))
 	# 點在海裡、山裡、湖裡
 	me["pos"] = at.call("a_capital")
-	chk("點大海走不到、軍隊不動", not w.go_point(WorldDefs.PLAYER, Vector2(380, 230)) and me["go"]["kind"] == "")
+	chk("點大海走不到、軍隊不動", not w.go_point(WorldDefs.PLAYER, Vector2(570, 345)) and me["go"]["kind"] == "")
 	# 追軍隊、撤退、存讀檔
-	var foe := w.party("lord_b_capital_field")
+	var foe := w.party("lord_b_castle")
 	foe["inside"] = ""
 	foe["rest"] = 0
 	foe["pos"] = at.call("e_capital")
@@ -477,11 +492,15 @@ func _five_lords() -> void:
 			worst = maxf(worst, still[id])
 			last[id] = p["pos"]
 			if p["inside"] == "":
-				wet += int(WorldDefs.grid.open_near(p["pos"], 1.5) == Vector2.INF)      # 擦到山腳一點點不算
+				wet += int(WorldDefs.grid.open_near(p["pos"], 2.25) == Vector2.INF)      # 擦到山腳一點點不算
 			else:
 				good = good and WorldDefs.settlement(p["inside"])["nation"] == p["nation"]
 			good = good and _heads(p) <= WorldState.count(p, "cap") and (p["fight"] == "" or w.party(p["fight"])["fight"] == id)
-	chk("每位領主都有出門巡邏", walked.values().all(func(d): return d > 200.0), "走最少的 %.0f 單位" % walked.values().min())
+	for p in w.parties:                        # 只有村莊的小領主等召集，待在村裡
+		if p["village"]:
+			good = good and p["inside"] == WorldDefs.party_def(p["id"])["seat"] and walked[p["id"]] == 0.0
+			walked.erase(p["id"])
+	chk("每位有城的領主都有出門巡邏", walked.size() == 64 and walked.values().all(func(d): return d > 200.0), "走最少的 %.0f 單位" % walked.values().min())
 	chk("五國都有領主交戰過", fought.size() == 5, str(fought.keys()))
 	chk("沒有領主走進山裡、水裡", wet == 0, "%d 步" % wet)
 	chk("沒有領主卡在野外", worst <= 2.0, "最久停 %.1f 小時" % worst)

@@ -12,6 +12,7 @@ uniform bool wide = false;
 uniform sampler2D t_snow : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D splat2 : filter_linear, repeat_disable;    // R 離路、G 山（0.5 = 山腳）、B 雪
 uniform sampler2D border : source_color, filter_nearest, repeat_disable;     // 國界顏色，黑 = 沒有
+uniform sampler2D extra : filter_linear, repeat_disable;     // R 荒漠、G 冰湖（0.5 = 邊界）
 uniform sampler2D splat : filter_linear, repeat_disable;     // R 離河、G 森林、B 丘陵（0.5 = 邊界）、A 離路
 uniform vec2 size = vec2(240.0, 160.0);
 uniform vec3 tint : source_color = vec3(1.0);
@@ -81,10 +82,18 @@ void fragment() {
 	}
 	bool snowy = s2.b > 0.42 + n * 0.16;
 	if (snowy) { c = texture(t_snow, uv).rgb * (big > 0.60 ? 0.80 : 0.86); }
-	if (slope > 0.10 + n * 0.10 && !snowy) { c = dirt; }
+	vec2 s3 = wide ? texture(extra, q / size + 0.5).rg : vec2(0.0);
+	bool desert = s3.r > 0.42 + n * 0.16;
+	if (desert) { c = texture(t_sand, uv).rgb * (big > 0.60 ? vec3(1.12, 0.98, 0.74) : vec3(1.02, 0.88, 0.66)); }
+	if (slope > 0.10 + n * 0.10 && !snowy && !desert) { c = dirt; }
 	if (slope > 0.17 + n * 0.12) { c = texture(t_rock, uv).rgb * vec3(0.94, 0.90, 0.84); }
 	// 山：雪地的緩坡留雪；高處積雪，雪線高低不齊
 	if (wide && s2.g > 0.3 && slope < 0.42 + n * 0.2 && wp.y > (snowy ? 1.5 : 7.0) + n * 3.0) { c = texture(t_snow, uv).rgb * 0.84; }
+	if (s3.g > 0.46 + n * 0.08) {            // 結冰的湖：藍白色，一塊一塊的深淺與裂縫，邊緣堆雪
+		float plate = vnoise(q * 0.22 + 21.0);
+		c = mix(vec3(0.36, 0.52, 0.60), vec3(0.58, 0.70, 0.74), step(0.5, plate) * 0.6 + n * 0.4);
+		if (abs(plate - 0.5) < 0.012 || abs(vnoise(q * 0.4 + 60.0) - 0.5) < 0.012) { c = vec3(0.78, 0.86, 0.88); }
+	}
 	if (road < 0.55 + n * 0.55) { c = dirt * (abs(road - 0.34) < 0.13 ? 0.78 : 1.08); }
 	if (wide) {
 		vec3 b = texture(border, q / size + 0.5).rgb;

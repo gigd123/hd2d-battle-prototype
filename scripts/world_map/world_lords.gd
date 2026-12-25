@@ -12,7 +12,7 @@ const PLAN_NAMES := {"patrol": "巡邏", "refill": "回據點補兵", "flee": "�
 
 
 static func think(w: WorldState, p: Dictionary) -> void:
-	if p["fight"] != "":
+	if p["fight"] != "" or p["village"]:       # 只有村莊的小領主等國王召集（還沒做），平時待在村裡
 		return
 	if p["inside"] != "":
 		if w.ticks >= maxi(int(p["rest"]), int(p["stay"])) and WorldState.sums(p)["n"] >= WorldState.sums(p)["cap"] and _worst_threat(w, p).is_empty():
@@ -45,7 +45,7 @@ static func _enemies(w: WorldState, p: Dictionary, within: float) -> Array:
 ## 近處強到打不過的敵軍（最近的那支），沒有就是空的。沒有兵的軍隊看到誰都要跑
 static func _worst_threat(w: WorldState, p: Dictionary) -> Dictionary:
 	var best := {}
-	for q in _enemies(w, p, WorldDefs.LORD_FEAR_RANGE):
+	for q in _enemies(w, p, WorldDefs.LORD_FEAR_RANGE * WorldDefs.stretch):
 		if WorldBattle.odds(p, q) * WorldDefs.LORD_FEAR < 1.0 and WorldState.sums(q)["n"] > 0 \
 				and (best.is_empty() or p["pos"].distance_to(q["pos"]) < p["pos"].distance_to(best["pos"])):
 			best = q
@@ -61,14 +61,15 @@ static func _to_town(w: WorldState, p: Dictionary, plan: String) -> void:
 
 ## 找最近的、打得贏的敵軍去追；已經在追就看要不要放棄。回傳有沒有在追
 static func _chase(w: WorldState, p: Dictionary) -> bool:
+	var patience := WorldDefs.LORD_CHASE_HOURS * WorldDefs.stretch / WorldDefs.pace
 	var chasing: String = p["go"]["id"] if p["plan"] == "chase" and p["go"]["kind"] == "party" else ""
-	if chasing != "" and (w.ticks - int(p["since"])) * WorldState.TICK > WorldDefs.LORD_CHASE_HOURS:
-		p["skip"] = w.ticks + int(WorldDefs.LORD_CHASE_HOURS / WorldState.TICK)     # 追不上：先不追任何人
+	if chasing != "" and (w.ticks - int(p["since"])) * WorldState.TICK > patience:
+		p["skip"] = w.ticks + int(patience / WorldState.TICK)     # 追不上：先不追任何人
 		return false
 	if w.ticks < int(p["skip"]):
 		return false
 	var best := {}
-	for q in _enemies(w, p, WorldDefs.LORD_SIGHT):
+	for q in _enemies(w, p, WorldDefs.LORD_SIGHT * WorldDefs.stretch):
 		if WorldBattle.odds(p, q) < WorldDefs.LORD_DARE or not _may_chase(p, q):
 			continue
 		if best.is_empty() or p["pos"].distance_to(q["pos"]) < p["pos"].distance_to(best["pos"]):
@@ -126,7 +127,7 @@ static func warm(w: WorldState) -> bool:
 	if WorldDefs.grid == null:
 		return false
 	for p in w.parties:
-		if p["id"] != WorldDefs.PLAYER and not (_beats.has(p["id"]) and _raids.has(p["id"])):
+		if p["id"] != WorldDefs.PLAYER and not p["village"] and not (_beats.has(p["id"]) and _raids.has(p["id"])):
 			_beat(p)
 			_raid(p)
 			return true
@@ -144,24 +145,36 @@ static func _raid(p: Dictionary) -> Array:
 	return _raids[p["id"]]
 
 
-## 駐守：駐地外圍兩圈、直直走得到的點。境外（長城外、北方雪山）不去；keep 的連國境都不出
+## 駐守：駐地外圍兩圈、直直走得到的點（太少時加幾個要繞路的）。境外（長城外、北方雪山）不去；keep 的連國境都不出
 static func _guard_points(d: Dictionary) -> Array:
 	var g := WorldDefs.grid
 	var home := WorldState.gate(WorldDefs.settlement(d["seat"]))
 	var out: Array = [home]
+	var detour: Array = []
 	for r in WorldDefs.BEAT_RINGS:
 		for k in 8:
-			var at := g.open_near(home + Vector2.from_angle(TAU * k / 8.0) * r, 8.0)
+			var at := g.open_near(home + Vector2.from_angle(TAU * k / 8.0) * r * WorldDefs.stretch, 8.0 * WorldDefs.stretch)
 			if at == Vector2.INF or g.nation_at(at) == "" or (d.get("keep", false) and g.nation_at(at) != d["nation"]):
 				continue
 			if g.clear(home, at):
 				out.append(at)
+			else:
+				detour.append(at)
+	if out.size() < WorldDefs.GUARD_MIN:           # 島上、山谷裡直直走不出去：改去繞一點路就到的地方
+		var cost := func(q): return g.path_cost(home, g.find_path(home, q))
+		detour = detour.map(func(q): return [cost.call(q), q])
+		detour.sort()
+		out.append_array(detour.slice(0, WorldDefs.GUARD_MIN).map(func(e): return e[1]))
 	return out
 
 
-## 自己邊境據點的外面
+## 自己邊境據點的外面：離敵國據點最近的幾座
 static func _own_border(d: Dictionary) -> Array:
-	return WorldDefs.settlements.filter(func(s): return s["nation"] == d["nation"] and not s["capital"]).map(_outside)
+	var foes := WorldDefs.settlements.filter(func(s): return WorldDefs.hostile(s["nation"], d["nation"]))
+	var own := WorldDefs.settlements.filter(func(s): return s["nation"] == d["nation"] and not s["capital"])
+	var gap := func(s): return foes.map(func(f): return (s["at"] as Vector2).distance_to(f["at"])).min()
+	own.sort_custom(func(a, b): return gap.call(a) < gap.call(b))
+	return own.slice(0, WorldDefs.BORDER_SPOTS).map(_outside)
 
 
 static func _outside(s: Dictionary) -> Vector2:

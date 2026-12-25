@@ -145,7 +145,7 @@ func _needs(p: Dictionary) -> Array:
 func _next(w: WorldState, foe: String) -> int:
 	var me := w.player()
 	var foes := _foes(w, foe)
-	var near: bool = not foes.is_empty() and (foes[0]["id"] == _target(w, foe) or _dist(me, foes[0]) < URGENT_RANGE)
+	var near: bool = not foes.is_empty() and (foes[0]["id"] == _target(w, foe) or _dist(me, foes[0]) < URGENT_RANGE * WorldDefs.stretch)
 	if near:
 		for l in _needs(me) + _needs(foes[0]):
 			if not _busy(l):
@@ -182,7 +182,7 @@ static func _dist(a: Dictionary, b: Dictionary) -> float:
 
 
 ## 可能馬上要打的敵軍：指定的對手排第一（多遠都算），其他照遠近，最多 MAX_FOES 支
-static func _foes(w: WorldState, foe: String, within := LOAD_RANGE) -> Array:
+static func _foes(w: WorldState, foe: String, within := LOAD_RANGE * WorldDefs.stretch) -> Array:
 	var me := w.player()
 	var target := _target(w, foe)
 	var out := w.parties.filter(func(p): return p["id"] == target or (p["inside"] == "" and _hostile(me, p) and _dist(me, p) < within))
@@ -192,7 +192,7 @@ static func _foes(w: WorldState, foe: String, within := LOAD_RANGE) -> Array:
 
 func _keep(w: WorldState, foe: String) -> Array:
 	var out: Array = _needs(w.player()) + _pictures.keys()
-	for p in _foes(w, foe, KEEP_RANGE):
+	for p in _foes(w, foe, KEEP_RANGE * WorldDefs.stretch):
 		out.append_array(_needs(p))
 	return out
 
