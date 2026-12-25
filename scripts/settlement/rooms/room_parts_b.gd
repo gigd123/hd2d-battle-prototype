@@ -6,7 +6,7 @@ extends RefCounted
 
 const L := TownKit.L
 const OWN := ["frame", "screen", "floorlamp", "weapons", "rail", "basin", "swag", "up", "steps", "jarrack", "btable", "divider", "blind", "curtain",
-	"channel", "crescent", "drum", "chimes", "ship", "furnace", "planter", "flags", "wallmap", "ingots", "abacus", "lamp", "seat", "crag", "divan", "vase", "loft", "firepot"]
+	"channel", "crescent", "drum", "chimes", "ship", "furnace", "planter", "flags", "wallmap", "ingots", "abacus", "lamp", "seat", "crag", "divan", "vase", "loft", "firepot", "lordseat"]
 const SHELL := ["wall", "roof"]
 
 const RED := Color(0.80, 0.36, 0.29)           # 朱紅木料：貼 WOOD 再染色，看得到木紋，燈光下也不會整片大紅
@@ -70,7 +70,7 @@ static func wall(k: TownKit, r: Dictionary, side: String) -> void:
 	for i in bays:
 		if -1 in blank or i in blank or (side == "s" and i == bays / 2):
 			continue
-		_lattice_bay(k, -hl + (i + 0.5) * bw, bw, top, wl, wt, r["style"])
+		_lattice_bay(k, -hl + (i + 0.5) * bw, bw, top, wl, wt, "tower" if r["kind"] == "inn" else r["style"])      # 旅店有樓座，窗分上下兩排
 
 
 ## 圓木柱：木紋直的（TownKit.cyl 的木紋是一圈一圈的）
@@ -97,7 +97,7 @@ static func _lattice_bay(k: TownKit, x: float, bw: float, top: float, wl: int, w
 	_window(k, x, y0, y1, ws, wl, wt)
 	if style == "court" and top - y1 > 1.0:
 		_window(k, x, y1 + 0.32, top - 0.22, ws, wl, wt)
-	if style == "tower" and top > 5.0:
+	if style == "tower" and top > 4.9:
 		_window(k, x, 4.2, minf(top - 0.3, 5.7), ws * 0.8, wl, wt)
 
 
@@ -469,6 +469,26 @@ static func weapons(k: TownKit, o: Dictionary) -> void:
 		elif i % 3 == 2:                       # 長柄刀
 			k.frustum(L.METAL, Vector2(x - 0.03, 0.06), Vector2(x + 0.15, 0.1), h - 0.02, Vector2(x + 0.02, 0.07), Vector2(x + 0.07, 0.09), h + 0.55, STEEL * 1.2, false)
 	k.col_box(Vector3(-hl - 0.05, 0, -0.3), Vector3(hl + 0.05, 1.5, 0.3))
+
+
+## 領主主座：深木寬椅、弧形靠背、暗紅坐墊。金邊的寬榻（RoomParts.throne）只有皇帝用
+static func lordseat(k: TownKit, _o: Dictionary) -> void:
+	var c := Color(0.46, 0.27, 0.21)
+	k.box(L.WOOD, Vector3(-0.85, 0, -0.6), Vector3(0.85, 0.14, 0.75), c * 0.8, 0, "-y")
+	k.box(L.WOOD, Vector3(-0.72, 0.14, -0.42), Vector3(0.72, 0.52, 0.42), c, 0, "-y")
+	k.box(L.WOOD, Vector3(-0.62, 0.2, 0.42), Vector3(0.62, 0.44, 0.45), c * 1.4, 0, "-z")
+	k.box(L.CLOTH, Vector3(-0.62, 0.52, -0.36), Vector3(0.62, 0.61, 0.40), Color(0.36, 0.10, 0.08))
+	for i in 5:                                    # 弧形靠背：中間高、往兩側降成扶手
+		var x := (i - 2) * 0.32
+		var y := 1.72 - 0.10 * absf(i - 2)
+		k.box(L.WOOD, Vector3(x - 0.15, 0.52, -0.50), Vector3(x + 0.15, y, -0.42), c * (1.0 if i % 2 else 1.18), 1, "-y")
+		k.box(L.WOOD, Vector3(x - 0.17, y, -0.54), Vector3(x + 0.17, y + 0.1, -0.38), c * 0.8, 0)
+	k.decor("crest_b", Vector3(0, 1.32, -0.42), Vector3.RIGHT, 0.7, RoomShell.PAL["b"]["ink"])
+	for s: float in [-1.0, 1.0]:
+		k.beam(Vector3(s * 0.76, 1.42, -0.44), Vector3(s * 0.76, 1.0, 0.40), 0.10, 0.12, c * 0.9)
+		k.box(L.WOOD, Vector3(s * 0.76 - 0.05, 0.14, 0.32), Vector3(s * 0.76 + 0.05, 1.0, 0.42), c * 0.9, 1, "-y")
+		k.blob(L.GOLD, Vector3(s * 0.76, 1.03, 0.42), Vector3(0.08, 0.08, 0.08), BRONZE * 1.5, 6, 4)
+	k.col_box(Vector3(-0.85, 0, -0.6), Vector3(0.85, 1.5, 0.45))
 
 
 ## 官員座席：矮案＋椅子，椅子在 −Z、面向 +Z；set 案上的東西
