@@ -80,7 +80,8 @@ static func row(c: TownCompose, o: Dictionary) -> void:
 		var cx := x + w * 0.5
 		_building(c, e, cx, {}, _front(e))
 		if (e[1] as Dictionary).has("shop"):
-			c.place(TownStyle.SHOP_NAMES[e[1]["shop"]], cx + float((e[1] as Dictionary).get("door", 0.0) if (e[1] as Dictionary).get("door", 0.0) != null else 0.0), 2.0, "之後開放買賣")
+			var inn: bool = e[1]["shop"] == "mug"
+			c.place(TownStyle.SHOP_NAMES[e[1]["shop"]], cx + float((e[1] as Dictionary).get("door", 0.0) if (e[1] as Dictionary).get("door", 0.0) != null else 0.0), 2.0, "" if inn else "之後開放買賣", "inn" if inn else "")
 			c.person("folk", [Vector2(cx + w * 0.32, 1.6)], Vector2(0, 1))
 		elif c.rng.randf() < 0.45 and spare + gap > 2.2:
 			c.part("clutter", x + w + (spare + gap) * 0.5 - spare * 0.5, -1.4, 0, {"n": 3})
@@ -103,22 +104,22 @@ static func shop(c: TownCompose, o: Dictionary) -> void:
 
 ## 領主大廳：後面靠牆、前面留廣場。opt 蓋掉零件選項
 static func lord(c: TownCompose, o: Dictionary) -> void:
-	_seat(c, c.st("hall"), o, o.get("name", "領主大廳"))
+	_seat(c, c.st("hall"), o, o.get("name", "領主大廳"), "hall")
 
 
 ## 城堡主堡（B 國是主殿、D 國是大長屋）
 static func keep(c: TownCompose, o: Dictionary) -> void:
-	_seat(c, c.st("keep"), o, o["name"] if o.has("name") else {"b": "主殿", "d": "領主長屋"}.get(c.nation, "主堡"))
+	_seat(c, c.st("keep"), o, o["name"] if o.has("name") else {"b": "主殿", "d": "領主長屋"}.get(c.nation, "主堡"), "keep")
 
 
-## e = [零件, 選項, 正面台階伸出多少]
-static func _seat(c: TownCompose, e: Array, o: Dictionary, nm: String) -> void:
+## e = [零件, 選項, 正面台階伸出多少]；door = 哪一種門（RoomLayouts.doors）；配方寫 "door": "" 就進不去（浴場之類）
+static func _seat(c: TownCompose, e: Array, o: Dictionary, nm: String, door: String) -> void:
 	var p: Dictionary = (e[1] as Dictionary).duplicate()
 	p.merge(o.get("opt", {}), true)
 	var out: float = e[2]
 	c.part(e[0], 0, -out - float(p["d"]) * 0.5, 0, p)
 	c.foot(e[0], 0, -out - float(p["d"]) * 0.5, float(p["w"]) + 1.5, float(p["d"]) + 1.5)
-	c.place(nm, 0, 1.5, "室內之後再做")
+	c.place(nm, 0, 1.5, "", o.get("door", door))
 	for s: float in [-1.0, 1.0]:
 		c.person("guard", [Vector2(s * 4.2, 1.5)], FACE)
 		c.part(c.flag(), s * minf(float(p["w"]) * 0.42, 8.0), 0.6, 0, {"h": 7.0})
@@ -346,7 +347,7 @@ static func tower(c: TownCompose, o: Dictionary) -> void:
 	c.part("tower", 0, 0, 0, p)
 	c.foot("塔", 0, 0, float(p["r"]) * 2.0, float(p["r"]) * 2.0)
 	if o.has("name"):
-		c.place(o["name"], 0, float(p["r"]) + 2.0, "")
+		c.place(o["name"], 0, float(p["r"]) + 2.0, "", o.get("door", ""))
 
 
 ## 橋（沿 x）：ln 長、w 寬
@@ -385,7 +386,7 @@ static func part(c: TownCompose, o: Dictionary) -> void:
 # ---------------------------------------------------------------------------
 ## 官署：該國的大廳，門前兩排旗與告示牌
 static func office(c: TownCompose, o: Dictionary) -> void:
-	_seat(c, c.st("hall"), o, o.get("name", "官署"))
+	_seat(c, c.st("hall"), o, o.get("name", "官署"), "office")
 	for s: float in [-1.0, 1.0]:
 		c.part(c.flag(), s * 6.0, 5.0, 0, {"h": 6.0})
 	c.part("signpost", 8.6, 3.4, 0, {})

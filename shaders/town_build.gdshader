@@ -10,6 +10,9 @@ uniform int roof_from = 100;         // 這個編號以後的材質是屋頂（�
 uniform int roof_to = 100;
 uniform int snow_layer = 100;         // 屋頂上那層雪
 uniform float snow = 0.0;             // 1 = 雪國：朝上的面積雪（頂點色 alpha < 0.4 的不積，火堆旁用）
+// 室內（RoomScene）：頂點色 alpha < 0.05 = 自己發光（燭火、燈籠）；0.05～0.12 = 玻璃窗（藍色的玻璃透光）；0.12～0.2 = 紙窗（整片透光）
+uniform float indoor = 0.0;
+uniform vec3 window_glow = vec3(1.0);
 varying flat int layer;
 varying flat float weather;
 varying float high;
@@ -31,7 +34,7 @@ void vertex() {
 	up = normalize(MODEL_NORMAL_MATRIX * NORMAL).y;
 }
 void fragment() {
-	if (!IN_SHADOW_PASS && occl_target.y > -900.0) {
+	if (!IN_SHADOW_PASS && occl_target.y > -900.0 && !(indoor > 0.5 && up > 0.9 && wp.y < occl_target.y)) {     // 室內的地板不挖洞
 		// 離鏡頭很近的牆整片讓開（鏡頭可能在屋子裡），再加上玩家周圍的洞
 		float d = -(VIEW_MATRIX * vec4(occl_target, 1.0)).z;
 		float near = 1.0 - smoothstep(0.42, 0.62, -VERTEX.z / max(d, 0.1));
@@ -67,6 +70,9 @@ void fragment() {
 	}
 	if (layer == snow_layer) {
 		c *= mix(0.70, 0.95, smoothstep(0.75, 1.0, up));      // 低斜的太陽正對屋頂，不壓暗會整片死白
+	}
+	if (indoor > 0.5 && COLOR.a < 0.2) {
+		EMISSION = COLOR.a < 0.05 ? c * 2.4 : (COLOR.a > 0.12 ? c * window_glow : (t.b > t.r * 1.2 ? window_glow * (0.45 + 2.0 * t.g) : vec3(0.0)));
 	}
 	ALBEDO = c;
 	ROUGHNESS = 1.0;
