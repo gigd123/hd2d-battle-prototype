@@ -3,7 +3,7 @@ extends Node3D
 ## 時間只在玩家移動中或按「等待」時流動，停下就暫停。
 ##
 ## 開發用啟動參數（直接開 res://scenes/world_map.tscn 時）：
-##   --world-map=five_nations  開五國世界地圖　　--world-look=x,y,遠近  只移鏡頭（搭配 --world-shot，拍一張就結束；加 --world-overview 拍全圖，再加 --world-lords 拍領主位置；--world-hours=幾小時 先讓世界走一段）
+##   --world-map=five_nations  開五國世界地圖　　--world-look=x,y,遠近  只移鏡頭（搭配 --world-shot，拍一張就結束；加 --world-overview 拍全圖，再加 --world-lords 拍領主位置，--world-sight=距離 換可見範圍、0 = 全部看得到；--world-hours=幾小時 先讓世界走一段）
 ##   --world-shot=檔案.png   走一小段後截圖並結束　　--world-new   不讀存檔、也不寫存檔
 
 const BATTLE_SCENE := "res://scenes/battlefield.tscn"
@@ -14,6 +14,7 @@ const PITCH := WorldMapArt.PITCH
 const PICK_PX := 42.0                      # 滑鼠離軍隊、據點多近（畫面像素）算點到
 const SEE := 1.6                           # 離鏡頭中心幾倍鏡頭距離以內的軍隊才畫
 const DROP := 1.5                          # 再遠幾倍就放掉那支軍隊的節點
+const SOON := 20.0                         # 快走進可見範圍的軍隊，圖先在背景讀
 const PAN_SPEED := 55.0
 const FAR := 130.0                          # 鏡頭最遠
 const FAR_WIDE := 240.0                    # 五國地圖
@@ -33,6 +34,12 @@ var _dest: MeshInstance3D
 var _can_save := true
 var _clock := 0.0
 var _preload: BattlePreload                # 靠近敵軍時先讀那場戰鬥的圖
+var _seen := {}                            # 現在看得到的軍隊 id（沒有開可見範圍時不用）
+## 可見範圍（只有五國地圖）：-1 = 照規則（WorldState.sight），INF = 全部看得到，其他 = 試走時換著比較的距離。換場景也留著
+static var sight_test := -1.0:
+	set(r):
+		sight_test = r
+		WorldState.save_far = r != INF         # 全部看得到時遠處也要走得順，所以不省算
 var _warm := false                         # 領主的巡邏點都算好了
 
 
@@ -43,6 +50,8 @@ func _ready() -> void:
 	for a in args:
 		if a.begins_with("--world-map="):
 			WorldDefs.use(a.get_slice("=", 1))
+		if a.begins_with("--world-sight="):
+			sight_test = float(a.get_slice("=", 1)) if float(a.get_slice("=", 1)) > 0.0 else INF
 	_can_save = not "--world-new" in args and DisplayServer.get_name() != "headless"
 	GameConfig.hd_scene = GameConfig.art_mode == GameConfig.ArtMode.HD
 	RenderingServer.directional_shadow_atlas_set_size(8192, true)      # 影子邊緣清楚，跟戰場一樣
@@ -74,6 +83,7 @@ func _set_world(w: WorldState) -> void:
 		n.queue_free()
 	_nodes.clear()
 	_prev.clear()
+	_seen.clear()
 	_preload.reset()
 	for p in world.parties:
 		_prev[p["id"]] = p["pos"]
@@ -91,6 +101,34 @@ func _party_node(p: Dictionary) -> WorldMapParty:
 	add_child(n)
 	_nodes[p["id"]] = n
 	return n
+
+
+## 玩家看得到多遠
+func sight() -> float:
+	if WorldDefs.grid == null:
+		return INF
+	return sight_test if sight_test > 0.0 else WorldState.sight(world.player())
+
+
+## 這支軍隊玩家看不看得到。城裡的軍隊看據點在不在範圍內；自己永遠看得到
+func sees(p: Dictionary) -> bool:
+	var r := sight()
+	var d := (world.player()["pos"] as Vector2).distance_to(p["pos"])
+	return r == INF or p["id"] == WorldDefs.PLAYER or d <= r or (_seen.has(p["id"]) and d <= r * WorldDefs.SIGHT_KEEP)
+
+
+func _look_around() -> void:
+	var was := _seen
+	var now := {}
+	for p in world.parties:
+		if sees(p):
+			now[p["id"]] = true
+	_seen = now
+	# 追的人離開視線：停下來。撤往據點、躲進城裡的由 WorldState 處理
+	var go: Dictionary = world.player()["go"]
+	if go["kind"] == "party" and was.has(go["id"]) and not now.has(go["id"]):
+		world.stop(WorldDefs.PLAYER)
+		ui.toast("看不到目標了，停止追擊")
 
 
 func _build_scene() -> void:
@@ -146,6 +184,7 @@ func _process(delta: float) -> void:
 				_prev[p["id"]] = p["pos"]
 			world.tick()
 			_read_events()
+	_look_around()
 	_preload.poll()
 	_draw_parties()
 	_preload.update(world, delta, ui.foe)
@@ -328,7 +367,7 @@ func pick(at: Vector2) -> Dictionary:
 	var best := {}
 	var best_d := PICK_PX
 	for p in world.parties:
-		if p["inside"] != "" or not _nodes.has(p["id"]):
+		if p["inside"] != "" or not _nodes.has(p["id"]) or not _nodes[p["id"]].visible:
 			continue
 		var d := _screen_dist(at, (_nodes[p["id"]] as Node3D).position + Vector3(0, 1.8, 0))
 		# 自己擋在別人前面時，點到的是別人
@@ -374,14 +413,21 @@ func ground_at(at: Vector2) -> Vector2:
 # ---------------------------------------------------------------------------
 # 顯示
 # ---------------------------------------------------------------------------
+static func _men_of(p: Dictionary) -> Array:
+	return WorldMapParty.men(p).filter(func(id): return id != "").map(UnitDefs.index_of)
+
+
 func _draw_parties() -> void:
 	var k := clampf(_acc / WorldState.TICK, 0.0, 1.0)
 	var made := false
+	var me: Vector2 = world.player()["pos"]
 	for p in world.parties:
-		var near: bool = p["inside"] == "" and (WorldDefs.grid == null or _focus.distance_to(p["pos"]) < _dist * SEE)
+		var close: bool = p["inside"] == "" and (WorldDefs.grid == null or _focus.distance_to(p["pos"]) < _dist * SEE)
+		var near: bool = close and _seen.has(p["id"])
+		if close and not near and not _nodes.has(p["id"]) and me.distance_to(p["pos"]) < sight() + SOON:
+			_preload.picture_ready(_men_of(p))     # 快看得到了：先讀圖，走進範圍馬上就能出現
 		if near and not _nodes.has(p["id"]):
-			var men := WorldMapParty.men(p).filter(func(id): return id != "").map(UnitDefs.index_of)
-			if not _preload.picture_ready(men) or _preload.planning() or made:
+			if not _preload.picture_ready(_men_of(p)) or _preload.planning() or made:
 				continue                       # 圖還在背景讀；讀好了也一幀最多做一支
 			made = true
 			_party_node(p)

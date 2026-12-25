@@ -148,7 +148,7 @@ func _refresh_tip() -> void:
 		var s := WorldDefs.settlement(hit["id"])
 		var inside: Array[String] = []
 		for p in view.world.parties:
-			if p["inside"] == s["id"]:
+			if p["inside"] == s["id"] and view.sees(p):      # 遠處的城裡有誰，玩家不會知道
 				inside.append(p["name"])
 		_tip_text.text = "%s（%s・%s）%s" % [s["name"], _nation(s["nation"]), "城" if s["kind"] == "city" else "堡",
 			"\n駐留：" + "、".join(inside) if not inside.is_empty() else ""]
@@ -349,10 +349,11 @@ func toggle_overview() -> void:
 	var k := minf((view_size.x - 120.0) / WorldDefs.size.x, (view_size.y - 252.0) / WorldDefs.size.y)
 	pic.custom_minimum_size = WorldDefs.size * k
 	box.add_child(pic)
+	var all: bool = view.sight() == INF        # 有可見範圍時附近只有幾支部隊，跟據點名字一起寫；全部看得到時太擠，用按鈕切換
 	var pos := func(p: Vector2) -> Vector2: return (p + WorldDefs.size * 0.5) * k
 	for s in WorldDefs.settlements:
 		var at: Vector2 = pos.call(s["at"])
-		var text: String = "" if show_lords else s["name"]
+		var text: String = "" if show_lords and all else s["name"]
 		if s.get("capital", false):
 			_mark(pic, at, "◉", text, Color(1.0, 0.95, 0.75))
 			continue
@@ -365,10 +366,10 @@ func toggle_overview() -> void:
 	for b in WorldDefs.grid.info["bridges"]:
 		if b["big"]:
 			_mark(pic, pos.call(WorldGrid.vec(b["at"])), "", b["name"], Color(0.85, 0.95, 1.0))
-	if show_lords:                             # 領主現在的位置；待在同一座據點的寫在一起
+	if show_lords or not all:                  # 看得到的領主現在的位置；待在同一座據點的寫在一起
 		var names := {}
 		for p in view.world.parties:
-			if p["id"] != WorldDefs.PLAYER:
+			if p["id"] != WorldDefs.PLAYER and view.sees(p):
 				var key: Variant = p["inside"] if p["inside"] != "" else p["id"]
 				names[key] = names.get(key, []) + [p]
 		for key in names:
@@ -380,11 +381,12 @@ func toggle_overview() -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			view.look(e.position / k - WorldDefs.size * 0.5)
 			close_menu())
-	_button(box, "改看據點名字" if show_lords else "改看領主現在的位置", func():
-		show_lords = not show_lords
-		close_menu()
-		toggle_overview(), 260)
-	_label(box, 16).text = "點地圖：鏡頭移過去（F 回到自己）　★ 你　◉ 首都　■ 城鎮　▲ 城堡　◆ 長城關口　M 或 Esc 關閉"
+	if all:
+		_button(box, "改看據點名字" if show_lords else "改看領主現在的位置", func():
+			show_lords = not show_lords
+			close_menu()
+			toggle_overview(), 260)
+	_label(box, 16).text = ("" if all else "只標出你看得到的部隊。") + "點地圖：鏡頭移過去（F 回到自己）　★ 你　◉ 首都　■ 城鎮　▲ 城堡　◆ 長城關口　M 或 Esc 關閉"
 
 
 func _mark(parent: Control, at: Vector2, icon: String, text: String, c: Color) -> void:
@@ -426,6 +428,14 @@ func toggle_menu() -> void:
 		view.test_losses()
 		toggle_menu(), 340)
 	if WorldDefs.grid:
+		_label(box, 16).text = "測試：看得到多遠的部隊（全部 = 跟以前一樣，遠處也不省算）"
+		var sr := HBoxContainer.new()
+		box.add_child(sr)
+		for r: float in [30.0, -1.0, 60.0, 90.0, INF]:
+			var sb := _button(sr, "全部" if r == INF else ("%d" % (WorldState.sight(view.world.player()) if r < 0.0 else r)), func():
+				view.sight_test = r
+				toggle_menu(), 64)
+			sb.modulate = Color(1.0, 0.85, 0.4) if r == view.sight_test else Color.WHITE
 		_label(box, 16).text = "測試：換到哪一國首都出發"
 		var row := HBoxContainer.new()
 		box.add_child(row)

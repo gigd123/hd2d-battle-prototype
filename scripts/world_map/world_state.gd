@@ -13,6 +13,8 @@ extends RefCounted
 ##   fight   正在跟哪支軍隊交戰（"" = 沒有；只有領主對領主，玩家的戰鬥在戰場打）
 ##   safe    到第幾個 tick 為止不會被追（玩家打完、撤離之後）
 ##   plan／since／skip／leg／stay  領主行動用：在做什麼、從何時開始追、到何時不追人、巡邏第幾段、在駐地待到何時
+##   scout   隊伍技能「斥侯」的等級，影響玩家看得到多遠（技能還沒做，都是 0）
+##   sum     人數與速度的暫存，見 sums()；不存檔
 ##   refill／heal  補兵、療傷不到一人的零頭
 
 const TICK := 0.05                         # 小時
@@ -20,6 +22,7 @@ const GRAIN := 0.000001                    # 零頭取到這個精度：JSON 讀
 const VERSION := 3
 const SAVE_PATH := "user://world_save.json"            # A、B 原型；其他地圖各有一份，見 save_path()
 
+static var save_far := true                # 遠處省算；試走時選「全部看得到」會關掉
 var ticks := 0
 var parties: Array = []
 ## 正在交戰的領主：[{"a": id, "b": id, "until": tick}]
@@ -47,7 +50,7 @@ static func _new_party(d: Dictionary) -> Dictionary:
 		troops.append({"loadout": r["loadout"], "unit": r["unit"], "cap": r["count"], "n": r["count"], "w": 0})
 	return {"id": d["id"], "name": d["name"], "nation": d["nation"], "pos": d["at"],
 		"go": _no_go(), "inside": d.get("inside", ""), "troops": troops, "refill": 0.0, "heal": 0.0, "rest": 0,
-		"fight": "", "safe": 0, "plan": "", "since": 0, "skip": 0, "leg": 0, "stay": 0}
+		"fight": "", "safe": 0, "plan": "", "since": 0, "skip": 0, "leg": 0, "stay": 0, "scout": 0}
 
 
 static func _no_go() -> Dictionary:
@@ -85,6 +88,21 @@ static func count(p: Dictionary, key: String) -> int:
 	return n
 
 
+## 每一步都要用的人數（n、w、cap）、平原速度（speed）、兵力（str）：名冊沒變就不重算。
+## 改了領主的名冊之後要呼叫 changed()，不然人數、速度會是舊的；玩家的名冊很多地方會改，所以不記，每次重算
+static func sums(p: Dictionary) -> Dictionary:
+	if p.has("sum"):
+		return p["sum"]
+	var s := {"n": count(p, "n"), "w": count(p, "w"), "cap": count(p, "cap"), "speed": _flat_speed(p), "str": WorldBattle.party_strength(p)}
+	if p["id"] != WorldDefs.PLAYER:
+		p["sum"] = s
+	return s
+
+
+static func changed(p: Dictionary) -> void:
+	p.erase("sum")
+
+
 ## 健康的人裡，步兵、弓兵、騎兵各多少
 static func by_unit(p: Dictionary) -> Array[int]:
 	var out: Array[int] = [0, 0, 0]
@@ -95,10 +113,19 @@ static func by_unit(p: Dictionary) -> Array[int]:
 
 ## 目前每小時走幾單位：人數（傷兵也要帶著走）、騎兵比例、腳下地形
 static func speed(p: Dictionary) -> float:
+	return _flat_speed(p) * float(WorldDefs.TERRAIN_SPEED[WorldDefs.terrain_at(p["pos"])])
+
+
+static func _flat_speed(p: Dictionary) -> float:
 	var n := count(p, "n") + count(p, "w")
 	var cav := float(by_unit(p)[2]) / maxf(n, 1)
 	return WorldDefs.BASE_SPEED * (1.0 - minf(n * WorldDefs.SIZE_SLOW, WorldDefs.SIZE_SLOW_MAX)) \
-		* (1.0 + WorldDefs.CAV_FAST * cav) * float(WorldDefs.TERRAIN_SPEED[WorldDefs.terrain_at(p["pos"])])
+		* (1.0 + WorldDefs.CAV_FAST * cav)
+
+
+## 看得到多遠：基本距離＋斥侯
+static func sight(p: Dictionary) -> float:
+	return WorldDefs.SIGHT + WorldDefs.SCOUT_SIGHT * int(p.get("scout", 0))
 
 
 # ---------------------------------------------------------------------------
@@ -150,15 +177,24 @@ static func path_hours(p: Dictionary, path: PackedVector2Array) -> float:
 # ---------------------------------------------------------------------------
 # 時間推進
 # ---------------------------------------------------------------------------
+## 離玩家遠的軍隊算得粗一點：判斷的間隔拉長、幾步併成一步。規則相同，結果只會有細微差別
 func tick() -> void:
 	ticks += 1
 	var every := int(WorldDefs.LORD_THINK / TICK)
+	var me: Vector2 = player()["pos"]
+	var far_from := maxf(WorldDefs.FAR_FROM_PLAYER, sight(player()) + WorldDefs.FAR_MARGIN)
 	for k in parties.size():
 		var p: Dictionary = parties[k]
-		if p["id"] != WorldDefs.PLAYER and (ticks + k) % every == 0:
+		var far: bool = save_far and WorldDefs.grid != null and me.distance_to(p["pos"]) > far_from
+		var idle: bool = p["inside"] == "" and p["go"]["kind"] == ""      # 剛走到、站在野外的不能等太久
+		if p["id"] != WorldDefs.PLAYER and (ticks + k) % (int(WorldDefs.FAR_THINK / TICK) if far and not idle else every) == 0:
 			WorldLords.think(self, p)
-		_move(p)
-		_recover(p)
+		if not far:
+			_move(p, 1)
+			_recover(p, 1)
+		elif (ticks + k) % WorldDefs.FAR_STEP == 0:
+			_move(p, WorldDefs.FAR_STEP)
+			_recover(p, WorldDefs.FAR_STEP)
 	for f in fights.duplicate():
 		if ticks >= int(f["until"]):
 			_end_fight(f)
@@ -243,7 +279,8 @@ static func gate(s: Dictionary) -> Vector2:
 	return (s["at"] as Vector2) + Vector2(0, WorldDefs.TOWN_REACH)
 
 
-func _move(p: Dictionary) -> void:
+## steps = 一次走幾步的量
+func _move(p: Dictionary, steps: int) -> void:
 	var go: Dictionary = p["go"]
 	if go["kind"] == "" or p["fight"] != "":
 		return
@@ -256,7 +293,7 @@ func _move(p: Dictionary) -> void:
 			return
 		go["at"] = q["pos"]
 	var reach: float = {"point": 0.0, "town": WorldDefs.TOWN_REACH}.get(go["kind"], WorldDefs.CONTACT)
-	var step := speed(p) * TICK
+	var step: float = sums(p)["speed"] * float(WorldDefs.TERRAIN_SPEED[WorldDefs.terrain_at(p["pos"])]) * TICK * steps
 	if go.has("path"):
 		if _follow_path(p, reach, step):
 			return
@@ -307,11 +344,14 @@ func _follow_path(p: Dictionary, reach: float, step: float) -> bool:
 
 
 ## 傷兵恢復（到處都會，據點裡較快）與補兵（只有在己方據點裡）
-func _recover(p: Dictionary) -> void:
+func _recover(p: Dictionary, steps: int) -> void:
 	var town: bool = p["inside"] != ""
-	var w := count(p, "w")
+	var s := sums(p)
+	var w: int = s["w"]
+	if w == 0 and p["heal"] == 0.0 and p["refill"] == 0.0 and (not town or s["n"] >= s["cap"]):
+		return                                 # 大多數時候都沒事做
 	if w > 0:
-		p["heal"] += w * (WorldDefs.HEAL_TOWN if town else WorldDefs.HEAL_FIELD) * TICK
+		p["heal"] += w * (WorldDefs.HEAL_TOWN if town else WorldDefs.HEAL_FIELD) * TICK * steps
 		p["heal"] = snappedf(p["heal"], GRAIN)
 		while p["heal"] >= 1.0 and w > 0:
 			p["heal"] -= 1.0
@@ -319,14 +359,16 @@ func _recover(p: Dictionary) -> void:
 			var r := _most(p, func(e): return int(e["w"]))
 			r["w"] -= 1
 			r["n"] += 1
+			changed(p)
 	else:
 		p["heal"] = 0.0
 	if town and missing(p) > 0 and ticks >= int(p["rest"]):
-		p["refill"] += WorldDefs.REFILL_PER_HOUR * TICK
+		p["refill"] += WorldDefs.REFILL_PER_HOUR * TICK * steps
 		p["refill"] = snappedf(p["refill"], GRAIN)
 		while p["refill"] >= 1.0 and missing(p) > 0:
 			p["refill"] -= 1.0
 			_most(p, func(e): return int(e["cap"]) - int(e["n"]) - int(e["w"]))["n"] += 1
+			changed(p)
 	else:
 		p["refill"] = 0.0
 
@@ -352,6 +394,7 @@ func to_dict() -> Dictionary:
 	var out: Array = []
 	for p in parties:
 		var d: Dictionary = p.duplicate(true)
+		d.erase("sum")
 		d["pos"] = [p["pos"].x, p["pos"].y]
 		d["go"]["at"] = [p["go"]["at"].x, p["go"]["at"].y]
 		if d["go"].has("path"):
@@ -373,7 +416,7 @@ static func from_dict(d: Dictionary) -> WorldState:
 		p["go"]["at"] = Vector2(s["go"]["at"][0], s["go"]["at"][1])
 		if p["go"].has("path"):
 			p["go"]["path"] = PackedVector2Array(s["go"]["path"].map(WorldGrid.vec))
-		for k in ["rest", "safe", "since", "skip", "leg", "stay"]:
+		for k in ["rest", "safe", "since", "skip", "leg", "stay", "scout"]:
 			p[k] = int(p.get(k, 0))
 		for k in ["heal", "refill"]:
 			p[k] = snappedf(p[k], GRAIN)

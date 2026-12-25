@@ -185,7 +185,7 @@ static func edge(a: String, b: String, terrain: int) -> float:
 
 ## a 對 b 的兵力比，已經算進相剋與 a 腳下的地形
 static func odds(a: Dictionary, b: Dictionary) -> float:
-	return party_strength(a) * edge(a["nation"], b["nation"], WorldDefs.terrain_at(a["pos"])) / maxf(party_strength(b), 0.001)
+	return WorldState.sums(a)["str"] * edge(a["nation"], b["nation"], WorldDefs.terrain_at(a["pos"])) / maxf(WorldState.sums(b)["str"], 0.001)
 
 
 ## 名冊 → 還沒開打的戰果列（全員存活）
@@ -381,6 +381,7 @@ static func _settle(p: Dictionary, rows: Array, fled_back: float, alive_back: fl
 			hurt += w
 			lost += int(e["fled"]) - f + int(e["alive"]) - a
 			break
+	WorldState.changed(p)
 	return "%s：陣亡 %d、受傷 %d%s，剩 %d 人" % [p["name"], dead, hurt, "、走散 %d" % lost if lost > 0 else "", WorldState.count(p, "n")]
 
 

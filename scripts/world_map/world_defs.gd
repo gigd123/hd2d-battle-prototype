@@ -48,6 +48,15 @@ const LORD_FEAR := 1.5                     # 對方兵力是自己幾倍以上�
 const LORD_DARE := 0.95                    # 自己兵力是對方幾倍以上才追
 const LORD_REFILL_AT := 0.5                # 剩不到編成的幾成就回去補兵
 const LORD_CHASE_HOURS := 18.0             # 追多久還追不上就放棄，並且同樣久不再追人
+# --- 省算：離玩家遠的軍隊算得粗一點，照樣巡邏、交戰、補兵（WorldState.tick）---
+const FAR_FROM_PLAYER := 100.0             # 離玩家多遠算遠處；可見範圍更大時自動往外推（FAR_MARGIN）
+const FAR_MARGIN := 40.0
+const FAR_THINK := 2.0                     # 遠處的領主每幾小時判斷一次（附近的是 LORD_THINK）
+const FAR_STEP := 5                        # 遠處幾步併成一步走（5 步 = 15 分鐘）
+# --- 玩家看得到多遠（只影響畫面，看不到的軍隊照樣活動）---
+const SIGHT := 45.0                        # 離玩家幾單位以內的軍隊才看得到，約半天的路程。暫定，改這裡就好；要大於 LORD_SIGHT，才來得及看到追過來的敵軍
+const SCOUT_SIGHT := 10.0                  # 隊伍技能「斥侯」每一級多看幾單位（技能還沒做，party 的 scout 都是 0）
+const SIGHT_KEEP := 1.1                    # 看到之後要再遠幾倍才消失，在邊緣才不會閃
 const FIGHT_HOURS := 4.0                   # 領主對領主在地圖上打幾小時
 const SAFE_HOURS := 8.0                    # 玩家打完、撤離後多久不會被追
 const WITHDRAW_LOSS := 0.10                # 被比自己快的敵軍追上還要撤離時，走散多少人
