@@ -20,4 +20,21 @@ const RECIPE := {
 	],
 	"places": [["運河碼頭", -22, 8.4, ""]],
 	"forest": {"count": 170, "keep_out": 9.0},
+	# 街道戰：三座橋。守軍退到運河北岸堵橋頭，弓兵隔著河射；涉水過得去，但走得很慢。東橋過去還要再過一座橋才到主街
+	"raid": {
+		"clear": Rect2(-60, -24, 66, 48), "stand": true,
+		"lanes": [
+			{"from": Vector2(-2, 42), "cols": 1, "to": [Vector2(-2, 12), Vector2(-2, -12), Vector2(-2, -28)]},
+			{"from": Vector2(-34, 40), "cols": 1, "to": [Vector2(-36, 10), Vector2(-36, -12), Vector2(-16, -10), Vector2(-3, -14)]},
+			{"from": Vector2(39, 40), "cols": 1, "to": [Vector2(40, 10), Vector2(40, -14), Vector2(41, -34), Vector2(0, -34)]},
+		],
+		"lane_order": [0, 1, 2, 0, 1],
+		"cav_lane": {"from": Vector2(-2, 64), "cols": 1, "to": [Vector2(-2, 12), Vector2(-2, -12), Vector2(-2, -28)]},
+		"foot": [[Vector2(-2, -12), Vector2(-2, 10)], [Vector2(-36, -13), Vector2(-36, 10)], [Vector2(40, -13), Vector2(40, 10)],
+			[Vector2(-2, -18), Vector2(-2, 10)], [Vector2(-29, -12), Vector2(-36, 6)], [Vector2(6, -14), Vector2(-2, 4)], [Vector2(27, -34), Vector2(40, -20)]],
+		"arc": [[Vector2(6, -10), Vector2(0, 12)], [Vector2(-15, -10), Vector2(-8, 12)], [Vector2(-28, -10), Vector2(-34, 12)], [Vector2(32, -10), Vector2(38, 12)]],
+		"cav": [[Vector2(-3, -30), Vector2(-2, -12)], [Vector2(-40, -26), Vector2(-36, -12)], [Vector2(5, -36), Vector2(-2, -14)], [Vector2(42, -30), Vector2(40, -14)]],
+		"sortie": [Vector2(-2, -16)],
+		"player": [Vector2(-2, 58), Vector2(-2, -22)],
+	},
 }

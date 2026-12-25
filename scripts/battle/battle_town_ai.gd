@@ -11,6 +11,7 @@ extends RefCounted
 ##   foot、arc、cav 守軍的位置：[點, 面向哪一點]；隊數多於位置就從頭再排，往後退一排
 ##   sortie   守方騎兵的出擊路線：[路上的點…]，走完就衝；繞到攻方側面，不從自己步兵中間擠過去
 ##   player   玩家的起點：[當攻方, 當守方]
+##   stand    true = 守軍守著橋頭、石階這種窄口：敵人到面前才打，不會因為旁邊打起來就全部衝出去；追遠了自己回來；弓兵射不到也不往前走（街道戰用）
 ## 街道戰的攻方分批進場（WAVE_*）；
 ## 守方守在各個街口不衝出去，附近的隊伍打起來才支援（在窄街上一隊一隊往城門口衝只會被吃掉），所以不讀 sortie
 ## 路線可以再加 "cols"：幾隊並排（預設 3）。街道窄的地方寫 1，後面的隊伍一路排到城門外，輪流進場
@@ -31,6 +32,7 @@ const WAVE_FOOT := 3               # 街道戰：攻方每一批進場幾隊步�
 const WAVE_ARC := 1
 const WAVE_EVERY := 25.0          # 隔幾秒進一批
 const STREET_CAV_R := 14.0        # 街道戰：守方騎兵等敵隊這麼近才衝
+const STAND_R := 12.0             # 守窄口的步兵最多離開原位這麼遠，超過而且沒被纏住就回去
 const FRONT := 3                  # 守軍前幾隊步兵守正面；攻方逼近時，其他隊附近沒敵人就先靠過來
 const CONTACT := 5.0
 const ROW := 5.0
@@ -148,6 +150,8 @@ func start() -> void:
 		_nth.append(k)
 		_moved.append(0)
 		_size0.append(bm.squad_alive[s])
+		if t != att and u == 1 and hold and _raid.get("stand", false):
+			nav.post[s] = 1
 	# 潰散後重新集結的小隊直接回去衝鋒（BattleMorale._rally 看這個）
 	bm._ai_phase = [2, 2]
 
@@ -215,7 +219,7 @@ func _attack(s: int, near: float) -> void:
 	if bm.squad_order[s] == BattleManager.Order.CHARGE or bm.battle_time < START:
 		return
 	var cav := bm.squad_type[s] == BattleManager.UnitType.CAVALRY
-	if cav and _contact_t < 0.0 and bm.battle_time < CAV_WAIT and near > CHARGE_R:
+	if cav and _contact_t < 0.0 and bm.battle_time < CAV_WAIT and near > CHARGE_R and not (hold and _only_cav()):
 		return
 	if hold and not cav and near > CHARGE_R and bm.battle_time < START + _wave(s) * WAVE_EVERY:
 		return                             # 街道戰：後面的隊伍分批進場
@@ -223,6 +227,14 @@ func _attack(s: int, near: float) -> void:
 		_charge(s)
 		return
 	_follow(s)
+
+
+## 攻方剩下的都是騎兵：沒有步兵可等，直接進城
+func _only_cav() -> bool:
+	for s in bm.squad_count:
+		if bm.squad_team[s] == att and bm.squad_alive[s] > 0 and bm.squad_type[s] != BattleManager.UnitType.CAVALRY:
+			return false
+	return true
 
 
 ## 街道戰的攻方第幾批進場（0 起算）
@@ -264,6 +276,9 @@ func _defend(s: int, near: PackedFloat32Array, foe: int) -> void:
 		if order != BattleManager.Order.CHARGE:
 			_charge(s)
 		return
+	if hold and not arc and bm.squad_type[s] != BattleManager.UnitType.CAVALRY and _raid.get("stand", false):
+		_stand(s, d, order)
+		return
 	if order == BattleManager.Order.CHARGE:
 		if d > HOME_R and not arc and _contact_t < 0.0:
 			bm.squad_anchor[s] = bm.squad_center[s]
@@ -302,6 +317,19 @@ func _defend(s: int, near: PackedFloat32Array, foe: int) -> void:
 		_charge(s)
 		return
 	if d < ARC_R and bm.squad_alive[s] < _size0[s] * PRESS_LOSS:
+		_charge(s)
+
+
+## 守窄口的步兵：敵人到面前才打，追遠了就回原位；一直挨射才衝出去
+func _stand(s: int, d: float, order: int) -> void:
+	if order == BattleManager.Order.CHARGE:
+		if d > CONTACT and bm.squad_center[s].distance_to(_home[s]) > STAND_R:
+			bm.squad_anchor[s] = bm.squad_center[s]
+			_go(s, _home[s])
+		return
+	if order == BattleManager.Order.HOLD:
+		bm.squad_facing[s] = _home_f[s]
+	if d < HOLD_R or (d < ARC_R and bm.squad_alive[s] < _size0[s] * PRESS_LOSS):
 		_charge(s)
 
 

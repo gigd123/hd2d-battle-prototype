@@ -405,7 +405,8 @@ func raid_setup() -> BattleSetup:
 		for t in 2:
 			var role := 0 if t == street.attacker else 1
 			if siege_armies.is_empty():
-				s.apply_nation(t, "a", RAID_MEN[role])
+				# 守方用這座城自己國家的兵
+				s.apply_nation(t, "a" if role == 0 else String(TownLayouts.layout(siege_id).get("nation", "a")), RAID_MEN[role])
 			else:
 				s.armies[t] = (siege_armies[role] as Array).duplicate(true)
 		return s

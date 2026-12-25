@@ -20,4 +20,21 @@ const RECIPE := {
 	],
 	"woods": [[Vector2(-140, -140), Vector2(-20, -140), Vector2(-30, -92), Vector2(-66, -84), Vector2(-92, -50), Vector2(-80, 0), Vector2(-86, 40), Vector2(-140, 50)]],
 	"forest": {"count": 330, "keep_out": 5.0},
+	# 街道戰：主街和西邊住宅兩路打向領主大廳前的空地，第三路繞到城東從牧場門進來，要穿過兩排圍欄中間的牧道；馴鹿騎兵等在大廳兩側
+	"raid": {
+		"clear": Rect2(-60, -24, 66, 48),
+		"lanes": [
+			{"from": Vector2(-14, 37), "cols": 1, "to": [Vector2(-14, 16), Vector2(-14, -4)]},
+			{"from": Vector2(-31, 36), "cols": 1, "to": [Vector2(-31, 8), Vector2(-24, -10), Vector2(-12, -10)]},
+			{"from": Vector2(82, 4), "cols": 1, "to": [Vector2(60, 4), Vector2(28, 4), Vector2(2, 4), Vector2(-10, -6)]},
+		],
+		"lane_order": [0, 1, 2, 0, 1],
+		"cav_lane": {"from": Vector2(-14, 60), "cols": 1, "to": [Vector2(-14, 20), Vector2(-14, -4)]},
+		"foot": [[Vector2(-14, -5), Vector2(-14, 20)], [Vector2(-27, -2), Vector2(-31, 24)], [Vector2(22, 4), Vector2(56, 4)],
+			[Vector2(-5, -5), Vector2(-10, 20)], [Vector2(-20, -8), Vector2(-20, 20)], [Vector2(8, 4), Vector2(40, 4)], [Vector2(-10, -11), Vector2(-14, 20)]],
+		"arc": [[Vector2(-14, -14), Vector2(-14, 20)], [Vector2(-5, -13), Vector2(-10, 20)], [Vector2(35, -13), Vector2(50, 4)], [Vector2(-24, -14), Vector2(-26, 20)]],
+		"cav": [[Vector2(10, -16), Vector2(-4, -6)], [Vector2(-26, -26), Vector2(-24, -8)], [Vector2(18, -20), Vector2(0, -8)], [Vector2(-22, -36), Vector2(-24, -14)]],
+		"sortie": [Vector2(-12, 0)],
+		"player": [Vector2(-14, 56), Vector2(-14, -16)],
+	},
 }
