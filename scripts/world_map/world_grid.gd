@@ -168,18 +168,17 @@ func find_path(a: Vector2, b: Vector2) -> PackedVector2Array:
 		pts.insert(pts.size() - 1, _center(ids[-1]))
 	if _line_cost(a, pts[1]) == INF:
 		pts.insert(1, _center(ids[0]))
+	var sum := PackedFloat64Array([0.0])       # 沿格子路線走到第幾點的時間
+	for i in range(1, pts.size()):
+		sum.append(sum[-1] + minf(_line_cost(pts[i - 1], pts[i]), 1e9))
 	var at := 0
 	while at < pts.size() - 1:
-		var next := at + 1
-		var along := _line_cost(pts[at], pts[next])
-		var k := next + 1
-		while k < mini(pts.size(), at + LOOK_AHEAD):
-			along += _line_cost(pts[k - 1], pts[k])
-			if _line_cost(pts[at], pts[k]) <= along + 0.01:
-				next = k
-			k += 1
-		out.append(pts[next])
-		at = next
+		var k := mini(pts.size(), at + LOOK_AHEAD) - 1      # 從最遠的試起，第一個走得直的就是答案，不用每格都試
+		while k > at + 1 and _line_cost(pts[at], pts[k]) > sum[k] - sum[at] + 0.01:
+			k -= 1
+		k = maxi(k, at + 1)
+		out.append(pts[k])
+		at = k
 	return out
 
 
