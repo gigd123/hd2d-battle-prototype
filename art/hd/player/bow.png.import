@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://drypovx43cmrt"
-path="res://.godot/imported/bow.png-6e317a109acff95942af7327c83e7d99.image"
+path="res://.godot/imported/bow.png-6e317a109acff95942af7327c83e7d99.ctex"
 
 [deps]
 
 source_file="res://art/hd/player/bow.png"
-dest_files=["res://.godot/imported/bow.png-6e317a109acff95942af7327c83e7d99.image"]
+dest_files=["res://.godot/imported/bow.png-6e317a109acff95942af7327c83e7d99.ctex"]
 
 [params]
 

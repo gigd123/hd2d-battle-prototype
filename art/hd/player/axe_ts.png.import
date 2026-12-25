@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://cq5htv2myrbu4"
-path="res://.godot/imported/axe_ts.png-8942413e3196c292d34ec774cc1f31f8.image"
+path="res://.godot/imported/axe_ts.png-8942413e3196c292d34ec774cc1f31f8.ctex"
 
 [deps]
 
 source_file="res://art/hd/player/axe_ts.png"
-dest_files=["res://.godot/imported/axe_ts.png-8942413e3196c292d34ec774cc1f31f8.image"]
+dest_files=["res://.godot/imported/axe_ts.png-8942413e3196c292d34ec774cc1f31f8.ctex"]
 
 [params]
 
