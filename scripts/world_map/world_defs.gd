@@ -68,11 +68,11 @@ const FIGHT_HOURS := 4.0                   # 領主對領主在地圖上打幾�
 const SAFE_HOURS := 8.0                    # 玩家打完、撤離後多久不會被追
 const WITHDRAW_LOSS := 0.10                # 被比自己快的敵軍追上還要撤離時，走散多少人
 # --- 攻城（WorldSiege，五國地圖）---
-const GUARD := {"capital": 200, "city": 120, "castle": 70}      # 守軍編制，不含城裡的領主
+const GUARD := {"capital": 300, "city": 120, "castle": 70}      # 守軍編制，不含城裡的領主
 const GUARD_GROW := 0.5                    # 守軍每小時補幾人（被圍時不補）
 ## 城牆讓守方兵力乘幾倍，看據點原本是哪一國蓋的。照 2026-12-25 五國攻守城電腦對打：100 人守得住 100 人、多半守不住 150 人；B 守得比較穩，E 最難打
 const WALL := {"a": 1.25, "b": 1.4, "c": 1.3, "d": 1.2, "e": 1.5}
-const SIEGE_PREP := 24.0                   # 圍城準備（做雲梯、衝車）幾小時才攻打
+const SIEGE_PREP := {"capital": 72.0, "city": 48.0, "castle": 24.0}      # 圍城準備（做雲梯、衝車）幾小時才攻打；越大座越久，援軍才來得及
 const STORM_HOURS := 6.0                   # 攻打幾小時
 const SIEGE_PATIENCE := 72.0               # 一直不夠強，圍多久就撤
 const SIEGE_DARE := 1.15                   # 兵力比（已算城牆）多少才去圍城
@@ -85,6 +85,27 @@ const SIEGE_HELP := 150.0                  # 多遠以內會去幫忙圍城、�
 const LEAVE_SHARE := 0.25                  # 攻下後帶頭的領主留多少人當守軍
 const HOLD_HOURS := 48.0                   # 攻下後在城裡待多久
 const CAMP_GAP := 5.0                      # 一起圍城的軍隊隔多遠紮營
+# --- 召集（WorldCampaign，五國地圖）---
+## 國王隔幾天可以再召集一次出兵（從上一次結束算起）。A、D 好戰；B、C 比較少；E 只在有失土時才召集。救援不受這個限制
+const CALL_EVERY := {"a": 25.0, "b": 45.0, "c": 45.0, "d": 25.0, "e": 15.0}
+const CALL_LORDS := {"a": 8, "b": 7, "c": 6, "d": 7, "e": 4}      # 出兵最多叫幾位，其餘留在國內防守
+const CALL_FIRST := 8.0                    # 開局幾天後才有第一次召集
+const CALL_STAGGER := 4.0                  # 各國第一次錯開幾天
+const CALL_RETRY := 3.0                    # 沒有打得下的目標，隔幾天再看
+const CALL_WORTH := {"capital": 4.0, "city": 3.0, "castle": 1.0}
+const CALL_LOST := 2.0                     # 失土的價值乘幾倍
+const CALL_DARE := 1.3                     # 兵力比多少才召集（攻城已算城牆）
+const CALL_GO := 1.05                      # 集結完，來的人至少要這麼強才出發
+const CALL_READY := 0.8                    # 兵力剩編成幾成以上的領主才叫
+const CALL_QUIT := 0.35                    # 跟著大軍時剩不到幾成就回家
+const CALL_REACH := 240.0                  # 目標離集結據點最遠多少（換算成平原）
+const CALL_FROM := 520.0                   # 從多遠叫人，約四、五天路程
+const CALL_FROM_RELIEF := 260.0
+const CALL_GATHER := 120.0                 # 集結最多等幾小時
+const CALL_GATHER_RELIEF := 60.0
+const CALL_LIMIT := 25.0                   # 整趟最多幾天
+const CALL_NEAR := 30.0                    # 多近算在一起行動
+const CALL_FILE := 1.0                     # 前後兩支隔幾小時出發
 ## 巡邏點：己方據點外圍、國境河岸，最後兩個深入對方境內
 const PATROL := {
 	"a": [Vector2(-80, 26), Vector2(-60, 4), Vector2(-42, -30), Vector2(-22, -8), Vector2(-18, 22), Vector2(-16, -52), Vector2(-4, 6), Vector2(20, 14), Vector2(30, -30)],

@@ -230,6 +230,11 @@ func _read_events() -> void:
 		if e["kind"] == "news":
 			ui.add_news(world.date_text().get_slice("　", 0) + "　" + e["text"])
 			continue
+		if e["kind"] == "call":
+			ui.add_news(world.date_text().get_slice("　", 0) + "　" + e["text"])
+			if e["nation"] == world.player()["nation"]:      # 自己的國王：順便告訴你要打哪裡
+				ui.toast("%s\n目標：%s" % [e["text"], WorldDefs.settlement(e["target"])["name"]], 6.0)
+			continue
 		if e["kind"] == "expelled":
 			waiting = false
 			ui.show_town(e["to"])

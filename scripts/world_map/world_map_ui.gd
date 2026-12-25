@@ -188,6 +188,9 @@ func _held_by(s: Dictionary) -> String:
 	var g := WorldSiege.at(w, s["id"])
 	if not g.is_empty():
 		out += "\n%s：%s" % ["正在攻城" if g["storm"] else "圍城", "、".join(WorldSiege.besiegers(w, s["id"]).map(func(p): return p["name"]))]
+	var c := WorldCampaign.by_nation(w, w.player()["nation"])      # 只知道自己國家的計畫
+	if not c.is_empty() and s["id"] in [c["rally"], c["target"]]:
+		out += "\n我國大軍%s：%d 位領主" % ["在這裡集結" if s["id"] == c["rally"] and int(c["march"]) < 0 else "的目標" if s["id"] == c["target"] else "從這裡出發", c["who"].size()]
 	return out
 
 

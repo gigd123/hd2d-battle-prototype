@@ -7,20 +7,16 @@ extends RefCounted
 ##   3. 附近有打得贏的敵軍 → 追（追太久、跑太遠就放棄）
 ##   4. 都沒有 → 換下一段路時，看要不要解圍、幫忙圍城、攻城（WorldSiege.idea），不然就在己方據點與國境之間巡邏
 ## 正在圍城的：怕了、兵太少、沒有勝算才走，見 WorldSiege.stay
-## p["plan"] = 目前在做什麼："patrol"、"refill"、"flee"、"chase"、"siege"、"relief"
+## p["plan"] = 目前在做什麼："patrol"、"refill"、"flee"、"chase"、"siege"、"relief"、"rally"（跟著國王的大軍時見 WorldCampaign）
 
-const PLAN_NAMES := {"patrol": "巡邏", "refill": "回據點補兵", "flee": "撤往據點", "chase": "追擊", "siege": "攻城", "relief": "解圍"}
+const PLAN_NAMES := {"patrol": "巡邏", "refill": "回據點補兵", "flee": "撤往據點", "chase": "追擊", "siege": "攻城", "relief": "解圍", "rally": "集結"}
 
 
 static func think(w: WorldState, p: Dictionary) -> void:
 	if p["fight"] != "":
 		return
-	if p["village"]:                           # 只有村莊的小領主等國王召集（還沒做），平時待在村裡；村莊丟了住別座城，收復後回去
-		var seat := WorldState.home(w, p)
-		if p["inside"] != "" and p["inside"] != seat["id"] and seat["kind"] == "village" and w.ticks >= int(p["rest"]) and WorldSiege.at(w, p["inside"]).is_empty():
-			w.go_town(p["id"], seat["id"])
-		elif p["inside"] == "" and p["go"]["kind"] == "":
-			w.go_town(p["id"], w.nearest_town(p)["id"])
+	if p["village"]:                           # 只有村莊的小領主平時待在村裡，國王召集才出門；村莊丟了住別座城，收復後回去
+		_village(w, p)
 		return
 	if WorldSiege.storming(w, p):
 		return
@@ -28,6 +24,8 @@ static func think(w: WorldState, p: Dictionary) -> void:
 		var g := WorldSiege.at(w, p["inside"])
 		if not g.is_empty():                   # 被圍：打得贏才出城迎戰
 			_sortie(w, p, g)
+			return
+		if WorldCampaign.think(w, p):
 			return
 		if w.ticks >= maxi(int(p["rest"]), int(p["stay"])) and WorldState.sums(p)["n"] >= WorldState.sums(p)["cap"] and _worst_threat(w, p).is_empty():
 			_patrol(w, p)
@@ -37,6 +35,8 @@ static func think(w: WorldState, p: Dictionary) -> void:
 		return
 	if p["siege"] != "" and WorldSiege.stay(w, p):
 		return
+	if WorldCampaign.think(w, p):
+		return
 	if p["plan"] == "refill" or WorldState.sums(p)["n"] < WorldState.sums(p)["cap"] * WorldDefs.LORD_REFILL_AT:
 		_to_town(w, p, "refill")
 		return
@@ -44,6 +44,28 @@ static func think(w: WorldState, p: Dictionary) -> void:
 		return
 	if p["go"]["kind"] == "" or not p["plan"] in ["patrol", "siege", "relief"]:
 		_patrol(w, p)
+
+
+static func _village(w: WorldState, p: Dictionary) -> void:
+	if WorldSiege.storming(w, p):
+		return
+	if p["inside"] == "":
+		if not _worst_threat(w, p).is_empty():
+			_to_town(w, p, "flee")
+			return
+		if p["siege"] != "" and WorldSiege.stay(w, p):
+			return
+	if WorldCampaign.think(w, p):
+		return
+	var seat := WorldState.home(w, p)
+	var there: bool = seat["kind"] == "village" and WorldSiege.at(w, seat["town"]).is_empty()
+	if p["inside"] != "":
+		if p["inside"] != seat["id"] and there and w.ticks >= int(p["rest"]) and WorldSiege.at(w, p["inside"]).is_empty():
+			p["plan"] = "patrol"
+			w.go_town(p["id"], seat["id"])
+	elif p["go"]["kind"] != "town":
+		p["plan"] = "patrol"
+		w.go_town(p["id"], seat["id"] if there else w.nearest_town(p)["id"])
 
 
 static func _sortie(w: WorldState, p: Dictionary, g: Dictionary) -> void:
@@ -72,11 +94,9 @@ static func _enemies(w: WorldState, p: Dictionary, within: float) -> Array:
 ## 近處強到打不過的敵軍（最近的那支），沒有就是空的。沒有兵的軍隊看到誰都要跑
 static func _worst_threat(w: WorldState, p: Dictionary) -> Dictionary:
 	var best := {}
-	var help := 1.0                            # 一起圍城的友軍也算進來
-	if p["siege"] != "":
-		help = WorldSiege._total(WorldSiege.besiegers(w, p["siege"])) / maxf(WorldState.sums(p)["str"], 0.001)
+	var help := WorldCampaign.mass(w, p)       # 一起行軍、圍城的友軍也算進來
 	for q in _enemies(w, p, WorldDefs.LORD_FEAR_RANGE * WorldDefs.stretch):
-		if WorldBattle.odds(p, q) * help * WorldDefs.LORD_FEAR < 1.0 and WorldState.sums(q)["n"] > 0 \
+		if WorldBattle.odds(p, q) * help / WorldCampaign.mass(w, q) * WorldDefs.LORD_FEAR < 1.0 and WorldState.sums(q)["n"] > 0 \
 				and (best.is_empty() or p["pos"].distance_to(q["pos"]) < p["pos"].distance_to(best["pos"])):
 			best = q
 	return best
@@ -100,7 +120,7 @@ static func _chase(w: WorldState, p: Dictionary) -> bool:
 		return false
 	var best := {}
 	for q in _enemies(w, p, WorldDefs.LORD_SIGHT * WorldDefs.stretch):
-		if WorldBattle.odds(p, q) < WorldDefs.LORD_DARE or not _may_chase(p, q):
+		if WorldBattle.odds(p, q) * WorldCampaign.mass(w, p) / WorldCampaign.mass(w, q) < WorldDefs.LORD_DARE or not _may_chase(p, q):
 			continue
 		if best.is_empty() or p["pos"].distance_to(q["pos"]) < p["pos"].distance_to(best["pos"]):
 			best = q

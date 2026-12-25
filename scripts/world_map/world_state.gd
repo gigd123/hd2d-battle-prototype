@@ -15,6 +15,7 @@ extends RefCounted
 ##   plan／since／skip／leg／stay  領主行動用：在做什麼、從何時開始追、到何時不追人、巡邏第幾段、在駐地待到何時
 ##   scout   隊伍技能「斥侯」的等級，影響玩家看得到多遠（技能還沒做，都是 0）
 ##   siege   正在圍哪座據點（"" = 沒有），見 WorldSiege
+##   march   跟著大軍行軍時整隊的速度（0 = 照自己的速度）
 ##   sum     人數與速度的暫存，見 sums()；不存檔
 ##   refill／heal  補兵、療傷不到一人的零頭
 
@@ -31,12 +32,16 @@ var fights: Array = []
 ## 這一步發生的事，畫面讀完自己清掉。不存檔：
 ##   {"kind": "arrive"｜"meet"｜"busy"｜"stop", "party": id, "id": 對象 id}；meet 的 party 不是玩家時 = 玩家被追上
 ##   {"kind": "news", "text": 發生什麼事}
+##   {"kind": "call", "nation", "text", "target"}：國王召集領主
 ##   {"kind": "expelled", "id": 據點, "to": 退到哪}：玩家待的據點被攻下
 var events: Array = []
 ## 據點易主、守軍、圍城（WorldSiege）
 var owners := {}
 var guards := {}
 var sieges: Array = []
+## 國王召集（WorldCampaign）
+var campaigns: Array = []
+var calls := {}
 
 
 static func save_path() -> String:
@@ -56,7 +61,7 @@ static func _new_party(d: Dictionary) -> Dictionary:
 		troops.append({"loadout": r["loadout"], "unit": r["unit"], "cap": r["count"], "n": r["count"], "w": 0})
 	return {"id": d["id"], "name": d["name"], "nation": d["nation"], "pos": d["at"],
 		"go": _no_go(), "inside": d.get("inside", ""), "troops": troops, "refill": 0.0, "heal": 0.0, "rest": 0,
-		"fight": "", "safe": 0, "plan": "", "since": 0, "skip": 0, "leg": 0, "stay": 0, "scout": 0, "siege": "", "village": d.get("village", false)}
+		"fight": "", "safe": 0, "plan": "", "since": 0, "skip": 0, "leg": 0, "stay": 0, "scout": 0, "siege": "", "march": 0.0, "village": d.get("village", false)}
 
 
 static func _no_go() -> Dictionary:
@@ -168,6 +173,7 @@ func _go(id: String, kind: String, at: Vector2, target: String) -> bool:
 			go["at"] = go["path"][-1]
 	p["inside"] = ""
 	p["siege"] = ""
+	p["march"] = 0.0
 	p["go"] = go
 	return true
 
@@ -207,6 +213,7 @@ func tick() -> void:
 			_end_fight(f)
 	if WorldSiege.on():
 		WorldSiege.tick(self)
+		WorldCampaign.tick(self)
 
 
 # ---------------------------------------------------------------------------
@@ -283,6 +290,8 @@ func fall_back(id: String, h: float) -> Dictionary:
 	var s := nearest_town(p)
 	p["go"] = _no_go()
 	p["siege"] = ""
+	p["march"] = 0.0
+	WorldCampaign.leave(self, p)
 	p["pos"] = gate(s)
 	p["inside"] = s["id"]
 	p["rest"] = ticks + int(h / TICK)
@@ -318,7 +327,8 @@ func _move(p: Dictionary, steps: int) -> void:
 			return
 		go["at"] = q["pos"]
 	var reach: float = WorldDefs.CONTACT if go["kind"] == "party" else (0.0 if go["kind"] == "point" else WorldDefs.reach(WorldDefs.settlement(go["id"])))
-	var step: float = sums(p)["speed"] * float(WorldDefs.TERRAIN_SPEED[WorldDefs.terrain_at(p["pos"])]) * TICK * steps
+	var flat: float = sums(p)["speed"] if p["march"] == 0.0 else minf(sums(p)["speed"], p["march"])
+	var step: float = flat * float(WorldDefs.TERRAIN_SPEED[WorldDefs.terrain_at(p["pos"])]) * TICK * steps
 	if go.has("path"):
 		if _follow_path(p, reach, step):
 			return
@@ -430,7 +440,8 @@ func to_dict() -> Dictionary:
 			d["go"]["path"] = Array(p["go"]["path"]).map(func(q): return [q.x, q.y])
 		out.append(d)
 	return {"version": VERSION, "map": WorldDefs.map, "size": [WorldDefs.size.x, WorldDefs.size.y], "ticks": ticks, "parties": out, "fights": fights.duplicate(true),
-		"owners": owners.duplicate(true), "guards": guards.duplicate(), "sieges": sieges.duplicate(true)}
+		"owners": owners.duplicate(true), "guards": guards.duplicate(), "sieges": sieges.duplicate(true),
+		"campaigns": campaigns.duplicate(true), "calls": calls.duplicate()}
 
 
 ## 格式不對（壞檔、版本不同、別張地圖的、地圖大小變了、少了玩家）回傳 null
@@ -452,6 +463,7 @@ static func from_dict(d: Dictionary) -> WorldState:
 			p[k] = int(p.get(k, 0))
 		p["village"] = bool(p.get("village", false))
 		p["siege"] = str(p.get("siege", ""))
+		p["march"] = float(p.get("march", 0.0))
 		for k in ["heal", "refill"]:
 			p[k] = snappedf(p[k], GRAIN)
 		for r in p["troops"]:
@@ -470,6 +482,15 @@ static func from_dict(d: Dictionary) -> WorldState:
 	for g in d.get("sieges", []):
 		if not WorldDefs.settlement(g["town"]).is_empty():
 			w.sieges.append({"town": g["town"], "nation": g["nation"], "since": int(g["since"]), "until": int(g["until"]), "storm": bool(g["storm"])})
+	for c in d.get("campaigns", []):
+		var e: Dictionary = c.duplicate(true)
+		for k in ["since", "march"]:
+			e[k] = int(e[k])
+		if not WorldDefs.settlement(e["target"]).is_empty() and not WorldDefs.settlement(e["rally"]).is_empty() \
+				and e["spots"].all(func(id): return not w.party(id).is_empty()):
+			w.campaigns.append(e)
+	for n in d.get("calls", {}):
+		w.calls[n] = int(d["calls"][n])
 	if w.player().is_empty():
 		return null
 	for e in WorldDefs.parties:                # 存檔之後才加進地圖的領主

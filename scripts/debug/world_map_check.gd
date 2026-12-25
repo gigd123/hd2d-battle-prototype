@@ -1,7 +1,7 @@
 extends Node
 ## 大地圖檢查（不開畫面）：
 ##   godot --headless --path . res://scenes/world_map_check.tscn
-##   後面加 -- travel、-- battles、-- lords、-- five、-- five_lords、-- preload、-- sight、-- siege 可以只跑一部分（八個可同時跑）
+##   後面加 -- travel、-- battles、-- lords、-- five、-- five_lords、-- preload、-- sight、-- siege、-- campaign 可以只跑一部分（九個可同時跑）
 ## 檢查：走遍四個據點與四個角落、地形速度、進城補兵、傷兵恢復、追上軍隊、存檔讀檔後狀態相同且接著跑也相同、
 ## 戰場接口的各種收場、領主自動跑 100 天、五國世界地圖（五個首都互相走得到、繞路不穿過山水、入口與谷口真的是唯一通道）。結尾 PASS／FAIL。
 
@@ -203,6 +203,9 @@ func _ready() -> void:
 	if parts.is_empty() or "siege" in parts:
 		await _siege()
 		WorldDefs.use(WorldDefs.AB)
+	if parts.is_empty() or "campaign" in parts:
+		_campaign()
+		WorldDefs.use(WorldDefs.AB)
 	if parts.is_empty() or "sight" in parts:
 		await _sight()
 		WorldDefs.use(WorldDefs.AB)
@@ -275,7 +278,7 @@ func _siege() -> void:
 		news.append_array(w.events)
 		w.events.clear()
 	var hours := w.ticks * WorldState.TICK
-	chk("準備一天、攻打幾小時後攻下", WorldSiege.nation(w, s) == "a" and absf(hours - WorldDefs.SIEGE_PREP - WorldDefs.STORM_HOURS) < 3.0, "%.1f 小時" % hours)
+	chk("準備一天、攻打幾小時後攻下", WorldSiege.nation(w, s) == "a" and absf(hours - WorldSiege.prep(s) - WorldDefs.STORM_HOURS) < 3.0, "%.1f 小時" % hours)
 	chk("攻打途中存讀檔，結果相同", save != null and save.to_dict() == w.to_dict())
 	chk("帶頭的領主進城暫管，留了人守城", a["inside"] == town and WorldSiege.keeper(w, s) == a and WorldSiege.guard(w, s) > 0)
 	chk("守城的領主退到別座城", foe["inside"] != town and WorldSiege.nation(w, WorldDefs.settlement(foe["inside"])) == "b" and WorldState.home(w, foe)["id"] != town)
@@ -289,7 +292,7 @@ func _siege() -> void:
 		p["inside"] = "a_town"
 	var king := w.party("lord_b_capital")
 	go.call(w, king, s)
-	for i in int((WorldDefs.SIEGE_PREP + WorldDefs.STORM_HOURS + 2.0) / WorldState.TICK):
+	for i in int((WorldSiege.prep(s) + WorldDefs.STORM_HOURS + 2.0) / WorldState.TICK):
 		w.tick()
 	chk("收復後還給原本的領主", w.owners.is_empty() and WorldState.home(w, foe)["id"] == town)
 	# 援軍解圍
@@ -334,6 +337,90 @@ func _siege() -> void:
 	view.new_game()
 	chk("重新開局後換回來", (cap.get_node("Label") as Label3D).modulate == WorldMapArt.name_color("e"))
 	view.free()
+
+
+## 國王召集：集結 → 排隊行軍 → 圍攻城鎮；救援；打輸的人離隊；沒有人來就解散
+func _campaign() -> void:
+	WorldDefs.use(WorldDefs.FIVE)
+	var w := WorldState.new_game()
+	for n in WorldDefs.CALL_EVERY:             # 其他國家先不要召集
+		w.calls[n] = 1 << 40
+	for p in w.parties:
+		if p["nation"] != "a":
+			p["rest"] = 1 << 30                # 別國的領主都待在城裡
+	var foe := w.party("lord_b_town_canal")
+	for r in foe["troops"]:
+		r["n"] = 0
+	WorldState.changed(foe)
+	var s := WorldDefs.settlement("b_town_canal")
+	var from := WorldCampaign._rally(w, "a", s["id"])
+	var who := WorldCampaign._able(w, "a", s, WorldDefs.settlement(from[0]), 900.0).slice(0, 8)
+	WorldCampaign._call(w, "a", "attack", s, from[0], who)
+	var c: Dictionary = w.campaigns[0]
+	chk("叫了 8 位，有只有村莊的小領主也會來", who.size() == 8 and w.parties.filter(func(p): return p["nation"] == "a" and p["village"]).all(func(p): return p in WorldCampaign._able(w, "a", s, WorldDefs.settlement(from[0]), 9999.0)))
+	while int(c["march"]) < 0 and w.ticks < 4000 and not w.campaigns.is_empty():
+		w.tick()
+	var here := WorldCampaign.members(w, c)
+	var apart := INF
+	for p in here:
+		for q in here:
+			if p != q:
+				apart = minf(apart, p["pos"].distance_to(q["pos"]))
+	chk("到齊才出發，紮營沒有疊在一起", int(c["march"]) >= 0 and here.size() >= 6 and apart > 2.0, "%d 支，%.0f 小時，最近 %.1f" % [here.size(), w.hours(), apart])
+	for i in int(20.0 / WorldState.TICK):
+		w.tick()
+	var on_road := here.filter(func(p): return p["go"]["kind"] == "town" and p["march"] > 0.0)
+	var gap := 0.0
+	for k in range(1, on_road.size()):
+		gap = maxf(gap, on_road[k]["pos"].distance_to(on_road[k - 1]["pos"]))
+	chk("排成縱隊、同一個速度", on_road.size() == here.size() and gap < 20.0, "%d 支，前後最遠 %.1f" % [on_road.size(), gap])
+	w.save_json(tmp_path)
+	var v := WorldState.load_json(tmp_path)
+	var most := 0
+	while not w.campaigns.is_empty() and w.ticks < 12000:
+		w.tick()
+		v.tick()
+		most = maxi(most, WorldSiege.besiegers(w, s["id"]).size())
+	chk("大軍一起圍攻，攻下城鎮", WorldSiege.nation(w, s) == "a" and most >= 5, "最多 %d 支一起圍，第 %.0f 天" % [most, w.hours() / 24.0])
+	chk("行軍途中存讀檔，結果相同", v.to_dict() == w.to_dict())
+	for i in int(24.0 * 12.0 / WorldState.TICK):
+		w.tick()
+	chk("打完各自回家，小領主回到村裡", w.parties.filter(func(p): return p["nation"] == "a" and p["village"]).all(func(p): return p["inside"] == WorldDefs.party_def(p["id"])["seat"]) and here.all(func(p): return p["march"] == 0.0))
+	# 救援：三位 A 國領主圍 B 國的城鎮，B 國召集附近的人
+	w = WorldState.new_game()
+	for n in WorldDefs.CALL_EVERY:
+		w.calls[n] = 1 << 40
+	for id in ["lord_a_town", "lord_a_town_river", "lord_a_capital"]:
+		var p := w.party(id)
+		p["pos"] = WorldState.gate(s) + Vector2(0, 6)
+		p["plan"] = "siege"
+		w.go_town(id, s["id"])
+	var called := ""
+	for i in 1000:
+		w.tick()
+		for e in w.events:
+			if e["kind"] == "call" and e["nation"] == "b" and e["target"] == s["id"]:
+				called = e["text"]
+		w.events.clear()
+	chk("城鎮被圍，國王召集救援", called.contains("要救"), called)
+	c = WorldCampaign.by_nation(w, "b")
+	if not c.is_empty():
+		var one: String = c["who"][0]
+		w.fall_back(one, 72.0)
+		chk("打輸退回據點就離隊", not one in c["who"])
+		for id in c["who"].duplicate():
+			w.fall_back(id, 72.0)
+		for i in 25:
+			w.tick()
+		chk("沒有人了就解散", not c in w.campaigns)
+	chk("舊存檔沒有召集的欄位也能讀", (func():
+		var d := w.to_dict()
+		for k in ["campaigns", "calls", "owners", "guards", "sieges"]:
+			d.erase(k)
+		for p in d["parties"]:
+			p.erase("march")
+			p.erase("siege")
+		return WorldState.from_dict(d) != null).call())
 
 
 ## 可見範圍：附近的看得到、遠的看不到但照樣活動，追丟了會停，試走用的開關有作用
@@ -591,6 +678,9 @@ func _five_lords() -> void:
 	var fought := {}
 	var worst := 0.0
 	var wait := 0.0
+	var camped := 0.0
+	var army := {}
+	var out := {}
 	var wet := 0
 	var good := true
 	var slow := 0
@@ -601,7 +691,7 @@ func _five_lords() -> void:
 		slow += Time.get_ticks_usec() - t0
 		if v != null:
 			v.tick()
-		elif t > 14400 and not w.fights.is_empty() and not w.sieges.is_empty() and not w.owners.is_empty():
+		elif t > 14400 and not w.fights.is_empty() and not w.sieges.is_empty() and not w.owners.is_empty() and w.campaigns.any(func(c): return int(c["march"]) >= 0):
 			w.save_json(tmp_path)
 			v = WorldState.load_json(tmp_path)
 		w.events.clear()
@@ -615,7 +705,13 @@ func _five_lords() -> void:
 			var gone: float = (p["pos"] as Vector2).distance_to(last.get(id, p["pos"]))
 			walked[id] = float(walked.get(id, 0.0)) + gone
 			still[id] = float(still.get(id, 0.0)) + WorldState.TICK if gone == 0.0 and p["inside"] == "" and p["fight"] == "" and p["siege"] == "" else 0.0
-			if p["plan"] == "relief":              # 到了城外，等先到的友軍打完
+			var with := not WorldCampaign.of(w, id).is_empty()
+			if with != bool(army.get(id, false)):      # 剛加入或離開大軍：重新算
+				army[id] = with
+				still[id] = 0.0
+			if with:                               # 等國王的大軍到齊、出發、輪到自己打
+				camped = maxf(camped, still[id])
+			elif p["plan"] == "relief":            # 到了城外，等先到的友軍打完
 				wait = maxf(wait, still[id])
 			else:
 				worst = maxf(worst, still[id])
@@ -625,17 +721,17 @@ func _five_lords() -> void:
 			else:
 				good = good and WorldSiege.nation(w, WorldDefs.settlement(p["inside"])) == p["nation"]
 			good = good and _heads(p) <= WorldState.count(p, "cap") and (p["fight"] == "" or w.party(p["fight"])["fight"] == id)
-	for p in w.parties:                        # 只有村莊的小領主等召集，待在村裡
+	for p in w.parties:                        # 只有村莊的小領主平時待在村裡
 		if p["village"]:
-			var seat := WorldDefs.settlement(WorldDefs.party_def(p["id"])["seat"])
-			good = good and (p["inside"] == seat["id"] or not w.owners.is_empty())
+			out[p["id"]] = walked[p["id"]] > 0.0
 			walked.erase(p["id"])
 	chk("每位有城的領主都有出門巡邏", walked.size() == 64 and walked.values().all(func(d): return d > 200.0), "走最少的 %.0f 單位" % walked.values().min())
+	chk("國王召集時小領主有出門", out.values().has(true), "%d 位" % out.values().count(true))
 	chk("五國都有領主交戰過", fought.size() == 5, str(fought.keys()))
 	chk("沒有領主走進山裡、水裡", wet == 0, "%d 步" % wet)
-	chk("沒有領主卡在野外", worst <= 2.0 and wait <= 12.0, "最久停 %.1f 小時，解圍時最久等 %.1f 小時" % [worst, wait])
+	chk("沒有領主卡在野外", worst <= 2.0 and wait <= 12.0 and camped <= WorldDefs.CALL_GATHER + 24.0, "最久停 %.1f 小時，解圍時最久等 %.1f 小時，跟著大軍最久等 %.1f 小時" % [worst, wait, camped])
 	chk("人數、據點、交戰對象沒有錯亂", good)
-	chk("交戰、圍城、易主之後存讀檔，跑完仍相同", v != null and v.to_dict() == w.to_dict())
+	chk("交戰、圍城、易主、大軍行軍途中存讀檔，跑完仍相同", v != null and v.to_dict() == w.to_dict())
 	chk("記住的人數跟名冊一致", w.parties.all(func(p):
 		var s := WorldState.sums(p).duplicate()
 		WorldState.changed(p)
