@@ -150,6 +150,10 @@ func start() -> void:
 ## 主將：放在後方的弓兵隊（指揮官待在陣線後面）；沒有弓兵就挑最靠後、最靠中間的步兵隊，再沒有就任一隊。取隊伍第一人
 ## 戰士型（battle_skills.gd）改放最前排、最靠中間的步兵隊
 func _pick_lord(t: int) -> int:
+	# 軍隊裡有指名的國王或領主（LordDefs 的配置）就是他，不看風格與隊伍位置
+	for i in bm.count:
+		if bm.team[i] == t and LordDefs.is_lord(UnitDefs.get_def(bm.lo[i])["id"]):
+			return i
 	# 英雄風格指定主將位置（衝陣最前排、護衛靠弓兵的步兵隊、游擊騎兵隊）；沒設風格照原本規則
 	var at := bm.hero_ai.lord_at(t) if bm.hero_ai != null else ""
 	if at == "cavalry":

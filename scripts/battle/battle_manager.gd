@@ -1057,7 +1057,7 @@ func spawn_parade(p: TroopParade) -> void:
 		var sq := _add_squad(0, g["anchor"], TroopParade.FACE, g["unit"], g["loadout"])
 		for m in g["count"]:
 			_add_soldier(0, sq, m)
-		if g["big"]:                    # 只有一頭：站到名牌正下方（隊形的第一格在最邊邊）
+		if g["count"] == 1:             # 只有一頭（一人）：站到名牌正下方（隊形的第一格在最邊邊）
 			pos[count - 1].x = g["anchor"].x
 			prev_pos[count - 1].x = g["anchor"].x
 	_rebuild_grid()
