@@ -49,6 +49,11 @@ static func build(r: Dictionary, terrain: TownTerrain) -> Node3D:
 	Callable(own if "roof" in own.SHELL else RoomShell, "roof").call(k, r)
 	_add(root, k, "roof", false)
 	k = _kit(r, 6)
+	for z: float in (r["col_z"] if r.has("cols") else []):
+		for x: float in [-float(r["col_x"]), float(r["col_x"])]:
+			k.push_at(Vector3(x, terrain.get_height(x, z), z))
+			RoomShell.column(k, r["cols"][0], r["cols"][1], RoomShell.PAL[r["nation"]])
+			k.pop()
 	for e: Array in r["parts_list"]:
 		k.push_at(Vector3(e[1], terrain.get_height(e[1], e[2]), e[2]), e[3])
 		_part(r, e[0], k, e[4] if e.size() > 4 else {})

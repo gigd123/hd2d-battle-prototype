@@ -6,7 +6,7 @@ extends RefCounted
 ## 座標是公尺：房間中心 (0, 0)，x 往東、z 往南；門在南牆正中，主座在北。
 ##   w 寬、d 深、h 牆高（rise 人字屋頂再高多少）；style 外殼（RoomShell）；floor [材質, 色調]；bright 整體亮度
 ##   dais     高台：見 RoomFloor
-##   col_x／col_z 屋頂樑架與柱列的位置（柱子本身寫在 parts_list 的 column）
+##   col_x／col_z 屋頂樑架與柱列的位置；cols [樣式, 高] = 每個位置左右各立一根柱（零星的柱子用 parts_list 的 column）
 ##   windows  牆 → [[圖, 沿牆位置, 高, 大小]]（沿牆位置：北、南牆面向牆往右為正；東、西牆站在房裡面向牆往右為正）
 ##   on_wall  靠牆的東西：[零件, 牆, 位置（北、南牆是 x，東、西牆是 z）, 選項]
 ##   parts_list 地上的東西：[零件, x, z, 轉幾度, 選項]；零件見 RoomParts

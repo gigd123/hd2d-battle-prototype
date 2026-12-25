@@ -347,7 +347,7 @@ static func tower(c: TownCompose, o: Dictionary) -> void:
 	c.part("tower", 0, 0, 0, p)
 	c.foot("塔", 0, 0, float(p["r"]) * 2.0, float(p["r"]) * 2.0)
 	if o.has("name"):
-		c.place(o["name"], 0, float(p["r"]) + 2.0, "")
+		c.place(o["name"], 0, float(p["r"]) + 2.0, "", o.get("door", ""))
 
 
 ## 橋（沿 x）：ln 長、w 寬
