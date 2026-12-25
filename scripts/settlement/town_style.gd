@@ -6,7 +6,7 @@ extends RefCounted
 ##   gate_half 城門連塔的半寬（兩邊的牆從這裡接）；street 主街鋪面；fence 圍籬種類；retain 高台邊緣用的零件
 ##   houses 民房、shops 店面、farms 農舍：[零件, 選項]，選項裡一定要有 w、d（檢查重疊與攻城障礙都用它）
 
-const SHOP_NAMES := {"sword": "武器店", "shield": "防具店", "mug": "酒館", "horseshoe": "馬商", "wheat": "糧商"}
+const SHOP_NAMES := {"sword": "武器店", "shield": "防具店", "mug": "旅店", "horseshoe": "馬商", "wheat": "糧商"}
 
 const S := {
 	"a": {

@@ -154,7 +154,23 @@ static func troop_of(fac: Dictionary, l: Dictionary) -> Dictionary:
 	var t: Dictionary = (fac["troops"][l["troop"]] as Dictionary).duplicate(true)
 	t["kit"] = l["kit"] if l["kit"] is Dictionary else TroopTree.kits_of(t)[l["kit"]]
 	t.erase("mix")
-	t["look"] = l.get("look", ("v_" if l.has("home") else "l_") + str(l["id"]))
+	t["look"] = _look(l)
 	if l.has("horse"):
 		t["horse"] = l["horse"]
 	return t
+
+
+static func _look(l: Dictionary) -> String:
+	return l.get("look", ("v_" if l.has("home") else "l_") + str(l["id"]))
+
+
+static func by_id(id: String) -> Dictionary:
+	for l: Dictionary in LORDS:
+		if l["id"] == id:
+			return l
+	return {}
+
+
+## 領主下馬站著的圖集名稱（大廳裡用）；孤鴻不在這張表，用玩家英雄不戴盔的圖
+static func look_set(id: String) -> String:
+	return HeroDefs.HERO["art_bare"] if id == "guhong" else "look_" + _look(by_id(id))

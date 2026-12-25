@@ -533,3 +533,161 @@ f = fbm(rc, N, 4, 4); g = fbm(rc, N, 5, 3); yy, xx = np.mgrid[0:N, 0:N]
 layer = np.sin((yy * 5 + xx * 2 + g * 60) / N * 2 * np.pi)
 s = 2.5 + (f > .56) - (f < .38) + (layer > .72) * .9 - (layer < -.80) * 1.2
 save("crag", "crag", np.where(np.abs(g - .5) < .012, 0, s))
+
+# ---------------------------------------------------------------------------
+# 室內（大廳、旅店）牆上與架上的小圖：decor_room、decor_room2。自己的亂數，不影響前面的圖
+# ---------------------------------------------------------------------------
+rm = np.random.default_rng(1225)
+im, d = sheet()
+IN, PA, PB = (44, 40, 38), (206, 190, 152), (176, 156, 116)
+RD, RDD, BL = (128, 44, 36), (88, 28, 26), (44, 62, 104)
+
+
+def frame(x0, y0, x1, y1, c=W1, hi=W3):
+    d.rectangle((x0, y0, x1, y1), fill=c, outline=W0); d.line((x0 + 1, y0 + 1, x1 - 1, y0 + 1), fill=hi)
+
+
+# 0: 掛毯 28×46：深藍底、金色橡樹、紅邊
+d.rectangle((0, 0, 27, 42), fill=RD, outline=RDD); d.rectangle((3, 3, 24, 39), fill=BL, outline=GD)
+for y in range(1, 42, 3):
+    d.point((1, y), fill=GO); d.point((26, y), fill=GO)
+d.rectangle((13, 20, 14, 34), fill=GD); d.line((8, 35, 19, 35), fill=GD)
+for cx, cy, r in ((13, 12, 5), (8, 16, 4), (19, 16, 4), (13, 18, 4)):
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(150, 118, 52))
+for _ in range(26):
+    x, y = int(rm.integers(5, 23)), int(rm.integers(8, 22))
+    if im.getpixel((x, y))[:3] == (150, 118, 52): d.point((x, y), fill=GO if rm.random() < .6 else GD)
+for x in range(0, 28, 3):
+    d.line((x, 43, x, 45), fill=GD)
+# 1～3: 先祖肖像 20×26（三個人：短鬍、長髮女子、白鬍老人）
+for i, (hair, beard, coat) in enumerate((((58, 42, 32), 1, (56, 58, 66)), ((112, 72, 40), 0, (84, 40, 34)), ((156, 152, 144), 2, (44, 48, 56)))):
+    x = 30 + i * 22
+    frame(x, 0, x + 19, 25, GD, GO); d.rectangle((x + 3, 3, x + 16, 22), fill=(50, 44, 38))
+    d.rectangle((x + 4, 17, x + 15, 22), fill=coat); d.rectangle((x + 6, 15, x + 13, 17), fill=coat)
+    d.ellipse((x + 6, 5, x + 13, 15), fill=hair); d.rectangle((x + 7, 8, x + 12, 13), fill=(196, 152, 118)); d.point((x + 8, 10), fill=IN); d.point((x + 11, 10), fill=IN)
+    if beard: d.rectangle((x + 7, 12, x + 12, 13 + beard * 2), fill=hair)
+    else: d.line((x + 6, 9, x + 6, 18), fill=hair); d.line((x + 13, 9, x + 13, 18), fill=hair)
+# 4: 牆上的地圖 32×26：海岸、河、山
+frame(96, 0, 127, 25); d.rectangle((98, 2, 125, 23), fill=PA)
+for x in range(98, 126):
+    y = 17 + int(3 * np.sin((x - 98) * .35)); d.line((x, y, x, 23), fill=(134, 146, 140))
+d.line((110, 3, 106, 10), fill=(96, 112, 112)); d.line((106, 10, 111, 17), fill=(96, 112, 112))
+for x, y in ((101, 7), (104, 6), (116, 8), (119, 6), (122, 9)):
+    d.line((x - 1, y + 1, x, y), fill=IN); d.line((x, y, x + 1, y + 1), fill=IN)
+for x, y in ((103, 13), (114, 12), (121, 15)):
+    d.rectangle((x, y, x + 1, y + 1), fill=RD)
+# 5: 交叉長劍 28×28；6: 交叉戰斧 28×28
+for a, b in (((32, 53), (52, 31)), ((55, 53), (35, 31))):
+    d.line(a + b, fill=S1, width=2); d.line((a[0], a[1] - 1, b[0], b[1] - 1), fill=S3)
+for x, s in ((34, 1), (53, -1)):
+    d.line((x - 3 * s, 45, x + 4 * s, 52), fill=GO, width=2); d.line((x, 50, x - 2 * s, 54), fill=W1, width=2)
+for a, b in (((62, 55), (82, 31)), ((87, 55), (67, 31))):
+    d.line(a + b, fill=W2, width=2)
+for x, s in ((64, -1), (85, 1)):
+    d.polygon([(x - s * 1, 30), (x + s * 5, 29), (x + s * 7, 35), (x + s * 4, 41), (x + s * 1, 37)], fill=S2, outline=S0); d.line((x + s * 6, 30, x + s * 6, 38), fill=S3)
+# 7: 鹿角 36×24（掛牆；吊燈也用）
+BO, BOD = (190, 172, 138), (134, 116, 88)
+for s in (-1, 1):
+    c = 109
+    for (a, b, e, f) in ((2, 48, 7, 45), (7, 45, 14, 38), (14, 38, 16, 29), (7, 45, 8, 37), (12, 40, 9, 32), (14, 37, 18, 34)):
+        d.line((c + s * a, b, c + s * e, f), fill=BOD, width=2); d.line((c + s * a, b - 1, c + s * e, f - 1), fill=BO)
+d.rectangle((106, 45, 112, 52), fill=W1, outline=W0)
+# 8、9: 水墨掛軸 14×46（山水、竹）；10: 字軸（只有墨塊，不是字）
+for i in range(3):
+    x = i * 16
+    d.rectangle((x, 50, x + 13, 95), fill=(120, 96, 62), outline=W0); d.rectangle((x + 2, 55, x + 11, 89), fill=PA); d.line((x - 0, 50, x + 13, 50), fill=W1); d.line((x, 95, x + 13, 95), fill=W1)
+for y in range(64, 88):
+    h = (y - 64) * .22; d.line((round(7 - h), y, round(7 + h * .8), y), fill=(120, 118, 106) if y % 3 else (92, 92, 86))
+d.line((3, 84, 10, 84), fill=(150, 146, 128)); d.ellipse((9, 58, 10, 59), fill=RD)
+for x in (21, 25):
+    d.line((x, 57, x - 1, 88), fill=(76, 84, 66))
+    for y in range(58, 84, 5): d.line((x, y, x + 3, y + 2), fill=(56, 64, 50)); d.line((x, y + 2, x - 2, y + 4), fill=(56, 64, 50))
+for k in range(4):
+    y = 58 + k * 8; d.rectangle((37, y, 41, y + 1), fill=IN); d.rectangle((38, y, 39, y + 5), fill=IN); d.line((36, y + 4, 42, y + 4), fill=IN)
+d.rectangle((40, 86, 42, 88), fill=RD)
+# 11: 屏風四扇 80×52，一整幅遠山與松
+d.rectangle((48, 56, 127, 107), fill=(70, 34, 26), outline=W0)
+for i in range(4):
+    x = 49 + i * 20; d.rectangle((x + 1, 58, x + 17, 92), fill=(196, 176, 128)); d.rectangle((x + 1, 95, x + 17, 104), fill=(92, 44, 32), outline=GD)
+for x in range(50, 127):
+    if im.getpixel((x, 60))[:3] != (196, 176, 128): continue
+    a = 76 + int(6 * np.sin(x * .13) + 3 * np.sin(x * .41)); b = 84 + int(4 * np.sin(x * .19 + 2))
+    d.line((x, a, x, 92), fill=(140, 140, 112)); d.line((x, b, x, 92), fill=(86, 98, 76))
+for x, y in ((55, 82), (76, 86), (112, 80), (118, 84)):
+    d.line((x, y - 8, x, y + 6), fill=(60, 46, 34)); [d.line((x - 3, y - 7 + k * 3, x + 3, y - 7 + k * 3), fill=(44, 62, 44)) for k in range(3)]
+d.ellipse((96, 61, 101, 66), fill=(222, 204, 160))
+# 12: 雕花木帶（交錯的繩結）64×12；13: 鐵帶（鉚釘與菱形）64×12
+d.rectangle((0, 100, 45, 111), fill=W1, outline=W0)
+for x in range(0, 46):
+    a = 105.5 + 3.4 * np.sin(x / 46 * 6 * np.pi)
+    d.rectangle((x, round(a) - 1, x, round(a)), fill=W3); d.rectangle((x, round(211 - a) - 1, x, round(211 - a)), fill=W2)
+d.rectangle((0, 114, 63, 125), fill=(46, 48, 54), outline=(28, 29, 34)); d.line((0, 115, 63, 115), fill=(96, 100, 108))
+for x in range(4, 64, 8):
+    d.polygon([(x, 117), (x + 3, 120), (x, 123), (x - 3, 120)], fill=(92, 96, 104)); d.point((x + 4, 117), fill=(150, 154, 160)); d.point((x + 4, 122), fill=(150, 154, 160))
+# 14: 帳冊與紙 28×16（放在桌面上）
+d.rectangle((70, 112, 83, 125), fill=PA, outline=PB); d.line((76, 112, 76, 125), fill=PB); d.rectangle((86, 114, 96, 124), fill=(84, 40, 34), outline=IN); d.rectangle((87, 115, 89, 123), fill=GD)
+for y in range(114, 124, 2): d.line((71, y, 74, y), fill=IN); d.line((78, y, 81, y), fill=IN)
+im.save(OUT / "decor_room.png")
+
+im, d = sheet()
+# 0～4: 五國大廳掛旗用的徽（白色，另外染色）21×21，取自 crests.png：城塔、山、三叉枝、交叉斧、鐵砧
+cr = Image.open(OUT.parent / "crests.png").convert("RGBA")
+for i, k in enumerate((2, 6, 15, 8, 10)):
+    im.paste(cr.crop((k * 21, 13, k * 21 + 21, 34)), (i * 21, 0))
+
+
+def shelf(x0, y0, w, h, rows):
+    d.rectangle((x0, y0, x0 + w - 1, y0 + h - 1), fill=(48, 38, 32), outline=W0); d.rectangle((x0, y0, x0 + w - 1, y0 + 2), fill=W2)
+    d.rectangle((x0, y0, x0 + 1, y0 + h - 1), fill=W2); d.rectangle((x0 + w - 2, y0, x0 + w - 1, y0 + h - 1), fill=W1)
+    st = (h - 3) // rows
+    for r in range(rows):
+        y = y0 + 2 + (r + 1) * st; d.line((x0 + 1, y, x0 + w - 2, y), fill=W3); d.line((x0 + 1, y + 1, x0 + w - 2, y + 1), fill=W1)
+        yield y - 1, st
+
+
+# 5: 書架 40×44
+for y, st in shelf(0, 24, 40, 44, 4):
+    x = 3
+    while x < 36:
+        w = int(rm.integers(2, 4)); h = int(rm.integers(5, st - 2)); c = [(110, 50, 38), (62, 70, 84), (124, 98, 54), (70, 78, 52), (146, 126, 92)][int(rm.integers(0, 5))]
+        if rm.random() > .12: d.rectangle((x, y - h, x + w - 1, y), fill=c); d.point((x, y - h + 2), fill=GO)
+        x += w
+# 6: 酒罈架 44×44
+for y, st in shelf(42, 24, 44, 44, 3):
+    for x in range(49, 84, 10):
+        c = [(96, 58, 38), (70, 62, 52), (118, 82, 50)][int(rm.integers(0, 3))]
+        d.ellipse((x - 4, y - 9, x + 3, y), fill=c, outline=W0); d.rectangle((x - 2, y - 11, x + 1, y - 9), fill=RD); d.point((x - 2, y - 6), fill=(180, 150, 110))
+# 7: 杯盤架 40×30
+for y, st in shelf(88, 24, 40, 30, 2):
+    for k, x in enumerate(range(92, 124, 7)):
+        if k % 2: d.ellipse((x - 3, y - 7, x + 3, y - 1), fill=(150, 148, 142), outline=S0)
+        else: d.rectangle((x - 2, y - 5, x + 1, y), fill=GD, outline=W0); d.point((x + 2, y - 3), fill=GD)
+# 8: 工具架 40×20：錘、鉗、鎬
+d.rectangle((88, 56, 127, 59), fill=W2, outline=W0)
+for x, k in ((93, 0), (101, 1), (109, 2), (117, 0), (124, 1)):
+    if k == 0: d.line((x, 59, x, 74), fill=W3, width=2); d.rectangle((x - 3, 71, x + 4, 75), fill=S1, outline=I0)
+    elif k == 1: d.line((x - 1, 59, x + 1, 70), fill=I1); d.line((x + 1, 59, x - 1, 70), fill=I1); d.arc((x - 3, 68, x + 3, 76), 0, 360, fill=S1)
+    else: d.line((x, 59, x, 74), fill=W3, width=2); d.arc((x - 7, 70, x + 7, 80), 190, 350, fill=S2, width=2)
+# 9～11: D 國圓盾 25×25：對半、十字、輪輻
+for i in range(3):
+    x = i * 27; c1, c2 = [((112, 38, 30), (188, 158, 104)), ((54, 66, 62), (190, 160, 104)), ((150, 104, 40), (76, 34, 28))][i]
+    d.ellipse((x, 72, x + 24, 96), fill=c1, outline=I0)
+    if i == 0: d.pieslice((x + 1, 73, x + 23, 95), 90, 270, fill=c2)
+    elif i == 1: d.rectangle((x + 10, 74, x + 14, 94), fill=c2); d.rectangle((x + 2, 82, x + 22, 86), fill=c2)
+    else: [d.pieslice((x + 1, 73, x + 23, 95), a, a + 45, fill=c2) for a in range(0, 360, 90)]
+    d.arc((x, 72, x + 24, 96), 0, 360, fill=S0); d.ellipse((x + 9, 81, x + 15, 87), fill=S2, outline=I0); d.point((x + 11, 83), fill=S3)
+# 12: 直幅窗光 24×50（窄長的石窗，E 國）
+d.rectangle((84, 78, 107, 127), fill=S1, outline=S0); d.rectangle((87, 81, 104, 124), fill=I0); lattice(d, 88, 82, 103, 123); d.line((95, 82, 95, 123), fill=I1, width=2)
+for y in (92, 103, 114): d.line((88, y, 103, y), fill=I1)
+# 13: 雪地毛毯（織紋）60×28
+d.rectangle((0, 100, 59, 127), fill=(104, 94, 82), outline=(66, 58, 50))
+for x in range(3, 58, 6):
+    for y in (104, 122): d.polygon([(x, y - 2), (x + 2, y), (x, y + 2), (x - 2, y)], fill=(176, 166, 146))
+d.rectangle((3, 109, 56, 117), fill=(74, 50, 40)); [d.line((x, 116, x + 3, 110), fill=(190, 176, 148)) for x in range(5, 54, 5)]
+# 14: 魚乾串 14×40；15: 圖釘在板上的告示 —— 旅店布告
+for k in range(3):
+    x = 112 + k * 5; d.line((x, 80, x, 86), fill=PB); d.ellipse((x - 1, 86, x + 2, 100), fill=(150, 132, 104), outline=(94, 80, 62)); d.line((x - 1, 102, x + 2, 102), fill=(94, 80, 62))
+d.rectangle((110, 106, 127, 127), fill=W1, outline=W0)
+for x, y, w, h in ((112, 108, 6, 8), (120, 109, 5, 6), (113, 118, 5, 7), (120, 117, 6, 8)):
+    d.rectangle((x, y, x + w - 1, y + h - 1), fill=PA); d.line((x + 1, y + 2, x + w - 2, y + 2), fill=IN); d.line((x + 1, y + 4, x + w - 3, y + 4), fill=IN)
+im.save(OUT / "decor_room2.png")

@@ -1,6 +1,6 @@
 class_name TownScene
 extends Node3D
-## 可以走進去的城鎮、城堡、村莊（第一版：只有走動與外觀，室內、買賣、任務、街道戰之後再加）。
+## 可以走進去的城鎮、城堡、村莊（走動與外觀；領主大廳與旅店進得去，見 RoomScene。買賣、任務之後再加）。
 ## 地形、鏡頭、玩家、馬、光影都跟戰場同一套，沒有 BattleManager。格局在 TownLayouts，建築零件在 TownPartsA。
 ## 進場：TownScene.enter(tree, 格局 id)。之後大地圖的進城按鈕也呼叫這個。
 ## 開發用：直接開 res://scenes/settlement.tscn，參數 --town=a_castle、--time=dusk，截圖參數跟戰場相同；
@@ -11,6 +11,9 @@ const PLACE_RANGE := 6.0
 const TIME_NAMES := {"day": "白天", "dusk": "黃昏", "night": "夜晚"}
 
 static var layout_id := "a_town"
+static var back := {}                # 進室內以前的位置：{"id", "at", "horse", "heading"}，出來時站回原地
+
+var place_range := PLACE_RANGE
 
 var lay: Dictionary
 var terrain: TownTerrain
@@ -28,10 +31,18 @@ var _vignette: CanvasLayer
 var _time0 := HdField.time_of_day     # 離開時還原，不影響戰場的時段
 
 
-## 進某一座據點。建築要現場蓋，先蓋一張「讀取中」再換場景
+## 進某一座據點（或室內格局，見 RoomLayouts）
 static func enter(tree: SceneTree, id: String) -> void:
+	if RoomLayouts.ROOMS.has(id):
+		RoomScene.enter_room(tree, id)
+		return
 	layout_id = id
 	GameConfig.parade = false
+	await _cover(tree, TownLayouts.layout(id)["name"], SCENE)
+
+
+## 場景要現場蓋，先蓋一張「讀取中」再換場景
+static func _cover(tree: SceneTree, title: String, scene: String) -> void:
 	var cover := CanvasLayer.new()
 	cover.layer = 100
 	var bg := ColorRect.new()
@@ -39,7 +50,7 @@ static func enter(tree: SceneTree, id: String) -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cover.add_child(bg)
 	var l := Label.new()
-	l.text = "前往%s…" % TownLayouts.layout(id)["name"]
+	l.text = "前往%s…" % title
 	l.add_theme_font_size_override("font_size", 30)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -49,7 +60,7 @@ static func enter(tree: SceneTree, id: String) -> void:
 	for i in 2:
 		await tree.process_frame
 	tree.paused = false
-	tree.change_scene_to_file(SCENE)
+	tree.change_scene_to_file(scene)
 	for i in 3:
 		await tree.process_frame
 	cover.queue_free()
@@ -78,6 +89,7 @@ func _ready() -> void:
 	_build_light()
 	_build_actors()
 	_build_people()
+	_build_doors()
 	_build_ui()
 	apply_light()
 	GameConfig.light_quality_changed.connect(apply_light)
@@ -138,6 +150,11 @@ func _build_actors() -> void:
 	add_child(horse)
 	horse.collision_mask |= TownKit.HORSE_LAYER
 	horse.teleport(at(lay["horse"], 0.1), atan2(face.x, face.y))
+	_build_player()
+
+
+func _build_player() -> void:
+	var face := (lay["face"] as Vector2).normalized()
 	player = PlayerController.new()
 	player.name = "Player"
 	player.terrain = terrain
@@ -154,10 +171,29 @@ func _build_actors() -> void:
 	player.facing = Vector3(face.x, 0, face.y)
 	if GameConfig.setup.player_hero:
 		player.set_hero(true)               # 以孤鴻出戰時，城鎮裡走的也是孤鴻（不戴盔）
-	horse.set_owner_player(player)
+	if horse:
+		horse.set_owner_player(player)
 	cam_rig.target = player
 	cam_rig.yaw = atan2(-face.x, -face.y)
 	cam_rig.set("_focus", player.global_position)
+
+
+## 進得去的門：領主大廳，城鎮另外有旅店（RoomLayouts.doors）
+func _build_doors() -> void:
+	for d: Dictionary in RoomLayouts.doors(lay):
+		add_child(RoomDoor.make("進入%s" % d["text"], at(d["at"]), 3.2, _go_in.bind(d["room"])))
+	if back.get("id", "") == lay["id"]:
+		player.global_position = back["at"]
+		horse.teleport(back["horse"], back["heading"])
+		player.facing = back["face"]
+		cam_rig.yaw = atan2(-player.facing.x, -player.facing.z)
+		cam_rig.set("_focus", player.global_position)
+	back = {}
+
+
+func _go_in(room: String) -> void:
+	back = {"id": lay["id"], "at": player.global_position, "face": -cam_rig.flat_forward(), "horse": horse.global_position, "heading": horse.heading}
+	RoomScene.enter_room(get_tree(), room, lay["id"])
 
 
 func _build_people() -> void:
@@ -262,7 +298,7 @@ func toast(t: String, sec := 3.0) -> void:
 ## 玩家附近的地點（沒有回傳空字典）
 func place_near() -> Dictionary:
 	var best := {}
-	var bd := PLACE_RANGE
+	var bd := place_range
 	for p: Array in lay["places"]:
 		var d := at(Vector2(p[1], p[2])) - player.global_position
 		if absf(d.y) > 3.5 and p[0] != "城牆走道":
@@ -309,6 +345,17 @@ func close_menu() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
+## Esc 選單中間那幾列：換一座據點、換部落旗。室內改成「離開」
+func _menu_rows(menu: TownMenu, box: VBoxContainer) -> void:
+	TownScene.pick_rows(box, 20, func(id: String): TownScene.enter(get_tree(), id), lay["id"])
+	if lay.has("culture"):
+		var now := TownBuilder.tribe_of(lay)
+		menu.add_button("部落旗幟：%s" % TribeFlags.TRIBES[now]["name"], func():
+			var ids := TribeFlags.TRIBES.keys().filter(func(t: String) -> bool: return TribeFlags.TRIBES[t]["culture"] == lay["culture"])
+			TownBuilder.tribe = ids[(ids.find(now) + 1) % ids.size()]
+			TownScene.enter(get_tree(), lay["id"]))
+
+
 static var _pick := ""               # 選單現在看哪一國
 
 ## 選一座據點：上面一排選國家，下面城鎮、城堡、村莊各一區，太多就換行。here = 現在這座，不能按
@@ -323,6 +370,12 @@ static func pick_rows(parent: Control, font: int, cb: Callable, here := "") -> v
 		by[c["group"]][c["kind"]].append([id, c["name"], c["note"]])
 		if id == here:
 			_pick = c["group"]
+	for id: String in RoomLayouts.ROOMS:                # 室內：每國的大廳與旅店
+		var g: String = TownStyle.S[RoomLayouts.ROOMS[id]["nation"]]["name"]
+		if by.has(g):
+			if not by[g].has("室內"):
+				by[g]["室內"] = []
+			by[g]["室內"].append([id, RoomLayouts.ROOMS[id]["name"], ""])
 	if not by.has(_pick):
 		_pick = by.keys()[0]
 	var tabs := HFlowContainer.new()
@@ -396,27 +449,21 @@ class TownMenu extends Control:
 		t.add_theme_font_size_override("font_size", 30)
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_box.add_child(t)
-		_button("繼續", town.close_menu)
-		TownScene.pick_rows(_box, 20, func(id: String): TownScene.enter(town.get_tree(), id), town.lay["id"])
-		if town.lay.has("culture"):
-			var now := TownBuilder.tribe_of(town.lay)
-			_button("部落旗幟：%s" % TribeFlags.TRIBES[now]["name"], func():
-				var ids := TribeFlags.TRIBES.keys().filter(func(t: String) -> bool: return TribeFlags.TRIBES[t]["culture"] == town.lay["culture"])
-				TownBuilder.tribe = ids[(ids.find(now) + 1) % ids.size()]
-				TownScene.enter(town.get_tree(), town.lay["id"]))
-		_button("時段：%s" % TownScene.TIME_NAMES[HdField.time_of_day], func():
+		add_button("繼續", town.close_menu)
+		town._menu_rows(self, _box)
+		add_button("時段：%s" % TownScene.TIME_NAMES[HdField.time_of_day], func():
 			var ks := TownScene.TIME_NAMES.keys()
 			HdField.time_of_day = ks[(ks.find(HdField.time_of_day) + 1) % ks.size()]
 			town.apply_light()
 			_fill())
-		_button("光影畫質：%s" % GameConfig.LIGHT_NAMES[GameConfig.light_quality], func():
+		add_button("光影畫質：%s" % GameConfig.LIGHT_NAMES[GameConfig.light_quality], func():
 			GameConfig.cycle_light_quality()
 			_fill())
-		_button("回初始選單", func():
+		add_button("回初始選單", func():
 			get_tree().paused = false
 			get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
 
-	func _button(text: String, cb: Callable) -> void:
+	func add_button(text: String, cb: Callable) -> void:
 		var b := Button.new()
 		b.text = text
 		b.custom_minimum_size = Vector2(340, 46)
