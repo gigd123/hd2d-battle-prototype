@@ -74,7 +74,7 @@ static func _pair(list: Array) -> Array:
 ## 赤岩（首都）：最大的一座。五堆火的長火塘、國王高座、樑下吊著一整艘長船、兩側戰利品
 static func _capital() -> Dictionary:
 	return _base("王座長屋", "hall", 18.0, 42.0, 4.0, 8.6, 5.4, [-14.5, -9.5, -4.5, 0.5, 5.5, 10.5, 15.5], {
-		"smoke": [-4.0, 4.0, 12.0], "ship": {"z": 5.0, "half": 4.6, "y": 6.4, "top": 11.4}, "dais": [[-9.0, 9.0, -21.0, -15.6, 0.45, -4.6, 4.6, 0.8], [-4.0, 4.0, -21.0, -17.2, 0.9, -2.6, 2.6, 0.8]],
+		"smoke": [-4.0, 4.0, 12.0], "ship": {"z": 5.0, "half": 4.6, "y": 6.4, "top": 11.4}, "dais": [[-9.0, 9.0, -21.0, -15.6, 0.45, -6.8, 6.8, 0.8], [-4.0, 4.0, -21.0, -17.2, 0.9, -2.6, 2.6, 1.4]],
 		"windows": {"n": [["small", -2.6, 9.2, 1.4], ["small", 2.6, 9.2, 1.4]], "s": [["small", -1.6, 8.0, 1.4], ["small", 1.6, 8.0, 1.4]]},
 		"on_wall": _both([["shields", -7.0, {"n": 3, "y": 2.5, "pat": 0}], ["axes", -12.0, {"y": 2.5}], ["hanging", -2.2, {"y": 3.5, "h": 2.3, "w": 1.3}], ["shields", 3.0, {"n": 3, "y": 2.5, "pat": 1}], ["sconce", 5.6, {}],
 				["hanging", 8.0, {"y": 3.5, "h": 2.3, "w": 1.3, "c": 1}], ["axes", 11.4, {"y": 2.5}], ["oars", 14.0, {"n": 4}], ["spears", -9.6, {"n": 5}], ["sconce", -4.4, {}], ["bench", 1.0, {"ln": 3.0, "fur": true}], ["bench", 9.4, {"ln": 3.0, "fur": true}]])
@@ -82,10 +82,10 @@ static func _capital() -> Dictionary:
 				["oars", "n", -5.6, {"cross": true, "y": 5.2}], ["oars", "n", 5.6, {"cross": true, "y": 5.2}], ["shields", "s", -4.6, {"n": 3, "y": 3.0, "pat": 2}], ["shields", "s", 4.6, {"n": 3, "y": 3.0}], ["net", "s", 0.0, {"y": 6.6, "w": 5.0}]],
 		"parts_list": [["highseat", 0, -19.2, 0, {"king": true}], ["furrug", 0, -17.9, 0, {"s": 2.2}], ["longfire", 0, 1.0, 0, {"ln": 17.0, "w": 2.0, "fires": 5, "e": 9.0, "range": 16.0}],
 				["furrug", 0, 13.6, 0, {"s": 3.0}], ["treasure", -6.6, -18.6, 20], ["mapboard", 6.4, -18.2, 90]]
-			+ _pair([["board", 3.4, -4.6, 90, {"ln": 4.4}], ["board", 3.4, 0.8, 90, {"ln": 4.4}], ["board", 3.4, 6.2, 90, {"ln": 4.4}], ["board", 7.2, 12.4, 90, {"ln": 4.2, "side": 1}], ["rack", 4.6, 19.0, 180, {"w": 2.4}], ["sacks", 8.6, 17.6, -90], ["brazier", 3.4, -16.4, 0, {"e": 3.0}], ["barrel", 8.0, 19.6, 0], ["barrel", 7.1, 20.1, 0], ["chest", 7.6, -13.0, -90]]),
+			+ _pair([["board", 3.4, -4.6, 90, {"ln": 4.4}], ["board", 3.4, 0.8, 90, {"ln": 4.4}], ["board", 3.4, 6.2, 90, {"ln": 4.4}], ["board", 7.2, 12.4, 90, {"ln": 4.2, "side": 1}], ["rack", 4.6, 19.0, 180, {"w": 2.4}], ["sacks", 8.6, 17.6, -90], ["brazier", 8.0, -16.6, 0, {"e": 3.0}], ["barrel", 8.0, 19.6, 0], ["barrel", 7.1, 20.1, 0], ["chest", 7.6, -13.0, -90]]),
 		"places": [["王座", 0, -16.2, "任務、外交之後開放"], ["海圖桌", 5.0, -17.4, "局勢情報之後開放"], ["戰利品", -4.9, -17.4, ""], ["長火塘", 0, 11.0, ""]],
 		"lord_at": Vector2(0, -18.0), "steward_at": Vector2(-3.2, -14.0),
-		"people": [["guard", [Vector2(-2.3, -18.2)], S], ["guard", [Vector2(2.3, -18.2)], S], ["guard", [Vector2(-2.2, 18.4)], N], ["guard", [Vector2(2.2, 18.4)], N], ["swordsman", [Vector2(-7.4, -1.6)], E], ["swordsman", [Vector2(7.2, 4.4)], W], ["archer", [Vector2(6.8, -6.6)], Vector2(-1, 0.4)],
+		"people": [["guard", [Vector2(-3.2, -18.0)], S], ["guard", [Vector2(3.2, -18.0)], S], ["guard", [Vector2(-2.2, 18.4)], N], ["guard", [Vector2(2.2, 18.4)], N], ["swordsman", [Vector2(-7.4, -1.6)], E], ["swordsman", [Vector2(7.2, 4.4)], W], ["archer", [Vector2(6.8, -6.6)], Vector2(-1, 0.4)],
 			["folk", [Vector2(1.9, -9.6)], Vector2(-0.3, 1)], ["folk", [Vector2(-1.9, 11.6)], Vector2(0.4, -1)], ["folk", [Vector2(6.6, 8.6), Vector2(6.6, -8.0)]], ["folk", [Vector2(-6.6, -8.0), Vector2(-6.6, 8.6)]]],
 	})
 
@@ -156,7 +156,7 @@ static func _war() -> Dictionary:
 			+ _pair([["board", 2.85, 1.0, 90, {"ln": 5.6}], ["brazier", 2.6, -9.6, 0]]),
 		"places": [["高座", 0, -7.4, "任務、外交之後開放"], ["武器架", 4.8, 8.6, ""], ["戰士睡鋪", -4.3, 6.6, ""]],
 		"lord_at": Vector2(0, -9.9), "steward_at": Vector2(-2.6, -6.8),
-		"people": [["guard", [Vector2(-1.8, -10.2)], S], ["guard", [Vector2(1.8, -10.2)], S], ["guard", [Vector2(1.9, 10.6)], N], ["swordsman", [Vector2(4.4, 7.0)], Vector2(-1, -0.4)], ["swordsman", [Vector2(-1.6, 6.4)], Vector2(0.4, -1)], ["archer", [Vector2(1.6, -4.4)], Vector2(-0.4, 1)], ["folk", [Vector2(-4.5, 7.4), Vector2(-1.4, 7.4), Vector2(1.0, 7.8)]]],
+		"people": [["guard", [Vector2(-1.8, -10.2)], S], ["guard", [Vector2(1.8, -10.2)], S], ["guard", [Vector2(1.9, 10.6)], N], ["swordsman", [Vector2(3.4, 7.8)], Vector2(-1, -0.4)], ["swordsman", [Vector2(-1.6, 6.4)], Vector2(0.4, -1)], ["archer", [Vector2(1.6, -4.4)], Vector2(-0.4, 1)], ["folk", [Vector2(-4.5, 7.4), Vector2(-1.4, 7.4), Vector2(1.0, 7.8)]]],
 	})
 
 
