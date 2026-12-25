@@ -11,8 +11,9 @@ extends Node
 ##   crowd_avg / peak  擠成一團的比例：身邊 1.0 m 內（中心距）有 3 個以上士兵（不分敵我）的人佔活著士兵的比例；
 ##                     橫隊間距 1.4 m 時是 0，人擠人才會算進去。avg 是主力接敵到結束的平均，peak 是最高
 ##   engaged_avg       交戰中比例（身邊 2.5 m 內有敵人）在主力接敵後的平均
-##   out_of_map        有士兵跑出地圖邊界、位置變成 NaN、或離地面高度超過 6 m 的次數
+##   out_of_map        有士兵跑出地圖邊界、位置變成 NaN、或離地面高度超過 6 m（攻城戰再加城牆與塔樓高度）的次數
 ##   max_idle_gap      雙方都還有人時，最久多少秒沒有人陣亡（太久代表僵住）
+##   stuck             想走、附近沒敵人，卻 20 秒以上沒離開原地 1.5 m 的士兵（_sample_stuck）；--dump-at=秒 印出那一刻每個人的狀態
 ##   flank_share       側擊比例（雙方各一個＝「這一方打出去的」）：近身攻擊（3.5 m 內）裡從目標小隊側面／背後打的加權比例
 ##                     （正面 0、側面 0.5、背後 1，跟士氣的側擊算法相同），主力接敵到結束每 0.5 秒取樣平均
 ##   cav_contact / inf_contact  該方騎兵／步兵第一次有 25% 以上（活著的）身邊 2.5 m 內有敵人的秒數（-1 = 沒有）；
@@ -230,12 +231,14 @@ func _sample() -> void:
 		_start_pos = bm.pos.duplicate()
 	var cell := {}
 	var ids := PackedInt32Array()
+	var h_max := 6.0 + (bm.siege.lay.wall_h + bm.siege.lay.tower_h if bm.siege != null else 0.0)
+	_sample_stuck()
 	for i in bm.count:
 		if bm.state[i] == BattleManager.State.DEAD:
 			continue
 		var p := bm.pos[i]
 		if is_nan(p.x) or is_nan(p.z) or absf(p.x) > half + 0.5 or absf(p.z) > half + 0.5 \
-				or absf(p.y - bm.terrain.get_height(p.x, p.z)) > 6.0:
+				or absf(p.y - bm.terrain.get_height(p.x, p.z)) > h_max:
 			_bad_pos += 1
 			if _bad_first == "":
 				_bad_first = "t=%.1f 士兵 %d 位置 %s" % [bm.battle_time, i, str(p)]
@@ -302,6 +305,56 @@ func _sample() -> void:
 		_crowd_peak = maxf(_crowd_peak, _crowd_ratio)
 	if int(bm.battle_time * 2.0) % 20 == 0:
 		_timeline.append([snappedf(bm.battle_time, 0.1), bm.alive_count[0], bm.alive_count[1], snappedf(_engaged_ratio, 0.01), snappedf(_crowd_ratio, 0.01)])
+
+
+## 卡住：想走（state = MOVE）、身邊 3 m 沒有敵人，卻 20 秒以上沒離開原地 1.5 m。記最多同時幾人、發生在哪裡
+var _stk_p := PackedVector3Array()
+var _stk_t := PackedFloat32Array()
+var _stk_max := [0, 0]
+var _stk_sum := [0, 0]                  # 人·秒
+var _stk_eg := []
+var _stk_hist := {}
+
+
+func _dump() -> void:
+	for i in bm.count:
+		if bm.state[i] == BattleManager.State.DEAD:
+			continue
+		var q := bm.pos[i]
+		var tg: int = bm.target[i]
+		var tq: Vector3 = bm.pos[tg] if tg >= 0 else Vector3.ZERO
+		print("DUMP %.0f #%d t%d u%d lo=%s lvl%d st%d ord%d role%d lad%d p=(%.2f,%.2f,%.2f) v=%.2f cd=%.2f stun=%.2f tg=%d t%s tp=(%.2f,%.2f,%.2f) still=%.0f slot%d sq%d" % [bm.battle_time, i, bm.team[i], bm.utype[i], UnitDefs.get_def(bm.lo[i]).get("id", "?"), bm.lvl[i], bm.state[i], bm.squad_order[bm.squad[i]], bm.squad_role[bm.squad[i]], bm.squad_ladder[bm.squad[i]], q.x, q.y, q.z, bm.vel[i].length(), bm.atk_cooldown[i], bm.stun[i], tg, str(bm.lvl[tg]) if tg >= 0 else "-", tq.x, tq.y, tq.z, bm.battle_time - _stk_t[i], bm.slot[i], bm.squad[i]])
+
+
+func _sample_stuck() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--dump-at=") and absf(bm.battle_time - float(a.get_slice("=", 1))) < 0.26:
+			_dump()
+	if _stk_p.size() != bm.count:
+		_stk_p = bm.pos.duplicate()
+		_stk_t.resize(bm.count)
+		_stk_t.fill(bm.battle_time)
+	var n := [0, 0]
+	var eg := []
+	for i in bm.count:
+		if bm.state[i] == BattleManager.State.DEAD:
+			continue
+		var tg: int = bm.target[i]
+		if bm.state[i] != BattleManager.State.MOVE or bm.pos[i].distance_squared_to(_stk_p[i]) > 2.25 \
+				or (tg >= 0 and bm.pos[tg].distance_squared_to(bm.pos[i]) < 9.0):
+			_stk_p[i] = bm.pos[i]
+			_stk_t[i] = bm.battle_time
+		elif bm.battle_time - _stk_t[i] >= 20.0:
+			n[bm.team[i]] += 1
+			var q := bm.pos[i]
+			eg.append([i, bm.squad_order[bm.squad[i]], bm.utype[i], bm.lvl[i], snappedf(q.x, 0.1), snappedf(q.y, 0.1), snappedf(q.z, 0.1)])
+			var k := "%d,%d,%d" % [roundi(q.x / 4.0) * 4, roundi(q.y / 2.0) * 2, roundi(q.z / 4.0) * 4]
+			_stk_hist[k] = _stk_hist.get(k, 0) + 1
+	for t in 2:
+		_stk_sum[t] += n[t] * 0.5
+	if n[0] + n[1] > _stk_max[0] + _stk_max[1]:
+		_stk_max = n
+		_stk_eg = [snappedf(bm.battle_time, 0.1), eg.slice(0, 6)]
 
 
 func _calc_drift() -> void:
@@ -378,6 +431,7 @@ func _report(note: String) -> void:
 		"crowd_avg": snappedf(_crowd_sum / maxf(1, _n_after), 0.001), "crowd_peak": snappedf(_crowd_peak, 0.001),
 		"engaged_avg": snappedf(_eng_sum / maxf(1, _n_after), 0.001),
 		"out_of_map": _bad_pos, "out_first": _bad_first, "max_idle_gap": snappedf(_max_gap, 0.1),
+		"stuck": {"max": _stk_max, "man_s": _stk_sum, "eg": _stk_eg, "at": _stk_hist},
 		"kill_src": ks, "note": note, "timeline": _timeline,
 		"flank_share": [snappedf(_flank_w[0] / maxf(1, _flank_n[0]), 0.001), snappedf(_flank_w[1] / maxf(1, _flank_n[1]), 0.001)],
 		"crits": [bm.n_crits[0], bm.n_crits[1]],      # 穿隙爆擊次數

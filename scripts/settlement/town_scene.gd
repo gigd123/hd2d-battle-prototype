@@ -174,6 +174,8 @@ func _build_people() -> void:
 		folk += int(e[0] == "folk")
 		if f.setup(e[0], path, e[2] if e.size() > 2 else Vector2.ZERO, rng, lay["nation"], folk):
 			add_child(f)
+		else:
+			f.free()                       # 舊美術沒有圖：不放進場景的要自己釋放
 	for h: Array in lay["horses"]:
 		var bs := GameConfig.baked_set(h[3] if h.size() > 3 else "horse")
 		if bs == null:

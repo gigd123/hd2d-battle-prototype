@@ -86,6 +86,7 @@ var wall_tint := Color.WHITE
 var wall_style := ""                # 正面城牆的國家外觀（"a"～"e"、"b_red"，SiegeFront.S）；空的 = 通用石牆。只換外觀，尺寸與碰撞不變
 
 var moat := {}              # 護城河（見檔頭）；--engines=moat 用 default_moat()
+var streets := false        # 兩段式的城鎮（格局另有 "raid" 欄位）：城牆失守後進街道戰
 var engines: Array = []     # 攻城器械（見檔頭）；GameConfig.siege_engines 有指定就用那一份（護城河也是）
 var _gate_world := Vector3.ZERO     # plan_gate 換成據點世界座標
 var _town := {}             # 據點的格局檔（proto 是空的）
@@ -111,7 +112,7 @@ static func choices() -> Array:
 	for t: String in TownLayouts.FILES:
 		var d := TownLayouts.layout(t)
 		if d.has("siege"):
-			out.append([t, d["name"] if not t in TownLayouts.RECIPES else "%s（%s%s）" % [d["name"], TownStyle.S[d["nation"]]["name"], d["kind"]], "攻城戰"])
+			out.append([t, d["name"] if not t in TownLayouts.RECIPES else "%s（%s%s）" % [d["name"], TownStyle.S[d["nation"]]["name"], d["kind"]], "兩段式攻城" if d.has("raid") else "攻城戰"])
 		elif d.has("raid"):
 			out.append([t, d["name"], "村莊戰"])
 	return out
@@ -126,6 +127,7 @@ static func from_layout(d: Dictionary) -> SiegeLayout:
 	l.id = str(d.get("id", ""))
 	l.moat = s.get("moat", {})
 	l.engines = s.get("engines", [])
+	l.streets = d.has("raid")
 	var face: Dictionary = faces[0]
 	for k: String in face:
 		var cur: Variant = l.get(k)
@@ -260,24 +262,35 @@ func has_town() -> bool:
 	return not _town.is_empty()
 
 
+## 據點世界 → 攻城座標的變換（格局的 "xf"）
+func town_xf() -> Transform3D:
+	var d := -plan_out.normalized()
+	return Transform3D(Basis(Vector3.UP, atan2(d.y, d.x)), from_town(Vector3.ZERO))
+
+
 ## 據點格局的攻城版：整座城轉到攻城座標（"xf"），拿掉由 SiegeMap 蓋的正面城牆與城門，清空 clear 範圍的雜物。
 ## 走動版改了格局，攻城版跟著變
 func town_layout() -> Dictionary:
 	var t := _town.duplicate()
-	var d := -plan_out.normalized()
-	t["xf"] = Transform3D(Basis(Vector3.UP, atan2(d.y, d.x)), from_town(Vector3.ZERO))
+	t["xf"] = town_xf()
 	t["walls"] = (t["walls"] as Array).filter(func(w: Array) -> bool:
 		return not (_on_front(TownLayouts.at(t, w[0])) and _on_front(TownLayouts.at(t, w[1]))))
 	t["parts_list"] = (t["parts_list"] as Array).filter(func(p: Array) -> bool:
 		var at := TownLayouts.at(t, Vector2(p[1], p[2]))
-		if p[0] == "gate" and _on_front(at):
-			return false
+		return not (p[0] == "gate" and _on_front(at)))
+	clear_town(t)
+	return t
+
+
+## 守軍先清空 clear 範圍的雜物與圍籬（街道戰也用同一份，兩段看起來才一樣）；t 要先有 "xf"
+func clear_town(t: Dictionary) -> void:
+	t["parts_list"] = (t["parts_list"] as Array).filter(func(p: Array) -> bool:
+		var at := TownLayouts.at(t, Vector2(p[1], p[2]))
 		if p[0] == "field" and SiegeTownTerrain.FIELD.has_point(Vector2(at.x, at.z)):
 			return false                   # 城前的田：攻城時收掉作物，免得擋路
 		return KEEP_PARTS.has(p[0]) or not _cleared(at))
 	t["fences"] = (t["fences"] as Array).filter(func(f: Array) -> bool:
 		return not (f[1] as Array).any(func(p: Vector2) -> bool: return _cleared(TownLayouts.at(t, p))))
-	return t
 
 
 func _on_front(p: Vector3) -> bool:
