@@ -91,6 +91,15 @@ func _build_home() -> void:
 		b.add_theme_font_size_override("font_size", 22)
 		b.pressed.connect(item[1])
 		box.add_child(b)
+	var langs := Lang.LANGUAGES.keys()
+	var lb := Button.new()                       # 按一下換下一種語言；整個選單重建，組好的句子也會換
+	lb.text = "語言 Language：%s" % Lang.LANGUAGES[Lang.current()]
+	lb.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	lb.custom_minimum_size = Vector2(380, 44)
+	lb.pressed.connect(func() -> void:
+		Lang.use(langs[(langs.find(Lang.current()) + 1) % langs.size()])
+		get_tree().reload_current_scene())
+	box.add_child(lb)
 
 
 func _go_map(id: String) -> void:
