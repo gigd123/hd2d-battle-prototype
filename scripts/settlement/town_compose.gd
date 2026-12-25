@@ -617,6 +617,8 @@ func _siege(r: Dictionary) -> Dictionary:
 		f["moat"] = {"x": Vector2(8.0 - float(r["moat"]["gap"]) - float(r["moat"]["w"]), 8.0 - float(r["moat"]["gap"]))}
 	if r.has("skin"):
 		f["wall_style"] = "%s_%s" % [style, r["skin"]]
+	if TownStyle.S[nation].has("gate_hp"):      # E 國的城門比較厚
+		f["gate_hp"] = TownStyle.S[nation]["gate_hp"]
 	f.merge(r.get("siege", {}), true)
 	return f
 
