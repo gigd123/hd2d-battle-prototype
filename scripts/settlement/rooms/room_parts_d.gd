@@ -7,7 +7,7 @@ extends RefCounted
 ##   col_z 屋架的位置；smoke 屋頂煙口的 z；ship 樑下吊的長船；logs 疊木牆；bones 屋架換成鯨骨
 
 const L := TownKit.L
-const OWN := ["post", "ribfoot", "beast", "longfire", "firering", "highseat", "shield", "shields", "axes", "spears", "oars", "net", "ropes", "prow", "hanging",
+const OWN := ["post", "ribfoot", "beast", "longfire", "firering", "highseat", "shield", "shields", "axes", "spears", "oars", "net", "ropes", "prow", "prowgate", "hanging",
 	"board", "bench", "counter", "kegs", "shelf", "sconce", "chest", "whale", "bunk", "screen", "fish", "loom", "anchor", "mapboard", "stone", "ore", "stump", "treasure", "peat", "hide", "furrug"]
 const SHELL := ["roof", "wall"]
 const LOG := Color(0.78, 0.68, 0.56)
@@ -549,6 +549,30 @@ static func prow(k: TownKit, o: Dictionary) -> void:
 static func _along(p: Array, t: float) -> Vector3:
 	var i := clampi(int(t), 0, p.size() - 2)
 	return (p[i] as Vector3).lerp(p[i + 1], clampf(t - i, 0.0, 1.0))
+
+
+## 一對巨大的長船船首柱，左右相對彎成拱門，柱頂海獸頭朝門裡（首都的標誌）。w 半寬、h 高、s 粗細
+static func prowgate(k: TownKit, o: Dictionary) -> void:
+	var w: float = o.get("w", 3.0)
+	var h: float = o.get("h", 6.0)
+	var s: float = o.get("s", 1.0)
+	var line := [Vector2(1.0, 0.0), Vector2(1.10, 0.18), Vector2(1.14, 0.38), Vector2(1.08, 0.58), Vector2(0.92, 0.76), Vector2(0.66, 0.90)]
+	for q: float in [-1.0, 1.0]:
+		var pts := line.map(func(e: Vector2) -> Vector3: return Vector3(q * w * e.x, h * e.y, 0))
+		for i in pts.size() - 1:
+			var r := (0.62 - 0.055 * i) * s
+			var a: Vector3 = pts[i]
+			var b: Vector3 = pts[i + 1]
+			var up := (b - a).normalized()
+			k.beam(a - up * 0.05, b + up * 0.05, r, r * 0.8, RED * (2.3 if i % 2 else 2.0))
+			k.beam(a, b, r * 0.8 + 0.08, r * 0.3, OCHRE * 2.2)
+			k.beam(a, b, r * 0.3, r * 0.8 + 0.08, OCHRE * 2.2)                    # 漆成暗紅，四面各一道赭黃
+			k.beam(b - up * 0.09, b + up * 0.09, r + 0.08, r * 0.8 + 0.12, Color(1.7, 1.25, 0.6), L.METAL)
+		k.push(Transform3D(Basis(Vector3.UP, -q * deg_to_rad(62.0)), (pts[-1] as Vector3) + Vector3(0, 0.25 * s, 0)))
+		beast(k, {"s": 1.9 * s, "tint": Color(1.25, 1.0, 0.66)})
+		k.pop()
+		k.box(L.RUBBLE, Vector3(q * w - 0.5 * s, 0, -0.45 * s), Vector3(q * w + 0.5 * s, 0.4, 0.45 * s), STONE * 0.9, -1, "-y")
+		k.col_cyl(Vector3(q * w, 0, 0), 0.45 * s, 3.0)
 
 
 ## 直掛的羊毛掛旗：暗紅或赭黃，菱形紋（原創），底邊流蘇。h 長、y 頂端高
