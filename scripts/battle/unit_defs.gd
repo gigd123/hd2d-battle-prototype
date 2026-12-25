@@ -465,6 +465,6 @@ static func resolve(id: String, unit: int) -> int:
 	if i < 0:
 		return default_for(unit)
 	var c: Dictionary = configs()[i]
-	if int(c["unit"]) != unit or (c.get("hidden", false) and not c.get("tree", false)):
+	if int(c["unit"]) != unit or (c.get("hidden", false) and not c.get("tree", false) and not LordDefs.is_lord(id)):
 		return default_for(unit)
 	return i

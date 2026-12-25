@@ -3,10 +3,12 @@ extends Node3D
 ## 兵種閱兵場（測試功能；Leo 2026-12-23）：平原上把各國所有兵種排好，玩家騎馬一國一國看。
 ## 一國一排（步兵線 → 弓兵線 → 騎兵線，各線由低階到高階），每種兵一組、頭上掛名牌；騎近時右上角顯示裝備說明。
 ## 名單直接讀 TroopTree.nations()：國家檔加了兵種或新國家（有預設軍團 army 的），這裡自動多出來。
+## 每國最左邊先站國王與領主（LordDefs，一人一組），再接兵種。
 ## 只負責排位置與名牌；士兵由 BattleManager.spawn_parade() 生成，站著不打。
 
 const PER_TROOP := 5
 const PER_TROOP_MIX := 10               # 每人隨機配武器的兵種多站一排，才看得到不同武器
+const LORD_W := {true: 3.4, false: 2.0}  # 領主一人佔多寬（騎馬、步行）
 const GAP := 3.2                        # 兩組之間（公尺）
 const ROW_GAP := 24.0                   # 兩國之間
 const PATH := 6.5                       # 玩家騎馬的路線離前排多遠
@@ -14,7 +16,7 @@ const FACE := Vector3(0, 0, 1)          # 士兵面向
 const INFO_RANGE := 9.0                 # 多近才顯示說明
 const EDGE := 0.8                       # 地圖外圍 20% 是抬高的邊界（BattleTerrain._height_at），隊伍排在裡面
 
-## 每組：{fac, troop, unit, loadout, count, anchor（前排中央）, width}
+## 每組：{fac, troop, unit, loadout, count, anchor（前排中央）, width, lord（LordDefs 的一筆，兵種 = 空）}
 var groups: Array = []
 ## 每國一排：{id, name, x0（最左邊）, z}
 var rows: Array = []
@@ -31,6 +33,14 @@ func _init() -> void:
 		var z := (r - (nations.size() - 1) * 0.5) * ROW_GAP
 		var x := 0.0
 		var from := groups.size()
+		for l in LordDefs.of(fac["id"]):
+			var lu := int(TroopTree.LINES[fac["troops"][l["troop"]]["line"]])
+			var lw: float = LORD_W[lu == 2]
+			groups.append({"fac": fac["id"], "troop": l["troop"], "unit": lu, "loadout": UnitDefs.index_of(LordDefs.config_id(l["id"])),
+				"count": 1, "big": false, "lord": l, "anchor": Vector3(x + lw * 0.5, 0, z), "width": lw})
+			x += lw + 2.0
+		if x > 0.0:
+			x += GAP
 		for tid in _sorted_troops(fac):
 			var t: Dictionary = fac["troops"][tid]
 			var unit := int(TroopTree.LINES[t["line"]])
@@ -40,7 +50,7 @@ func _init() -> void:
 				w *= 0.5
 			groups.append({"fac": fac["id"], "troop": tid, "unit": unit,
 				"loadout": UnitDefs.index_of(TroopTree.config_id(fac["id"], tid)),
-				"count": 1 if big else (PER_TROOP_MIX if TroopTree.kits_of(t).size() > 1 else PER_TROOP), "big": big,
+				"count": 1 if big else (PER_TROOP_MIX if TroopTree.kits_of(t).size() > 1 else PER_TROOP), "big": big, "lord": {},
 				"anchor": Vector3(x + w * 0.5, 0, z), "width": w})
 			x += w + GAP
 		var len := x - GAP
@@ -87,6 +97,9 @@ func build_labels(terrain: BattleTerrain) -> void:
 		var up := 3.9 if TroopDefs.get_def(g["unit"])["mounted"] else 2.9
 		if g["big"]:
 			up = 5.6
+		if not (g["lord"] as Dictionary).is_empty():
+			_label("%s\n%s" % [g["lord"]["title"], g["lord"]["name"]], g["anchor"], up + 0.3, 36, Color(1.0, 0.84, 0.45), terrain)
+			continue
 		_label("%s\n%d 階" % [t["name"], int(t["tier"])], g["anchor"], up, 36, Color(1.0, 0.97, 0.88), terrain)
 	for r in rows:
 		_label(r["name"], Vector3(r["x0"] - 7.0, 0, r["z"]), 3.2, 84, Color(1.0, 0.84, 0.45), terrain)
@@ -120,7 +133,10 @@ func info_at(p: Vector3) -> String:
 		return ""
 	var fac := TroopTree.faction(best["fac"])
 	var t: Dictionary = fac["troops"][best["troop"]]
-	var lines: Array[String] = [fac["name"], "%s　%s線第 %d 階" % [t["name"], TroopTree.LINE_NAMES[t["line"]], int(t["tier"])],
+	var lord: Dictionary = best["lord"]
+	if not lord.is_empty():
+		t = LordDefs.troop_of(fac, lord)
+	var lines: Array[String] = [fac["name"], "%s　%s線第 %d 階" % [t["name"], TroopTree.LINE_NAMES[t["line"]], int(t["tier"])] if lord.is_empty() else "%s（名字與外型暫定，數值同%s）" % [LordDefs.full_name(lord), t["name"]],
 		"盔甲減傷 %d%%" % roundi(float(UnitDefs.get_def(best["loadout"])["armor_reduce"]) * 100.0)]
 	if t.has("horse"):
 		lines.append("馬：%s" % TroopDefs.HORSES[t["horse"]]["name"])
