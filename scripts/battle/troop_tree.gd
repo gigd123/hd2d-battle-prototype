@@ -463,7 +463,7 @@ static func _finish_extra(c: Dictionary) -> void:
 
 
 ## 騎兵武器落馬後換成的步兵武器
-const FOOT_OF := {"cav_sword": "sword", "cav_greatsword": "greatsword", "cav_axe": "axe_hl", "cav_mace": "mace_hs"}
+const FOOT_OF := {"cav_sword": "sword", "cav_greatsword": "greatsword", "cav_axe": "axe_hl", "cav_great_axe": "axe_ts_fine", "cav_mace": "mace_hs"}
 
 
 ## 一組裝備（kit）生成這組要用的所有配置，回傳主配置。kit 欄位：

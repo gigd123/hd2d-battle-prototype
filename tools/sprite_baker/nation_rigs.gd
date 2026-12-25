@@ -27,6 +27,7 @@ const PARTS := {"a_": "res://tools/sprite_baker/nation_parts_a.gd", "b_": "res:/
 	# 五國國王與領主
 	"l_": "res://tools/sprite_baker/lord_parts.gd",
 	"v_": "res://tools/sprite_baker/lord_parts_2.gd",
+	"w_": "res://tools/sprite_baker/lord_parts_3.gd",
 	# 五國平民
 	"p_": "res://tools/sprite_baker/civil_parts.gd",
 	# D 國盾女

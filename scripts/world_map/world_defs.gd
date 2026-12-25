@@ -152,7 +152,7 @@ const FIVE_LORDS := [
 	{"name": "皇帝 陸承衍", "look": "b_emperor", "nation": "b", "size": 110, "seat": "b_capital", "keep": true},
 	{"name": "賀朔", "look": "b_heshuo", "nation": "b", "size": 80, "seat": "b_capital", "field": true},
 	{"name": "孤鴻", "nation": "b", "size": 85, "seat": "b_wall_town", "army": "b:guhong", "keep": true},            # 長城北段主將
-	{"name": "沈嶽", "look": "b_shenyue", "nation": "b", "size": 85, "seat": "b_wall_castle", "army": "b:wall", "keep": true},          # 長城派系
+	{"name": "許忠", "look": "b_xuzhong", "nation": "b", "size": 85, "seat": "b_wall_castle", "army": "b:xuzhong", "keep": true},       # 孤鴻的親信，擅長防守（Leo 2026-12-25；原本的沈嶽先離開地圖，等有新的駐地）
 	{"name": "曹令則", "look": "b_cao", "nation": "b", "size": 80, "seat": "b_wall_south", "keep": true},         # 皇帝親信
 	{"name": "衛長風", "look": "b_wei", "nation": "b", "size": 90, "seat": "b_castle_lake"},
 	{"name": "石崇山", "look": "b_shi", "nation": "b", "size": 80, "seat": "b_town_forge"},

@@ -28,7 +28,7 @@ const SETS := {
 	"v_c_adalbert": ["armor_c_adalbert", "helm_c_adalbert", "shield_c_adalbert", "c_:weapon_silver_sword", "c_:lance_ice"],
 	"v_c_torben": ["armor_c_torben", "head_c_torben", "shield_c_torben", "c_:weapon_silver_sword"],
 	"v_c_naima": ["body_female", "armor_c_naima", "head_c_naima", "shield_c_naima", "weapon_c_naima"],
-	"v_c_jorg": ["armor_c_jorg", "head_c_jorg", "c_:quiver_hide", "c_:weapon_short_sword"],
+	"v_c_jorg": ["armor_c_jorg", "head_c_jorg", "shield_c_jorg", "c_:weapon_silver_sword", "c_:lance_fur"],
 	# D 重步兵王國
 	"v_d_halstein": ["armor_d_halstein", "head_d_halstein", "shield_d_halstein", "d_:weapon_bearded_axe"],
 	"v_d_ingvi": ["body_female", "armor_d_ingvi", "head_d_ingvi", "shield_d_ingvi", "d_:weapon_viking_sword"],
@@ -36,7 +36,7 @@ const SETS := {
 	"v_d_gudmund": ["armor_d_gudmund", "head_d_gudmund", "shield_d_gudmund", "d_:weapon_viking_sword"],
 	"v_d_runa": ["body_female", "armor_d_runa", "head_d_runa", "shield_d_runa", "d_:quiver_red", "d_:weapon_viking_sword"],
 }
-const KEEP_PARTS := {"v_a_marcel": ["Xbow_"], "v_a_ashlin": ["Bow_"], "v_b_suheng": ["Bow_"], "v_b_fang": ["Xbow_"], "v_b_xue": ["Modao_"], "v_c_usha": C_BOW_KEEP, "v_c_jorg": ["Bow_"], "v_d_runa": ["Bow_"]}
+const KEEP_PARTS := {"v_a_marcel": ["Xbow_"], "v_a_ashlin": ["Bow_"], "v_b_suheng": ["Bow_"], "v_b_fang": ["Xbow_"], "v_b_xue": ["Modao_"], "v_c_usha": C_BOW_KEEP, "v_d_runa": ["Bow_"]}
 
 # 領主自己的顏色
 const NAVY := Color(0.075, 0.12, 0.22)         # 馬塞爾（白帆港）
@@ -693,38 +693,31 @@ static func shield_c_adalbert(root: Node3D) -> void:
 	_frost(P._heater(root, C_SILVER, FROST.darkened(0.25)), Vector3(0.090, 0, -0.035), 0.32, true)
 
 
-## 托爾本（寒崖堡的雪境部落領主，攀崖好手）：深灰皮甲綴鐵片、岩羊皮長披，腰間掛一捆登山繩與鐵爪
+## 托爾本男爵（寒崖堡，守山隘的貴族；原設計是部落領主，Leo 2026-12-25 雪境部落領主定為 6 位後改）：岩灰板甲、深灰戰裙，山羊毛領長披風，胸前三塊鐵山稜
 static func armor_c_torben(root: Node3D) -> void:
 	var goat := Color(0.47, 0.42, 0.35)
-	P._northern(root, {"body": NationPartsC.C_IRON.darkened(0.15), "body2": LEATHER_D, "tunic": CLIFF, "hem": goat.darkened(0.3), "trim": STEEL_D, "arm": CLIFF.darkened(0.15), "fore": LEATHER, "shin": LEATHER, "w": 1.12, "low": -0.34, "wide": 1.02})
+	P._plate(root, {"c": NationPartsC.C_PLATE.darkened(0.10), "cd": NationPartsC.C_IRON.darkened(0.1), "trim": STEEL_D, "cloth": CLIFF, "hem": goat.darkened(0.25), "w": 1.14, "pad": 1.10, "skirt": -0.36})
 	var spine := _j(root, "Spine")
-	P._long_pelt(root, goat, goat.darkened(0.3), 1.0, 0.30)
-	P._collar(root, goat.lightened(0.05), goat.darkened(0.22), Vector2(0.265, 0.20), 0.175, 0.45)
-	for k in 16:         # 一捆繩圈掛在右胯
-		var a := TAU * k / 16.0
-		_ball(_j(root, "Hips"), "Rope", Vector3(0.058, 0.058, 0.075), Vector3(-0.215 + sin(a) * 0.082, -0.08 + cos(a) * 0.115, 0.185), STRAW.darkened(0.15 + 0.15 * (k % 2)))
-	_box(spine, "Strap", Vector3(0.060, 0.56, 0.44), Vector3(0, 0.18, 0), LEATHER_D, Vector3(0, 0, 38))
-	for s in [1.0, -1.0]:
-		_cyl(_j(root, "Hips"), "MetalClaw", 0.003, 0.016, 0.14, Vector3(0.225 + 0.030 * s, -0.05, 0.150), STEEL, Vector3(160, 0, 34 * s))
-	for s in ["L", "R"]:
-		_loft(_j(root, "Knee" + s), "BootFur", [[0.0, 0.11, 0.12], [-0.06, 0.145, 0.155], [-0.15, 0.12, 0.13]], goat.darkened(0.15))
-	P._marks(root, 0.23)
+	for q in [[0.0, 0.30, 0.15], [-0.085, 0.255, 0.11], [0.085, 0.255, 0.11]]:
+		_slab(spine, "MetalPeak", [[q[0] - 0.055, q[1] - q[2]], [q[0] + 0.055, q[1] - q[2]], [q[0], q[1] + 0.04]], C_SILVER, "blade", 0.206 - absf(q[0]) * 0.15, 0.020)
+	P._long_cape(root, CLIFF.darkened(0.12), goat.darkened(0.25), 1.08, 0.50)
+	P._collar(root, goat.lightened(0.05), goat.darkened(0.22), Vector2(0.265, 0.20), 0.165, 0.455)
+	P._marks(root)
 
 
-## 羊毛氈帽護耳、額前一對往後彎的短羊角片（骨片，不是整支角），亂鬍子結霜
+## 露臉騎士盔、一對往後彎的短鐵羊角稜，黑短鬍
 static func head_c_torben(root: Node3D) -> void:
 	var hair := Color(0.17, 0.15, 0.14)
+	var iron := NationPartsC.C_PLATE.darkened(0.10)
 	var head := P._face_m(root, hair, 1)
-	_ball(head, "Beard", Vector3(0.23, 0.18, 0.14), Vector3(0, -0.025, 0.080), hair)
-	for q in [[-0.055, -0.055], [0.045, -0.070], [0.0, -0.030]]:
-		_ball(head, "Beard", Vector3(0.050, 0.060, 0.030), Vector3(q[0], q[1], 0.145), P.WHITE_FUR)
-	P._hair(head, hair, -0.08)
-	_loft(head, "Cap", [[0.380, 0.02, 0.02], [0.355, 0.098, 0.102], [0.28, 0.150, 0.155], [0.215, 0.156, 0.161]], CLIFF.lightened(0.05))
-	_loft(head, "CapFur", [[0.270, 0.160, 0.165], [0.238, 0.186, 0.192], [0.200, 0.164, 0.169]], Color(0.47, 0.42, 0.35))
+	_ball(head, "Beard", Vector3(0.21, 0.14, 0.12), Vector3(0, -0.015, 0.080), hair)
+	_loft(head, "MetalCheek", [[0.215, 0.158, 0.162], [0.04, 0.156, 0.158], [-0.03, 0.180, 0.172]], NationPartsC.C_IRON, Vector2(0.92, TAU - 0.92))
+	_dome(head, iron)
+	_loft(head, "MetalBrow", [[0.245, 0.161, 0.166], [0.203, 0.168, 0.173]], C_SILVER)
 	for s in [1.0, -1.0]:
-		_ball(head, "CapFur", Vector3(0.060, 0.18, 0.12), Vector3(0.150 * s, 0.130, -0.01), Color(0.40, 0.355, 0.30))
-		for k in 4:
-			_ball(head, "Bone", Vector3(0.050 - 0.008 * k, 0.050 - 0.006 * k, 0.085), Vector3((0.070 + 0.010 * k) * s, 0.325 + 0.040 * k - 0.012 * k * k, 0.120 - 0.060 * k), NationPartsC.ANTLER)
+		for k in 5:
+			_ball(head, "MetalHorn", Vector3(0.056 - 0.007 * k, 0.056 - 0.006 * k, 0.085), Vector3((0.085 + 0.012 * k) * s, 0.330 + 0.042 * k - 0.011 * k * k, 0.110 - 0.062 * k), C_SILVER)
+	_loft(head, "TeamBand", [[0.300, 0.144, 0.149], [0.262, 0.156, 0.161]], TEAM)
 
 
 ## 方肩木盾：岩灰，三道斜裂紋、四角鐵片
@@ -789,37 +782,38 @@ static func weapon_c_naima(root: Node3D) -> void:
 	_slab(w, "Spear__MetalBlade", [[-0.018, 1.56], [0.018, 1.56], [0.020, 1.64], [0.085, 1.61], [0.026, 1.72], [0.075, 1.70], [0.0, 1.90], [-0.026, 1.72]], BLADE, "blade", 0.0, 0.020)
 
 
-## 尤爾格（雪環寨的雪境部落領主，養鹿人）：圓滾滾的雙層皮襖、鹿絨披肩，腰間套索與號角，騎馴鹿
+## 尤爾格男爵（雪環寨，管國境牧場的貴族；原設計是部落領主，Leo 2026-12-25 雪境部落領主定為 6 位後改）：帶藍鱗甲、鹿褐戰裙，鹿絨領長披風，銀鍊
 static func armor_c_jorg(root: Node3D) -> void:
 	var deer := Color(0.40, 0.32, 0.245)
-	_coat(root, {"coat": deer, "hem": P.WHITE_FUR_D, "arm": deer.darkened(0.12), "fore": LEATHER_D, "vest": Color(0.22, 0.27, 0.31), "low": -0.38, "wide": 1.10, "w": 1.12, "shin": LEATHER, "buckle": NationPartsC.ANTLER})
+	P._northern(root, {"body": NationPartsC.C_PLATE, "body2": NationPartsC.C_IRON, "tunic": deer.darkened(0.15), "hem": P.WHITE_FUR_D, "trim": C_SILVER, "arm": NationPartsC.C_IRON, "fore": NationPartsC.C_PLATE, "fore_n": "MetalBracer", "shin": NationPartsC.C_PLATE, "shin_n": "MetalGreave", "w": 1.12, "low": -0.38, "wide": 1.06})
 	var spine := _j(root, "Spine")
-	var hips := _j(root, "Hips")
-	for y in [0.32, 0.22, 0.12]:
-		_box(spine, "Weave", Vector3(0.26, 0.022, 0.02), Vector3(0, y, 0.214), Color(0.46, 0.16, 0.10) if y == 0.22 else P.WHITE_FUR_D, Vector3(-3, 0, 0))
-	P._long_pelt(root, deer.lightened(0.10), deer.darkened(0.2), 1.06, 0.26)
-	P._collar(root, deer.lightened(0.20), deer, Vector2(0.285, 0.21), 0.185, 0.43)
-	for k in 3:
-		_loft(hips, "Rope", [[0.030 - 0.030 * k, 0.248, 0.216], [0.012 - 0.030 * k, 0.258, 0.226], [0.000 - 0.030 * k, 0.248, 0.216]], STRAW.darkened(0.15 + 0.12 * (k % 2)))
-	for k in 4:
-		_ball(hips, "Bone", Vector3(0.085 - 0.016 * k, 0.075, 0.085 - 0.016 * k), Vector3(-0.255 - 0.010 * k * k, -0.03 - 0.055 * k, 0.110 + 0.020 * k), NationPartsC.ANTLER)
+	P._long_cape(root, deer.darkened(0.30), P.WHITE_FUR_D, 1.08, 0.50)
+	P._collar(root, deer.lightened(0.20), deer, Vector2(0.280, 0.21), 0.180, 0.445)
+	for k in 7:
+		var a := lerpf(-0.95, 0.95, k / 6.0)
+		_ball(spine, "MetalChain", Vector3(0.046, 0.038, 0.028), Vector3(sin(a) * 0.170, 0.345 - 0.070 * cos(a), 0.246 - 0.030 * absf(a)), C_SILVER.lightened(0.1))
 	for s in ["L", "R"]:
-		_loft(_j(root, "Knee" + s), "BootFur", [[0.0, 0.11, 0.12], [-0.07, 0.155, 0.165], [-0.16, 0.12, 0.13]], P.WHITE_FUR_D)
-	P._marks(root, 0.238)
+		_ball(_j(root, "Shoulder" + s), "MetalPauldron", Vector3(0.27, 0.20, 0.29), Vector3(0.02 if s == "L" else -0.02, 0.05, 0), NationPartsC.C_PLATE)
+	P._marks(root, 0.232)
 
 
-## 尖頂氈帽、毛邊護耳、一圈紅織紋，圓臉、灰白大鬍
+## 銀箍深藍絨帽、白毛帽緣，圓臉、修齊的灰白大鬍
 static func head_c_jorg(root: Node3D) -> void:
 	var head := P._face_m(root, P.HAIR_GREY, 1)
-	_ball(head, "Beard", Vector3(0.25, 0.24, 0.16), Vector3(0, -0.045, 0.075), P.HAIR_WHITE)
+	_ball(head, "Beard", Vector3(0.24, 0.21, 0.15), Vector3(0, -0.035, 0.075), P.HAIR_WHITE)
 	P._hair(head, P.HAIR_GREY, -0.04)
-	_loft(head, "CapFur", [[0.275, 0.150, 0.155], [0.240, 0.182, 0.188], [0.200, 0.155, 0.160]], P.WHITE_FUR_D)
-	var felt := Color(0.22, 0.27, 0.31)
-	_loft(head, "Hat", [[0.470, 0.02, 0.02, -0.045], [0.430, 0.075, 0.075, -0.030], [0.350, 0.125, 0.128, -0.010], [0.265, 0.150, 0.154]], felt)
-	_loft(head, "Weave", [[0.325, 0.137, 0.140, -0.006], [0.296, 0.145, 0.148, -0.004]], Color(0.46, 0.16, 0.10))
-	for s in [1.0, -1.0]:
-		_ball(head, "CapFur", Vector3(0.060, 0.20, 0.13), Vector3(0.150 * s, 0.120, -0.01), P.WHITE_FUR_D)
-	_ball(head, "Tassel", Vector3(0.075, 0.075, 0.075), Vector3(0, 0.475, -0.050), P.WHITE_FUR)
+	_loft(head, "Hat", [[0.375, 0.02, 0.02], [0.365, 0.120, 0.122], [0.265, 0.150, 0.154]], Color(0.15, 0.20, 0.28))
+	_loft(head, "CapFur", [[0.270, 0.152, 0.157], [0.238, 0.182, 0.188], [0.200, 0.155, 0.160]], P.WHITE_FUR)
+	_loft(head, "MetalBand", [[0.312, 0.142, 0.145], [0.284, 0.149, 0.152]], C_SILVER)
+	_slab(head, "MetalPlate", [[-0.032, 0.265], [0.032, 0.265], [0.040, 0.335], [0.0, 0.405], [-0.040, 0.335]], C_SILVER.lightened(0.1), "blade", 0.160, 0.016)
+
+
+## 鹿褐盾、一支銀白鹿角
+static func shield_c_jorg(root: Node3D) -> void:
+	var mt := P._heater(root, C_SILVER, Color(0.40, 0.32, 0.245).darkened(0.35))
+	var c := P.WHITE_FUR
+	for q in [[-0.030, -0.13, 0.27, -14.0], [0.050, 0.04, 0.16, -48.0], [-0.075, 0.06, 0.14, 34.0], [0.055, -0.10, 0.13, -62.0]]:
+		_box(mt, "Antler", Vector3(0.022, 0.034, q[2]), Vector3(0.088, q[0], q[1]), c, Vector3(q[3], 0, 0))
 
 
 # ---------------------------------------------------------------------------

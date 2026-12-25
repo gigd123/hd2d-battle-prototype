@@ -9,6 +9,10 @@ class_name LordDefs
 ##   E 國王的重弩目前只背著（騎兵沒有裝填弩的動作）；D 國王的投擲矛也只背著（投擲斧照精銳狂戰士，會丟）。
 ## 大元帥、衛長風、赫洛德、希格麗德也照 Leo 2026-12-24 給的重要領主設定（取代艾德蒙、托倫、希爾達；衛長風換外型）。
 ##
+## look = 補齊 77 位的領主（2026-12-25，外型在 lord_parts_3.gd、開頭 w_）：還沒決定駐守哪裡，也還沒放上世界地圖。
+##   village = 只有村莊、沒有城的小領主（平時在村裡，國王召集才出來；帶兵量照 Leo 2026-12-25 給的各國表，比城堡領主少）。
+## 愛德華、謝冬、許忠是 Leo 2026-12-25 指定的：謝冬、許忠是孤鴻的親信（帶鴻翼背嵬），謝冬馬上用開山斧、許忠帶刀與藏在背後的騎弩；
+##   三位都有自己的部隊編成（國家檔 lord_armies：a:edward、b:xiedong、b:xuzhong）。
 ## home = 第二批領主（2026-12-25，外型在 lord_parts_2.gd、開頭 v_）：駐守哪座第二批據點（TownLayouts.RECIPES）。這批據點還沒放上世界地圖，
 ##   所以不在 WorldDefs.FIVE_LORDS；放上去時照 home 填 seat、look 填 id 就會帶隊。
 ## troop 底子兵種；kit 用那個兵種的第幾組裝備（沒有隨機裝備的 = 0），或直接寫一組；horse 換外觀用的馬（數值跟原本那匹一樣）
@@ -29,6 +33,15 @@ const LORDS := [
 	{"id": "a_deane", "fac": "a", "name": "狄恩", "title": "男爵", "troop": "a_heavy_knight", "kit": 0, "horse": "royal_horse_a_deane", "home": "a_castle_cross"},
 	{"id": "a_ashlin", "fac": "a", "name": "艾許林", "title": "男爵", "troop": "a_archer", "kit": 0, "home": "a_castle_falls"},
 	{"id": "a_oswin", "fac": "a", "name": "奧斯溫", "title": "男爵", "troop": "a_spearman", "kit": 0, "home": "a_castle_coast"},
+	{"id": "a_hobart", "fac": "a", "name": "霍巴特", "title": "子爵", "troop": "a_heavy_knight", "kit": 0, "horse": "royal_horse_a_hobart", "look": "w_a_hobart"},
+	{"id": "a_clement", "fac": "a", "name": "克萊門", "title": "子爵", "troop": "a_heavy_inf", "kit": 0, "look": "w_a_clement"},
+	{"id": "a_durand", "fac": "a", "name": "杜蘭", "title": "男爵", "troop": "a_heavy_knight", "kit": 5, "horse": "royal_horse_a_durand", "look": "w_a_durand"},
+	{"id": "a_edward", "fac": "a", "name": "愛德華", "title": "男爵", "troop": "a_heavy_knight", "kit": 0, "horse": "royal_horse_a_edward", "look": "w_a_edward"},
+	{"id": "a_alban", "fac": "a", "name": "奧爾本", "title": "騎士", "troop": "a_swordsman", "kit": 0, "look": "w_a_alban", "village": true},
+	{"id": "a_tobin", "fac": "a", "name": "托賓", "title": "騎士", "troop": "a_squire", "kit": 0, "look": "w_a_tobin", "village": true},
+	{"id": "a_jerome", "fac": "a", "name": "傑洛姆", "title": "騎士", "troop": "a_light_cav", "kit": 0, "look": "w_a_jerome", "village": true},
+	{"id": "a_wilbur", "fac": "a", "name": "威伯", "title": "莊園主", "troop": "a_spearman", "kit": 0, "look": "w_a_wilbur", "village": true},
+	{"id": "a_glenn", "fac": "a", "name": "葛倫", "title": "莊園主", "troop": "a_crossbow", "kit": 0, "look": "w_a_glenn", "village": true},
 	# B 東方帝國
 	{"id": "b_emperor", "fac": "b", "name": "陸承衍", "title": "皇帝", "troop": "b_elite_cav", "kit": 0, "horse": "heavy_horse_b_emperor"},
 	{"id": "b_heshuo", "fac": "b", "name": "賀朔", "title": "將軍", "troop": "b_elite_cav", "kit": 0},
@@ -43,6 +56,12 @@ const LORDS := [
 	{"id": "b_huoyuan", "fac": "b", "name": "霍遠", "title": "將軍", "troop": "b_light_cav", "kit": 0, "home": "b_castle_desert"},
 	{"id": "b_pei", "fac": "b", "name": "裴玄度", "title": "統領", "troop": "b_elite_cav", "kit": 0, "home": "b_castle_palace"},
 	{"id": "b_xue", "fac": "b", "name": "薛鎮", "title": "將軍", "troop": "b_modao", "kit": 0, "home": "b_castle_lock"},
+	{"id": "b_gu", "fac": "b", "name": "顧行遠", "title": "刺史", "troop": "b_dao_shield", "kit": 0, "look": "w_b_gu"},
+	{"id": "b_qin", "fac": "b", "name": "秦牧野", "title": "將軍", "troop": "b_elite_cav", "kit": 0, "look": "w_b_qin"},
+	{"id": "b_xiedong", "fac": "b", "name": "謝冬", "title": "將軍", "troop": "b_hongyi_rider", "kit": {"weapon": "cav_great_axe", "over": {"armor_reduce": 0.70}}, "horse": "royal_horse_b_xiedong", "look": "w_b_xiedong"},
+	{"id": "b_xuzhong", "fac": "b", "name": "許忠", "title": "將軍", "troop": "b_hongyi_rider", "kit": {"weapon": "cav_sword", "shield": "cav_fine", "ranged": "cav_xbow", "over": {"armor_reduce": 0.70}}, "look": "w_b_xuzhong"},
+	{"id": "b_tian", "fac": "b", "name": "田大成", "title": "莊主", "troop": "b_spearman", "kit": 0, "look": "w_b_tian", "village": true},
+	{"id": "b_du", "fac": "b", "name": "杜九", "title": "寨主", "troop": "b_light_cav", "kit": 0, "look": "w_b_du", "village": true},
 	# C 雪國
 	{"id": "c_king", "fac": "c", "name": "伊瓦爾", "title": "國王", "troop": "c_noble_knight", "kit": {"weapon": "horse_bow_fine", "sidearm": "cav_greatsword"}, "horse": "heavy_horse_c_king"},
 	{"id": "c_haakon", "fac": "c", "name": "哈康", "title": "領主", "troop": "c_noble_knight", "kit": 0},
@@ -53,9 +72,12 @@ const LORDS := [
 	{"id": "c_ulfar", "fac": "c", "name": "烏爾法", "title": "部落領主", "troop": "c_bear", "kit": 1},
 	{"id": "c_usha", "fac": "c", "name": "烏莎", "title": "部落領主", "troop": "c_ranger", "kit": 0, "home": "c_town_spring"},
 	{"id": "c_adalbert", "fac": "c", "name": "阿達爾貝", "title": "伯爵", "troop": "c_noble_knight", "kit": 0, "home": "c_castle_isle"},
-	{"id": "c_torben", "fac": "c", "name": "托爾本", "title": "部落領主", "troop": "c_elite_guard", "kit": 0, "home": "c_castle_cliff"},
+	{"id": "c_torben", "fac": "c", "name": "托爾本", "title": "男爵", "troop": "c_elite_guard", "kit": 0, "home": "c_castle_cliff"},
 	{"id": "c_naima", "fac": "c", "name": "奈瑪", "title": "部落領主", "troop": "c_infantry", "kit": 0, "home": "c_castle_bay"},
-	{"id": "c_jorg", "fac": "c", "name": "尤爾格", "title": "部落領主", "troop": "c_reindeer_scout", "kit": 0, "home": "c_castle_ring"},
+	{"id": "c_jorg", "fac": "c", "name": "尤爾格", "title": "男爵", "troop": "c_knight", "kit": 0, "home": "c_castle_ring"},
+	{"id": "c_anselm", "fac": "c", "name": "安塞姆", "title": "騎士", "troop": "c_light_cav", "kit": 0, "look": "w_c_anselm", "village": true},
+	{"id": "c_tibor", "fac": "c", "name": "提伯", "title": "騎士", "troop": "c_cav", "kit": 0, "look": "w_c_tibor", "village": true},
+	{"id": "c_herbert", "fac": "c", "name": "赫伯", "title": "騎士", "troop": "c_heavy_inf", "kit": 1, "look": "w_c_herbert", "village": true},
 	# D 重步兵王國
 	{"id": "d_chief", "fac": "d", "name": "烏洛克", "title": "國王", "troop": "d_elite_berserker", "kit": 0},
 	{"id": "d_ragn", "fac": "d", "name": "拉格恩", "title": "酋長", "troop": "d_clan_rider", "kit": 0},
@@ -69,10 +91,14 @@ const LORDS := [
 	{"id": "d_eskil", "fac": "d", "name": "艾斯基爾", "title": "酋長", "troop": "d_elite_berserker", "kit": 0, "home": "d_castle_pass"},
 	{"id": "d_gudmund", "fac": "d", "name": "古德蒙", "title": "親王", "troop": "d_elite_heavy", "kit": {"weapon": "sword_fine", "shield": "large_shield"}, "home": "d_castle_cape"},
 	{"id": "d_runa", "fac": "d", "name": "茹娜", "title": "酋長", "troop": "d_elite_archer", "kit": 2, "home": "d_castle_falls"},
+	{"id": "d_sven", "fac": "d", "name": "斯文", "title": "頭人", "troop": "d_heavy_sword", "kit": 0, "look": "w_d_sven", "village": true},
+	{"id": "d_oddny", "fac": "d", "name": "歐妮", "title": "頭人", "troop": "d_heavy_javelin", "kit": 0, "look": "w_d_oddny", "village": true},
 	# E 鋼鐵王國
 	{"id": "e_king", "fac": "e", "name": "奧托卡", "title": "國王", "troop": "e_grand_knight", "kit": {"weapon": "cav_steel_master", "shield": "cav_steel"}, "horse": "steel_horse_king"},
 	{"id": "e_matilda", "fac": "e", "name": "瑪蒂爾德", "title": "女伯爵", "troop": "e_royal_knight", "kit": 0},
 	{"id": "e_konrad", "fac": "e", "name": "康拉德", "title": "伯爵", "troop": "e_royal_guard", "kit": 0},
+	{"id": "e_rudolf", "fac": "e", "name": "魯道夫", "title": "男爵", "troop": "e_heavy_inf", "kit": 0, "look": "w_e_rudolf"},
+	{"id": "e_greta", "fac": "e", "name": "葛蕾塔", "title": "騎士", "troop": "e_elite_xbow", "kit": 0, "look": "w_e_greta", "village": true},
 ]
 
 
@@ -97,7 +123,7 @@ static func troop_of(fac: Dictionary, l: Dictionary) -> Dictionary:
 	var t: Dictionary = (fac["troops"][l["troop"]] as Dictionary).duplicate(true)
 	t["kit"] = l["kit"] if l["kit"] is Dictionary else TroopTree.kits_of(t)[l["kit"]]
 	t.erase("mix")
-	t["look"] = ("v_" if l.has("home") else "l_") + str(l["id"])
+	t["look"] = l.get("look", ("v_" if l.has("home") else "l_") + str(l["id"]))
 	if l.has("horse"):
 		t["horse"] = l["horse"]
 	return t
