@@ -185,13 +185,14 @@ func horse(x: float, y: float, deg: float, set := "") -> void:
 
 
 ## 地點名稱；同名的兩個改叫「西〇〇」「東〇〇」，免得分不出來
-func place(nm: String, x: float, y: float, note: String) -> void:
+## door：進得去的門（hall／keep／office 大廳、inn 旅店，見 RoomLayouts.doors）
+func place(nm: String, x: float, y: float, note: String, door := "") -> void:
 	var p := pt(Vector2(x, y))
 	for e: Array in lay["places"]:
 		if e[0] == nm:
 			e[0] = ("西" if float(e[1]) < p.x else "東") + nm
 			nm = ("東" if float(e[1]) < p.x else "西") + nm
-	lay["places"].append([nm, p.x, p.y, note])
+	lay["places"].append([nm, p.x, p.y, note] + ([door] if door != "" else []))
 
 
 func person(k: String, pts: Array, face := Vector2.ZERO) -> void:
