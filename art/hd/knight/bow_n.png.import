@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://b25l52f1gf4c2"
-path="res://.godot/imported/bow_n.png-2d616d7c609db5569605bb3595c5e9de.image"
+path="res://.godot/imported/bow_n.png-2d616d7c609db5569605bb3595c5e9de.ctex"
 
 [deps]
 
 source_file="res://art/hd/knight/bow_n.png"
-dest_files=["res://.godot/imported/bow_n.png-2d616d7c609db5569605bb3595c5e9de.image"]
+dest_files=["res://.godot/imported/bow_n.png-2d616d7c609db5569605bb3595c5e9de.ctex"]
 
 [params]
 

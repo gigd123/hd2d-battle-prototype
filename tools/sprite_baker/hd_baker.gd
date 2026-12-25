@@ -4,7 +4,7 @@ extends Node
 ## 用法（需要顯示卡或軟體繪圖，不能 --headless）：
 ##   godot --path . res://tools/sprite_baker/hd_baker.tscn -- --config=res://tools/sprite_baker/configs/hd_knight.json
 ##       可用逗號分隔多份設定；--layers=sword,spear 只烘其中幾個圖層（可開好幾個程式分頭烘）
-## 烘完跑一次 godot --headless --path . --import，產生的 .import 檔要一起提交。
+## 烘完跑一次 godot --headless --path . --import，產生的 .import 檔要一起提交；再跑 res://scenes/hd_import_check.tscn 確認。
 ##
 ## 跟 sprite_baker.gd 的差別：
 ##   一次把 8 個方向 × 3 種資料（顏色、法線＋深度、遮罩）畫在同一張大圖，再用著色器縮成像素圖（hd_reduce.gdshader），
@@ -17,6 +17,7 @@ extends Node
 
 const SRC := 3                    # 原稿每個輸出像素取 3×3 個點
 const SHEET_W := 2048
+const IMPORTER := "hd_unit_art"
 const METALS := ["C_STEEL", "C_STEEL_DARK", "C_GOLD", "C_MODAO_BLADE"]
 
 var _vp: SubViewport
@@ -275,6 +276,16 @@ func _store(path: String, text: String) -> void:
 	fa.close()
 
 
+## 新圖先寫好 .import，指定用人物圖的匯入器（addons/hd_unit_import，不改畫面、檔案較小）；其餘欄位 --import 時 Godot 會補上
+func _use_importer(png: String) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(png + ".import")             # 重烘舊圖：留著原本的 uid
+	if cfg.get_value("remap", "importer", "") == IMPORTER:
+		return
+	var uid := str(cfg.get_value("remap", "uid", ""))
+	_store(png + ".import", "[remap]\n\nimporter=\"%s\"%s" % [IMPORTER, "\nuid=\"%s\"" % uid if uid != "" else ""])
+
+
 ## 高的先放，一排一排排緊（每格之間留 1 像素）
 func _save_layer(dir: String, ln: String, cells: Array) -> void:
 	var order := range(cells.size()).filter(func(i): return cells[i] != null)
@@ -304,4 +315,6 @@ func _save_layer(dir: String, ln: String, cells: Array) -> void:
 	nrm.convert(Image.FORMAT_RGB8)
 	col.save_png(dir.path_join(ln + ".png"))
 	nrm.save_png(dir.path_join(ln + "_n.png"))
+	_use_importer(dir.path_join(ln + ".png"))
+	_use_importer(dir.path_join(ln + "_n.png"))
 	_store(dir.path_join(ln + ".json"), JSON.stringify({"cells": out}))

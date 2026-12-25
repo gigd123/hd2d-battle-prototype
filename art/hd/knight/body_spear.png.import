@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://cw7kbmvw1g2dw"
-path="res://.godot/imported/body_spear.png-9c47ecf394c0aea4473bd9ecedc56336.image"
+path="res://.godot/imported/body_spear.png-9c47ecf394c0aea4473bd9ecedc56336.ctex"
 
 [deps]
 
 source_file="res://art/hd/knight/body_spear.png"
-dest_files=["res://.godot/imported/body_spear.png-9c47ecf394c0aea4473bd9ecedc56336.image"]
+dest_files=["res://.godot/imported/body_spear.png-9c47ecf394c0aea4473bd9ecedc56336.ctex"]
 
 [params]
 
