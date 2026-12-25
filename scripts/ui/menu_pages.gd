@@ -136,6 +136,15 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 					GameConfig.siege_side = side
 					after.call(true)
 					parent.get_tree().change_scene_to_file("res://scenes/battlefield.tscn"))
+			if BattleTownAI.has_streets(c[0]):
+				for side in 2:
+					add.call("%s（只打街道戰）：%s %d 人" % [c[1], ["攻方", "守方"][side], GameConfig.RAID_MEN[side]], func():
+						GameConfig.siege_mode = true
+						GameConfig.siege_id = c[0]
+						GameConfig.siege_side = side
+						GameConfig.street_next = GameConfig.fresh_street()
+						after.call(true)
+						parent.get_tree().change_scene_to_file("res://scenes/battlefield.tscn"))
 		return
 	if bf.player and not bf.spectator:
 		add.call("英雄「孤鴻」（孤鴻斬）：%s" % _on_off(bf.player.hero), run.bind("hero"))
@@ -147,6 +156,8 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 	for c: Array in SiegeLayout.choices():
 		if not GameConfig.siege_mode or GameConfig.siege_id != c[0]:
 			add.call("%s：%s" % [c[2], c[1]], run.bind("siege:" + str(c[0])))
+		if BattleTownAI.has_streets(c[0]) and not GameConfig.street_mode():
+			add.call("只打街道戰：%s" % c[1], run.bind("streets:" + str(c[0])))
 	if GameConfig.siege_mode and bf.siege_map:
 		add.call("攻城器械：%s（換一種會重開）" % GameConfig.engine_kit_name(GameConfig.siege_engines), run.bind("siege_engines"))
 	if GameConfig.siege_mode:

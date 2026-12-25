@@ -101,5 +101,36 @@ const LAYOUT := {
 		["folk", [Vector2(672, 600), Vector2(676, 300), Vector2(650, 170)]], ["folk", [Vector2(650, 250), Vector2(655, 390), Vector2(420, 392)]],
 		["folk", [Vector2(700, 531), Vector2(912, 515), Vector2(908, 325), Vector2(700, 290)]], ["folk", [Vector2(760, 375), Vector2(850, 380), Vector2(845, 455), Vector2(770, 460)]],
 	],
+	# 兩段式攻城的第一段：守南牆（欄位見 scripts/siege/siege_layout.gd）。城牆後面緊貼著一排房子，登城坡道開在房子中間的空地
+	"siege": {"faces": [{
+		"plan_gate": Vector2(662, 644), "plan_out": Vector2(0, 1),
+		"wall_h": 6.0, "wall_ends": Vector2(-61.5, 42.0), "end_towers": [], "wall_tex": "town/ashlar",
+		"ladder_z": [-36.0, -20.0, 22.0], "ramp_z": [-18.4, 34.0],
+		"keep": false, "inner_x": 32.0, "inner_half": 4.0,
+		"def_archers": ["gate", "tower-", "tower+", -28.0, 14.0, 30.0, -44.0, -14.0],
+		"gate_guard": Vector2(22.5, 2.2), "reserve_x": 27.0, "reserve_z": [-2.0, 5.0, 12.0],
+		"gate_block": [Vector2(16.5, -1.5), Vector2(20.0, -1.5), Vector2(23.0, 0.0), Vector2(26.0, 5.0), Vector2(26.0, -2.0), Vector2(29.0, 2.0)],
+		"def_player": Vector2(10.0, -14.0), "def_horse": Vector2(24.0, 1.0),
+		"clear": [Rect2(12, -46, 26, 38), Rect2(12, -8, 10, 54)],
+		"flanks": [[Vector2(12, 52), Vector2(12, 122)], [Vector2(12, -73), Vector2(12, -122)]],
+	}]},
+	# 第二段：街道戰（欄位見 scripts/battle/battle_town_ai.gd）。主街一路、西邊住宅一路、東邊貨場一路，都打向市集廣場；
+	# 守方堵主街和兩條側路的出口，北門開著，潰散的守軍從那裡逃
+	"raid": {
+		"clear": Rect2(-60, -24, 66, 48),
+		"lanes": [
+			{"from": Vector2(655, 640), "cols": 1, "to": [Vector2(655, 500), Vector2(660, 400), Vector2(760, 375)]},
+			{"from": Vector2(530, 585), "cols": 1, "to": [Vector2(500, 450), Vector2(510, 390), Vector2(655, 390)]},
+			{"from": Vector2(920, 585), "cols": 1, "to": [Vector2(905, 520), Vector2(803, 455)]},
+		],
+		"lane_order": [0, 1, 2, 0, 0],
+		"cav_lane": {"from": Vector2(655, 750), "cols": 1, "to": [Vector2(655, 560), Vector2(660, 400), Vector2(760, 375)]},
+		"foot": [[Vector2(755, 380), Vector2(655, 400)], [Vector2(755, 330), Vector2(655, 370)], [Vector2(830, 440), Vector2(890, 520)],
+			[Vector2(755, 455), Vector2(655, 470)], [Vector2(790, 350), Vector2(655, 390)], [Vector2(780, 300), Vector2(655, 300)], [Vector2(860, 380), Vector2(880, 500)]],
+		"arc": [[Vector2(835, 370), Vector2(655, 390)], [Vector2(835, 330), Vector2(655, 380)], [Vector2(845, 410), Vector2(655, 400)], [Vector2(930, 311), Vector2(655, 390)]],
+		"cav": [[Vector2(700, 285), Vector2(665, 400)], [Vector2(870, 300), Vector2(690, 290)], [Vector2(662, 240), Vector2(660, 400)], [Vector2(910, 290), Vector2(690, 290)]],
+		"sortie": [Vector2(660, 400)],
+		"player": [Vector2(655, 670), Vector2(700, 340)],
+	},
 	"horses": [[870, 175, 0], [927, 175, 0], [830, 270, 90]],
 }

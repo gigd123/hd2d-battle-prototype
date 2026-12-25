@@ -1,6 +1,6 @@
 class_name BattleTownAI
 extends RefCounted
-## 沒有城牆的據點裡的戰鬥（村莊戰；之後城鎮的街道戰也用這個）：雙方怎麼佈陣、電腦怎麼指揮。
+## 據點裡的戰鬥（沒有城牆的村莊，和城鎮破城後的街道戰）：雙方怎麼佈陣、電腦怎麼指揮。
 ## 士兵本身的打法、士氣、陣型都跟野戰同一套；繞房子由 TownNav 負責，這裡只決定每一隊去哪裡、什麼時候衝。
 ##
 ## 格局檔（TownLayouts）的 "raid" 欄位，座標是平面圖的像素（跟格局其他欄位一樣）：
@@ -11,6 +11,10 @@ extends RefCounted
 ##   foot、arc、cav 守軍的位置：[點, 面向哪一點]；隊數多於位置就從頭再排，往後退一排
 ##   sortie   守方騎兵的出擊路線：[路上的點…]，走完就衝；繞到攻方側面，不從自己步兵中間擠過去
 ##   player   玩家的起點：[當攻方, 當守方]
+## 街道戰的攻方分批進場（WAVE_*）；
+## 守方守在各個街口不衝出去，附近的隊伍打起來才支援（在窄街上一隊一隊往城門口衝只會被吃掉），所以不讀 sortie
+## 路線可以再加 "cols"：幾隊並排（預設 3）。街道窄的地方寫 1，後面的隊伍一路排到城門外，輪流進場
+## 同時有 "siege" 和 "raid" 的據點是兩段式：先守城牆（SiegeMap），城牆失守後進街道戰（StreetCarry）
 
 const THINK := 0.5
 const START := 2.0                # 攻方開戰幾秒後出發
@@ -23,15 +27,23 @@ const HOME_R := 24.0              # 守軍：附近這個距離內沒有敵人�
 const PRESS_LOSS := 0.65          # 守軍：只挨射、剩不到這個比例就衝出去
 const ALARM_R := 42.0             # 攻方步兵離守軍這麼近，守方騎兵就出發繞到側面（路上約 15 秒，剛好趕上接敵）
 const COMMIT_FOOT := 4.0          # 守軍：第一隊接敵幾秒後，沒事做的步兵全部投入
+const WAVE_FOOT := 3               # 街道戰：攻方每一批進場幾隊步兵、幾隊弓兵
+const WAVE_ARC := 1
+const WAVE_EVERY := 25.0          # 隔幾秒進一批
+const STREET_CAV_R := 14.0        # 街道戰：守方騎兵等敵隊這麼近才衝
 const FRONT := 3                  # 守軍前幾隊步兵守正面；攻方逼近時，其他隊附近沒敵人就先靠過來
 const CONTACT := 5.0
 const ROW := 5.0
 const WIDE := 9.0
 
 var bm: BattleManager
+var att := 0                      # 哪個陣營是攻方（村莊戰永遠是 0；街道戰玩家當守方時是 1）
+var carry: StreetCarry = null     # 街道戰：從第一段帶過來的人
+var hold := false                 # 時間到算守方守住（街道戰）；村莊戰照野戰看剩餘人數
 var nav: TownNav
 var _lay: Dictionary
 var _raid: Dictionary
+var _log := OS.get_cmdline_user_args().has("--town-log")
 var _timer := 0.0
 var _contact_t := -1.0            # 第一次接敵的時刻
 var _alarm := false                # 攻方步兵逼近了
@@ -52,7 +64,17 @@ func _init(p_bm: BattleManager, lay: Dictionary, p_nav: TownNav) -> void:
 
 
 static func has_raid(id: String) -> bool:
-	return TownLayouts.FILES.has(id) and TownLayouts.layout(id).has("raid")
+	return TownLayouts.FILES.has(id) and TownLayouts.layout(id).has("raid") and not TownLayouts.layout(id).has("siege")
+
+
+## 兩段式的城鎮：城牆失守後還有街道戰
+static func has_streets(id: String) -> bool:
+	return TownLayouts.FILES.has(id) and TownLayouts.layout(id).has("raid") and TownLayouts.layout(id).has("siege")
+
+
+## 陣營 t 是攻方（0）還是守方（1）
+func role(t: int) -> int:
+	return 0 if t == att else 1
 
 
 func _at(p: Vector2) -> Vector3:
@@ -61,7 +83,7 @@ func _at(p: Vector2) -> Vector3:
 
 ## 陣營 t、兵種 u（0 步兵、1 弓兵、2 騎兵）的第 k 隊放哪裡：[集結點, 面向]
 func place(t: int, u: int, k: int) -> Array:
-	if t == 1:
+	if t != att:
 		var spots: Array = _raid[["foot", "arc", "cav"][u]]
 		var s: Array = spots[k % spots.size()]
 		var at := _at(s[0])
@@ -80,7 +102,8 @@ func place(t: int, u: int, k: int) -> Array:
 			if _lane_of(u, q) == ln:
 				j += 1
 	var side := [0.0, 1.0, -1.0]
-	return [_free(from + right * side[j % 3] * WIDE - dir * ((j / 3) * ROW + [0.0, 11.0, 0.0][u])), dir]
+	var cols := int(ln.get("cols", 3))
+	return [_free(from + right * side[j % cols] * WIDE - dir * ((j / cols) * ROW + [0.0, 11.0, 0.0][u])), dir]
 
 
 func _lane_of(u: int, k: int) -> Dictionary:
@@ -95,8 +118,8 @@ func _free(p: Vector3) -> Vector3:
 	return Vector3(q.x, 0, q.y)
 
 
-func player_start(side: int) -> Vector3:
-	return _free(_at(_raid["player"][side]))
+func player_start(t: int) -> Vector3:
+	return _free(_at(_raid["player"][role(t)]))
 
 
 ## 佈好陣之後呼叫一次
@@ -118,7 +141,7 @@ func start() -> void:
 		var u: int = [0, 1, 2, 0][bm.squad_type[s]]
 		var k: int = idx.get(t * 4 + u, 0)
 		idx[t * 4 + u] = k + 1
-		_lane.append(((_lane_of(u, k)["to"] if t == 0 else (_raid["sortie"] if u == 2 else [])) as Array).map(_at))
+		_lane.append(((_lane_of(u, k)["to"] if t == att else (_raid["sortie"] if u == 2 else [])) as Array).map(_at))
 		_leg.append(0)
 		_home.append(bm.squad_anchor[s])
 		_home_f.append(bm.squad_facing[s])
@@ -134,6 +157,8 @@ func tick(delta: float) -> void:
 	if _timer > 0.0:
 		return
 	_timer += THINK
+	if _log and int(bm.battle_time) % 5 == 0 and bm.battle_time - int(bm.battle_time) < THINK:
+		_print_squads()
 	var near := PackedFloat32Array()       # 每隊到最近敵隊的距離
 	var foe := PackedInt32Array()
 	near.resize(bm.squad_count)
@@ -157,19 +182,29 @@ func tick(delta: float) -> void:
 				foe[s] = -1
 	if _contact_t < 0.0:
 		for s in bm.squad_count:
-			if bm.squad_team[s] == 0 and near[s] < CONTACT:
+			if bm.squad_team[s] == att and near[s] < CONTACT:
 				_contact_t = bm.battle_time
 	if not _alarm:
 		for s in bm.squad_count:
-			if bm.squad_team[s] == 0 and near[s] < ALARM_R and bm.squad_type[s] != BattleManager.UnitType.CAVALRY:
+			if bm.squad_team[s] == att and near[s] < ALARM_R and bm.squad_type[s] != BattleManager.UnitType.CAVALRY:
 				_alarm = true
 	for s in bm.squad_count:
 		if bm.squad_alive[s] <= 0 or bm.squad_order[s] == BattleManager.Order.ROUT or not bm.ai_team[bm.squad_team[s]]:
 			continue
-		if bm.squad_team[s] == 0:
+		if bm.squad_team[s] == att:
 			_attack(s, near[s])
 		else:
 			_defend(s, near, foe[s])
+
+
+## 開發用 --town-log：每 5 秒印出每一隊的兵種、人數、命令、位置
+func _print_squads() -> void:
+	var o: Array[String] = ["[town] t=%d %d/%d" % [int(bm.battle_time), bm.alive_count[att], bm.alive_count[1 - att]]]
+	for s in bm.squad_count:
+		if bm.squad_alive[s] > 0:
+			var c := bm.squad_center[s]
+			o.append("%s%s%d %d人 命令%d (%.0f, %.0f)" % [["攻", "守"][role(bm.squad_team[s])], ["步", "弓", "騎", "步"][bm.squad_type[s]], s, bm.squad_alive[s], bm.squad_order[s], c.x, c.z])
+	print("｜".join(o))
 
 
 func _charge(s: int) -> void:
@@ -182,10 +217,18 @@ func _attack(s: int, near: float) -> void:
 	var cav := bm.squad_type[s] == BattleManager.UnitType.CAVALRY
 	if cav and _contact_t < 0.0 and bm.battle_time < CAV_WAIT and near > CHARGE_R:
 		return
+	if hold and not cav and near > CHARGE_R and bm.battle_time < START + _wave(s) * WAVE_EVERY:
+		return                             # 街道戰：後面的隊伍分批進場
 	if near < (ARC_R if bm.squad_type[s] == BattleManager.UnitType.ARCHER else CHARGE_R):
 		_charge(s)
 		return
 	_follow(s)
+
+
+## 街道戰的攻方第幾批進場（0 起算）
+func _wave(s: int) -> int:
+	var first: int = WAVE_ARC if bm.squad_type[s] == BattleManager.UnitType.ARCHER else WAVE_FOOT
+	return maxi(ceili(float(_nth[s] + 1 - first) / first), 0)
 
 
 ## 沿自己的路線走下一段；走完還沒遇到人就自己去找
@@ -217,7 +260,7 @@ func _defend(s: int, near: PackedFloat32Array, foe: int) -> void:
 	var order := bm.squad_order[s]
 	var d := near[s]
 	# 攻方剩不到守方一半：全軍出擊收尾
-	if bm.alive_count[0] * 2 < bm.alive_count[1]:
+	if bm.alive_count[att] * 2 < bm.alive_count[1 - att]:
 		if order != BattleManager.Order.CHARGE:
 			_charge(s)
 		return
@@ -230,33 +273,44 @@ func _defend(s: int, near: PackedFloat32Array, foe: int) -> void:
 		return                             # 弓兵守在原地放箭，被貼身自己會拔副武器
 	var cav := bm.squad_type[s] == BattleManager.UnitType.CAVALRY
 	var since := bm.battle_time - _contact_t if _contact_t >= 0.0 else -1.0
+	if cav and hold:
+		# 街道戰：騎兵不從街上正面衝進擠滿人的城門口，守在廣場旁邊，攻方走出街口、跟步兵打起來才從旁邊衝
+		if d < STREET_CAV_R or (d < HELP_R and _friend_fighting(s, near)):
+			_charge(s)
+		return
 	if cav:
 		if d < CHARGE_R:
 			_charge(s)
 		elif _alarm:
 			_follow(s)                     # 繞到攻方側面
 		return
-	if since > COMMIT_FOOT:
+	if since > COMMIT_FOOT and not hold:
 		_charge(s)                         # 打起來一陣子了：守別處的步兵也過去，不要被一隊一隊吃掉
 		return
 	if order == BattleManager.Order.HOLD:
 		bm.squad_facing[s] = _home_f[s]
 		if _alarm and _nth[s] >= FRONT and d > ALARM_R and not _moved[s]:
 			_moved[s] = 1
-			var f: Array = place(1, 0, _nth[s] % FRONT)
+			var f: Array = place(1 - att, 0, _nth[s] % FRONT)
 			_go(s, f[0] - f[1] * ROW * 1.5)
 			_home_f[s] = f[1]
 			return
 	if d < HOLD_R and (d < 6.0 or foe < 0 or _sees(s, foe)):
 		_charge(s)
 		return
-	if d < HELP_R:
-		for q in bm.squad_count:
-			if q != s and bm.squad_team[q] == 1 and near[q] < CONTACT and bm.squad_alive[q] > 0 and bm._sq_gap(s, q) < HELP_R:
-				_charge(s)
-				return
+	if d < HELP_R and _friend_fighting(s, near):
+		_charge(s)
+		return
 	if d < ARC_R and bm.squad_alive[s] < _size0[s] * PRESS_LOSS:
 		_charge(s)
+
+
+## 旁邊（HELP_R 內）有自己人打起來了
+func _friend_fighting(s: int, near: PackedFloat32Array) -> bool:
+	for q in bm.squad_count:
+		if q != s and bm.squad_team[q] != att and near[q] < CONTACT and bm.squad_alive[q] > 0 and bm._sq_gap(s, q) < HELP_R:
+			return true
+	return false
 
 
 func _sees(s: int, e: int) -> bool:

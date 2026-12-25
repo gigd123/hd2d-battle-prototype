@@ -12,6 +12,7 @@ extends Node3D
 ## - 畫面由 SoldierRenderer 讀取這些陣列繪製；邏輯完全不知道畫面怎麼畫。
 
 signal battle_finished(winner_team: int)
+signal wall_lost(retreated: bool)           # 兩段式的城鎮：城牆失守（或守方自己撤），第一段結束
 ## 以下訊號只給畫面／音效回饋用
 signal soldier_struck(point: Vector3, landed: bool)          # 士兵之間出手（命中或被擋）
 signal trampled(point: Vector3, speed: float, killed: bool)   # 玩家騎馬撞上敵兵
@@ -984,7 +985,8 @@ func spawn_from_setup(st: BattleSetup) -> void:
 			if t == st.player_side and k == skip_row:
 				n -= 1
 			var u := clampi(int(rows[k]["unit"]), 0, 2)
-			var l := UnitDefs.resolve(str(rows[k]["loadout"]), u)
+			# 街道戰帶進來的人直接指定配置（落馬的騎兵、守城的劍盾兵不在編成選單裡）
+			var l: int = rows[k]["lo"] if rows[k].has("lo") else UnitDefs.resolve(str(rows[k]["loadout"]), u)
 			while n > 0:
 				var m := mini(n, squad_size)
 				groups[u].append([l, m])
@@ -1026,13 +1028,19 @@ func spawn_from_setup(st: BattleSetup) -> void:
 				for m in int(list[k][1]):
 					_add_soldier(t, sq, m)
 		rear_x[t] = clampf(sign_x * (deploy_gap * 0.5 + max_depth + 9.0), -lim, lim)
+	if town != null and town.att == 1:
+		rear_x = [rear_x[1], rear_x[0]]        # 街道戰玩家當守方：陣營 0 的後方在城裡那一頭
 	_init_offsets()
+	if town != null and town.carry != null:
+		town.carry.apply(self)
 	if st.morale and siege == null:
 		morale = BattleMorale.new(self, st.seed_value)
 		skills = BattleSkills.new(self, morale, st.commander, st.seed_value)
 		if BattleHeroAI.any(st.hero_style):
 			hero_ai = BattleHeroAI.new(self, st.hero_style)
 		morale.start()
+		if town != null and town.carry != null:
+			town.carry.apply_morale(morale)
 		skills.start()
 		if hero_ai != null:
 			hero_ai.start()
@@ -1281,6 +1289,8 @@ func _clear() -> void:
 	_player_led = false
 	_gate_event_done = false
 	_yard_done = false
+	walls_gone = false
+	_breach_t = 0.0
 
 
 func _add_squad(t: int, anchor: Vector3, fwd: Vector3, ut: int = UnitType.INFANTRY, loadout := -1) -> int:
@@ -6435,7 +6445,7 @@ static func _closest_on_tri(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> V
 
 # ---------------------------------------------------------------------------
 func _check_victory() -> void:
-	if winner != -1:
+	if winner != -1 or walls_gone:
 		return
 	if OS.get_cmdline_user_args().has("--trace") and int(battle_time * 60.0) % 120 == 0:
 		var od := []
@@ -6457,6 +6467,10 @@ func _check_victory() -> void:
 			winner = 1 - lost
 			battle_finished.emit(winner)
 			return
+	if town != null and town.hold and battle_time >= time_limit:
+		winner = 1 - town.att                  # 街道戰：守方撐到時間到就守住了
+		battle_finished.emit(winner)
+		return
 	if siege == null and time_limit > 0.0 and battle_time >= time_limit:
 		# 時間到：剩餘人數多的一方勝，相同算平手
 		winner = 0 if alive_count[0] > alive_count[1] else (1 if alive_count[1] > alive_count[0] else 2)
@@ -7249,6 +7263,38 @@ func _siege_yard_check(att: int) -> void:
 		k += 1
 
 
+## 兩段式的城鎮（SiegeLayout.streets）：攻方在牆頂與城內的人夠多，而且穩住 BREACH_TIME 秒 → 城牆失守，守軍退進街道，第一段結束
+const BREACH_MIN := 15
+const BREACH_RATIO := 0.6         # 至少是守方剩餘人數的幾倍
+const BREACH_TIME := 5.0
+var walls_gone := false
+var _breach_t := 0.0
+
+
+func _siege_breach_check(att: int, dt: float) -> void:
+	if walls_gone or winner != -1 or not siege.lay.streets or sortie:
+		return
+	var foes := 0
+	for i in count:
+		if state[i] != State.DEAD and team[i] == att and lvl[i] != 2 and siege.zone_of(lvl[i], pos[i].x) != SiegeMap.Zone.OUT:
+			foes += 1
+	if foes >= BREACH_MIN and foes >= alive_count[1 - att] * BREACH_RATIO:
+		_breach_t += dt
+		if _breach_t >= BREACH_TIME:
+			abandon_walls(false)
+	else:
+		_breach_t = 0.0
+
+
+## 第一段結束：城牆丟了，或守方玩家自己決定撤進街道（保留兵力）
+func abandon_walls(retreated := true) -> void:
+	if walls_gone or winner != -1 or siege == null or not siege.lay.streets or alive_count[1 - siege_attacker] == 0:
+		return
+	walls_gone = true
+	siege_event.emit("守軍放棄城牆，退進街道！" if retreated else "城牆失守，守軍退進街道！")
+	wall_lost.emit(retreated)
+
+
 ## 雙方指揮官（攻城戰版）
 func _siege_army_tick(delta: float) -> void:
 	_army_timer -= delta
@@ -7266,6 +7312,7 @@ func _siege_army_tick(delta: float) -> void:
 	if siege.gate_broken:
 		_on_gate_broken()
 	_siege_yard_check(att)
+	_siege_breach_check(att, army_think)
 	# 守方：哪道梯子有攻方爬上牆，就從城內預備隊派一隊上去
 	var on_wall := PackedInt32Array()
 	on_wall.resize(siege.lay.ladder_z.size())
