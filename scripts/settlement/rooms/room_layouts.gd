@@ -27,9 +27,6 @@ static func _all() -> Dictionary:
 	return out
 
 
-## 實景編號 → 大地圖編號（同一座、編號不同的）；沒列的用自己的編號找
-const SEATS := {"a_town": "a_capital", "a_town_gold": "a_town", "a_castle_hazel": "a_castle_east", "b_town": "b_capital", "b_town_craft": "b_town_forge", "c_town": "c_capital", "c_town_herd": "c_town_deer",
-	"d_town": "d_capital", "d_town_fjord": "d_town_bay", "e_town": "e_capital", "e_town_royal": "e_capital", "e_town_valley": "e_town", "e_castle_gorge": "e_castle"}
 const KINGS := {"a": "a_king", "b": "b_emperor", "c": "c_king", "d": "d_chief", "e": "e_king"}
 
 
@@ -63,15 +60,25 @@ static func title(id: String, town: String) -> String:
 	return ROOMS[id]["name"] if town == "" else "%s・%s" % [TownLayouts.card(town)["name"], (ROOMS[id]["name"] as String).get_slice("・", 1)]
 
 
-## 城主是誰：LordDefs 的 home，再來是大地圖的駐地；沒有 = 空字典
+## 城主是誰：照世界地圖的資料（五國地圖上哪座據點用這座實景 → WorldDefs.FIVE_LORDS 的駐地、兼管）。
+## 大地圖還不能走進據點，所以這裡是開局的城主；接上之後，易主的據點改看 WorldSiege.keeper。
+## 不在大地圖上的實景才看 LordDefs 的 home。沒有 = 空字典；away = 只是兼管、平時住在自己的駐地
 static func lord_of(town: String) -> Dictionary:
+	if _seats.is_empty():
+		for s: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(WorldGrid.DIR + WorldDefs.FIVE + ".json"))["settlements"]:
+			_seats[s["scene"]] = s["id"]
+	var seat: String = _seats.get(town, "")
+	for key: String in ["seat", "also"]:
+		for l: Dictionary in WorldDefs.FIVE_LORDS:
+			if seat != "" and l.get(key, "") == seat:
+				return {"id": l.get("look", "guhong"), "name": l["name"], "away": key == "also"}
 	for l: Dictionary in LordDefs.LORDS:
 		if l.get("home", "") == town:
 			return {"id": l["id"], "name": LordDefs.full_name(l)}
-	for l: Dictionary in WorldDefs.FIVE_LORDS:
-		if l["seat"] == SEATS.get(town, town) and not l.get("field", false):
-			return {"id": l.get("look", "guhong"), "name": l["name"]}
 	return {}
+
+
+static var _seats := {}              # 實景編號 → 大地圖據點編號
 
 
 ## 這一間的完整格局：補上 TownScene 要的欄位與城主
@@ -86,6 +93,8 @@ static func room(id: String, town: String) -> Dictionary:
 		var st: Vector2 = r["steward_at"]
 		if lord.is_empty():
 			r["npcs"] = [["folk", "管事", st.x, st.y, S, "領主出門在外，還沒回來。有事改天再來吧。"]]
+		elif lord.get("away", false):
+			r["npcs"] = [["folk", "管事", st.x, st.y, S, "這裡歸%s管，平時住在自己的駐地，難得過來一趟。" % lord["name"]]]
 		else:
 			r["npcs"] = [["lord:" + str(lord["id"]), lord["name"], at.x, at.y, S, "你來得正好。有事要託付你的時候，我會派人傳話。"], ["folk", "管事", st.x, st.y, S, "領主在上座，請直接過去。"]]
 	return r
