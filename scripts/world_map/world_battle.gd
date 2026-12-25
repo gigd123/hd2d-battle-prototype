@@ -8,8 +8,12 @@ extends RefCounted
 enum End { WIN, LOSE, RETREAT, CAPTURED }
 
 var world: WorldState
-var enemy_id := ""
+var enemy_id := ""                         # 對面帶頭的領主
+var friend_id := ""                        # 加入哪位領主的交戰（"" = 自己開打）
+var us: Array = []                         # 我方的軍隊：玩家在最前面，後面是一起打的友軍
+var them: Array = []                       # 對面的軍隊：帶頭的在最前面
 var setup: BattleSetup
+var _edge_at_start := 1.0                 # 兩邊的相剋與地形，開打時算好
 var can_save := true
 var end := -1                              # 怎麼收場（End），-1 = 還沒
 var done := false                          # 已經寫回名冊（同一場不會寫兩次）
@@ -18,25 +22,37 @@ var report: Array[String] = []             # 戰報（第一行是標題）
 var lord_stats: Array[CharacterStats] = [CharacterStats.from_profile("lord"), CharacterStats.from_profile("lord")]
 
 
-static func create(w: WorldState, enemy: String) -> WorldBattle:
+## friend = 走過去參戰時要幫的那位領主。附近的友軍會一起上，兩邊都是（WorldFight.team）
+static func create(w: WorldState, enemy: String, friend := "") -> WorldBattle:
 	var b := WorldBattle.new()
 	b.world = w
 	b.enemy_id = enemy
-	b.setup = make_setup(w, enemy)
+	b.friend_id = friend
+	b.us = our_side(w, friend)
+	b.them = WorldFight.team(w, enemy, w.player()["pos"])
+	b.setup = make_setup(w, b.us, b.them)
+	b._edge_at_start = WorldFight.edge(b.us, b.them, b.setup.terrain_type)
 	return b
 
 
-## 開戰設定：人數只算健康的，列的順序照名冊。玩家的武器、騎馬、英雄、指揮官類型沿用「戰鬥設定」上次的選擇
-static func make_setup(w: WorldState, enemy: String) -> BattleSetup:
+## 玩家這一邊有誰
+static func our_side(w: WorldState, friend := "") -> Array:
 	var me := w.player()
-	var foe := w.party(enemy)
+	var n: int = WorldState.count(me, "n")
+	return [me] + (WorldFight.mates(w, me, me["pos"], [], n) if friend == "" else WorldFight.team(w, friend, me["pos"], n))
+
+
+## 開戰設定：人數只算健康的，列的順序照名冊。玩家的武器、騎馬、英雄、指揮官類型沿用「戰鬥設定」上次的選擇
+static func make_setup(w: WorldState, ours: Array, theirs: Array) -> BattleSetup:
+	var me: Dictionary = ours[0]
+	var foe: Dictionary = theirs[0]
 	var s := base_setup()
 	s.siege = false
 	s.terrain_type = WorldDefs.terrain_at(me["pos"])
 	s.map_size = 0
 	s.random_seed = false
-	s.seed_value = absi(hash([w.ticks, enemy])) % 100000
-	s.armies = [_rows(me), _with_lord(foe, _rows(foe))]
+	s.seed_value = absi(hash([w.ticks, foe["id"]])) % 100000
+	s.armies = [WorldFight.rows(ours), WorldFight.rows(theirs)]
 	s.nation = [me["nation"], foe["nation"]]
 	s.ai_mode = [BattleSetup.AiMode.NORMAL, BattleSetup.AiMode.NORMAL]
 	s.player_side = 0
@@ -218,12 +234,12 @@ static func resolve(sides: Array, seed_value: int, better := 1.0, penalty := Wor
 	return win
 
 
-## 領主對領主：算完直接寫回兩邊名冊，回傳 a 有沒有贏。敗方退回據點由 WorldState 處理
-static func settle_lords(a: Dictionary, b: Dictionary, seed_value: int, terrain: int) -> bool:
-	var sides := [fresh_rows(a), fresh_rows(b)]
-	var win := resolve(sides, seed_value, edge(a["nation"], b["nation"], terrain), 1.0)
-	_settle(a, sides[0], 1.0 if win == 0 else WorldDefs.LOSER_BACK, 1.0)
-	_settle(b, sides[1], 1.0 if win == 1 else WorldDefs.LOSER_BACK, 1.0)
+## 領主對領主（各一群）：算完直接寫回兩邊名冊，回傳 a 邊有沒有贏。敗方退回據點由 WorldState 處理
+static func settle_lords(a: Array, b: Array, seed_value: int, terrain: int) -> bool:
+	var sides := [WorldFight.fresh(a), WorldFight.fresh(b)]
+	var win := resolve(sides, seed_value, WorldFight.edge(a, b, terrain), 1.0)
+	_settle_all(a, sides[0], 1.0 if win == 0 else WorldDefs.LOSER_BACK, 1.0)
+	_settle_all(b, sides[1], 1.0 if win == 1 else WorldDefs.LOSER_BACK, 1.0)
 	return win == 0
 
 
@@ -271,7 +287,7 @@ func command(res: BattleResult) -> void:
 
 
 func _edge() -> float:
-	return edge(setup.nation[0], setup.nation[1], setup.terrain_type)
+	return _edge_at_start
 
 
 func retreat(res: BattleResult) -> void:
@@ -292,7 +308,7 @@ func give_up(res: BattleResult) -> void:
 func auto_resolve() -> void:
 	var res := BattleResult.new()
 	res.player_side = 0
-	res.sides = [fresh_rows(world.player()), fresh_rows(world.party(enemy_id))]
+	res.sides = [WorldFight.fresh(us), WorldFight.fresh(them)]
 	res.winner = resolve(res.sides, setup.seed_value + 1, _edge())
 	finish(res)
 
@@ -325,22 +341,24 @@ func _close(how: End, res: BattleResult) -> void:
 	done = true
 	end = how
 	var me := world.player()
-	var foe := world.party(enemy_id)
-	_fold_lord(foe, res.sides[1])
+	for id in [enemy_id, friend_id]:           # 走過去參戰：那一場就在這裡打完了
+		var f := WorldFight.of(world, id)
+		if not f.is_empty():
+			WorldFight.clear(world, f)
 	me["go"] = WorldState._no_go()
 	var title: String = {End.WIN: "勝利", End.LOSE: "戰敗", End.RETREAT: "撤退", End.CAPTURED: "戰敗被俘"}[end]
-	report = ["%s：對 %s" % [title, foe["name"]]]
+	report = ["%s：%s對 %s" % [title, "與 %s 一起，" % "、".join(us.slice(1).map(func(p): return p["name"])) if us.size() > 1 else "", WorldFight.title(them)]]
 	match end:
 		End.WIN:
-			report.append(_settle(me, res.sides[0], 1.0, 1.0))
-			report.append(_settle(foe, res.sides[1], WorldDefs.LOSER_BACK, WorldDefs.LOSER_BACK))
-			var t := world.fall_back(enemy_id, WorldDefs.REST_HOURS)
-			report.append("%s 退回%s休整" % [foe["name"], t["name"]])
+			report.append_array(_settle_all(us, res.sides[0], 1.0, 1.0))
+			report.append_array(_settle_all(them, res.sides[1], WorldDefs.LOSER_BACK, WorldDefs.LOSER_BACK))
+			_flee(them)
 		End.LOSE, End.CAPTURED:
 			var caught := end == End.CAPTURED
 			var back := WorldDefs.CAPTURED_BACK if caught else WorldDefs.LOSER_BACK
-			report.append(_settle(me, res.sides[0], back, back))
-			report.append(_settle(foe, res.sides[1], 1.0, 1.0))
+			report.append_array(_settle_all(us, res.sides[0], back, back, WorldDefs.LOSER_BACK, WorldDefs.LOSER_BACK))
+			report.append_array(_settle_all(them, res.sides[1], 1.0, 1.0))
+			_flee(us.slice(1))
 			var h := WorldDefs.REST_HOURS
 			if caught:
 				for r in me["troops"]:
@@ -350,8 +368,9 @@ func _close(how: End, res: BattleResult) -> void:
 			world.pass_hours(h)
 			report.append(("部隊解散，傷兵全部失散。你被關了 %d 天後脫逃，回到%s" if caught else "你受傷休養了 %d 天，在%s") % [roundi(h / 24.0), t["name"]])
 		End.RETREAT:
-			report.append(_settle(me, res.sides[0], WorldDefs.LOSER_BACK, WorldDefs.RETREAT_BACK))
-			report.append(_settle(foe, res.sides[1], 1.0, 1.0))
+			report.append_array(_settle_all(us, res.sides[0], WorldDefs.LOSER_BACK, WorldDefs.RETREAT_BACK))
+			report.append_array(_settle_all(them, res.sides[1], 1.0, 1.0))
+			_flee(us.slice(1))
 			world.step_back(WorldDefs.PLAYER, WorldDefs.RETREAT_DIST * WorldDefs.stretch)
 			report.append("你帶著剩下的人脫離戰場")
 	me["safe"] = world.ticks + int(WorldDefs.SAFE_HOURS / WorldState.TICK)
@@ -359,7 +378,24 @@ func _close(how: End, res: BattleResult) -> void:
 		world.save_json(WorldState.save_path())
 
 
-## 把一方的戰果寫回名冊。fled_back／alive_back：逃離的、還站著的有多少比例歸隊。
+## 打輸的領主各自退回最近的據點
+func _flee(lost: Array) -> void:
+	var to: Array = lost.map(func(p): return "%s 退回%s" % [p["name"], world.fall_back(p["id"], WorldDefs.REST_HOURS)["name"]])
+	if not to.is_empty():
+		report.append("，".join(to) + "休整")
+
+
+## 一邊的戰果分給每支軍隊、寫回名冊，回傳每支一行戰報。mate_* = 後面幾支（友軍）的比例，不寫就跟第一支一樣
+static func _settle_all(team: Array, rows: Array, fled_back: float, alive_back: float, mate_fled := -1.0, mate_alive := -1.0) -> Array[String]:
+	var out: Array[String] = []
+	var parts := WorldFight.share(team, rows)
+	for k in team.size():
+		var mate: bool = k > 0 and mate_fled >= 0.0
+		out.append(_settle(team[k], parts[k], mate_fled if mate else fled_back, mate_alive if mate else alive_back))
+	return out
+
+
+## 把一支軍隊的戰果寫回名冊。fled_back／alive_back：逃離的、還站著的有多少比例歸隊。
 ## 倒下的 WOUNDED_SHARE 變傷兵，其餘陣亡
 static func _settle(p: Dictionary, rows: Array, fled_back: float, alive_back: float) -> String:
 	var cw := [0.5]

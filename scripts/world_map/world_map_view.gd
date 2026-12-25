@@ -218,7 +218,7 @@ func _process(delta: float) -> void:
 	_look_around()
 	_preload.poll()
 	_draw_parties()
-	_preload.update(world, delta, ui.foe)
+	_preload.update(world, delta, ui.foe, ui.others)
 	_move_camera(delta)
 	ui.refresh()
 
@@ -267,7 +267,13 @@ func _read_events() -> void:
 				else:
 					ui.show_encounter(e["id"])
 			"busy":
-				ui.toast("%s 正在%s，等他們打完" % [world.party(e["id"])["name"], "交戰" if world.party(e["id"])["fight"] != "" else "攻城"])
+				var sides := WorldFight.choices(world, e["id"])
+				if sides.is_empty():
+					ui.toast("%s 正在攻城，等他們打完" % world.party(e["id"])["name"])
+				elif sides.size() == 1:                # 自己國家在打：直接幫友軍
+					ui.show_encounter(sides[0]["enemy"], false, sides[0]["friend"])
+				else:
+					ui.show_join(sides)
 			"stop":
 				if e["id"] != "":
 					ui.toast("目標進了據點，停止追擊")
@@ -285,10 +291,10 @@ func toggle_wait() -> void:
 
 
 ## 開戰：先存檔（戰鬥途中離開就回到這裡），再進戰場
-func fight(enemy: String) -> void:
+func fight(enemy: String, friend := "") -> void:
 	save()
-	_preload.fight(world, enemy)
-	var b := WorldBattle.create(world, enemy)
+	var b := WorldBattle.create(world, enemy, friend)
+	_preload.fight(b.us + b.them)
 	b.can_save = _can_save
 	GameConfig.begin_world_battle(b)
 	get_tree().change_scene_to_file(BATTLE_SCENE)
@@ -301,8 +307,8 @@ func withdraw(enemy: String, caught: bool) -> void:
 		ui.toast("對方追得上你，撤離時走散 %d 人" % lost if lost > 0 else "你跑得比較快，全身而退", 4.0)
 
 
-func auto_fight(enemy: String) -> void:
-	var b := WorldBattle.create(world, enemy)
+func auto_fight(enemy: String, friend := "") -> void:
+	var b := WorldBattle.create(world, enemy, friend)
 	b.can_save = _can_save
 	b.auto_resolve()
 	_set_world(world)

@@ -24,6 +24,12 @@ func _travel(w: WorldState) -> float:
 	return (w.ticks - t0) * WorldState.TICK
 
 
+## 這位正在打的對面那一邊
+func _foes_of(w: WorldState, id: String) -> Array:
+	var f := WorldFight.of(w, id)
+	return [] if f.is_empty() else WorldFight.side(f, 1 if id in WorldFight.side(f, 0) else 0)
+
+
 func _heads(p: Dictionary) -> int:
 	return WorldState.count(p, "n") + WorldState.count(p, "w")
 
@@ -134,7 +140,7 @@ func _lords() -> void:
 					continue
 				tot[p["nation"]] += WorldState.count(p, "n")
 				good = good and _heads(p) <= WorldState.count(p, "cap") and p["pos"] == WorldDefs.clamp_to_map(p["pos"])
-				good = good and (p["fight"] == "" or w.party(p["fight"])["fight"] == p["id"])
+				good = good and (p["fight"] == "" or p["fight"] in _foes_of(w, p["id"]))
 				var idle: bool = last.get(p["id"]) == p["pos"] and p["inside"] == "" and p["fight"] == ""
 				still[p["id"]] = int(still.get(p["id"], 0)) + 1 if idle else 0
 				worst = maxi(worst, still[p["id"]])
@@ -203,6 +209,8 @@ func _ready() -> void:
 	if parts.is_empty() or "siege" in parts:
 		await _siege()
 		WorldDefs.use(WorldDefs.AB)
+	if parts.is_empty() or "melee" in parts:
+		_melee()
 	if parts.is_empty() or "campaign" in parts:
 		_campaign()
 		WorldDefs.use(WorldDefs.AB)
@@ -340,6 +348,116 @@ func _siege() -> void:
 
 
 ## 國王召集：集結 → 排隊行軍 → 圍攻城鎮；救援；打輸的人離隊；沒有人來就解散
+## 多支軍隊對多支軍隊：附近友軍一起上、玩家走過去參戰、戰果分回各支名冊
+func _melee() -> void:
+	WorldDefs.use(WorldDefs.FIVE)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var good := true
+	var ends := {}
+	for i in 120:
+		var w := WorldState.new_game()
+		w.ticks = i * 41
+		var me := w.player()
+		var by := {}
+		for n in ["a", "b", "c"]:
+			by[n] = w.parties.filter(func(p): return p["nation"] == n and p["id"] != WorldDefs.PLAYER)
+		var ours: Array = by["a" if i % 3 else "c"].slice(i % 4, i % 4 + rng.randi_range(1, 3))      # 每三場幫一次別國
+		var theirs: Array = by["b"].slice(i % 5, i % 5 + rng.randi_range(1, 4))
+		for p in w.parties:
+			p["inside"] = "x"
+		for p in ours + theirs:
+			p["inside"] = ""
+			p["pos"] = WorldDefs.grid.open_near(me["pos"] + Vector2(0, 14), 3.0)
+			for r in p["troops"]:
+				var hurt := rng.randi_range(int(r["n"]) / 3, int(r["n"]) * 2 / 3)      # 不要碰到人數上限
+				r["n"] -= hurt
+				r["w"] += hurt
+			WorldState.changed(p)
+		me["inside"] = ""
+		me["pos"] = ours[0]["pos"]
+		w._begin_fight(ours[0], theirs[0])
+		var c := WorldFight.choices(w, theirs[-1]["id"])
+		good = good and c.size() == (1 if i % 3 else 2) and c[0]["friend"] == ours[0]["id"] and c[0]["enemy"] == theirs[0]["id"]
+		var b := WorldBattle.create(w, theirs[0]["id"], ours[0]["id"])
+		b.can_save = false
+		good = good and b.us.size() == ours.size() + 1 and b.them.size() == theirs.size()
+		var start := {}
+		for t in 2:
+			var n := 0
+			for p in [b.us, b.them][t]:
+				n += WorldState.count(p, "n")
+				start[p["id"]] = _heads(p)
+			good = good and n == b.setup.side_total(t)
+		if i % 4 == 0:
+			b.auto_resolve()
+		else:
+			var res := BattleResult.new()
+			for t in 2:
+				for r in b.setup.armies[t]:      # 打到一半，領主本人也可能倒下
+					var n := int(r["count"])
+					var dead := rng.randi_range(0, n)
+					var fled := rng.randi_range(0, n - dead)
+					res.sides[t].append({"loadout": r["loadout"], "unit": r["unit"], "name": "", "start": n, "dead": dead, "fled": fled, "alive": n - dead - fled})
+			res.player_down = i % 8 < 4
+			[b.command, b.retreat, b.give_up][i % 4 - 1].call(res)
+		ends[b.end] = int(ends.get(b.end, 0)) + 1
+		var all: Array = b.us + b.them
+		for k in all.size():
+			var p: Dictionary = all[k]
+			var x := _nums(b.report[k + 1])
+			for r in p["troops"]:
+				good = good and r["n"] >= 0 and r["w"] >= 0 and r["n"] + r["w"] <= r["cap"]
+			if b.end in [WorldBattle.End.WIN, WorldBattle.End.RETREAT]:      # 打輸會休養幾天，領主們又去做別的事
+				good = good and p["fight"] == "" and _heads(p) == start[p["id"]] - x[0] - x[2]
+				if p != me and (p in b.them) == b.won():
+					good = good and p["inside"] != ""
+		if not good:
+			chk("多對多", false, "第 %d 場 %s 應該 %s 對 %s：%s" % [i, c, ours.map(func(p): return p["name"]), theirs.map(func(p): return p["name"]), b.report])
+			return
+	chk("120 場多對多：友軍一起上、選邊、每支名冊都對得起來，輸的一邊都退走", good, str(ends))
+	# 走過去參戰的整段流程；人數上限
+	var w := WorldState.new_game()
+	var me := w.player()
+	for p in w.parties:
+		if p != me:
+			p["inside"] = "x"
+	var a := w.parties.filter(func(p): return p["nation"] == "a" and p != me)
+	var e := w.parties.filter(func(p): return p["nation"] == "b")
+	me["inside"] = ""
+	var at := WorldDefs.grid.open_near(me["pos"] + Vector2(0, 14), 3.0)
+	for p in a + e:
+		p["inside"] = ""
+		p["pos"] = at
+	w._begin_fight(e[0], a[0])
+	var f: Dictionary = w.fights[0]
+	var men := [0, 1].map(func(t): return WorldFight.side(f, t).reduce(func(n, id): return n + WorldState.count(w.party(id), "n"), 0))
+	chk("一邊最多 %d 人上場" % WorldDefs.JOIN_MEN, men[0] <= WorldDefs.JOIN_MEN and men[1] <= WorldDefs.JOIN_MEN and WorldFight.side(f, 0).size() > 2, str(men))
+	w.go_party(WorldDefs.PLAYER, e[0]["id"])
+	w.events.clear()
+	for i in 400:
+		if me["go"]["kind"] != "":
+			w.tick()
+	chk("走到交戰的地方可以參戰", w.events.any(func(v): return v["kind"] == "busy" and v["id"] == e[0]["id"]) and WorldFight.choices(w, e[0]["id"]) == [{"friend": a[0]["id"], "enemy": e[0]["id"]}])
+	# 真的開一場戰場：領主都在場、帶頭的是主將、戰果分得回去
+	var b := WorldBattle.create(w, e[0]["id"], a[0]["id"])
+	b.can_save = false
+	GameConfig.begin_world_battle(b)
+	var field: Battlefield = load("res://scenes/battlefield.tscn").instantiate()
+	add_child(field)
+	var bm := field.battle
+	var lords := [0, 0]
+	for i in bm.count:
+		lords[bm.team[i]] += int(LordDefs.is_lord(UnitDefs.get_def(bm.lo[i])["id"]))
+	var boss: String = UnitDefs.get_def(bm.lo[bm.morale.lord[1]])["id"]
+	chk("每位領主都上戰場，帶頭的是主將", lords == [b.us.size() - 1, b.them.size()] and boss == WorldBattle.lord_loadout(e[0]), "%s，%d 對 %d 人" % [lords, b.setup.side_total(0), b.setup.side_total(1)])
+	var got := BattleResult.capture(bm)
+	var parts := WorldFight.share(b.them, got.sides[1])
+	chk("戰場的人數分得回各支軍隊", range(parts.size()).all(func(k): return parts[k].reduce(func(n, r): return n + int(r["start"]), 0) == WorldState.count(b.them[k], "n")))
+	field.free()
+	GameConfig.end_world_battle()
+
+
 func _campaign() -> void:
 	WorldDefs.use(WorldDefs.FIVE)
 	var w := WorldState.new_game()
@@ -484,7 +602,7 @@ func _preload() -> void:
 			await get_tree().process_frame
 			n += 1
 		chk("靠近%s，背景讀好" % foe["name"], n < 3000, "%d 幀" % n)
-		pre.fight(w, id)
+		pre.fight([me, foe])
 		var held := BattlePreload._held.values()
 		var b := WorldBattle.create(w, id)
 		b.can_save = false
@@ -516,7 +634,7 @@ func _preload() -> void:
 			pre.update(w, 0.2, foe["id"])
 			await get_tree().process_frame
 		if i % 3 == 0:
-			pre.fight(w, foe["id"])
+			pre.fight([me, foe])
 			var good := true
 			for a in BattlePreload._held.values():
 				if a is SoldierArt and a.hd.layers.any(func(h): return h.color == null or h.normal == null):
@@ -676,6 +794,7 @@ func _five_lords() -> void:
 	var still := {}
 	var walked := {}
 	var fought := {}
+	var big := 0                               # 同一場交戰最多幾支軍隊
 	var worst := 0.0
 	var wait := 0.0
 	var camped := 0.0
@@ -698,6 +817,7 @@ func _five_lords() -> void:
 		for f in w.fights:
 			fought[w.party(f["a"])["nation"]] = true
 			fought[w.party(f["b"])["nation"]] = true
+			big = maxi(big, WorldFight.side(f, 0).size() + WorldFight.side(f, 1).size())
 		for p in w.parties:
 			if p["id"] == WorldDefs.PLAYER:
 				continue
@@ -720,13 +840,14 @@ func _five_lords() -> void:
 				wet += int(WorldDefs.grid.open_near(p["pos"], 2.25) == Vector2.INF)      # 擦到山腳一點點不算
 			else:
 				good = good and WorldSiege.nation(w, WorldDefs.settlement(p["inside"])) == p["nation"]
-			good = good and _heads(p) <= WorldState.count(p, "cap") and (p["fight"] == "" or w.party(p["fight"])["fight"] == id)
+			good = good and _heads(p) <= WorldState.count(p, "cap") and (p["fight"] == "" or p["fight"] in _foes_of(w, id))
 	for p in w.parties:                        # 只有村莊的小領主平時待在村裡
 		if p["village"]:
 			out[p["id"]] = walked[p["id"]] > 0.0
 			walked.erase(p["id"])
 	chk("每位有城的領主都有出門巡邏", walked.size() == 64 and walked.values().all(func(d): return d > 200.0), "走最少的 %.0f 單位" % walked.values().min())
 	chk("國王召集時小領主有出門", out.values().has(true), "%d 位" % out.values().count(true))
+	chk("一起行動的領主會一起打", big > 2, "最多 %d 支" % big)
 	chk("五國都有領主交戰過", fought.size() == 5, str(fought.keys()))
 	chk("沒有領主走進山裡、水裡", wet == 0, "%d 步" % wet)
 	chk("沒有領主卡在野外", worst <= 2.0 and wait <= 12.0 and camped <= WorldDefs.CALL_GATHER + 24.0, "最久停 %.1f 小時，解圍時最久等 %.1f 小時，跟著大軍最久等 %.1f 小時" % [worst, wait, camped])
