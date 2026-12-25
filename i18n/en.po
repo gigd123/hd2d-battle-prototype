@@ -2078,3 +2078,421 @@ msgstr "Siege Test Field"
 
 msgid "{0}（{1}）：左鍵橫掃 {2}°、最多 {3} 人，連按第三下突刺 {4} m；奔跑中出手直接突刺；右鍵用刀格擋"
 msgstr "{0} ({1}): left mouse sweeps {2}°, up to {3} targets, third press thrusts {4} m; attacks while running thrust at once; right mouse parries"
+
+# ---- 大地圖：事件與戰報 ----
+
+msgid "，"
+msgstr ", "
+
+msgid "你"
+msgstr "You"
+
+msgid "{0}（{1}）"
+msgstr "{0} ({1})"
+
+msgid "勝利"
+msgstr "Victory"
+
+msgid "戰敗"
+msgstr "Defeat"
+
+msgid "戰敗被俘"
+msgstr "Defeated and Captured"
+
+msgid "{0}：{1}對 {2}"
+msgstr "{0}: {1}vs {2}"
+
+msgid "與 {0} 一起，"
+msgstr "with {0}, "
+
+msgid "{0}等 {1} 支軍隊"
+msgstr "{0} (armies: {1})"
+
+msgid "部隊解散，傷兵全部失散。你被關了 {0} 天後脫逃，回到{1}"
+msgstr "Your army is scattered and all the wounded are lost. Days in captivity before you escaped to {1}: {0}"
+
+msgid "你受傷休養了 {0} 天，在{1}"
+msgstr "You recovered from your wounds at {1}. Days of rest: {0}"
+
+msgid "你帶著剩下的人脫離戰場"
+msgstr "You leave the field with the troops you have left"
+
+msgid "{0} 退回{1}"
+msgstr "{0} falls back to {1}"
+
+msgid "{0}休整"
+msgstr "{0} to rest"
+
+msgid "{0}：陣亡 {1}、受傷 {2}{3}，剩 {4} 人"
+msgstr "{0}: killed {1}, wounded {2}{3}, left {4}"
+
+msgid "、走散 {0}"
+msgstr ", scattered {0}"
+
+msgid "{0} 率領 {1} 支軍隊（共 {2} 人）從{3}出發"
+msgstr "{0} marches out from {3} (armies: {1}, troops: {2})"
+
+msgid "{0} 召集 {1} 位領主在{2}集結{3}"
+msgstr "{0} calls the lords to rally at {2}{3} (lords: {1})"
+
+msgid "，要救{0}"
+msgstr " to relieve {0}"
+
+msgid "{0} 圍攻{1}"
+msgstr "{0} lays siege to {1}"
+
+msgid "{0}解圍"
+msgstr "The siege of {0} is lifted"
+
+msgid "{0} 開始攻打{1}"
+msgstr "{0} begins the assault on {1}"
+
+msgid "{0} 攻打{1}失敗"
+msgstr "{0} failed to take {1}"
+
+msgid "{0} {1}{2}（原屬{3}）"
+msgstr "{0} {1} {2} (formerly {3})"
+
+msgid "收復"
+msgstr "recaptured"
+
+msgid "攻下"
+msgstr "captured"
+
+msgid "第 {0} 天"
+msgstr "Day {0}"
+
+msgid "{0} 與 {1} 開戰"
+msgstr "{0} and {1} join battle"
+
+msgid "{0} 擊敗 {1}，{2} 退回{3}"
+msgstr "{0} defeated {1}. {2} falls back to {3}"
+
+msgid "巡邏"
+msgstr "Patrolling"
+
+msgid "回據點補兵"
+msgstr "Returning for recruits"
+
+msgid "撤往據點"
+msgstr "Retreating to a settlement"
+
+msgid "追擊"
+msgstr "Pursuing"
+
+msgid "攻城"
+msgstr "Besieging"
+
+msgid "解圍"
+msgstr "Relieving a siege"
+
+msgid "集結"
+msgstr "Rallying"
+
+msgid "交戰中"
+msgstr "Fighting"
+
+msgid "攻城中"
+msgstr "Assaulting"
+
+msgid "圍城中"
+msgstr "Besieging"
+
+msgid "正在攻城"
+msgstr "Under assault"
+
+msgid "被圍攻"
+msgstr "Besieged"
+
+msgid "圍城"
+msgstr "Besieged by"
+
+# ---- 大地圖：上方列與提示框 ----
+
+msgid "等待"
+msgstr "Wait"
+
+msgid "選單"
+msgstr "Menu"
+
+msgid "左鍵：移動／進城／追軍隊　空白鍵：等待或停下　1 2 3：速度　WASD：看別處　F：回到自己　滾輪：遠近"
+msgstr "Left mouse: move, enter, pursue  Space: wait or stop  1 2 3: speed  WASD: look around  F: back to you  Wheel: zoom"
+
+msgid "　M：全圖"
+msgstr "  M: full map"
+
+msgid "{0}　{1}　｜　兵力 {2}／{3}{4}　｜　{5}　速度 {6}"
+msgstr "{0}  {1}  |  Troops {2}/{3}{4}  |  {5}  Speed {6}"
+
+msgid "（暫停）"
+msgstr "(paused)"
+
+msgid "（傷兵 {0}）"
+msgstr " (wounded {0})"
+
+msgid "　｜　還要走 {0}"
+msgstr "  |  Arrival in {0}"
+
+msgid "停下（空白鍵）"
+msgstr "Stop (Space)"
+
+msgid "停止等待"
+msgstr "Stop Waiting"
+
+msgid "等待（空白鍵）"
+msgstr "Wait (Space)"
+
+msgid "城"
+msgstr "Town"
+
+msgid "堡"
+msgstr "Castle"
+
+msgid "村莊，屬於{0}"
+msgstr "Village of {0}"
+
+msgid "\n駐留：{0}"
+msgstr "\nStaying here: {0}"
+
+msgid "\n{0}：{1}（編成 {2} 人）"
+msgstr "\n{0}: {1} (army size {2})"
+
+msgid "機動"
+msgstr "Field army"
+
+msgid "領主"
+msgstr "Lord"
+
+msgid "鎮守"
+msgstr "Garrison lord"
+
+msgid "{0}（{1}）\n{2} 人{3}：{4}\n速度 {5}{6}"
+msgstr "{0} ({1})\nTroops: {2}{3}. {4}\nSpeed {5}{6}"
+
+msgid "＋傷兵 {0}"
+msgstr " + wounded {0}"
+
+msgid "　交戰中，走過去可以參戰"
+msgstr "  In battle, approach to join"
+
+msgid "\n原屬{0}，由 {1} 暫管"
+msgstr "\nFormerly {0}, held by {1}"
+
+msgid "\n守軍：{0}／{1}"
+msgstr "\nGarrison: {0}/{1}"
+
+msgid "\n我國大軍在這裡集結：{n} 位領主"
+msgstr "\nOur host is rallying here. Lords: {n}"
+
+msgid "\n我國大軍的目標：{n} 位領主"
+msgstr "\nTarget of our host. Lords: {n}"
+
+msgid "\n我國大軍從這裡出發：{n} 位領主"
+msgstr "\nOur host set out from here. Lords: {n}"
+
+msgid "\n走過去要 {0}"
+msgstr "\nTravel time: {0}"
+
+msgid "\n走不到"
+msgstr "\nCannot be reached"
+
+msgid "{0} 天"
+msgstr "{0} d"
+
+msgid "{0} 小時"
+msgstr "{0} h"
+
+# ---- 大地圖：據點與遭遇 ----
+
+msgid "出城"
+msgstr "Leave"
+
+msgid "停止休整"
+msgstr "Stop Resting"
+
+msgid "休整補兵"
+msgstr "Rest and Recruit"
+
+msgid "還缺 {0} 人，每小時補 {1} 人；傷兵在這裡恢復較快"
+msgstr "Missing troops: {0}, recruits per hour: {1}. The wounded recover faster here"
+
+msgid "兵額已滿，傷兵恢復中"
+msgstr "Army at full size, the wounded are recovering"
+
+msgid "兵額已滿"
+msgstr "Army at full size"
+
+msgid "健康"
+msgstr "Healthy"
+
+msgid "傷兵"
+msgstr "Wounded"
+
+msgid "編成"
+msgstr "Full size"
+
+msgid "加入 {0}，對戰 {1}"
+msgstr "Join {0} Against {1}"
+
+msgid "{0} 追上你了"
+msgstr "{0} Caught Up with You"
+
+msgid "遭遇 {0}"
+msgstr "You Meet {0}"
+
+msgid "我方 {0} 支軍隊"
+msgstr "Allied armies: {0}"
+
+msgid "敵方 {0} 支軍隊"
+msgstr "Enemy armies: {0}"
+
+msgid "地形：{0}　兵力評估：{1}"
+msgstr "Terrain: {0}  Odds: {1}"
+
+msgid "友軍的士兵也聽你指揮；打輸或撤退時友軍一起退"
+msgstr "Allied troops follow your orders too. If you lose or retreat, they fall back with you"
+
+msgid "開戰"
+msgstr "Fight"
+
+msgid "自動結算（不進戰場，結果會比親自打稍差）"
+msgstr "Auto-Resolve (slightly worse than fighting)"
+
+msgid "沒有能上場的士兵"
+msgstr "You have no troops fit to fight"
+
+msgid "撤離（你比較快，不會有損失）"
+msgstr "Withdraw (you are faster, no losses)"
+
+msgid "撤離（對方比較快，會走散約一成的人）"
+msgstr "Withdraw (they are faster, lose about 10%)"
+
+msgid "離開"
+msgstr "Leave"
+
+msgid "{0} 與 {1} 正在交戰"
+msgstr "{0} and {1} Are Fighting"
+
+msgid "你不屬於任何一邊，可以選一邊參戰"
+msgstr "You belong to neither side and may join one"
+
+msgid "幫 {0}（{1}）"
+msgstr "Help {0} ({1})"
+
+# ---- 大地圖：選單與全圖 ----
+
+msgid "繼續（Esc）"
+msgstr "Continue (Esc)"
+
+msgid "五國世界地圖"
+msgstr "Five Nations Map"
+
+msgid "改看據點名字"
+msgstr "Show Settlement Names"
+
+msgid "改看領主現在的位置"
+msgstr "Show Lord Positions"
+
+msgid "只標出你看得到的部隊。"
+msgstr "Only armies you can see are marked. "
+
+msgid "點地圖：鏡頭移過去（F 回到自己）　★ 你　◉ 首都　■ 城鎮　▲ 城堡　• 村莊　◆ 長城關口　✕ 被圍攻　M 或 Esc 關閉"
+msgstr "Click: move the camera (F: back to you)  ★ You  ◉ Capital  ■ Town  ▲ Castle  • Village  ◆ Wall gate  ✕ Besieged  M or Esc: close"
+
+msgid "存檔"
+msgstr "Save"
+
+msgid "已存檔"
+msgstr "Saved"
+
+msgid "存檔失敗"
+msgstr "Save failed"
+
+msgid "讀取存檔"
+msgstr "Load"
+
+msgid "已讀取存檔"
+msgstr "Loaded"
+
+msgid "沒有可以讀的存檔"
+msgstr "There is no save to load"
+
+msgid "重新開局"
+msgstr "New Game"
+
+msgid "確定重新開局？再按一次"
+msgstr "Start over? Press again"
+
+msgid "測試：損失一半兵力"
+msgstr "Test: Lose Half Your Troops"
+
+msgid "測試：看得到多遠的部隊（全部 = 跟以前一樣，遠處也不省算）"
+msgstr "Test: how far you can see armies (All = no limit, full simulation everywhere)"
+
+msgid "全部"
+msgstr "All"
+
+msgid "測試：換到哪一國首都出發"
+msgstr "Test: start from the capital of"
+
+msgid "{0} 國"
+msgstr "Nation {0}"
+
+msgid "存檔並回到初始選單"
+msgstr "Save and Return to Main Menu"
+
+# ---- 大地圖：畫面中央提示 ----
+
+msgid "讀取上次的進度"
+msgstr "Loaded your last game"
+
+msgid "地圖換成新版，舊進度不能用，重新開局"
+msgstr "The map has changed and the old save no longer works. Starting a new game"
+
+msgid "點地面移動，會自己繞路；M 看全圖，Esc 可以換出發的首都"
+msgstr "Click the ground to move, you will find a way around obstacles. M: full map. Esc: change the starting capital"
+
+msgid "點地面移動，點據點進城，點敵軍追上去開戰"
+msgstr "Click the ground to move, a settlement to enter it, an enemy army to attack it"
+
+msgid "看不到目標了，停止追擊"
+msgstr "Target out of sight, pursuit ended"
+
+msgid "{0}\n目標：{1}"
+msgstr "{0}\nTarget: {1}"
+
+msgid "{0}被攻下，你突圍時走散一成的人，退到{1}"
+msgstr "{0} has fallen. You broke out to {1}, losing a tenth of your troops"
+
+msgid "{0}被圍，進不去；打跑圍城的敵軍就能解圍"
+msgstr "{0} is besieged and cannot be entered. Defeat the besiegers to lift the siege"
+
+msgid "抵達{0}（進村之後才做）"
+msgstr "Arrived at {0} (entering villages comes later)"
+
+msgid "抵達{0}（敵國據點，玩家自己攻城之後才做）"
+msgstr "Arrived at {0} (enemy settlement, player sieges come later)"
+
+msgid "{0} 是敵方據點，進不去（攻城之後才做）"
+msgstr "{0} belongs to the enemy and cannot be entered (sieges come later)"
+
+msgid "與 {0} 會合"
+msgstr "You meet up with {0}"
+
+msgid "{0} 正在攻城，等他們打完"
+msgstr "{0} is assaulting a settlement, wait until it is over"
+
+msgid "目標進了據點，停止追擊"
+msgstr "The target entered a settlement, pursuit ended"
+
+msgid "對方追得上你，撤離時走散 {0} 人"
+msgstr "They caught up. Troops scattered as you withdrew: {0}"
+
+msgid "你跑得比較快，全身而退"
+msgstr "You outran them and got away unharmed"
+
+msgid "那裡走不到（山、海、大河、長城）"
+msgstr "That place cannot be reached (mountains, sea, river or wall)"
+
+msgid "{0}（{1}・{2}）{3}"
+msgstr "{0} ({1} · {2}){3}"

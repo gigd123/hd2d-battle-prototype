@@ -180,7 +180,7 @@ static func arrive(w: WorldState, p: Dictionary, s: Dictionary) -> void:
 		if odds(w, _with(w, [p], s), s) < WorldDefs.SIEGE_STAY:
 			return                             # 走過來的路上有領主回城了
 		w.sieges.append({"town": s["id"], "nation": p["nation"], "since": w.ticks, "until": w.ticks + int(prep(s) / WorldState.TICK), "storm": false})
-		w.events.append({"kind": "news", "text": "%s 圍攻%s" % [WorldState._who(p), s["name"]]})
+		w.events.append({"kind": "news", "text": Lang.t("{0} 圍攻{1}", [WorldState._who(p), s["name"]])})
 	var k := besiegers(w, s["id"]).size()
 	p["siege"] = s["id"]
 	if k > 0:                                  # 後到的在旁邊紮營，不要疊在一起
@@ -229,7 +229,7 @@ static func tick(w: WorldState) -> void:
 		var s := WorldDefs.settlement(g["town"])
 		if by.is_empty():
 			w.sieges.erase(g)
-			w.events.append({"kind": "news", "text": "%s解圍" % s["name"]})
+			w.events.append({"kind": "news", "text": Lang.t("{0}解圍", [s["name"]])})
 			continue
 		if w.ticks < int(g["until"]) or by.any(func(p): return p["fight"] != ""):
 			continue                           # 正在跟援軍打：打完再攻
@@ -238,7 +238,7 @@ static func tick(w: WorldState) -> void:
 		elif odds(w, by, s) >= WorldDefs.SIEGE_STORM and _with(w, by, s).size() <= by.size():      # 大軍到齊才攻
 			g["storm"] = true
 			g["until"] = w.ticks + int(WorldDefs.STORM_HOURS / WorldState.TICK)
-			w.events.append({"kind": "news", "text": "%s 開始攻打%s" % [WorldState._who(_lead(by)), s["name"]]})
+			w.events.append({"kind": "news", "text": Lang.t("{0} 開始攻打{1}", [WorldState._who(_lead(by)), s["name"]])})
 		elif (w.ticks - int(g["since"])) * WorldState.TICK >= WorldDefs.SIEGE_PATIENCE:
 			for p in by:
 				p["siege"] = ""
@@ -281,7 +281,7 @@ static func _settle(w: WorldState, g: Dictionary, by: Array, s: Dictionary) -> v
 	_set_guard(w, s, alive)
 	for p in by:
 		w.fall_back(p["id"], WorldDefs.REST_HOURS)
-	w.events.append({"kind": "news", "text": "%s 攻打%s失敗" % [WorldState._who(lead), s["name"]]})
+	w.events.append({"kind": "news", "text": Lang.t("{0} 攻打{1}失敗", [WorldState._who(lead), s["name"]])})
 
 
 static func _take(w: WorldState, g: Dictionary, s: Dictionary, owner: String, lead: Dictionary, inside: Array) -> void:
@@ -289,7 +289,7 @@ static func _take(w: WorldState, g: Dictionary, s: Dictionary, owner: String, le
 		w.owners.erase(s["id"])                # 收復：還給原本的領主
 	else:
 		w.owners[s["id"]] = {"nation": g["nation"], "by": lead["id"]}
-	w.events.append({"kind": "news", "text": "%s %s%s（原屬%s）" % [WorldState._who(lead), "收復" if s["nation"] == g["nation"] else "攻下", s["name"], TroopTree.faction(owner)["name"]]})
+	w.events.append({"kind": "news", "text": Lang.t("{0} {1}{2}（原屬{3}）", [WorldState._who(lead), "收復" if s["nation"] == g["nation"] else "攻下", s["name"], TroopTree.faction(owner)["name"]])})
 	# 留一部分人守城，不會憑空多出守軍
 	var left := 0
 	var carry := [0.5]

@@ -89,7 +89,7 @@ func hours() -> float:
 ## 開局是第 1 天早上 6 點
 func date_text() -> String:
 	var h := hours() + 6.0
-	return "第 %d 天　%02d:%02d" % [int(h / 24.0) + 1, int(h) % 24, int(h * 60.0) % 60]
+	return "%s　%02d:%02d" % [Lang.t("第 {0} 天", [int(h / 24.0) + 1]), int(h) % 24, int(h * 60.0) % 60]
 
 
 static func count(p: Dictionary, key: String) -> int:
@@ -227,7 +227,7 @@ func _begin_fight(a: Dictionary, b: Dictionary) -> void:
 		p["fight"] = b["id"] if p in sa else a["id"]
 	var ids := func(t: Array): return t.slice(1).map(func(p): return p["id"])
 	fights.append({"a": a["id"], "b": b["id"], "al": ids.call(sa), "bl": ids.call(sb), "until": ticks + int(WorldDefs.FIGHT_HOURS / TICK)})
-	events.append({"kind": "news", "text": "%s 與 %s 開戰" % [WorldFight.title(sa, _who), WorldFight.title(sb, _who)]})
+	events.append({"kind": "news", "text": Lang.t("{0} 與 {1} 開戰", [WorldFight.title(sa, _who), WorldFight.title(sb, _who)])})
 
 
 func _end_fight(f: Dictionary) -> void:
@@ -241,12 +241,12 @@ func _end_fight(f: Dictionary) -> void:
 	for p in lose:
 		var s := fall_back(p["id"], WorldDefs.REST_HOURS)
 		t = s if t.is_empty() else t
-	events.append({"kind": "news", "text": "%s 擊敗 %s，%s 退回%s" % [WorldFight.title(win, _who), WorldFight.title(lose, _who), lose[0]["name"], t["name"]]})
+	events.append({"kind": "news", "text": Lang.t("{0} 擊敗 {1}，{2} 退回{3}", [WorldFight.title(win, _who), WorldFight.title(lose, _who), lose[0]["name"], t["name"]])})
 
 
 ## 消息裡的稱呼：五國地圖領主很多，後面加國名
 static func _who(p: Dictionary) -> String:
-	return p["name"] + ("（%s）" % TroopTree.faction(p["nation"])["name"] if WorldDefs.grid else "")
+	return Lang.t("{0}（{1}）", [p["name"], TroopTree.faction(p["nation"])["name"]]) if WorldDefs.grid else Lang.t(p["name"])
 
 
 func pass_hours(h: float) -> void:

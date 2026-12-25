@@ -123,7 +123,7 @@ func _show_owners() -> void:
 		if who != was[0]:
 			SettlementKit.set_owner_flag(n, who)
 			tag.modulate = WorldMapArt.name_color(who)
-		tag.text = ("正在攻城\n" if now[2] else "被圍攻\n" if now[1] else "") + s["name"]
+		tag.text = (Lang.t("正在攻城") + "\n" if now[2] else Lang.t("被圍攻") + "\n" if now[1] else "") + Lang.t(s["name"])
 
 
 ## 玩家看得到多遠
@@ -233,12 +233,12 @@ func _read_events() -> void:
 		if e["kind"] == "call":
 			ui.add_news(world.date_text().get_slice("　", 0) + "　" + e["text"])
 			if e["nation"] == world.player()["nation"]:      # 自己的國王：順便告訴你要打哪裡
-				ui.toast("%s\n目標：%s" % [e["text"], WorldDefs.settlement(e["target"])["name"]], 6.0)
+				ui.toast(Lang.t("{0}\n目標：{1}", [e["text"], WorldDefs.settlement(e["target"])["name"]]), 6.0)
 			continue
 		if e["kind"] == "expelled":
 			waiting = false
 			ui.show_town(e["to"])
-			ui.toast("%s被攻下，你突圍時走散一成的人，退到%s" % [WorldDefs.settlement(e["id"])["name"], WorldDefs.settlement(e["to"])["name"]], 6.0)
+			ui.toast(Lang.t("{0}被攻下，你突圍時走散一成的人，退到{1}", [WorldDefs.settlement(e["id"])["name"], WorldDefs.settlement(e["to"])["name"]]), 6.0)
 			continue
 		if e["party"] != WorldDefs.PLAYER:
 			if e["kind"] == "meet" and not ui.menu_open():
@@ -255,21 +255,21 @@ func _read_events() -> void:
 					ui.show_town(e["id"])
 					save()
 				elif WorldSiege.nation(world, s) == world.player()["nation"] and s["kind"] != "village":
-					ui.toast("%s被圍，進不去；打跑圍城的敵軍就能解圍" % s["name"], 4.0)
+					ui.toast(Lang.t("{0}被圍，進不去；打跑圍城的敵軍就能解圍", [s["name"]]), 4.0)
 				elif s["kind"] == "village":
-					ui.toast("抵達%s（進村之後才做）" % s["name"])
+					ui.toast(Lang.t("抵達{0}（進村之後才做）", [s["name"]]))
 				else:
-					ui.toast("抵達%s（敵國據點，玩家自己攻城之後才做）" % s["name"] if WorldDefs.grid else "%s 是敵方據點，進不去（攻城之後才做）" % s["name"])
+					ui.toast(Lang.t("抵達{0}（敵國據點，玩家自己攻城之後才做）", [s["name"]]) if WorldDefs.grid else Lang.t("{0} 是敵方據點，進不去（攻城之後才做）", [s["name"]]))
 			"meet":
 				var q := world.party(e["id"])
 				if q["nation"] == world.player()["nation"]:
-					ui.toast("與 %s 會合" % q["name"])
+					ui.toast(Lang.t("與 {0} 會合", [q["name"]]))
 				else:
 					ui.show_encounter(e["id"])
 			"busy":
 				var sides := WorldFight.choices(world, e["id"])
 				if sides.is_empty():
-					ui.toast("%s 正在攻城，等他們打完" % world.party(e["id"])["name"])
+					ui.toast(Lang.t("{0} 正在攻城，等他們打完", [world.party(e["id"])["name"]]))
 				elif sides.size() == 1:                # 自己國家在打：直接幫友軍
 					ui.show_encounter(sides[0]["enemy"], false, sides[0]["friend"])
 				else:
@@ -304,7 +304,7 @@ func fight(enemy: String, friend := "") -> void:
 func withdraw(enemy: String, caught: bool) -> void:
 	var lost := WorldBattle.withdraw(world, enemy, caught)
 	if caught:
-		ui.toast("對方追得上你，撤離時走散 %d 人" % lost if lost > 0 else "你跑得比較快，全身而退", 4.0)
+		ui.toast(Lang.t("對方追得上你，撤離時走散 {0} 人", [lost]) if lost > 0 else "你跑得比較快，全身而退", 4.0)
 
 
 func auto_fight(enemy: String, friend := "") -> void:
@@ -504,8 +504,8 @@ func _draw_parties() -> void:
 		# 交戰中兩支軍隊貼在一起：靠北（畫面上方）那支的名字抬高，並寫上「交戰中」，才不會疊在一起
 		var upper: bool = p["fight"] != "" and p["pos"].y <= world.party(p["fight"])["pos"].y
 		tag.position.y = float(tag.get_meta("y")) + (2.2 if upper else 0.0)
-		var doing := "交戰中\n" if upper else ("攻城中\n" if WorldSiege.storming(world, p) else "圍城中\n") if p["siege"] != "" and p["fight"] == "" else ""
-		tag.text = "%s%s  %d" % [doing, p["name"], WorldState.count(p, "n")]
+		var doing := Lang.t("交戰中") + "\n" if upper else Lang.t("攻城中" if WorldSiege.storming(world, p) else "圍城中") + "\n" if p["siege"] != "" and p["fight"] == "" else ""
+		tag.text = "%s%s  %d" % [doing, Lang.t(p["name"]), WorldState.count(p, "n")]
 	var go: Dictionary = world.player()["go"]
 	_dest.visible = go["kind"] != ""
 	if _dest.visible:

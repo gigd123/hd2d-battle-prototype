@@ -19,6 +19,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ZH = re.compile(r"[\u3400-\u9fff]")
+PUNCT = re.compile(r"[\u3001-\u301f\u30fb\uff01-\uff5e]")     # 全形標點：Lang.t 的句子只有標點也要有英文寫法
 TOKEN = re.compile(r'"""[\s\S]*?"""|[&^]?"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|#[^\n]*')
 CALL = re.compile(r"(?:\bLang\.t|\btr|\batr)\(\s*$")
 DEV = re.compile(r"\b(?:print\w*|push_error|push_warning|assert|_ai_note|_dc_note)\(")
@@ -77,7 +78,8 @@ def strings(path):
     on = [i for i, l in enumerate(text.split("\n")) if re.match(r"\s*# i18n:on", l)]
     lines = text.split("\n")
     for m in TOKEN.finditer(text):
-        if m[0][0] == "#" or not ZH.search(m[0]):
+        if m[0][0] == "#" or not (ZH.search(m[0]) or (
+                PUNCT.search(m[0]) and CALL.search(text[max(0, m.start() - 40):m.start()]))):
             continue
         before = text[text.rfind("\n", 0, m.start()) + 1:m.start()]
         if DEV.search(before):

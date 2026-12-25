@@ -347,7 +347,7 @@ func _close(how: End, res: BattleResult) -> void:
 			WorldFight.clear(world, f)
 	me["go"] = WorldState._no_go()
 	var title: String = {End.WIN: "勝利", End.LOSE: "戰敗", End.RETREAT: "撤退", End.CAPTURED: "戰敗被俘"}[end]
-	report = ["%s：%s對 %s" % [title, "與 %s 一起，" % "、".join(us.slice(1).map(func(p): return p["name"])) if us.size() > 1 else "", WorldFight.title(them)]]
+	report = [Lang.t("{0}：{1}對 {2}", [title, Lang.t("與 {0} 一起，", [Lang.list(us.slice(1).map(func(p): return p["name"]))]) if us.size() > 1 else "", WorldFight.title(them)])]
 	match end:
 		End.WIN:
 			report.append_array(_settle_all(us, res.sides[0], 1.0, 1.0))
@@ -366,13 +366,14 @@ func _close(how: End, res: BattleResult) -> void:
 				h = 24.0 * (WorldDefs.CAPTURE_DAYS.x + setup.seed_value % (WorldDefs.CAPTURE_DAYS.y - WorldDefs.CAPTURE_DAYS.x + 1))
 			var t := world.fall_back(WorldDefs.PLAYER, h)
 			world.pass_hours(h)
-			report.append(("部隊解散，傷兵全部失散。你被關了 %d 天後脫逃，回到%s" if caught else "你受傷休養了 %d 天，在%s") % [roundi(h / 24.0), t["name"]])
+			var rest := [roundi(h / 24.0), t["name"]]
+			report.append(Lang.t("部隊解散，傷兵全部失散。你被關了 {0} 天後脫逃，回到{1}", rest) if caught else Lang.t("你受傷休養了 {0} 天，在{1}", rest))
 		End.RETREAT:
 			report.append_array(_settle_all(us, res.sides[0], WorldDefs.LOSER_BACK, WorldDefs.RETREAT_BACK))
 			report.append_array(_settle_all(them, res.sides[1], 1.0, 1.0))
 			_flee(us.slice(1))
 			world.step_back(WorldDefs.PLAYER, WorldDefs.RETREAT_DIST * WorldDefs.stretch)
-			report.append("你帶著剩下的人脫離戰場")
+			report.append(Lang.t("你帶著剩下的人脫離戰場"))
 	me["safe"] = world.ticks + int(WorldDefs.SAFE_HOURS / WorldState.TICK)
 	if can_save:
 		world.save_json(WorldState.save_path())
@@ -380,9 +381,9 @@ func _close(how: End, res: BattleResult) -> void:
 
 ## 打輸的領主各自退回最近的據點
 func _flee(lost: Array) -> void:
-	var to: Array = lost.map(func(p): return "%s 退回%s" % [p["name"], world.fall_back(p["id"], WorldDefs.REST_HOURS)["name"]])
+	var to: Array = lost.map(func(p): return Lang.t("{0} 退回{1}", [p["name"], world.fall_back(p["id"], WorldDefs.REST_HOURS)["name"]]))
 	if not to.is_empty():
-		report.append("，".join(to) + "休整")
+		report.append(Lang.t("{0}休整", [Lang.list(to, "，")]))
 
 
 ## 一邊的戰果分給每支軍隊、寫回名冊，回傳每支一行戰報。mate_* = 後面幾支（友軍）的比例，不寫就跟第一支一樣
@@ -418,7 +419,7 @@ static func _settle(p: Dictionary, rows: Array, fled_back: float, alive_back: fl
 			lost += int(e["fled"]) - f + int(e["alive"]) - a
 			break
 	WorldState.changed(p)
-	return "%s：陣亡 %d、受傷 %d%s，剩 %d 人" % [p["name"], dead, hurt, "、走散 %d" % lost if lost > 0 else "", WorldState.count(p, "n")]
+	return Lang.t("{0}：陣亡 {1}、受傷 {2}{3}，剩 {4} 人", [p["name"], dead, hurt, Lang.t("、走散 {0}", [lost]) if lost > 0 else "", WorldState.count(p, "n")])
 
 
 ## 被敵軍追上時不打、直接撤離：跑得比較快就全身而退，不然走散一些人。回傳走散幾人

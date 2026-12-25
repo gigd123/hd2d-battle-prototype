@@ -30,3 +30,11 @@ scripts/combat/weapon_defs.gd
 scripts/fx/combat_fx.gd
 scripts/fx/skill_fx.gd
 scripts/world/battle_terrain.gd
+scripts/world_map/world_map_ui.gd
+scripts/world_map/world_map_view.gd
+scripts/world_map/world_battle.gd
+scripts/world_map/world_campaign.gd
+scripts/world_map/world_fight.gd
+scripts/world_map/world_lords.gd
+scripts/world_map/world_siege.gd
+scripts/world_map/world_state.gd

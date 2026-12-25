@@ -43,7 +43,7 @@ func _ready() -> void:
 		_speed_btns.append(_button(row, "×%d" % view.SPEEDS[k], func(): view.speed_i = k, 52))
 	_button(row, "選單", toggle_menu, 80)
 	var hint := _label(self, 14)
-	hint.text = "左鍵：移動／進城／追軍隊　空白鍵：等待或停下　1 2 3：速度　WASD：看別處　F：回到自己　滾輪：遠近" + ("　M：全圖" if WorldDefs.grid else "")
+	hint.text = Lang.t("左鍵：移動／進城／追軍隊　空白鍵：等待或停下　1 2 3：速度　WASD：看別處　F：回到自己　滾輪：遠近") + (Lang.t("　M：全圖") if WorldDefs.grid else "")
 	hint.modulate = Color(1, 1, 1, 0.7)
 	hint.add_theme_constant_override("outline_size", 5)
 	hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
@@ -121,12 +121,12 @@ func refresh() -> void:
 	var w: WorldState = view.world
 	var me := w.player()
 	var wounded := WorldState.count(me, "w")
-	_top.text = "%s　%s　｜　兵力 %d／%d%s　｜　%s　速度 %.1f" % [w.date_text(),
+	_top.text = Lang.t("{0}　{1}　｜　兵力 {2}／{3}{4}　｜　{5}　速度 {6}", [w.date_text(),
 		"" if view.running() else "（暫停）", WorldState.count(me, "n"), WorldState.count(me, "cap"),
-		"（傷兵 %d）" % wounded if wounded > 0 else "",
-		BattleTerrain.TYPE_NAMES[WorldDefs.terrain_at(me["pos"])], WorldState.speed(me)]
+		Lang.t("（傷兵 {0}）", [wounded]) if wounded > 0 else "",
+		BattleTerrain.TYPE_NAMES[WorldDefs.terrain_at(me["pos"])], "%.1f" % WorldState.speed(me)])
 	if WorldDefs.grid and view.moving():
-		_top.text += "　｜　還要走 " + _days(WorldState.hours_left(me))
+		_top.text += Lang.t("　｜　還要走 {0}", [_days(WorldState.hours_left(me))])
 	_wait_btn.text = "停下（空白鍵）" if view.moving() else ("停止等待" if view.waiting else "等待（空白鍵）")
 	for k in _speed_btns.size():
 		_speed_btns[k].modulate = Color(1.0, 0.85, 0.4) if k == view.speed_i else Color.WHITE
@@ -151,11 +151,11 @@ func _refresh_tip() -> void:
 		for p in view.world.parties:
 			if p["inside"] == s["id"] and view.sees(p):      # 遠處的城裡有誰，玩家不會知道
 				inside.append(p["name"])
-		_tip_text.text = "%s（%s・%s）%s" % [s["name"], _nation(WorldSiege.nation(view.world, s)), {"city": "城", "castle": "堡", "village": "村莊，屬於" + WorldDefs.settlement(s.get("town", s["id"]))["name"]}[s["kind"]],
-			"\n駐留：" + "、".join(inside) if not inside.is_empty() else ""]
+		_tip_text.text = Lang.t("{0}（{1}・{2}）{3}", [s["name"], _nation(WorldSiege.nation(view.world, s)), {"city": "城", "castle": "堡", "village": Lang.t("村莊，屬於{0}", [WorldDefs.settlement(s.get("town", s["id"]))["name"]])}[s["kind"]],
+			Lang.t("\n駐留：{0}", [Lang.list(inside)]) if not inside.is_empty() else ""])
 		_tip_text.text += _held_by(s)
 		for l in WorldDefs.lords_at(s["id"]) if WorldSiege.nation(view.world, s) == s["nation"] else []:
-			_tip_text.text += "\n%s：%s（編成 %d 人）" % ["機動" if l.get("field", false) else ("領主" if s["kind"] == "village" else "鎮守"), l["name"], l["size"]]
+			_tip_text.text += Lang.t("\n{0}：{1}（編成 {2} 人）", ["機動" if l.get("field", false) else ("領主" if s["kind"] == "village" else "鎮守"), l["name"], l["size"]])
 		if WorldDefs.grid and not view.running():
 			_tip_text.text += _walk_to(s)
 	else:
@@ -163,11 +163,11 @@ func _refresh_tip() -> void:
 		var by := WorldState.by_unit(p)
 		var parts: Array[String] = []
 		for u in 3:
-			parts.append("%s %d" % [UNITS[u], by[u]])
+			parts.append(Lang.t("{0} {1}", [UNITS[u], by[u]]))
 		var wd := WorldState.count(p, "w")
-		_tip_text.text = "%s（%s）\n%d 人%s：%s\n速度 %.1f%s" % [p["name"], _nation(p["nation"]), WorldState.count(p, "n"),
-			"＋傷兵 %d" % wd if wd > 0 else "", "、".join(parts), WorldState.speed(p),
-			"　交戰中，走過去可以參戰" if p["fight"] != "" else ("　" + WorldLords.PLAN_NAMES[p["plan"]] if p["plan"] != "" else "")]
+		_tip_text.text = Lang.t("{0}（{1}）\n{2} 人{3}：{4}\n速度 {5}{6}", [p["name"], _nation(p["nation"]), WorldState.count(p, "n"),
+			Lang.t("＋傷兵 {0}", [wd]) if wd > 0 else "", Lang.list(parts), "%.1f" % WorldState.speed(p),
+			"　交戰中，走過去可以參戰" if p["fight"] != "" else ("　" + Lang.t(WorldLords.PLAN_NAMES[p["plan"]]) if p["plan"] != "" else "")])
 	_tip.reset_size()
 	var lim := get_viewport().get_visible_rect().size - _tip.size
 	_tip.position = (at + Vector2(18, 18)).clamp(Vector2.ZERO, lim)
@@ -181,17 +181,23 @@ func _held_by(s: Dictionary) -> String:
 	var out := ""
 	var who := WorldSiege.keeper(w, s)
 	if not who.is_empty():
-		out += "\n原屬%s，由 %s 暫管" % [_nation(s["nation"]), who["name"]]
+		out += Lang.t("\n原屬{0}，由 {1} 暫管", [_nation(s["nation"]), who["name"]])
 	if s["kind"] == "village":
 		return out
 	if view.sees({"id": s["id"], "pos": s["at"]}):      # 遠處的守軍有多少，玩家不會知道
-		out += "\n守軍：%d／%d" % [WorldSiege.guard(w, s), WorldSiege.guard_cap(s)]
+		out += Lang.t("\n守軍：{0}／{1}", [WorldSiege.guard(w, s), WorldSiege.guard_cap(s)])
 	var g := WorldSiege.at(w, s["id"])
 	if not g.is_empty():
-		out += "\n%s：%s" % ["正在攻城" if g["storm"] else "圍城", "、".join(WorldSiege.besiegers(w, s["id"]).map(func(p): return p["name"]))]
+		out += "\n" + Lang.t("{0}：{1}", ["正在攻城" if g["storm"] else "圍城", Lang.list(WorldSiege.besiegers(w, s["id"]).map(func(p): return p["name"]))])
 	var c := WorldCampaign.by_nation(w, w.player()["nation"])      # 只知道自己國家的計畫
 	if not c.is_empty() and s["id"] in [c["rally"], c["target"]]:
-		out += "\n我國大軍%s：%d 位領主" % ["在這裡集結" if s["id"] == c["rally"] and int(c["march"]) < 0 else "的目標" if s["id"] == c["target"] else "從這裡出發", c["who"].size()]
+		var n := {"n": c["who"].size()}
+		if s["id"] == c["rally"] and int(c["march"]) < 0:
+			out += Lang.t("\n我國大軍在這裡集結：{n} 位領主", n)
+		elif s["id"] == c["target"]:
+			out += Lang.t("\n我國大軍的目標：{n} 位領主", n)
+		else:
+			out += Lang.t("\n我國大軍從這裡出發：{n} 位領主", n)
 	return out
 
 
@@ -204,12 +210,12 @@ func _walk_to(s: Dictionary) -> String:
 	if key != _walk_key:
 		_walk_key = key
 		var path := WorldDefs.grid.find_path(me["pos"], WorldState.gate(s))
-		_walk_text = "\n走過去要 " + _days(WorldState.path_hours(me, path)) if not path.is_empty() else "\n走不到"
+		_walk_text = Lang.t("\n走過去要 {0}", [_days(WorldState.path_hours(me, path))]) if not path.is_empty() else Lang.t("\n走不到")
 	return _walk_text
 
 
 static func _days(h: float) -> String:
-	return "%.1f 天" % (h / 24.0) if h >= 24.0 else "%d 小時" % ceili(h)
+	return Lang.t("{0} 天", ["%.1f" % (h / 24.0)]) if h >= 24.0 else Lang.t("{0} 小時", [ceili(h)])
 
 
 func _nation(id: String) -> String:
@@ -248,14 +254,14 @@ func _refresh_town() -> void:
 	var me: Dictionary = view.world.player()
 	var miss := WorldState.missing(me)
 	_town_wait.text = "停止休整" if view.waiting else "休整補兵"
-	_town_note.text = "還缺 %d 人，每小時補 %d 人；傷兵在這裡恢復較快" % [miss, int(WorldDefs.REFILL_PER_HOUR)] if miss > 0 \
+	_town_note.text = Lang.t("還缺 {0} 人，每小時補 {1} 人；傷兵在這裡恢復較快", [miss, int(WorldDefs.REFILL_PER_HOUR)]) if miss > 0 \
 		else ("兵額已滿，傷兵恢復中" if WorldState.count(me, "w") > 0 else "兵額已滿")
 	var key := str(me["troops"])
 	if key == _town_key:
 		return
 	_town_key = key
 	var s := WorldDefs.settlement(_town_id)
-	_town_title.text = "%s（%s）" % [s["name"], _nation(WorldSiege.nation(view.world, s))]
+	_town_title.text = Lang.t("{0}（{1}）", [s["name"], _nation(WorldSiege.nation(view.world, s))])
 	for c in _town_grid.get_children():
 		_town_grid.remove_child(c)
 		c.queue_free()
@@ -318,8 +324,8 @@ func show_encounter(enemy: String, caught := false, friend := "") -> void:
 	var us := WorldBattle.our_side(w, friend)
 	var them := WorldFight.team(w, enemy, me["pos"])
 	var foe: Dictionary = them[0]
-	var box := _open_window("加入 %s，對戰 %s" % [w.party(friend)["name"], WorldFight.title(them)] if friend != "" \
-		else ("%s 追上你了" if caught else "遭遇 %s") % WorldFight.title(them))
+	var box := _open_window(Lang.t("加入 {0}，對戰 {1}", [w.party(friend)["name"], WorldFight.title(them)]) if friend != "" \
+		else (Lang.t("{0} 追上你了", [WorldFight.title(them)]) if caught else Lang.t("遭遇 {0}", [WorldFight.title(them)])))
 	_locked = caught
 	self.foe = enemy
 	others = us.slice(1) + them.slice(1)
@@ -331,11 +337,11 @@ func show_encounter(enemy: String, caught := false, friend := "") -> void:
 		_label(g, 18).text = h
 	for t in [us, them]:
 		if t.size() > 1:
-			_army_row(g, "我方 %d 支軍隊" % t.size() if t == us else "敵方 %d 支軍隊" % t.size(), t, 18)
+			_army_row(g, Lang.t("我方 {0} 支軍隊", [t.size()]) if t == us else Lang.t("敵方 {0} 支軍隊", [t.size()]), t, 18)
 		for p in t:
-			_army_row(g, ("　" if t.size() > 1 else "") + p["name"], [p], 16 if t.size() > 1 else 18)
+			_army_row(g, ("　" if t.size() > 1 else "") + Lang.t(p["name"]), [p], 16 if t.size() > 1 else 18)
 	var terrain := WorldDefs.terrain_at(me["pos"])
-	_label(box, 16).text = "地形：%s　兵力評估：%s" % [BattleTerrain.TYPE_NAMES[terrain], WorldBattle.odds_text(WorldFight.odds(us, them, terrain))]
+	_label(box, 16).text = Lang.t("地形：{0}　兵力評估：{1}", [BattleTerrain.TYPE_NAMES[terrain], WorldBattle.odds_text(WorldFight.odds(us, them, terrain))])
 	if us.size() > 1:
 		_label(box, 16).text = "友軍的士兵也聽你指揮；打輸或撤退時友軍一起退"
 	if WorldState.count(me, "n") > 0:
@@ -370,11 +376,11 @@ func _army_row(g: GridContainer, title: String, armies: Array, font: int) -> voi
 ## 走到別國領主的交戰旁邊：選要幫哪一邊
 func show_join(sides: Array) -> void:
 	var w: WorldState = view.world
-	var box := _open_window("%s 與 %s 正在交戰" % [w.party(sides[0]["friend"])["name"], w.party(sides[1]["friend"])["name"]])
+	var box := _open_window(Lang.t("{0} 與 {1} 正在交戰", [w.party(sides[0]["friend"])["name"], w.party(sides[1]["friend"])["name"]]))
 	_label(box, 16).text = "你不屬於任何一邊，可以選一邊參戰"
 	for c in sides:
 		var p := w.party(c["friend"])
-		_button(box, "幫 %s（%s）" % [p["name"], _nation(p["nation"])], func():
+		_button(box, Lang.t("幫 {0}（{1}）", [p["name"], _nation(p["nation"])]), func():
 			close_menu()
 			show_encounter(c["enemy"], false, c["friend"]), 420)
 	_button(box, "離開", close_menu, 420)
@@ -463,7 +469,7 @@ func toggle_overview() -> void:
 			show_lords = not show_lords
 			close_menu()
 			toggle_overview(), 260)
-	_label(box, 16).text = ("" if all else "只標出你看得到的部隊。") + "點地圖：鏡頭移過去（F 回到自己）　★ 你　◉ 首都　■ 城鎮　▲ 城堡　• 村莊　◆ 長城關口　✕ 被圍攻　M 或 Esc 關閉"
+	_label(box, 16).text = ("" if all else Lang.t("只標出你看得到的部隊。")) + Lang.t("點地圖：鏡頭移過去（F 回到自己）　★ 你　◉ 首都　■ 城鎮　▲ 城堡　• 村莊　◆ 長城關口　✕ 被圍攻　M 或 Esc 關閉")
 
 
 ## 易主的據點圖示用占領國的顏色
@@ -563,7 +569,7 @@ func toggle_menu() -> void:
 		box.add_child(row)
 		for s in WorldDefs.settlements:
 			if s["capital"]:
-				_button(row, (s["nation"] as String).to_upper() + " 國", func():
+				_button(row, Lang.t("{0} 國", [(s["nation"] as String).to_upper()]), func():
 					view.start_from(s["id"])
 					close_menu(), 64)
 	_button(box, "存檔並回到初始選單", func(): view.to_menu(), 340)
