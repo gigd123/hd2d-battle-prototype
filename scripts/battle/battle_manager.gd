@@ -2055,6 +2055,8 @@ func _army_tick(delta: float) -> void:
 			else:
 				_ai_archers_close_in(t)
 			continue
+		if ai_team[t] and _ai_phase[t] >= 2 and not _ai_legacy[t]:
+			_ai_idle_charge(t)
 		if not ai_team[t] or _ai_phase[t] >= 2:
 			continue
 		var mode: int = ai_mode[t]
@@ -2112,6 +2114,7 @@ func _ai_commander(t: int) -> void:
 				_ai_note(t, "弓兵也壓上去")
 			else:
 				_ai_archers_close_in(t)
+		_ai_idle_charge(t)
 		_ai_walls(t)
 		_ai_cavalry(t)
 		return
@@ -2927,6 +2930,17 @@ func _ai_archers_close_in(t: int) -> void:
 			continue
 		squad_facing[s] = dir
 		_start_move(s, squad_anchor[s], terrain.clamp_to_map(squad_anchor[s] + dir * adv, 6.0))
+
+
+## 衝鋒令只下一次，之後才變成守位的小隊會漏掉、整場站著不動；兩邊都剩這種小隊時就永遠打不完。這裡把它們補進衝鋒：
+## - 箭或投矛用完、整隊變步兵的弓兵隊：變成步兵時，步兵的衝鋒令早就下過了
+## - 全軍衝鋒之後，潰散又集結回來的弓兵隊（BattleMorale._rally 讓弓兵原地守位）
+## 正在排盾牆擋騎兵的不動，由 _ai_walls 收盾牆時再衝
+func _ai_idle_charge(t: int) -> void:
+	for s in squad_count:
+		if squad_team[s] == t and squad_alive[s] > 0 and squad_order[s] == Order.HOLD \
+				and (_is_foot(s) and _ai_wall[s] != AiWall.CAV or squad_type[s] == UnitType.ARCHER and _ai_phase[t] == 3):
+			squad_order[s] = Order.CHARGE
 
 
 func _ai_charge(t: int, mask: int) -> void:
