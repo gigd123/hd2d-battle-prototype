@@ -11,6 +11,7 @@ const SNOW_DUN := Color(0.52, 0.48, 0.42)    # C 國王的馬：灰米色、深�
 const GOLDEN := Color(0.40, 0.24, 0.10)      # 皇帝的馬：金棕色、黑鬃
 const L2 := preload("res://tools/sprite_baker/lord_parts_2.gd")
 const L3 := preload("res://tools/sprite_baker/lord_parts_3.gd")
+const L4 := preload("res://tools/sprite_baker/lord_parts_4.gd")
 const LIVER := Color(0.23, 0.14, 0.10)
 
 
@@ -71,6 +72,13 @@ static func dress(root: Node3D, kind: String) -> void:
 			for k in 5:
 				var x := -0.20 + 0.10 * k
 				C.ball(body, "Tassel%d" % k, Vector3(0.075, 0.17, 0.075), Vector3(x, -0.10, 0.95 - absf(x) * 0.5), NationPartsB.HY_RED)
+		"horse_l_f_moragh":
+			# 蠻族盟主：鐵角重騎的馬具，胸前多四色穗（四個文化群）
+			M._horse_body(root, C.DARK.lightened(0.03), C.DARK, Color(0.30, 0.29, 0.28))
+			preload("res://tools/sprite_baker/tribe_tacks_f.gd")._f_iron_horn(root)
+			for k in 8:
+				var x := -0.245 + 0.07 * k
+				C.ball(M.j(root, "Body"), "Tassel%d" % k, Vector3(0.060, 0.24, 0.055), Vector3(x, -0.20, 0.97 - absf(x) * 0.55), L4.PACT[k % 4])
 		"horse_l_b_emperor":
 			M._horse_body(root, GOLDEN, C.DARK, C.CREAM)
 			_emperor(root)

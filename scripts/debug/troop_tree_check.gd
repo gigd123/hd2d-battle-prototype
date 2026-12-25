@@ -319,6 +319,13 @@ func _check_lords() -> void:
 			bad.append("%s 要能指定、但不在兵種選單" % cid)
 	chk("%d 位領主只換外觀，數值跟底子兵種相同" % LordDefs.LORDS.size(), bad.is_empty(), "、".join(bad.slice(0, 12)))
 	chk("領主的外型、每種武器與坐騎的圖都有", no_art.is_empty(), "、".join(no_art))
+	# 境外蠻族：18 個部落各一位首領（盟主也算），部落屬於自己那一群，盟主只有一位
+	var tribal := LordDefs.LORDS.filter(func(l: Dictionary) -> bool: return l.has("tribe"))
+	var culture := {"n": "steppe", "o": "oasis", "f": "darkwood", "m": "ridge"}
+	chk("%d 位蠻族領主的部落對得上文化群" % tribal.size(), tribal.size() == 25 and tribal.all(func(l: Dictionary) -> bool: return TribeFlags.TRIBES[l["tribe"]]["culture"] == culture[l["fac"]]))
+	chk("18 個部落各有一位首領、聯盟只有一位盟主", TribeFlags.TRIBES.keys().all(func(t: String) -> bool:
+			return tribal.filter(func(l: Dictionary) -> bool: return l["tribe"] == t and l["title"] in ["首領", "盟主"]).size() == 1)
+		and tribal.filter(func(l: Dictionary) -> bool: return l.get("leader", false)).size() == 1)
 
 
 ## mix 裡每個配置（含落馬、盾破、丟完的衍生配置）盔甲都是 a

@@ -136,7 +136,8 @@ func info_at(p: Vector3) -> String:
 	var lord: Dictionary = best["lord"]
 	if not lord.is_empty():
 		t = LordDefs.troop_of(fac, lord)
-	var lines: Array[String] = [fac["name"], "%s　%s線第 %d 階" % [t["name"], TroopTree.LINE_NAMES[t["line"]], int(t["tier"])] if lord.is_empty() else "%s（名字與外型暫定，數值同%s）" % [LordDefs.full_name(lord), t["name"]],
+	var from: String = fac["name"] + ("・" + TribeFlags.TRIBES[lord["tribe"]]["name"] if lord.has("tribe") else "")
+	var lines: Array[String] = [from, "%s　%s線第 %d 階" % [t["name"], TroopTree.LINE_NAMES[t["line"]], int(t["tier"])] if lord.is_empty() else "%s（名字與外型暫定，數值同%s）" % [LordDefs.full_name(lord), t["name"]],
 		"盔甲減傷 %d%%" % roundi(float(UnitDefs.get_def(best["loadout"])["armor_reduce"]) * 100.0)]
 	if t.has("horse"):
 		lines.append("馬：%s" % TroopDefs.HORSES[t["horse"]]["name"])

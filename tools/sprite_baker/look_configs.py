@@ -201,6 +201,32 @@ LORDS = [
     ('w_d_oddny', ['javelin', 'axe_hl'], 'block', None, 1.08),
     ('w_e_rudolf', ['sword'], 'block', None, 1.05),
     ('w_e_greta', ['crossbow', 'sword'], None, None, 1.08),
+    # 境外蠻族的 25 位領主，外型在 lord_parts_4.gd
+    ('x_n_talhan', ['bow', 'sword'], None, 'horse_n_hawk', 1.05),
+    ('x_n_sulana', ['bow', 'sword'], None, 'horse_n_swift', 1.06),
+    ('x_n_durgan', KN, 'block', 'horse_n_lance', 1.05),
+    ('x_n_haruk', ['bow', 'mace_hl', 'mace_hs'], None, 'horse_n_darkmane', 1.05),
+    ('x_n_okule', KN, 'block', 'horse_n_lance', 1.07),
+    ('x_n_sakai', ['bow', 'sword'], None, 'horse_n_swift', 1.03),
+    ('x_n_shatun', ['bow', 'mace_hl', 'mace_hs'], None, 'horse_n_armored', 1.04),
+    ('x_o_fazan', ['mace_hl', 'mace_hs', 'lance'], 'block', 'horse_o_iron', 1.05),
+    ('x_o_kasil', ['sword'], 'block', 'horse_o_scimitar', 1.03),
+    ('x_o_rasad', ['mace_hl', 'mace_hs', 'lance'], 'block', 'horse_o_scale', 1.06),
+    ('x_o_zahid', ['sword'], 'block', None, 1.06),
+    ('x_o_yasmin', ['crossbow', 'sword'], 'pavise', None, 1.07),
+    ('x_o_nadim', ['sword'], 'block', 'horse_o_scimitar', 1.04),
+    ('x_o_bahru', ['glaive'], None, None, 1.07),
+    ('x_f_moragh', ['mace_hl', 'mace_hs', 'lance'], 'block', 'horse_l_f_moragh', 1.09),
+    ('x_f_ulmar', ['mace_hl'], 'block', None, 1.07),
+    ('x_f_borvik', ['bow', 'axe_hs'], None, None, 1.05),
+    ('x_f_selka', ['pike'], None, None, 1.08),
+    ('x_f_dragan', ['axe_hl', 'lance'], 'block', 'horse_f_heavy', 1.05),
+    ('x_m_kiern', ['sword'], 'block', None, 1.05, ['throw']),
+    ('x_m_toran', ['spear'], 'block', None, 1.06),
+    ('x_m_maren', ['sword'], 'block', None, 1.07, ['throw']),
+    ('x_m_brannoc', ['axe_hs'], 'block', None, 1.07),
+    ('x_m_corvan', ['crossbow', 'sword'], 'block', None, 1.04),
+    ('x_m_sythis', ['sword'], None, None, 1.03),
 ]
 
 
@@ -208,11 +234,11 @@ if __name__ == '__main__':
     if sys.argv[1] in ('p', 'pt'):       # 平民，外型在 civil_parts.gd
         print('\n'.join(j for c in ('nofm' if sys.argv[1] == 'pt' else 'abcdenofm') for g in ('man', 'woman') + (('man2', 'man3', 'woman2', 'woman3') if c == 'e' else ()) for j in civil(f'p_{c}_{g}')))
         sys.exit()
-    if sys.argv[1] == 'l':       # 國王與領主：(外型, 武器圖層, 盾, 馬, 放大倍率)，外型在 lord_parts.gd；專屬坐騎（LordTacks）才要另外烘
+    if sys.argv[1] == 'l':       # 國王與領主：(外型, 武器圖層, 盾, 馬, 放大倍率[, 額外圖層])，外型在 lord_parts.gd；專屬坐騎（LordTacks）才要另外烘
         jobs = []
-        for n, ws, sh, horse, scale in LORDS:
+        for n, ws, sh, horse, scale, *extra in LORDS:
             own = bool(horse) and '_l_' in horse
-            jobs += look(n, ws, sh, horse, scale=scale, mount=own)
+            jobs += look(n, ws, sh, horse, *extra, scale=scale, mount=own)
             if own:
                 jobs.append('hd_%s horse,front' % horse)
         jobs.sort(key=lambda s: (not s.startswith('hd_'), ' body' not in s))
