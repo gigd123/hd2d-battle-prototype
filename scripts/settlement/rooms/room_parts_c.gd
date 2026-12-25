@@ -613,8 +613,12 @@ static func bench(k: TownKit, o: Dictionary) -> void:
 
 
 ## 乾草捆（室內版，用共用的草捆）
-static func bales(k: TownKit, o: Dictionary) -> void:
-	TownPartsA.bales(k, o)
+static func bales(k: TownKit, _o: Dictionary) -> void:
+	for p: Vector3 in [Vector3(-0.6, 0, 0), Vector3(0.62, 0, 0.06), Vector3(0, 0.55, 0)]:
+		k.push_at(p, k.rng.randf_range(-7, 7))
+		k.box(L.HAY, Vector3(-0.57, 0, -0.36), Vector3(0.57, 0.54, 0.36), Color(0.36, 0.31, 0.24) * k.rng.randf_range(0.86, 1.0), -1, "-y")
+		k.pop()
+	k.col_box(Vector3(-1.2, 0, -0.4), Vector3(1.2, 1.1, 0.4))
 
 
 ## 溫泉池：rx、rz 半徑；石頭圍邊、水面冒著熱氣。人走不進去

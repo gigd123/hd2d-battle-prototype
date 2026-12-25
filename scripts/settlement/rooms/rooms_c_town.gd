@@ -79,6 +79,6 @@ const ROOMS := {
 			["table", -6.6, 7.0, 0, {"ln": 2.4, "w": 0.9, "set": "mugs"}], ["furrug", 0, 6.9, 0, {"s": 1.15, "fur": "wolf"}], ["furrug", 8.6, -0.8, 90, {"s": 0.8, "fur": "snow", "y": 0.42}], ["furrug", 8.6, 1.8, 90, {"s": 0.8, "fur": "wolf", "y": 0.42}], ["brazier", -4.8, -6.2, 0, {"e": 1.6}], ["brazier", 4.8, -6.2, 0, {"e": 1.6}], ["woodpile", -8.6, -3.0, 90], ["barrel", 8.6, 7.2, 0]],
 		"places": [["領主座位", 0, -4.6, "任務、外交之後開放"], ["溫泉池", 0, 5.0, ""], ["議事席", 6.4, 2.6, "局勢情報之後開放"]],
 		"lord_at": Vector2(0, -7.0), "steward_at": Vector2(-3.4, -4.7),
-		"people": [["guard", [Vector2(-3.0, -5.0)], S], ["guard", [Vector2(3.2, -4.8)], S], ["archer", [Vector2(6.4, -3.4)], Vector2(-1, 0.5)], ["folk", [Vector2(-5.6, 0.4)], E], ["folk", [Vector2(5.6, 1.6)], W], ["folk", [Vector2(-1.4, 4.9)], Vector2(0.4, -1)], ["folk", [Vector2(-6.4, 8.0)], N], ["folk", [Vector2(6.7, 6.0), Vector2(6.7, 3.9), Vector2(3.0, 6.7)]]],
+		"people": [["guard", [Vector2(-3.0, -5.0)], S], ["guard", [Vector2(3.2, -4.8)], S], ["archer", [Vector2(6.4, -3.4)], Vector2(-1, 0.5)], ["folk", [Vector2(-5.6, 0.4)], E], ["folk", [Vector2(5.6, 1.6)], W], ["folk", [Vector2(-1.4, 4.9)], Vector2(0.4, -1)], ["folk", [Vector2(-4.7, 7.0)], W], ["folk", [Vector2(6.7, 6.0), Vector2(6.7, 3.9), Vector2(3.0, 6.7)]]],
 	},
 }
