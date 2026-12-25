@@ -6,7 +6,7 @@ extends RefCounted
 
 const L := TownKit.L
 const OWN := ["flags", "furrug", "pelt", "trophy", "throne", "ringfire", "kettle", "ovenfire", "frame", "pier", "lamp", "gear", "stretcher", "fishrack", "bunk",
-	"saddles", "pool", "bear", "lowwall", "totem", "stump", "bales", "skiff", "banner"]
+	"saddles", "pool", "bear", "lowwall", "totem", "stump", "bales", "skiff", "banner", "bench"]
 const SHELL := ["wall", "roof"]
 const STONE := Color(0.72, 0.76, 0.84)
 const BLOCK := Color(0.25, 0.28, 0.35)              # 大塊的石頭用灰泥的貼圖（素面、有裂縫），要壓暗才是石頭
@@ -70,14 +70,14 @@ static func wall(k: TownKit, r: Dictionary, side: String) -> void:
 	if side == "s":
 		_door(k, r)
 	for e: Array in r.get("windows", {}).get(side, []):
-		_window(k, e)
+		_window(k, e, 0.20 if st == "c_log" else 0.0)
 
 
 ## 深窗：石框、木過樑、窗台積雪、冰柱
-static func _window(k: TownKit, e: Array) -> void:
+static func _window(k: TownKit, e: Array, z := 0.0) -> void:
 	var s: float = e[3] if e.size() > 3 else 1.0
 	var sz: Vector2 = (TownKit.DECOR[e[0]][1] as Rect2).size / 64.0 * s
-	k.push_at(Vector3(e[1], e[2], 0))
+	k.push_at(Vector3(e[1], e[2], z))            # z：原木牆比石牆凸，窗往外移才不會被原木蓋住
 	for sg: float in [-1.0, 1.0]:
 		for i in 3:
 			var y0 := -sz.y + i * sz.y * 2.0 / 3.0
@@ -583,13 +583,33 @@ static func saddles(k: TownKit, o: Dictionary) -> void:
 			k.beam(Vector3(g * (w - 0.1), 0, z), Vector3(g * (w - 0.1), 0.95, 0), 0.09, 0.09, WOOD * 0.8)
 	for i in n:
 		k.push_at(Vector3((i + 0.5 - n * 0.5) * 0.95, 0.98, 0))
-		k.blob(L.FELT, Vector3(0, -0.10, 0), Vector3(0.36, 0.20, 0.44), FURS[["wolf", "snow", "bear"][i % 3]], 9, 4, true)
-		for g: float in [-1.0, 1.0]:
-			k.box(L.FELT, Vector3(-0.32, -0.55, g * 0.43 - 0.03), Vector3(0.32, -0.02, g * 0.43 + 0.03), FURS[["wolf", "snow", "bear"][i % 3]] * 0.86)
-			k.blob(L.FELT, Vector3(g * 0.24, 0.12, 0), Vector3(0.07, 0.14, 0.20), Color(0.60, 0.38, 0.26), 7, 4)
-		k.blob(L.FELT, Vector3(0, 0.06, 0), Vector3(0.22, 0.08, 0.24), Color(0.66, 0.42, 0.28), 8, 4)
+		var fur: Color = FURS[["wolf", "deer", "bear"][i % 3]]
+		var hide := Color(0.34, 0.17, 0.09)
+		for g: float in [-1.0, 1.0]:                     # 墊毯、皮鞍側片、腳蹬
+			k.quad(L.FELT, [Vector3(-0.36, 0.08, g * 0.06), Vector3(0.36, 0.08, g * 0.06), Vector3(0.36, -0.50, g * 0.44), Vector3(-0.36, -0.50, g * 0.44)], Vector3(0, 0.5, g), [Vector2(0, 0), Vector2(0.7, 0), Vector2(0.7, 0.7), Vector2(0, 0.7)], fur)
+			k.quad(L.FELT, [Vector3(-0.24, 0.12, g * 0.07), Vector3(0.24, 0.12, g * 0.07), Vector3(0.17, -0.30, g * 0.37), Vector3(-0.17, -0.30, g * 0.37)], Vector3(0, 0.5, g), [Vector2(0, 0), Vector2(0.5, 0), Vector2(0.5, 0.5), Vector2(0, 0.5)], hide)
+			k.box(L.FELT, Vector3(-0.025, -0.62, g * 0.42 - 0.015), Vector3(0.025, -0.28, g * 0.42 + 0.015), hide * 0.7)
+			k.box(L.ROCK, Vector3(-0.08, -0.66, g * 0.42 - 0.03), Vector3(0.08, -0.62, g * 0.42 + 0.03), TownKit.IRON)
+		k.box(L.FELT, Vector3(-0.26, 0.08, -0.13), Vector3(0.26, 0.15, 0.13), hide * 1.2)
+		k.frustum(L.FELT, Vector2(-0.30, -0.16), Vector2(-0.22, 0.16), 0.08, Vector2(-0.32, -0.08), Vector2(-0.26, 0.08), 0.34, hide * 0.9, false)
+		k.frustum(L.FELT, Vector2(0.22, -0.18), Vector2(0.30, 0.18), 0.08, Vector2(0.28, -0.12), Vector2(0.34, 0.12), 0.30, hide * 0.9, false)
 		k.pop()
 	k.col_box(Vector3(-w, 0, -0.45), Vector3(w, 1.1, 0.45))
+
+
+## 長凳：fur = 鋪獸皮（顏色輪流）
+static func bench(k: TownKit, o: Dictionary) -> void:
+	var fur: bool = o.get("fur", false)
+	o["fur"] = false
+	RoomParts.bench(k, o)
+	if fur:
+		var ln: float = o.get("ln", 2.0) * 0.5
+		var c: Color = FURS[["wolf", "bear", "deer"][k.rng.randi() % 3]]
+		k.box(L.FELT, Vector3(-ln * 0.8, 0.46, -0.21), Vector3(ln * 0.8, 0.51, 0.21), c)
+		for g: float in [-1.0, 1.0]:                     # 垂下來的邊，長短不齊
+			for i in 5:
+				var x := lerpf(-ln * 0.8, ln * 0.8, i / 5.0)
+				k.box(L.FELT, Vector3(x, 0.46 - k.rng.randf_range(0.08, 0.20), g * 0.21 - 0.015), Vector3(x + ln * 0.32, 0.50, g * 0.21 + 0.015), c * 0.86)
 
 
 ## 乾草捆（室內版，用共用的草捆）
@@ -613,8 +633,8 @@ static func pool(k: TownKit, o: Dictionary) -> void:
 		var wd := p.distance_to(q) * 0.52
 		k.box(L.PLASTER, Vector3(-wd, 0, -0.30), Vector3(wd, hh, 0.32), BLOCK * k.rng.randf_range(0.80, 1.08), -1, "-y")
 		k.pop()
-		if i % maxi(n / 7, 1) == 0:
-			var st := TownFx.smoke(0.75, Color(0.88, 0.90, 0.92, 0.62))
+		if i % maxi(n / 5, 1) == 0:
+			var st := TownFx.smoke(0.75, Color(0.80, 0.82, 0.84, 0.42))
 			st.position = k.xf * Vector3(sin(a) * rx * 0.55, 0.3, cos(a) * rz * 0.55)
 			k.extra.append(st)
 	var pts := PackedVector3Array()
