@@ -272,7 +272,7 @@ B 國長城派系領主專屬的兩種第 4 階精兵，資料在 `factions/nati
 - 蠻族四個文化群（2026-12-24）：`style_steppe.gd` 蒼原遊牧、`style_oasis.gd` 赤日綠洲、`style_darkwood.gd` 黑林鐵騎、`style_ridge.gd` 裂海山嶺；`city`＝城鎮（蒼原是草原集會地）、`castle`＝部族寨、`village`＝營地。蠻族專用零件（氈帳、布棚、圓頂、岩台、牲畜）在 `tribal_parts.gd`。還沒放上大地圖，等世界地圖定案。
 - 18 部落共用所屬文化群的模型，只換旗：`SettlementModels.make("steppe", "castle", "cangying")`。旗色在 `tribe_flags.gd`，圖騰由 `tools/sprite_baker/tribe_totems.py` 產生。看全部的旗用 `--style=tribes`；`--style=steppe --map` 借現有據點的位置臨時擺在大地圖上拍三張。
 
-據點實景（2026-12-24，A～E 國與蠻族四群）：可以走進去的城鎮（主街＋市集廣場）、城堡（內院，可走上北面城牆）、村莊（一條土路加幾間房）。從「測試功能 → 走進騎士王國／東方王朝／北方雪國／部落王國／鋼鐵王國」那一排的城鎮、城堡、村莊按鈕進入（蠻族是城鎮、部族寨、營地），Esc 可以換一座、換時段。目前只有走動、騎馬與外觀，不能出手；室內、買賣、任務、街道戰還沒做（店門口已留位置並標名字）。跟大地圖上的小模型（`scripts/world_map/settlements/`）是兩套東西。
+據點實景（2026-12-24，A～E 國與蠻族四群）：可以走進去的城鎮（主街＋市集廣場）、城堡（內院，可走上北面城牆）、村莊（一條土路加幾間房）。從「測試功能 → 走進騎士王國／東方王朝／北方雪國／部落王國／鋼鐵王國」那一排的城鎮、城堡、村莊按鈕進入（蠻族是城鎮、部族寨、營地），Esc 可以換一座、換時段。目前只有走動、騎馬與外觀，不能出手；五國的領主大廳與旅店進得去（見下面「室內」），其他店面、買賣、任務還沒做（店門口已留位置並標名字）。跟大地圖上的小模型（`scripts/world_map/settlements/`）是兩套東西。
 - 場景是 `scenes/settlement.tscn`（`scripts/settlement/town_scene.gd`），沒有 BattleManager；地形、光影、草木沿用戰場的 `BattleTerrain`／`HdField`。程式進場用 `TownScene.enter(get_tree(), "a_town")`，之後大地圖的進城按鈕也呼叫它。
 - 格局是資料：`scripts/settlement/layouts/*.gd`，座標直接用平面圖的像素，欄位說明在 `town_layouts.gd` 檔頭。加一座城：加一個格局檔、在 `TownLayouts.FILES` 登記，選單就會出現。
 - 建築零件：`town_parts_a.gd`（A 國的房子、城牆、城門、主堡、攤位、水井、圍籬…）、`town_parts_b.gd`（B 國的飛簷屋頂、下寬上窄的斜城牆與城樓、院落、大石階、木橋、水車、水田；沒列的沿用 A）、`town_parts_c.gd`（C 國的矮胖圓塔、斜石牆、主堡、營火、冰池；民房沿用 A 的做法，由 `TownKit` 的 `stone`／`remap`／`snowy` 換成灰石、木板屋頂並加積雪、冰柱、炊煙）、`town_parts_d.gd`（D 國的石基原木尖樁牆與木棧道、瞭望塔、茅草長屋與交叉木角、高地岩壁、木柵、高腳穀倉、碼頭、木船、曬魚架、蘆葦）、`town_parts_e.gd`（E 國的低矮琢石厚牆與八角角台、鐵皮屋頂石屋、四塔主堡、紅磚熔爐與鍛造廠房、岩柱山壁、礦坑口、木板道與小木礦車）；煙與火在 `town_fx.gd`，底層拼裝在 `town_kit.gd`。其他國家另寫一份零件，在 `TownBuilder.PARTS` 登記。
@@ -282,6 +282,15 @@ B 國長城派系領主專屬的兩種第 4 階精兵，資料在 `factions/nati
 - 居民（`town_folk.gd`）是各國與蠻族四群平民男、女的圖（`art/hd/look_p_*`，只有站與走），男女、服裝、布色（`CLOTHS`）輪流，E 國男女各三套；守衛仍用兵種的圖。
 - 材質 `art/hd/town/` 由 `python3 tools/sprite_baker/town_textures.py` 產生（全部原創）。擋在鏡頭與玩家之間的牆與屋頂會變成網點透明（`shaders/town_build.gdshader`）。
 - 檢查：`godot --headless --fixed-fps 60 --path . res://scenes/town_check.tscn`（後面加 `-- a_town` 只跑一座）：真的操作玩家從入口走到每個地點。截圖：`godot --path . res://scenes/settlement.tscn -- --town=a_town --town-shot=x,y,z --screenshot=檔案.png --screenshot-cam=距離,俯角,水平角`。
+
+室內：領主大廳與旅店（2026-12-25，五國）：走到門口按互動鍵進去，走到門口再按一次出來，回到原來的位置；選單每一國最下面的「室內」那排可以直接進去看。城鎮有大廳與旅店，城堡只有大廳。領主、管事、旅店老闆能搭話（只有一句話），任務、住宿、招募、情報的位置已經留好並標「之後開放」。
+
+- 格局一國一檔：`scripts/settlement/rooms/rooms_a.gd`～`rooms_e.gd`。`ROOMS` 是格局（公尺，房間中心是原點，主座在北、門在南牆正中），`USE` 寫哪座據點用哪一間，沒列的用 `x_hall`、`x_inn`。欄位說明在 `room_layouts.gd` 檔頭。
+- 外殼（牆、柱、屋頂）在 `room_shell.gd`，家具擺設在 `room_parts.gd`；某一國專屬的寫在 `room_parts_a.gd`～`room_parts_e.gd`，同名的優先。鏡頭繞到牆外時，那面牆連同掛在上面的東西會收起來；鏡頭高過屋簷時屋頂收起來。
+- 哪個門進得去：地點 `places` 的第五欄（keep、hall、office 是大廳，inn 是旅店）；配方的主堡、大廳、官署、旅店模組會自動標，`"door": ""` 可以取消。大廳裡是誰照據點的城主決定（`RoomLayouts.lord_of`）。
+- 檢查：`town_check` 後面加格局編號，例如 `-- a_hall a_inn`。截圖：`godot --path . res://scenes/room.tscn -- --room=a_hall --room-from=a_castle --town-shot=0,0,3 --screenshot=檔案.png`，鏡頭參數跟據點相同。
+
+- C 國：城鎮大廳四座各自一種格局（`rooms_c_town.gd`：首都兩派對坐、鹿原鎮室內鹿欄、霜湖鎮長廳冰船、暖泉鎮溫泉池），旅店四間（`rooms_c_inn.gd`）。城堡大廳五個模板換擺設（`rooms_c_castle.gd` 的 `BASE`、`CASTLES`）：圍火廳（霜門堡、冰灣堡）、貴族石廳（原版城堡、霜島堡）、獵廳（寒原堡、寒崖堡）、軍議廳（雪環寨）、三階高廳（雪階堡）。專屬零件在 `room_parts_c.gd`。
 
 據點模組（2026-12-25）：不用再一座一座手描，寫一份短配方就能拼出一座新的城鎮、城堡或村莊，走動與攻城共用同一份格局。目前有 151 座（測試功能選單，先選國家；有城牆的 62 座也在攻城戰的戰場清單），名稱與位置都是暫定。其中 20 座照 Leo 的文案，每國兩城鎮、兩城堡，每座一個自己的地形：
   - A：金穗城（大平原城）、河灣鎮（河岸商業城）、榛丘堡（高地領主城堡）、望雪堡（邊境要塞，雙層城牆）
@@ -318,11 +327,14 @@ B 國長城派系領主專屬的兩種第 4 階精兵，資料在 `factions/nati
 - 資料由草圖烘焙：`python3 tools/world_map/bake_five_nations.py`（需要 numpy、pillow、scipy、scikit-image）讀 `tools/world_map/sketch.png`，輸出到 `art/world/`。河、湖、海岸、國界取自草圖顏色；山、入口、橋、長城、據點、道路、森林是腳本最上面的座標表，改格局就改那裡再重跑。據點與村莊的座標在 `tools/world_map/five_sites.py`（草圖像素），附近的小山丘會自動讓開，走不到的會在烘焙時報錯。冰湖（可走）、冰灣、荒漠、雪林、小島的位置在烘焙腳本上方，荒漠與冰面輸出到 `five_nations_extra.png`。草圖沒畫的小山丘與小樹林由固定種子撒在平地上，D 國境內特別密、丘比較高。道路目前拿掉（`DRAW_ROADS`，改成 True 重跑會畫回來）。
 - 領主（`WorldDefs.FIVE_LORDS`，名字、駐地、人數暫定）：規則跟 A、B 原型同一套（逃、補兵、追、巡邏），巡邏點從駐地算（`WorldLords._beat`），據點搬家不用改。駐守的領主在駐地外圍兩圈巡邏（直直走得到的點太少時加要繞路的），每四段回駐地待 12 小時，中間那段看國王作風（`WorldDefs.STANCE`）：A、D 會去最近的敵國據點外面騷擾，B、C 只有機動領主去，E 不去、也不追出國境；`field` 的機動領主輪流去離敵國最近的 6 個自家據點與各國邊境；`keep` 的（B、C、E 國王，守長城的）不出國境。隔著山、河、牆看不到對方，不會追。五國目前互相敵對，停戰、結盟以後改 `WorldDefs.hostile`。滑鼠指著據點看得到城主，全圖標出看得到的部隊。
 - 領主帶兵數（Leo，2026-12-25）：看駐地，A、B 國王 200～250、城鎮 150～200、城堡 100～150、村莊 70～100；C、D 190～230／140～190／90～130／60～90；E 180～220／130～180／90～120／70～90。寫在每位領主的 `size`，是開局人數也是補兵上限；剛打完仗會比較少。機動領主沒有自己的城，照城鎮（跑 100 天，照城堡 A／B／C／D／E 勝率約 60／54／23／38／80%，照城鎮約 50／49／50／37／71%）。舊存檔保留原本的人數，要重新開始才會變。
+- 領主攻城、據點易主（2026-12-25，`scripts/world_map/world_siege.gd`，數值在 `WorldDefs`「攻城」段）：領主換巡邏段時挑附近打得贏的敵國據點去圍（A、D 每位都會去，B、C 只有機動領主，E 只收復失土；國王與守長城的不出國境）。圍 24 小時做器械，兵力比夠就攻打 6 小時，用同一條公式算；不夠就等友軍來幫，72 小時還不行就撤。守方＝守軍（首都 200、城鎮 120、城堡 70）＋城裡的領主，再乘城牆倍率 `WALL`（照五國攻守城電腦對打）。被圍時不能進城、不能補兵，附近的友軍會來解圍。
+- 攻下後據點與所屬村莊歸攻方國家，由帶頭的領主暫管，留四分之一的人守城；分封還沒做。原本的領主暫時住到最近的己方據點，收復後自動還給他。每國最後一座據點不會被圍。玩家待在被攻下的城裡會突圍、走散一成。玩家自己還不能攻城，但可以攻擊圍城的敵軍幫忙解圍。全圖把被占的土地塗成占領國的顏色，✕ 是正在被圍；大地圖上的國界線不會跟著動。
+- 據點之間的路程先算好在 `art/world/five_nations_roads.json`；改過地圖或據點位置後要重跑 `godot --headless --path . res://scenes/bake_town_roads.tscn`（約 20 秒，檢查會抓忘記重跑的情況）。
 - 五國之間的自動結算：兵力 × 相剋倍率（`WorldDefs.MATCHUP`，每兩國、每種地形一個數字），照 496 場電腦對打校正，併入穿隙爆擊與鈍器破甲後再打 200 場確認（2026-12-25）；換兵種數值後要重量。
 - 可見範圍（Leo，2026-12-25）：只看得到離玩家 45 × 1.5 單位（約半天多的路程）內的軍隊，城鎮與地標一直看得到；全圖的部隊位置、滑鼠提示的「駐留」也照這個範圍，追擊的目標離開視線就停下。看不到的領主照樣巡邏、交戰、補兵，左下角仍有戰況消息。距離是 `WorldDefs.SIGHT`；隊伍技能「斥侯」的欄位先留好（party 的 `scout`，每級多 `SCOUT_SIGHT`），技能還沒做。試走時 Esc 選單可以換 45／67／90／135／全部看得到來比較。
 - 省算（2026-12-25）：軍隊的人數、速度、兵力記在 `WorldState.sums()`，名冊沒變就不重算；改了領主名冊要呼叫 `WorldState.changed()`。離玩家 100 × 1.5 單位以外的領主每 2 小時判斷一次（附近的是半小時），移動與補兵 5 步併成一步（`WorldDefs.FAR_*`），規則相同。選「全部看得到」時不省算，跟以前完全一樣。
 - `world_grid.gd` 讀烘焙資料、判斷過不過得去、找路；`world_map_land.gd` 是畫面（山、樹、長城、橋）；換地圖用 `WorldDefs.use(WorldDefs.FIVE)`，規則、介面、軍隊與 A、B 原型共用。
-- 截圖：`godot --path . res://scenes/world_map.tscn -- --world-new --world-map=five_nations --world-look=x,y,遠近 --world-shot=檔案.png`（加 `--world-overview` 拍全圖）。加 `--world-lords` 拍領主位置，`--world-hours=幾小時` 先讓世界走一段，`--world-sight=距離` 換可見範圍（0 = 全部看得到）。檢查：`world_map_check.tscn -- five`、`-- five_lords`、`-- sight`。
+- 截圖：`godot --path . res://scenes/world_map.tscn -- --world-new --world-map=five_nations --world-look=x,y,遠近 --world-shot=檔案.png`（加 `--world-overview` 拍全圖）。加 `--world-lords` 拍領主位置，`--world-hours=幾小時` 先讓世界走一段，`--world-sight=距離` 換可見範圍（0 = 全部看得到）。檢查：`world_map_check.tscn -- five`、`-- five_lords`、`-- siege`、`-- sight`。
 
 大地圖（2026-12-23，第 4 步：領主行動）：領主每半小時判斷一次（`scripts/world_map/world_lords.gd`）：附近有強很多的敵軍就逃回據點 → 兵力低於一半就回去補滿 → 附近有打得贏的敵軍就追（18 小時追不上就放棄）→ 都沒有就在己方據點、國境與對方境內巡邏。領主碰上敵方領主會在地圖上打 4 小時，再用公式算結果，敗方退回最近的據點休整 3 天；戰況列在左下角。領主也會追玩家，追上時跳出「開戰／自動結算／撤離」，撤離時跑得比較慢會走散約一成的人；打完或撤離後 8 小時內不會再被追。玩家還不能加入別人的戰鬥。自動結算公式（`WorldBattle.resolve`）照 A、B 預設軍團電腦對打的結果校正（80 對 80、95、110、65，四種地形），數值都在 `world_defs.gd`。檢查可以分開跑：`godot --headless --path . res://scenes/world_map_check.tscn -- lords`（另有 `travel`、`battles`、`five`、`five_lords`、`preload`，不加就全部）。
 

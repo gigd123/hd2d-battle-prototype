@@ -10,8 +10,9 @@ const LAYERS := ["town/ashlar", "town/rubble", "town/plaster", "town/timber", "t
 	"town/pave", "town/hay", "town/cloth", "town/soil", "plains/rock", "town/decor_window", "town/decor_door", "town/decor_sign", "town/decor_crop",
 	"town/brick", "town/redwall", "town/water", "town/decor_east",
 	"field/snow", "town/ice", "town/metal", "town/redbrick",
-	"town/felt", "town/adobe", "town/sandstone", "town/gold", "town/slab", "town/decor_tribe", "town/decor_oasis", "town/crag"]
-enum L { ASHLAR, RUBBLE, PLASTER, WOOD, PLANK, SLATE, SHAKE, THATCH, TILE, PAVE, HAY, CLOTH, SOIL, ROCK, WINDOW, DOOR, SIGN, CROP, BRICK, REDWALL, WATER, EAST, SNOW, ICE, METAL, REDBRICK, FELT, ADOBE, SANDSTONE, GOLD, SLAB, TRIBE, OASIS, CRAG }
+	"town/felt", "town/adobe", "town/sandstone", "town/gold", "town/slab", "town/decor_tribe", "town/decor_oasis", "town/crag",
+	"town/decor_room", "town/decor_room2"]
+enum L { ASHLAR, RUBBLE, PLASTER, WOOD, PLANK, SLATE, SHAKE, THATCH, TILE, PAVE, HAY, CLOTH, SOIL, ROCK, WINDOW, DOOR, SIGN, CROP, BRICK, REDWALL, WATER, EAST, SNOW, ICE, METAL, REDBRICK, FELT, ADOBE, SANDSTONE, GOLD, SLAB, TRIBE, OASIS, CRAG, ROOM, ROOM2 }
 const WEATHER := [L.ASHLAR, L.RUBBLE, L.PLASTER, L.BRICK, L.REDWALL, L.REDBRICK]
 ## 牆上小圖在貼圖裡的位置（像素，32 像素 = 1 公尺）；跟 tools/sprite_baker/town_textures.py 對應
 const DECOR := {
@@ -29,6 +30,15 @@ const DECOR := {
 	"rug": [L.TRIBE, Rect2(32, 90, 58, 37)], "hide": [L.TRIBE, Rect2(98, 64, 28, 36)], "round_shield": [L.TRIBE, Rect2(98, 102, 25, 25)],
 	"screen": [L.OASIS, Rect2(0, 0, 34, 46)], "sand_window": [L.OASIS, Rect2(36, 0, 18, 28)], "sand_door": [L.OASIS, Rect2(56, 0, 44, 70)],
 	"niche": [L.OASIS, Rect2(102, 0, 25, 44)], "frieze": [L.OASIS, Rect2(56, 72, 64, 14)], "frond": [L.OASIS, Rect2(0, 96, 112, 32)],
+	# 室內（大廳、旅店）
+	"tapestry": [L.ROOM, Rect2(0, 0, 28, 46)], "portrait1": [L.ROOM, Rect2(30, 0, 20, 26)], "portrait2": [L.ROOM, Rect2(52, 0, 20, 26)], "portrait3": [L.ROOM, Rect2(74, 0, 20, 26)],
+	"map": [L.ROOM, Rect2(96, 0, 32, 26)], "swords": [L.ROOM, Rect2(30, 28, 28, 28)], "axes": [L.ROOM, Rect2(57, 28, 34, 28)], "antlers": [L.ROOM, Rect2(91, 28, 37, 25)],
+	"scroll1": [L.ROOM, Rect2(0, 50, 14, 46)], "scroll2": [L.ROOM, Rect2(16, 50, 14, 46)], "scroll3": [L.ROOM, Rect2(32, 50, 14, 46)], "folding": [L.ROOM, Rect2(48, 56, 80, 52)],
+	"knot": [L.ROOM, Rect2(0, 100, 46, 12)], "iron_band": [L.ROOM, Rect2(0, 114, 64, 12)], "ledger": [L.ROOM, Rect2(70, 112, 28, 14)],
+	"crest_a": [L.ROOM2, Rect2(0, 0, 21, 21)], "crest_b": [L.ROOM2, Rect2(21, 0, 21, 21)], "crest_c": [L.ROOM2, Rect2(42, 0, 21, 21)], "crest_d": [L.ROOM2, Rect2(63, 0, 21, 21)], "crest_e": [L.ROOM2, Rect2(84, 0, 21, 21)],
+	"books": [L.ROOM2, Rect2(0, 24, 40, 44)], "jars": [L.ROOM2, Rect2(42, 24, 44, 44)], "cups": [L.ROOM2, Rect2(88, 24, 40, 30)], "tools": [L.ROOM2, Rect2(86, 56, 42, 24)],
+	"shield1": [L.ROOM2, Rect2(0, 72, 25, 25)], "shield2": [L.ROOM2, Rect2(27, 72, 25, 25)], "shield3": [L.ROOM2, Rect2(54, 72, 25, 25)],
+	"tall_window": [L.ROOM2, Rect2(84, 78, 24, 50)], "blanket": [L.ROOM2, Rect2(0, 100, 60, 28)], "notices": [L.ROOM2, Rect2(110, 106, 18, 22)], "fish": [L.ROOM2, Rect2(110, 80, 16, 24)],
 }
 const DARK := Color(0.80, 0.76, 0.74)        # 深色木樑
 const IRON := Color(0.42, 0.42, 0.47)
@@ -51,6 +61,7 @@ var remap := {}                              # 材質編號 → 換成哪一種
 var tints := {}                              # 材質編號（換過之後）→ 整棟再乘的色調
 var tribe := {}                              # 蠻族據點：這個部落的旗色與圖騰（TribeFlags.TRIBES 的一筆）
 var snowy := false                           # 屋頂鋪一層雪、屋簷掛冰柱
+var indoor := false                          # 室內：牆不發潮、沒有雨痕
 var smoky := false                           # 煙囪、屋頂煙口冒煙
 
 
@@ -113,7 +124,7 @@ func tri(layer: int, a: Vector3, b: Vector3, c: Vector3, n: Vector3, ua: Vector2
 		ub = uc
 		uc = u
 	var nn := (xf.basis * n).normalized()
-	var w := layer in WEATHER
+	var w := layer in WEATHER and not indoor
 	for i in 3:
 		var p: Vector3 = xf * (a if i == 0 else (b if i == 1 else c))
 		_v.append(p)

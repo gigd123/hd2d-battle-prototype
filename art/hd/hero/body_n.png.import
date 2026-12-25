@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://ybl7xxl4ypp2"
-path="res://.godot/imported/body_n.png-f362123351cddc103cf1e716ec1e4233.image"
+path="res://.godot/imported/body_n.png-f362123351cddc103cf1e716ec1e4233.ctex"
 
 [deps]
 
 source_file="res://art/hd/hero/body_n.png"
-dest_files=["res://.godot/imported/body_n.png-f362123351cddc103cf1e716ec1e4233.image"]
+dest_files=["res://.godot/imported/body_n.png-f362123351cddc103cf1e716ec1e4233.ctex"]
 
 [params]
 

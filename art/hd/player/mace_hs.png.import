@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://b0ql1v1nh8v6u"
-path="res://.godot/imported/mace_hs.png-633d28771898810b28bf85cc341fd574.image"
+path="res://.godot/imported/mace_hs.png-633d28771898810b28bf85cc341fd574.ctex"
 
 [deps]
 
 source_file="res://art/hd/player/mace_hs.png"
-dest_files=["res://.godot/imported/mace_hs.png-633d28771898810b28bf85cc341fd574.image"]
+dest_files=["res://.godot/imported/mace_hs.png-633d28771898810b28bf85cc341fd574.ctex"]
 
 [params]
 
