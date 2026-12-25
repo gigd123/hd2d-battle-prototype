@@ -13,6 +13,8 @@ class_name LordDefs
 ##   village = 只有村莊、沒有城的小領主（平時在村裡，國王召集才出來；帶兵量照 Leo 2026-12-25 給的各國表，比城堡領主少）。
 ## 愛德華、謝冬、許忠是 Leo 2026-12-25 指定的：謝冬、許忠是孤鴻的親信（帶鴻翼背嵬），謝冬馬上用開山斧、許忠帶刀與藏在背後的騎弩；
 ##   三位都有自己的部隊編成（國家檔 lord_armies：a:edward、b:xiedong、b:xuzhong）。
+## tribe = 境外蠻族的 25 位領主（2026-12-25，外型在 lord_parts_4.gd、開頭 x_）：屬於 18 個部落（TribeFlags.TRIBES）的哪一個，每個部落一位首領。
+##   leader = 蠻族聯盟的盟主（只有一位，鐵角部的莫拉戈，暫定）。還沒放上世界地圖。
 ## home = 第二批領主（2026-12-25，外型在 lord_parts_2.gd、開頭 v_）：駐守哪座第二批據點（TownLayouts.RECIPES）。這批據點還沒放上世界地圖，
 ##   所以不在 WorldDefs.FIVE_LORDS；放上去時照 home 填 seat、look 填 id 就會帶隊。
 ## troop 底子兵種；kit 用那個兵種的第幾組裝備（沒有隨機裝備的 = 0），或直接寫一組；horse 換外觀用的馬（數值跟原本那匹一樣）
@@ -99,6 +101,35 @@ const LORDS := [
 	{"id": "e_konrad", "fac": "e", "name": "康拉德", "title": "伯爵", "troop": "e_royal_guard", "kit": 0},
 	{"id": "e_rudolf", "fac": "e", "name": "魯道夫", "title": "男爵", "troop": "e_heavy_inf", "kit": 0, "look": "w_e_rudolf"},
 	{"id": "e_greta", "fac": "e", "name": "葛蕾塔", "title": "騎士", "troop": "e_elite_xbow", "kit": 0, "look": "w_e_greta", "village": true},
+	# 境外蠻族：蒼原遊牧
+	{"id": "n_talhan", "fac": "n", "name": "塔勒罕", "title": "首領", "troop": "n_hawkeye", "kit": 0, "look": "x_n_talhan", "tribe": "cangying"},   # 蒼鷹部
+	{"id": "n_sulana", "fac": "n", "name": "蘇蘭娜", "title": "神射手", "troop": "n_swift", "kit": 0, "look": "x_n_sulana", "tribe": "cangying"},   # 蒼鷹部
+	{"id": "n_durgan", "fac": "n", "name": "杜爾干", "title": "首領", "troop": "n_heavy_lancer", "kit": 0, "look": "x_n_durgan", "tribe": "zhuri"},   # 逐日部
+	{"id": "n_haruk", "fac": "n", "name": "哈魯克", "title": "首領", "troop": "n_darkmane", "kit": 0, "look": "x_n_haruk", "tribe": "xuanzong"},   # 玄鬃部
+	{"id": "n_okule", "fac": "n", "name": "奧庫勒", "title": "勇士", "troop": "n_heavy_lancer", "kit": 0, "look": "x_n_okule", "tribe": "xuanzong"},   # 玄鬃部
+	{"id": "n_sakai", "fac": "n", "name": "薩凱", "title": "首領", "troop": "n_swift", "kit": 0, "look": "x_n_sakai", "tribe": "fengya"},   # 風牙部
+	{"id": "n_shatun", "fac": "n", "name": "沙圖恩", "title": "首領", "troop": "n_heavy_archer", "kit": 0, "look": "x_n_shatun", "tribe": "chixian"},   # 赤弦部
+	# 境外蠻族：赤日綠洲
+	{"id": "o_fazan", "fac": "o", "name": "法贊恩", "title": "首領", "troop": "o_iron_cav", "kit": 0, "look": "x_o_fazan", "tribe": "jinyue"},   # 金月部
+	{"id": "o_kasil", "fac": "o", "name": "卡西爾", "title": "貴族", "troop": "o_scimitar_cav", "kit": 0, "look": "x_o_kasil", "tribe": "jinyue"},   # 金月部
+	{"id": "o_rasad", "fac": "o", "name": "拉薩德", "title": "首領", "troop": "o_scale_cav", "kit": 0, "look": "x_o_rasad", "tribe": "chishi"},   # 赤獅部
+	{"id": "o_zahid", "fac": "o", "name": "札希德", "title": "勇士", "troop": "o_scimitar", "kit": 0, "look": "x_o_zahid", "tribe": "chishi"},   # 赤獅部
+	{"id": "o_yasmin", "fac": "o", "name": "雅絲敏", "title": "首領", "troop": "o_pavise_xbow", "kit": 0, "look": "x_o_yasmin", "tribe": "baiyao"},   # 白曜部
+	{"id": "o_nadim", "fac": "o", "name": "納蒂姆", "title": "首領", "troop": "o_scimitar_cav", "kit": 0, "look": "x_o_nadim", "tribe": "heisha"},   # 黑砂部
+	{"id": "o_bahru", "fac": "o", "name": "巴赫魯", "title": "首領", "troop": "o_glaive", "kit": 0, "look": "x_o_bahru", "tribe": "tongri"},   # 銅日部
+	# 境外蠻族：黑林鐵騎
+	{"id": "f_moragh", "fac": "f", "name": "莫拉戈", "title": "盟主", "troop": "f_iron_horn", "kit": 0, "horse": "royal_horse_f_moragh", "look": "x_f_moragh", "tribe": "tiejiao", "leader": true},   # 鐵角部
+	{"id": "f_ulmar", "fac": "f", "name": "烏爾瑪", "title": "勇士", "troop": "f_heavy_mace", "kit": 0, "look": "x_f_ulmar", "tribe": "tiejiao"},   # 鐵角部
+	{"id": "f_borvik", "fac": "f", "name": "博爾維", "title": "首領", "troop": "f_archer", "kit": 0, "look": "x_f_borvik", "tribe": "wumu"},   # 烏木部
+	{"id": "f_selka", "fac": "f", "name": "瑟爾卡", "title": "首領", "troop": "f_frost_guard", "kit": 0, "look": "x_f_selka", "tribe": "shuangren"},   # 霜刃部
+	{"id": "f_dragan", "fac": "f", "name": "德拉干", "title": "首領", "troop": "f_heavy_cav", "kit": 0, "look": "x_f_dragan", "tribe": "chiti"},   # 赤蹄部
+	# 境外蠻族：裂海山嶺
+	{"id": "m_kiern", "fac": "m", "name": "基恩塔", "title": "首領", "troop": "m_assault", "kit": 0, "look": "x_m_kiern", "tribe": "duanya"},   # 斷崖部
+	{"id": "m_toran", "fac": "m", "name": "托蘭", "title": "守將", "troop": "m_pass_guard", "kit": 0, "look": "x_m_toran", "tribe": "duanya"},   # 斷崖部
+	{"id": "m_maren", "fac": "m", "name": "瑪芮恩", "title": "首領", "troop": "m_assault", "kit": 0, "look": "x_m_maren", "tribe": "chaoren"},   # 潮刃部
+	{"id": "m_brannoc", "fac": "m", "name": "布蘭諾", "title": "勇士", "troop": "m_light_inf", "kit": 0, "look": "x_m_brannoc", "tribe": "chaoren"},   # 潮刃部
+	{"id": "m_corvan", "fac": "m", "name": "柯爾凡", "title": "首領", "troop": "m_falcon", "kit": 0, "look": "x_m_corvan", "tribe": "huisun"},   # 灰隼部
+	{"id": "m_sythis", "fac": "m", "name": "西提司", "title": "首領", "troop": "m_serpent", "kit": 0, "look": "x_m_sythis", "tribe": "sheying"},   # 蛇影部
 ]
 
 
