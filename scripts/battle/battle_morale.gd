@@ -139,6 +139,10 @@ func start() -> void:
 		if lord[t] >= 0:
 			bm.hp[lord[t]] *= bm.skills.lord_hp_mult(t) if bm.skills != null else LORD_HP
 			bm.hp[lord[t]] *= GameConfig.lord_stats(t).hp_mult()   # 領主的人物技能「體魄」（0 點 = ×1.0）
+	# 同一邊的其他領主（大地圖上友軍一起來）不是主將，但一樣耐打
+	for i in bm.count:
+		if i != lord[bm.team[i]] and LordDefs.is_lord(UnitDefs.get_def(bm.lo[i])["id"]):
+			bm.hp[i] *= LORD_HP
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--lord-down-at="):
 			_lord_down_at = float(a.get_slice("=", 1))

@@ -177,9 +177,9 @@ static func arrive(w: WorldState, p: Dictionary, s: Dictionary) -> void:
 	if not WorldDefs.hostile(owner, p["nation"]) or _last(w, owner) or (not g.is_empty() and (g["nation"] != p["nation"] or g["storm"])):
 		return
 	if g.is_empty():
-		if odds(w, [p], s) < WorldDefs.SIEGE_STAY:
+		if odds(w, _with(w, [p], s), s) < WorldDefs.SIEGE_STAY:
 			return                             # 走過來的路上有領主回城了
-		w.sieges.append({"town": s["id"], "nation": p["nation"], "since": w.ticks, "until": w.ticks + int(WorldDefs.SIEGE_PREP / WorldState.TICK), "storm": false})
+		w.sieges.append({"town": s["id"], "nation": p["nation"], "since": w.ticks, "until": w.ticks + int(prep(s) / WorldState.TICK), "storm": false})
 		w.events.append({"kind": "news", "text": "%s 圍攻%s" % [WorldState._who(p), s["name"]]})
 	var k := besiegers(w, s["id"]).size()
 	p["siege"] = s["id"]
@@ -187,6 +187,19 @@ static func arrive(w: WorldState, p: Dictionary, s: Dictionary) -> void:
 		var spot := WorldDefs.grid.open_near(WorldState.gate(s) + Vector2(WorldDefs.CAMP_GAP * (k + 1) / 2 * (1 if k % 2 == 1 else -1), 0.0), WorldDefs.CAMP_GAP)
 		if spot != Vector2.INF and WorldDefs.grid.clear(p["pos"], spot):
 			p["pos"] = spot
+
+
+## 加上正在趕來的大軍
+static func _with(w: WorldState, by: Array, s: Dictionary) -> Array:
+	var out := by.duplicate()
+	for p in WorldCampaign.coming(w, by[0]["nation"], s["id"]):
+		if not p in out:
+			out.append(p)
+	return out
+
+
+static func prep(s: Dictionary) -> float:
+	return WorldDefs.SIEGE_PREP["capital" if s["capital"] else s["kind"]]
 
 
 ## 圍城中的領主每次判斷：還要不要圍。回傳 true = 繼續圍（其他打算都不看）
@@ -198,7 +211,7 @@ static func stay(w: WorldState, p: Dictionary) -> bool:
 	if g["storm"]:
 		return true
 	var s := WorldDefs.settlement(p["siege"])
-	if odds(w, besiegers(w, p["siege"]), s) >= WorldDefs.SIEGE_STAY and WorldState.sums(p)["n"] >= WorldState.sums(p)["cap"] * WorldDefs.LORD_REFILL_AT:
+	if odds(w, _with(w, besiegers(w, p["siege"]), s), s) >= WorldDefs.SIEGE_STAY and WorldState.sums(p)["n"] >= WorldState.sums(p)["cap"] * WorldDefs.LORD_REFILL_AT:
 		return true
 	p["siege"] = ""
 	return false
@@ -222,7 +235,7 @@ static func tick(w: WorldState) -> void:
 			continue                           # 正在跟援軍打：打完再攻
 		if g["storm"]:
 			_settle(w, g, by, s)
-		elif odds(w, by, s) >= WorldDefs.SIEGE_STORM:
+		elif odds(w, by, s) >= WorldDefs.SIEGE_STORM and _with(w, by, s).size() <= by.size():      # 大軍到齊才攻
 			g["storm"] = true
 			g["until"] = w.ticks + int(WorldDefs.STORM_HOURS / WorldState.TICK)
 			w.events.append({"kind": "news", "text": "%s 開始攻打%s" % [WorldState._who(_lead(by)), s["name"]]})

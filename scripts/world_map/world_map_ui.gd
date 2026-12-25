@@ -23,6 +23,7 @@ var _menu: Control = null
 var _confirm_new := false
 var _locked := false                       # 開著的視窗一定要選一個，不能按 Esc 關掉
 var foe := ""                              # 遭遇視窗正開著的對手（"" = 沒有），背景先讀這一場的圖
+var others: Array = []                     # 那一場一起上的其他軍隊（兩邊的友軍）
 var _news: Label
 var _news_lines: Array[String] = []
 var _walk_key := []                        # 提示裡的路程只在換目標、換位置時重算
@@ -166,7 +167,7 @@ func _refresh_tip() -> void:
 		var wd := WorldState.count(p, "w")
 		_tip_text.text = "%s（%s）\n%d 人%s：%s\n速度 %.1f%s" % [p["name"], _nation(p["nation"]), WorldState.count(p, "n"),
 			"＋傷兵 %d" % wd if wd > 0 else "", "、".join(parts), WorldState.speed(p),
-			"　交戰中" if p["fight"] != "" else ("　" + WorldLords.PLAN_NAMES[p["plan"]] if p["plan"] != "" else "")]
+			"　交戰中，走過去可以參戰" if p["fight"] != "" else ("　" + WorldLords.PLAN_NAMES[p["plan"]] if p["plan"] != "" else "")]
 	_tip.reset_size()
 	var lim := get_viewport().get_visible_rect().size - _tip.size
 	_tip.position = (at + Vector2(18, 18)).clamp(Vector2.ZERO, lim)
@@ -188,6 +189,9 @@ func _held_by(s: Dictionary) -> String:
 	var g := WorldSiege.at(w, s["id"])
 	if not g.is_empty():
 		out += "\n%s：%s" % ["正在攻城" if g["storm"] else "圍城", "、".join(WorldSiege.besiegers(w, s["id"]).map(func(p): return p["name"]))]
+	var c := WorldCampaign.by_nation(w, w.player()["nation"])      # 只知道自己國家的計畫
+	if not c.is_empty() and s["id"] in [c["rally"], c["target"]]:
+		out += "\n我國大軍%s：%d 位領主" % ["在這裡集結" if s["id"] == c["rally"] and int(c["march"]) < 0 else "的目標" if s["id"] == c["target"] else "從這裡出發", c["who"].size()]
 	return out
 
 
@@ -278,6 +282,7 @@ func close_menu() -> void:
 		_menu = null
 	_locked = false
 	foe = ""
+	others = []
 
 
 ## 蓋住畫面的視窗（選單、遭遇、戰報共用，開著時時間停住）。Esc 關掉
@@ -307,30 +312,37 @@ func _open_window(title: String) -> VBoxContainer:
 
 
 ## 遇上敵軍：開戰、自動結算、離開。caught = 對方追上你，要離開可能有代價
-func show_encounter(enemy: String, caught := false) -> void:
+func show_encounter(enemy: String, caught := false, friend := "") -> void:
 	var w: WorldState = view.world
 	var me := w.player()
-	var foe := w.party(enemy)
-	var box := _open_window(("%s 追上你了" if caught else "遭遇 %s") % foe["name"])
+	var us := WorldBattle.our_side(w, friend)
+	var them := WorldFight.team(w, enemy, me["pos"])
+	var foe: Dictionary = them[0]
+	var box := _open_window("加入 %s，對戰 %s" % [w.party(friend)["name"], WorldFight.title(them)] if friend != "" \
+		else ("%s 追上你了" if caught else "遭遇 %s") % WorldFight.title(them))
 	_locked = caught
 	self.foe = enemy
+	others = us.slice(1) + them.slice(1)
 	var g := GridContainer.new()
 	g.columns = 5
 	g.add_theme_constant_override("h_separation", 26)
 	box.add_child(g)
 	for h in ["", "合計", "步兵", "弓兵", "騎兵"]:
 		_label(g, 18).text = h
-	for p in [me, foe]:
-		var by := WorldState.by_unit(p)
-		for v in [p["name"], str(WorldState.count(p, "n")), str(by[0]), str(by[1]), str(by[2])]:
-			_label(g, 18).text = v
-	var k := WorldBattle.odds(me, foe)
-	_label(box, 16).text = "地形：%s　兵力評估：%s" % [BattleTerrain.TYPE_NAMES[WorldDefs.terrain_at(me["pos"])], WorldBattle.odds_text(k)]
+	for t in [us, them]:
+		if t.size() > 1:
+			_army_row(g, "我方 %d 支軍隊" % t.size() if t == us else "敵方 %d 支軍隊" % t.size(), t, 18)
+		for p in t:
+			_army_row(g, ("　" if t.size() > 1 else "") + p["name"], [p], 16 if t.size() > 1 else 18)
+	var terrain := WorldDefs.terrain_at(me["pos"])
+	_label(box, 16).text = "地形：%s　兵力評估：%s" % [BattleTerrain.TYPE_NAMES[terrain], WorldBattle.odds_text(WorldFight.odds(us, them, terrain))]
+	if us.size() > 1:
+		_label(box, 16).text = "友軍的士兵也聽你指揮；打輸或撤退時友軍一起退"
 	if WorldState.count(me, "n") > 0:
-		_button(box, "開戰", func(): view.fight(enemy), 420)
+		_button(box, "開戰", func(): view.fight(enemy, friend), 420)
 		_button(box, "自動結算（不進戰場，結果會比親自打稍差）", func():
 			close_menu()
-			view.auto_fight(enemy), 420)
+			view.auto_fight(enemy, friend), 420)
 	else:
 		_label(box, 16).text = "沒有能上場的士兵"
 	var leave := func():
@@ -341,6 +353,31 @@ func show_encounter(enemy: String, caught := false) -> void:
 		_button(box, "撤離（你比較快，不會有損失）" if fast else "撤離（對方比較快，會走散約一成的人）", leave, 420)
 	else:
 		_button(box, "離開", leave, 420)
+
+
+## 幾支軍隊合計的一列：名稱、合計、步、弓、騎
+func _army_row(g: GridContainer, title: String, armies: Array, font: int) -> void:
+	var n := [0, 0, 0, 0]
+	for p in armies:
+		var by := WorldState.by_unit(p)
+		n[0] += WorldState.count(p, "n")
+		for u in 3:
+			n[u + 1] += int(by[u])
+	for v in [title] + n:
+		_label(g, font).text = str(v)
+
+
+## 走到別國領主的交戰旁邊：選要幫哪一邊
+func show_join(sides: Array) -> void:
+	var w: WorldState = view.world
+	var box := _open_window("%s 與 %s 正在交戰" % [w.party(sides[0]["friend"])["name"], w.party(sides[1]["friend"])["name"]])
+	_label(box, 16).text = "你不屬於任何一邊，可以選一邊參戰"
+	for c in sides:
+		var p := w.party(c["friend"])
+		_button(box, "幫 %s（%s）" % [p["name"], _nation(p["nation"])], func():
+			close_menu()
+			show_encounter(c["enemy"], false, c["friend"]), 420)
+	_button(box, "離開", close_menu, 420)
 
 
 ## 戰報。lines 第一行是標題

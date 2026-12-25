@@ -86,7 +86,8 @@ func planning() -> bool:
 
 
 ## 每幀最後呼叫：排下一個工作。foe = 遭遇視窗正開著的對手（"" = 沒有）
-func update(w: WorldState, delta: float, foe := "") -> void:
+## others = 遭遇視窗裡一起上場的其他軍隊
+func update(w: WorldState, delta: float, foe := "", others: Array = []) -> void:
 	if not enabled():
 		return
 	_since_release += delta
@@ -94,12 +95,12 @@ func update(w: WorldState, delta: float, foe := "") -> void:
 		_start_load()
 	if _plan >= 0:
 		return
-	var next := _next(w, foe)
+	var next := _next(w, foe, others)
 	if next != NOTHING:
 		_start_plan(next)
 	elif _load < 0 and _planned.is_empty() and _since_release >= RELEASE_EVERY:
 		_since_release = 0.0
-		_release(_keep(w, foe))
+		_release(_keep(w, foe) + _all_needs(others))
 
 
 ## 等手上的工作做完（主執行緒要自己用圖、要離開大地圖之前）。最多等一種兵的時間
@@ -116,10 +117,17 @@ func finish() -> void:
 
 
 ## 要開戰了：只留這一場用的圖
-func fight(w: WorldState, foe: String) -> void:
+func fight(teams: Array) -> void:
 	if enabled():
 		finish()
-		_release(_needs(w.player()) + _needs(w.party(foe)))
+		_release(_all_needs(teams))
+
+
+func _all_needs(teams: Array) -> Array:
+	var out: Array = []
+	for p in teams:
+		out.append_array(_needs(p))
+	return out
 
 
 ## 回初始選單：不再替大地圖留著圖
@@ -142,12 +150,12 @@ func _needs(p: Dictionary) -> Array:
 
 
 ## 下一個要讀的（NOTHING = 都好了）。順序：正要打的對手與自己 → 很近的敵軍 → 大地圖上的小人 → 自己 → 其他敵軍
-func _next(w: WorldState, foe: String) -> int:
+func _next(w: WorldState, foe: String, others: Array) -> int:
 	var me := w.player()
 	var foes := _foes(w, foe)
 	var near: bool = not foes.is_empty() and (foes[0]["id"] == _target(w, foe) or _dist(me, foes[0]) < URGENT_RANGE * WorldDefs.stretch)
 	if near:
-		for l in _needs(me) + _needs(foes[0]):
+		for l in _needs(me) + _needs(foes[0]) + _all_needs(others):
 			if not _busy(l):
 				return l
 	for l: int in _pictures:
