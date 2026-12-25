@@ -1,7 +1,7 @@
 extends Node
 ## 大地圖檢查（不開畫面）：
 ##   godot --headless --path . res://scenes/world_map_check.tscn
-##   後面加 -- travel、-- battles、-- lords、-- five、-- five_lords 可以只跑一部分（五個可同時跑）
+##   後面加 -- travel、-- battles、-- lords、-- five、-- five_lords、-- preload 可以只跑一部分（六個可同時跑）
 ## 檢查：走遍四個據點與四個角落、地形速度、進城補兵、傷兵恢復、追上軍隊、存檔讀檔後狀態相同且接著跑也相同、
 ## 戰場接口的各種收場、領主自動跑 100 天、五國世界地圖（五個首都互相走得到、繞路不穿過山水、入口與谷口真的是唯一通道）。結尾 PASS／FAIL。
 
@@ -200,9 +200,74 @@ func _ready() -> void:
 	if parts.is_empty() or "five_lords" in parts:
 		_five_lords()
 		WorldDefs.use(WorldDefs.AB)
+	if parts.is_empty() or "preload" in parts:
+		await _preload()
+		WorldDefs.use(WorldDefs.AB)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_path))
 	print("[world_map] ", "PASS" if ok else "FAIL")
 	get_tree().quit(0 if ok else 1)
+
+
+## 背景預讀：靠近敵軍會讀好，讀的正好是戰場要用的，走遠會放掉，做到一半開戰也不出錯
+func _preload() -> void:
+	WorldDefs.use(WorldDefs.FIVE)
+	GameConfig.hd_scene = GameConfig.art_mode == GameConfig.ArtMode.HD
+	var w := WorldState.new_game()
+	var me := w.player()
+	me["inside"] = ""
+	var pre := BattlePreload.new()
+	for id in ["lord_b_wall_town", "lord_d_capital", "lord_c_castle_west"]:
+		var foe := w.party(id)
+		foe["inside"] = ""
+		me["pos"] = foe["pos"] + Vector2(20, 0)
+		var n := 0
+		while n < 3000 and not (pre.party_ready(me) and pre.party_ready(foe)):
+			pre.poll()
+			pre.update(w, 0.016)
+			await get_tree().process_frame
+			n += 1
+		chk("靠近%s，背景讀好" % foe["name"], n < 3000, "%d 幀" % n)
+		pre.fight(w, id)
+		var held := BattlePreload._held.values()
+		var b := WorldBattle.create(w, id)
+		b.can_save = false
+		GameConfig.begin_world_battle(b)
+		var field: Battlefield = load("res://scenes/battlefield.tscn").instantiate()
+		add_child(field)
+		var used := field.battle.renderer._arts.filter(func(a): return a != null)
+		var miss := used.filter(func(a): return not held.has(a))
+		chk("戰場用到的圖都預讀了", miss.is_empty() and not used.is_empty(), "用到 %d 種，漏 %d 種" % [used.size(), miss.size()])
+		field.free()
+		GameConfig.end_world_battle()
+	# 走到沒有敵軍的地方：只剩自己的
+	for p in w.parties:
+		if p != me:
+			p["inside"] = "x"
+	for i in 600:
+		pre.poll()
+		pre.update(w, 0.016)
+		await get_tree().process_frame
+	chk("走遠後放掉敵軍的圖", BattlePreload._held.size() == pre._needs(me).size(), "剩 %d 種" % BattlePreload._held.size())
+	# 不停換對手、隨時打斷
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var foes := w.parties.filter(func(p): return WorldDefs.hostile(me["nation"], p["nation"]))
+	for i in 25:
+		var foe: Dictionary = foes[rng.randi() % foes.size()]
+		for k in rng.randi_range(1, 20):
+			pre.poll()
+			pre.update(w, 0.2, foe["id"])
+			await get_tree().process_frame
+		if i % 3 == 0:
+			pre.fight(w, foe["id"])
+			var good := true
+			for a in BattlePreload._held.values():
+				if a is SoldierArt and a.hd.layers.any(func(h): return h.color == null or h.normal == null):
+					good = false
+			if not good:
+				chk("打斷後留著的圖都讀完了", false, foe["name"])
+	pre.clear()
+	chk("不停換對手、隨時打斷", BattlePreload._held.is_empty())
 
 
 ## 沿路每一步都不在山裡、水裡、牆裡
