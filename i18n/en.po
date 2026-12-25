@@ -1,0 +1,52 @@
+# 中英對照表：msgid 是程式裡的中文原文，msgstr 是英文。寫法見 i18n/README.md，改完跑 python3 tools/i18n/check.py。
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+# ---- 首頁 ----
+
+msgid "戰鬥測試平台"
+msgstr "Battle Testbed"
+
+msgid "「開始戰鬥」沿用上次的戰鬥設定"
+msgstr "Start Battle uses your last battle setup"
+
+msgid "開始戰鬥"
+msgstr "Start Battle"
+
+msgid "戰鬥設定"
+msgstr "Battle Setup"
+
+msgid "大地圖（試作）"
+msgstr "World Map (Prototype)"
+
+msgid "五國世界地圖（試走）"
+msgstr "Five Nations Map (Preview)"
+
+msgid "按鍵操作說明"
+msgstr "Controls"
+
+msgid "音量設定"
+msgstr "Sound"
+
+msgid "測試功能"
+msgstr "Test Features"
+
+msgid "離開遊戲"
+msgstr "Quit"
+
+msgid "返回（Esc）"
+msgstr "Back (Esc)"
+
+# ---- 音量設定 ----
+
+msgid "主音量"
+msgstr "Master"
+
+msgid "戰鬥音效"
+msgstr "Battle"
+
+msgid "介面音效"
+msgstr "Interface"

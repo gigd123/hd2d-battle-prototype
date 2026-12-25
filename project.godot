@@ -23,6 +23,7 @@ config/icon="res://icon.svg"
 
 [autoload]
 
+Lang="*res://scripts/core/lang.gd"
 GameConfig="*res://scripts/core/game_config.gd"
 SoundSettings="*res://scripts/audio/sound_settings.gd"
 
@@ -36,6 +37,11 @@ window/stretch/aspect="expand"
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/hd_unit_import/plugin.cfg")
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://i18n/en.po")
+locale/fallback="zh_TW"
 
 [physics]
 
