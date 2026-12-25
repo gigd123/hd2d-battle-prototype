@@ -156,6 +156,19 @@ func get_height(x: float, z: float) -> float:
 	return h
 
 
+## 打仗前把大石階、木橋的高度寫進高度表：C++ 只讀這張表，不寫進去的話，箭落在石階上的位置會跟 GDScript 版不同。
+## 畫面和玩家的碰撞已經蓋好，不受影響；只在戰場呼叫
+func bake_decks() -> void:
+	if _decks.is_empty():
+		return
+	var out := heights.duplicate()
+	for iz in samples:
+		for ix in samples:
+			out[iz * samples + ix] = get_height(ix * cell - _half, iz * cell - _half)
+	heights = out
+	_decks.clear()
+
+
 func stream_dist(x: float, z: float) -> float:
 	var p := Vector2(x, z)
 	var d := INF

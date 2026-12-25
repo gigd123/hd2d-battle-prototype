@@ -92,6 +92,8 @@ func _ready() -> void:
 		TownKit.material().set_shader_parameter("snow", 1.0 if town.get("snow", false) else 0.0)
 		add_child(TownBuilder.build(town, terrain as TownTerrain))
 		terrain.occluder_materials.append(TownKit.material())
+	if terrain is TownTerrain:
+		(terrain as TownTerrain).bake_decks()
 	if terrain is TownBattleTerrain:
 		# 草、樹、建築都照原本的高度放好了，才把屋頂疊上去（只影響箭矢與士兵查高度）
 		(terrain as TownBattleTerrain).build_nav()
