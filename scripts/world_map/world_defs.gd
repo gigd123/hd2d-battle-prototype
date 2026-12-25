@@ -67,6 +67,24 @@ const SIGHT_KEEP := 1.1                    # 看到之後要再遠幾倍才消�
 const FIGHT_HOURS := 4.0                   # 領主對領主在地圖上打幾小時
 const SAFE_HOURS := 8.0                    # 玩家打完、撤離後多久不會被追
 const WITHDRAW_LOSS := 0.10                # 被比自己快的敵軍追上還要撤離時，走散多少人
+# --- 攻城（WorldSiege，五國地圖）---
+const GUARD := {"capital": 200, "city": 120, "castle": 70}      # 守軍編制，不含城裡的領主
+const GUARD_GROW := 0.5                    # 守軍每小時補幾人（被圍時不補）
+## 城牆讓守方兵力乘幾倍，看據點原本是哪一國蓋的。照 2026-12-25 五國攻守城電腦對打：100 人守得住 100 人、多半守不住 150 人；B 守得比較穩，E 最難打
+const WALL := {"a": 1.25, "b": 1.4, "c": 1.3, "d": 1.2, "e": 1.5}
+const SIEGE_PREP := 24.0                   # 圍城準備（做雲梯、衝車）幾小時才攻打
+const STORM_HOURS := 6.0                   # 攻打幾小時
+const SIEGE_PATIENCE := 72.0               # 一直不夠強，圍多久就撤
+const SIEGE_DARE := 1.15                   # 兵力比（已算城牆）多少才去圍城
+const SIEGE_LOST := 1.15                   # 收復失土時願意冒多一點險
+const SIEGE_STORM := 1.0                   # 準備好之後多少才攻打
+const SIEGE_STAY := 0.7                    # 低於這個就撤圍；中間的等援軍
+const SIEGE_ENOUGH := 1.5                  # 友軍圍城已經這麼有把握，就不用再去幫
+const SIEGE_FAR := 220.0                   # 從駐地走過去（換算成平原）多遠以內的據點才會去打
+const SIEGE_HELP := 150.0                  # 多遠以內會去幫忙圍城、解圍
+const LEAVE_SHARE := 0.25                  # 攻下後帶頭的領主留多少人當守軍
+const HOLD_HOURS := 48.0                   # 攻下後在城裡待多久
+const CAMP_GAP := 5.0                      # 一起圍城的軍隊隔多遠紮營
 ## 巡邏點：己方據點外圍、國境河岸，最後兩個深入對方境內
 const PATROL := {
 	"a": [Vector2(-80, 26), Vector2(-60, 4), Vector2(-42, -30), Vector2(-22, -8), Vector2(-18, 22), Vector2(-16, -52), Vector2(-4, 6), Vector2(20, 14), Vector2(30, -30)],

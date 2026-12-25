@@ -5,29 +5,56 @@ extends RefCounted
 ##   1. 附近有強很多的敵軍 → 逃向己方據點
 ##   2. 兵力低於一半 → 回據點補兵（補滿才出來）
 ##   3. 附近有打得贏的敵軍 → 追（追太久、跑太遠就放棄）
-##   4. 都沒有 → 在己方據點與國境之間巡邏
-## p["plan"] = 目前在做什麼："patrol"、"refill"、"flee"、"chase"
+##   4. 都沒有 → 換下一段路時，看要不要解圍、幫忙圍城、攻城（WorldSiege.idea），不然就在己方據點與國境之間巡邏
+## 正在圍城的：怕了、兵太少、沒有勝算才走，見 WorldSiege.stay
+## p["plan"] = 目前在做什麼："patrol"、"refill"、"flee"、"chase"、"siege"、"relief"
 
-const PLAN_NAMES := {"patrol": "巡邏", "refill": "回據點補兵", "flee": "撤往據點", "chase": "追擊"}
+const PLAN_NAMES := {"patrol": "巡邏", "refill": "回據點補兵", "flee": "撤往據點", "chase": "追擊", "siege": "攻城", "relief": "解圍"}
 
 
 static func think(w: WorldState, p: Dictionary) -> void:
-	if p["fight"] != "" or p["village"]:       # 只有村莊的小領主等國王召集（還沒做），平時待在村裡
+	if p["fight"] != "":
+		return
+	if p["village"]:                           # 只有村莊的小領主等國王召集（還沒做），平時待在村裡；村莊丟了住別座城，收復後回去
+		var seat := WorldState.home(w, p)
+		if p["inside"] != "" and p["inside"] != seat["id"] and seat["kind"] == "village" and w.ticks >= int(p["rest"]) and WorldSiege.at(w, p["inside"]).is_empty():
+			w.go_town(p["id"], seat["id"])
+		elif p["inside"] == "" and p["go"]["kind"] == "":
+			w.go_town(p["id"], w.nearest_town(p)["id"])
+		return
+	if WorldSiege.storming(w, p):
 		return
 	if p["inside"] != "":
+		var g := WorldSiege.at(w, p["inside"])
+		if not g.is_empty():                   # 被圍：打得贏才出城迎戰
+			_sortie(w, p, g)
+			return
 		if w.ticks >= maxi(int(p["rest"]), int(p["stay"])) and WorldState.sums(p)["n"] >= WorldState.sums(p)["cap"] and _worst_threat(w, p).is_empty():
 			_patrol(w, p)
 		return
 	if not _worst_threat(w, p).is_empty():
 		_to_town(w, p, "flee")
 		return
+	if p["siege"] != "" and WorldSiege.stay(w, p):
+		return
 	if p["plan"] == "refill" or WorldState.sums(p)["n"] < WorldState.sums(p)["cap"] * WorldDefs.LORD_REFILL_AT:
 		_to_town(w, p, "refill")
 		return
 	if _chase(w, p):
 		return
-	if p["plan"] != "patrol" or p["go"]["kind"] == "":
+	if p["go"]["kind"] == "" or not p["plan"] in ["patrol", "siege", "relief"]:
 		_patrol(w, p)
+
+
+static func _sortie(w: WorldState, p: Dictionary, g: Dictionary) -> void:
+	var by := WorldSiege.besiegers(w, g["town"])
+	if g["storm"] or by.is_empty() or w.ticks < int(p["rest"]):
+		return
+	if by.any(func(q): return q["fight"] != "") or WorldBattle.odds(p, by[0]) * WorldState.sums(by[0])["str"] < WorldSiege._total(by) * WorldDefs.LORD_DARE:
+		return
+	p["plan"] = "chase"
+	p["since"] = w.ticks
+	w.go_party(p["id"], by[0]["id"])
 
 
 ## 看得到的敵軍。在據點裡、交戰中、剛脫身的不算
@@ -36,7 +63,7 @@ static func _enemies(w: WorldState, p: Dictionary, within: float) -> Array:
 	var at: Vector2 = p["pos"]
 	for q in w.parties:                        # 先比距離：大多數在這裡就排除了
 		if at.distance_to(q["pos"]) <= within and WorldDefs.hostile(p["nation"], q["nation"]) \
-				and q["inside"] == "" and q["fight"] == "" and w.ticks >= int(q["safe"]) \
+				and q["inside"] == "" and q["fight"] == "" and not WorldSiege.storming(w, q) and w.ticks >= int(q["safe"]) \
 				and (WorldDefs.grid == null or WorldDefs.grid.clear(p["pos"], q["pos"])):      # 隔著山、河、牆的不管
 			out.append(q)
 	return out
@@ -45,8 +72,11 @@ static func _enemies(w: WorldState, p: Dictionary, within: float) -> Array:
 ## 近處強到打不過的敵軍（最近的那支），沒有就是空的。沒有兵的軍隊看到誰都要跑
 static func _worst_threat(w: WorldState, p: Dictionary) -> Dictionary:
 	var best := {}
+	var help := 1.0                            # 一起圍城的友軍也算進來
+	if p["siege"] != "":
+		help = WorldSiege._total(WorldSiege.besiegers(w, p["siege"])) / maxf(WorldState.sums(p)["str"], 0.001)
 	for q in _enemies(w, p, WorldDefs.LORD_FEAR_RANGE * WorldDefs.stretch):
-		if WorldBattle.odds(p, q) * WorldDefs.LORD_FEAR < 1.0 and WorldState.sums(q)["n"] > 0 \
+		if WorldBattle.odds(p, q) * help * WorldDefs.LORD_FEAR < 1.0 and WorldState.sums(q)["n"] > 0 \
 				and (best.is_empty() or p["pos"].distance_to(q["pos"]) < p["pos"].distance_to(best["pos"])):
 			best = q
 	return best
@@ -93,14 +123,21 @@ static func _may_chase(p: Dictionary, q: Dictionary) -> bool:
 static func _patrol(w: WorldState, p: Dictionary) -> void:
 	p["plan"] = "patrol"
 	p["leg"] = int(p["leg"]) + 1
-	var seat: String = WorldDefs.party_def(p["id"]).get("seat", "")
+	var raid_leg: bool = int(p["leg"]) % WorldDefs.HOME_SHARE == WorldDefs.HOME_SHARE / 2
+	var go := WorldSiege.idea(w, p, raid_leg)
+	if not go.is_empty():
+		p["plan"] = go["plan"]
+		if w.go_town(p["id"], go["town"]):
+			return
+		p["plan"] = "patrol"
+	var seat: String = WorldState.home(w, p).get("id", "")
 	if seat != "" and int(p["leg"]) % WorldDefs.HOME_SHARE == 0 and p["inside"] != seat:      # 五國地圖：巡幾段就回駐地待一陣子
 		p["stay"] = w.ticks + int((WorldDefs.HOME_HOURS + WorldState.path_hours(p, WorldDefs.grid.find_path(p["pos"], WorldState.gate(WorldDefs.settlement(seat))))) / WorldState.TICK)
 		w.go_town(p["id"], seat)
 		return
-	var pts := _beat(p)
-	if WorldDefs.grid and int(p["leg"]) % WorldDefs.HOME_SHARE == WorldDefs.HOME_SHARE / 2:
-		var raid := _raid(p)
+	var pts := _beat(w, p)
+	if WorldDefs.grid and raid_leg:
+		var raid := _raid(w, p)
 		if not raid.is_empty():
 			pts = raid
 	var k := absi(hash([p["id"], p["leg"]])) % pts.size()
@@ -109,46 +146,60 @@ static func _patrol(w: WorldState, p: Dictionary) -> void:
 	w.go_point(p["id"], pts[k])
 
 
-static var _beats := {}                    # 領主 id → 巡邏點（五國地圖，從駐地算出來，只算一次）
+static var _beats := {}                    # [領主 id, 現在的駐地] → 駐守時的巡邏點（五國地圖，從駐地算出來，只算一次）
 
 
-## 這位領主輪流去的地方。A、B 原型是手寫的；五國地圖從駐地算，據點搬家會自動跟著走
-static func _beat(p: Dictionary) -> Array:
+## 這位領主輪流去的地方。A、B 原型是手寫的；五國地圖從駐地算，據點搬家、駐地丟了會自動跟著走
+static func _beat(w: WorldState, p: Dictionary) -> Array:
 	if WorldDefs.grid == null:
 		return WorldDefs.PATROL[p["nation"]]
-	if not _beats.has(p["id"]):
-		var d := WorldDefs.party_def(p["id"])
-		_beats[p["id"]] = _own_border(d) + _raid(p) if d.get("field", false) else _guard_points(d)
-	return _beats[p["id"]]
+	var d := WorldDefs.party_def(p["id"])
+	if d.get("field", false):
+		return _own_border(w, d) + _raid(w, p)
+	var home := WorldState.home(w, p)
+	var key := [p["id"], home["id"]]
+	if not _beats.has(key):
+		_beats[key] = _guard_points(d, home)
+	return _beats[key]
 
 
-## 先把一位領主的巡邏點算好（要找好幾條路，約 0.05～0.1 秒）。畫面在開場時一幀算一位，走起來才不會頓。回傳還有沒有沒算的
+static var _warmed := {}
+
+
+## 先把第一次會慢的東西算好（兵種資料、巡邏點，一位約 0.01～0.05 秒）。畫面在開場時一幀算一位，走起來才不會頓。回傳還有沒有沒算的
 static func warm(w: WorldState) -> bool:
 	if WorldDefs.grid == null:
 		return false
 	for p in w.parties:
-		if p["id"] != WorldDefs.PLAYER and not p["village"] and not (_beats.has(p["id"]) and _raids.has(p["id"])):
-			_beat(p)
-			_raid(p)
+		var key := [p["id"], WorldState.home(w, p).get("id", "")]
+		if p["id"] != WorldDefs.PLAYER and not _warmed.has(key):
+			_warmed[key] = true
+			WorldState.sums(p)
+			WorldSiege._guard_strength(p["nation"], 1)
+			if not p["village"]:
+				_beat(w, p)
 			return true
 	return false
 
 
-static var _raids := {}                    # 領主 id → 去騷擾的敵國據點外面
-
-
 ## 走過去最近的幾座敵國據點外面：幾座看國王的作風（STANCE），keep 的不去
-static func _raid(p: Dictionary) -> Array:
-	if not _raids.has(p["id"]):
-		var d := WorldDefs.party_def(p["id"])
-		_raids[p["id"]] = [] if d.get("keep", false) else _raid_points(d, int(WorldDefs.STANCE[d["nation"]]["field" if d.get("field", false) else "guard"]))
-	return _raids[p["id"]]
+static func _raid(w: WorldState, p: Dictionary) -> Array:
+	var d := WorldDefs.party_def(p["id"])
+	var n := 0 if d.get("keep", false) else int(WorldDefs.STANCE[d["nation"]]["field" if d.get("field", false) else "guard"])
+	var out: Array = []
+	for r in WorldDefs.grid.roads(WorldState.home(w, p)["id"]):
+		if out.size() >= n:
+			break
+		var s := WorldDefs.settlement(r[0])
+		if WorldDefs.hostile(WorldSiege.nation(w, s), d["nation"]):
+			out.append(_outside(s))
+	return out
 
 
 ## 駐守：駐地外圍兩圈、直直走得到的點（太少時加幾個要繞路的）。境外（長城外、北方雪山）不去；keep 的連國境都不出
-static func _guard_points(d: Dictionary) -> Array:
+static func _guard_points(d: Dictionary, seat: Dictionary) -> Array:
 	var g := WorldDefs.grid
-	var home := WorldState.gate(WorldDefs.settlement(d["seat"]))
+	var home := WorldState.gate(seat)
 	var out: Array = [home]
 	var detour: Array = []
 	for r in WorldDefs.BEAT_RINGS:
@@ -169,24 +220,18 @@ static func _guard_points(d: Dictionary) -> Array:
 
 
 ## 自己邊境據點的外面：離敵國據點最近的幾座
-static func _own_border(d: Dictionary) -> Array:
-	var foes := WorldDefs.settlements.filter(func(s): return WorldDefs.hostile(s["nation"], d["nation"]))
-	var own := WorldDefs.settlements.filter(func(s): return s["nation"] == d["nation"] and not s["capital"])
-	var gap := func(s): return foes.map(func(f): return (s["at"] as Vector2).distance_to(f["at"])).min()
-	own.sort_custom(func(a, b): return gap.call(a) < gap.call(b))
-	return own.slice(0, WorldDefs.BORDER_SPOTS).map(_outside)
+static func _own_border(w: WorldState, d: Dictionary) -> Array:
+	var gaps: Array = []
+	for s in WorldDefs.settlements:
+		if s["capital"] or WorldSiege.nation(w, s) != d["nation"]:
+			continue
+		for r in WorldDefs.grid.roads(s["id"]):      # 近的在前，第一座敵國的就是最近的
+			if WorldDefs.hostile(WorldSiege.nation(w, WorldDefs.settlement(r[0])), d["nation"]):
+				gaps.append([r[1], s["id"]])
+				break
+	gaps.sort()
+	return gaps.slice(0, WorldDefs.BORDER_SPOTS).map(func(e): return _outside(WorldDefs.settlement(e[1])))
 
 
 static func _outside(s: Dictionary) -> Vector2:
 	return WorldDefs.grid.open_near(WorldState.gate(s) + Vector2(0, 12))
-
-
-## 走過去最近的 n 座敵國據點外面。直線最近的兩倍座數才找路，不用每座都算
-static func _raid_points(d: Dictionary, n: int) -> Array:
-	var g := WorldDefs.grid
-	var home := WorldState.gate(WorldDefs.settlement(d["seat"]))
-	var foes: Array = WorldDefs.settlements.filter(func(s): return WorldDefs.hostile(s["nation"], d["nation"])).map(_outside)
-	foes.sort_custom(func(a, b): return home.distance_to(a) < home.distance_to(b))
-	foes = foes.slice(0, n * 2).map(func(at): return [g.path_cost(home, g.find_path(home, at)), at])
-	foes.sort()
-	return foes.slice(0, n).map(func(f): return f[1])

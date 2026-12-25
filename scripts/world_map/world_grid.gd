@@ -18,6 +18,7 @@ var _w := 0
 var _h := 0
 var _data := PackedByteArray()             # 每單位一格：地形｜擋路 8｜國家×16｜橋 128、高度高位、高度低位
 var _astar: AStarGrid2D
+var _roads := {}                           # 據點 id → [[別座據點 id, 走過去等於平原上幾單位]…]，近的在前
 
 
 static func open(map_id: String) -> WorldGrid:
@@ -32,6 +33,7 @@ static func open(map_id: String) -> WorldGrid:
 	g._data = img.get_data()
 	g._wall_off_towns()
 	g._build_nav()
+	g._load_roads()
 	return g
 
 
@@ -106,6 +108,17 @@ func _build_nav() -> void:
 				_astar.set_point_solid(Vector2i(x, y))
 			elif v & 7:
 				_astar.set_point_weight_scale(Vector2i(x, y), 1.0 / float(WorldDefs.TERRAIN_SPEED[v & 7]))
+
+
+## 據點之間的路程先算好（scenes/bake_town_roads.tscn），領主挑要打哪座時不用找路
+func _load_roads() -> void:
+	var path := DIR + id + "_roads.json"
+	if FileAccess.file_exists(path):
+		_roads = JSON.parse_string(FileAccess.get_file_as_string(path))
+
+
+func roads(town: String) -> Array:
+	return _roads.get(town, [])
 
 
 func _cell(p: Vector2) -> Vector2i:
