@@ -2143,3 +2143,39 @@ msgstr "Another realm is already besieging this place"
 
 msgid "友軍正在攻打城牆，等他們打完"
 msgstr "Your allies are storming the walls. Wait until they finish"
+
+msgid "{0}：你是守方（{1} 人）。守住城牆與城門 10 分鐘"
+msgstr "{0}: you are defending ({1} men). Hold the walls and the gate for 10 minutes"
+
+msgid "{0}{1}：你是{2}（{3} 人）。{4}"
+msgstr "{0}{1}: You lead the {2} ({3} troops). {4}"
+
+msgid "守住{0}"
+msgstr "{0} held"
+
+msgid "{0}失守"
+msgstr "{0} has fallen"
+
+msgid "{0}失守，你突圍離開"
+msgstr "{0} has fallen. You broke out"
+
+msgid "{0}失守，你被俘了"
+msgstr "{0} has fallen and you were captured"
+
+msgid "你帶著剩下的人退到{0}"
+msgstr "You fall back to {0} with the men you have left"
+
+msgid "敵軍包圍了{0}，約 {1} 小時後攻城。你可以留下來守城，或先出城"
+msgstr "The enemy has surrounded {0}. Hours before the assault: {1}. Stay and defend, or leave now"
+
+msgid "你從{0}突圍，走散一成的人，退到{1}"
+msgstr "You broke out of {0}, lost a tenth of your men and fell back to {1}"
+
+msgid "敵軍開始攻打{0}"
+msgstr "The enemy is storming {0}"
+
+msgid "守城（進戰場）"
+msgstr "Defend (fight the battle)"
+
+msgid "突圍（走散約一成的人）"
+msgstr "Break out (about a tenth of your men are lost)"

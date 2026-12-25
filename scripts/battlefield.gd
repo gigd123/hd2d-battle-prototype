@@ -232,10 +232,10 @@ func _ready() -> void:
 			if GameConfig.siege_side == 0:
 				hud.toast(Lang.t("{0}：你是攻方（{1} 人）。扛雲梯上牆、推攻城槌撞開城門" if GameConfig.world_battle != null else "{0}：你是攻方（{1} 人）。扛雲梯上牆、推攻城槌撞開城門（Esc → 測試功能可換守方）", [siege_name, battle.alive_count[0]]), 5.0)
 			else:
-				hud.toast(Lang.t("{0}：你是守方（{1} 人）。守住城牆與城門 10 分鐘（Esc → 測試功能可換攻方）", [siege_name, battle.alive_count[0]]), 5.0)
+				hud.toast(Lang.t("{0}：你是守方（{1} 人）。守住城牆與城門 10 分鐘" if GameConfig.world_battle != null else "{0}：你是守方（{1} 人）。守住城牆與城門 10 分鐘（Esc → 測試功能可換攻方）", [siege_name, battle.alive_count[0]]), 5.0)
 		elif not raid.is_empty():
 			var side := battle.town.role(setup.player_side)
-			hud.toast(Lang.t("{0}{1}：你是{2}（{3} 人）。{4}（Esc → 測試功能可換邊）", [raid["name"], "街道戰" if GameConfig.street_mode() else "", ["攻方", "守方"][side], battle.alive_count[setup.player_side], ["部隊等你下令，路不通會自己繞過房子", "部隊守在各個路口等你下令"][side]]), 6.0)
+			hud.toast(Lang.t("{0}{1}：你是{2}（{3} 人）。{4}" if GameConfig.world_battle != null else "{0}{1}：你是{2}（{3} 人）。{4}（Esc → 測試功能可換邊）", [raid["name"], "街道戰" if GameConfig.street_mode() else "", ["攻方", "守方"][side], battle.alive_count[setup.player_side], ["部隊等你下令，路不通會自己繞過房子", "部隊守在各個路口等你下令"][side]]), 6.0)
 		else:
 			hud.toast(Lang.t("場地：{0}　{1}（{2} m）　Esc 暫停／回選單", [terrain.type_name(), BattleTerrain.TYPE_HINTS[terrain.terrain_type], terrain.size_m]), 4.0)
 

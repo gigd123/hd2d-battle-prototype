@@ -172,11 +172,11 @@ func begin_world_battle(b: WorldBattle) -> void:
 	world_battle = b
 	setup = b.setup
 	siege_mode = b.town != ""
-	if siege_mode:                         # 玩家攻城：進那座據點的實景，玩家當攻方
+	if siege_mode:                         # 玩家攻城或守城：進那座據點的實景
 		siege_id = b.siege_scene()
-		siege_side = 0
+		siege_side = 1 if b.defend else 0
 		siege_engines = ""
-		siege_armies = b.setup.armies
+		siege_armies = [b.setup.armies[1], b.setup.armies[0]] if b.defend else b.setup.armies      # [攻方, 守方]
 		battle_seed = b.setup.seed_value
 	legacy_layout = false
 

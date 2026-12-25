@@ -81,6 +81,7 @@ func _ready() -> void:
 
 func _set_world(w: WorldState) -> void:
 	world = w
+	world.asking = true
 	waiting = false
 	_acc = 0.0
 	for n in _nodes.values():
@@ -262,6 +263,12 @@ func _read_events() -> void:
 					ui.show_siege(e["id"])
 				else:
 					ui.toast("%s 是敵方據點，進不去（攻城只在五國地圖）" % s["name"])
+			"besieged":
+				waiting = false
+				ui.toast(Lang.t("敵軍包圍了{0}，約 {1} 小時後攻城。你可以留下來守城，或先出城", [WorldDefs.settlement(e["id"])["name"], ceili(WorldSiege.prep_left(world, WorldDefs.settlement(e["id"])))]), 6.0)
+			"defend":
+				waiting = false
+				ui.show_defend(e["id"])
 			"siege":
 				waiting = false
 				ui.show_siege(e["id"])
@@ -305,6 +312,22 @@ func fight(enemy: String, friend := "") -> void:
 func storm(town: String) -> void:
 	save()
 	_enter(WorldBattle.create_siege(world, town))
+
+
+func defend(town: String) -> void:
+	save()
+	_enter(WorldBattle.create_defense(world, town))
+
+
+func auto_defend(town: String) -> void:
+	_auto(WorldBattle.create_defense(world, town))
+
+
+## 敵軍要攻城了，不守，先突圍。城裡剩下的守軍照公式算
+func break_out(town: String) -> void:
+	var to := WorldSiege.break_out(world)
+	_set_world(world)
+	ui.toast(Lang.t("你從{0}突圍，走散一成的人，退到{1}", [WorldDefs.settlement(town)["name"], to["name"]]), 5.0)
 
 
 func auto_storm(town: String) -> void:

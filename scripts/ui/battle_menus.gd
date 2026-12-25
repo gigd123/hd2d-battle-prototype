@@ -93,6 +93,10 @@ func _show_pause_page() -> void:
 	_add_button(box, "按鍵操作說明", _show_help_page)
 	_add_button(box, "音量設定", _show_sound_page)
 	_add_button(box, "戰場資訊（效能、除錯）", _show_info_page)
+	if battle.siege != null and battle.siege.lay.streets and battle.siege_attacker != 0 and battle.siege_started and battle.winner == -1 and not battle.walls_gone:
+		_add_button(box, "放棄城牆，撤進街道（保留兵力）", func():
+			close()
+			battle.abandon_walls())
 	if GameConfig.world_battle != null:
 		# 從大地圖打的：不能重打、不能切換戰場，只能撤離
 		_add_button(box, "人物技能點數與武器熟練度", _show_stats_page)
@@ -102,10 +106,6 @@ func _show_pause_page() -> void:
 			_add_button(box, "回到大地圖", _to_world)
 		_add_button(box, "回初始選單（這場不算，回到開戰前）" if battle.winner == -1 else "回初始選單", _to_menu)
 	else:
-		if battle.siege != null and battle.siege.lay.streets and battle.siege_attacker != 0 and battle.siege_started and battle.winner == -1 and not battle.walls_gone:
-			_add_button(box, "放棄城牆，撤進街道（保留兵力）", func():
-				close()
-				battle.abandon_walls())
 		_add_button(box, "測試功能", _show_tests_page)
 		_add_button(box, "重新開始戰鬥", _restart)
 		_add_button(box, "返回初始選單", _to_menu)

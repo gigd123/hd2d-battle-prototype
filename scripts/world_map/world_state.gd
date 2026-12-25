@@ -26,6 +26,7 @@ const SAVE_PATH := "user://world_save.json"            # A、B 原型；其他�
 
 static var save_far := true                # 遠處省算；試走時選「全部看得到」會關掉
 var ticks := 0
+var asking := false                        # 有畫面在走、可以跳視窗問玩家要不要親自守城；沒有就照公式算。不存檔
 var parties: Array = []
 ## 正在交戰的領主（WorldFight）
 var fights: Array = []
@@ -33,6 +34,8 @@ var fights: Array = []
 ##   {"kind": "arrive"｜"meet"｜"busy"｜"stop", "party": id, "id": 對象 id}；meet 的 party 不是玩家時 = 玩家被追上
 ##   {"kind": "news", "text": 發生什麼事}
 ##   {"kind": "call", "nation", "text", "target"}：國王召集領主
+##   {"kind": "siege", "party": 玩家, "id": 據點}：玩家圍的城準備好了
+##   {"kind": "besieged"｜"defend", "party": 玩家, "id": 據點}：玩家待的據點被圍、敵軍要攻城了
 ##   {"kind": "expelled", "id": 據點, "to": 退到哪}：玩家待的據點被攻下
 var events: Array = []
 ## 據點易主、守軍、圍城（WorldSiege）
@@ -250,8 +253,11 @@ static func _who(p: Dictionary) -> String:
 
 
 func pass_hours(h: float) -> void:
+	var was := asking
+	asking = false                             # 玩家在休養或被關著，不能上場
 	for i in int(h / TICK):
 		tick()
+	asking = was
 
 
 ## 最近的己方據點。有烘焙地圖時，直線最近的三座再比誰走過去比較快（隔著山或河的不算近）

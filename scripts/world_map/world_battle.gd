@@ -11,6 +11,7 @@ var world: WorldState
 var enemy_id := ""                         # 對面帶頭的領主
 var friend_id := ""                        # 加入哪位領主的交戰（"" = 自己開打）
 var town := ""                             # 攻打哪座據點（"" = 野戰）
+var defend := false                       # 玩家是守城的那一邊
 var us: Array = []                         # 我方的軍隊：玩家在最前面，後面是一起打的友軍
 var them: Array = []                       # 對面的軍隊：帶頭的在最前面
 var setup: BattleSetup
@@ -52,18 +53,39 @@ static func create_siege(w: WorldState, id: String) -> WorldBattle:
 	return b
 
 
-## 圍城的玩家與友軍（兵多的先），總人數到 JOIN_MEN 為止
+## 玩家守城：我方是玩家、守軍、城裡的領主，對面是圍城的軍隊
+static func create_defense(w: WorldState, id: String) -> WorldBattle:
+	var b := WorldBattle.new()
+	b.world = w
+	b.town = id
+	b.defend = true
+	b.us = holding(w, id)
+	b.them = besieging(w, id)
+	b.enemy_id = b.them[0]["id"]
+	b.setup = make_setup(w, b.us, b.them)
+	b.setup.seed_value = absi(hash([w.ticks, id])) % 100000
+	b.setup.armies = [WorldFight.rows(b.us, true), WorldFight.rows(b.them, true)]
+	b._edge_at_start = 1.0 / WorldSiege._edge(b.them[0]["nation"], WorldDefs.settlement(id), b.us[0]["nation"])
+	return b
+
+
+## 圍城的軍隊：玩家在的話排第一，其他兵多的先，總人數到 JOIN_MEN 為止
 static func besieging(w: WorldState, id: String) -> Array:
-	return _within([w.player()], WorldSiege.besiegers(w, id).filter(func(p): return p["id"] != WorldDefs.PLAYER))
+	var by := WorldSiege.besiegers(w, id)
+	var lead: Dictionary = w.player() if by.is_empty() or w.player() in by or w.player()["nation"] != WorldSiege.nation(w, WorldDefs.settlement(id)) else WorldSiege._lead(by)
+	return _within([lead], by.filter(func(p): return p != lead))
 
 
-## 守軍與城裡的領主
+## 守城的：玩家（在城裡的話）、守軍、城裡的領主
 static func holding(w: WorldState, id: String) -> Array:
-	return _within([WorldSiege.garrison(w, WorldDefs.settlement(id))], WorldSiege.defenders(w, id))
+	var first: Array = [w.player()] if w.player()["inside"] == id else []
+	return _within(first + [WorldSiege.garrison(w, WorldDefs.settlement(id))], WorldSiege.defenders(w, id))
 
 
 static func _within(out: Array, more: Array) -> Array:
-	var men: int = WorldState.count(out[0], "n")
+	var men := 0
+	for p in out:
+		men += WorldState.count(p, "n")
 	more = more.duplicate()
 	more.sort_custom(func(a, b): return WorldState.sums(a)["str"] > WorldState.sums(b)["str"])
 	for p in more:
@@ -351,7 +373,8 @@ func command(res: BattleResult) -> void:
 
 func _edge() -> float:
 	if town != "" and GameConfig.world_battle == self and GameConfig.street != null:      # 打進街道了，城牆不再幫守方
-		return _edge_at_start * float(WorldDefs.WALL[WorldDefs.settlement(town)["nation"]])
+		var wall := float(WorldDefs.WALL[WorldDefs.settlement(town)["nation"]])
+		return _edge_at_start / wall if defend else _edge_at_start * wall
 	return _edge_at_start
 
 
@@ -405,6 +428,9 @@ func won() -> bool:
 func _close(how: End, res: BattleResult) -> void:
 	done = true
 	end = how
+	if defend:
+		_close_defense(res)
+		return
 	if town != "":
 		_close_siege(res)
 		return
@@ -486,6 +512,35 @@ func _close_siege(res: BattleResult) -> void:
 	else:
 		world.step_back(WorldDefs.PLAYER, WorldDefs.RETREAT_DIST * WorldDefs.stretch)
 		report.append("你帶著剩下的人退下來")
+	_after()
+
+
+## 守城收場。守住：圍城的軍隊各自退走。失守或突圍：據點歸攻方，你和友軍退到最近的己方據點
+func _close_defense(res: BattleResult) -> void:
+	var s := WorldDefs.settlement(town)
+	var win := end == End.WIN
+	var caught := end == End.CAPTURED
+	var title: String = {End.WIN: "守住{0}", End.LOSE: "{0}失守", End.RETREAT: "{0}失守，你突圍離開", End.CAPTURED: "{0}失守，你被俘了"}[end]
+	report = [Lang.t(title, [s["name"]])]
+	var back := WorldDefs.CAPTURED_BACK if caught else (WorldDefs.RETREAT_BACK if end == End.RETREAT else 1.0)
+	var lines := _settle_all(us, res.sides[0], 1.0 if win else (back if caught else WorldDefs.LOSER_BACK), back, 1.0 if win else WorldDefs.LOSER_BACK, 1.0)
+	if not win:
+		lines[1] = lines[1].get_slice("，剩", 0)      # 城丟了，剩下的守軍散掉
+	report.append_array(lines)
+	report.append_array(_settle_all(them, res.sides[1], WorldDefs.LOSER_BACK if win else 1.0, 1.0))
+	if win:
+		WorldSiege._set_guard(world, s, WorldState.count(us[1], "n") + WorldState.count(us[1], "w"))
+		_flee(them)
+		_after()
+		return
+	var lead := WorldSiege._lead(them)
+	world.player()["inside"] = ""
+	WorldSiege.won(world, s, lead)
+	report.append(Lang.t("{0}由 {1} 暫管，留下 {2} 人守城", [s["name"], lead["name"], WorldSiege.guard(world, s)]))
+	if caught or (end == End.LOSE and res.player_down):
+		_recuperate(caught)
+	else:
+		report.append(Lang.t("你帶著剩下的人退到{0}", [world.fall_back(WorldDefs.PLAYER, 0.0)["name"]]))
 	_after()
 
 

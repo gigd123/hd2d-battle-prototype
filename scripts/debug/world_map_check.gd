@@ -213,6 +213,8 @@ func _ready() -> void:
 		_melee()
 	if parts.is_empty() or "storm" in parts:
 		_storm()
+	if parts.is_empty() or "defense" in parts:
+		_defense()
 	if parts.is_empty() or "campaign" in parts:
 		_campaign()
 		WorldDefs.use(WorldDefs.AB)
@@ -556,6 +558,103 @@ func _storm() -> void:
 			chk("玩家攻城", false, "第 %d 場 %s 剩 %d 守軍 %d %s" % [i, s["name"], _heads(me), WorldSiege.guard(w, s), b.report])
 			return
 	chk("160 場攻城：各種收場、街道戰合併，名冊與守軍都對得起來", good and ends.size() == 4, str(ends))
+
+
+## 玩家守城：被圍通知、問要不要守、突圍、沒人回答時照公式算、各種收場
+func _defense() -> void:
+	WorldDefs.use(WorldDefs.FIVE)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var own: Array = WorldDefs.settlements.filter(func(x): return x["nation"] == "a")
+	var good := true
+	var ends := {}
+	for i in 160:
+		var w := WorldState.new_game()
+		w.ticks = i * 59
+		var me := w.player()
+		var s: Dictionary = own[i % own.size()]
+		me["inside"] = s["id"]
+		me["pos"] = WorldState.gate(s)
+		var foes: Array = w.parties.filter(func(p): return p["nation"] == "b").slice(i % 4, i % 4 + 1 + i % 3)
+		for p in foes:
+			p["inside"] = ""
+			p["siege"] = s["id"]
+			p["pos"] = me["pos"]
+		w.sieges.append({"town": s["id"], "nation": "b", "since": w.ticks, "until": w.ticks, "storm": false})
+		var b := WorldBattle.create_defense(w, s["id"])
+		b.can_save = false
+		var start := {}
+		for t in 2:
+			var n := 0
+			for p in [b.us, b.them][t]:
+				start[p["id"]] = _heads(p)
+				n += WorldState.count(p, "n")
+			good = good and n == b.setup.side_total(t)
+		if i % 4 == 0:
+			b.auto_resolve()
+		else:
+			GameConfig.begin_world_battle(b)
+			good = good and GameConfig.siege_side == 1 and GameConfig.siege_armies[1] == b.setup.armies[0]
+			var wall := _half(b.setup.armies.map(func(rows): return rows.map(func(r): return [r["loadout"], r["unit"], int(r["count"])])), rng)
+			var res := wall
+			if i % 3 == 0:
+				GameConfig.street = StreetCarry.new()
+				GameConfig.street.wall = wall
+				res = _half(wall.sides.map(func(rows): return rows.filter(func(r): return r["alive"] > 0).map(func(r): return [r["loadout"], r["unit"], r["alive"]])), rng)
+			res.player_down = i % 8 < 4
+			res.winner = i % 2
+			[b.finish, b.retreat, b.give_up][i % 4 - 1].call(res)
+			GameConfig.street = null
+			GameConfig.end_world_battle()
+		ends[b.end] = int(ends.get(b.end, 0)) + 1
+		var x := _nums(b.report[1])
+		if b.won():
+			var y := _nums(b.report[2])
+			good = good and WorldSiege.nation(w, s) == "a" and me["inside"] == s["id"] and WorldSiege.guard(w, s) == start[b.us[1]["id"]] - y[0] - y[2] \
+				and b.them.all(func(p): return p["siege"] == "" and p["inside"] != "")
+		if b.won() or b.end == WorldBattle.End.RETREAT:
+			good = good and _heads(me) == start[WorldDefs.PLAYER] - x[0] - x[2]
+		if b.end == WorldBattle.End.RETREAT:
+			good = good and WorldSiege.nation(w, s) == "b" and me["inside"] != s["id"] and me["inside"] != ""
+		if not good:
+			chk("玩家守城", false, "第 %d 場 %s %s" % [i, s["name"], b.report])
+			return
+	chk("160 場守城：各種收場，名冊、守軍、據點歸屬都對得起來", good and ends.size() == 4, str(ends))
+	# 整段流程：敵軍來圍、準備好就問玩家
+	for asking: bool in [true, false]:
+		var w := WorldState.new_game()
+		var me := w.player()
+		var s := WorldDefs.settlement("a_castle_north")
+		for p in w.parties:
+			p["rest"] = 1 << 30
+			if p["inside"] == s["id"]:
+				p["inside"] = "a_capital"
+		w.guards[s["id"]] = 5.0
+		me["inside"] = s["id"]
+		me["pos"] = WorldState.gate(s)
+		w.asking = asking
+		var foes: Array = w.parties.filter(func(p): return p["nation"] == "b").slice(0, 3)
+		for p in foes:
+			p["rest"] = 0
+			p["inside"] = ""
+			p["pos"] = me["pos"]
+			WorldSiege.arrive(w, p, s)
+		var told := w.events.any(func(e): return e["kind"] == "besieged")
+		w.events.clear()
+		var t0 := w.ticks
+		while w.ticks - t0 < 1000 and not w.events.any(func(e): return e["kind"] in ["defend", "expelled"]):
+			w.tick()
+		var hours := (w.ticks - t0) * WorldState.TICK
+		if asking:
+			chk("被圍會通知，要攻城時會問玩家", told and w.events.any(func(e): return e["kind"] == "defend") and hours >= WorldSiege.prep(s) - 0.1 and not WorldSiege.at(w, s["id"])["storm"], "%.1f 小時" % hours)
+			var n := WorldState.count(me, "n")
+			var to := WorldSiege.break_out(w)
+			chk("突圍走散一成，退到別座據點", to["id"] != s["id"] and me["inside"] == to["id"] and absi(WorldState.count(me, "n") - roundi(n * 0.9)) <= 1)
+			w.events.clear()
+			w.tick()
+			chk("突圍後敵軍照樣攻城", WorldSiege.at(w, s["id"])["storm"])
+		else:
+			chk("休養、被關時不會問，照公式算", w.events.any(func(e): return e["kind"] == "expelled") and hours > WorldSiege.prep(s))
 
 
 ## 打到一半的戰果。armies：兩邊各 [[兵種, 步弓騎, 人數]…]

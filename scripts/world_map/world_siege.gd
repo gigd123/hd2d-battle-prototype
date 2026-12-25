@@ -89,6 +89,8 @@ static func odds(w: WorldState, attackers: Array, s: Dictionary) -> float:
 	var d := _guard_strength(owner, guard(w, s))
 	for p in defenders(w, s["id"]):
 		d += WorldState.sums(p)["str"]
+	if w.player()["inside"] == s["id"]:        # 玩家可能會親自守
+		d += WorldState.sums(w.player())["str"]
 	return a * _edge(attackers[0]["nation"], s, owner) / maxf(d, 0.001)
 
 
@@ -181,6 +183,8 @@ static func arrive(w: WorldState, p: Dictionary, s: Dictionary) -> void:
 			return                             # 走過來的路上有領主回城了
 		w.sieges.append({"town": s["id"], "nation": p["nation"], "since": w.ticks, "until": w.ticks + int(prep(s) / WorldState.TICK), "storm": false})
 		w.events.append({"kind": "news", "text": "%s 圍攻%s" % [WorldState._who(p), s["name"]]})
+		if w.player()["inside"] == s["id"]:
+			w.events.append({"kind": "besieged", "party": WorldDefs.PLAYER, "id": s["id"]})
 	_camp(w, p, s)
 
 
@@ -298,6 +302,9 @@ static func tick(w: WorldState) -> void:
 		if g["storm"]:
 			_settle(w, g, by, s)
 		elif odds(w, by, s) >= WorldDefs.SIEGE_STORM and _with(w, by, s).size() <= by.size():      # 大軍到齊才攻
+			if w.asking and w.player()["inside"] == s["id"]:      # 玩家在城裡：問他要親自守城還是突圍
+				w.events.append({"kind": "defend", "party": WorldDefs.PLAYER, "id": s["id"]})
+				continue
 			g["storm"] = true
 			g["until"] = w.ticks + int(WorldDefs.STORM_HOURS / WorldState.TICK)
 			w.events.append({"kind": "news", "text": "%s 開始攻打%s" % [WorldState._who(_lead(by)), s["name"]]})
@@ -385,11 +392,15 @@ static func _set_guard(w: WorldState, s: Dictionary, n: float) -> void:
 
 ## 玩家待在被攻下的據點裡：突圍，走散一成的人，退到最近的己方據點
 static func _expel_player(w: WorldState, s: Dictionary) -> void:
+	if w.player()["inside"] == s["id"] and nation(w, s) != w.player()["nation"]:
+		var t := break_out(w)
+		w.events.append({"kind": "expelled", "party": WorldDefs.PLAYER, "id": s["id"], "to": t["id"]})
+
+
+## 突圍：走散一成的人，退到最近的己方據點（不會是被圍的那座）。回傳那座據點
+static func break_out(w: WorldState) -> Dictionary:
 	var me := w.player()
-	if me["inside"] != s["id"] or nation(w, s) == me["nation"]:
-		return
 	var carry := [0.5]
 	for r in me["troops"]:
 		r["n"] -= WorldBattle._part(r["n"], WorldDefs.WITHDRAW_LOSS, carry)
-	var t := w.fall_back(WorldDefs.PLAYER, 0.0)
-	w.events.append({"kind": "expelled", "party": WorldDefs.PLAYER, "id": s["id"], "to": t["id"]})
+	return w.fall_back(WorldDefs.PLAYER, 0.0)
