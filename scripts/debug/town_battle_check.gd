@@ -90,7 +90,7 @@ func _check(id: String) -> void:
 					lifted += 1
 	chk(id + " 房子擋得住箭", up > 0, "%d 格" % up)
 	chk(id + " 走得到的地方沒有被屋頂抬高", lifted == 0, "%d 格" % lifted)
-	t.queue_free()
+	t.free()          # 一百多座一次檢查，馬上放掉，免得物理物件數超過上限
 
 
 ## 照士兵的走法一步一步走過去，回傳走了多遠；走不到或踩進障礙回傳 -1

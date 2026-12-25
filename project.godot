@@ -33,6 +33,10 @@ window/size/viewport_height=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/hd_unit_import/plugin.cfg")
+
 [physics]
 
 3d/physics_engine="Jolt Physics"
@@ -51,3 +55,5 @@ hd_aged={
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0
+textures/webp_compression/compression_method=4
+textures/webp_compression/lossless_compression_factor=75.0

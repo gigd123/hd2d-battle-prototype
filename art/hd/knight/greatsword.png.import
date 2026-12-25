@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://p5wlu6dxvj3t"
-path="res://.godot/imported/greatsword.png-9ccb49758331eec120882d96be5f6f66.image"
+path="res://.godot/imported/greatsword.png-9ccb49758331eec120882d96be5f6f66.ctex"
 
 [deps]
 
 source_file="res://art/hd/knight/greatsword.png"
-dest_files=["res://.godot/imported/greatsword.png-9ccb49758331eec120882d96be5f6f66.image"]
+dest_files=["res://.godot/imported/greatsword.png-9ccb49758331eec120882d96be5f6f66.ctex"]
 
 [params]
 

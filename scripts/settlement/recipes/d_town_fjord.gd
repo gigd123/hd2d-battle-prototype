@@ -22,4 +22,21 @@ const RECIPE := {
 		["part", -80, -20, 25, {"id": "longship", "opt": {"y": -0.5}}], ["part", -70, 60, 170, {"id": "longship", "opt": {"y": -0.5}}],
 	],
 	"forest": {"count": 260, "keep_out": 9.0},
+	# 街道戰：主街、水邊碼頭、東巷三路打向領主長屋的高台。只有一道大石階上得去，步兵堵在石階頂，弓兵站在高台邊往下射
+	"raid": {
+		"clear": Rect2(-60, -24, 66, 48), "stand": true,
+		"lanes": [
+			{"from": Vector2(8, 41), "cols": 1, "to": [Vector2(13, 24), Vector2(12, 6), Vector2(16, -6)]},
+			{"from": Vector2(-29, 40), "cols": 1, "to": [Vector2(-28, 6), Vector2(-14, 0), Vector2(2, -4), Vector2(15, -6)]},
+			{"from": Vector2(31, 40), "cols": 1, "to": [Vector2(31, 20), Vector2(30, 5), Vector2(18, 0)]},
+		],
+		"lane_order": [0, 1, 2, 0, 1],
+		"cav_lane": {"from": Vector2(8, 64), "cols": 1, "to": [Vector2(13, 24), Vector2(12, 6), Vector2(16, -6)]},
+		"foot": [[Vector2(17, -20), Vector2(17, 0)], [Vector2(11, -22), Vector2(17, -14)], [Vector2(23.5, -22), Vector2(17, -14)],
+			[Vector2(17, -24), Vector2(17, 0)], [Vector2(9, -27), Vector2(17, -16)], [Vector2(26, -24), Vector2(17, -16)], [Vector2(20, -28), Vector2(17, -10)]],
+		"arc": [[Vector2(9, -20.5), Vector2(10, 4)], [Vector2(26, -20.5), Vector2(22, 4)], [Vector2(5.5, -22), Vector2(-4, 2)], [Vector2(32, -21), Vector2(30, 6)]],
+		"cav": [[Vector2(-12, -24), Vector2(-10, 0)], [Vector2(40, -8), Vector2(34, 4)], [Vector2(-14, -36), Vector2(-14, -4)], [Vector2(41, -16), Vector2(38, 2)]],
+		"sortie": [Vector2(0, 0)],
+		"player": [Vector2(8, 58), Vector2(17, -23)],
+	},
 }

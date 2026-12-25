@@ -33,6 +33,7 @@ var _last := PackedByteArray()    # 1 = 下一個轉角就是終點
 var _route: Array = []
 var _sq_wp := PackedVector2Array()
 var _sq_at := PackedInt32Array()
+var post := PackedByteArray()     # 小隊 = 1：守位的時候射不到也不往前找位置，等敵人走出來（BattleTownAI 填）
 
 # 統計（--perf）
 var stat_paths := 0
@@ -202,6 +203,8 @@ func setup(count: int, squads: int) -> void:
 	_sq_wp.resize(squads)
 	_sq_at.resize(squads)
 	_sq_at.fill(-1000)
+	post.resize(squads)
+	post.fill(0)
 
 
 func begin_step() -> void:
@@ -272,6 +275,14 @@ func _look(bm: BattleManager, i: int, p: Vector2, d: Vector2) -> void:
 	var g := Vector2.INF
 	if tp != Vector2.INF and d.dot((tp - p).normalized()) > 0.97:
 		g = tp
+		var q := bm.squad[i]
+		if post[q] != 0 and bm.squad_order[q] == BattleManager.Order.HOLD:
+			var h := bm.slot_position(q, bm.slot[i])
+			_goal[i] = tp
+			_wp[i] = snap(Vector2(h.x, h.z))
+			_on[i] = 1
+			_last[i] = 1                   # 站在自己的位置上，已經離開就走回去
+			return
 	else:
 		var s := bm.squad[i]
 		var o := bm.squad_order[s]

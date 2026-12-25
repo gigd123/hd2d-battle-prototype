@@ -22,4 +22,21 @@ const RECIPE := {
 		["crag", 48, 44.5, -6, {"ln": 15.0, "h": 20.0}], ["crag", 60, 47.5, -6, {"ln": 16.0, "h": 30.0}], ["crag", 74, 46.5, 4, {"ln": 18.0, "h": 38.0}], ["crag", 90, 49.5, -6, {"ln": 20.0, "h": 44.0}], ["crag", 108, 47.5, -6, {"ln": 22.0, "h": 46.0}],
 	],
 	"forest": {"count": 260, "keep_out": 9.0},
+	# 街道戰：山壁夾著的小城，三條平行的窄街都通到大廳前的橫街。重裝步兵一條街口堵一隊，打不過就從後門退進山谷
+	"raid": {
+		"clear": Rect2(-60, -24, 66, 48),
+		"lanes": [
+			{"from": Vector2(2, 37), "cols": 1, "to": [Vector2(8, 24), Vector2(3, 7), Vector2(1, -5)]},
+			{"from": Vector2(-22, 36), "cols": 1, "to": [Vector2(-22, 16), Vector2(-20, 4), Vector2(-3, 0)]},
+			{"from": Vector2(26, 36), "cols": 1, "to": [Vector2(24.5, 22), Vector2(25, 6), Vector2(6, 2)]},
+		],
+		"lane_order": [0, 1, 2, 0, 0],
+		"cav_lane": {"from": Vector2(2, 60), "cols": 1, "to": [Vector2(8, 24), Vector2(3, 7), Vector2(1, -5)]},
+		"foot": [[Vector2(2, 6), Vector2(4, 24)], [Vector2(-20, 4), Vector2(-22, 20)], [Vector2(24, 5), Vector2(25, 20)],
+			[Vector2(-4, 1), Vector2(0, 20)], [Vector2(8, 1), Vector2(6, 20)], [Vector2(-12, 0), Vector2(-18, 12)], [Vector2(15, 1), Vector2(22, 12)]],
+		"arc": [[Vector2(1, -6), Vector2(3, 20)], [Vector2(-5, -5), Vector2(-2, 20)], [Vector2(8, -6), Vector2(8, 20)], [Vector2(13, -5), Vector2(10, 20)]],
+		"cav": [[Vector2(-24, -14), Vector2(-20, 0)], [Vector2(13, -13), Vector2(12, 2)], [Vector2(-26, -26), Vector2(-22, -6)], [Vector2(13, -26), Vector2(13, -8)]],
+		"sortie": [Vector2(2, 2)],
+		"player": [Vector2(2, 54), Vector2(2, -8)],
+	},
 }
