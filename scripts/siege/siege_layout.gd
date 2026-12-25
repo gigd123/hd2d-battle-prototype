@@ -83,6 +83,7 @@ var clear: Array = []       # Rect2（攻城座標 x、z）：守軍先清空的
 var flanks: Array = []      # 每條一串 Vector2：城兩側的岩脊，擋住繞到城後的路
 var wall_tex := "siege/wall"        # 正面城牆的貼圖與顏色（跟城裡其他牆一致）
 var wall_tint := Color.WHITE
+var wall_style := ""                # 正面城牆的國家外觀（"a"～"e"、"b_red"，SiegeFront.S）；空的 = 通用石牆。只換外觀，尺寸與碰撞不變
 
 var moat := {}              # 護城河（見檔頭）；--engines=moat 用 default_moat()
 var streets := false        # 兩段式的城鎮（格局另有 "raid" 欄位）：城牆失守後進街道戰
@@ -90,7 +91,9 @@ var engines: Array = []     # 攻城器械（見檔頭）；GameConfig.siege_eng
 var _gate_world := Vector3.ZERO     # plan_gate 換成據點世界座標
 var _town := {}             # 據點的格局檔（proto 是空的）
 
-const KEEP_PARTS := ["gate", "tower", "keep", "hall", "house", "stable", "well", "wall_stairs"]     # clear 範圍裡也照擺的零件
+const KEEP_PARTS := ["gate", "tower", "keep", "hall", "house", "stable", "well", "wall_stairs",
+	"shop", "court", "farm", "workshop", "furnace", "granary", "barn", "shed", "terrace", "stairs", "cliff", "crag",
+	"bastion", "bridge", "mill", "pond"]     # clear 範圍裡也照擺的零件
 
 
 ## 讀一座城的攻城配置；沒有 "siege" 欄位（或沒有這座城）回傳 null
@@ -109,7 +112,7 @@ static func choices() -> Array:
 	for t: String in TownLayouts.FILES:
 		var d := TownLayouts.layout(t)
 		if d.has("siege"):
-			out.append([t, d["name"], "兩段式攻城" if d.has("raid") else "攻城戰"])
+			out.append([t, d["name"] if not t in TownLayouts.RECIPES else "%s（%s%s）" % [d["name"], TownStyle.S[d["nation"]]["name"], d["kind"]], "兩段式攻城" if d.has("raid") else "攻城戰"])
 		elif d.has("raid"):
 			out.append([t, d["name"], "村莊戰"])
 	return out
@@ -282,7 +285,10 @@ func town_layout() -> Dictionary:
 ## 守軍先清空 clear 範圍的雜物與圍籬（街道戰也用同一份，兩段看起來才一樣）；t 要先有 "xf"
 func clear_town(t: Dictionary) -> void:
 	t["parts_list"] = (t["parts_list"] as Array).filter(func(p: Array) -> bool:
-		return KEEP_PARTS.has(p[0]) or not _cleared(TownLayouts.at(t, Vector2(p[1], p[2]))))
+		var at := TownLayouts.at(t, Vector2(p[1], p[2]))
+		if p[0] == "field" and SiegeTownTerrain.FIELD.has_point(Vector2(at.x, at.z)):
+			return false                   # 城前的田：攻城時收掉作物，免得擋路
+		return KEEP_PARTS.has(p[0]) or not _cleared(at))
 	t["fences"] = (t["fences"] as Array).filter(func(f: Array) -> bool:
 		return not (f[1] as Array).any(func(p: Vector2) -> bool: return _cleared(TownLayouts.at(t, p))))
 

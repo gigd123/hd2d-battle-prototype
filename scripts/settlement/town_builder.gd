@@ -39,6 +39,11 @@ static func build(lay: Dictionary, terrain: TownTerrain) -> Node3D:
 		if o.has("gap_plan"):
 			var mid: float = ((w[0] as Vector2).x + (w[1] as Vector2).x) * 0.5
 			o["rail_gap"] = Vector2(o["gap_plan"][0] - mid, o["gap_plan"][1] - mid) * float(lay["scale"])
+		if o.has("climb"):
+			var ha := terrain.get_height(a.x, a.z)
+			var hb := terrain.get_height(b.x, b.z)
+			o["y"] = minf(ha, hb) - 0.8
+			o["h"] = float(o["h"]) + absf(ha - hb) * 0.5 + 0.8
 		n += 1
 		root.add_child(_part(lay, terrain, "wall", (a + b) * 0.5, rad_to_deg(atan2(a.z - b.z, b.x - a.x)), o, n))
 	for p: Array in lay["parts_list"]:

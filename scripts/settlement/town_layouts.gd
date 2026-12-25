@@ -18,11 +18,27 @@ extends RefCounted
 const FILES := ["a_town", "a_castle", "a_village", "b_town", "b_castle", "b_village",
 	"c_town", "c_castle", "c_village", "d_town", "d_castle", "d_village", "e_town", "e_castle", "e_village",
 	"n_town", "n_fort", "n_camp", "o_town", "o_fort", "o_camp",
-	"f_town", "f_fort", "f_camp", "m_town", "m_fort", "m_camp"]
+	"f_town", "f_fort", "f_camp", "m_town", "m_fort", "m_camp"] + RECIPES
+## 用模組拼的據點：recipes/〔編號〕.gd 的 const RECIPE，由 TownCompose 展開成同樣的格局。一國一排：城鎮、城堡、村莊
+const RECIPES := ["a_town_gold", "a_town_river", "a_castle_hazel", "a_castle_north", "a_castle_bridge", "a_village_cross",
+	"b_wall_town", "b_town_craft", "b_wall_south", "b_wall_castle", "b_castle_lake",
+	"c_town_lake", "c_town_herd", "c_castle_west", "c_castle_east", "c_village_pond",
+	"d_town_fjord", "d_town_cape", "d_castle_west", "d_castle_south", "d_town_hill",
+	"e_town_royal", "e_town_valley", "e_castle_old", "e_castle_kin", "e_castle_gorge", "e_village_mine"]
+
+static var _made := {}               # 展開過的配方
 
 
 static func layout(id: String) -> Dictionary:
+	if id in RECIPES:
+		if not _made.has(id):
+			_made[id] = TownCompose.expand(recipe(id))
+		return _made[id]
 	return (load("res://scripts/settlement/layouts/%s.gd" % id) as GDScript).get_script_constant_map()["LAYOUT"]
+
+
+static func recipe(id: String) -> Dictionary:
+	return (load("res://scripts/settlement/recipes/%s.gd" % id) as GDScript).get_script_constant_map()["RECIPE"]
 
 
 ## 平面圖座標 → 世界座標（y = 0）
