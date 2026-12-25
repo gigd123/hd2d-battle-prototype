@@ -84,5 +84,5 @@ static func summary(use_bow := false) -> String:
 	if use_bow:
 		return WeaponDefs.summary(bow())
 	var w := weapon()
-	return "%s（%s）：左鍵橫掃 %d°、最多 %d 人，連按第三下突刺 %.1f m；奔跑中出手直接突刺；右鍵用刀格擋" % [
-		HERO["name"], w["name"], int(w["arc_deg"]), int(w["max_targets"]), float(_thrust["reach_foot"])]
+	return Lang.t("{0}（{1}）：左鍵橫掃 {2}°、最多 {3} 人，連按第三下突刺 {4} m；奔跑中出手直接突刺；右鍵用刀格擋", [
+		HERO["name"], w["name"], int(w["arc_deg"]), int(w["max_targets"]), "%.1f" % float(_thrust["reach_foot"])])

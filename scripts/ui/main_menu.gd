@@ -93,7 +93,7 @@ func _build_home() -> void:
 		box.add_child(b)
 	var langs := Lang.LANGUAGES.keys()
 	var lb := Button.new()                       # 按一下換下一種語言；整個選單重建，組好的句子也會換
-	lb.text = "語言 Language：%s" % Lang.LANGUAGES[Lang.current()]
+	lb.text = "語言 Language：%s" % Lang.LANGUAGES[Lang.current()]      # i18n:off
 	lb.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	lb.custom_minimum_size = Vector2(380, 44)
 	lb.pressed.connect(func() -> void:
@@ -208,7 +208,7 @@ func _build() -> void:
 	# --- 左：地圖與玩家 ---
 	var left := _section(cols, "地圖", 400, true)
 	_sieges = SiegeLayout.choices(true)
-	_mode_opt = _option(left, "戰場", ["野戰"] + _sieges.map(func(c: Array) -> String: return "%s：%s" % [c[2], c[1]]), func(i):
+	_mode_opt = _option(left, "戰場", ["野戰"] + _sieges.map(func(c: Array) -> String: return Lang.t("{0}：{1}", [c[2], c[1]])), func(i):
 		setup.siege = i > 0
 		if i > 0:
 			setup.siege_id = _sieges[i - 1][0]
@@ -242,7 +242,7 @@ func _build() -> void:
 		setup.player_counts = on
 		_refresh_totals())
 	_respawn_chk = _check(left, "陣亡後在後方重生（不勾 = 改成觀戰）", func(on): setup.player_respawn = on)
-	_hero_chk = _check(left, "以英雄「孤鴻」出戰（孤鴻斬；戰鬥中可在 Esc →「測試功能」切換）", func(on): setup.player_hero = on)
+	_hero_chk = _check(left, Lang.t("以英雄「{0}」出戰（{1}；戰鬥中可在 Esc →「測試功能」切換）", [HeroDefs.HERO["name"], HeroDefs.weapon()["name"]]), func(on): setup.player_hero = on)
 	var wl := Label.new()
 	wl.text = "攜帶武器（Q 循環切換，第一把是開場武器）"
 	left.add_child(wl)
@@ -260,7 +260,7 @@ func _build() -> void:
 
 	# --- 中、右：兩方編成 ---
 	for side in 2:
-		var col := _section(cols, BattleSetup.SIDE_NAMES[side] + ("（西側）" if side == 0 else "（東側）"), 0)
+		var col := _section(cols, ["藍軍（西側）", "紅軍（東側）"][side], 0)
 		_col_titles[side] = col.get_child(0) as Label
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# 用 HFlowContainer：欄太窄時自動換行，不會把右欄撐出畫面
@@ -305,7 +305,8 @@ func _build() -> void:
 		nspin.min_value = 1
 		nspin.max_value = 1000
 		nspin.value = 100
-		nspin.suffix = "人"
+		nspin.suffix = Lang.t("人")
+		nspin.get_line_edit().expand_to_text_length = true
 		nrow.add_child(nspin)
 		var napply := Button.new()
 		napply.text = "套用混合軍團"
@@ -577,7 +578,7 @@ func _refresh_mode() -> void:
 		if setup.siege:
 			_col_titles[side].text = "藍軍・攻方（城外）" if side == 0 else "紅軍・守方（城內）"
 		else:
-			_col_titles[side].text = BattleSetup.SIDE_NAMES[side] + ("（西側）" if side == 0 else "（東側）")
+			_col_titles[side].text = ["藍軍（西側）", "紅軍（東側）"][side]
 
 
 func _refresh_totals() -> void:
@@ -592,18 +593,18 @@ func _refresh_totals() -> void:
 		for r in BattleElephants.cap_rows(setup.armies[side]):
 			up += int(r["count"])
 		if not setup.siege and up < n:
-			extra += "　戰象每 %d 人最多 1 頭，多的 %d 頭不上場" % [BattleElephants.MEN_PER_ELEPHANT, n - up]
-		_side_totals[side].text = "合計 %d 人%s" % [n, extra]
+			extra += Lang.t("　戰象每 {0} 人最多 1 頭，多的 {1} 頭不上場", [BattleElephants.MEN_PER_ELEPHANT, n - up])
+		_side_totals[side].text = Lang.t("合計 {0} 人{1}", [n, extra])
 	if _total_label == null:
 		return
 	var total := setup.total()
-	var txt := "雙方合計 %d 人　實際地圖 %d m　場地 %s" % [total, setup.resolved_map_size(), BattleTerrain.TYPE_NAMES[setup.terrain_type]]
+	var txt := Lang.t("雙方合計 {0} 人　實際地圖 {1} m　場地 {2}", [total, setup.resolved_map_size(), BattleTerrain.TYPE_NAMES[setup.terrain_type]])
 	_total_label.remove_theme_color_override("font_color")
 	if setup.side_total(0) == 0 or setup.side_total(1) == 0:
-		txt += "　｜　兩方都至少要有 1 人才能開打"
+		txt += Lang.t("　｜　兩方都至少要有 1 人才能開打")
 		_total_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4))
 	elif total > BattleSetup.TESTED_TOTAL:
-		txt += "　｜　超過目前測試過的 %d 人，可能會卡，仍可開打" % BattleSetup.TESTED_TOTAL
+		txt += Lang.t("　｜　超過目前測試過的 {0} 人，可能會卡，仍可開打", [BattleSetup.TESTED_TOTAL])
 		_total_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
 	_total_label.text = txt
 

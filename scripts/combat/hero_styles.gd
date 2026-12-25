@@ -115,4 +115,4 @@ static func summary(id: String) -> String:
 	if not STYLES.has(id):
 		return "不用"
 	var d: Dictionary = STYLES[id]
-	return "%s：%s" % [d["name"], d["desc"]]
+	return Lang.t("{0}：{1}", [d["name"], d["desc"]])

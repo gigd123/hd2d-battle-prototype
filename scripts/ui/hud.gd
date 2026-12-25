@@ -82,7 +82,7 @@ func _ready() -> void:
 	_help.offset_top = -30
 	_help.modulate = Color(1, 1, 1, 0.75)
 	# 完整按鍵說明在 Esc 選單裡（讀 InputMap，改鍵後也正確）；畫面上只留一行提示
-	_help.text = "%s 選單：按鍵說明、戰場資訊、測試功能" % InputBindings.key_text("menu")
+	_help.text = Lang.t("{0} 選單：按鍵說明、戰場資訊、測試功能", [InputBindings.key_text("menu")])
 	_debug = _make_label(Vector2.ZERO, 14)
 	_debug.anchor_top = 1.0
 	_debug.anchor_bottom = 1.0
@@ -367,7 +367,7 @@ func on_arrow_hit(_point: Vector3, damage: float, killed: bool, crit := false) -
 	_hit_t = 0.6 if killed else 0.4
 	_hitmark.modulate = Color(1.0, 0.25, 0.2) if killed else Color(1, 1, 1)
 	_hitmark.add_theme_font_size_override("font_size", 56 if killed else 40)
-	_hittext.text = ("爆擊 " if crit else "") + ("擊殺！ %d" if killed else "命中 %d") % int(damage)
+	_hittext.text = (Lang.t("爆擊 ") if crit else "") + Lang.t("擊殺！ {0}" if killed else "命中 {0}", [int(damage)])
 	_hittext.modulate = Color(1.0, 0.35, 0.3) if killed else Color(1.0, 0.95, 0.6)
 
 
@@ -404,6 +404,7 @@ func _draw_crosshair() -> void:
 
 ## 效能與除錯文字（左下角開啟時顯示；Esc「戰場資訊」頁也用這個）
 func debug_text() -> String:
+	# i18n:off  開發用的效能資訊，不翻
 	var lines: Array[String] = []
 	var fps := Engine.get_frames_per_second()
 	lines.append("FPS %d　幀時間 %.1f ms　Process %.2f ms　Physics %.2f ms" % [
@@ -418,6 +419,7 @@ func debug_text() -> String:
 	if player:
 		lines.append("玩家：%s　武器 %s　生命 %d/%d%s　速度 %.1f m/s　擊殺 %d" % [_player_state(), player.weapon_name(), player.hp, player.max_hp,
 			("　馬 %d/%d" % [player.horse.hp, player.horse.max_hp]) if player.horse else "", player.move_velocity().length(), player.total_kills])
+	# i18n:on
 	return "\n".join(lines)
 
 
@@ -542,7 +544,7 @@ func _update_troops() -> void:
 	var sc := squad_counts()
 	var mine: Array = sc["c"][vt]
 	var has_morale := bm.morale != null
-	_grid_head[0].text = "%s部隊" % _side(vt)
+	_grid_head[0].text = Lang.t("{0}部隊", [_side(vt)])
 	for g in 3:
 		var row: Array = mine[g]
 		var cells: Array = _grid_cells[g]
@@ -563,14 +565,14 @@ func _update_troops() -> void:
 	for g in 3:
 		for i in 4:
 			e[i] += en[g][i]
-	_enemy_lbl.text = "%s %d 隊：作戰 %d・偏低 %d・潰散 %d" % [_side(1 - vt), e[0], e[1], e[2], e[3]] if has_morale \
-		else "%s %d 隊" % [_side(1 - vt), e[0]]
+	_enemy_lbl.text = Lang.t("{0} {1} 隊：作戰 {2}・偏低 {3}・潰散 {4}", [_side(1 - vt), e[0], e[1], e[2], e[3]]) if has_morale \
+		else Lang.t("{0} {1} 隊", [_side(1 - vt), e[0]])
 	for k in 2:
 		var t := vt if k == 0 else 1 - vt
 		_morale_lbls[k].visible = has_morale
 		if has_morale:
 			var ms := morale_state(sc["c"][t], sc["msum"][t], sc["mn"][t])
-			_morale_lbls[k].text = "%s士氣：%s" % [_side(t), ms[0]]
+			_morale_lbls[k].text = Lang.t("{0}士氣：{1}", [_side(t), ms[0]])
 			_morale_lbls[k].add_theme_color_override("font_color", ms[1])
 	# 事件欄接在總覽下面
 	_log_panel.position.y = _troop_panel.position.y + _troop_panel.size.y + 6
@@ -628,13 +630,13 @@ func _player_state() -> String:
 		return ("倒地（數秒後重生）" if player.respawn_enabled else "倒地")
 	if player.down_t > 0.0:
 		return "落馬倒地"
-	var state := "騎馬" if player.mounted else "步行"
+	var state := Lang.t("騎馬") if player.mounted else Lang.t("步行")
 	if player.blocking:
-		state += "・舉盾" if player.guard_kind() == "shield" else "・格擋"
+		state += Lang.t("・舉盾") if player.guard_kind() == "shield" else Lang.t("・格擋")
 	if player.couched:
-		state += "・平舉騎槍"
+		state += Lang.t("・平舉騎槍")
 	if player.is_aiming():
-		state += "・拉弓 %d%%" % int(player.draw_power() * 100.0)
+		state += Lang.t("・拉弓 {0}%", [int(player.draw_power() * 100.0)])
 	return state
 
 
@@ -650,7 +652,7 @@ func _update_player() -> void:
 		_weapons_key = key
 		_rebuild_weapons(ids)
 	_state_lbl.text = _player_state()
-	_kills_lbl.text = "擊殺 %d" % player.total_kills
+	_kills_lbl.text = Lang.t("擊殺 {0}", [player.total_kills])
 	_hp_bar.value = player.hp / maxf(player.max_hp, 1.0)
 	_hp_lbl.text = "%d / %d" % [maxi(int(ceil(player.hp)), 0), int(player.max_hp)]
 	_shield_row.visible = player.shield_counts() and player.wdef["block"] == "shield"

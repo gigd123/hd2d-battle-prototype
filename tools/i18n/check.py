@@ -8,6 +8,7 @@
   - Lang.t("…") 或 tr("…") 的句子在 en.po 沒有英文（還沒轉的檔案也算：新文字從一開始就要有英文）
   - i18n/converted.txt 列的檔案有中文沒有英文，或用 % 或 + 拼中文句子
   - en.po 重複、英文空白、中英的 {名稱} 對不起來
+故意不翻的地方：行尾寫 # i18n:off，或用 # i18n:off、# i18n:on 各佔一行夾起來。
 只需要 Python 3，不用裝套件。除錯與測試（scripts/debug）、給開發者看的 print／push_warning 不算。
 """
 import collections
@@ -72,11 +73,17 @@ def strings(path):
             yield 0, json.loads(m[1]), False, "", False
         return
     text = path.read_text(encoding="utf-8")
+    off = [i for i, l in enumerate(text.split("\n")) if re.match(r"\s*# i18n:off", l)]
+    on = [i for i, l in enumerate(text.split("\n")) if re.match(r"\s*# i18n:on", l)]
+    lines = text.split("\n")
     for m in TOKEN.finditer(text):
         if m[0][0] == "#" or not ZH.search(m[0]):
             continue
         before = text[text.rfind("\n", 0, m.start()) + 1:m.start()]
         if DEV.search(before):
+            continue
+        n = text.count("\n", 0, m.start())
+        if "# i18n:off" in lines[n] or any(a < n and not any(a < b < n for b in on) for a in off):
             continue
         after = text[m.end():m.end() + 300]
         call = bool(CALL.search(text[max(0, m.start() - 40):m.start()]))

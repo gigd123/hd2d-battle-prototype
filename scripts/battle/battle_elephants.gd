@@ -549,4 +549,4 @@ func metrics() -> Dictionary:
 
 ## 戰後結算的一行（沒有戰象不會呼叫）
 func summary_line(t: int) -> String:
-	return "%d 頭（倒下 %d），踩踏與象牙擊殺 %d，被長槍擋下 %d 次，受驚 %d 次、踩死自己人 %d" % [st_n[t], st_dead[t], st_kills[t], st_halt[t], st_panic[t], st_friend_kills[t]]
+	return Lang.t("{0} 頭（倒下 {1}），踩踏與象牙擊殺 {2}，被長槍擋下 {3} 次，受驚 {4} 次、踩死自己人 {5}", [st_n[t], st_dead[t], st_kills[t], st_halt[t], st_panic[t], st_friend_kills[t]])

@@ -480,28 +480,28 @@ func battle_summary() -> String:
 		return ""
 	var bits: Array[String] = []
 	var dl := level - int(battle["level"])
-	var lv := "等級 %d" % level
+	var lv := Lang.t("等級 {0}", [level])
 	if dl > 0:
-		lv += "（升 %d 級，技能點 +%d）" % [dl, dl * POINTS_PER_LEVEL]
+		lv += Lang.t("（升 {0} 級，技能點 +{1}）", [dl, dl * POINTS_PER_LEVEL])
 	bits.append(lv)
 	var pool := roundi(float(battle.get("pool", 0.0)))
-	bits.append("經驗 +%d%s（離下一級 %d/%d）" % [roundi(float(battle["xp"])), ("，含全軍 %d" % pool) if pool > 0 else "", floori(xp), roundi(xp_need(level))])
+	bits.append(Lang.t("經驗 +{0}{1}（離下一級 {2}/{3}）", [roundi(float(battle["xp"])), Lang.t("，含全軍 {0}", [pool]) if pool > 0 else "", floori(xp), roundi(xp_need(level))]))
 	if points > 0:
-		bits.append("未分配技能點 %d" % points)
+		bits.append(Lang.t("未分配技能點 {0}", [points]))
 	for d in PROFS:
 		var id: String = d["id"]
 		var c: Array = battle["counts"].get(id, [])
 		if c.is_empty():
 			continue
 		var p0 := int(battle["prof"].get(id, 0))
-		bits.append("%s熟練 %d→%d（出手 %d、命中 %d、擊殺 %d）" % [d["name"], p0, int(prof[id]), c[0], c[1], c[2]])
+		bits.append(Lang.t("{0}熟練 {1}→{2}（出手 {3}、命中 {4}、擊殺 {5}）", [d["name"], p0, int(prof[id]), c[0], c[1], c[2]]))
 	var kt: Array = battle.get("kill_tiers", [])
 	if not kt.is_empty():
 		var tb: Array[String] = []
 		for t in range(1, 6):
 			if int(kt[t]) > 0:
 				tb.append("T%d×%d" % [t, int(kt[t])])
-		bits.append("擊殺階級 " + "、".join(tb))
+		bits.append(Lang.t("擊殺階級 {0}", [Lang.list(tb)]))
 	return "　".join(bits)
 
 
@@ -525,21 +525,19 @@ func skill_effect(id: String) -> String:
 	var v := skill(id)
 	match id:
 		"run":
-			return "步行／奔跑速度 +%d%%" % roundi(RUN_PER * v * 100)
+			return Lang.t("步行／奔跑速度 +{0}%", [roundi(RUN_PER * v * 100)])
 		"riding":
-			return "馬速 +%d%%" % roundi(RIDE_PER * v * 100)
+			return Lang.t("馬速 +{0}%", [roundi(RIDE_PER * v * 100)])
 		"archery":
-			return "弓箭傷害 +%d%%、準心 %.2f 秒收緊、穩住 %.1f 秒%s" % [roundi(BOW_DMG_PER * v * 100), aim_time(), aim_hold(),
-				("、箭飛行 +%d%%" % roundi(BOW_SPEED_PER * v * 100)) if archery_arrow_speed else ""]
+			return Lang.t("弓箭傷害 +{0}%、準心 {1} 秒收緊、穩住 {2} 秒{3}", [roundi(BOW_DMG_PER * v * 100), "%.2f" % aim_time(), "%.1f" % aim_hold(), Lang.t("、箭飛行 +{0}%", [roundi(BOW_SPEED_PER * v * 100)]) if archery_arrow_speed else ""])
 		"horse_archery":
-			return "騎馬射弓：傷害 +%d%%、準心 %.2f 秒收緊、穩住 %.1f 秒%s、全速散布 ×%.2f" % [roundi(HA_DMG_PER * v * 100), aim_time(true), aim_hold(true),
-				("、箭飛行 +%d%%" % roundi(HA_SPEED_PER * v * 100)) if archery_arrow_speed else "", move_spread_mult(1.0)]
+			return Lang.t("騎馬射弓：傷害 +{0}%、準心 {1} 秒收緊、穩住 {2} 秒{3}、全速散布 ×{4}", [roundi(HA_DMG_PER * v * 100), "%.2f" % aim_time(true), "%.1f" % aim_hold(true), Lang.t("、箭飛行 +{0}%", [roundi(HA_SPEED_PER * v * 100)]) if archery_arrow_speed else "", "%.2f" % move_spread_mult(1.0)])
 		"physique":
-			return "最大生命 +%d%%" % roundi(HP_PER * v * 100)
+			return Lang.t("最大生命 +{0}%", [roundi(HP_PER * v * 100)])
 		"shield":
-			return "盾耐久 +%d%%、可擋角度 +%.1f°" % [roundi(SHIELD_HP_PER * v * 100), SHIELD_ANGLE_PER * v]
+			return Lang.t("盾耐久 +{0}%、可擋角度 +{1}°", [roundi(SHIELD_HP_PER * v * 100), "%.1f" % (SHIELD_ANGLE_PER * v)])
 		"power":
-			return "近戰傷害 +%d%%（跟戰士型合計最多 +%d%%）" % [roundi(POWER_PER * v * 100), roundi(MELEE_BONUS_CAP * 100)]
+			return Lang.t("近戰傷害 +{0}%（跟戰士型合計最多 +{1}%）", [roundi(POWER_PER * v * 100), roundi(MELEE_BONUS_CAP * 100)])
 	return ""
 
 
@@ -547,10 +545,10 @@ func prof_effect(id: String) -> String:
 	var v := float(prof.get(id, 0))
 	var pct := roundi((1.0 - hero_time_mult(v)) * 100)
 	if id == "crossbow":
-		return "裝填快 %d%%（還沒有弩）" % pct
+		return Lang.t("裝填快 {0}%（還沒有弩）", [pct])
 	if id == "bow":
-		return "拉弓與收招快 %d%%" % pct
-	return "出手快 %d%%" % pct
+		return Lang.t("拉弓與收招快 {0}%", [pct])
+	return Lang.t("出手快 {0}%", [pct])
 
 
 ## 文字格式 "run:5,power:10"（啟動參數 --skills= / --prof= 用）
