@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://d1myv3beg6lax"
-path="res://.godot/imported/body_archer_n.png-cc21da97d1e144cb913bc11f0dfd6ba9.image"
+path="res://.godot/imported/body_archer_n.png-cc21da97d1e144cb913bc11f0dfd6ba9.ctex"
 
 [deps]
 
 source_file="res://art/hd/knight/body_archer_n.png"
-dest_files=["res://.godot/imported/body_archer_n.png-cc21da97d1e144cb913bc11f0dfd6ba9.image"]
+dest_files=["res://.godot/imported/body_archer_n.png-cc21da97d1e144cb913bc11f0dfd6ba9.ctex"]
 
 [params]
 

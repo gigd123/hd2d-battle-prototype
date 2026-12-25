@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://70i04uayulra"
-path="res://.godot/imported/pavise.png-5a154dfa3f6e2e9716a50d50f7d6addf.image"
+path="res://.godot/imported/pavise.png-5a154dfa3f6e2e9716a50d50f7d6addf.ctex"
 
 [deps]
 
 source_file="res://art/hd/knight/pavise.png"
-dest_files=["res://.godot/imported/pavise.png-5a154dfa3f6e2e9716a50d50f7d6addf.image"]
+dest_files=["res://.godot/imported/pavise.png-5a154dfa3f6e2e9716a50d50f7d6addf.ctex"]
 
 [params]
 

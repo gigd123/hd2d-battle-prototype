@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://dghwjaipih207"
-path="res://.godot/imported/guhong_zhan_n.png-63a376f873dcde6eda4a47caa5caf4a8.image"
+path="res://.godot/imported/guhong_zhan_n.png-63a376f873dcde6eda4a47caa5caf4a8.ctex"
 
 [deps]
 
 source_file="res://art/hd/hero/guhong_zhan_n.png"
-dest_files=["res://.godot/imported/guhong_zhan_n.png-63a376f873dcde6eda4a47caa5caf4a8.image"]
+dest_files=["res://.godot/imported/guhong_zhan_n.png-63a376f873dcde6eda4a47caa5caf4a8.ctex"]
 
 [params]
 
