@@ -1,0 +1,319 @@
+class_name WorldSiege
+extends RefCounted
+## 大地圖第 5 步：領主攻城與據點易主（只有五國地圖）。數值在 WorldDefs「攻城」那一段，資料在 WorldState：
+##   owners  被別國占走的據點 {據點 id: {"nation" 現在歸哪國, "by" 帶頭打下來、暫管的領主 id}}；沒列的歸原本的國家
+##   guards  守軍不滿的據點 {據點 id: 現在幾人（有小數）}；沒列的是滿的
+##   sieges  進行中的圍城 [{"town", "nation" 攻方, "since", "until" 何時攻打或打完, "storm" 正在攻打}]。
+##           攻方是誰看每支軍隊的 p["siege"]（正在圍哪座）
+## 流程：領主走到城門 → 圍城準備 SIEGE_PREP 小時 → 夠強就攻打 STORM_HOURS 小時，用公式算結果；不夠強就等援軍，等太久撤圍。
+## 圍城時城裡的領主與附近的友軍會出來打攻方（一般的領主交戰），打跑了就解圍。
+## 村莊跟著所屬的據點換主人。每國最後一座據點不會被圍，免得國家消失後領主沒有地方回。
+
+
+static func on() -> bool:
+	return WorldDefs.grid != null
+
+
+## 這座據點（或村莊）現在歸哪一國
+static func nation(w: WorldState, s: Dictionary) -> String:
+	if w.owners.is_empty():
+		return s["nation"]
+	var o: Dictionary = w.owners.get(s.get("town", s["id"]), {})
+	return o.get("nation", s["nation"])
+
+
+## 暫管的領主；沒有易主就是空的
+static func keeper(w: WorldState, s: Dictionary) -> Dictionary:
+	var o: Dictionary = w.owners.get(s.get("town", s["id"]), {})
+	return w.party(o["by"]) if o.has("by") else {}
+
+
+static func at(w: WorldState, town: String) -> Dictionary:
+	for g in w.sieges:
+		if g["town"] == town:
+			return g
+	return {}
+
+
+## 圍這座據點的軍隊
+static func besiegers(w: WorldState, town: String) -> Array:
+	return w.parties.filter(func(p): return p["siege"] == town)
+
+
+## 正在攻打城牆的軍隊不能分身：不會被追、不會追人
+static func storming(w: WorldState, p: Dictionary) -> bool:
+	return p["siege"] != "" and at(w, p["siege"]).get("storm", false)
+
+
+static func guard_cap(s: Dictionary) -> int:
+	return WorldDefs.GUARD["capital" if s.get("capital", false) else s["kind"]]
+
+
+static func guard(w: WorldState, s: Dictionary) -> int:
+	return int(w.guards.get(s["id"], guard_cap(s)))
+
+
+static var _per_man := {}                  # 國家 → 預設軍團平均一個人的兵力
+
+
+static func _guard_strength(who: String, n: int) -> float:
+	if not _per_man.has(who):
+		var sum := 0.0
+		for r in TroopTree.army_rows(who, 100):
+			sum += int(r["count"]) * WorldBattle._worth(r["loadout"])
+		_per_man[who] = sum / 100.0
+	return n * float(_per_man[who])
+
+
+## 城裡會一起守的領主（玩家在城裡不算，見 _expel_player）
+static func defenders(w: WorldState, town: String) -> Array:
+	var out: Array = w.parties.filter(func(p): return p["inside"] == town and p["id"] != WorldDefs.PLAYER)
+	for p in w.parties:                        # 還待在附近村莊的小領主也進城幫忙
+		if p["village"] and p["inside"] != town and WorldDefs.settlement(p["inside"]).get("town", "") == town:
+			out.append(p)
+	return out
+
+
+static func _edge(who: String, s: Dictionary, owner: String) -> float:
+	return WorldBattle.edge(who, owner, WorldDefs.terrain_at(WorldState.gate(s))) / float(WorldDefs.WALL[s["nation"]])
+
+
+## 這些軍隊攻這座據點的兵力比，已算進城牆與裡面的領主
+static func odds(w: WorldState, attackers: Array, s: Dictionary) -> float:
+	if attackers.is_empty():
+		return 0.0
+	var owner := nation(w, s)
+	var a := 0.0
+	for p in attackers:
+		a += WorldState.sums(p)["str"]
+	var d := _guard_strength(owner, guard(w, s))
+	for p in defenders(w, s["id"]):
+		d += WorldState.sums(p)["str"]
+	return a * _edge(attackers[0]["nation"], s, owner) / maxf(d, 0.001)
+
+
+# ---------------------------------------------------------------------------
+# 領主的打算（WorldLords 換巡邏點時問）
+# ---------------------------------------------------------------------------
+## 該不該去攻城、幫忙圍城、解圍。回傳要去的據點與打算 {"town", "plan"}，沒有就是空的
+static func idea(w: WorldState, p: Dictionary, raid_leg: bool) -> Dictionary:
+	if not on():
+		return {}
+	var d := WorldDefs.party_def(p["id"])
+	var home := WorldState.home(w, p)
+	var near: Array = WorldDefs.grid.roads(home["id"])
+	var me: String = p["nation"]
+	for r in near:                             # 自己的據點被圍：打得贏就去解圍
+		if float(r[1]) > WorldDefs.SIEGE_HELP:
+			break
+		var s := WorldDefs.settlement(r[0])
+		var g := at(w, r[0])
+		if g.is_empty():
+			continue
+		var they := besiegers(w, r[0])
+		if g["nation"] == me and float(r[1]) <= WorldDefs.SIEGE_HELP and _may_go(d, s) and not g["storm"] \
+				and odds(w, they, s) < WorldDefs.SIEGE_ENOUGH:
+			return {"town": r[0], "plan": "siege"}
+		if nation(w, s) == me and _may_go(d, s) and w.ticks >= int(p["skip"]) and _total(they) * WorldDefs.LORD_DARE <= WorldState.sums(p)["str"] * WorldBattle.edge(me, g["nation"], WorldDefs.terrain_at(WorldState.gate(s))):
+			return {"town": r[0], "plan": "relief"}
+	if not raid_leg:
+		return {}
+	var left := int(WorldDefs.STANCE[me]["field" if d.get("field", false) else "guard"])
+	if d.get("keep", false):
+		left = 0
+	var best := {}
+	var most := WorldDefs.SIEGE_DARE
+	for r in near:
+		if float(r[1]) > WorldDefs.SIEGE_FAR:
+			break
+		var s := WorldDefs.settlement(r[0])
+		var owner := nation(w, s)
+		if not WorldDefs.hostile(owner, me):
+			continue
+		var lost: bool = s["nation"] == me     # 收復失土：每位領主都願意，不看國王作風
+		if not lost:
+			left -= 1
+			if left < 0:
+				continue
+		if not at(w, r[0]).is_empty() or _last(w, owner):
+			continue
+		var k := odds(w, [p], s) * (WorldDefs.SIEGE_LOST if lost else 1.0)
+		if k > most:
+			most = k
+			best = {"town": r[0], "plan": "siege"}
+	return best
+
+
+## 守長城的、國王（keep）只在自己原本的國土裡打
+static func _may_go(d: Dictionary, s: Dictionary) -> bool:
+	return s["nation"] == d["nation"] or (not d.get("keep", false) and WorldDefs.STANCE[d["nation"]]["out"])
+
+
+static func _total(list: Array) -> float:
+	var sum := 0.0
+	for p in list:
+		sum += WorldState.sums(p)["str"]
+	return sum
+
+
+## 這個國家只剩一座據點
+static func _last(w: WorldState, who: String) -> bool:
+	var n := 0
+	for s in WorldDefs.settlements:
+		if nation(w, s) == who:
+			n += 1
+			if n > 1:
+				return false
+	return true
+
+
+# ---------------------------------------------------------------------------
+# 圍城
+# ---------------------------------------------------------------------------
+## 領主走到敵國據點門口：開始圍城，或加入自己國家的圍城。不成（別國先圍了、情況變了）就什麼都不做，下次判斷會去巡邏
+static func arrive(w: WorldState, p: Dictionary, s: Dictionary) -> void:
+	var owner := nation(w, s)
+	var g := at(w, s["id"])
+	if not WorldDefs.hostile(owner, p["nation"]) or _last(w, owner) or (not g.is_empty() and (g["nation"] != p["nation"] or g["storm"])):
+		return
+	if g.is_empty():
+		if odds(w, [p], s) < WorldDefs.SIEGE_STAY:
+			return                             # 走過來的路上有領主回城了
+		w.sieges.append({"town": s["id"], "nation": p["nation"], "since": w.ticks, "until": w.ticks + int(WorldDefs.SIEGE_PREP / WorldState.TICK), "storm": false})
+		w.events.append({"kind": "news", "text": "%s 圍攻%s" % [WorldState._who(p), s["name"]]})
+	var k := besiegers(w, s["id"]).size()
+	p["siege"] = s["id"]
+	if k > 0:                                  # 後到的在旁邊紮營，不要疊在一起
+		var spot := WorldDefs.grid.open_near(WorldState.gate(s) + Vector2(WorldDefs.CAMP_GAP * (k + 1) / 2 * (1 if k % 2 == 1 else -1), 0.0), WorldDefs.CAMP_GAP)
+		if spot != Vector2.INF and WorldDefs.grid.clear(p["pos"], spot):
+			p["pos"] = spot
+
+
+## 圍城中的領主每次判斷：還要不要圍。回傳 true = 繼續圍（其他打算都不看）
+static func stay(w: WorldState, p: Dictionary) -> bool:
+	var g := at(w, p["siege"])
+	if g.is_empty():
+		p["siege"] = ""
+		return false
+	if g["storm"]:
+		return true
+	var s := WorldDefs.settlement(p["siege"])
+	if odds(w, besiegers(w, p["siege"]), s) >= WorldDefs.SIEGE_STAY and WorldState.sums(p)["n"] >= WorldState.sums(p)["cap"] * WorldDefs.LORD_REFILL_AT:
+		return true
+	p["siege"] = ""
+	return false
+
+
+static func tick(w: WorldState) -> void:
+	if w.ticks % int(1.0 / WorldState.TICK) == 0:
+		for id in w.guards.keys():             # 守軍慢慢補；被圍時補不進來
+			if at(w, id).is_empty():
+				w.guards[id] = snappedf(w.guards[id] + WorldDefs.GUARD_GROW, 0.01)
+				if w.guards[id] >= guard_cap(WorldDefs.settlement(id)):
+					w.guards.erase(id)
+	for g in w.sieges.duplicate():
+		var by := besiegers(w, g["town"])
+		var s := WorldDefs.settlement(g["town"])
+		if by.is_empty():
+			w.sieges.erase(g)
+			w.events.append({"kind": "news", "text": "%s解圍" % s["name"]})
+			continue
+		if w.ticks < int(g["until"]) or by.any(func(p): return p["fight"] != ""):
+			continue                           # 正在跟援軍打：打完再攻
+		if g["storm"]:
+			_settle(w, g, by, s)
+		elif odds(w, by, s) >= WorldDefs.SIEGE_STORM:
+			g["storm"] = true
+			g["until"] = w.ticks + int(WorldDefs.STORM_HOURS / WorldState.TICK)
+			w.events.append({"kind": "news", "text": "%s 開始攻打%s" % [WorldState._who(_lead(by)), s["name"]]})
+		elif (w.ticks - int(g["since"])) * WorldState.TICK >= WorldDefs.SIEGE_PATIENCE:
+			for p in by:
+				p["siege"] = ""
+
+
+## 帶頭的：兵力最多的那位
+static func _lead(by: Array) -> Dictionary:
+	var best: Dictionary = by[0]
+	for p in by:
+		if WorldState.sums(p)["str"] > WorldState.sums(best)["str"]:
+			best = p
+	return best
+
+
+static func _settle(w: WorldState, g: Dictionary, by: Array, s: Dictionary) -> void:
+	w.sieges.erase(g)
+	var owner := nation(w, s)
+	var lead := _lead(by)
+	var inside := defenders(w, s["id"])
+	var sides := [[], []]
+	var own := []                              # 每支軍隊自己的那幾列
+	for p in by + inside:
+		var rows := WorldBattle.fresh_rows(p)
+		own.append([p, rows])
+		sides[0 if p in by else 1].append_array(rows)
+	var men := guard(w, s)
+	var guards: Array = TroopTree.army_rows(owner, men).map(func(r): return {"loadout": r["loadout"], "unit": r["unit"], "name": "", "start": r["count"], "dead": 0, "fled": 0, "alive": r["count"]}) if men > 0 else []
+	sides[1].append_array(guards)
+	var won := WorldBattle.resolve(sides, hash([w.ticks, s["id"], lead["id"]]), _edge(g["nation"], s, owner), 1.0) == 0
+	for e in own:
+		WorldBattle._settle(e[0], e[1], 1.0 if (e[0] in by) == won else WorldDefs.LOSER_BACK, 1.0)
+	for p in by:
+		p["siege"] = ""
+	if won:
+		_take(w, g, s, owner, lead, inside)
+		return
+	var alive := 0.0
+	for r in guards:
+		alive += int(r["alive"]) + int(r["dead"]) * WorldDefs.WOUNDED_SHARE
+	_set_guard(w, s, alive)
+	for p in by:
+		w.fall_back(p["id"], WorldDefs.REST_HOURS)
+	w.events.append({"kind": "news", "text": "%s 攻打%s失敗" % [WorldState._who(lead), s["name"]]})
+
+
+static func _take(w: WorldState, g: Dictionary, s: Dictionary, owner: String, lead: Dictionary, inside: Array) -> void:
+	if s["nation"] == g["nation"]:
+		w.owners.erase(s["id"])                # 收復：還給原本的領主
+	else:
+		w.owners[s["id"]] = {"nation": g["nation"], "by": lead["id"]}
+	w.events.append({"kind": "news", "text": "%s %s%s（原屬%s）" % [WorldState._who(lead), "收復" if s["nation"] == g["nation"] else "攻下", s["name"], TroopTree.faction(owner)["name"]]})
+	# 留一部分人守城，不會憑空多出守軍
+	var left := 0
+	var carry := [0.5]
+	var share := minf(WorldDefs.LEAVE_SHARE, guard_cap(s) / maxf(WorldState.sums(lead)["n"], 1.0))
+	for r in lead["troops"]:
+		var k := WorldBattle._part(r["n"], share, carry)
+		r["n"] -= k
+		left += k
+	WorldState.changed(lead)
+	_set_guard(w, s, left)
+	for p in inside:
+		w.fall_back(p["id"], WorldDefs.REST_HOURS)
+	for p in w.parties:                        # 住在村裡、沒有幫忙守到的小領主也待不下去
+		if p["id"] != WorldDefs.PLAYER and p["inside"] != "" and nation(w, WorldDefs.settlement(p["inside"])) != p["nation"]:
+			w.fall_back(p["id"], 0.0)
+	lead["go"] = WorldState._no_go()
+	lead["pos"] = WorldState.gate(s)
+	lead["inside"] = s["id"]
+	lead["plan"] = "patrol"
+	lead["stay"] = w.ticks + int(WorldDefs.HOLD_HOURS / WorldState.TICK)
+	_expel_player(w, s)
+
+
+static func _set_guard(w: WorldState, s: Dictionary, n: float) -> void:
+	if n >= guard_cap(s):
+		w.guards.erase(s["id"])
+	else:
+		w.guards[s["id"]] = snappedf(n, 0.01)
+
+
+## 玩家待在被攻下的據點裡：突圍，走散一成的人，退到最近的己方據點
+static func _expel_player(w: WorldState, s: Dictionary) -> void:
+	var me := w.player()
+	if me["inside"] != s["id"] or nation(w, s) == me["nation"]:
+		return
+	var carry := [0.5]
+	for r in me["troops"]:
+		r["n"] -= WorldBattle._part(r["n"], WorldDefs.WITHDRAW_LOSS, carry)
+	var t := w.fall_back(WorldDefs.PLAYER, 0.0)
+	w.events.append({"kind": "expelled", "party": WorldDefs.PLAYER, "id": s["id"], "to": t["id"]})

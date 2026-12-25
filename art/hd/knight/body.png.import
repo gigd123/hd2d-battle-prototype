@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://dmvqim46rxk8u"
-path="res://.godot/imported/body.png-cb2173e63e9f5ce229458ecaaa988e29.image"
+path="res://.godot/imported/body.png-cb2173e63e9f5ce229458ecaaa988e29.ctex"
 
 [deps]
 
 source_file="res://art/hd/knight/body.png"
-dest_files=["res://.godot/imported/body.png-cb2173e63e9f5ce229458ecaaa988e29.image"]
+dest_files=["res://.godot/imported/body.png-cb2173e63e9f5ce229458ecaaa988e29.ctex"]
 
 [params]
 

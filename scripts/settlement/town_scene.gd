@@ -375,7 +375,7 @@ static func pick_rows(parent: Control, font: int, cb: Callable, here := "") -> v
 		if by.has(g):
 			if not by[g].has("室內"):
 				by[g]["室內"] = []
-			by[g]["室內"].append([id, RoomLayouts.ROOMS[id]["name"], ""])
+			by[g]["室內"].append([id, (RoomLayouts.ROOMS[id]["name"] as String).get_slice("・", 1), ""])
 	if not by.has(_pick):
 		_pick = by.keys()[0]
 	var tabs := HFlowContainer.new()

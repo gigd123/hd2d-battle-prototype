@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://8hxpi667elew"
-path="res://.godot/imported/sword_n.png-b0606719d7e0a64a32b07dc60d8aad7c.image"
+path="res://.godot/imported/sword_n.png-b0606719d7e0a64a32b07dc60d8aad7c.ctex"
 
 [deps]
 
 source_file="res://art/hd/knight/sword_n.png"
-dest_files=["res://.godot/imported/sword_n.png-b0606719d7e0a64a32b07dc60d8aad7c.image"]
+dest_files=["res://.godot/imported/sword_n.png-b0606719d7e0a64a32b07dc60d8aad7c.ctex"]
 
 [params]
 

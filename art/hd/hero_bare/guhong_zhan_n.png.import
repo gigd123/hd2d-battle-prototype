@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://opfmobyxuyc"
-path="res://.godot/imported/guhong_zhan_n.png-b2540893d41b64825b3590e32bd82a3d.image"
+path="res://.godot/imported/guhong_zhan_n.png-b2540893d41b64825b3590e32bd82a3d.ctex"
 
 [deps]
 
 source_file="res://art/hd/hero_bare/guhong_zhan_n.png"
-dest_files=["res://.godot/imported/guhong_zhan_n.png-b2540893d41b64825b3590e32bd82a3d.image"]
+dest_files=["res://.godot/imported/guhong_zhan_n.png-b2540893d41b64825b3590e32bd82a3d.ctex"]
 
 [params]
 

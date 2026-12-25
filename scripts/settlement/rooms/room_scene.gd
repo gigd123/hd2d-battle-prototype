@@ -160,7 +160,12 @@ func _cutaway() -> void:
 	var d: float = lay["d"] * 0.5
 	var out := {"n": c.z < -d, "s": c.z > d, "w": c.x < -w, "e": c.x > w}
 	for s: String in _walls:
-		(_walls[s] as MeshInstance3D).visible = not out[s]
+		var m: MeshInstance3D = _walls[s]
+		if m.visible != out[s]:
+			continue
+		m.visible = not out[s]
+		for f in m.get_parent().find_children("*", "GPUParticles3D", true, false):       # 牆上的火把一起收；燈光留著，不然一轉鏡頭房間就變暗
+			(f as GPUParticles3D).visible = m.visible
 	# 人字屋頂越靠中間越高
 	var eave: float = lay["h"] + float(lay.get("rise", 0.0)) * clampf(1.0 - absf(c.x) / w, 0.0, 1.0)
 	for m in _roof:

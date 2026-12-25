@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://dtpjivfukn413"
-path="res://.godot/imported/guhong_zhan.png-436647ff49ce7592043af91456bcec55.image"
+path="res://.godot/imported/guhong_zhan.png-436647ff49ce7592043af91456bcec55.ctex"
 
 [deps]
 
 source_file="res://art/hd/hero/guhong_zhan.png"
-dest_files=["res://.godot/imported/guhong_zhan.png-436647ff49ce7592043af91456bcec55.image"]
+dest_files=["res://.godot/imported/guhong_zhan.png-436647ff49ce7592043af91456bcec55.ctex"]
 
 [params]
 

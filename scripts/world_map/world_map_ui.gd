@@ -150,9 +150,10 @@ func _refresh_tip() -> void:
 		for p in view.world.parties:
 			if p["inside"] == s["id"] and view.sees(p):      # 遠處的城裡有誰，玩家不會知道
 				inside.append(p["name"])
-		_tip_text.text = "%s（%s・%s）%s" % [s["name"], _nation(s["nation"]), {"city": "城", "castle": "堡", "village": "村莊，屬於" + WorldDefs.settlement(s.get("town", s["id"]))["name"]}[s["kind"]],
+		_tip_text.text = "%s（%s・%s）%s" % [s["name"], _nation(WorldSiege.nation(view.world, s)), {"city": "城", "castle": "堡", "village": "村莊，屬於" + WorldDefs.settlement(s.get("town", s["id"]))["name"]}[s["kind"]],
 			"\n駐留：" + "、".join(inside) if not inside.is_empty() else ""]
-		for l in WorldDefs.lords_at(s["id"]):
+		_tip_text.text += _held_by(s)
+		for l in WorldDefs.lords_at(s["id"]) if WorldSiege.nation(view.world, s) == s["nation"] else []:
 			_tip_text.text += "\n%s：%s（編成 %d 人）" % ["機動" if l.get("field", false) else ("領主" if s["kind"] == "village" else "鎮守"), l["name"], l["size"]]
 		if WorldDefs.grid and not view.running():
 			_tip_text.text += _walk_to(s)
@@ -169,6 +170,25 @@ func _refresh_tip() -> void:
 	_tip.reset_size()
 	var lim := get_viewport().get_visible_rect().size - _tip.size
 	_tip.position = (at + Vector2(18, 18)).clamp(Vector2.ZERO, lim)
+
+
+## 易主、守軍、圍城
+func _held_by(s: Dictionary) -> String:
+	if not WorldSiege.on():
+		return ""
+	var w: WorldState = view.world
+	var out := ""
+	var who := WorldSiege.keeper(w, s)
+	if not who.is_empty():
+		out += "\n原屬%s，由 %s 暫管" % [_nation(s["nation"]), who["name"]]
+	if s["kind"] == "village":
+		return out
+	if view.sees({"id": s["id"], "pos": s["at"]}):      # 遠處的守軍有多少，玩家不會知道
+		out += "\n守軍：%d／%d" % [WorldSiege.guard(w, s), WorldSiege.guard_cap(s)]
+	var g := WorldSiege.at(w, s["id"])
+	if not g.is_empty():
+		out += "\n%s：%s" % ["正在攻城" if g["storm"] else "圍城", "、".join(WorldSiege.besiegers(w, s["id"]).map(func(p): return p["name"]))]
+	return out
 
 
 ## 從現在的位置走到據點要多久（找路要幾毫秒，所以記下來）
@@ -231,7 +251,7 @@ func _refresh_town() -> void:
 		return
 	_town_key = key
 	var s := WorldDefs.settlement(_town_id)
-	_town_title.text = "%s（%s）" % [s["name"], _nation(s["nation"])]
+	_town_title.text = "%s（%s）" % [s["name"], _nation(WorldSiege.nation(view.world, s))]
 	for c in _town_grid.get_children():
 		_town_grid.remove_child(c)
 		c.queue_free()
@@ -349,6 +369,7 @@ func toggle_overview() -> void:
 	var k := minf((view_size.x - 120.0) / WorldDefs.size.x, (view_size.y - 252.0) / WorldDefs.size.y)
 	pic.custom_minimum_size = WorldDefs.size * k
 	box.add_child(pic)
+	pic.add_child(_taken(k))
 	var all: bool = view.sight() == INF        # 有可見範圍時附近只有幾支部隊，跟據點名字一起寫；全部看得到時太擠，用按鈕切換
 	var pos := func(p: Vector2) -> Vector2: return (p + WorldDefs.size * 0.5) * k
 	for s in WorldDefs.villages:
@@ -357,7 +378,7 @@ func toggle_overview() -> void:
 		var at: Vector2 = pos.call(s["at"])
 		var text: String = "" if show_lords and all else s["name"]
 		if s.get("capital", false):
-			_mark(pic, at, "◉", "", Color(1.0, 0.95, 0.75))
+			_mark(pic, at, "◉", "", _town_color(s, Color(1.0, 0.95, 0.75)))
 			# 名字放圖示上面或下面、可以偏一點，挑壓到鄰近據點的圖示與名字最少的位置
 			var half := Vector2(9.0 * String(s["name"]).length(), 8.0)
 			var best := Vector2.ZERO
@@ -375,7 +396,9 @@ func toggle_overview() -> void:
 			continue
 		# 其他據點的名字寫在圖示上方
 		var city: bool = s["kind"] == "city"
-		_mark(pic, at, "■" if city else "▲", "", Color(1.0, 0.95, 0.75), 14)
+		_mark(pic, at, "■" if city else "▲", "", _town_color(s, Color(1.0, 0.95, 0.75)), 14)
+		if not WorldSiege.at(view.world, s["id"]).is_empty():
+			_mark(pic, at + Vector2(13.0, 0.0), "✕", "", Color(1.0, 0.35, 0.2), 16)
 		_mark(pic, at - Vector2(0.0, 13.0), "", text, Color(1.0, 0.95, 0.75) if city else Color(0.92, 0.90, 0.84), 14 if city else 12)
 	for w in WorldDefs.grid.info["walls"]:
 		for e in w["gates"]:
@@ -403,7 +426,52 @@ func toggle_overview() -> void:
 			show_lords = not show_lords
 			close_menu()
 			toggle_overview(), 260)
-	_label(box, 16).text = ("" if all else "只標出你看得到的部隊。") + "點地圖：鏡頭移過去（F 回到自己）　★ 你　◉ 首都　■ 城鎮　▲ 城堡　• 村莊　◆ 長城關口　M 或 Esc 關閉"
+	_label(box, 16).text = ("" if all else "只標出你看得到的部隊。") + "點地圖：鏡頭移過去（F 回到自己）　★ 你　◉ 首都　■ 城鎮　▲ 城堡　• 村莊　◆ 長城關口　✕ 被圍攻　M 或 Esc 關閉"
+
+
+## 易主的據點圖示用占領國的顏色
+func _town_color(s: Dictionary, plain: Color) -> Color:
+	var who := WorldSiege.nation(view.world, s)
+	return plain if who == s["nation"] else (WorldDefs.NATION_COLOR[who] as Color).lightened(0.35)
+
+
+static var _land := {}                     # 據點 id → 離它最近的那塊本國土地 [Rect2…]，湖和山不塗，只算被占走過的
+
+
+## 被占走的據點，周圍的土地在全圖上塗成占領國的顏色
+func _taken(k: float) -> Control:
+	var c := Control.new()
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var todo := []
+	for id in view.world.owners:
+		if not _land.has(id):
+			_land[id] = _land_of(WorldDefs.settlement(id))
+		todo.append([_land[id], WorldDefs.NATION_COLOR[view.world.owners[id]["nation"]]])
+	c.draw.connect(func():
+		for e in todo:
+			for r: Rect2 in e[0]:
+				c.draw_rect(Rect2((r.position + WorldDefs.size * 0.5) * k, r.size * k), Color(e[1], 0.62)))
+	return c
+
+
+static func _land_of(s: Dictionary) -> Array:
+	const STEP := 4.0
+	const OUT := 40                            # 往外找幾格
+	var peers := WorldDefs.settlements.filter(func(o): return o["nation"] == s["nation"] and o != s and o["at"].distance_to(s["at"]) < OUT * STEP * 2.0)
+	var out: Array = []
+	for y in range(-OUT, OUT + 1):
+		var from := INF
+		for x in range(-OUT, OUT + 2):         # 橫的一排連起來畫成一條
+			var p: Vector2 = s["at"] + Vector2(x, y) * STEP
+			var d := p.distance_to(s["at"])
+			var mine: bool = x <= OUT and WorldDefs.grid.nation_at(p) == s["nation"] and (d < 15.0 or not WorldDefs.grid.blocked(p)) and peers.all(func(o): return p.distance_to(o["at"]) >= d)
+			if mine and from == INF:
+				from = p.x
+			elif not mine and from != INF:
+				out.append(Rect2(from - STEP * 0.5, p.y - STEP * 0.5, p.x - from, STEP))
+				from = INF
+	return out
 
 
 func _mark(parent: Control, at: Vector2, icon: String, text: String, c: Color, size := 17) -> void:
