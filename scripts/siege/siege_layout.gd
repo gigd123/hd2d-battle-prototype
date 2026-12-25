@@ -113,7 +113,7 @@ static func choices() -> Array:
 		if d.has("siege"):
 			out.append([t, d["name"] if not t in TownLayouts.RECIPES else "%s（%s%s）" % [d["name"], TownStyle.S[d["nation"]]["name"], d["kind"]], "攻城戰"])
 		elif d.has("raid"):
-			out.append([t, d["name"], "村莊戰"])
+			out.append([t, d["name"] if not d.has("recipe") else "%s（%s%s）" % [d["name"], TownStyle.S[d["nation"]]["name"], d["kind"]], "村莊戰"])
 	return out
 
 

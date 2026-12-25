@@ -307,33 +307,65 @@ func close_menu() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
-## 選一座據點：每國一排，三個按鈕（城鎮、城堡、村莊）；模組拼的樣本接在後面，一排四座，按鈕寫名稱。here = 現在這座，不能按
+static var _pick := ""               # 選單現在看哪一國
+
+## 選一座據點：上面一排選國家，下面城鎮、城堡、村莊各一區，太多就換行。here = 現在這座，不能按
 static func pick_rows(parent: Control, font: int, cb: Callable, here := "") -> void:
-	var row: HBoxContainer
-	var last := ""
+	var by := {}                      # 國家名稱 → 種類 → [編號, 名稱, 說明]
 	for id: String in TownLayouts.FILES:
-		var k := TownLayouts.RECIPES.find(id)
-		var l := TownLayouts.layout(id) if k < 0 else TownLayouts.recipe(id)
-		var group: String = l["nation"] if k < 0 else (TownStyle.S[l["nation"]]["name"] as String) + "各地"
-		if group != last:
-			last = group
-			row = HBoxContainer.new()
-			row.add_theme_constant_override("separation", 8)
-			parent.add_child(row)
+		var c := TownLayouts.card(id)
+		if not by.has(c["group"]):
+			by[c["group"]] = {}
+		if not by[c["group"]].has(c["kind"]):
+			by[c["group"]][c["kind"]] = []
+		by[c["group"]][c["kind"]].append([id, c["name"], c["note"]])
+		if id == here:
+			_pick = c["group"]
+	if not by.has(_pick):
+		_pick = by.keys()[0]
+	var tabs := HFlowContainer.new()
+	var body := VBoxContainer.new()
+	for box: Control in [tabs, body]:
+		box.custom_minimum_size.x = font * 44.0
+		parent.add_child(box)
+	var fill := func() -> void:
+		for n in body.get_children():
+			n.queue_free()
+		for kind: String in by[_pick]:
+			var row := HBoxContainer.new()
+			body.add_child(row)
 			var t := Label.new()
-			t.text = "走進" + (l["name"] as String).trim_suffix(l["kind"]) if k < 0 else group
+			t.text = kind
 			t.add_theme_font_size_override("font_size", font)
-			t.custom_minimum_size.x = font * 6.5
+			t.custom_minimum_size.x = font * 3.0
 			row.add_child(t)
-		var b := Button.new()
-		b.text = l["kind"] if k < 0 else l["name"]
-		if k >= 0:
-			b.tooltip_text = "%s%s：%s" % [TownStyle.S[l["nation"]]["name"], l["kind"], l.get("note", "")]
-		b.disabled = id == here
-		b.custom_minimum_size = Vector2(font * 4.2, font * 1.9)
-		b.add_theme_font_size_override("font_size", font)
-		b.pressed.connect(cb.bind(id))
-		row.add_child(b)
+			var flow := HFlowContainer.new()
+			flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(flow)
+			for e: Array in by[_pick][kind]:
+				var b := _pick_button(flow, e[1], font)
+				b.tooltip_text = e[2]
+				b.disabled = e[0] == here
+				b.pressed.connect(cb.bind(e[0]))
+	var g := ButtonGroup.new()
+	for nm: String in by:
+		var b := _pick_button(tabs, nm, font)
+		b.toggle_mode = true
+		b.button_group = g
+		b.button_pressed = nm == _pick
+		b.pressed.connect(func() -> void:
+			_pick = nm
+			fill.call())
+	fill.call()
+
+
+static func _pick_button(parent: Control, text: String, font: int) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(font * 4.2, font * 1.9)
+	b.add_theme_font_size_override("font_size", font)
+	parent.add_child(b)
+	return b
 
 
 class TownMenu extends Control:

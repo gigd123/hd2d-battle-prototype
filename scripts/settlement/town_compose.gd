@@ -32,6 +32,7 @@ extends RefCounted
 ##   mods      模組：[名稱, x, y, 轉幾度, 選項]，見 town_modules.gd
 ##   siege     攻城面要改的欄位（見 siege_layout.gd）；不寫的由 _siege() 依牆長、牆高算。設 false = 不能攻打
 ##   ladders   雲梯幾道（1～4）；yard 城門內空地的深度（公尺，預設 34，裡面不擺房子）
+##   raid      村莊戰的路線與守軍位置（沒有城牆的據點，見 battle_town_ai.gd），座標跟配方一樣
 ##   其他（map、sun、mound、bumps、stream、forest、trees、terraces、people…）原樣放進格局
 
 const PASS := ["map", "sun", "mound", "bumps", "stream", "forest", "terraces", "dirt_tint", "grass_tint", "note", "waters", "water_y", "slopes", "look", "hills", "berms"]
@@ -134,6 +135,8 @@ func _run(r: Dictionary) -> void:
 		lay["spawn"] = r["spawn"]
 		lay["face"] = r.get("face", Vector2(0, -1))
 		lay["horse"] = (r["spawn"] as Vector2) + Vector2(4, 1)
+		if r.has("raid"):
+			lay["raid"] = (r["raid"] as Dictionary).duplicate(true)
 
 
 # ---------------------------------------------------------------------------
@@ -503,6 +506,14 @@ func _wood(poly: Array) -> void:
 	var box := Rect2(poly[0], Vector2.ZERO)
 	for p: Vector2 in poly:
 		box = box.expand(p)
+	# 村莊戰：攻方集結的空地、進村的路線、守軍的位置不種樹
+	var keep: Array = []                 # [點, 離這條線幾公尺內]
+	for ln: Dictionary in (lay["raid"]["lanes"] + [lay["raid"]["cav_lane"]] if lay.has("raid") else []):
+		keep.append([[ln["from"], ln["from"]], 17.0])
+		keep.append([[ln["from"]] + ln["to"], 6.0])
+	for k: String in (["foot", "arc", "cav"] if lay.has("raid") else []):
+		for q: Array in lay["raid"][k]:
+			keep.append([[q[0], q[0]], 7.0])
 	var y := box.position.y
 	while y < box.end.y:
 		var x := box.position.x
@@ -515,6 +526,8 @@ func _wood(poly: Array) -> void:
 			if feet.any(func(f: Array) -> bool: return _overlap(f, spot, 0.0)):
 				continue
 			if (lay["paint"] as Array).any(func(e: Array) -> bool: return e[1] == "line" and _near_line(p, e[3], float(e[2]) * 0.5 + 1.6)):
+				continue
+			if keep.any(func(e: Array) -> bool: return _near_line(p, e[0], e[1])):
 				continue
 			lay["trees"].append([p.x, p.y, rng.randf_range(0.95, 1.4)])
 		y += STEP

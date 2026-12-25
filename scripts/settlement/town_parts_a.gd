@@ -16,6 +16,9 @@ static func build(id: String, k: TownKit, o: Dictionary) -> void:
 	# 碼頭、木船、曬魚架、蘆葦各國共用 D 國的木造版；風車、大船、墓園…在 TownPartsX；營火用 C 國的、礦坑用 E 國的
 	if id in TownPartsX.OWN:
 		TownPartsX.build(id, k, o)
+	elif id == "mill":
+		house(k, {"w": 4.6, "d": 5.0, "floors": 1, "ridge": "z", "wall": "stone", "roof": "shake", "door": 0.0})
+		TownPartsB.mill_wheel(k)
 	elif id in ["crag", "mine", "track", "minecart", "coal", "hoist", "furnace"]:
 		Callable(TownPartsE, id).call(k, o)
 	elif id in ["brazier", "bonfire", "woodshed", "logs", "bench"]:
