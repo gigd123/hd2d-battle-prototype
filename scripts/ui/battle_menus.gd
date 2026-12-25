@@ -46,6 +46,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func back() -> void:
 	if _kind == "stats":
 		_leave_stats_page()
+	elif _kind == "wall_lost":
+		pass                               # 第一段已經結束，只能進街道戰或離開
 	elif _kind == "troops":
 		_show_results_page()
 	elif _kind == "help" or _kind == "sound" or _kind == "tests" or _kind == "info":
@@ -100,6 +102,10 @@ func _show_pause_page() -> void:
 			_add_button(box, "回到大地圖", _to_world)
 		_add_button(box, "回初始選單" + ("（這場不算，回到開戰前）" if battle.winner == -1 else ""), _to_menu)
 	else:
+		if battle.siege != null and battle.siege.lay.streets and battle.siege_attacker != 0 and battle.siege_started and battle.winner == -1 and not battle.walls_gone:
+			_add_button(box, "放棄城牆，撤進街道（保留兵力）", func():
+				close()
+				battle.abandon_walls())
 		_add_button(box, "測試功能", _show_tests_page)
 		_add_button(box, "重新開始戰鬥", _restart)
 		_add_button(box, "返回初始選單", _to_menu)
@@ -357,6 +363,25 @@ func _to_world() -> void:
 # ---------------------------------------------------------------------------
 # 戰後結算
 # ---------------------------------------------------------------------------
+## 兩段式的城鎮：城牆失守，列出兩方剩多少人，按下去進街道戰
+func show_wall_lost(c: StreetCarry, go: Callable) -> void:
+	if _kind in PAUSE_KINDS:
+		close()
+	_pause()
+	_clear_panel()
+	_kind = "wall_lost"
+	var box := _make_panel("守軍退進街道" if c.retreated else "城牆失守", 520)
+	var l := Label.new()
+	l.text = "\n".join(c.wall_lines()) + "\n\n兩方剩下的人補滿箭，帶著傷勢進入街道戰。\n守方撐過 %d 分鐘就守住城鎮。" % int(GameConfig.STREET_TIME / 60.0)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(l)
+	_add_button(box, "進入街道戰", func():
+		get_tree().paused = false
+		go.call())
+	_add_button(box, "返回初始選單", _to_menu)
+
+
 func show_results() -> void:
 	if _kind in PAUSE_KINDS:
 		close()
@@ -374,6 +399,8 @@ func _show_results_page() -> void:
 	sub.text = "戰鬥時間 %s%s" % [_fmt_time(battle.battle_time), "（時間到，以剩餘人數判定）" if _time_up() else ""]
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(sub)
+	if GameConfig.street_mode() and GameConfig.street.start_n[0] > 0:
+		sub.text += "\n" + "\n".join(GameConfig.street.wall_lines())
 	box.add_child(_unit_table())
 	var src := Label.new()
 	src.text = _kill_source_line()
@@ -563,6 +590,8 @@ static func _fmt_time(sec: float) -> String:
 func results_text() -> String:
 	var lines: Array[String] = []
 	lines.append("【戰鬥結果】%s　時間 %s%s" % [battle.winner_text(battle.winner), _fmt_time(battle.battle_time), "（時間到）" if _time_up() else ""])
+	if GameConfig.street_mode():
+		lines.append_array(GameConfig.street.wall_lines())
 	if setup:
 		lines.append("設定：" + setup.summary())
 	for ut in _unit_types():
@@ -651,6 +680,7 @@ func _restart() -> void:
 	if setup and setup.random_seed:
 		setup.seed_value = randi() % 100000
 		GameConfig.battle_seed = setup.seed_value
+	GameConfig.keep_fresh_street()
 	get_tree().reload_current_scene()
 
 

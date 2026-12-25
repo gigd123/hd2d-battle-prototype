@@ -1,6 +1,6 @@
 class_name TownBattleTerrain
 extends TownTerrain
-## 在沒有城牆的據點裡打仗（村莊戰；之後城鎮的街道戰也用這個）的地形：格局跟走動版同一份。
+## 在據點裡打仗（村莊戰、城鎮的街道戰）的地形：格局跟走動版同一份。
 ## 多做的事：建築、圍籬、樹登記成士兵的障礙；做一份找路用的地圖（TownNav）；進場後把屋頂高度交給箭矢，箭才不會穿過房子。
 
 const FENCE_R := 0.45
@@ -21,12 +21,27 @@ static func battle_layout(l: Dictionary) -> Dictionary:
 	return t
 
 
+## 街道戰的格局：整座城轉到跟第一段攻城戰一樣的座標（攻方在西），城牆照走動版蓋；所有城門都開著
+## （正面那座被攻破了；後面的讓潰散的守軍逃得出去）
+static func street_layout(l: Dictionary) -> Dictionary:
+	var t := battle_layout(l)
+	var s := SiegeLayout.from_layout(l)
+	t["xf"] = s.town_xf()
+	s.clear_town(t)
+	t["parts_list"] = (t["parts_list"] as Array).map(func(p: Array) -> Array:
+		return [p[0], p[1], p[2], p[3], (p[4] as Dictionary).merged({"closed": false}, true)] if p[0] == "gate" else p)
+	return t
+
+
 func _build_obstacles() -> void:
 	var solid := (lay["parts_list"] as Array).filter(func(p: Array) -> bool: return not NOT_SOLID.has(p[0]))
 	for w: Array in lay["walls"]:
 		_line(TownLayouts.at(lay, w[0]), TownLayouts.at(lay, w[1]), 1.5)
 	for p: Array in solid:
 		var n0 := obstacles.size()
+		if p[0] == "gate":
+			_gate_obstacles(p)
+			continue
 		_part_obstacles([p])
 		var o: Dictionary = p[4]
 		if not (o.has("w") and o.has("d")):
@@ -45,6 +60,16 @@ func _build_obstacles() -> void:
 	for f: Array in lay["fences"]:
 		for i in (f[1] as Array).size() - 1:
 			_line(TownLayouts.at(lay, f[1][i]), TownLayouts.at(lay, f[1][i + 1]), FENCE_R)
+
+
+## 城門：兩側塔樓擋路，中間的門洞走得過去
+func _gate_obstacles(p: Array) -> void:
+	var o: Dictionary = p[4]
+	var c := TownLayouts.at(lay, Vector2(p[1], p[2]))
+	var r := float(o["r"])
+	var side := Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(TownLayouts.turn(lay, p[3]))) * (float(o["gap"]) * 0.5 + r)
+	for s: float in [-1.0, 1.0]:
+		obstacles.append(Vector3(c.x + side.x * s, c.z + side.z * s, r * 1.08))
 
 
 func _add_tree_multimesh(pos: Array, tex: Texture2D, tint: Color, rng: RandomNumberGenerator) -> void:
