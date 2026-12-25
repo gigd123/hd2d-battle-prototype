@@ -30,10 +30,7 @@ static func create(w: WorldState, enemy: String) -> WorldBattle:
 static func make_setup(w: WorldState, enemy: String) -> BattleSetup:
 	var me := w.player()
 	var foe := w.party(enemy)
-	var s := BattleSetup.load_json(GameConfig.LAST_SETUP_PATH) if DisplayServer.get_name() != "headless" else null
-	if s == null:
-		s = BattleSetup.make_default()
-		s.player_mounted = true
+	var s := base_setup()
 	s.siege = false
 	s.terrain_type = WorldDefs.terrain_at(me["pos"])
 	s.map_size = 0
@@ -51,6 +48,31 @@ static func make_setup(w: WorldState, enemy: String) -> BattleSetup:
 	s.commander[1] = 0
 	s.hero_style = ["", ""]
 	return s
+
+
+## 測試平台上次的「戰鬥設定」，沒有就用預設
+static func base_setup() -> BattleSetup:
+	var s := BattleSetup.load_json(GameConfig.LAST_SETUP_PATH) if DisplayServer.get_name() != "headless" else null
+	if s == null:
+		s = BattleSetup.make_default()
+		s.player_mounted = true
+	return s
+
+
+## 這支軍隊上戰場會用到哪些配置（UnitDefs 編號）。照編成算，不管現在剩幾人；背景預讀圖用
+static func battle_loadouts(p: Dictionary) -> Array:
+	var ids: Array = p["troops"].map(func(r): return [r["loadout"], int(r["unit"])])
+	var ld := lord_loadout(p) if p["id"] != WorldDefs.PLAYER else ""
+	if ld != "":
+		ids.append([ld, int(UnitDefs.get_def(UnitDefs.index_of(ld))["unit"])])
+	var out: Array = []
+	for e in ids:
+		var l := UnitDefs.resolve(e[0], e[1])
+		var mix: PackedInt32Array = UnitDefs.get_def(l)["mix"]      # 每人隨機配武器的兵種：實際上場的是這幾種
+		for k in ([l] if mix.is_empty() else Array(mix)):
+			if not out.has(k):
+				out.append(k)
+	return out
 
 
 static func _rows(p: Dictionary) -> Array:

@@ -36,14 +36,18 @@ func setup(p: Dictionary) -> void:
 	base.material_override = WorldMapArt._mat(Color(0.95, 0.72, 0.25) if me else team)
 	base.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(base)
-	var picks := [_pick(p, 2, true), _pick(p, 0, false), _pick(p, 1, false)]
-	if WorldBattle.lord_loadout(p) != "":
-		picks[0] = WorldBattle.lord_loadout(p)
+	var picks := men(p)
 	for k in 3:
 		if picks[k] != "":
 			_add_man(picks[k], Vector2.ZERO if k == 0 else FOLLOW[k - 1], p["nation"])
 	_add_flag(p, me)
 	add_child(WorldMapArt.label("", 9.0, 34, Color(1.0, 0.9, 0.55) if me else team.lightened(0.6)))
+
+
+## 畫哪三個人（配置 id，"" = 沒有）：領主、步兵、弓兵
+static func men(p: Dictionary) -> Array:
+	var lord := WorldBattle.lord_loadout(p)
+	return [lord if lord != "" else _pick(p, 2, true), _pick(p, 0, false), _pick(p, 1, false)]
 
 
 ## 名冊裡某一線（0 步、1 弓、2 騎）的代表：top = 最高階，否則人最多的。看編成不看現有人數，打完仗外觀不會變

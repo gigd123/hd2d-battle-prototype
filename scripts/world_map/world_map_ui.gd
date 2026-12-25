@@ -22,6 +22,7 @@ var _town_key := ""                        # 名冊有變才重畫
 var _menu: Control = null
 var _confirm_new := false
 var _locked := false                       # 開著的視窗一定要選一個，不能按 Esc 關掉
+var foe := ""                              # 遭遇視窗正開著的對手（"" = 沒有），背景先讀這一場的圖
 var _news: Label
 var _news_lines: Array[String] = []
 var _walk_key := []                        # 提示裡的路程只在換目標、換位置時重算
@@ -256,6 +257,7 @@ func close_menu() -> void:
 		_menu.queue_free()
 		_menu = null
 	_locked = false
+	foe = ""
 
 
 ## 蓋住畫面的視窗（選單、遭遇、戰報共用，開著時時間停住）。Esc 關掉
@@ -291,6 +293,7 @@ func show_encounter(enemy: String, caught := false) -> void:
 	var foe := w.party(enemy)
 	var box := _open_window(("%s 追上你了" if caught else "遭遇 %s") % foe["name"])
 	_locked = caught
+	self.foe = enemy
 	var g := GridContainer.new()
 	g.columns = 5
 	g.add_theme_constant_override("h_separation", 26)

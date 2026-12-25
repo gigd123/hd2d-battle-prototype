@@ -27,21 +27,38 @@ const LOAD_BATCH := 24                      # 一批幾個圖層：解開的圖�
 
 static func load_pending() -> void:
 	while not _pending.is_empty():
-		var batch := _pending.slice(0, LOAD_BATCH)
-		_pending = _pending.slice(LOAD_BATCH)
+		var batch := take_pending(LOAD_BATCH)
 		var out: Array = []
 		out.resize(batch.size() * 2)
-		var job := func(i: int) -> void:
-			var b: Array = batch[i >> 1]
-			out[i] = (b[1] as BakedSpriteSet).decode_hd(b[2], i & 1 == 1)
-		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, out.size(), -1, true, "讀士兵圖"))
-		for i in batch.size():
-			var a: HdAtlas = batch[i][0]
-			var bs: BakedSpriteSet = batch[i][1]
-			# 解不開（匯入格式跟預期不同）就走引擎一般的讀法
-			var col: Image = out[i * 2] if out[i * 2] != null else bs.hd_image(batch[i][2])
-			var nrm: Image = out[i * 2 + 1] if out[i * 2 + 1] != null else bs.hd_image(batch[i][2], true)
-			a._set_images(col, nrm)
+		WorkerThreadPool.wait_for_group_task_completion(
+			WorkerThreadPool.add_group_task(load_one.bind(batch, out), out.size(), -1, true, "讀士兵圖"))
+		put_loaded(batch, out)
+
+
+## 拿走最多 n 個還沒讀的圖層。大地圖的背景預讀（BattlePreload）也用這三個：拿走 → 工作執行緒 load_one → 主執行緒 put_loaded
+static func take_pending(n: int) -> Array:
+	var batch := _pending.slice(0, n)
+	_pending = _pending.slice(n)
+	return batch
+
+
+## 工作執行緒：解開並傳到顯示卡。i 的偶數是顏色圖、奇數是法線圖；解不開留 null
+static func load_one(i: int, batch: Array, out: Array) -> void:
+	var b: Array = batch[i >> 1]
+	var img := (b[1] as BakedSpriteSet).decode_hd(b[2], i & 1 == 1)
+	if img != null:
+		out[i] = ImageTexture.create_from_image(img)
+
+
+static func put_loaded(batch: Array, out: Array) -> void:
+	for i in batch.size():
+		var a: HdAtlas = batch[i][0]
+		var bs: BakedSpriteSet = batch[i][1]
+		if out[i * 2] != null and out[i * 2 + 1] != null:
+			a.color = out[i * 2]
+			a.normal = out[i * 2 + 1]
+		else:                                  # 解不開（匯入格式跟預期不同）就走引擎一般的讀法
+			a._set_images(bs.hd_image(batch[i][2]), bs.hd_image(batch[i][2], true))
 			bs.drop_hd_image(batch[i][2])
 
 
@@ -172,8 +189,14 @@ func _set_rects(cells: Array) -> void:
 	rects = ImageTexture.create_from_image(Image.create_from_data(16, rows, false, Image.FORMAT_RGBAF, d.to_byte_array()))
 
 
+## 還有圖層沒讀圖
+static func has_pending() -> bool:
+	return not _pending.is_empty()
+
+
 func material(shader: String) -> ShaderMaterial:
-	load_pending()
+	if color == null if layers.is_empty() else layers.any(func(a): return a.color == null):
+		load_pending()
 	var m := ShaderMaterial.new()
 	if layers.is_empty():
 		m.shader = load(shader)
