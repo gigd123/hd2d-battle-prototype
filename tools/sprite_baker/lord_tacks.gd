@@ -9,6 +9,7 @@ const L := preload("res://tools/sprite_baker/lord_parts.gd")
 
 const SNOW_DUN := Color(0.52, 0.48, 0.42)    # C 國王的馬：灰米色、深鬃
 const GOLDEN := Color(0.40, 0.24, 0.10)      # 皇帝的馬：金棕色、黑鬃
+const L2 := preload("res://tools/sprite_baker/lord_parts_2.gd")
 const LIVER := Color(0.23, 0.14, 0.10)
 
 
@@ -40,6 +41,15 @@ static func dress(root: Node3D, kind: String) -> void:
 		"horse_l_a_corwin":
 			M._horse_body(root, C.DARK.lightened(0.03), C.DARK, C.DARK)
 			_caparison(root, L.RAVEN, N.A_BLUE.darkened(0.35), N.A_BLUE.darkened(0.2), N.A_PLATE_D, N.STEEL_D)
+		"horse_l_a_gerwin":
+			M._horse_body(root, C.DARK.lightened(0.03), C.DARK, C.DARK)
+			_caparison(root, L2.SLATE, N.STEEL_D, N.STEEL_D, N.A_PLATE, L2.SLATE)
+		"horse_l_a_beaumont":
+			M._horse_body(root, M.DUN, M.B_COAT_D, C.CREAM)
+			_caparison(root, L2.WINE, L2.VINE, L.OLD_GOLD, N.A_PLATE, L.OLD_GOLD.darkened(0.2))
+		"horse_l_a_deane":
+			M._horse_body(root, M.B_COAT, M.B_COAT_D, C.DARK)
+			_caparison(root, L2.ROAD, N.A_IVORY.darkened(0.16), C.LEATHER_D, N.A_PLATE, N.A_PLATE_D)
 		"horse_l_b_emperor":
 			M._horse_body(root, GOLDEN, C.DARK, C.CREAM)
 			_emperor(root)
