@@ -18,11 +18,12 @@ extends RefCounted
 ##   wards     城裡、城外的另一圈牆（雙重城牆、甕城、內城）：{"pts": 順時針的點, "loop": 是否圍成一圈, "gates": [[第幾段, 0～1, 是否關著, 名稱]],
 ##             "towers": {編號: 選項或 null}, "h": 牆高, "climb": 沿著山坡往上爬}。只有正面那道牆能攻打，這些在攻城戰是背景
 ##   waters    海、湖：{"poly", "depth", "soft": 岸邊緩坡幾公尺, "ice": 結冰（走得上去）}；water_y 水面高度（海崖上的城寫負很多）
-##   moat      護城河：{"w": 寬, "gap": 離城牆幾公尺, "river": true = 一條橫過城前的河，不寫 = 繞城一圈}；城門前自動有橋。攻城戰直接用 SiegeLayout.moat 的玩法（橋與填平）
+##   moat      護城河：{"w": 寬, "gap": 離城牆幾公尺, "river": true = 一條橫過城前的河，不寫 = 繞城一圈，"arch": 石拱橋、"chains": false = 不要吊橋鐵鍊}；城門前自動有橋。攻城戰直接用 SiegeLayout.moat 的玩法（橋與填平）
 ##   berms     土堤：[[點…], 高, 半寬]，沿線隆起（別橫過城門前的路）
 ##   skin      城牆、塔、城門換一種牆面（B 國 "earth" 夯土）
 ##   look      蓋掉戰場的草木、光、天空（HdField.over，荒漠用）；hills 後面的小山 [x, y, 半徑, 高]
 ##   open      這幾段不築牆（靠湖、靠海的那一面）；wood 這幾段改成木柵（C 國森林堡）
+##   palisade  true = 每一面都是木柵（正面攻城外觀另外寫 siege 的 wall_style，C 國用 "c_wood"）
 ##   woods     密林：[多邊形…]，裡面每 6～7 公尺一棵樹，自動避開房子與路
 ##   hill      true = 只有城牆裡是高地（mound），城外的莊園、田在坡下
 ##   slopes    城外的山：[{"dir": 往哪邊變高, "from", "to": 沿那個方向幾公尺開始、到頂, "h": 多高, "fade": Vector2（城南 y 從哪到哪變平）, "back": Vector2（城後 y 從哪到哪變平，谷口用）}]，不會蓋進城牆裡
@@ -311,8 +312,11 @@ func _ring(r: Dictionary) -> void:
 	# 正面：由東往西走（城內在右手邊），中間留給城門
 	var e := Vector2(ring[n - 1].x - trim[n - 1], fy)
 	var w := Vector2(ring[0].x + trim[0], fy)
-	lay["walls"].append([e, Vector2(gx + gh - 0.6, fy), _wall_opt()])
-	lay["walls"].append([Vector2(gx - gh + 0.6, fy), w, _wall_opt()])
+	for ab: Array in [[e, Vector2(gx + gh - 0.6, fy)], [Vector2(gx - gh + 0.6, fy), w]]:
+		var o := _wall_opt()
+		if r.get("palisade", false):
+			o["palisade"] = true
+		lay["walls"].append([ab[0], ab[1], o])
 	var g: Dictionary = (st("gate") as Dictionary).duplicate()
 	g["wall_h"] = lay["wall_h"]
 	lay["parts_list"].append(["gate", gx, fy, 180, g])
@@ -389,7 +393,7 @@ func _moat(r: Dictionary) -> void:
 			lay["waters"].append({"poly": [a - d + out * gap, a - d + out * (gap + w), b + d + out * (gap + w), b + d + out * gap], "depth": depth, "soft": 1.4})
 	lay["waters"].append({"poly": [Vector2(fx.x, fy + gap), Vector2(fx.y, fy + gap), Vector2(fx.y, fy + gap + w), Vector2(fx.x, fy + gap + w)], "depth": depth, "soft": 1.4, "front": true})
 	lay["parts_list"].append(["bridge", gx, fy + gap + w * 0.5, 90, {"ln": w + 2.4, "w": 5.6, "y": 0.0, "front": true, "arch": m.get("arch", false)}])
-	if not m.get("arch", false):
+	if not m.get("arch", false) and m.get("chains", true):
 		lay["parts_list"].append(["chains", gx, fy, 0, {"ln": gap + w * 0.35, "h": 6.0, "front": true}])
 
 
