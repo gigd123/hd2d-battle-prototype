@@ -81,7 +81,8 @@ static func title(team_: Array, who := func(p): return p["name"]) -> String:
 # 名冊 ↔ 戰果：一邊有好幾支軍隊時，同兵種合成一列上場，打完照各自帶來的人數分回去
 # ---------------------------------------------------------------------------
 ## 上場的編成（BattleSetup.armies 的一邊）：領主們在最前面，帶頭的第一個（戰場上他是主將）
-static func rows(team_: Array) -> Array:
+## siege = 攻城：領主排在後面，不然他會被派去推攻城槌
+static func rows(team_: Array, siege := false) -> Array:
 	var lords: Array = []
 	var out: Array = []
 	for p in team_:
@@ -90,7 +91,7 @@ static func rows(team_: Array) -> Array:
 				lords.append(r)
 			else:
 				_add(out, r, ["count"])
-	return lords + out
+	return out + lords if siege else lords + out
 
 
 ## 還沒開打的戰果列（全員存活）

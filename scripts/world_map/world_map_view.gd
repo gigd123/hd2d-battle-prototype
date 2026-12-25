@@ -258,8 +258,13 @@ func _read_events() -> void:
 					ui.toast("%s被圍，進不去；打跑圍城的敵軍就能解圍" % s["name"], 4.0)
 				elif s["kind"] == "village":
 					ui.toast("抵達%s（進村之後才做）" % s["name"])
+				elif WorldDefs.grid:
+					ui.show_siege(e["id"])
 				else:
-					ui.toast("抵達%s（敵國據點，玩家自己攻城之後才做）" % s["name"] if WorldDefs.grid else "%s 是敵方據點，進不去（攻城之後才做）" % s["name"])
+					ui.toast("%s 是敵方據點，進不去（攻城只在五國地圖）" % s["name"])
+			"siege":
+				waiting = false
+				ui.show_siege(e["id"])
 			"meet":
 				var q := world.party(e["id"])
 				if q["nation"] == world.player()["nation"]:
@@ -293,7 +298,20 @@ func toggle_wait() -> void:
 ## 開戰：先存檔（戰鬥途中離開就回到這裡），再進戰場
 func fight(enemy: String, friend := "") -> void:
 	save()
-	var b := WorldBattle.create(world, enemy, friend)
+	_enter(WorldBattle.create(world, enemy, friend))
+
+
+## 攻城：進那座據點的實景打
+func storm(town: String) -> void:
+	save()
+	_enter(WorldBattle.create_siege(world, town))
+
+
+func auto_storm(town: String) -> void:
+	_auto(WorldBattle.create_siege(world, town))
+
+
+func _enter(b: WorldBattle) -> void:
 	_preload.fight(b.us + b.them)
 	b.can_save = _can_save
 	GameConfig.begin_world_battle(b)
@@ -308,7 +326,10 @@ func withdraw(enemy: String, caught: bool) -> void:
 
 
 func auto_fight(enemy: String, friend := "") -> void:
-	var b := WorldBattle.create(world, enemy, friend)
+	_auto(WorldBattle.create(world, enemy, friend))
+
+
+func _auto(b: WorldBattle) -> void:
 	b.can_save = _can_save
 	b.auto_resolve()
 	_set_world(world)
@@ -402,6 +423,9 @@ func _click(at: Vector2) -> void:
 			return
 	elif hit["kind"] == "town":
 		if world.player()["inside"] == hit["id"]:
+			return
+		if world.player()["siege"] == hit["id"]:      # 正在圍的城：打開圍城視窗，不要走掉
+			ui.show_siege(hit["id"])
 			return
 		world.go_town(WorldDefs.PLAYER, hit["id"])
 	elif hit["id"] == WorldDefs.PLAYER:

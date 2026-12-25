@@ -181,12 +181,70 @@ static func arrive(w: WorldState, p: Dictionary, s: Dictionary) -> void:
 			return                             # 走過來的路上有領主回城了
 		w.sieges.append({"town": s["id"], "nation": p["nation"], "since": w.ticks, "until": w.ticks + int(prep(s) / WorldState.TICK), "storm": false})
 		w.events.append({"kind": "news", "text": "%s 圍攻%s" % [WorldState._who(p), s["name"]]})
+	_camp(w, p, s)
+
+
+static func _camp(w: WorldState, p: Dictionary, s: Dictionary) -> void:
 	var k := besiegers(w, s["id"]).size()
 	p["siege"] = s["id"]
 	if k > 0:                                  # 後到的在旁邊紮營，不要疊在一起
 		var spot := WorldDefs.grid.open_near(WorldState.gate(s) + Vector2(WorldDefs.CAMP_GAP * (k + 1) / 2 * (1 if k % 2 == 1 else -1), 0.0), WorldDefs.CAMP_GAP)
 		if spot != Vector2.INF and WorldDefs.grid.clear(p["pos"], spot):
 			p["pos"] = spot
+
+
+# ---------------------------------------------------------------------------
+# 玩家攻城：走到敵國據點門口可以圍城（或加入自己國家的圍城），準備好了自己決定什麼時候進攻。
+# 進攻的那一仗在 WorldBattle（create_siege），打完用下面的 won／lost 寫回。
+# ---------------------------------------------------------------------------
+## 玩家為什麼不能圍這座據點（"" = 可以）
+static func why_not(w: WorldState, s: Dictionary) -> String:
+	var g := at(w, s["id"])
+	if WorldState.count(w.player(), "n") == 0:
+		return "沒有能上場的士兵"
+	if _last(w, nation(w, s)):
+		return "這是這個國家最後一座據點，外交做好之前還不能攻打"
+	if not g.is_empty() and g["nation"] != w.player()["nation"]:
+		return "別國的軍隊正在圍這座據點"
+	return "友軍正在攻打城牆，等他們打完" if g.get("storm", false) else ""
+
+
+static func player_camp(w: WorldState, s: Dictionary) -> void:
+	var me := w.player()
+	if at(w, s["id"]).is_empty():
+		w.sieges.append({"town": s["id"], "nation": me["nation"], "since": w.ticks, "until": w.ticks + int(prep(s) / WorldState.TICK), "storm": false})
+	me["go"] = WorldState._no_go()
+	_camp(w, me, s)
+
+
+## 圍城準備還要幾小時（0 = 可以進攻）
+static func prep_left(w: WorldState, s: Dictionary) -> float:
+	var g := at(w, s["id"])
+	return prep(s) if g.is_empty() else maxf(prep(s) - (w.ticks - int(g["since"])) * WorldState.TICK, 0.0)
+
+
+## 玩家撤圍；友軍還在的話會自己決定要不要攻
+static func player_leave(w: WorldState) -> void:
+	w.player()["siege"] = ""
+
+
+## 守軍寫成一支軍隊的樣子，才能跟領主們一起上戰場、一起算傷亡
+static func garrison(w: WorldState, s: Dictionary) -> Dictionary:
+	var owner := nation(w, s)
+	var n := guard(w, s)
+	return {"id": "guard:%s:%s" % [owner, s["id"]], "name": "守軍", "nation": owner, "pos": WorldState.gate(s), "inside": s["id"], "siege": "", "fight": "", "plan": "",
+		"troops": TroopTree.army_rows(owner, n).map(func(r): return {"loadout": r["loadout"], "unit": r["unit"], "cap": r["count"], "n": r["count"], "w": 0}) if n > 0 else []}
+
+
+## 玩家那一仗打贏：據點易主。lead = 帶頭的，由他暫管、留人守城
+static func won(w: WorldState, s: Dictionary, lead: Dictionary) -> void:
+	var inside := defenders(w, s["id"])
+	var owner := nation(w, s)
+	var g := {"nation": lead["nation"]}
+	w.sieges.erase(at(w, s["id"]))
+	for p in besiegers(w, s["id"]):
+		p["siege"] = ""
+	_take(w, g, s, owner, lead, inside)
 
 
 ## 加上正在趕來的大軍
@@ -233,6 +291,10 @@ static func tick(w: WorldState) -> void:
 			continue
 		if w.ticks < int(g["until"]) or by.any(func(p): return p["fight"] != ""):
 			continue                           # 正在跟援軍打：打完再攻
+		if w.player() in by:                   # 玩家也在圍：問他要不要進攻
+			g["until"] = w.ticks + int(WorldDefs.SIEGE_ASK / WorldState.TICK)
+			w.events.append({"kind": "siege", "party": WorldDefs.PLAYER, "id": g["town"]})
+			continue
 		if g["storm"]:
 			_settle(w, g, by, s)
 		elif odds(w, by, s) >= WorldDefs.SIEGE_STORM and _with(w, by, s).size() <= by.size():      # 大軍到齊才攻
@@ -308,7 +370,8 @@ static func _take(w: WorldState, g: Dictionary, s: Dictionary, owner: String, le
 	lead["go"] = WorldState._no_go()
 	lead["pos"] = WorldState.gate(s)
 	lead["inside"] = s["id"]
-	lead["plan"] = "patrol"
+	if lead["id"] != WorldDefs.PLAYER:
+		lead["plan"] = "patrol"
 	lead["stay"] = w.ticks + int(WorldDefs.HOLD_HOURS / WorldState.TICK)
 	_expel_player(w, s)
 

@@ -154,8 +154,8 @@ func _next(w: WorldState, foe: String, others: Array) -> int:
 	var me := w.player()
 	var foes := _foes(w, foe)
 	var near: bool = not foes.is_empty() and (foes[0]["id"] == _target(w, foe) or _dist(me, foes[0]) < URGENT_RANGE * WorldDefs.stretch)
-	if near:
-		for l in _needs(me) + _needs(foes[0]) + _all_needs(others):
+	if near or not others.is_empty():
+		for l in _needs(me) + (_needs(foes[0]) if near else []) + _all_needs(others):
 			if not _busy(l):
 				return l
 	for l: int in _pictures:

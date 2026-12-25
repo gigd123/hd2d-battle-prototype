@@ -133,6 +133,11 @@ func _ready() -> void:
 		player.respawn_enabled = setup.player_respawn
 		if setup.player_hero:
 			player.set_hero(true)
+	if walls and GameConfig.world_battle != null:      # 從大地圖來攻城：武器照平常帶的，倒下不重生
+		player.configure(0, GameConfig.setup.player_weapons)
+		player.respawn_enabled = false
+		if GameConfig.setup.player_hero:
+			player.set_hero(true)
 	battle.setup(terrain, null if (stress_mode or spectator) else player)
 	battle.siege = siege_map
 	if terrain is TownBattleTerrain:
@@ -205,7 +210,7 @@ func _ready() -> void:
 	menus.name = "Menus"
 	menus.battle = battle
 	menus.player = null if (stress_mode or spectator) else player
-	menus.setup = setup
+	menus.setup = GameConfig.setup if GameConfig.world_battle != null else setup
 	add_child(menus)
 
 	apply_postfx()
@@ -225,7 +230,7 @@ func _ready() -> void:
 		if siege_map:
 			var siege_name: String = town.get("name", "攻城戰")
 			if GameConfig.siege_side == 0:
-				hud.toast(Lang.t("{0}：你是攻方（{1} 人）。扛雲梯上牆、推攻城槌撞開城門（Esc → 測試功能可換守方）", [siege_name, battle.alive_count[0]]), 5.0)
+				hud.toast(Lang.t("{0}：你是攻方（{1} 人）。扛雲梯上牆、推攻城槌撞開城門" if GameConfig.world_battle != null else "{0}：你是攻方（{1} 人）。扛雲梯上牆、推攻城槌撞開城門（Esc → 測試功能可換守方）", [siege_name, battle.alive_count[0]]), 5.0)
 			else:
 				hud.toast(Lang.t("{0}：你是守方（{1} 人）。守住城牆與城門 10 分鐘（Esc → 測試功能可換攻方）", [siege_name, battle.alive_count[0]]), 5.0)
 		elif not raid.is_empty():
@@ -747,8 +752,8 @@ func _on_battle_finished(winner: int) -> void:
 				print("[catapult] 發射、砸城門、砸倒、砸到、誤傷 = %s　人手剩 %d" % [c.stats, c.crew_left()])
 		get_tree().quit()
 		return
-	# 野戰：稍等一下讓最後一擊演完，再跳結算畫面（攻城戰、壓力測試照舊只顯示提示）
-	if setup and menus:
+	# 野戰、大地圖的攻城：稍等一下讓最後一擊演完，再跳結算畫面（測試用的攻城戰、壓力測試照舊只顯示提示）
+	if (setup or GameConfig.world_battle != null) and menus:
 		get_tree().create_timer(2.0).timeout.connect(func():
 			if is_instance_valid(menus):
 				menus.show_results()

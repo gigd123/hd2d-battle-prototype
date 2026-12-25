@@ -376,7 +376,7 @@ func show_wall_lost(c: StreetCarry, go: Callable) -> void:
 	_add_button(box, "進入街道戰", func():
 		get_tree().paused = false
 		go.call())
-	_add_button(box, "返回初始選單", _to_menu)
+	_add_button(box, "返回初始選單" if GameConfig.world_battle == null else "回初始選單（這場不算，回到開戰前）", _to_menu)
 
 
 func show_results() -> void:

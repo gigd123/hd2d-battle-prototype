@@ -211,6 +211,8 @@ func _ready() -> void:
 		WorldDefs.use(WorldDefs.AB)
 	if parts.is_empty() or "melee" in parts:
 		_melee()
+	if parts.is_empty() or "storm" in parts:
+		_storm()
 	if parts.is_empty() or "campaign" in parts:
 		_campaign()
 		WorldDefs.use(WorldDefs.AB)
@@ -456,6 +458,115 @@ func _melee() -> void:
 	chk("戰場的人數分得回各支軍隊", range(parts.size()).all(func(k): return parts[k].reduce(func(n, r): return n + int(r["start"]), 0) == WorldState.count(b.them[k], "n")))
 	field.free()
 	GameConfig.end_world_battle()
+
+
+## 玩家攻城：圍城、準備、友軍加入、進攻的各種收場、兩段式戰果合併
+func _storm() -> void:
+	WorldDefs.use(WorldDefs.FIVE)
+	var w := WorldState.new_game()
+	var me := w.player()
+	var s := WorldDefs.settlement("b_wall_castle")
+	me["inside"] = ""
+	me["pos"] = WorldState.gate(s)
+	for p in w.parties:
+		p["rest"] = 1 << 30                    # 領主都待在城裡
+	w.go_town(WorldDefs.PLAYER, s["id"])
+	w.tick()
+	chk("走到敵國據點門口", w.events.any(func(e): return e["kind"] == "arrive" and e["id"] == s["id"]) and WorldSiege.why_not(w, s) == "")
+	WorldSiege.player_camp(w, s)
+	var mate: Dictionary = w.parties.filter(func(p): return p["nation"] == "a" and p != me)[0]
+	mate["inside"] = ""
+	mate["pos"] = WorldState.gate(s)
+	WorldSiege.arrive(w, mate, s)
+	mate["siege"] = s["id"]
+	w.events.clear()
+	var t0 := w.ticks
+	while not w.events.any(func(e): return e["kind"] == "siege") and w.ticks - t0 < 4000:
+		w.tick()
+	chk("準備好會問玩家，友軍不會自己先攻", absf((w.ticks - t0) * WorldState.TICK - WorldSiege.prep(s)) < 1.0 and WorldSiege.prep_left(w, s) == 0.0 and not WorldSiege.at(w, s["id"])["storm"], "%.1f 小時" % ((w.ticks - t0) * WorldState.TICK))
+	w.save_json(tmp_path)
+	var v := WorldState.load_json(tmp_path)
+	chk("圍城中存讀檔", v.to_dict() == w.to_dict())
+	WorldSiege.player_leave(v)
+	v.events.clear()
+	v.tick()
+	chk("撤圍後友軍還在圍", WorldSiege.besiegers(v, s["id"]).size() == 1 and not WorldSiege.at(v, s["id"]).is_empty())
+	var seats: Array = WorldDefs.settlements.filter(func(x): return x["nation"] != "a")
+	chk("每座據點都有攻城戰場", WorldDefs.settlements.all(func(x):
+		var c := WorldBattle.new()
+		c.town = x["id"]
+		return SiegeLayout.of(c.siege_scene()) != null))
+	# 各種收場：城牆那段就結束、打進街道才結束
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	var ends := {}
+	var good := true
+	for i in 160:
+		w = WorldState.new_game()
+		w.ticks = i * 53
+		me = w.player()
+		s = seats[i % seats.size()]
+		me["inside"] = ""
+		me["pos"] = WorldState.gate(s)
+		WorldSiege.player_camp(w, s)
+		for p in w.parties.filter(func(p): return p["nation"] == "a" and p != me).slice(i % 5, i % 5 + i % 3):
+			p["inside"] = ""
+			p["siege"] = s["id"]
+			p["pos"] = me["pos"]
+		w.guards[s["id"]] = float(rng.randi_range(0, WorldSiege.guard_cap(s)))
+		var owner := WorldSiege.nation(w, s)
+		var b := WorldBattle.create_siege(w, s["id"])
+		b.can_save = false
+		var start := {}
+		for t in 2:
+			var n := 0
+			for p in [b.us, b.them][t]:
+				start[p["id"]] = _heads(p)
+				n += _heads(p)
+			good = good and n == b.setup.side_total(t)
+		if i % 4 == 0:
+			b.auto_resolve()
+		else:
+			GameConfig.begin_world_battle(b)
+			var wall := _half(b.setup.armies.map(func(rows): return rows.map(func(r): return [r["loadout"], r["unit"], int(r["count"])])), rng)
+			var res := wall
+			if i % 3 == 0:                        # 打進街道：第二段只有活下來的人
+				GameConfig.street = StreetCarry.new()
+				GameConfig.street.wall = wall
+				res = _half(wall.sides.map(func(rows): return rows.filter(func(r): return r["alive"] > 0).map(func(r): return [r["loadout"], r["unit"], r["alive"]])), rng)
+			res.player_down = i % 8 < 4
+			res.winner = i % 2
+			[b.finish, b.retreat, b.give_up][i % 4 - 1].call(res)
+			GameConfig.street = null
+			GameConfig.end_world_battle()
+		ends[b.end] = int(ends.get(b.end, 0)) + 1
+		var won := b.won()
+		good = good and (WorldSiege.nation(w, s) == ("a" if won else owner)) and me["siege"] == ""
+		var x: Array[int] = _nums(b.report[1])
+		if won or b.end == WorldBattle.End.RETREAT:
+			var left := WorldSiege.guard(w, s) if won and w.owners.get(s["id"], {}).get("by", "") == WorldDefs.PLAYER else 0
+			good = good and _heads(me) == start[WorldDefs.PLAYER] - x[0] - x[2] - left
+			if not won:
+				x = _nums(b.report[1 + b.us.size()])
+				good = good and WorldSiege.guard(w, s) == start[b.them[0]["id"]] - x[0] - x[2]
+		for p in w.parties:
+			for r in p["troops"]:
+				good = good and r["n"] >= 0 and r["w"] >= 0
+		if not good:
+			chk("玩家攻城", false, "第 %d 場 %s 剩 %d 守軍 %d %s" % [i, s["name"], _heads(me), WorldSiege.guard(w, s), b.report])
+			return
+	chk("160 場攻城：各種收場、街道戰合併，名冊與守軍都對得起來", good and ends.size() == 4, str(ends))
+
+
+## 打到一半的戰果。armies：兩邊各 [[兵種, 步弓騎, 人數]…]
+func _half(armies: Array, rng: RandomNumberGenerator) -> BattleResult:
+	var res := BattleResult.new()
+	for t in 2:
+		for r in armies[t]:
+			var dead := rng.randi_range(0, r[2])
+			var fled := rng.randi_range(0, r[2] - dead)
+			res.sides[t].append({"loadout": r[0], "unit": r[1], "name": "", "start": r[2], "dead": dead, "fled": fled, "alive": r[2] - dead - fled})
+	return res
 
 
 func _campaign() -> void:
