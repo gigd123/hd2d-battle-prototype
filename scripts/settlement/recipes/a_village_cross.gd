@@ -11,4 +11,12 @@ const RECIPE := {
 		["field", -36, 28, 0, {"w": 20.0, "d": 16.0, "crop": 1}], ["field", 34, 34, 0, {"w": 16.0, "d": 22.0, "crop": 0}], ["field", -24, -34, 6, {"w": 26.0, "d": 14.0, "crop": 1}], ["orchard", 44, -30, 0, {"w": 18.0, "d": 14.0}],
 	],
 	"places": [["村口", 0, 56, "出口：之後接大地圖"]],
+	# 村莊戰（欄位說明在 scripts/battle/battle_town_ai.gd）
+	"raid": {
+		"clear": Rect2(-120, -46, 56, 110),
+		"lanes": [{"from": Vector2(-94, 10), "to": [Vector2(-60, 4), Vector2(-40, 2), Vector2(-18, 2), Vector2(0, 2), Vector2(16, 0)]}, {"from": Vector2(-92, 46), "to": [Vector2(-62, 48), Vector2(-40, 48), Vector2(-20, 57), Vector2(0, 57), Vector2(0, 34), Vector2(0, 14)]}],
+		"lane_order": [0, 1, 0, 0, 1], "cav_lane": {"from": Vector2(-98, -22), "to": [Vector2(-70, -20), Vector2(-46, -20), Vector2(-14, -20), Vector2(3, -18), Vector2(2, -2)]},
+		"foot": [[Vector2(-13, 0), Vector2(-40, 2)], [Vector2(-13, 4), Vector2(-40, 2)], [Vector2(-5, 2), Vector2(-40, 2)], [Vector2(0, 22), Vector2(0, 56)], [Vector2(2, -8), Vector2(0, -20)], [Vector2(8, 0), Vector2(-20, 2)], [Vector2(6, 6), Vector2(-20, 2)]],
+		"arc": [[Vector2(0, -2), Vector2(-40, 2)], [Vector2(3, 9), Vector2(-40, 4)], [Vector2(14, -1), Vector2(-20, 2)]], "cav": [[Vector2(-2, -48), Vector2(-20, -22)], [Vector2(6, -52), Vector2(-20, -22)]], "sortie": [Vector2(-30, -46), Vector2(-50, -24)], "player": [Vector2(-102, 12), Vector2(10, 2)],
+	},
 }

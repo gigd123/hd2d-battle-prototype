@@ -33,7 +33,22 @@ const RECIPES := ["a_town_gold", "a_town_river", "a_castle_hazel", "a_castle_nor
 	"d_town_fjord", "d_town_cape", "d_castle_west", "d_castle_south", "d_town_hill", "d_village_fire", "d_village_shore",
 	"e_town_royal", "e_town_valley", "e_castle_old", "e_castle_kin", "e_castle_gorge", "e_village_mine"]
 ## 用同一個村莊模板變出來的村莊：town_variants.gd 的 const V，由 TownVary 展開
-const VARIANTS := ["a_village_ring_river", "a_village_ring_wood", "a_village_ring_hill", "b_village_court_lake", "b_village_court_wood", "b_village_court_hill"]
+const VARIANTS := [
+	"a_village_ring_river", "a_village_ring_wood", "a_village_ring_hill", "a_village_lake", "a_village_wood", "a_village_hill",
+	"a_village_river", "a_village_farm", "a_village_cross_lake", "a_village_cross_wood", "a_village_cross_hill", "a_village_cross_river",
+	"a_village_cross_orchard", "a_village_ring_farm", "a_village_mill_wood", "a_village_mill_hill", "a_village_mill_orchard", "a_village_mill_lake",
+	"a_village_manor_lake", "a_village_manor_hill", "a_village_manor_wood", "a_village_manor_river", "a_village_manor_farm",
+	"b_village_court_lake", "b_village_court_wood", "b_village_court_hill", "b_village_lake", "b_village_wood", "b_village_hill",
+	"b_village_orchard", "b_village_road_lake", "b_village_road_river", "b_village_road_hill", "b_village_road_wood", "b_village_road_farm",
+	"b_village_court_river", "b_village_canal_lake", "b_village_canal_wood", "b_village_canal_hill", "b_village_canal_farm", "b_village_terrace_lake",
+	"b_village_terrace_river", "b_village_terrace_wood", "b_village_terrace_hill", "b_village_terrace_farm",
+	"c_village_lake", "c_village_wood", "c_village_hill", "c_village_river", "c_village_herd", "c_village_pond_lake",
+	"c_village_pond_wood", "c_village_pond_hill", "c_village_pond_river", "c_village_pond_herd", "c_village_pine_lake", "c_village_pine_hill",
+	"c_village_pine_river", "c_village_pine_herd",
+	"d_village_wood", "d_village_hill", "d_village_lake", "d_village_farm", "d_village_mere", "d_village_fire_lake",
+	"d_village_fire_wood", "d_village_fire_hill", "d_village_fire_river", "d_village_fire_farm", "d_village_shore_wood", "d_village_shore_hill",
+	"d_village_shore_ship", "d_village_shore_farm", "d_village_shore_river",
+	"e_village_lake", "e_village_mine_wood"]
 
 static var _made := {}               # 展開過的配方
 
@@ -50,14 +65,15 @@ static func recipe(id: String) -> Dictionary:
 	return (load("res://scripts/settlement/recipes/%s.gd" % id) as GDScript).get_script_constant_map()["RECIPE"]
 
 
-## 選單用的資料，不展開配方：國家名稱、種類、名稱、一句話
+## 選單用的資料，不展開配方：國家名稱、種類、名稱、一句話、fight 能打哪一種仗（siege 攻城、raid 村莊戰、空的 = 只能走動）
 static func card(id: String) -> Dictionary:
 	if id in RECIPES or id in VARIANTS:
 		var v: Dictionary = recipe(id) if id in RECIPES else TownVariants.V[id]
 		var r: Dictionary = v if id in RECIPES else card(v["base"])
-		return {"group": r["group"] if r.has("group") else TownStyle.S[r["nation"]]["name"], "kind": r["kind"], "name": v["name"], "note": v.get("note", "")}
+		return {"group": r["group"] if r.has("group") else TownStyle.S[r["nation"]]["name"], "kind": r["kind"], "name": v["name"], "note": v.get("note", ""),
+			"fight": r["fight"] if id in VARIANTS else "raid" if r.has("raid") else "siege" if r.has("ring") and not (r.get("siege", {}) is bool) else ""}
 	var l := layout(id)
-	return {"group": (l["name"] as String).trim_suffix(l["kind"]), "kind": l["kind"], "name": "原版" + l["kind"], "note": ""}
+	return {"group": (l["name"] as String).trim_suffix(l["kind"]), "kind": l["kind"], "name": "原版" + l["kind"], "note": "", "fight": "siege" if l.has("siege") else "raid" if l.has("raid") else ""}
 
 
 ## 平面圖座標 → 世界座標（y = 0）

@@ -118,6 +118,8 @@ func _run(r: Dictionary) -> void:
 	_deg = 0.0
 	for t: Array in r.get("trees", []):
 		lay["trees"].append(t)
+	if r.has("raid") and not r.has("ring"):          # 密林要避開村莊戰的路線，所以先放
+		lay["raid"] = (r["raid"] as Dictionary).duplicate(true)
 	for w: Array in r.get("woods", []):
 		_wood(w)
 	if r.has("skin"):                    # 整座城的城牆、塔、城門換一種牆面（B 國荒漠的夯土）
@@ -135,8 +137,6 @@ func _run(r: Dictionary) -> void:
 		lay["spawn"] = r["spawn"]
 		lay["face"] = r.get("face", Vector2(0, -1))
 		lay["horse"] = (r["spawn"] as Vector2) + Vector2(4, 1)
-		if r.has("raid"):
-			lay["raid"] = (r["raid"] as Dictionary).duplicate(true)
 
 
 # ---------------------------------------------------------------------------

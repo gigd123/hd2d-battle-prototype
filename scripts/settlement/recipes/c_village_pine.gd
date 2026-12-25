@@ -14,7 +14,7 @@ const RECIPE := {
 	"places": [["村口", -60, 4, "出口：之後接大地圖"], ["營火", 17, 12, ""], ["水井", -4, 10, ""]],
 	"people": [["folk", [Vector2(-52, 3), Vector2(-20, 0), Vector2(12, -4), Vector2(38, -2)]], ["folk", [Vector2(4, 40), Vector2(4, 28), Vector2(0, -1)]], ["folk", [Vector2(16, 11)], Vector2(0, -1)]],
 	"raid": {
-		"clear": Rect2(-120, -46, 50, 92),
+		"clear": Rect2(-120, -46, 58, 92),
 		"lanes": [{"from": Vector2(-94, 6), "to": [Vector2(-60, 4), Vector2(-34, 1), Vector2(-14, 0), Vector2(8, -3), Vector2(28, -3)]}, {"from": Vector2(-92, 24), "to": [Vector2(-66, 24), Vector2(-48, 24), Vector2(-20, 24), Vector2(-9, 18), Vector2(0, 8)]}],
 		"lane_order": [0, 1, 0, 0, 1], "cav_lane": {"from": Vector2(-98, -26), "to": [Vector2(-68, -22), Vector2(-44, -20), Vector2(-14, -20), Vector2(-4, -18), Vector2(-3, -5)]},
 		"foot": [[Vector2(-10, -2), Vector2(-40, 2)], [Vector2(-10, 2), Vector2(-40, 2)], [Vector2(-3, 1), Vector2(-40, 2)], [Vector2(2, 18), Vector2(-20, 24)], [Vector2(8, 1), Vector2(-20, 0)], [Vector2(13, -4), Vector2(-20, 0)], [Vector2(-4, -14), Vector2(-14, -20)]],

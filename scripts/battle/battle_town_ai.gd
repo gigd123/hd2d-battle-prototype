@@ -52,7 +52,7 @@ func _init(p_bm: BattleManager, lay: Dictionary, p_nav: TownNav) -> void:
 
 
 static func has_raid(id: String) -> bool:
-	return TownLayouts.FILES.has(id) and TownLayouts.layout(id).has("raid")
+	return TownLayouts.FILES.has(id) and TownLayouts.card(id)["fight"] == "raid"
 
 
 func _at(p: Vector2) -> Vector3:

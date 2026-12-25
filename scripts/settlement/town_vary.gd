@@ -7,6 +7,9 @@ extends RefCounted
 ##   flip   "x" 東西對調、"y" 南北對調、"xy" 兩個都換（不寫 = 照模板）
 ##   swap   {模板 mods 的第幾項: 新的模組，或 null = 拿掉}（只有配方模板能用；座標照模板，還沒翻面）
 ##   without 模板裡這幾種東西整個不要（例如 ["waters"]）
+##   drop   [[x, y, 半徑]…]：模板裡這幾塊的零件、圍籬、田、樹整個拿掉（公尺，照模板；手寫格局用這個換擺設）
+##   unpaint 模板 paint 的第幾項不要（例如河拿掉以後的河岸）
+##   env    周圍環境套組，見 town_env.gd
 ##   其他欄位跟配方一樣（mods、streets、waters、woods、slopes、forest、stream、look、people…），座標是翻面之後的公尺：
 ##   清單類加在模板後面，單一的設定（TownCompose.PASS、spawn、face、raid）蓋掉模板的
 
@@ -32,7 +35,12 @@ static func expand(id: String, v: Dictionary) -> Dictionary:
 		lay = TownLayouts.layout(b).duplicate(true)
 	for k: String in v.get("without", []):
 		lay.erase(k)
+	var gone_paint: Array = v.get("unpaint", []).map(func(i: int) -> Array: return lay["paint"][i])
+	lay["paint"] = (lay["paint"] as Array).filter(func(e: Array) -> bool: return not gone_paint.has(e))
 	_move(lay, String(v.get("flip", "")))
+	for q: Array in v.get("drop", []):
+		var m := Vector2(-1.0 if "x" in v.get("flip", "") else 1.0, -1.0 if "y" in v.get("flip", "") else 1.0)
+		_drop(lay, Vector2(q[0], q[1]) * m, q[2])
 	lay["id"] = id
 	lay["name"] = v["name"]
 	# 周圍環境當成一份小配方展開，再併進來
@@ -55,7 +63,25 @@ static func expand(id: String, v: Dictionary) -> Dictionary:
 		c.rng.seed = hash(id)
 		for w: Array in v["woods"]:
 			c._wood(w)
+	if v.has("env"):
+		TownEnv.apply(lay, v["env"], v.get("flip", ""))
 	return lay
+
+
+## 拿掉中心落在圓裡的東西
+static func _drop(l: Dictionary, p: Vector2, r: float) -> void:
+	var mid := func(a: Array) -> bool:
+		var s := Vector2.ZERO
+		for q: Vector2 in a:
+			s += q
+		return p.distance_to(s / a.size()) >= r
+	l["parts_list"] = l["parts_list"].filter(func(q: Array) -> bool: return q[0] == "ice" or p.distance_to(Vector2(q[1], q[2])) >= r)
+	l["feet"] = l["feet"].filter(func(q: Array) -> bool: return p.distance_to(q[1]) >= r)
+	l["trees"] = l["trees"].filter(func(q: Array) -> bool: return p.distance_to(Vector2(q[0], q[1])) >= r)
+	l["horses"] = l["horses"].filter(func(q: Array) -> bool: return p.distance_to(Vector2(q[0], q[1])) >= r)
+	l["places"] = l["places"].filter(func(q: Array) -> bool: return q[0] == "村口" or p.distance_to(Vector2(q[1], q[2])) >= r)
+	l["fences"] = l["fences"].filter(func(q: Array) -> bool: return mid.call(q[1]))
+	l["paint"] = l["paint"].filter(func(q: Array) -> bool: return q[1] == "line" or mid.call(q[2]))
 
 
 ## 把整份格局換成公尺（原點 = 據點中心），順便翻面

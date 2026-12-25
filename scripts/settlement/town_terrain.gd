@@ -119,14 +119,14 @@ func _height_at(x: float, z: float) -> float:
 		if Geometry2D.is_point_in_polygon(Vector2(x, z), t[0]):
 			h = t[1] + h if t[2].x < 1e5 else float(t[1])
 			h *= 1.0 - smoothstep(t[2].x, t[2].y, absf(x))      # 山壁往兩側慢慢變矮
+	if not _waters.is_empty() and water_level != -INF:
+		h = maxf(h, water_level + 0.5)         # 岸上的起伏別低於水面，免得平地冒出水窪
 	if not _stream.is_empty():
 		# 有小溪的地方別低於水面，再把河道挖下去
 		h = maxf(h, 0.0)
 		var sd := stream_dist(x, z)
 		var w: float = lay["stream"]["w"] * 0.5
 		h = lerpf(-float(lay["stream"].get("depth", 1.0)), h, smoothstep(w * 0.45, w + 1.2, sd))
-	if not _waters.is_empty() and water_level != -INF:
-		h = maxf(h, water_level + 0.5)         # 岸上的起伏別低於水面，免得平地冒出水窪
 	for w: Array in _waters:
 		var sd := _shore(w[0], x, z)
 		if sd < 3.0:

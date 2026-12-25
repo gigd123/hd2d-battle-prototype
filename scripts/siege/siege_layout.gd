@@ -105,15 +105,16 @@ static func of(p_id: String) -> SiegeLayout:
 	return from_layout(d)
 
 
-## 目前能打的城：[編號, 名稱, 哪一種戰鬥]，第一個是攻城測試場（選單用）
-static func choices() -> Array:
+## 目前能打的城：[編號, 名稱, 哪一種戰鬥]，第一個是攻城測試場（選單用，不展開格局）；variants = 連同一模板的變化版村莊一起列
+static func choices(variants := false) -> Array:
 	var out := [[PROTO, "攻城測試場", "攻城戰"]]
 	for t: String in TownLayouts.FILES:
-		var d := TownLayouts.layout(t)
-		if d.has("siege"):
-			out.append([t, d["name"] if not t in TownLayouts.RECIPES else "%s（%s%s）" % [d["name"], TownStyle.S[d["nation"]]["name"], d["kind"]], "攻城戰"])
-		elif d.has("raid"):
-			out.append([t, d["name"] if not d.has("recipe") else "%s（%s%s）" % [d["name"], TownStyle.S[d["nation"]]["name"], d["kind"]], "村莊戰"])
+		if t in TownLayouts.VARIANTS and not variants:
+			continue
+		var d := TownLayouts.card(t)
+		if d["fight"] != "":
+			var nm: String = "%s（%s%s）" % [d["name"], d["group"], d["kind"]] if t in TownLayouts.RECIPES or t in TownLayouts.VARIANTS else TownLayouts.layout(t)["name"]
+			out.append([t, nm, "攻城戰" if d["fight"] == "siege" else "村莊戰"])
 	return out
 
 
