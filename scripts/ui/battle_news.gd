@@ -140,18 +140,19 @@ func _publish(p: Dictionary) -> void:
 	var types: Array[String] = []
 	for k in 3:
 		if by_type[k] > 0:
-			types.append("%s %d 隊" % [TYPE_NAMES[k], by_type[k]])
-	var type_txt := "、".join(types)
+			types.append(Lang.t("{0} {1} 隊", [TYPE_NAMES[k], by_type[k]]))
+	var type_txt := Lang.list(types)
 	# 位置：大多數（2/3 以上）在同一翼就寫那一翼，否則列出分布
 	var main_flank := -1
 	var flank_parts: Array[String] = []
 	for k in 3:
 		if by_flank[k] > 0:
-			flank_parts.append("%s %d" % [FLANK_NAMES[k], by_flank[k]])
+			flank_parts.append(Lang.t("{0} {1}", [FLANK_NAMES[k], by_flank[k]]))
 		if by_flank[k] * 3 >= n * 2:
 			main_flank = k
 	var where: String = FLANK_NAMES[main_flank] if main_flank >= 0 else ""
-	var spread: String = "（%s）" % "、".join(flank_parts) if main_flank < 0 and flank_parts.size() > 1 else ""
+	var spread: String = Lang.t("（{0}）", [Lang.list(flank_parts)]) if main_flank < 0 and flank_parts.size() > 1 else ""
+	var head: String = Lang.t("{side}{where}", {"side": side, "where": where}) if where != "" else side
 	if p["kind"] == &"rout":
 		var rr := rout_ratio(t)
 		var ratio := float(rr.x) / rr.y if rr.y > 0 else 0.0
@@ -161,20 +162,19 @@ func _publish(p: Dictionary) -> void:
 		if n >= MAJOR_COUNT or broken:
 			var title := ""
 			if broken:
-				title = "%s全線動搖" % side
+				title = Lang.t("{0}全線動搖", [side])
 			elif where != "":
-				title = "%s%s開始崩潰" % [side, where]
+				title = Lang.t("{0}{1}開始崩潰", [side, where])
 			else:
-				title = "%s多處陣線崩潰" % side
-			var detail := "%s潰散%s，存活小隊 %d／%d 隊潰散中" % [type_txt, spread, rr.x, rr.y]
+				title = Lang.t("{0}多處陣線崩潰", [side])
+			var detail := Lang.t("{0}潰散{1}，存活小隊 {2}／{3} 隊潰散中", [type_txt, spread, rr.x, rr.y])
 			_out([title, detail, Tier.MAJOR, mine])
 		else:
 			var tier := Tier.NOTICE if n >= NOTICE_COUNT else Tier.MINOR
-			var head := "%s%s" % [side, where]
-			_out(["%s：%s潰散%s" % [head, type_txt, spread], "", tier, mine])
+			_out([Lang.t("{0}：{1}潰散{2}", [head, type_txt, spread]), "", tier, mine])
 	else:
 		var rr2 := rout_ratio(t)
 		if rr2.y > 0 and float(rr2.x) / rr2.y < BROKEN_RESET:
 			_broken[t] = false
 		var tier := Tier.NOTICE if n >= MAJOR_COUNT else Tier.MINOR
-		_out(["%s%s：%s重新集結" % [side, where, type_txt], "", tier, mine])
+		_out([Lang.t("{0}：{1}重新集結", [head, type_txt]), "", tier, mine])

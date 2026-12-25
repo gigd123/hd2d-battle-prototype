@@ -691,7 +691,7 @@ func _type_name(s: int) -> String:
 func _msg(t: int, text: String) -> void:
 	var pt := bm.player.team if bm.player != null else -1
 	var side: String = ("我方" if t == pt else "敵方") if pt >= 0 else BattleSetup.SIDE_NAMES[t]
-	_msgs.append(side + text)
+	_msgs.append(Lang.t("{side}{msg}", {"side": side, "msg": text}))
 
 
 func _flush_msgs() -> void:
@@ -730,8 +730,8 @@ func summary_line() -> String:
 	for t in 2:
 		var cmd := "指揮官在場"
 		if cmd_down_at[t] >= 0.0:
-			cmd = "指揮官 %d:%02d 重傷退場" % [int(cmd_down_at[t]) / 60, int(cmd_down_at[t]) % 60]
+			cmd = Lang.t("指揮官 {0}:{1} 重傷退場", [int(cmd_down_at[t]) / 60, "%02d" % (int(cmd_down_at[t]) % 60)])
 			if cmd_up[t]:
-				cmd += "（已回到戰場）"
-		parts.append("%s：潰散 %d 次、重新集結 %d 次、逃離 %d 人、%s" % [BattleSetup.SIDE_NAMES[t], stat_routs[t], stat_rallies[t], fled_total(t), cmd])
-	return "士氣　" + "　".join(parts)
+				cmd += Lang.t("（已回到戰場）")
+		parts.append(Lang.t("{0}：潰散 {1} 次、重新集結 {2} 次、逃離 {3} 人、{4}", [BattleSetup.SIDE_NAMES[t], stat_routs[t], stat_rallies[t], fled_total(t), cmd]))
+	return Lang.t("士氣　{0}", ["　".join(parts)])

@@ -302,4 +302,4 @@ func metrics() -> Dictionary:
 
 
 func summary_line(t: int) -> String:
-	return "拿弓弩 %d 次、換回長兵器 %d 次、拔刀舉盾 %d 次" % [n_bow[t], n_main[t], n_close[t]]
+	return Lang.t("拿弓弩 {0} 次、換回長兵器 {1} 次、拔刀舉盾 {2} 次", [n_bow[t], n_main[t], n_close[t]])

@@ -1572,13 +1572,12 @@ func command_status(t: int, mask: int) -> String:
 		var mor := ""
 		if morale != null:
 			var ms := morale.team_summary(t, bits[k])
-			mor = "　士氣 %d" % roundi(ms.x) if ms.y == 0 else "　士氣 %d・潰散 %d 隊" % [roundi(ms.x), int(ms.y)]
+			mor = Lang.t("　士氣 {0}", [roundi(ms.x)]) if ms.y == 0 else Lang.t("　士氣 {0}・潰散 {1} 隊", [roundi(ms.x), int(ms.y)])
 		if formation != null:
 			var fc := formation.team_summary(sel)
 			if fc >= 0.0:
-				mor += "　陣型 %d%%" % roundi(fc * 100.0)
-		lines.append("%s%s %d 隊 %d 人　%s・%s%s%s" % ["▶ " if (mask & bits[k]) != 0 else "　 ", names[k], sel.size(), men,
-			"／".join(orders.keys()), "／".join(forms.keys()), "・保持陣型" if keep else "", mor])
+				mor += Lang.t("　陣型 {0}%", [roundi(fc * 100.0)])
+		lines.append(Lang.t("{0}{1} {2} 隊 {3} 人　{4}・{5}{6}{7}", ["▶ " if (mask & bits[k]) != 0 else "　 ", names[k], sel.size(), men, Lang.list(orders.keys(), "／"), Lang.list(forms.keys(), "／"), "・保持陣型" if keep else "", mor]))
 	if skills != null and skills.status_line(t) != "":
 		lines.append(skills.status_line(t))
 	return "\n".join(lines)
@@ -2177,11 +2176,11 @@ func _ai_commander(t: int) -> void:
 		stand_for = 0.0
 	var why := ""
 	if _foe_foot_near(t, AI_FOE_CLOSE):
-		why = "敵步兵逼近"
+		why = "敵步兵逼近"   # i18n:off 開發者紀錄
 	elif _ai_stand_t[t] >= 0.0 and battle_time - _ai_stand_t[t] >= stand_for:
-		why = "對射 %.0f 秒" % (battle_time - _ai_stand_t[t])
+		why = "對射 %.0f 秒" % (battle_time - _ai_stand_t[t])   # i18n:off 開發者紀錄
 	elif battle_time > (60.0 if terrain.size_m <= 320 else 100.0):
-		why = "推進逾時"
+		why = "推進逾時"   # i18n:off 開發者紀錄
 	if why != "":
 		_ai_phase[t] = 2
 		_ai_charge_t[t] = battle_time
@@ -2476,7 +2475,7 @@ func _ai_cavalry(t: int) -> void:
 		squad_facing[s] = to.normalized()
 		_start_move(s, c2, wp)
 		_ai_note(t, "騎兵隊%d 繞%s翼去打敵%s隊%d%s" % [s, "右" if side > 0 else "左", U_NAMES[squad_type[pick]], pick,
-			"（落單）" if alone.has(pick) else ("（敵正面是長槍／盾牆）" if front_hard else "")])
+			"（落單）" if alone.has(pick) else ("（敵正面是長槍／盾牆）" if front_hard else "")])   # i18n:off
 
 
 ## 這一隊是不是長槍隊（長桿武器：會截停騎兵、敵人貼近會退開保持距離；長槍、雙手長槍、長戟、長柄刀）
@@ -3978,7 +3977,7 @@ func _field_decide(sd: float) -> void:
 			n_charge_cuts.duplicate(), n_charge_cut_kills.duplicate(), n_crits.duplicate()]
 		_gd_decide(sd)
 		var c: PackedInt32Array = out[6]
-		var bad := _dc_compare(out[0], out[1], out[2], out[5], out[7], "決策")
+		var bad := _dc_compare(out[0], out[1], out[2], out[5], out[7], "決策")   # i18n:off
 		if out[3] != _mv_desired: bad += 1; _dc_note("決策 desired")
 		if out[4] != _mv_face: bad += 1; _dc_note("決策 face")
 		if int(out[8]) != _arrow_next: bad += 1; _dc_note("決策 arrow_next")
@@ -4043,14 +4042,14 @@ func _siege_soldiers(sd: float) -> void:
 			n_charge_cuts.duplicate(), n_charge_cut_kills.duplicate(), n_crits.duplicate()]
 		_gd_decide(sd)
 		var c: PackedInt32Array = out[4]
-		var bad := _dc_compare(out[0], out[1], out[2], out[3], out[5], "攻城")
+		var bad := _dc_compare(out[0], out[1], out[2], out[3], out[5], "攻城")   # i18n:off
 		if int(out[6]) != _arrow_next: bad += 1; _dc_note("攻城 arrow_next")
 		var d4 := PackedInt32Array([dbg_melee_kills[0] - dbg0[0][0], dbg_melee_kills[1] - dbg0[0][1], dbg_fired[0] - dbg0[1][0],
 			dbg_fired[1] - dbg0[1][1], 0, 0, 0, 0, think_calls, _player_att_n, 0, 0,
 			n_side_draw[0] - dbg0[2][0], n_side_draw[1] - dbg0[2][1], n_shield_blocks[0] - dbg0[3][0], n_shield_blocks[1] - dbg0[3][1],
 			n_charge_cuts[0] - dbg0[4][0], n_charge_cuts[1] - dbg0[4][1], n_charge_cut_kills[0] - dbg0[5][0], n_charge_cut_kills[1] - dbg0[5][1],
 			n_crits[0] - dbg0[6][0], n_crits[1] - dbg0[6][1]])
-		if c != d4: bad += 1; _dc_note("攻城 計數 %s vs %s" % [str(c), str(d4)])
+		if c != d4: bad += 1; _dc_note("攻城 計數 %s vs %s" % [str(c), str(d4)])   # i18n:off
 		_dc_check_done(bad)
 	else:
 		_decide_take(out[0])
@@ -4149,12 +4148,12 @@ func _field_arrows(delta: float) -> void:
 		_update_arrows(delta)
 		_deferring = false
 		var c: PackedInt32Array = out[4]
-		var bad := _dc_compare(out[0], out[1], out[2], out[3], out[5], "箭矢")
+		var bad := _dc_compare(out[0], out[1], out[2], out[3], out[5], "箭矢")   # i18n:off
 		var d4 := PackedInt32Array([0, 0, 0, 0, dbg_arrow_hits[0] - dbg0[0][0], dbg_arrow_hits[1] - dbg0[0][1],
 			dbg_arrow_kills[0] - dbg0[1][0], dbg_arrow_kills[1] - dbg0[1][1], arrows_in_flight, 0,
 			dbg_wall_block[0] - dbg0[2][0], dbg_wall_block[1] - dbg0[2][1], 0, 0, n_shield_blocks[0] - dbg0[3][0], n_shield_blocks[1] - dbg0[3][1],
 			0, 0, 0, 0, n_crits[0] - dbg0[4][0], n_crits[1] - dbg0[4][1]])
-		if c != d4: bad += 1; _dc_note("箭矢 計數 %s vs %s" % [str(c), str(d4)])
+		if c != d4: bad += 1; _dc_note("箭矢 計數 %s vs %s" % [str(c), str(d4)])   # i18n:off
 		_dc_check_done(bad)
 	else:
 		_decide_take(out[0])
@@ -6092,36 +6091,34 @@ func couch_metrics() -> Dictionary:
 func couch_line() -> String:
 	if not _couch_on or n_couch_hits[0] + n_couch_hits[1] == 0:
 		return ""
-	return "平舉騎槍　藍軍刺中 %d 下（刺死 %d、刺穿盾 %d、被方盾撐住 %d）　紅軍刺中 %d 下（刺死 %d、刺穿盾 %d、被撐住 %d）" % [
-		n_couch_hits[0], n_couch_kills[0], n_couch_broken[1], n_couch_held[1], n_couch_hits[1], n_couch_kills[1], n_couch_broken[0], n_couch_held[0]]
+	return Lang.t("平舉騎槍　藍軍刺中 {0} 下（刺死 {1}、刺穿盾 {2}、被方盾撐住 {3}）　紅軍刺中 {4} 下（刺死 {5}、刺穿盾 {6}、被撐住 {7}）", [n_couch_hits[0], n_couch_kills[0], n_couch_broken[1], n_couch_held[1], n_couch_hits[1], n_couch_kills[1], n_couch_broken[0], n_couch_held[0]])
 
 
 func shield_line() -> String:
 	if not _shields_on or n_shield_broken[0] + n_shield_broken[1] == 0:
 		return ""
-	return "破盾　藍軍被打破 %d 面（騎兵撞破 %d）　紅軍 %d 面（騎兵撞破 %d）" % [n_shield_broken[0], n_charge_broken[0], n_shield_broken[1], n_charge_broken[1]]
+	return Lang.t("破盾　藍軍被打破 {0} 面（騎兵撞破 {1}）　紅軍 {2} 面（騎兵撞破 {3}）", [n_shield_broken[0], n_charge_broken[0], n_shield_broken[1], n_charge_broken[1]])
 
 
 ## 彈藥用完（2026-12-14 彈藥上限：箭、弩矢、投矛用完拿副武器變步兵）
 func ammo_line() -> String:
 	if n_ammo_out[0] + n_ammo_out[1] == 0:
 		return ""
-	return "彈藥用完　藍軍 %d 人、紅軍 %d 人射完或丟完，拔副武器變步兵" % [n_ammo_out[0], n_ammo_out[1]]
+	return Lang.t("彈藥用完　藍軍 {0} 人、紅軍 {1} 人射完或丟完，拔副武器變步兵", [n_ammo_out[0], n_ammo_out[1]])
 
 
 func mount_line() -> String:
 	if n_vol_dismount[0] + n_vol_dismount[1] == 0:
 		return ""
-	return "騎兵下馬　藍軍 %d 人、紅軍 %d 人自己下馬步戰（馬牽到後方）" % [n_vol_dismount[0], n_vol_dismount[1]]
+	return Lang.t("騎兵下馬　藍軍 {0} 人、紅軍 {1} 人自己下馬步戰（馬牽到後方）", [n_vol_dismount[0], n_vol_dismount[1]])
 
 
 func horse_line() -> String:
 	if not _horses_on or (n_horse_dead[0] + n_horse_dead[1] == 0 and (loose == null or loose.n_spawned[0] + loose.n_spawned[1] == 0)):
 		return ""
-	var line := "落馬　藍軍騎兵被打死馬 %d 匹（落馬後陣亡 %d）　紅軍 %d 匹（落馬後陣亡 %d）" % [n_horse_dead[0], n_dismount_dead[0], n_horse_dead[1], n_dismount_dead[1]]
+	var line := Lang.t("落馬　藍軍騎兵被打死馬 {0} 匹（落馬後陣亡 {1}）　紅軍 {2} 匹（落馬後陣亡 {3}）", [n_horse_dead[0], n_dismount_dead[0], n_horse_dead[1], n_dismount_dead[1]])
 	if loose != null:
-		line += "\n空馬　藍軍 %d 匹　紅軍 %d 匹　重新上馬　藍軍 %d（騎敵方的馬 %d）　紅軍 %d（騎敵方的馬 %d）" % [loose.n_spawned[0], loose.n_spawned[1],
-			loose.n_remount[0], loose.n_remount_foe[0], loose.n_remount[1], loose.n_remount_foe[1]]
+		line += Lang.t("\n空馬　藍軍 {0} 匹　紅軍 {1} 匹　重新上馬　藍軍 {2}（騎敵方的馬 {3}）　紅軍 {4}（騎敵方的馬 {5}）", [loose.n_spawned[0], loose.n_spawned[1], loose.n_remount[0], loose.n_remount_foe[0], loose.n_remount[1], loose.n_remount_foe[1]])
 	return line
 
 
@@ -6477,6 +6474,7 @@ func _check_victory() -> void:
 		battle_finished.emit(winner)
 
 
+# i18n:off 效能與除錯資訊，給開發者看
 func stats_text() -> String:
 	if siege != null:
 		return _siege_stats_text()
@@ -6490,15 +6488,16 @@ func stats_text() -> String:
 	if winner != -1:
 		s += "\n%s！（Esc 選單可重新開始）" % winner_text(winner)
 	return s
+# i18n:on
 
 
 func winner_text(w: int) -> String:
 	if w == 2:
-		return "平手"
-	var t := "藍軍勝利" if w == 0 else "紅軍勝利"
-	if player != null:
-		t += "（你方）" if w == player.team else "（敵方）"
-	return t
+		return Lang.t("平手")
+	var side := {"side": BattleSetup.SIDE_NAMES[w]}
+	if player == null:
+		return Lang.t("{side}勝利", side)
+	return Lang.t("{side}勝利（你方）", side) if w == player.team else Lang.t("{side}勝利（敵方）", side)
 
 
 ## 陣營 t、兵種 ut 的開場／陣亡人數
@@ -7093,7 +7092,7 @@ func _siege_ladders_step(delta: float) -> void:
 		siege.belfry_look_inside(player.global_position)
 	for lk in siege.lay.ladder_z.size():
 		if siege.moat_closed(lk) and siege_started and siege.step_moat(lk, delta, _siege_crew(Vector3(siege.moat_x.x - SiegeMap.MOAT_WAIT, 0, siege.lay.ladder_z[lk]), SiegeMap.MOAT_CREW_R)):
-			siege_event.emit("護城河填出第 %d 條路" % (lk + 1))
+			siege_event.emit(Lang.t("護城河填出第 {n} 條路", {"n": lk + 1}))
 		if siege.ladder_up[lk]:
 			continue
 		if siege.belfry[lk]:
@@ -7127,7 +7126,7 @@ func _siege_ladders_step(delta: float) -> void:
 			siege.ladder_raise[lk] = minf(siege.ladder_raise[lk] + delta / SiegeMap.LADDER_RAISE_T, 1.0)
 			if siege.ladder_raise[lk] >= 1.0:
 				siege.ladder_up[lk] = true
-				siege_event.emit("第 %d 道雲梯架起來了" % (lk + 1))
+				siege_event.emit(Lang.t("第 {n} 道雲梯架起來了", {"n": lk + 1}))
 		siege.ladder_carried[lk] = carried
 		siege.update_ladder_visual(lk)
 
@@ -7345,7 +7344,7 @@ func _siege_army_tick(delta: float) -> void:
 			squad_role[pick] = Role.WALLGUARD
 			squad_zone[pick] = SiegeMap.Zone.WALL
 			squad_anchor[pick] = Vector3(siege.lay.walk_x0 + 1.0, 0, siege.lay.ladder_z[lk] + rng.randf_range(-5.0, 5.0))
-			siege_event.emit("守軍增援第 %d 道雲梯" % (lk + 1))
+			siege_event.emit(Lang.t("守軍增援第 {n} 道雲梯", {"n": lk + 1}))
 	_siege_ram_fill(att)
 	if _ds_wall_t < 0.0:
 		for i in count:
@@ -7444,6 +7443,7 @@ func _sortie_ready(att: int, dfd: int) -> bool:
 		and _team_power(dfd, MASK_ALL) >= SORTIE_POWER * _team_power(att, MASK_ALL)
 
 
+# i18n:off 效能與除錯資訊，給開發者看
 func _siege_stats_text() -> String:
 	var att := siege_attacker
 	var dfd := 1 - att
@@ -7465,6 +7465,7 @@ func _siege_stats_text() -> String:
 		var w := "攻方" if winner == att else "守方"
 		s += "\n%s勝利！%s（Esc 選單可重新開始）" % [w, "（時間到）" if alive_count[0] > 0 and alive_count[1] > 0 else ""]
 	return s
+# i18n:on
 
 
 var dbg_arrow_kills := PackedInt32Array([0, 0])
@@ -7490,7 +7491,7 @@ var _dense_log := OS.get_cmdline_user_args().has("--dense-log")   # 命令列加
 func reaction_line() -> String:
 	if n_guard_warn[0] + n_guard_warn[1] + n_side_draw[0] + n_side_draw[1] == 0:
 		return ""
-	return "士兵反應　看到箭飛來先舉盾：藍軍 %d 次　紅軍 %d 次　｜　弓兵近身拔短刀：藍軍 %d 次　紅軍 %d 次" % [n_guard_warn[0], n_guard_warn[1], n_side_draw[0], n_side_draw[1]]
+	return Lang.t("士兵反應　看到箭飛來先舉盾：藍軍 {0} 次　紅軍 {1} 次　｜　弓兵近身拔短刀：藍軍 {2} 次　紅軍 {3} 次", [n_guard_warn[0], n_guard_warn[1], n_side_draw[0], n_side_draw[1]])
 
 
 ## 英雄戰鬥風格的戰後統計（沒有設風格時是空字串）
@@ -7512,7 +7513,7 @@ func elephant_line() -> String:
 	var parts: Array[String] = []
 	for t in 2:
 		if elephants.st_n[t] > 0:
-			parts.append("%s戰象 %s" % [BattleSetup.SIDE_NAMES[t], elephants.summary_line(t)])
+			parts.append(Lang.t("{0}戰象 {1}", [BattleSetup.SIDE_NAMES[t], elephants.summary_line(t)]))
 	return "　".join(parts)
 
 
@@ -7528,7 +7529,7 @@ func weapon_sets_line() -> String:
 	var parts: Array[String] = []
 	for t in 2:
 		if weapon_sets.n_bow[t] + weapon_sets.n_close[t] > 0:
-			parts.append("%s鴻翼背嵬 %s" % [BattleSetup.SIDE_NAMES[t], weapon_sets.summary_line(t)])
+			parts.append(Lang.t("{0}{1} {2}", [BattleSetup.SIDE_NAMES[t], "鴻翼背嵬", weapon_sets.summary_line(t)]))   # i18n:off 名稱待定案
 	return "　".join(parts)
 
 
@@ -7536,11 +7537,11 @@ func spear_set_line() -> String:
 	var cuts := n_charge_cuts[0] + n_charge_cuts[1]
 	if dbg_set_hits[0] + dbg_set_hits[1] + dbg_set_pl_hits + cuts == 0:
 		return ""
-	var line := "長槍迎擊　藍軍刺中衝來的騎兵 %d 次（刺死 %d 騎）　紅軍 %d 次（刺死 %d 騎）" % [dbg_set_hits[0], dbg_set_kills[0], dbg_set_hits[1], dbg_set_kills[1]]
+	var line := Lang.t("長槍迎擊　藍軍刺中衝來的騎兵 {0} 次（刺死 {1} 騎）　紅軍 {2} 次（刺死 {3} 騎）", [dbg_set_hits[0], dbg_set_kills[0], dbg_set_hits[1], dbg_set_kills[1]])
 	if dbg_set_pl_hits > 0:
-		line += "　玩家騎馬被刺 %d 次（%d 傷害）" % [dbg_set_pl_hits, roundi(dbg_set_pl_dmg)]
+		line += Lang.t("　玩家騎馬被刺 {0} 次（{1} 傷害）", [dbg_set_pl_hits, roundi(dbg_set_pl_dmg)])
 	if cuts > 0:
-		line += "　陌刀斬中衝鋒騎兵 藍 %d 次（斬死 %d）紅 %d 次（斬死 %d）" % [n_charge_cuts[0], n_charge_cut_kills[0], n_charge_cuts[1], n_charge_cut_kills[1]]
+		line += Lang.t("　陌刀斬中衝鋒騎兵 藍 {0} 次（斬死 {1}）紅 {2} 次（斬死 {3}）", [n_charge_cuts[0], n_charge_cut_kills[0], n_charge_cuts[1], n_charge_cut_kills[1]])
 	return line
 var dbg_fired := PackedInt32Array([0, 0])
 
@@ -7636,9 +7637,10 @@ func _ladder_top_blocked(i: int, p: Vector3) -> bool:
 
 # ---- 開發統計 --death-stats（只讀狀態，不影響戰鬥；GDScript 版才記錄）----
 const DS_PROJ := ["箭", "弩矢", "投矛", "投擲斧"]
-const DS_SRC := ["近戰", "遠程", "衝撞", "玩家"]
+const DS_SRC := ["近戰", "遠程", "衝撞", "玩家"]   # i18n:off
 
 
+# i18n:off 陣亡紀錄檔的欄位，給開發者看
 ## 陣亡位置：攻城戰分 雲梯上／梯頂（牆頂、離梯子 6 m 內）／城牆通道（牆頂其他地方）／坡道／城門（門洞與門後 12 m）／城內／城外；野戰都是「野戰」
 func _ds_loc(i: int) -> String:
 	if siege == null:
@@ -7666,6 +7668,7 @@ func _ds_phase() -> String:
 	if siege.gate_broken:
 		return "城門破後"
 	return "城牆戰" if _ds_wall_t >= 0.0 else "登牆前"
+# i18n:on
 
 
 func _ds_name(i: int) -> String:

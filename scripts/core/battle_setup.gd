@@ -255,8 +255,8 @@ func summary() -> String:
 			if int(r["count"]) <= 0:
 				continue
 			var lo := UnitDefs.resolve(str(r["loadout"]), int(r["unit"]))
-			rows.append("%s(%s)%d" % [UNIT_NAMES[int(r["unit"])], UnitDefs.get_def(lo)["name"], int(r["count"])])
-		parts.append("%s %d：%s" % [SIDE_NAMES[side], side_total(side), "、".join(rows)])
+			rows.append(Lang.t("{0}({1}){2}", [UNIT_NAMES[int(r["unit"])], UnitDefs.get_def(lo)["name"], int(r["count"])]))
+		parts.append(Lang.t("{0} {1}：{2}", [SIDE_NAMES[side], side_total(side), Lang.list(rows)]))
 	var who := "觀戰"
 	if player_side >= 0:
 		var ws: Array[String] = []
@@ -264,6 +264,5 @@ func summary() -> String:
 			ws.append(str(WeaponDefs.get_def(WeaponDefs.index_of(str(w)))["name"]))
 		if player_hero:
 			ws = [str(HeroDefs.HERO["title"])]
-		who = "%s・%s・%s%s" % [SIDE_NAMES[player_side], "騎馬" if player_mounted else "步行", "／".join(ws), "（計入人數）" if player_counts else ""]
-	return "%s　%s　地圖 %d m%s　｜　%s　｜　玩家：%s" % [
-		BattleTerrain.TYPE_NAMES[terrain_type], "種子 %d" % seed_value, resolved_map_size(), ("" if morale else "　不計士氣") + ("" if formation else "　不計陣型完整性"), "　".join(parts), who]
+		who = Lang.t("{0}・{1}・{2}{3}", [SIDE_NAMES[player_side], "騎馬" if player_mounted else "步行", Lang.list(ws, "／"), "（計入人數）" if player_counts else ""])
+	return Lang.t("{0}　{1}　地圖 {2} m{3}　｜　{4}　｜　玩家：{5}", [BattleTerrain.TYPE_NAMES[terrain_type], Lang.t("種子 {0}", [seed_value]), resolved_map_size(), ("" if morale else Lang.t("　不計士氣")) + ("" if formation else Lang.t("　不計陣型完整性")), "　".join(parts), who])

@@ -415,18 +415,18 @@ static func index_of(id: String) -> int:
 ## 一行說明（換武器時的提示）
 static func summary(d: Dictionary) -> String:
 	if d["kind"] == "bow":
-		return "%s：按住左鍵拉弓、放開射出（拉滿 %.1f 秒，傷害 %d～%d）；F 切換肩後／第一人稱瞄準" % [
-			d["name"], d["draw_time"], int(d["arrow_dmg_min"]), int(d["arrow_dmg_max"])]
+		return Lang.t("{0}：按住左鍵拉弓、放開射出（拉滿 {1} 秒，傷害 {2}～{3}）；F 切換肩後／第一人稱瞄準", [
+			d["name"], "%.1f" % d["draw_time"], int(d["arrow_dmg_min"]), int(d["arrow_dmg_max"])])
 	var guard := "右鍵舉盾"
 	if d["block"] == "weapon":
 		guard = "沒有盾，右鍵用武器格擋（擋不了箭）"
-	var extra := ""
+	var extra := ""                     # 逐段查表再接起來，每一段都是完整的附註
 	if d["stuck"]:
-		extra = "，貼太近會卡住"
+		extra = Lang.t("，貼太近會卡住")
 	elif float(d["min_dist"]) > 0.0:
-		extra = "，貼太近傷害減半"
+		extra = Lang.t("，貼太近傷害減半")
 	if float(d["couch_dmg"]) > 0.0:
-		extra += "；騎馬奔馳約 1 秒自動平舉騎槍衝刺"
-	return "%s（%s手）：距離 %.1f m、傷害 %d、最多 %d 人%s；%s" % [
-		d["name"], "單" if int(d["hands"]) == 1 else "雙", float(d["reach_foot"]), int(d["damage"]),
-		int(d["max_targets"]), extra, guard]
+		extra += Lang.t("；騎馬奔馳約 1 秒自動平舉騎槍衝刺")
+	return Lang.t("{0}（{1}）：距離 {2} m、傷害 {3}、最多 {4} 人{5}；{6}", [
+		d["name"], "單手" if int(d["hands"]) == 1 else "雙手", "%.1f" % float(d["reach_foot"]), int(d["damage"]),
+		int(d["max_targets"]), extra, guard])

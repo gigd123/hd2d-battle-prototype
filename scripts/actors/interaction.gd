@@ -61,4 +61,4 @@ static func prompt(pl) -> String:
 	var b := best(pl)
 	if b.is_empty():
 		return ""
-	return "按 %s %s" % [InputBindings.key_text("interact"), b["text"]]
+	return Lang.t("按 {0} {1}", [InputBindings.key_text("interact"), b["text"]])

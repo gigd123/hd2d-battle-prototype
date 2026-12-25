@@ -133,7 +133,7 @@ func wall_lines() -> Array[String]:
 	var out: Array[String] = []
 	if start_n[0] == 0:
 		return out
-	out.append("第一段守城牆：%d:%02d，%s" % [int(wall_time) / 60, int(wall_time) % 60, "守軍主動撤進街道" if retreated else "城牆失守"])
+	out.append(Lang.t("第一段守城牆：{0}:{1}，{2}", [int(wall_time) / 60, "%02d" % (int(wall_time) % 60), "守軍主動撤進街道" if retreated else "城牆失守"]))
 	for t: int in [attacker, 1 - attacker]:
-		out.append("%s　開場 %d　陣亡 %d　進入街道 %d" % [side_name(t), start_n[t], start_n[t] - men[t].size(), men[t].size()])
+		out.append(Lang.t("{0}　開場 {1}　陣亡 {2}　進入街道 {3}", [side_name(t), start_n[t], start_n[t] - men[t].size(), men[t].size()]))
 	return out

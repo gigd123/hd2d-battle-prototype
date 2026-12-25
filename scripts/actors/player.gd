@@ -318,9 +318,9 @@ func _grow_swing(cls: String) -> void:
 func _announce_growth(cls: String, prof_up: int, lv_up: int) -> void:
 	var st := stats()
 	if lv_up > 0:
-		grew.emit("升級！等級 %d　技能點 +%d（未分配 %d，Esc → 測試功能 → 配點）" % [st.level, lv_up * CharacterStats.POINTS_PER_LEVEL, st.points])
+		grew.emit(Lang.t("升級！等級 {0}　技能點 +{1}（未分配 {2}，Esc → 測試功能 → 配點）", [st.level, lv_up * CharacterStats.POINTS_PER_LEVEL, st.points]))
 	elif prof_up > 0 and int(st.prof.get(cls, 0)) % 5 == 0:
-		grew.emit("%s熟練 %d" % [CharacterStats.class_name_of(cls), int(st.prof[cls])])
+		grew.emit(Lang.t("{0}熟練 {1}", [CharacterStats.class_name_of(cls), int(st.prof[cls])]))
 
 
 ## 熟練度：這把武器的動作時間倍率（1 = 沒加快）
@@ -457,7 +457,7 @@ func _switch_weapon(dir := 1) -> void:
 
 
 func weapon_name() -> String:
-	return ("%s・%s" % [HeroDefs.HERO["name"], wdef["name"]]) if hero else String(wdef["name"])
+	return Lang.t("{0}・{1}", [HeroDefs.HERO["name"], wdef["name"]]) if hero else String(wdef["name"])
 
 
 func is_bow() -> bool:

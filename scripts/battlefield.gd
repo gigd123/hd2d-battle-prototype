@@ -225,16 +225,14 @@ func _ready() -> void:
 		if siege_map:
 			var siege_name: String = town.get("name", "攻城戰")
 			if GameConfig.siege_side == 0:
-				hud.toast("%s：你是攻方（%d 人）。扛雲梯上牆、推攻城槌撞開城門（Esc → 測試功能可換守方）" % [siege_name, battle.alive_count[0]], 5.0)
+				hud.toast(Lang.t("{0}：你是攻方（{1} 人）。扛雲梯上牆、推攻城槌撞開城門（Esc → 測試功能可換守方）", [siege_name, battle.alive_count[0]]), 5.0)
 			else:
-				hud.toast("%s：你是守方（%d 人）。守住城牆與城門 10 分鐘（Esc → 測試功能可換攻方）" % [siege_name, battle.alive_count[0]], 5.0)
+				hud.toast(Lang.t("{0}：你是守方（{1} 人）。守住城牆與城門 10 分鐘（Esc → 測試功能可換攻方）", [siege_name, battle.alive_count[0]]), 5.0)
 		elif not raid.is_empty():
 			var side := battle.town.role(setup.player_side)
-			hud.toast("%s%s：你是%s（%d 人）。%s（Esc → 測試功能可換邊）" % [raid["name"], "街道戰" if GameConfig.street_mode() else "",
-				["攻方", "守方"][side], battle.alive_count[setup.player_side],
-				["部隊等你下令，路不通會自己繞過房子", "部隊守在各個路口等你下令"][side]], 6.0)
+			hud.toast(Lang.t("{0}{1}：你是{2}（{3} 人）。{4}（Esc → 測試功能可換邊）", [raid["name"], "街道戰" if GameConfig.street_mode() else "", ["攻方", "守方"][side], battle.alive_count[setup.player_side], ["部隊等你下令，路不通會自己繞過房子", "部隊守在各個路口等你下令"][side]]), 6.0)
 		else:
-			hud.toast("場地：%s　%s（%d m）　Esc 暫停／回選單" % [terrain.type_name(), BattleTerrain.TYPE_HINTS[terrain.terrain_type], terrain.size_m], 4.0)
+			hud.toast(Lang.t("場地：{0}　{1}（{2} m）　Esc 暫停／回選單", [terrain.type_name(), BattleTerrain.TYPE_HINTS[terrain.terrain_type], terrain.size_m]), 4.0)
 
 
 func _spawn_player_and_horse(at: Vector3) -> void:
@@ -323,7 +321,7 @@ func run_test(id: String) -> bool:
 			GameConfig.soldier_backend = 1 - GameConfig.soldier_backend
 			GameConfig.art_mode_changed.emit()          # 新美術只支援 MultiMesh，玩家與馬的圖要跟著換
 			restart_battle()
-			hud.toast("士兵畫面後端：" + GameConfig.backend_name())
+			hud.toast(Lang.t("士兵畫面後端：{0}", [GameConfig.backend_name()]))
 		"postfx":
 			GameConfig.postfx_enabled = not GameConfig.postfx_enabled
 			apply_postfx()
@@ -339,7 +337,7 @@ func run_test(id: String) -> bool:
 			restart_battle()
 		"archery_speed":
 			CharacterStats.archery_arrow_speed = not CharacterStats.archery_arrow_speed
-			hud.toast("弓術也加箭的飛行速度：%s" % ("開" if CharacterStats.archery_arrow_speed else "關"))
+			hud.toast(Lang.t("弓術也加箭的飛行速度：{0}", ["開" if CharacterStats.archery_arrow_speed else "關"]))
 		"reactions":
 			GameConfig.reactions_enabled = not GameConfig.reactions_enabled
 			_reload_scene()
@@ -492,7 +490,7 @@ func _show_side_picker() -> void:
 		var b := Button.new()
 		b.text = "攻城方（400 人：雲梯 ×3、攻城槌）" if side == 0 else "守城方（200 人：城牆、城門，撐 10 分鐘）"
 		if open:
-			b.text = ["攻方（%d 人）" % GameConfig.RAID_MEN[0], "守方（%d 人）" % GameConfig.RAID_MEN[1]][side]
+			b.text = [Lang.t("攻方（{0} 人）", [GameConfig.RAID_MEN[0]]), Lang.t("守方（{0} 人）", [GameConfig.RAID_MEN[1]])][side]
 		b.add_theme_font_size_override("font_size", 22)
 		b.custom_minimum_size = Vector2(520, 56)
 		b.pressed.connect(func():
@@ -547,7 +545,7 @@ func _command_input(event: InputEvent) -> bool:
 				sel_mask |= m
 			else:
 				sel_mask = m
-			hud.toast("選取：" + sel_name())
+			hud.toast(Lang.t("選取：{0}", [sel_name()]))
 			return true
 	for a in FORM_KEYS:
 		if event.is_action_pressed(a):
@@ -556,7 +554,7 @@ func _command_input(event: InputEvent) -> bool:
 				var note := ""
 				if FORM_KEYS[a] == BattleManager.Form.SHIELDWALL and battle.no_shield_count(player.team, sel_mask) > 0:
 					note = "（沒有盾的步兵不能排盾牆，維持原本陣型）"
-				hud.toast("%s：%s陣型%s" % [sel_name(), BattleManager.FORM_NAMES[FORM_KEYS[a]], note])
+				hud.toast(Lang.t("{0}：{1}陣型{2}", [sel_name(), BattleManager.FORM_NAMES[FORM_KEYS[a]], note]))
 			return true
 	for g in GROUP_KEYS:
 		if event.is_action_pressed(g):
@@ -583,25 +581,25 @@ func _command_input(event: InputEvent) -> bool:
 		if can_command():
 			var on := not battle.keep_on(player.team, sel_mask)
 			battle.issue_keep(player.team, on, sel_mask)
-			hud.toast("%s：%s" % [sel_name(), "保持陣型（只打身邊的敵人）" if on else "自由接戰"])
+			hud.toast(Lang.t("{0}：{1}", [sel_name(), "保持陣型（只打身邊的敵人）" if on else "自由接戰"]))
 		return true
 	if event.is_action_pressed("order_stand"):
 		if can_command():
 			var on := not battle.stand_on(player.team, sel_mask)
 			battle.issue_stand(player.team, on, player.facing, sel_mask)
-			hud.toast("%s：%s" % [sel_name(), "堅守陣地！（不衝出去追擊，只打衝到身邊的敵人）" if on else "解除堅守（改回一般守位）"])
+			hud.toast(Lang.t("{0}：{1}", [sel_name(), "堅守陣地！（不衝出去追擊，只打衝到身邊的敵人）" if on else "解除堅守（改回一般守位）"]))
 		return true
 	if event.is_action_pressed("order_mount"):
 		if can_command():
 			var mc := battle.mount_counts(player.team, sel_mask)
 			if mc.x > 0:
 				battle.issue_mount(player.team, false, sel_mask)
-				hud.toast("%s：下馬！（%d 人，馬牽到後方）" % [sel_name(), mc.x])
+				hud.toast(Lang.t("{0}：下馬！（{1} 人，馬牽到後方）", [sel_name(), mc.x]))
 			elif mc.y > 0:
 				battle.issue_mount(player.team, true, sel_mask)
-				hud.toast("%s：上馬！（%d 人）" % [sel_name(), mc.y])
+				hud.toast(Lang.t("{0}：上馬！（{1} 人）", [sel_name(), mc.y]))
 			else:
-				hud.toast("%s：沒有可以下馬或上馬的騎兵" % sel_name())
+				hud.toast(Lang.t("{0}：沒有可以下馬或上馬的騎兵", [sel_name()]))
 		return true
 	var t := player.team if player else 0
 	if event.is_action_pressed("order_charge"):
@@ -619,7 +617,7 @@ func _command_input(event: InputEvent) -> bool:
 		if can_command():
 			var back := event.is_action_pressed("order_retreat")
 			battle.issue_advance(t, -ADVANCE_STEP if back else ADVANCE_STEP, Vector3.ZERO, sel_mask)
-			hud.toast("%s：%s %d 公尺" % [sel_name(), "後退" if back else "前進", int(ADVANCE_STEP)])
+			hud.toast(Lang.t("{0}：{1} {2} 公尺", [sel_name(), "後退" if back else "前進", int(ADVANCE_STEP)]))
 	elif event.is_action_pressed("order_attack"):
 		if can_command():
 			var at := aim_point()
@@ -628,7 +626,7 @@ func _command_input(event: InputEvent) -> bool:
 				hud.toast("準心附近沒有敵軍")
 			else:
 				battle.issue_order(t, BattleManager.Order.ATTACK, at, Vector3.ZERO, sel_mask, s)
-				hud.toast("%s：攻擊那隊敵軍！" % sel_name())
+				hud.toast(Lang.t("{0}：攻擊那隊敵軍！", [sel_name()]))
 				_show_marker(battle.squad_center[s], Color(1.0, 0.35, 0.25))
 	else:
 		return false
@@ -641,7 +639,7 @@ func _order(order: int, text: String, at := Vector3.ZERO, fwd := Vector3.ZERO) -
 	if fwd.length() < 0.1:
 		fwd = player.facing
 	battle.issue_order(player.team, order, at, fwd, sel_mask)
-	hud.toast("%s：%s" % [sel_name(), text])
+	hud.toast(Lang.t("{0}：{1}", [sel_name(), text]))
 	if order == BattleManager.Order.HOLD:
 		_show_marker(at, Color(0.5, 1.0, 0.5))
 
@@ -656,7 +654,7 @@ func sel_name() -> String:
 		parts.append("弓兵")
 	if sel_mask & BattleManager.MASK_CAV:
 		parts.append("騎兵")
-	return "＋".join(parts)
+	return Lang.list(parts, "＋")
 
 
 static func _flat(v: Vector3) -> Vector3:
@@ -709,7 +707,7 @@ func _show_marker(at: Vector3, col: Color) -> void:
 
 
 func _on_hit_landed(hits: int, dmg: float) -> void:
-	hud.toast("命中 %d 人　傷害 %d" % [hits, dmg], 0.8)
+	hud.toast(Lang.t("命中 {0} 人　傷害 {1}", [hits, int(dmg)]), 0.8)
 
 
 ## 兩段式的城鎮：城牆失守，把剩下的人記下來，跳出換場畫面（電腦對打的批次測試直接接下去）
@@ -737,7 +735,7 @@ func _on_battle_finished(winner: int) -> void:
 		# 大地圖：分出勝負的這一刻就把傷亡寫回名冊並存檔（之後戰場上還會繼續打，不算）
 		GameConfig.world_battle.finish(BattleResult.capture(battle))
 	if hud:
-		hud.toast(battle.winner_text(winner) + "！" + grow_msg, 3.0)
+		hud.toast(Lang.t("{0}！{1}", [battle.winner_text(winner), grow_msg]), 3.0)
 	# 批次測試用：--print-results 在分出勝負時把結算文字印到主控台後結束
 	if "--print-results" in OS.get_cmdline_user_args():
 		print(menus.results_text())
@@ -785,7 +783,7 @@ func _end_growth(winner: int) -> String:
 		var up := st.gain_pool(pool[player.team]) if k == active else 0
 		up += st.end_battle(winner == player.team)
 		if up > 0 and k == ("hero" if player.hero else "knight"):
-			msg = "　升級！等級 %d　技能點 +%d" % [st.level, up * CharacterStats.POINTS_PER_LEVEL]
+			msg = Lang.t("　升級！等級 {0}　技能點 +{1}", [st.level, up * CharacterStats.POINTS_PER_LEVEL])
 	GameConfig.save_progress()
 	return msg
 
@@ -953,7 +951,7 @@ func _process(delta: float) -> void:
 		c.a = clampf(_marker_t, 0.0, 1.0) * 0.85
 		(_marker.material_override as StandardMaterial3D).albedo_color = c
 	if hud and can_command():
-		hud.command_text = "指揮（%s）\n%s" % [sel_name(), battle.command_status(player.team, sel_mask)]
+		hud.command_text = Lang.t("指揮（{0}）\n{1}", [sel_name(), battle.command_status(player.team, sel_mask)])
 	elif hud:
 		hud.command_text = parade.info_at(player.global_position) if parade else ""
 	# 遮擋淡化：玩家（或騎乘中的馬上騎士）被樹、岩石擋住時，擋住的部分變成點陣半透明

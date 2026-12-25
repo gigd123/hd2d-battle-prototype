@@ -100,7 +100,7 @@ func _show_pause_page() -> void:
 			_add_button(box, "退出戰場", _show_leave_page)
 		else:
 			_add_button(box, "回到大地圖", _to_world)
-		_add_button(box, "回初始選單" + ("（這場不算，回到開戰前）" if battle.winner == -1 else ""), _to_menu)
+		_add_button(box, "回初始選單（這場不算，回到開戰前）" if battle.winner == -1 else "回初始選單", _to_menu)
 	else:
 		if battle.siege != null and battle.siege.lay.streets and battle.siege_attacker != 0 and battle.siege_started and battle.winner == -1 and not battle.walls_gone:
 			_add_button(box, "放棄城牆，撤進街道（保留兵力）", func():
@@ -150,7 +150,7 @@ func _show_info_page() -> void:
 		mo.modulate = Color(1, 1, 1, 0.75)
 		mo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(mo)
-	_add_button(box, "在畫面左下角常駐顯示：%s" % ("開" if GameConfig.hud_debug else "關"), func():
+	_add_button(box, Lang.t("在畫面左下角常駐顯示：{0}", ["開" if GameConfig.hud_debug else "關"]), func():
 		GameConfig.hud_debug = not GameConfig.hud_debug
 		_show_info_page())
 	_add_button(box, "返回（Esc）", _show_pause_page)
@@ -185,20 +185,20 @@ func _show_stats_page() -> void:
 	var st: CharacterStats = GameConfig.char_stats["hero" if is_hero else "knight"]
 	var free := GameConfig.free_points
 	var who := Label.new()
-	who.text = "目前角色：%s　等級 %d（經驗 %d/%d）　未分配技能點 %d　已用 %d　（騎士與英雄各自一份；一般士兵不用這套）" % [
-		"英雄孤鴻" if is_hero else "騎士（玩家）", st.level, floori(st.xp), roundi(CharacterStats.xp_need(st.level)), st.points, st.total_points()]
+	who.text = Lang.t("目前角色：{0}　等級 {1}（經驗 {2}/{3}）　未分配技能點 {4}　已用 {5}　（騎士與英雄各自一份；一般士兵不用這套）", [Lang.t("英雄{0}", [HeroDefs.HERO["name"]]) if is_hero else "騎士（玩家）", st.level, floori(st.xp), roundi(CharacterStats.xp_need(st.level)), st.points, st.total_points()])
 	who.add_theme_font_size_override("font_size", 16)
 	who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(who)
 	var mode_lbl := Label.new()
-	mode_lbl.text = ("自由加點（測試用）：＋－不用點數、不限總數" if free else "成長模式：＋ 用掉一點未分配點數、－ 退回；升一級得 %d 點") % CharacterStats.POINTS_PER_LEVEL \
-		+ "。熟練度戰鬥中自己漲（出手、命中、擊殺；越高越慢），這裡的熟練度＋－是測試用"
+	mode_lbl.text = (Lang.t("自由加點（測試用）：＋－不用點數、不限總數") if free
+		else Lang.t("成長模式：＋ 用掉一點未分配點數、－ 退回；升一級得 {0} 點", [CharacterStats.POINTS_PER_LEVEL])) \
+		+ Lang.t("。熟練度戰鬥中自己漲（出手、命中、擊殺；越高越慢），這裡的熟練度＋－是測試用")
 	mode_lbl.modulate = Color(1, 1, 1, 0.75)
 	mode_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(mode_lbl)
 	if is_hero and HeroStyles.has(String(HeroDefs.HERO.get("style", ""))):
 		var sty := Label.new()
-		sty.text = "戰鬥風格　" + HeroStyles.summary(String(HeroDefs.HERO["style"]))
+		sty.text = Lang.t("戰鬥風格　{0}", [HeroStyles.summary(String(HeroDefs.HERO["style"]))])
 		sty.modulate = Color(1, 1, 1, 0.8)
 		box.add_child(sty)
 	var changed := func() -> void:
@@ -250,15 +250,13 @@ func _show_stats_page() -> void:
 			st.skill_effect(id))
 	for d in CharacterStats.PROFS:
 		var id: String = d["id"]
-		row.call(d["name"] + "熟練", "%d / %d" % [int(st.prof[id]), CharacterStats.PROF_MAX],
+		row.call(Lang.t("{0}熟練", [d["name"]]), "%d / %d" % [int(st.prof[id]), CharacterStats.PROF_MAX],
 			func(): st.set_prof(id, int(st.prof[id]) - CharacterStats.PROF_STEP); changed.call(),
 			func(): st.set_prof(id, int(st.prof[id]) + CharacterStats.PROF_STEP); changed.call(),
-			st.prof_effect(id) + "　（下一點 %d%%）" % floori(float(st.prof_prog.get(id, 0.0)) * 100))
+			st.prof_effect(id) + Lang.t("　（下一點 {0}%）", [floori(float(st.prof_prog.get(id, 0.0)) * 100)]))
 	if pl != null:
 		var cur := Label.new()
-		cur.text = "手上：%s（%s熟練）　生命 %d/%d　盾 %d/%d　步行 %.1f／奔跑 %.1f m/s　近戰傷害 ×%.2f" % [
-			pl.weapon_name(), CharacterStats.class_name_of(CharacterStats.weapon_class(pl.wdef)),
-			int(ceil(pl.hp)), int(pl.max_hp), int(ceil(pl.shield_hp)), int(pl.shield_max), pl.walk_spd(), pl.run_spd(), pl.melee_dmg_mult()]
+		cur.text = Lang.t("手上：{0}（{1}熟練）　生命 {2}/{3}　盾 {4}/{5}　步行 {6}／奔跑 {7} m/s　近戰傷害 ×{8}", [pl.weapon_name(), CharacterStats.class_name_of(CharacterStats.weapon_class(pl.wdef)), int(ceil(pl.hp)), int(pl.max_hp), int(ceil(pl.shield_hp)), int(pl.shield_max), "%.1f" % pl.walk_spd(), "%.1f" % pl.run_spd(), "%.2f" % pl.melee_dmg_mult()])
 		cur.add_theme_font_size_override("font_size", 15)
 		cur.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(cur)
@@ -284,7 +282,7 @@ func _show_stats_page() -> void:
 		# 英雄的戰鬥風格（HeroDefs.HERO["style"]）附一份建議配點；玩家操控時風格只是建議，電腦主將才會照風格行動
 		var sid := String(HeroDefs.HERO.get("style", ""))
 		if HeroStyles.has(sid) and free:     # 建議配點不看未分配點數：只在自由加點模式給
-			_add_button(hb, "套用風格「%s」建議配點" % HeroStyles.display_name(sid), func():
+			_add_button(hb, Lang.t("套用風格「{0}」建議配點", [HeroStyles.display_name(sid)]), func():
 				var sug := HeroStyles.build_stats(sid)
 				st.skills = sug.skills.duplicate()
 				st.prof = sug.prof.duplicate()
@@ -318,8 +316,7 @@ func show_downed() -> void:
 func _situation(box: Control) -> BattleResult:
 	var res := BattleResult.capture(battle)
 	var l := Label.new()
-	l.text = "我方剩 %d 人　敵方剩 %d 人　目前%s" % [res.total(0, "alive"), res.total(1, "alive"),
-		WorldBattle.odds_text(GameConfig.world_battle.ratio(res))]
+	l.text = Lang.t("我方剩 {0} 人　敵方剩 {1} 人　目前{2}", [res.total(0, "alive"), res.total(1, "alive"), WorldBattle.odds_text(GameConfig.world_battle.ratio(res))])
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size", 18)
 	box.add_child(l)
@@ -338,11 +335,11 @@ func _show_leave_page() -> void:
 	note.modulate = Color(1, 1, 1, 0.75)
 	box.add_child(note)
 	if k < WorldDefs.ODDS_HOPELESS:
-		note.text = "兵力差太多，退出就是戰敗：可能逃回己方據點，也可能被俘（約 %d%%）。" % roundi(wb.capture_chance(res) * 100.0)
+		note.text = Lang.t("兵力差太多，退出就是戰敗：可能逃回己方據點，也可能被俘（約 {0}%）。", [roundi(wb.capture_chance(res) * 100.0)])
 		_add_button(box, "認輸退出", func(): _leave(wb.give_up.bind(res)))
 	else:
-		note.text = "坐鎮指揮：依雙方剩下的兵力直接算出結果，會比讓部隊打完稍差" \
-			+ ("；打輸可能被俘。" if player != null and player.dead else "。") + "\n撤退：損失一成還在場上的人，不會被俘。"
+		note.text = Lang.t("坐鎮指揮：依雙方剩下的兵力直接算出結果，會比讓部隊打完稍差{0}\n撤退：損失一成還在場上的人，不會被俘。",
+			["；打輸可能被俘。" if player != null and player.dead else "。"])
 		_add_button(box, "坐鎮指揮，直接算完", func(): _leave(wb.command.bind(res)))
 		_add_button(box, "撤退", func(): _leave(wb.retreat.bind(res)))
 	_add_button(box, "回到戰場（Esc）", close)
@@ -372,7 +369,7 @@ func show_wall_lost(c: StreetCarry, go: Callable) -> void:
 	_kind = "wall_lost"
 	var box := _make_panel("守軍退進街道" if c.retreated else "城牆失守", 520)
 	var l := Label.new()
-	l.text = "\n".join(c.wall_lines()) + "\n\n兩方剩下的人補滿箭，帶著傷勢進入街道戰。\n守方撐過 %d 分鐘就守住城鎮。" % int(GameConfig.STREET_TIME / 60.0)
+	l.text = "\n".join(c.wall_lines()) + Lang.t("\n\n兩方剩下的人補滿箭，帶著傷勢進入街道戰。\n守方撐過 {0} 分鐘就守住城鎮。", [int(GameConfig.STREET_TIME / 60.0)])
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(l)
@@ -396,7 +393,7 @@ func _show_results_page() -> void:
 	_kind = "results"
 	var box := _make_panel(battle.winner_text(battle.winner), 720)
 	var sub := Label.new()
-	sub.text = "戰鬥時間 %s%s" % [_fmt_time(battle.battle_time), "（時間到，以剩餘人數判定）" if _time_up() else ""]
+	sub.text = Lang.t("戰鬥時間 {0}{1}", [_fmt_time(battle.battle_time), "（時間到，以剩餘人數判定）" if _time_up() else ""])
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(sub)
 	if GameConfig.street_mode() and GameConfig.street.start_n[0] > 0:
@@ -456,7 +453,7 @@ func _show_results_page() -> void:
 		copy_btn.text = "已複製！")
 	_add_button(row, "繼續觀看", close, 150)
 	var path := Label.new()
-	path.text = "結果已記錄到 %s" % ProjectSettings.globalize_path(RESULTS_CSV)
+	path.text = Lang.t("結果已記錄到 {0}", [ProjectSettings.globalize_path(RESULTS_CSV)])
 	path.add_theme_font_size_override("font_size", 12)
 	path.modulate = Color(1, 1, 1, 0.6)
 	path.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -554,17 +551,16 @@ func _kill_source_line() -> String:
 		for src in 4:
 			var n := battle.stat_kill_src[t * 4 + src]
 			if n > 0:
-				bits.append("%s %d" % [BattleManager.SRC_NAMES[src], n])
-		parts.append("%s擊殺：%s" % [BattleSetup.SIDE_NAMES[t], "、".join(bits) if not bits.is_empty() else "0"])
+				bits.append(Lang.t("{0} {1}", [BattleManager.SRC_NAMES[src], n]))
+		parts.append(Lang.t("{0}擊殺：{1}", [BattleSetup.SIDE_NAMES[t], Lang.list(bits) if not bits.is_empty() else "0"]))
 	return "　".join(parts)
 
 
 func _player_line() -> String:
 	var acc := ""
 	if player.arrows_fired > 0:
-		acc = "　弓箭命中 %d/%d（%d%%）" % [player.arrows_hit, player.arrows_fired, roundi(100.0 * player.arrows_hit / player.arrows_fired)]
-	return "玩家（%s）：擊殺 %d　造成傷害 %d　承受傷害 %d　陣亡 %d 次%s" % [
-		BattleSetup.SIDE_NAMES[player.team], player.total_kills, roundi(player.dmg_dealt), roundi(player.dmg_taken), player.deaths, acc]
+		acc = Lang.t("　弓箭命中 {0}/{1}（{2}%）", [player.arrows_hit, player.arrows_fired, roundi(100.0 * player.arrows_hit / player.arrows_fired)])
+	return Lang.t("玩家（{0}）：擊殺 {1}　造成傷害 {2}　承受傷害 {3}　陣亡 {4} 次{5}", [BattleSetup.SIDE_NAMES[player.team], player.total_kills, roundi(player.dmg_dealt), roundi(player.dmg_taken), player.deaths, acc])
 
 
 ## 人物成長（這一場有出手的角色才列）
@@ -576,7 +572,7 @@ func _growth_lines() -> Array[String]:
 		var st: CharacterStats = GameConfig.char_stats[k]
 		if player == null or st.battle.is_empty() or (st.battle["counts"].is_empty() and float(st.battle.get("xp", 0.0)) <= 0.0):
 			continue
-		out.append("%s成長：%s" % ["英雄孤鴻" if k == "hero" else "騎士", st.battle_summary()])
+		out.append(Lang.t("{0}成長：{1}", [Lang.t("英雄{0}", [HeroDefs.HERO["name"]]) if k == "hero" else "騎士", st.battle_summary()]))
 	if battle != null and battle.lord_growth != null:
 		out.append_array(battle.lord_growth.summary_lines())
 	return out
@@ -589,18 +585,17 @@ static func _fmt_time(sec: float) -> String:
 ## 純文字版結果（複製用）
 func results_text() -> String:
 	var lines: Array[String] = []
-	lines.append("【戰鬥結果】%s　時間 %s%s" % [battle.winner_text(battle.winner), _fmt_time(battle.battle_time), "（時間到）" if _time_up() else ""])
+	lines.append(Lang.t("【戰鬥結果】{0}　時間 {1}{2}", [battle.winner_text(battle.winner), _fmt_time(battle.battle_time), "（時間到）" if _time_up() else ""]))
 	if GameConfig.street_mode():
 		lines.append_array(GameConfig.street.wall_lines())
 	if setup:
-		lines.append("設定：" + setup.summary())
+		lines.append(Lang.t("設定：{0}", [setup.summary()]))
 	for ut in _unit_types():
 		var b := battle.stat_unit(0, ut)
 		var r := battle.stat_unit(1, ut)
 		var bf := battle.stat_fled(0, ut)
 		var rf := battle.stat_fled(1, ut)
-		lines.append("%s　藍 %d→%d（陣亡 %d%s）　紅 %d→%d（陣亡 %d%s）" % [BattleManager.U_NAMES[ut], b.x, b.x - b.y - bf, b.y,
-			"、逃離 %d" % bf if bf > 0 else "", r.x, r.x - r.y - rf, r.y, "、逃離 %d" % rf if rf > 0 else ""])
+		lines.append(Lang.t("{0}　藍 {1}→{2}（陣亡 {3}{4}）　紅 {5}→{6}（陣亡 {7}{8}）", [BattleManager.U_NAMES[ut], b.x, b.x - b.y - bf, b.y, Lang.t("、逃離 {0}", [bf]) if bf > 0 else "", r.x, r.x - r.y - rf, r.y, Lang.t("、逃離 {0}", [rf]) if rf > 0 else ""]))
 	lines.append_array(BattleResult.capture(battle).troop_lines())
 	lines.append(_kill_source_line())
 	if battle.morale != null:
@@ -632,7 +627,7 @@ func results_text() -> String:
 	if player:
 		lines.append(_player_line())
 	lines.append_array(_growth_lines())
-	lines.append("遊戲版本：%s" % ProjectSettings.get_setting("application/config/version", "dev"))
+	lines.append(Lang.t("遊戲版本：{0}", [ProjectSettings.get_setting("application/config/version", "dev")]))
 	return "\n".join(lines)
 
 
@@ -644,11 +639,13 @@ func _append_csv() -> void:
 	if exists:
 		f.seek_end()
 	else:
+		# i18n:off  記錄檔的欄名與內容固定用中文，換語言後同一個檔案才對得起來
 		f.store_csv_line(PackedStringArray(["時間", "勝方", "秒數", "藍開場", "藍陣亡", "紅開場", "紅陣亡",
 			"藍步兵", "藍弓兵", "藍騎兵", "紅步兵", "紅弓兵", "紅騎兵", "玩家陣營", "玩家擊殺", "玩家傷害", "玩家承受", "設定"]))
+		# i18n:on
 	var row := PackedStringArray()
 	row.append(Time.get_datetime_string_from_system(false, true))
-	row.append(battle.winner_text(battle.winner))
+	row.append(Lang.in_source(battle.winner_text.bind(battle.winner)))
 	row.append("%.0f" % battle.battle_time)
 	for t in 2:
 		var s0 := 0
@@ -668,8 +665,8 @@ func _append_csv() -> void:
 		row.append(str(roundi(player.dmg_dealt)))
 		row.append(str(roundi(player.dmg_taken)))
 	else:
-		row.append_array(PackedStringArray(["觀戰", "", "", ""]))
-	row.append(setup.summary() if setup else "")
+		row.append_array(PackedStringArray(["觀戰", "", "", ""]))      # i18n:off
+	row.append(Lang.in_source(setup.summary) if setup else "")
 	f.store_csv_line(row)
 
 

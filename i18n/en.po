@@ -50,3 +50,2031 @@ msgstr "Battle"
 
 msgid "介面音效"
 msgstr "Interface"
+
+# ---- 標點與分隔 ----
+
+msgid "、"
+msgstr ", "
+
+msgid "／"
+msgstr "/"
+
+msgid "＋"
+msgstr " + "
+
+msgid "（{0}）"
+msgstr " ({0})"
+
+msgid "{0}：{1}"
+msgstr "{0}: {1}"
+
+msgid "{0} {1}：{2}"
+msgstr "{0} {1}: {2}"
+
+msgid "{0}・{1}"
+msgstr "{0} · {1}"
+
+msgid "{0}！{1}"
+msgstr "{0}! {1}"
+
+msgid "{side}{msg}"
+msgstr "{side}: {msg}"
+
+msgid "{side}{where}"
+msgstr "{side} {where}"
+
+msgid "{0}・{1}・{2}{3}"
+msgstr "{0} · {1} · {2}{3}"
+
+msgid "{0} {1} 人"
+msgstr "{0}: {1} troops"
+
+# ---- 通用 ----
+
+msgid "藍軍"
+msgstr "Blue"
+
+msgid "紅軍"
+msgstr "Red"
+
+msgid "藍"
+msgstr "Blue"
+
+msgid "紅"
+msgstr "Red"
+
+msgid "我方"
+msgstr "Allies"
+
+msgid "敵方"
+msgstr "Enemy"
+
+msgid "攻方"
+msgstr "Attackers"
+
+msgid "守方"
+msgstr "Defenders"
+
+msgid "步兵"
+msgstr "Infantry"
+
+msgid "弓兵"
+msgstr "Archers"
+
+msgid "騎兵"
+msgstr "Cavalry"
+
+msgid "全軍"
+msgstr "All Troops"
+
+msgid "玩家"
+msgstr "Player"
+
+msgid "騎士"
+msgstr "Knight"
+
+msgid "騎馬"
+msgstr "Mounted"
+
+msgid "步行"
+msgstr "On foot"
+
+msgid "開"
+msgstr "On"
+
+msgid "關"
+msgstr "Off"
+
+msgid "無"
+msgstr "None"
+
+msgid "人"
+msgstr "men"
+
+msgid "返回"
+msgstr "Back"
+
+msgid "野戰"
+msgstr "Field Battle"
+
+msgid "攻城戰"
+msgstr "Siege"
+
+msgid "街道戰"
+msgstr " (Street Battle)"
+
+msgid "觀戰"
+msgstr "Spectating"
+
+# ---- 上下馬與玩家提示 ----
+
+msgid "上馬"
+msgstr "Mount"
+
+msgid "下馬"
+msgstr "Dismount"
+
+msgid "上馬（敵方的馬）"
+msgstr "Mount (enemy horse)"
+
+msgid "按 {0} {1}"
+msgstr "[{0}] {1}"
+
+msgid "升級！等級 {0}　技能點 +{1}（未分配 {2}，Esc → 測試功能 → 配點）"
+msgstr "Level up! Level {0}  Skill points +{1} ({2} unspent, Esc > Test Features > Skills)"
+
+msgid "　升級！等級 {0}　技能點 +{1}"
+msgstr "  Level up! Level {0}  Skill points +{1}"
+
+msgid "{0}熟練 {1}"
+msgstr "{0} proficiency {1}"
+
+msgid "{0}熟練"
+msgstr "{0} proficiency"
+
+# ---- 戰象、陣型、主將統計 ----
+
+msgid "一頭戰象倒下！"
+msgstr "A war elephant has fallen!"
+
+msgid "戰象受驚了，往回亂衝！"
+msgstr "A war elephant panicked and is running wild!"
+
+msgid "{0} 頭（倒下 {1}），踩踏與象牙擊殺 {2}，被長槍擋下 {3} 次，受驚 {4} 次、踩死自己人 {5}"
+msgstr "{0} fielded ({1} lost), kills by trampling and tusks {2}, stopped by spears {3}, panicked {4}, own troops trampled {5}"
+
+msgid "盾牆交戰中平均強度 {0}%"
+msgstr "Shield wall average strength in melee {0}%"
+
+msgid "楔形衝鋒中平均強度 {0}%"
+msgstr "Wedge average strength while charging {0}%"
+
+msgid "{0}:{1} 重傷退場"
+msgstr "badly wounded at {0}:{1}"
+
+msgid "存活（生命 {0}%）"
+msgstr "alive ({0}% health)"
+
+msgid "{0}主將風格「{1}」：約親手擊殺 {2}、出手 {3} 次、跑開 {4} 次、離本隊平均 {5} m、{6}"
+msgstr "{0} commander style \"{1}\": about {2} personal kills, {3} attacks, broke away {4} times, average {5} m from own squad, {6}"
+
+msgid "出手間隔 ×{0}、放箭間隔 ×{1}、近戰傷害 ×{2}、箭傷 ×{3}"
+msgstr "attack interval ×{0}, shot interval ×{1}, melee damage ×{2}, arrow damage ×{3}"
+
+msgid "{0}主將成長：{1}　技能 {2}　（這場：{3}）"
+msgstr "{0} commander progress: {1}  Skills: {2}  (this battle: {3})"
+
+msgid "橫隊"
+msgstr "Line"
+
+msgid "緊密"
+msgstr "Tight"
+
+msgid "鬆散"
+msgstr "Loose"
+
+msgid "楔形"
+msgstr "Wedge"
+
+msgid "盾牆"
+msgstr "Shield Wall"
+
+msgid "近戰"
+msgstr "Melee"
+
+msgid "弓箭"
+msgstr "Arrows"
+
+msgid "騎兵衝撞"
+msgstr "Horse impact"
+
+msgid "守位"
+msgstr "Hold"
+
+msgid "跟隨"
+msgstr "Follow"
+
+msgid "行進"
+msgstr "Marching"
+
+msgid "攻擊目標"
+msgstr "Attack Target"
+
+msgid "衝鋒"
+msgstr "Charge"
+
+msgid "堅守"
+msgstr "Stand Ground"
+
+msgid "　士氣 {0}"
+msgstr "  Morale {0}"
+
+msgid "　士氣 {0}・潰散 {1} 隊"
+msgstr "  Morale {0} · {1} routed"
+
+msgid "　陣型 {0}%"
+msgstr "  Formation {0}%"
+
+msgid "{0}{1} {2} 隊 {3} 人　{4}・{5}{6}{7}"
+msgstr "{0}{1} ×{2}  {3} men  {4} · {5}{6}{7}"
+
+msgid "・保持陣型"
+msgstr " · Keep formation"
+
+msgid "守軍出城追擊！"
+msgstr "The garrison sallies out!"
+
+msgid "平舉騎槍　藍軍刺中 {0} 下（刺死 {1}、刺穿盾 {2}、被方盾撐住 {3}）　紅軍刺中 {4} 下（刺死 {5}、刺穿盾 {6}、被撐住 {7}）"
+msgstr "Couched lances  Blue hits {0} (kills {1}, shields pierced {2}, stopped by tower shields {3})  Red hits {4} (kills {5}, shields pierced {6}, stopped {7})"
+
+msgid "破盾　藍軍被打破 {0} 面（騎兵撞破 {1}）　紅軍 {2} 面（騎兵撞破 {3}）"
+msgstr "Shields broken  Blue lost {0} (by cavalry {1})  Red lost {2} (by cavalry {3})"
+
+msgid "彈藥用完　藍軍 {0} 人、紅軍 {1} 人射完或丟完，拔副武器變步兵"
+msgstr "Out of ammo  Blue {0}, Red {1} (now fighting as infantry with sidearms)"
+
+msgid "騎兵下馬　藍軍 {0} 人、紅軍 {1} 人自己下馬步戰（馬牽到後方）"
+msgstr "Dismounted cavalry  Blue {0}, Red {1} (fighting on foot, horses led to the rear)"
+
+msgid "落馬　藍軍騎兵被打死馬 {0} 匹（落馬後陣亡 {1}）　紅軍 {2} 匹（落馬後陣亡 {3}）"
+msgstr "Unhorsed  Blue lost {0} horses (riders killed afterwards {1})  Red lost {2} (riders killed afterwards {3})"
+
+msgid "\n空馬　藍軍 {0} 匹　紅軍 {1} 匹　重新上馬　藍軍 {2}（騎敵方的馬 {3}）　紅軍 {4}（騎敵方的馬 {5}）"
+msgstr "\nLoose horses  Blue {0}  Red {1}  Remounted  Blue {2} (on enemy horses {3})  Red {4} (on enemy horses {5})"
+
+msgid "平手"
+msgstr "Draw"
+
+msgid "{side}勝利"
+msgstr "{side} wins"
+
+msgid "{side}勝利（你方）"
+msgstr "{side} wins (your side)"
+
+msgid "{side}勝利（敵方）"
+msgstr "{side} wins (enemy)"
+
+msgid "攻城塔靠上城牆，放下吊橋"
+msgstr "The siege tower reaches the wall and drops its bridge"
+
+msgid "護城河填出第 {n} 條路"
+msgstr "Moat crossing {n} is filled in"
+
+msgid "第 {n} 道雲梯架起來了"
+msgstr "Ladder {n} is up"
+
+msgid "城門被攻破！"
+msgstr "The gate has fallen!"
+
+msgid "攻方騎兵下馬推攻城槌"
+msgstr "Attacking cavalry dismount to push the ram"
+
+msgid "城牆失守，守軍退守內院！"
+msgstr "The wall is lost! Defenders fall back to the courtyard!"
+
+msgid "守軍放棄城牆，退進街道！"
+msgstr "Defenders abandon the wall and fall back into the streets!"
+
+msgid "城牆失守，守軍退進街道！"
+msgstr "The wall is lost! Defenders fall back into the streets!"
+
+msgid "攻城開始！"
+msgstr "The siege begins!"
+
+msgid "守軍騎兵下馬上牆"
+msgstr "Defending cavalry dismount to man the wall"
+
+msgid "守軍增援第 {n} 道雲梯"
+msgstr "Defenders reinforce ladder {n}"
+
+msgid "士兵反應　看到箭飛來先舉盾：藍軍 {0} 次　紅軍 {1} 次　｜　弓兵近身拔短刀：藍軍 {2} 次　紅軍 {3} 次"
+msgstr "Soldier reactions  Shields raised against arrows: Blue {0}  Red {1}  |  Archers drawing sidearms: Blue {2}  Red {3}"
+
+msgid "{0}戰象 {1}"
+msgstr "{0} war elephants: {1}"
+
+msgid "長槍迎擊　藍軍刺中衝來的騎兵 {0} 次（刺死 {1} 騎）　紅軍 {2} 次（刺死 {3} 騎）"
+msgstr "Spears set against cavalry  Blue hits {0} (kills {1})  Red hits {2} (kills {3})"
+
+msgid "　玩家騎馬被刺 {0} 次（{1} 傷害）"
+msgstr "  Player hit while riding {0} times ({1} damage)"
+
+msgid "　陌刀斬中衝鋒騎兵 藍 {0} 次（斬死 {1}）紅 {2} 次（斬死 {3}）"
+msgstr "  Modao hits on charging cavalry: Blue {0} (kills {1}), Red {2} (kills {3})"
+
+msgid "箭"
+msgstr "Arrow"
+
+msgid "弩矢"
+msgstr "Bolt"
+
+msgid "投矛"
+msgstr "Javelin"
+
+msgid "投擲斧"
+msgstr "Throwing axe"
+
+# ---- 士氣與指揮官 ----
+
+msgid "指揮官回到戰場"
+msgstr "The commander returns to the field"
+
+msgid "主將重傷退場！"
+msgstr "The commander is badly wounded and out of the fight!"
+
+msgid "指揮官（你）重傷退場！"
+msgstr "You, the commander, are badly wounded and out of the fight!"
+
+msgid "指揮官在場"
+msgstr "commander on the field"
+
+msgid "指揮官 {0}:{1} 重傷退場"
+msgstr "commander badly wounded at {0}:{1}"
+
+msgid "（已回到戰場）"
+msgstr " (has returned)"
+
+msgid "{0}：潰散 {1} 次、重新集結 {2} 次、逃離 {3} 人、{4}"
+msgstr "{0}: {1} routs, {2} rallies, {3} fled, {4}"
+
+msgid "士氣　{0}"
+msgstr "Morale  {0}"
+
+msgid "{0}　{1}　開場 {2}　陣亡 {3}　逃離 {4}　存活 {5}"
+msgstr "{0}  {1}  Start {2}  Killed {3}  Fled {4}  Alive {5}"
+
+msgid "一般（現行）"
+msgstr "Standard (current)"
+
+msgid "戰士型（衝前線、猛擊、戰吼）"
+msgstr "Warrior (Slam, War Cry)"
+
+msgid "指揮型（大範圍靈氣、重整號令）"
+msgstr "Leader (aura, Rally Call)"
+
+msgid "一般"
+msgstr "Standard"
+
+msgid "戰士型"
+msgstr "Warrior"
+
+msgid "指揮型"
+msgstr "Leader"
+
+msgid "戰吼"
+msgstr "War Cry"
+
+msgid "重整號令"
+msgstr "Rally Call"
+
+msgid "指揮官類型「一般」沒有主動技能（開戰前在選單選戰士型或指揮型）"
+msgstr "A Standard commander has no active skill (choose Warrior or Leader before battle)"
+
+msgid "指揮官已重傷退場"
+msgstr "The commander is out of the fight"
+
+msgid "{0}冷卻中（{1} 秒）"
+msgstr "{0} on cooldown ({1} s)"
+
+msgid "{who}發動「{skill}」！"
+msgstr "{who} uses {skill}!"
+
+msgid "主將"
+msgstr "Commander"
+
+msgid "指揮官"
+msgstr "Commander"
+
+msgid "只有戰士型指揮官有猛擊（開戰前在選單選戰士型）"
+msgstr "Only a Warrior commander can Slam (choose Warrior before battle)"
+
+msgid "猛擊要用近戰武器（按 {0} 換武器）"
+msgstr "Slam needs a melee weapon (press {0} to switch)"
+
+msgid "猛擊冷卻中（{0} 秒）"
+msgstr "Slam on cooldown ({0} s)"
+
+msgid "猛擊！命中 {0} 人{1}"
+msgstr "Slam! Hit {0}{1}"
+
+msgid "、擊殺 {0}"
+msgstr ", killed {0}"
+
+msgid "就緒"
+msgstr "Ready"
+
+msgid "冷卻 {0} 秒"
+msgstr "{0} s"
+
+msgid "指揮官：{0}　［{1}］{2} {3}"
+msgstr "Commander: {0}  [{1}] {2} {3}"
+
+msgid "　［{0}］猛擊 {1}"
+msgstr "  [{0}] Slam {1}"
+
+msgid "（親手擊殺 {0}、猛擊 {1} 次、戰吼 {2} 次）"
+msgstr " (personal kills {0}, Slams {1}, War Cries {2})"
+
+msgid "（重整號令 {0} 次、讓 {1} 隊重新集結）"
+msgstr " (Rally Calls {0}, squads rallied {1})"
+
+msgid "指揮官　{0}"
+msgstr "Commanders  {0}"
+
+msgid "拿弓弩 {0} 次、換回長兵器 {1} 次、拔刀舉盾 {2} 次"
+msgstr "switched to bow or crossbow {0} times, back to polearm {1}, to sword and shield {2}"
+
+msgid "投石機的人手被殺光，停了"
+msgstr "The catapult crew is dead and it has stopped firing"
+
+msgid "第一段守城牆：{0}:{1}，{2}"
+msgstr "Stage 1, the wall: {0}:{1}, {2}"
+
+msgid "守軍主動撤進街道"
+msgstr "defenders withdrew into the streets"
+
+msgid "城牆失守"
+msgstr "the wall was lost"
+
+msgid "{0}　開場 {1}　陣亡 {2}　進入街道 {3}"
+msgstr "{0}  Start {1}  Killed {2}  Into the streets {3}"
+
+# ---- 盾牌與護甲 ----
+
+msgid "步兵盾"
+msgstr "Infantry shield"
+
+msgid "騎兵盾"
+msgstr "Cavalry shield"
+
+msgid "方盾"
+msgstr "Tower shield"
+
+msgid "小盾"
+msgstr "Small shield"
+
+msgid "大盾"
+msgstr "Large shield"
+
+msgid "盾女圓盾"
+msgstr "Shieldmaiden round shield"
+
+msgid "小型騎兵盾"
+msgstr "Small cavalry shield"
+
+msgid "大型騎兵盾"
+msgstr "Large cavalry shield"
+
+msgid "精製騎兵盾"
+msgstr "Fine cavalry shield"
+
+msgid "鋼鐵盾"
+msgstr "Steel shield"
+
+msgid "鋼鐵大盾"
+msgstr "Large steel shield"
+
+msgid "頂級鋼鐵騎兵盾"
+msgstr "Masterwork steel cavalry shield"
+
+msgid "盾（攻城，不擋）"
+msgstr "Shield (siege, not blocking)"
+
+msgid "劍盾兵的盾（攻城）"
+msgstr "Swordsman's shield (siege)"
+
+msgid "皮帽"
+msgstr "Leather cap"
+
+msgid "鐵盔"
+msgstr "Iron helmet"
+
+msgid "棉甲"
+msgstr "Padded armor"
+
+msgid "鎖子甲"
+msgstr "Mail"
+
+msgid "板甲"
+msgstr "Plate armor"
+
+msgid "皮手套"
+msgstr "Leather gloves"
+
+msgid "鐵手甲"
+msgstr "Iron gauntlets"
+
+msgid "皮靴"
+msgstr "Leather boots"
+
+msgid "鐵護脛"
+msgstr "Iron greaves"
+
+msgid "大盔"
+msgstr "Great helm"
+
+msgid "鱗甲"
+msgstr "Scale armor"
+
+msgid "鋼鐵鎖子甲"
+msgstr "Steel mail"
+
+msgid "鋼鐵板甲"
+msgstr "Steel plate armor"
+
+msgid "鋼鐵大盔"
+msgstr "Steel great helm"
+
+msgid "鋼鐵手甲"
+msgstr "Steel gauntlets"
+
+msgid "鋼鐵護脛"
+msgstr "Steel greaves"
+
+# ---- 士兵配置 ----
+
+msgid "長槍＋盾"
+msgstr "Spear + shield"
+
+msgid "劍＋盾"
+msgstr "Sword + shield"
+
+msgid "雙手長槍"
+msgstr "Two-handed spear"
+
+msgid "大劍"
+msgstr "Greatsword"
+
+msgid "雙手斧"
+msgstr "Two-handed axe"
+
+msgid "雙手錘"
+msgstr "Two-handed mace"
+
+msgid "弓"
+msgstr "Bow"
+
+msgid "騎槍＋盾"
+msgstr "Lance + shield"
+
+msgid "長槍＋盾（攻城）"
+msgstr "Spear + shield (siege)"
+
+msgid "騎槍＋盾（攻城）"
+msgstr "Lance + shield (siege)"
+
+msgid "落馬騎兵（騎槍＋盾）"
+msgstr "Unhorsed cavalry (lance + shield)"
+
+msgid "落馬騎兵（劍＋盾）"
+msgstr "Unhorsed cavalry (sword + shield)"
+
+msgid "劍盾兵"
+msgstr "Swordsman"
+
+msgid "長槍（盾已破）"
+msgstr "Spear (shield broken)"
+
+msgid "劍（盾已破）"
+msgstr "Sword (shield broken)"
+
+msgid "騎槍（盾已破）"
+msgstr "Lance (shield broken)"
+
+msgid "騎兵劍（盾已破）"
+msgstr "Cavalry sword (shield broken)"
+
+msgid "落馬騎兵（騎槍，盾已破）"
+msgstr "Unhorsed cavalry (lance, shield broken)"
+
+msgid "落馬騎兵（劍，盾已破）"
+msgstr "Unhorsed cavalry (sword, shield broken)"
+
+msgid "長槍＋方盾"
+msgstr "Spear + tower shield"
+
+msgid "劍＋方盾"
+msgstr "Sword + tower shield"
+
+msgid "長槍＋小盾"
+msgstr "Spear + small shield"
+
+msgid "長槍＋大盾"
+msgstr "Spear + large shield"
+
+msgid "劍＋小盾"
+msgstr "Sword + small shield"
+
+msgid "劍＋大盾"
+msgstr "Sword + large shield"
+
+msgid "戰斧＋大盾"
+msgstr "Battle axe + large shield"
+
+msgid "戰斧（盾已破）"
+msgstr "Battle axe (shield broken)"
+
+msgid "長柄刀"
+msgstr "Glaive"
+
+msgid "長戟"
+msgstr "Halberd"
+
+msgid "精製雙手斧"
+msgstr "Fine two-handed axe"
+
+msgid "投矛兵（投矛用完）"
+msgstr "Javelineer (out of javelins)"
+
+msgid "短劍（盾已破）"
+msgstr "Short sword (shield broken)"
+
+msgid "強弓"
+msgstr "Strong bow"
+
+msgid "弩"
+msgstr "Crossbow"
+
+msgid "重弩"
+msgstr "Heavy crossbow"
+
+msgid "弓兵（箭用完）"
+msgstr "Archer (out of arrows)"
+
+msgid "投矛＋小盾"
+msgstr "Javelin + small shield"
+
+msgid "投矛（盾已破）"
+msgstr "Javelin (shield broken)"
+
+msgid "騎兵劍＋小盾"
+msgstr "Cavalry sword + small shield"
+
+msgid "落馬騎兵（劍＋小盾）"
+msgstr "Unhorsed cavalry (sword + small shield)"
+
+msgid "騎槍＋大型騎兵盾"
+msgstr "Lance + large cavalry shield"
+
+msgid "落馬騎兵（騎槍＋大盾）"
+msgstr "Unhorsed cavalry (lance + large shield)"
+
+msgid "重型騎槍＋大型騎兵盾"
+msgstr "Heavy lance + large cavalry shield"
+
+msgid "落馬騎兵（重型騎槍＋大盾）"
+msgstr "Unhorsed cavalry (heavy lance + large shield)"
+
+msgid "重型騎槍（盾已破）"
+msgstr "Heavy lance (shield broken)"
+
+msgid "落馬騎兵（重型騎槍，盾已破）"
+msgstr "Unhorsed cavalry (heavy lance, shield broken)"
+
+msgid "精製騎槍＋精製騎兵盾"
+msgstr "Fine lance + fine cavalry shield"
+
+msgid "落馬騎兵（精製騎槍＋盾）"
+msgstr "Unhorsed cavalry (fine lance + shield)"
+
+msgid "精製騎槍（盾已破）"
+msgstr "Fine lance (shield broken)"
+
+msgid "落馬騎兵（精製騎槍，盾已破）"
+msgstr "Unhorsed cavalry (fine lance, shield broken)"
+
+msgid "陌刀"
+msgstr "Modao"
+
+# ---- 武器 ----
+
+msgid "單手劍"
+msgstr "One-handed sword"
+
+msgid "長槍"
+msgstr "Spear"
+
+msgid "單手短柄斧"
+msgstr "One-handed short axe"
+
+msgid "單手長柄斧"
+msgstr "One-handed long axe"
+
+msgid "雙手短柄斧"
+msgstr "Two-handed short axe"
+
+msgid "雙手長柄斧"
+msgstr "Two-handed long axe"
+
+msgid "單手短柄錘"
+msgstr "One-handed short mace"
+
+msgid "單手長柄錘"
+msgstr "One-handed long mace"
+
+msgid "雙手短柄錘"
+msgstr "Two-handed short mace"
+
+msgid "雙手長柄錘"
+msgstr "Two-handed long mace"
+
+msgid "短刀"
+msgstr "Dagger"
+
+msgid "騎槍"
+msgstr "Lance"
+
+msgid "騎兵劍"
+msgstr "Cavalry sword"
+
+msgid "短劍"
+msgstr "Short sword"
+
+msgid "重型騎槍"
+msgstr "Heavy lance"
+
+msgid "精製騎槍"
+msgstr "Fine lance"
+
+msgid "刀"
+msgstr "Saber"
+
+msgid "騎兵大劍"
+msgstr "Cavalry greatsword"
+
+msgid "騎兵戰斧"
+msgstr "Cavalry battle axe"
+
+msgid "騎兵錘"
+msgstr "Cavalry mace"
+
+msgid "優質弓"
+msgstr "Quality bow"
+
+msgid "頂級強弓"
+msgstr "Masterwork strong bow"
+
+msgid "騎弓"
+msgstr "Horse bow"
+
+msgid "優質騎弓"
+msgstr "Quality horse bow"
+
+msgid "優質單手劍"
+msgstr "Quality one-handed sword"
+
+msgid "鋼鐵劍"
+msgstr "Steel sword"
+
+msgid "鋼鐵戰斧"
+msgstr "Steel battle axe"
+
+msgid "鋼鐵騎兵長劍"
+msgstr "Steel cavalry longsword"
+
+msgid "頂級鋼鐵長劍"
+msgstr "Masterwork steel longsword"
+
+msgid "頂級鋼鐵重騎槍"
+msgstr "Masterwork steel heavy lance"
+
+msgid "優質弩"
+msgstr "Quality crossbow"
+
+msgid "頂級鋼鐵重弩"
+msgstr "Masterwork steel heavy crossbow"
+
+msgid "東方弩"
+msgstr "Eastern crossbow"
+
+msgid "東方重弩"
+msgstr "Eastern heavy crossbow"
+
+msgid "神臂弓"
+msgstr "Shenbi crossbow"
+
+msgid "硬弓"
+msgstr "Stiff bow"
+
+msgid "開山斧"
+msgstr "Mountain-cleaver axe"
+
+msgid "騎弩"
+msgstr "Cavalry crossbow"
+
+msgid "精製長戟"
+msgstr "Fine halberd"
+
+msgid "精製橫刀"
+msgstr "Fine hengdao"
+
+msgid "長距騎弓"
+msgstr "Long-range horse bow"
+
+msgid "輕弩"
+msgstr "Light crossbow"
+
+msgid "精製輕弩"
+msgstr "Fine light crossbow"
+
+msgid "暗殺短刃"
+msgstr "Assassin's blade"
+
+msgid "右鍵舉盾"
+msgstr "right mouse to raise shield"
+
+msgid "沒有盾，右鍵用武器格擋（擋不了箭）"
+msgstr "no shield, right mouse to parry (cannot stop arrows)"
+
+msgid "，貼太近會卡住"
+msgstr ", gets stuck at close range"
+
+msgid "，貼太近傷害減半"
+msgstr ", half damage at close range"
+
+msgid "；騎馬奔馳約 1 秒自動平舉騎槍衝刺"
+msgstr "; couches automatically after about 1 s at a gallop"
+
+msgid "{0}：按住左鍵拉弓、放開射出（拉滿 {1} 秒，傷害 {2}～{3}）；F 切換肩後／第一人稱瞄準"
+msgstr "{0}: hold left mouse to draw, release to shoot (full draw {1} s, damage {2}-{3}); F switches shoulder/first-person aim"
+
+msgid "{0}（{1}）：距離 {2} m、傷害 {3}、最多 {4} 人{5}；{6}"
+msgstr "{0} ({1}): reach {2} m, damage {3}, up to {4} targets{5}; {6}"
+
+# ---- 技能與熟練度 ----
+
+msgid "跑速"
+msgstr "Athletics"
+
+msgid "騎術"
+msgstr "Riding"
+
+msgid "弓術"
+msgstr "Archery"
+
+msgid "騎射"
+msgstr "Horse Archery"
+
+msgid "投擲"
+msgstr "Throwing"
+
+msgid "體魄"
+msgstr "Toughness"
+
+msgid "盾防"
+msgstr "Shield"
+
+msgid "強擊"
+msgstr "Power Strike"
+
+msgid "單手"
+msgstr "One-handed"
+
+msgid "雙手"
+msgstr "Two-handed"
+
+msgid "長桿"
+msgstr "Polearm"
+
+msgid "等級 {0}"
+msgstr "Level {0}"
+
+msgid "（升 {0} 級，技能點 +{1}）"
+msgstr " (up {0}, skill points +{1})"
+
+msgid "經驗 +{0}{1}（離下一級 {2}/{3}）"
+msgstr "XP +{0}{1} (next level {2}/{3})"
+
+msgid "，含全軍 {0}"
+msgstr ", army share {0}"
+
+msgid "未分配技能點 {0}"
+msgstr "Unspent skill points {0}"
+
+msgid "{0}熟練 {1}→{2}（出手 {3}、命中 {4}、擊殺 {5}）"
+msgstr "{0} proficiency {1}→{2} (attacks {3}, hits {4}, kills {5})"
+
+msgid "擊殺階級 {0}"
+msgstr "Kills by tier {0}"
+
+msgid "步行／奔跑速度 +{0}%"
+msgstr "Walk/run speed +{0}%"
+
+msgid "馬速 +{0}%"
+msgstr "Horse speed +{0}%"
+
+msgid "弓箭傷害 +{0}%、準心 {1} 秒收緊、穩住 {2} 秒{3}"
+msgstr "Bow damage +{0}%, aim settles in {1} s, steady for {2} s{3}"
+
+msgid "、箭飛行 +{0}%"
+msgstr ", arrow speed +{0}%"
+
+msgid "騎馬射弓：傷害 +{0}%、準心 {1} 秒收緊、穩住 {2} 秒{3}、全速散布 ×{4}"
+msgstr "Mounted archery: damage +{0}%, aim settles in {1} s, steady for {2} s{3}, spread at full gallop ×{4}"
+
+msgid "最大生命 +{0}%"
+msgstr "Max health +{0}%"
+
+msgid "盾耐久 +{0}%、可擋角度 +{1}°"
+msgstr "Shield durability +{0}%, block angle +{1}°"
+
+msgid "近戰傷害 +{0}%（跟戰士型合計最多 +{1}%）"
+msgstr "Melee damage +{0}% (max +{1}% combined with Warrior)"
+
+msgid "裝填快 {0}%（還沒有弩）"
+msgstr "Reload {0}% faster (no crossbow yet)"
+
+msgid "拉弓與收招快 {0}%"
+msgstr "Draw and recovery {0}% faster"
+
+msgid "出手快 {0}%"
+msgstr "Attacks {0}% faster"
+
+# ---- 主將戰鬥風格 ----
+
+msgid "衝陣"
+msgstr "Charger"
+
+msgid "護衛"
+msgstr "Guardian"
+
+msgid "游擊"
+msgstr "Skirmisher"
+
+msgid "不用"
+msgstr "None"
+
+msgid "衝在最前面、往敵陣人最多的地方撞、專找敵方指揮官，很晚才退"
+msgstr "Leads from the front, rides into the thickest enemy ranks, hunts the enemy commander and retreats very late"
+
+msgid "守在自己弓兵與後排旁邊，優先攔截衝過來的騎兵和貼近友軍的敵人，不追遠"
+msgstr "Stays by the archers and rear ranks, intercepts charging cavalry and enemies closing in on allies, never chases far"
+
+msgid "騎馬繞側後、挑弓兵和落單的人，砍兩下就跑開再回來，被圍或受傷就撤"
+msgstr "Rides around the flanks, picks off archers and stragglers, strikes twice and breaks away, retreats when surrounded or hurt"
+
+msgid "不用（主將照小隊行動，現行）"
+msgstr "None (moves with squad)"
+
+msgid "衝陣（衝最前、撞人多處、找指揮官）"
+msgstr "Charger (hunts commander)"
+
+msgid "護衛（守弓兵與後排、攔騎兵）"
+msgstr "Guardian (protects archers)"
+
+msgid "游擊（騎兵、繞側後、打了就跑）"
+msgstr "Skirmisher (hit and run)"
+
+# ---- 戰場提示 ----
+
+msgid "觀戰模式：雙方 AI 對打（滑鼠／滾輪調整鏡頭，Esc 暫停）"
+msgstr "Spectator mode: AI against AI (mouse and wheel move the camera, Esc pauses)"
+
+msgid "兵種閱兵場：一國一排，騎近看裝備說明（Esc → 測試功能可離開）"
+msgstr "Troop parade: one row per nation, ride closer for equipment details (Esc > Test Features to leave)"
+
+msgid "{0}：你是攻方（{1} 人）。扛雲梯上牆、推攻城槌撞開城門（Esc → 測試功能可換守方）"
+msgstr "{0}: You are attacking with {1} troops. Scale the wall with ladders and break the gate with the ram (Esc > Test Features to switch sides)"
+
+msgid "{0}：你是守方（{1} 人）。守住城牆與城門 10 分鐘（Esc → 測試功能可換攻方）"
+msgstr "{0}: You are defending with {1} troops. Hold the wall and gate for 10 minutes (Esc > Test Features to switch sides)"
+
+msgid "{0}{1}：你是{2}（{3} 人）。{4}（Esc → 測試功能可換邊）"
+msgstr "{0}{1}: You lead the {2} ({3} troops). {4} (Esc > Test Features to switch sides)"
+
+msgid "部隊等你下令，路不通會自己繞過房子"
+msgstr "Your troops await orders and will find their own way around buildings."
+
+msgid "部隊守在各個路口等你下令"
+msgstr "Your troops hold the crossroads and await orders."
+
+msgid "場地：{0}　{1}（{2} m）　Esc 暫停／回選單"
+msgstr "Terrain: {0}  {1} ({2} m)  Esc: pause/menu"
+
+msgid "觀戰鏡頭（滾輪調整距離，V 返回）"
+msgstr "Spectator camera (wheel to zoom, V to return)"
+
+msgid "回到玩家相機"
+msgstr "Back to the player camera"
+
+msgid "士兵畫面後端：{0}"
+msgstr "Soldier renderer: {0}"
+
+msgid "弓術也加箭的飛行速度：{0}"
+msgstr "Archery also raises arrow speed: {0}"
+
+msgid "村莊戰：選擇陣營"
+msgstr "Village Battle: Choose a Side"
+
+msgid "攻城戰：選擇陣營"
+msgstr "Siege: Choose a Side"
+
+msgid "攻城方（400 人：雲梯 ×3、攻城槌）"
+msgstr "Attackers (400 troops: 3 ladders, battering ram)"
+
+msgid "守城方（200 人：城牆、城門，撐 10 分鐘）"
+msgstr "Defenders (200 troops: wall and gate, hold for 10 minutes)"
+
+msgid "攻方（{0} 人）"
+msgstr "Attackers ({0} troops)"
+
+msgid "守方（{0} 人）"
+msgstr "Defenders ({0} troops)"
+
+msgid "遊戲中按 Esc →「測試功能」可換邊或回到野戰"
+msgstr "In battle, press Esc > Test Features to switch sides or return to a field battle"
+
+msgid "選取：{0}"
+msgstr "Selected: {0}"
+
+msgid "（沒有盾的步兵不能排盾牆，維持原本陣型）"
+msgstr " (infantry without shields cannot form a shield wall and keep their formation)"
+
+msgid "{0}：{1}陣型{2}"
+msgstr "{0}: {1} formation{2}"
+
+msgid "自訂編隊尚未開放（按鍵先保留）"
+msgstr "Custom groups are not available yet (keys reserved)"
+
+msgid "技能 3 尚未設定"
+msgstr "Skill 3 is not set"
+
+msgid "保持陣型（只打身邊的敵人）"
+msgstr "Keep formation (only fight enemies next to them)"
+
+msgid "自由接戰"
+msgstr "Engage freely"
+
+msgid "堅守陣地！（不衝出去追擊，只打衝到身邊的敵人）"
+msgstr "Stand your ground! (no chasing, only fight enemies who reach them)"
+
+msgid "解除堅守（改回一般守位）"
+msgstr "Stand Ground lifted (back to Hold)"
+
+msgid "{0}：下馬！（{1} 人，馬牽到後方）"
+msgstr "{0}: Dismount! ({1} men, horses led to the rear)"
+
+msgid "{0}：上馬！（{1} 人）"
+msgstr "{0}: Mount up! ({1} men)"
+
+msgid "{0}：沒有可以下馬或上馬的騎兵"
+msgstr "{0}: No cavalry can mount or dismount"
+
+msgid "衝鋒！"
+msgstr "Charge!"
+
+msgid "在此集結！"
+msgstr "Rally here!"
+
+msgid "跟隨我！"
+msgstr "Follow me!"
+
+msgid "移動到那裡！"
+msgstr "Move there!"
+
+msgid "{0}：{1} {2} 公尺"
+msgstr "{0}: {1} {2} m"
+
+msgid "後退"
+msgstr "Fall back"
+
+msgid "前進"
+msgstr "Advance"
+
+msgid "準心附近沒有敵軍"
+msgstr "No enemy near the crosshair"
+
+msgid "{0}：攻擊那隊敵軍！"
+msgstr "{0}: Attack that squad!"
+
+msgid "命中 {0} 人　傷害 {1}"
+msgstr "Hit {0}  Damage {1}"
+
+msgid "你重傷倒下了"
+msgstr "You fell, badly wounded"
+
+msgid "你陣亡了，改為觀戰（Esc 暫停）"
+msgstr "You died. Now spectating (Esc pauses)"
+
+msgid "指揮（{0}）\n{1}"
+msgstr "Command ({0})\n{1}"
+
+msgid "擋"
+msgstr "Block"
+
+msgid "破盾"
+msgstr "Shield hit"
+
+msgid "盾破了！"
+msgstr "Shield broken!"
+
+msgid "卡住"
+msgstr "Stuck"
+
+msgid "擊倒！"
+msgstr "Down!"
+
+msgid "戰吼！"
+msgstr "War Cry!"
+
+msgid "重整！"
+msgstr "Rally!"
+
+# ---- 戰鬥設定 ----
+
+msgid "自動（依人數）"
+msgstr "Auto (by army size)"
+
+msgid "小 160 m"
+msgstr "Small, 160 m"
+
+msgid "中 240 m"
+msgstr "Medium, 240 m"
+
+msgid "大 320 m"
+msgstr "Large, 320 m"
+
+msgid "特大 640 m"
+msgstr "Huge, 640 m"
+
+msgid "一般（列隊推進，接近後衝鋒）"
+msgstr "Advance, then charge"
+
+msgid "開戰立即衝鋒"
+msgstr "Charge at once"
+
+msgid "守位（敵人逼近才迎戰）"
+msgstr "Hold until approached"
+
+msgid "堅守（守住陣地，不衝出去）"
+msgstr "Stand Ground, never chase"
+
+msgid "（計入人數）"
+msgstr " (counted in army)"
+
+msgid "{0}　{1}　地圖 {2} m{3}　｜　{4}　｜　玩家：{5}"
+msgstr "{0}  {1}  Map {2} m{3}  |  {4}  |  Player: {5}"
+
+msgid "種子 {0}"
+msgstr "Seed {0}"
+
+msgid "　不計士氣"
+msgstr "  No morale"
+
+msgid "　不計陣型完整性"
+msgstr "  No formation integrity"
+
+msgid "簡潔"
+msgstr "Simple"
+
+msgid "標準"
+msgstr "Standard"
+
+msgid "電影感"
+msgstr "Cinematic"
+
+msgid "沒有（照這座城）"
+msgstr "None (as this place has)"
+
+msgid "攻城塔"
+msgstr "Siege tower"
+
+msgid "護城河"
+msgstr "Moat"
+
+msgid "投石機"
+msgstr "Catapult"
+
+msgid "三種都有"
+msgstr "All three"
+
+msgid "8 方向"
+msgstr "8 directions"
+
+msgid "5 方向＋鏡像"
+msgstr "5 directions + mirrored"
+
+msgid "4 方向"
+msgstr "4 directions"
+
+msgid "新"
+msgstr "New"
+
+msgid "舊"
+msgstr "Old"
+
+msgid "程式佔位圖"
+msgstr "Placeholder art"
+
+msgid "平原"
+msgstr "Plains"
+
+msgid "丘陵"
+msgstr "Hills"
+
+msgid "森林"
+msgstr "Forest"
+
+msgid "河谷"
+msgstr "River Valley"
+
+msgid "雪地"
+msgstr "Snowfield"
+
+msgid "地勢平坦開闊，騎兵最好發揮"
+msgstr "Flat and open, ideal for cavalry"
+
+msgid "敵軍佔據東側山脊，居高臨下；上坡會變慢"
+msgstr "The enemy holds the eastern ridge above you; climbing is slow"
+
+msgid "林間有成片樹叢阻擋，陣形會被打散"
+msgstr "Thickets block the way and break up formations"
+
+msgid "中央一條河，涉水很慢；南北各有一處淺灘"
+msgstr "A river runs through the middle and wading is slow; there is a ford to the north and south"
+
+msgid "積雪讓所有人都慢一點，起伏較大"
+msgstr "Snow slows everyone a little, and the ground is uneven"
+
+# ---- 按鍵 ----
+
+msgid "個人操作"
+msgstr "Your Character"
+
+msgid "部隊選擇"
+msgstr "Select Troops"
+
+msgid "陣型"
+msgstr "Formations"
+
+msgid "部隊命令"
+msgstr "Orders"
+
+msgid "向前移動（按住逐漸加速，不需要衝刺鍵）"
+msgstr "Move forward (hold to speed up, no sprint key)"
+
+msgid "向左移動"
+msgstr "Move left"
+
+msgid "向右移動"
+msgstr "Move right"
+
+msgid "後退（騎馬時是勒馬急停）"
+msgstr "Move back (reins in the horse when riding)"
+
+msgid "互動：靠近馬匹時上馬（敵方的空馬也能騎）；騎馬時鏡頭往下看才能下馬"
+msgstr "Interact: mount any loose horse; look down to dismount"
+
+msgid "跳躍（步行時）"
+msgstr "Jump (on foot)"
+
+msgid "攻擊（按住蓄力，放開攻擊；弓：按住拉弓、放開射出）"
+msgstr "Attack (hold to charge, release to strike; bow: hold to draw, release to shoot)"
+
+msgid "舉盾／格擋（按住）"
+msgstr "Raise shield/parry (hold)"
+
+msgid "切換武器（循環攜帶的武器）"
+msgstr "Switch weapon"
+
+msgid "主動技能 1（戰吼／重整號令）"
+msgstr "Skill 1 (War Cry/Rally Call)"
+
+msgid "主動技能 2（猛擊：武器砸地、前方扇形擊退，限近戰武器，戰士型）"
+msgstr "Skill 2 (Slam: knocks back enemies in front; melee weapons, Warrior only)"
+
+msgid "主動技能 3（預留）"
+msgstr "Skill 3 (reserved)"
+
+msgid "弓箭瞄準視角（肩後 ⇄ 第一人稱）"
+msgstr "Bow aim view (shoulder ⇄ first person)"
+
+msgid "鏡頭拉近"
+msgstr "Zoom in"
+
+msgid "鏡頭拉遠"
+msgstr "Zoom out"
+
+msgid "觀戰鏡頭"
+msgstr "Spectator camera"
+
+msgid "敵我標記（點一下開／關，按住暫時顯示：▼ 我方、◆ 敵方）"
+msgstr "Troop markers (tap to toggle, hold to show: ▼ allies, ◆ enemy)"
+
+msgid "選單（暫停、按鍵說明、測試功能）"
+msgstr "Menu (pause, controls, test features)"
+
+msgid "步兵（Ctrl 加選）"
+msgstr "Infantry (Ctrl to add)"
+
+msgid "弓兵（Ctrl 加選）"
+msgstr "Archers (Ctrl to add)"
+
+msgid "騎兵（Ctrl 加選）"
+msgstr "Cavalry (Ctrl to add)"
+
+msgid "自訂編隊 1（預留）"
+msgstr "Custom group 1 (reserved)"
+
+msgid "自訂編隊 2（預留）"
+msgstr "Custom group 2 (reserved)"
+
+msgid "自訂編隊 3（預留）"
+msgstr "Custom group 3 (reserved)"
+
+msgid "自訂編隊 4（預留）"
+msgstr "Custom group 4 (reserved)"
+
+msgid "自訂編隊 5（預留）"
+msgstr "Custom group 5 (reserved)"
+
+msgid "自訂編隊 6（預留）"
+msgstr "Custom group 6 (reserved)"
+
+msgid "橫列"
+msgstr "Line"
+
+msgid "密集"
+msgstr "Tight"
+
+msgid "盾牆（只限有盾的步兵）"
+msgstr "Shield Wall (infantry with shields only)"
+
+msgid "保持陣型 開／關"
+msgstr "Keep formation on/off"
+
+msgid "在此集結"
+msgstr "Rally here"
+
+msgid "堅守：就地守住陣地，只打衝到身邊的敵人、不衝出去追擊（再按一次解除，換別的命令也會解除）"
+msgstr "Stand Ground: hold position, never chase (press again to lift)"
+
+msgid "跟隨我"
+msgstr "Follow me"
+
+msgid "移動到準心位置"
+msgstr "Move to the crosshair"
+
+msgid "前進 15 公尺"
+msgstr "Advance 15 m"
+
+msgid "後退 15 公尺"
+msgstr "Fall back 15 m"
+
+msgid "攻擊準心附近的敵方小隊"
+msgstr "Attack the enemy squad near the crosshair"
+
+msgid "騎兵下馬／上馬（選取的部隊有人騎馬就下馬，都下馬了就上馬；城牆、雲梯上不能上馬）"
+msgstr "Cavalry dismount/mount (not on walls or ladders)"
+
+msgid "滑鼠左鍵"
+msgstr "Left mouse"
+
+msgid "滑鼠右鍵"
+msgstr "Right mouse"
+
+msgid "滑鼠中鍵"
+msgstr "Middle mouse"
+
+msgid "滾輪上"
+msgstr "Wheel up"
+
+msgid "滾輪下"
+msgstr "Wheel down"
+
+msgid "滑鼠按鍵"
+msgstr "Mouse button"
+
+msgid "滑鼠移動"
+msgstr "Move mouse"
+
+msgid "轉動鏡頭與面向"
+msgstr "Turn the camera and your character"
+
+# ---- 暫停、配點與結算 ----
+
+msgid "暫停"
+msgstr "Paused"
+
+msgid "繼續戰鬥"
+msgstr "Resume"
+
+msgid "戰場資訊（效能、除錯）"
+msgstr "Battlefield Info (performance, debug)"
+
+msgid "人物技能點數與武器熟練度"
+msgstr "Skills and Weapon Proficiency"
+
+msgid "退出戰場"
+msgstr "Leave Battle"
+
+msgid "回到大地圖"
+msgstr "Return to World Map"
+
+msgid "回初始選單（這場不算，回到開戰前）"
+msgstr "Main Menu (discards this battle)"
+
+msgid "回初始選單"
+msgstr "Main Menu"
+
+msgid "放棄城牆，撤進街道（保留兵力）"
+msgstr "Abandon the Wall, Fall Back to the Streets"
+
+msgid "重新開始戰鬥"
+msgstr "Restart Battle"
+
+msgid "返回初始選單"
+msgstr "Main Menu"
+
+msgid "按 Esc 或「繼續戰鬥」回到戰場"
+msgstr "Press Esc or Resume to return to the battle"
+
+msgid "戰場資訊"
+msgstr "Battlefield Info"
+
+msgid "在畫面左下角常駐顯示：{0}"
+msgstr "Keep on screen, bottom left: {0}"
+
+msgid "目前角色：{0}　等級 {1}（經驗 {2}/{3}）　未分配技能點 {4}　已用 {5}　（騎士與英雄各自一份；一般士兵不用這套）"
+msgstr "Character: {0}  Level {1} (XP {2}/{3})  Unspent points {4}  Spent {5}  (the knight and the hero progress separately; soldiers do not use this)"
+
+msgid "英雄{0}"
+msgstr "Hero {0}"
+
+msgid "騎士（玩家）"
+msgstr "Knight (player)"
+
+msgid "自由加點（測試用）：＋－不用點數、不限總數"
+msgstr "Free editing (for testing): + and - cost nothing and have no limit"
+
+msgid "成長模式：＋ 用掉一點未分配點數、－ 退回；升一級得 {0} 點"
+msgstr "Progression: + spends a point, - refunds it; points per level: {0}"
+
+msgid "。熟練度戰鬥中自己漲（出手、命中、擊殺；越高越慢），這裡的熟練度＋－是測試用"
+msgstr ". Proficiency grows in battle (attacks, hits, kills; slower at high values); its + and - here are for testing"
+
+msgid "戰鬥風格　{0}"
+msgstr "Combat style  {0}"
+
+msgid "　（下一點 {0}%）"
+msgstr "  (next point {0}%)"
+
+msgid "手上：{0}（{1}熟練）　生命 {2}/{3}　盾 {4}/{5}　步行 {6}／奔跑 {7} m/s　近戰傷害 ×{8}"
+msgstr "In hand: {0} ({1})  Health {2}/{3}  Shield {4}/{5}  Walk {6}/run {7} m/s  Melee damage ×{8}"
+
+msgid "技能點全部退回"
+msgstr "Refund All Points"
+
+msgid "技能全部歸零"
+msgstr "Reset All Skills"
+
+msgid "切成成長模式"
+msgstr "Use Progression"
+
+msgid "切成自由加點"
+msgstr "Use Free Editing"
+
+msgid "成長歸零（回 1 級）"
+msgstr "Reset Progress (Level 1)"
+
+msgid "套用風格「{0}」建議配點"
+msgstr "Apply {0} Build"
+
+msgid "你倒下了"
+msgstr "You Have Fallen"
+
+msgid "讓部隊繼續作戰（電腦指揮，Esc 可以再選退出）"
+msgstr "Let the Troops Fight On (AI command, Esc to leave later)"
+
+msgid "我方剩 {0} 人　敵方剩 {1} 人　目前{2}"
+msgstr "Allies left: {0}  Enemies left: {1}  Odds: {2}"
+
+msgid "優勢"
+msgstr "Favorable"
+
+msgid "均勢"
+msgstr "Even"
+
+msgid "略居下風"
+msgstr "Slightly unfavorable"
+
+msgid "劣勢"
+msgstr "Unfavorable"
+
+msgid "慘敗"
+msgstr "Hopeless"
+
+msgid "兵力差太多，退出就是戰敗：可能逃回己方據點，也可能被俘（約 {0}%）。"
+msgstr "You are hopelessly outnumbered. Leaving means defeat: you may escape to a friendly settlement or be captured (about {0}%)."
+
+msgid "認輸退出"
+msgstr "Concede and Leave"
+
+msgid "；打輸可能被俘。"
+msgstr "; if they lose, you may be captured."
+
+msgid "坐鎮指揮，直接算完"
+msgstr "Command from the Rear, Resolve Now"
+
+msgid "撤退"
+msgstr "Retreat"
+
+msgid "回到戰場（Esc）"
+msgstr "Back to Battle (Esc)"
+
+msgid "守軍退進街道"
+msgstr "Defenders Fall Back into the Streets"
+
+msgid "進入街道戰"
+msgstr "Continue to the Streets"
+
+msgid "戰鬥時間 {0}{1}"
+msgstr "Battle time {0}{1}"
+
+msgid "（時間到，以剩餘人數判定）"
+msgstr " (time up, decided by troops left)"
+
+msgid "各兵種傷亡"
+msgstr "Losses by Troop Type"
+
+msgid "再打一場"
+msgstr "Fight Again"
+
+msgid "回到初始選單"
+msgstr "Main Menu"
+
+msgid "複製結果"
+msgstr "Copy Results"
+
+msgid "已複製！"
+msgstr "Copied!"
+
+msgid "繼續觀看"
+msgstr "Keep Watching"
+
+msgid "結果已記錄到 {0}"
+msgstr "Results saved to {0}"
+
+msgid "開場"
+msgstr "Start"
+
+msgid "陣亡"
+msgstr "Killed"
+
+msgid "逃離"
+msgstr "Fled"
+
+msgid "存活"
+msgstr "Alive"
+
+msgid "合計"
+msgstr "Total"
+
+msgid "剩餘"
+msgstr "Left"
+
+msgid "返回結算（Esc）"
+msgstr "Back to Results (Esc)"
+
+msgid "兵種"
+msgstr "Troops"
+
+msgid "藍軍 開場"
+msgstr "Blue start"
+
+msgid "紅軍 開場"
+msgstr "Red start"
+
+msgid "{0}擊殺：{1}"
+msgstr "{0} kills: {1}"
+
+msgid "　弓箭命中 {0}/{1}（{2}%）"
+msgstr "  Arrows hit {0}/{1} ({2}%)"
+
+msgid "玩家（{0}）：擊殺 {1}　造成傷害 {2}　承受傷害 {3}　陣亡 {4} 次{5}"
+msgstr "Player ({0}): kills {1}  damage dealt {2}  damage taken {3}  deaths {4}{5}"
+
+msgid "{0}成長：{1}"
+msgstr "{0} progress: {1}"
+
+msgid "【戰鬥結果】{0}　時間 {1}{2}"
+msgstr "[Battle Result] {0}  Time {1}{2}"
+
+msgid "設定：{0}"
+msgstr "Setup: {0}"
+
+msgid "{0}　藍 {1}→{2}（陣亡 {3}{4}）　紅 {5}→{6}（陣亡 {7}{8}）"
+msgstr "{0}  Blue {1}→{2} (killed {3}{4})  Red {5}→{6} (killed {7}{8})"
+
+msgid "、逃離 {0}"
+msgstr ", fled {0}"
+
+msgid "遊戲版本：{0}"
+msgstr "Game version: {0}"
+
+# ---- 戰況與 HUD ----
+
+msgid "左翼"
+msgstr "left flank"
+
+msgid "中央"
+msgstr "center"
+
+msgid "右翼"
+msgstr "right flank"
+
+msgid "{0} {1} 隊"
+msgstr "{0} ×{1}"
+
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
+msgid "{0}全線動搖"
+msgstr "{0}: the whole line is wavering"
+
+msgid "{0}{1}開始崩潰"
+msgstr "{0} {1} is collapsing"
+
+msgid "{0}多處陣線崩潰"
+msgstr "{0}: the line is breaking in several places"
+
+msgid "{0}潰散{1}，存活小隊 {2}／{3} 隊潰散中"
+msgstr "Routed: {0}{1}. {2}/{3} surviving squads are routing"
+
+msgid "{0}：{1}潰散{2}"
+msgstr "{0}: routed, {1}{2}"
+
+msgid "{0}：{1}重新集結"
+msgstr "{0}: rallied, {1}"
+
+msgid "{0} 選單：按鍵說明、戰場資訊、測試功能"
+msgstr "{0} Menu: controls, battlefield info, test features"
+
+msgid "戰場局勢"
+msgstr "Battle"
+
+msgid "我方部隊"
+msgstr "Allied troops"
+
+msgid "隊數"
+msgstr "Squads"
+
+msgid "作戰"
+msgstr "Fit"
+
+msgid "偏低"
+msgstr "Low"
+
+msgid "潰散"
+msgstr "Routed"
+
+msgid "戰場事件"
+msgstr "Events"
+
+msgid "生命"
+msgstr "Health"
+
+msgid "盾牌"
+msgstr "Shield"
+
+msgid "戰馬"
+msgstr "Horse"
+
+msgid "爆擊 "
+msgstr "Critical! "
+
+msgid "擊殺！ {0}"
+msgstr "Kill! {0}"
+
+msgid "命中 {0}"
+msgstr "Hit {0}"
+
+msgid "全軍覆沒"
+msgstr "Wiped out"
+
+msgid "全線崩潰"
+msgstr "Collapsing"
+
+msgid "局勢不穩"
+msgstr "Shaky"
+
+msgid "大致穩定"
+msgstr "Mostly steady"
+
+msgid "士氣高昂"
+msgstr "High"
+
+msgid "穩定"
+msgstr "Steady"
+
+msgid "{0}部隊"
+msgstr "{0}"
+
+msgid "{0} {1} 隊：作戰 {2}・偏低 {3}・潰散 {4}"
+msgstr "{0} squads {1}: fit {2} · low {3} · routed {4}"
+
+msgid "{0}士氣：{1}"
+msgstr "{0} morale: {1}"
+
+msgid "倒地（數秒後重生）"
+msgstr "Down (respawning in a few seconds)"
+
+msgid "倒地"
+msgstr "Down"
+
+msgid "落馬倒地"
+msgstr "Unhorsed"
+
+msgid "・舉盾"
+msgstr " · Shield up"
+
+msgid "・格擋"
+msgstr " · Parrying"
+
+msgid "・平舉騎槍"
+msgstr " · Lance couched"
+
+msgid "・拉弓 {0}%"
+msgstr " · Draw {0}%"
+
+msgid "擊殺 {0}"
+msgstr "Kills {0}"
+
+msgid "已破"
+msgstr "Broken"
+
+msgid "倒下"
+msgstr "Down"
+
+msgid "戰馬倒下（重生後復活，或騎附近的空馬）"
+msgstr "Your horse is down (back on respawn, or ride a loose horse nearby)"
+
+# ---- 主選單與戰鬥設定頁 ----
+
+msgid "不限"
+msgstr "No limit"
+
+msgid "3 分鐘"
+msgstr "3 minutes"
+
+msgid "5 分鐘"
+msgstr "5 minutes"
+
+msgid "10 分鐘"
+msgstr "10 minutes"
+
+msgid "開發用的切換，進入戰場後生效（戰鬥中也可以按 Esc →「測試功能」）"
+msgstr "Development toggles that take effect in battle (also under Esc > Test Features)"
+
+msgid "自由配置雙方軍隊後開打。所有選項都會記住，下次打開維持上次的設定。"
+msgstr "Set up both armies and fight. Every option is remembered for next time."
+
+msgid "地圖"
+msgstr "Map"
+
+msgid "戰場"
+msgstr "Battlefield"
+
+msgid "攻城器械"
+msgstr "Siege engines"
+
+msgid "場地"
+msgstr "Terrain"
+
+msgid "地圖尺寸"
+msgstr "Map size"
+
+msgid "亂數種子"
+msgstr "Seed"
+
+msgid "每場隨機"
+msgstr "Random"
+
+msgid "時間上限"
+msgstr "Time limit"
+
+msgid "士氣與潰散（被側擊、包圍、傷亡、指揮官倒下會潰逃）"
+msgstr "Morale and routing (losses, flanking, fallen commander)"
+
+msgid "陣型完整性（盾牆、楔形排得越整齊效果越強）"
+msgstr "Formation integrity (tidier ranks fight better)"
+
+msgid "陣營"
+msgstr "Side"
+
+msgid "藍軍（西側）"
+msgstr "Blue (west)"
+
+msgid "紅軍（東側）"
+msgstr "Red (east)"
+
+msgid "不參戰，只觀戰"
+msgstr "Spectate only"
+
+msgid "開局騎馬"
+msgstr "Start mounted"
+
+msgid "玩家算在己方人數裡（從同類兵種扣 1 人）"
+msgstr "Player counts as one of the troops"
+
+msgid "陣亡後在後方重生（不勾 = 改成觀戰）"
+msgstr "Respawn at the rear after death (off = spectate)"
+
+msgid "以英雄「{0}」出戰（{1}；戰鬥中可在 Esc →「測試功能」切換）"
+msgstr "Play as {0} ({1}, also in Test Features)"
+
+msgid "攜帶武器（Q 循環切換，第一把是開場武器）"
+msgstr "Weapons (Q to switch, starts with the first)"
+
+msgid "快速範本："
+msgstr "Presets:"
+
+msgid "國家："
+msgstr "Nation:"
+
+msgid "自訂（不限國家）"
+msgstr "Any"
+
+msgid "套用混合軍團"
+msgstr "Use Mixed Army"
+
+msgid "依該國預設比例分配人數，覆蓋目前編成"
+msgstr "Fills the army with this nation's default mix, replacing the current one"
+
+msgid "武器配置"
+msgstr "Equipment"
+
+msgid "人數"
+msgstr "Number"
+
+msgid "＋ 新增一列"
+msgstr "+ Add Row"
+
+msgid "電腦指揮時"
+msgstr "AI behavior"
+
+msgid "指揮官類型"
+msgstr "Commander"
+
+msgid "主將戰鬥風格（電腦帶隊時）"
+msgstr "Combat style (AI only)"
+
+msgid "恢復預設"
+msgstr "Restore Defaults"
+
+msgid "兵種升級樹"
+msgstr "Troop tree"
+
+msgid "本國兵種"
+msgstr "National troops"
+
+msgid "刪除這一列"
+msgstr "Remove this row"
+
+msgid "藍軍・攻方（城外）"
+msgstr "Blue · Attackers (outside)"
+
+msgid "紅軍・守方（城內）"
+msgstr "Red · Defenders (inside)"
+
+msgid "　＋你（已計入）"
+msgstr "  + you (counted)"
+
+msgid "　＋你"
+msgstr "  + you"
+
+msgid "　戰象每 {0} 人最多 1 頭，多的 {1} 頭不上場"
+msgstr "  Max 1 elephant per {0} troops, {1} left out"
+
+msgid "合計 {0} 人{1}"
+msgstr "Total: {0}{1}"
+
+msgid "雙方合計 {0} 人　實際地圖 {1} m　場地 {2}"
+msgstr "Both sides: {0}  Map {1} m  Terrain: {2}"
+
+msgid "　｜　兩方都至少要有 1 人才能開打"
+msgstr "  |  Each side needs at least 1 soldier"
+
+msgid "　｜　超過目前測試過的 {0} 人，可能會卡，仍可開打"
+msgstr "  |  Above the tested {0} troops, it may run slowly"
+
+msgid "盾牆只適用於有盾的步兵。按鍵之後會開放自訂，這裡顯示的是目前的配置。"
+msgstr "Shield Wall only works for infantry with shields. Key rebinding will come later; these are the current keys."
+
+msgid "方向數：{0}"
+msgstr "Facing directions: {0}"
+
+msgid "除錯資訊（武器軌跡、小隊目標）：{0}"
+msgstr "Debug overlay (weapon arcs, squad targets): {0}"
+
+msgid "戰場運算：{0}"
+msgstr "Battle simulation: {0}"
+
+msgid "GDScript（C++ 未載入）"
+msgstr "GDScript (C++ not loaded)"
+
+msgid "士兵畫面：{0}"
+msgstr "Soldier rendering: {0}"
+
+msgid "後製特效：{0}"
+msgstr "Post-processing: {0}"
+
+msgid "看板模式：{0}"
+msgstr "Billboard mode: {0}"
+
+msgid "完全面向相機"
+msgstr "Fully facing camera"
+
+msgid "Y 軸直立"
+msgstr "Upright on Y axis"
+
+msgid "畫面風格：{0}"
+msgstr "Art style: {0}"
+
+msgid "光影畫質（新風格）：{0}"
+msgstr "Lighting quality (new style): {0}"
+
+msgid "士兵圖（新風格）：{0}"
+msgstr "Soldier sprites (new style): {0}"
+
+msgid "零件疊圖（省記憶體）"
+msgstr "Layered parts (saves memory)"
+
+msgid "先合成（舊）"
+msgstr "Pre-composed (old)"
+
+msgid "士兵自主反應（見箭舉盾、弓兵拔短刀）：{0}"
+msgstr "Soldier reactions (shields up, archers draw sidearms): {0}"
+
+msgid "馬匹獨立血量與落馬：{0}"
+msgstr "Horse health and unhorsing: {0}"
+
+msgid "盾牌耐久與破盾：{0}"
+msgstr "Shield durability and breaking: {0}"
+
+msgid "平舉騎槍衝刺：{0}"
+msgstr "Couched lance charge: {0}"
+
+msgid "兵種閱兵場（各國所有兵種）"
+msgstr "Troop Parade (every nation's troops)"
+
+msgid "攻城器械：{0}"
+msgstr "Siege engines: {0}"
+
+msgid "{0}（只打街道戰）：{1} {2} 人"
+msgstr "{0} (streets only), {1}: {2} troops"
+
+msgid "英雄「{0}」（{1}）：{2}"
+msgstr "Hero {0} ({1}): {2}"
+
+msgid "離開閱兵場"
+msgstr "Leave Troop Parade"
+
+msgid "下一個場地（目前：{0}）"
+msgstr "Next Terrain (now: {0})"
+
+msgid "隨機場地"
+msgstr "Random Terrain"
+
+msgid "切換到野戰"
+msgstr "Switch to Field Battle"
+
+msgid "只打街道戰：{0}"
+msgstr "Streets only: {0}"
+
+msgid "攻城器械：{0}（換一種會重開）"
+msgstr "Siege engines: {0} (changing restarts)"
+
+msgid "攻守換邊（目前：{0}）"
+msgstr "Switch Sides (now: {0})"
+
+msgid "重開戰鬥"
+msgstr "Restart Battle"
+
+# ---- 補充 ----
+
+msgid "{0}{1} {2}"
+msgstr "{0} {1} {2}"
+
+msgid "坐鎮指揮：依雙方剩下的兵力直接算出結果，會比讓部隊打完稍差{0}\n撤退：損失一成還在場上的人，不會被俘。"
+msgstr "Command from the Rear: resolves the battle from the troops left, slightly worse than letting them fight{0}\nRetreat: lose a tenth of the troops still on the field, no risk of capture."
+
+msgid "\n\n兩方剩下的人補滿箭，帶著傷勢進入街道戰。\n守方撐過 {0} 分鐘就守住城鎮。"
+msgstr "\n\nBoth sides refill their arrows and carry their wounds into the streets.\nThe defenders keep the town if they hold out for {0} minutes."
+
+msgid "（時間到）"
+msgstr " (time up)"
+
+# ---- 攻城種類 ----
+
+msgid "兩段式攻城"
+msgstr "Two-Stage Siege"
+
+msgid "村莊戰"
+msgstr "Village Battle"
+
+msgid "攻城測試場"
+msgstr "Siege Test Field"
+
+msgid "{0}（{1}）：左鍵橫掃 {2}°、最多 {3} 人，連按第三下突刺 {4} m；奔跑中出手直接突刺；右鍵用刀格擋"
+msgstr "{0} ({1}): left mouse sweeps {2}°, up to {3} targets, third press thrusts {4} m; attacks while running thrust at once; right mouse parries"

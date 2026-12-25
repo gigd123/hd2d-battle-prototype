@@ -1,3 +1,32 @@
 # 已經轉成雙語的檔案，一行一個。列在這裡的檔案，每一句中文都要在 i18n/en.po 有英文，
 # 而且不能用 % 或 + 拼中文句子；tools/i18n/check.py 會擋下來。整個檔案轉完才加進來。
 scripts/audio/sound_settings.gd
+scripts/ui/battle_menus.gd
+scripts/ui/battle_news.gd
+scripts/ui/hud.gd
+scripts/ui/main_menu.gd
+scripts/ui/menu_pages.gd
+scripts/battlefield.gd
+scripts/core/battle_setup.gd
+scripts/core/game_config.gd
+scripts/core/input_bindings.gd
+scripts/battle/battle_elephants.gd
+scripts/battle/battle_formation.gd
+scripts/battle/battle_hero_ai.gd
+scripts/battle/battle_lord_growth.gd
+scripts/battle/battle_manager.gd
+scripts/battle/battle_morale.gd
+scripts/battle/battle_result.gd
+scripts/battle/battle_skills.gd
+scripts/battle/battle_weapon_sets.gd
+scripts/battle/unit_defs.gd
+scripts/siege/siege_catapult.gd
+scripts/siege/street_carry.gd
+scripts/actors/interaction.gd
+scripts/actors/player.gd
+scripts/combat/character_stats.gd
+scripts/combat/hero_styles.gd
+scripts/combat/weapon_defs.gd
+scripts/fx/combat_fx.gd
+scripts/fx/skill_fx.gd
+scripts/world/battle_terrain.gd

@@ -238,7 +238,7 @@ func use_active(t: int) -> String:
 	if not mo.cmd_up[t]:
 		return "指揮官已重傷退場"
 	if active_cd[t] > 0.0:
-		return "%s冷卻中（%d 秒）" % [cfg[t]["active"], ceili(active_cd[t])]
+		return Lang.t("{0}冷卻中（{1} 秒）", [cfg[t]["active"], ceili(active_cd[t])])
 	stat_active[t] += 1
 	_play_anim(t, &"warcry")
 	if ctype[t] == Type.WARRIOR:
@@ -247,7 +247,7 @@ func use_active(t: int) -> String:
 	else:
 		_rally_call(t)
 		active_cd[t] = maxf(CALL_CD, MIN_ACTIVE_CD)
-	mo._msg(t, ("主將" if mo.lord[t] >= 0 else "指揮官") + "發動「%s」！" % cfg[t]["active"])
+	mo._msg(t, Lang.t("{who}發動「{skill}」！", {"who": "主將" if mo.lord[t] >= 0 else "指揮官", "skill": cfg[t]["active"]}))
 	mo._flush_msgs()
 	return ""
 
@@ -389,9 +389,9 @@ func player_strike(pl) -> String:
 	if not mo.cmd_up[t]:
 		return "指揮官已重傷退場"
 	if pl.is_bow():
-		return "猛擊要用近戰武器（按 %s 換武器）" % InputBindings.key_text("switch_weapon")
+		return Lang.t("猛擊要用近戰武器（按 {0} 換武器）", [InputBindings.key_text("switch_weapon")])
 	if strike_cd[t] > 0.0:
-		return "猛擊冷卻中（%.1f 秒）" % strike_cd[t]
+		return Lang.t("猛擊冷卻中（{0} 秒）", ["%.1f" % strike_cd[t]])
 	if not pl.can_start_slam():
 		pl.queue_slam()       # 揮擊中：記住，這一刀收招完立刻接（其他情況：倒地、上下馬、已經在放，忽略）
 		return ""
@@ -436,7 +436,7 @@ func player_strike_impact(pl) -> String:
 		print("[skill] t=%.1f %s 玩家猛擊：命中 %d、擊殺 %d" % [bm.battle_time, BattleSetup.SIDE_NAMES[t], hits, kills])
 	if hits == 0:
 		return ""
-	return "猛擊！命中 %d 人%s" % [hits, ("、擊殺 %d" % kills) if kills > 0 else ""]
+	return Lang.t("猛擊！命中 {0} 人{1}", [hits, Lang.t("、擊殺 {0}", [kills]) if kills > 0 else ""])
 
 
 ## 技能動作（只給畫面用，不改戰鬥狀態）：電腦主將由士兵畫面播，玩家那一方由玩家角色播
@@ -478,11 +478,11 @@ func on_hero_kill(t: int, at: Vector3) -> void:
 func status_line(t: int) -> String:
 	if ctype[t] == Type.NONE:
 		return ""
-	var a := "就緒" if active_cd[t] <= 0.0 else "冷卻 %d 秒" % ceili(active_cd[t])
-	var line := "指揮官：%s　［%s］%s %s" % [TYPE_SHORT[ctype[t]], InputBindings.key_text("skill_1"), cfg[t]["active"], a]
+	var a := "就緒" if active_cd[t] <= 0.0 else Lang.t("冷卻 {0} 秒", [ceili(active_cd[t])])
+	var line := Lang.t("指揮官：{0}　［{1}］{2} {3}", [TYPE_SHORT[ctype[t]], InputBindings.key_text("skill_1"), cfg[t]["active"], a])
 	if bool(cfg[t]["strike"]) and mo.lord[t] < 0:
-		var st := "就緒" if strike_cd[t] <= 0.0 else "冷卻 %.1f 秒" % strike_cd[t]
-		line += "　［%s］猛擊 %s" % [InputBindings.key_text("skill_2"), st]
+		var st := "就緒" if strike_cd[t] <= 0.0 else Lang.t("冷卻 {0} 秒", ["%.1f" % strike_cd[t]])
+		line += Lang.t("　［{0}］猛擊 {1}", [InputBindings.key_text("skill_2"), st])
 	return line
 
 
@@ -491,11 +491,11 @@ func summary_line() -> String:
 		return ""
 	var parts: Array[String] = []
 	for t in 2:
-		var s := "%s %s" % [BattleSetup.SIDE_NAMES[t], TYPE_SHORT[ctype[t]]]
+		var s := Lang.t("{0} {1}", [BattleSetup.SIDE_NAMES[t], TYPE_SHORT[ctype[t]]])
 		match ctype[t]:
 			Type.WARRIOR:
-				s += "（親手擊殺 %d、猛擊 %d 次、戰吼 %d 次）" % [stat_hero_kills[t], stat_strikes[t], stat_active[t]]
+				s += Lang.t("（親手擊殺 {0}、猛擊 {1} 次、戰吼 {2} 次）", [stat_hero_kills[t], stat_strikes[t], stat_active[t]])
 			Type.COMMANDER:
-				s += "（重整號令 %d 次、讓 %d 隊重新集結）" % [stat_active[t], stat_called[t]]
+				s += Lang.t("（重整號令 {0} 次、讓 {1} 隊重新集結）", [stat_active[t], stat_called[t]])
 		parts.append(s)
-	return "指揮官　" + "　".join(parts)
+	return Lang.t("指揮官　{0}", ["　".join(parts)])
