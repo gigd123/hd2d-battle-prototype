@@ -353,9 +353,33 @@ func _parse_setup_args() -> void:
 		battle_seed = setup.seed_value
 
 
-## 正在打沒有城牆的據點（村莊戰）：格局檔有 "raid" 欄位的那些
+## 城鎮兩段式攻城的第二段（街道戰）帶進來的人；null = 不是街道戰。street_next 由換場的地方填，Battlefield 開場時拿走：
+## 其他任何重新載入（重打、換邊、換場地）都沒有 street_next，會回到第一段
+var street: StreetCarry = null
+var street_next: StreetCarry = null
+
+
+## 正在打沒有城牆的據點（村莊戰），或城鎮的街道戰：地形、佈陣、電腦指揮照格局檔的 "raid" 欄位
 func raid_mode() -> bool:
-	return siege_mode and BattleTownAI.has_raid(siege_id)
+	return siege_mode and (BattleTownAI.has_raid(siege_id) or (street != null and BattleTownAI.has_streets(siege_id)))
+
+
+func street_mode() -> bool:
+	return raid_mode() and street != null
+
+
+## 不打城牆，直接從街道戰開始（測試功能、--streets）：兩方照選的編成，都沒有損失
+func fresh_street() -> StreetCarry:
+	var c := StreetCarry.new()
+	c.attacker = 1 if siege_side == 1 else 0
+	c.spectator = siege_side == 2 or (setup.siege and setup.player_side < 0)
+	return c
+
+
+## 重打、換邊前呼叫：直接從街道戰開始的場次，重來還是街道戰；從城牆打過來的回到第一段
+func keep_fresh_street() -> void:
+	if street_mode() and street.start_n[0] == 0:
+		street_next = fresh_street()
 
 
 ## 正在打有城牆的攻城戰
@@ -366,10 +390,25 @@ func siege_walls() -> bool:
 ## 村莊戰的戰鬥設定：玩家武器、士氣等照戰鬥設定；兵力用選單選的編成，沒選就是預設編成（攻 150、守 100）。
 ## 藍軍（西側）永遠是攻方。siege_side：0 玩家當攻方、1 守方、2 觀戰
 const RAID_MEN := [150, 100]
+const STREET_TIME := 600.0      # 街道戰守方撐這麼久就算守住
 func raid_setup() -> BattleSetup:
 	var s := setup.duplicate_setup()
 	s.terrain_type = BattleTerrain.Type.PLAINS
 	s.player_side = -1 if siege_side == 2 else maxi(siege_side, 0)
+	if street != null:
+		# 街道戰：陣營跟第一段一樣，玩家是陣營 0，不管攻守
+		s.player_side = -1 if street.spectator else 0
+		s.time_limit = STREET_TIME
+		if street.start_n[0] > 0:
+			s.armies = street.armies()
+			return s
+		for t in 2:
+			var role := 0 if t == street.attacker else 1
+			if siege_armies.is_empty():
+				s.apply_nation(t, "a", RAID_MEN[role])
+			else:
+				s.armies[t] = (siege_armies[role] as Array).duplicate(true)
+		return s
 	for t in 2:
 		if siege_armies.is_empty():
 			s.apply_nation(t, "a", RAID_MEN[t])
