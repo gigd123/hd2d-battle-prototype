@@ -96,6 +96,11 @@ static func cape_guhong(root: Node3D) -> void:
 	low.rotation_degrees.x = CAPE_REST[0]
 	_loft(low, "Cape", [[0.0, 0.325, 0.28, 0.20], [-0.24, 0.35, 0.29, 0.19], [-0.47, 0.375, 0.30, 0.18]], RED, back, 18)
 	_loft(low, "CapeEdge", [[-0.44, 0.377, 0.303, 0.18], [-0.50, 0.38, 0.306, 0.18]], RED_D, back, 18)
+	_cape_swing(root, low)
+
+
+## 披風下半截（low 關節）在每個動作裡的擺動（lord_parts.gd 也用）
+static func _cape_swing(root: Node3D, low: Node3D) -> void:
 	var ap := root.get_node("AnimationPlayer") as AnimationPlayer
 	for an in ap.get_animation_list():
 		var a := ap.get_animation(an)

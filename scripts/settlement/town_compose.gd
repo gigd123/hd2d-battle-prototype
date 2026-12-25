@@ -32,7 +32,7 @@ extends RefCounted
 ##   mods      模組：[名稱, x, y, 轉幾度, 選項]，見 town_modules.gd
 ##   siege     攻城面要改的欄位（見 siege_layout.gd）；不寫的由 _siege() 依牆長、牆高算。設 false = 不能攻打
 ##   ladders   雲梯幾道（1～4）；yard 城門內空地的深度（公尺，預設 34，裡面不擺房子）
-##   raid      村莊戰的路線與守軍位置（沒有城牆的據點，見 battle_town_ai.gd），座標跟配方一樣
+##   raid      村莊戰的路線與守軍位置（沒有城牆的據點；有城牆的寫了就是兩段式攻城，見 battle_town_ai.gd），座標跟配方一樣
 ##   其他（map、sun、mound、bumps、stream、forest、trees、terraces、people…）原樣放進格局
 
 const PASS := ["map", "sun", "mound", "bumps", "stream", "forest", "terraces", "dirt_tint", "grass_tint", "note", "waters", "water_y", "slopes", "look", "hills", "berms"]
@@ -118,7 +118,7 @@ func _run(r: Dictionary) -> void:
 	_deg = 0.0
 	for t: Array in r.get("trees", []):
 		lay["trees"].append(t)
-	if r.has("raid") and not r.has("ring"):          # 密林要避開村莊戰的路線，所以先放
+	if r.has("raid"):          # 密林要避開村莊戰的路線，所以先放
 		lay["raid"] = (r["raid"] as Dictionary).duplicate(true)
 	for w: Array in r.get("woods", []):
 		_wood(w)

@@ -1,7 +1,7 @@
 class_name WorldMapParty
 extends Node3D
 ## 大地圖上的一支軍隊（只有畫面）：領主騎馬帶旗，後面跟兩個人，用戰場的士兵圖。
-## 領主 = 名冊裡最高階的騎兵；跟班 = 人數最多的步兵與弓兵。看得出帶的是什麼兵。
+## 領主 = 他自己的外型（WorldDefs 的 look → LordDefs），沒有的用名冊裡最高階的騎兵；跟班 = 人數最多的步兵與弓兵。看得出帶的是什麼兵。
 
 const SCALE := 1.75                        # 比戰場的人放大多少，遠看才認得出來
 const FLAG_SCALE := 1.6
@@ -37,6 +37,8 @@ func setup(p: Dictionary) -> void:
 	base.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(base)
 	var picks := [_pick(p, 2, true), _pick(p, 0, false), _pick(p, 1, false)]
+	if WorldBattle.lord_loadout(p) != "":
+		picks[0] = WorldBattle.lord_loadout(p)
 	for k in 3:
 		if picks[k] != "":
 			_add_man(picks[k], Vector2.ZERO if k == 0 else FOLLOW[k - 1], p["nation"])

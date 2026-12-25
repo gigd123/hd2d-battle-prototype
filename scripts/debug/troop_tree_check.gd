@@ -236,6 +236,7 @@ func _ready() -> void:
 		gu += int(r["count"])
 		gh += int(r["count"]) if String(r["loadout"]).contains("hongyi") else 0
 	chk("孤鴻的軍團預設 85 人、背嵬 34 人，其他編成 100 人", gu == 85 and gh == 34 and TroopTree.army_size("b") == 100 and TroopTree.army_size("b:wall") == 100, "%d／%d" % [gh, gu])
+	_check_lords()
 	# 盾女：三種外觀各自成一組，盾破了還是同一套；只在希格麗德的編成裡，約三分之一
 	var looks := {}
 	var same := true
@@ -257,6 +258,57 @@ func _ready() -> void:
 	print(TroopTree.dump("example"))
 	print("[troop_tree] %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)
+
+
+## 國王與領主（LordDefs，2026-12-24）：只換外觀，數值跟底子兵種那一組裝備逐欄位相同（自己拼裝備的國王只比盔甲、生命、熟練度、馬）；圖都有烘；不在兵種選單
+func _check_lords() -> void:
+	var skip := ["id", "name", "tree", "look", "mix"]
+	var bad: Array[String] = []
+	var no_art: Array[String] = []
+	for l: Dictionary in LordDefs.LORDS:
+		var cid := LordDefs.config_id(l["id"])
+		var own_kit: bool = l["kit"] is Dictionary
+		var kit := 0 if own_kit else int(l["kit"])
+		var base_id := TroopTree.config_id(l["fac"], l["troop"]) + ("#%d" % kit if kit > 0 else "")
+		var pairs := [[cid, base_id]]
+		for c: Dictionary in UnitDefs.configs():      # 落馬、破盾、換武器的衍生配置
+			if str(c["id"]).begins_with(cid + "@"):
+				pairs.append([c["id"], base_id + "@" + str(c["id"]).get_slice("@", 1)])
+		for p: Array in pairs:
+			var a := UnitDefs.get_def(UnitDefs.index_of(p[0]))
+			var b := UnitDefs.get_def(UnitDefs.index_of(base_id if own_kit else p[1]))
+			if a["id"] != p[0] or (not own_kit and b["id"] != p[1]):
+				bad.append("%s 找不到對應的 %s" % p)
+				continue
+			for k: String in a:
+				if skip.has(k) or (own_kit and not k in ["armor_reduce", "hp_mult", "prof", "horse", "skills", "tier"]):
+					continue
+				if k == "horse":
+					var ha: Dictionary = TroopDefs.HORSES.get(a[k], {}).duplicate()
+					var hb: Dictionary = TroopDefs.HORSES.get(b[k], {}).duplicate()
+					ha.erase("art")
+					hb.erase("art")
+					if ha != hb:
+						bad.append("%s 的馬" % p[0])
+				elif k in ["dismount", "broken", "spent", "alt", "ws_main", "ws_bow", "ws_close"]:
+					if (int(a[k]) < 0) != (int(b[k]) < 0):
+						bad.append("%s %s" % [p[0], k])
+				elif k != "ws" and p[0] == cid and k in ["faction", "troop", "tier"] and kit > 0:
+					continue                            # 隨機裝備的第二組以後沒有帶兵種資訊
+				elif k != "ws" and str(a[k]) != str(b[k]):
+					bad.append("%s %s：%s≠%s" % [p[0], k, a[k], b[k]])
+			if not FileAccess.file_exists("res://art/hd/look_%s/%s.json" % [a["look"], a["layer"]]):
+				no_art.append("%s 的 %s" % [p[0], a["layer"]])
+			elif FileAccess.get_file_as_bytes("res://art/hd/look_%s/%s.png" % [a["look"], a["layer"]]).size() < 5000:
+				no_art.append("%s 的 %s 是空圖" % [p[0], a["layer"]])
+		var art := TroopDefs.mount_art(str(l.get("horse", "")))
+		if l.has("horse") and not FileAccess.file_exists("res://art/hd/%s/sprites.json" % art):
+			no_art.append(art)
+		if UnitDefs.resolve(cid, int(UnitDefs.get_def(UnitDefs.index_of(cid))["unit"])) != UnitDefs.index_of(cid) \
+				or Array(UnitDefs.tree_options_for(int(UnitDefs.get_def(UnitDefs.index_of(cid))["unit"]))).has(UnitDefs.index_of(cid)):
+			bad.append("%s 要能指定、但不在兵種選單" % cid)
+	chk("%d 位領主只換外觀，數值跟底子兵種相同" % LordDefs.LORDS.size(), bad.is_empty(), "、".join(bad.slice(0, 12)))
+	chk("領主的外型、每種武器與坐騎的圖都有", no_art.is_empty(), "、".join(no_art))
 
 
 ## mix 裡每個配置（含落馬、盾破、丟完的衍生配置）盔甲都是 a

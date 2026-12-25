@@ -18,7 +18,7 @@ func _ready() -> void:
 	for id: String in TownLayouts.FILES:
 		if not only.is_empty() and not only.has(id):
 			continue
-		if TownLayouts.layout(id).has("raid"):
+		if BattleTownAI.has_raid(id) or BattleTownAI.has_streets(id):
 			n += 1
 			_check(id)
 	chk("至少有一座能打村莊戰", n > 0)
@@ -27,7 +27,8 @@ func _ready() -> void:
 
 
 func _check(id: String) -> void:
-	var lay := TownBattleTerrain.battle_layout(TownLayouts.layout(id))
+	var l := TownLayouts.layout(id)
+	var lay := TownBattleTerrain.street_layout(l) if BattleTownAI.has_streets(id) else TownBattleTerrain.battle_layout(l)
 	var t := TownBattleTerrain.new()
 	t.setup_layout(lay)
 	add_child(t)

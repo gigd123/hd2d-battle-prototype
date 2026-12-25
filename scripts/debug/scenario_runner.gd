@@ -84,6 +84,26 @@ func setup(scenario: String) -> void:
 				[0.2, "camview", "-41,-22,14,-0.6,34"], [0.3, "render", "0"],
 				[0.4, "stoneshots", "16,-1.1,46"],
 			]
+		"town_wall_shots":
+			# 兩段式攻城第一段（配 --siege=attack --siege-layout=a_town）：全景、雲梯、城內
+			steps = [
+				[0.2, "camview", "10,-8,62,-0.9,30"], [1.0, "shot", "w1_wide"], [1.1, "render", "0"],
+				[44.5, "render", "1"], [45.0, "shot", "w2_climb"],
+				[45.1, "camview", "10,-26,26,-1.2,38"], [45.6, "shot", "w3_ladders"],
+				[45.7, "camview", "20,0,40,1.2,42"], [46.2, "shot", "w4_inside"],
+				[46.3, "abandon_walls", ""], [50.0, "shot", "w5_lost"],
+				[50.2, "quit", ""],
+			]
+		"street_shots":
+			# 街道戰（配 --streets --siege-layout=a_town）：開場、街口、廣場
+			steps = [
+				[0.2, "camview", "34,4,62,-1.35,52"], [1.0, "shot", "s1_start"], [1.1, "render", "0"],
+				[9.5, "render", "1"], [10.0, "camview", "22,0,24,-1.57,34"], [10.4, "shot", "s2_street"], [10.5, "render", "0"],
+				[17.0, "render", "1"], [17.2, "camview", "42,8,30,-1.2,40"], [17.7, "shot", "s3_plaza"],
+				[17.8, "camview", "42,8,34,1.3,40"], [18.3, "shot", "s4_defend"],
+				[24.0, "camview", "44,10,46,-0.6,48"], [24.5, "shot", "s5_melee"],
+				[24.7, "quit", ""],
+			]
 		"ladder_angles":
 			# 雲梯各角度截圖（2026-12-19 檢查梯上士兵時有時無、斜角變扁）：三道雲梯，城內往外（Leo 影片的角度）與城外往內
 			steps = [[0.2, "camview", "4,-14,26,1.5708,50"]]
@@ -1541,6 +1561,10 @@ func _run(step: Array) -> void:
 			var sv := Vector2(spl.velocity.x, spl.velocity.z).length()
 			print("[scenario] %s　騎馬 %s　坐騎 %s　馬速 %.2f　玩家速度 %.2f　坐騎速度倍率 %.2f　坐騎雪地 %.3f　國家地形 騎 %.3f 步 %.3f" % [arg, str(spl.mounted),
 				spl.horse.kind, spl.horse.speed, sv, spl.horse.mount_speed_mult(), spl.horse.mount_snow_mult(), spl.ground_speed_mult(true), spl.ground_speed_mult(false)])
+		"abandon_walls":
+			# 守方撤進街道（暫停選單的按鈕同一個動作），之後會跳出換場畫面（遊戲暫停，這裡要繼續跑才能截圖）
+			process_mode = Node.PROCESS_MODE_ALWAYS
+			(get_tree().current_scene.get("battle") as BattleManager).abandon_walls()
 		"clear_ladder_tops":
 			# 殺掉守在雲梯梯頂附近的守軍（只拍截圖用，用 --sim=gd）
 			var lbm: BattleManager = get_tree().current_scene.get("battle")

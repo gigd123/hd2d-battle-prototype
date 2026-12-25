@@ -29,9 +29,14 @@ var menus: BattleMenus
 
 
 func _ready() -> void:
-	var raid := {}                      # 沒有城牆的據點（村莊戰）：規則照野戰，地形、佈陣、電腦指揮換成據點的
+	GameConfig.street = GameConfig.street_next
+	GameConfig.street_next = null
+	if GameConfig.street == null and GameConfig.siege_mode and "--streets" in OS.get_cmdline_user_args():
+		GameConfig.street = GameConfig.fresh_street()
+	var raid := {}                      # 沒有城牆的據點（村莊戰）、城鎮的街道戰：規則照野戰，地形、佈陣、電腦指揮換成據點的
 	if GameConfig.raid_mode():
-		raid = TownBattleTerrain.battle_layout(TownLayouts.layout(GameConfig.siege_id))
+		var l := TownLayouts.layout(GameConfig.siege_id)
+		raid = TownBattleTerrain.street_layout(l) if GameConfig.street_mode() else TownBattleTerrain.battle_layout(l)
 		setup = GameConfig.raid_setup()
 		GameConfig.terrain_type = setup.terrain_type
 		spectator = setup.player_side < 0
@@ -132,11 +137,18 @@ func _ready() -> void:
 	battle.siege = siege_map
 	if terrain is TownBattleTerrain:
 		battle.town = BattleTownAI.new(battle, raid, (terrain as TownBattleTerrain).nav)
+		if GameConfig.street_mode():
+			battle.town.att = GameConfig.street.attacker
+			battle.town.hold = true
+			battle.town.carry = GameConfig.street
 	battle.set_renderer(make_renderer())
 	_spawn_soldiers()
 	if setup and not spectator:
 		_place_player_for_setup()
 	battle.battle_finished.connect(_on_battle_finished)
+	battle.wall_lost.connect(_on_wall_lost)
+	if GameConfig.street_mode() and not spectator:
+		GameConfig.street.apply_player(player)
 	battle.siege_event.connect(func(t: String): if hud: hud.toast(t, 3.0))
 	if not stress_mode and not spectator:
 		horse.battle = battle
@@ -148,8 +160,10 @@ func _ready() -> void:
 		player.slam_result.connect(func(t: String): hud.toast(t, 1.0))
 		player.grew.connect(func(t: String): hud.toast(t, 2.5))
 		# 人物成長：這一場的起點（騎士、英雄各一份；戰鬥中切換也各記各的）
-		for k in ["knight", "hero"]:
-			GameConfig.char_stats[k].begin_battle()
+		# 街道戰接著第一段記，不重新開始
+		if not GameConfig.street_mode() or GameConfig.street.start_n[0] == 0:
+			for k in ["knight", "hero"]:
+				GameConfig.char_stats[k].begin_battle()
 
 	if not stress_mode:
 		var fx := CombatFX.new()
@@ -215,8 +229,9 @@ func _ready() -> void:
 			else:
 				hud.toast("%s：你是守方（%d 人）。守住城牆與城門 10 分鐘（Esc → 測試功能可換攻方）" % [siege_name, battle.alive_count[0]], 5.0)
 		elif not raid.is_empty():
-			var side := setup.player_side
-			hud.toast("%s：你是%s（%d 人）。%s（Esc → 測試功能可換邊）" % [raid["name"], ["攻方", "守方"][side], battle.alive_count[side],
+			var side := battle.town.role(setup.player_side)
+			hud.toast("%s%s：你是%s（%d 人）。%s（Esc → 測試功能可換邊）" % [raid["name"], "街道戰" if GameConfig.street_mode() else "",
+				["攻方", "守方"][side], battle.alive_count[setup.player_side],
 				["部隊等你下令，路不通會自己繞過房子", "部隊守在各個路口等你下令"][side]], 6.0)
 		else:
 			hud.toast("場地：%s　%s（%d m）　Esc 暫停／回選單" % [terrain.type_name(), BattleTerrain.TYPE_HINTS[terrain.terrain_type], terrain.size_m], 4.0)
@@ -281,6 +296,14 @@ func run_test(id: String) -> bool:
 		GameConfig.siege_mode = true
 		GameConfig.siege_id = id.get_slice(":", 1)
 		GameConfig.siege_side = -1
+		_reload_scene()
+		return true
+	if id.begins_with("streets:"):          # 不打城牆，直接打那座城鎮的街道戰
+		GameConfig.parade = false
+		GameConfig.siege_mode = true
+		GameConfig.siege_id = id.get_slice(":", 1)
+		GameConfig.siege_side = maxi(GameConfig.siege_side, 0)
+		GameConfig.street_next = GameConfig.fresh_street()
 		_reload_scene()
 		return true
 	match id:
@@ -356,6 +379,7 @@ func run_test(id: String) -> bool:
 		"siege_side":
 			if GameConfig.siege_mode:
 				GameConfig.siege_side = 1 if GameConfig.siege_side == 0 else 0
+				GameConfig.keep_fresh_street()
 				_reload_scene()
 				return true
 		"restart":
@@ -410,14 +434,15 @@ func _place_player_for_setup() -> void:
 	var side := setup.player_side
 	var p := parade.start_position() if parade else (battle.town.player_start(side) if battle.town else Vector3(battle.rear_x[side], 0, 0))
 	p.y = terrain.get_height(p.x, p.z) + 0.1
-	var fwd := Vector3(1, 0, 0) if side == 0 else Vector3(-1, 0, 0)
+	var west := side == 0 if battle.town == null else battle.town.role(side) == 0      # 從西往東打
+	var fwd := Vector3(1, 0, 0) if west else Vector3(-1, 0, 0)
 	player.spawn_point = p
 	player.global_position = p
 	player.velocity = Vector3.ZERO
 	player.facing = fwd
 	var hp := p + Vector3(0, 0, 2.5)
 	horse.teleport(Vector3(hp.x, terrain.get_height(hp.x, hp.z) + 0.1, hp.z), atan2(fwd.x, fwd.z))
-	cam_rig.yaw = -PI * 0.5 if side == 0 else PI * 0.5
+	cam_rig.yaw = -PI * 0.5 if west else PI * 0.5
 	if setup.player_mounted:
 		player.mount_instant()
 
@@ -685,6 +710,25 @@ func _show_marker(at: Vector3, col: Color) -> void:
 
 func _on_hit_landed(hits: int, dmg: float) -> void:
 	hud.toast("命中 %d 人　傷害 %d" % [hits, dmg], 0.8)
+
+
+## 兩段式的城鎮：城牆失守，把剩下的人記下來，跳出換場畫面（電腦對打的批次測試直接接下去）
+func _on_wall_lost(retreated: bool) -> void:
+	var watch := GameConfig.setup.siege and GameConfig.setup.player_side < 0
+	var c := StreetCarry.capture(battle, null if watch else player, retreated)
+	c.spectator = watch
+	if "--print-results" in OS.get_cmdline_user_args():
+		print("[wall-result] " + JSON.stringify(c.wall.to_dict()))
+		_enter_streets.call_deferred(c)
+		return
+	get_tree().create_timer(2.5).timeout.connect(func():
+		if is_instance_valid(menus):
+			menus.show_wall_lost(c, _enter_streets.bind(c)))
+
+
+func _enter_streets(c: StreetCarry) -> void:
+	GameConfig.street_next = c
+	_reload_scene()
 
 
 func _on_battle_finished(winner: int) -> void:

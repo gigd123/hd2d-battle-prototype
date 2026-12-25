@@ -120,7 +120,7 @@ const AB_PARTIES := [
 	{"id": "a_lord1", "name": "艾德蒙伯爵", "nation": "a", "size": 75, "at": Vector2(-96, 26)},
 	{"id": "a_lord2", "name": "海瑟男爵", "nation": "a", "size": 60, "at": Vector2(-42, -34)},
 	{"id": "b_lord1", "name": "衛長風", "nation": "b", "size": 100, "at": Vector2(76, -1)},
-	{"id": "b_lord2", "name": "沈嵐", "nation": "b", "size": 85, "at": Vector2(98, -24)},
+	{"id": "b_lord2", "name": "沈嶽", "nation": "b", "size": 85, "at": Vector2(98, -24)},
 	{"id": "b_lord3", "name": "賀朔", "nation": "b", "size": 70, "at": Vector2(44, 46)},
 ]
 
@@ -138,32 +138,41 @@ const HOME_SHARE := 4                      # 每幾段巡邏回駐地一次，�
 const HOME_HOURS := 12.0                   # 回駐地待幾小時
 
 ## 五國世界地圖的領主（2026-12-24，名字、駐地、人數全部暫定）。army = 用國家檔 lord_armies 的哪一份編成，不寫就是國家預設軍團
+## look = LordDefs 的 id：大地圖上騎馬帶旗的人、戰場上的敵方主將都用他的外型（孤鴻還沒有士兵用的配置，不寫）
 ## seat = 駐守哪座據點；also = 兼管哪座（只是城主，不會特地去守）；field = 不守據點、去各國邊境的機動部隊；keep = 只在自己國境內巡邏（B、C、E 的國王，守長城的）
-## E 國刻意只有兩位（以少打多，國王兼管西谷口）
+## E 國刻意只有三位，一座據點一位（以少打多）
 const FIVE_LORDS := [
-	{"name": "國王 奧德里克", "nation": "a", "size": 110, "seat": "a_capital"},
-	{"name": "葛蘭特伯爵", "nation": "a", "size": 80, "seat": "a_capital", "also": "a_town_river", "field": true},
-	{"name": "大元帥 雷恩哈特", "nation": "a", "size": 90, "seat": "a_town"},
-	{"name": "海瑟男爵", "nation": "a", "size": 80, "seat": "a_castle_bridge"},
-	{"name": "雷納德男爵", "nation": "a", "size": 80, "seat": "a_castle_north"},
-	{"name": "柯文男爵", "nation": "a", "size": 80, "seat": "a_castle_east"},
-	{"name": "皇帝 陸承衍", "nation": "b", "size": 110, "seat": "b_capital", "keep": true},
-	{"name": "賀朔", "nation": "b", "size": 80, "seat": "b_capital", "also": "b_town_forge", "field": true},
+	{"name": "國王 奧德里克", "look": "a_king", "nation": "a", "size": 110, "seat": "a_capital"},
+	{"name": "葛蘭特伯爵", "look": "a_grant", "nation": "a", "size": 80, "seat": "a_capital", "field": true},
+	{"name": "大元帥 雷恩哈特", "look": "a_marshal", "nation": "a", "size": 90, "seat": "a_town"},
+	{"name": "海瑟男爵", "look": "a_hesser", "nation": "a", "size": 80, "seat": "a_castle_bridge"},
+	{"name": "雷納德男爵", "look": "a_reynard", "nation": "a", "size": 80, "seat": "a_castle_north"},
+	{"name": "柯文男爵", "look": "a_corwin", "nation": "a", "size": 80, "seat": "a_castle_east"},
+	{"name": "艾德溫子爵", "look": "a_edwin", "nation": "a", "size": 75, "seat": "a_town_river"},
+	{"name": "皇帝 陸承衍", "look": "b_emperor", "nation": "b", "size": 110, "seat": "b_capital", "keep": true},
+	{"name": "賀朔", "look": "b_heshuo", "nation": "b", "size": 80, "seat": "b_capital", "field": true},
 	{"name": "孤鴻", "nation": "b", "size": 85, "seat": "b_wall_town", "army": "b:guhong", "keep": true},            # 長城北段主將
-	{"name": "沈嵐", "nation": "b", "size": 85, "seat": "b_wall_castle", "army": "b:wall", "keep": true},          # 長城派系
-	{"name": "曹令則", "nation": "b", "size": 80, "seat": "b_wall_south", "keep": true},         # 皇帝親信
-	{"name": "衛長風", "nation": "b", "size": 90, "seat": "b_castle_lake"},
-	{"name": "國王 伊瓦爾", "nation": "c", "size": 110, "seat": "c_capital", "keep": true},
-	{"name": "哈康", "nation": "c", "size": 90, "seat": "c_capital", "also": "c_town_deer", "field": true},
-	{"name": "部落領袖 赫洛德", "nation": "c", "size": 90, "seat": "c_castle_west"},
-	{"name": "西格妮", "nation": "c", "size": 90, "seat": "c_castle_east"},
-	{"name": "國王 烏洛克", "nation": "d", "size": 110, "seat": "d_capital"},
-	{"name": "拉格恩", "nation": "d", "size": 90, "seat": "d_capital", "also": "d_town_bay", "field": true},
-	{"name": "布蘭卡", "nation": "d", "size": 85, "seat": "d_castle_north"},
-	{"name": "戈爾姆", "nation": "d", "size": 85, "seat": "d_castle_west"},
-	{"name": "希格麗德", "nation": "d", "size": 80, "seat": "d_castle_south"},
-	{"name": "國王 奧托卡", "nation": "e", "size": 90, "seat": "e_capital", "also": "e_castle", "keep": true},
-	{"name": "瑪蒂爾德女伯爵", "nation": "e", "size": 75, "seat": "e_town", "keep": true},
+	{"name": "沈嶽", "look": "b_shenyue", "nation": "b", "size": 85, "seat": "b_wall_castle", "army": "b:wall", "keep": true},          # 長城派系
+	{"name": "曹令則", "look": "b_cao", "nation": "b", "size": 80, "seat": "b_wall_south", "keep": true},         # 皇帝親信
+	{"name": "衛長風", "look": "b_wei", "nation": "b", "size": 90, "seat": "b_castle_lake"},
+	{"name": "石崇山", "look": "b_shi", "nation": "b", "size": 80, "seat": "b_town_forge"},
+	{"name": "國王 伊瓦爾", "look": "c_king", "nation": "c", "size": 110, "seat": "c_capital", "keep": true},
+	{"name": "哈康", "look": "c_haakon", "nation": "c", "size": 90, "seat": "c_capital", "field": true},
+	{"name": "部落領袖 赫洛德", "look": "c_herold", "nation": "c", "size": 90, "seat": "c_castle_west"},
+	{"name": "西格妮", "look": "c_signe", "nation": "c", "size": 90, "seat": "c_castle_east"},
+	{"name": "艾琳", "look": "c_elin", "nation": "c", "size": 80, "seat": "c_town_deer"},
+	{"name": "羅德馬伯爵", "look": "c_rodmar", "nation": "c", "size": 80, "seat": "c_castle_east", "field": true},      # 貴族騎士派系
+	{"name": "烏爾法", "look": "c_ulfar", "nation": "c", "size": 80, "seat": "c_town_deer", "field": true},          # 雪熊部落
+	{"name": "國王 烏洛克", "look": "d_chief", "nation": "d", "size": 110, "seat": "d_capital"},
+	{"name": "拉格恩", "look": "d_ragn", "nation": "d", "size": 90, "seat": "d_capital", "field": true},
+	{"name": "布蘭卡", "look": "d_branka", "nation": "d", "size": 85, "seat": "d_castle_north"},
+	{"name": "戈爾姆", "look": "d_gorm", "nation": "d", "size": 85, "seat": "d_castle_west"},
+	{"name": "希格麗德", "look": "d_sigrid", "nation": "d", "size": 80, "seat": "d_castle_south", "army": "d:sigrid"},
+	{"name": "哈爾瓦", "look": "d_harvar", "nation": "d", "size": 80, "seat": "d_town_bay"},
+	{"name": "托克爾", "look": "d_torkel", "nation": "d", "size": 80, "seat": "d_castle_west", "field": true},
+	{"name": "國王 奧托卡", "look": "e_king", "nation": "e", "size": 90, "seat": "e_capital", "keep": true},
+	{"name": "瑪蒂爾德女伯爵", "look": "e_matilda", "nation": "e", "size": 75, "seat": "e_town", "keep": true},
+	{"name": "康拉德伯爵", "look": "e_konrad", "nation": "e", "size": 75, "seat": "e_castle", "keep": true},        # 國王的堂弟
 ]
 
 

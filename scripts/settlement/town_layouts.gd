@@ -65,15 +65,19 @@ static func recipe(id: String) -> Dictionary:
 	return (load("res://scripts/settlement/recipes/%s.gd" % id) as GDScript).get_script_constant_map()["RECIPE"]
 
 
-## 選單用的資料，不展開配方：國家名稱、種類、名稱、一句話、fight 能打哪一種仗（siege 攻城、raid 村莊戰、空的 = 只能走動）
+## 選單用的資料，不展開配方：國家名稱、種類、名稱、一句話、fight 能打哪一種仗（siege 攻城、raid 村莊戰、both 兩段式、空的 = 只能走動）
 static func card(id: String) -> Dictionary:
 	if id in RECIPES or id in VARIANTS:
 		var v: Dictionary = recipe(id) if id in RECIPES else TownVariants.V[id]
 		var r: Dictionary = v if id in RECIPES else card(v["base"])
 		return {"group": r["group"] if r.has("group") else TownStyle.S[r["nation"]]["name"], "kind": r["kind"], "name": v["name"], "note": v.get("note", ""),
-			"fight": r["fight"] if id in VARIANTS else "raid" if r.has("raid") else "siege" if r.has("ring") and not (r.get("siege", {}) is bool) else ""}
+			"fight": r["fight"] if id in VARIANTS else _fight(r.has("ring") and not (r.get("siege", {}) is bool), r.has("raid"))}
 	var l := layout(id)
-	return {"group": (l["name"] as String).trim_suffix(l["kind"]), "kind": l["kind"], "name": "原版" + l["kind"], "note": "", "fight": "siege" if l.has("siege") else "raid" if l.has("raid") else ""}
+	return {"group": (l["name"] as String).trim_suffix(l["kind"]), "kind": l["kind"], "name": "原版" + l["kind"], "note": "", "fight": _fight(l.has("siege"), l.has("raid"))}
+
+
+static func _fight(siege: bool, raid: bool) -> String:
+	return "both" if siege and raid else "siege" if siege else "raid" if raid else ""
 
 
 ## 平面圖座標 → 世界座標（y = 0）
