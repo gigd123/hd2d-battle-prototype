@@ -676,6 +676,7 @@ var siege_attacker := 1                 # 攻方陣營；守方 = 1 - siege_atta
 var siege_start_delay := 6.0            # 開局幾秒後攻方開始進攻
 var siege_time_limit := 600.0           # 時間到攻方還沒打下來 → 守方勝
 var siege_started := false
+var _spent_go := {}                     # 守方箭用完、正在過去打城內敵人的小隊（_siege_spent_defenders）
 var sortie := false                     # 守方出城追擊（攻方快死光時）
 # 僵持（_siege_stall_check）：開打以後 SIEGE_STALL_T 秒沒有人陣亡 → 開到打完。平常的攻城戰碰不到，結果不變
 const SIEGE_STALL_T := 30.0
@@ -1283,6 +1284,7 @@ func _clear() -> void:
 	_army_timer = 0.0
 	siege_started = false
 	sortie = false
+	_spent_go.clear()
 	siege_stall = false
 	_player_led = false
 	_gate_event_done = false
@@ -2075,6 +2077,8 @@ func _army_tick(delta: float) -> void:
 			else:
 				_ai_archers_close_in(t)
 			continue
+		if ai_team[t] and _ai_phase[t] >= 2 and not _ai_legacy[t]:
+			_ai_idle_charge(t)
 		if not ai_team[t] or _ai_phase[t] >= 2:
 			continue
 		var mode: int = ai_mode[t]
@@ -2132,6 +2136,7 @@ func _ai_commander(t: int) -> void:
 				_ai_note(t, "弓兵也壓上去")
 			else:
 				_ai_archers_close_in(t)
+		_ai_idle_charge(t)
 		_ai_walls(t)
 		_ai_cavalry(t)
 		return
@@ -2947,6 +2952,17 @@ func _ai_archers_close_in(t: int) -> void:
 			continue
 		squad_facing[s] = dir
 		_start_move(s, squad_anchor[s], terrain.clamp_to_map(squad_anchor[s] + dir * adv, 6.0))
+
+
+## 衝鋒令只下一次，之後才變成守位的小隊會漏掉、整場站著不動；兩邊都剩這種小隊時就永遠打不完。這裡把它們補進衝鋒：
+## - 箭或投矛用完、整隊變步兵的弓兵隊：變成步兵時，步兵的衝鋒令早就下過了
+## - 全軍衝鋒之後，潰散又集結回來的弓兵隊（BattleMorale._rally 讓弓兵原地守位）
+## 正在排盾牆擋騎兵的不動，由 _ai_walls 收盾牆時再衝
+func _ai_idle_charge(t: int) -> void:
+	for s in squad_count:
+		if squad_team[s] == t and squad_alive[s] > 0 and squad_order[s] == Order.HOLD \
+				and (_is_foot(s) and _ai_wall[s] != AiWall.CAV or squad_type[s] == UnitType.ARCHER and _ai_phase[t] == 3):
+			squad_order[s] = Order.CHARGE
 
 
 func _ai_charge(t: int, mask: int) -> void:
@@ -7347,6 +7363,7 @@ func _siege_army_tick(delta: float) -> void:
 		for s in squad_count:
 			if squad_team[s] == att and squad_order[s] != Order.CHARGE:
 				squad_order[s] = Order.CHARGE
+	_siege_spent_defenders(dfd)
 	_siege_stall_check(att)
 	# 守方出城追擊（2026-12-22 Leo）：守方戰力（人數 × 品質，_team_power）明顯勝過攻方才出城。
 	# 玩家是守方而且還在場上 → 由玩家下令（AI 不自動出城）；玩家倒下 → 交給 AI。
@@ -7357,6 +7374,43 @@ func _siege_army_tick(delta: float) -> void:
 		for s in squad_count:
 			if squad_team[s] == dfd:
 				squad_order[s] = Order.CHARGE
+
+
+## 守方箭、投矛用完的弓兵隊（已經拿副武器，2026-12-25 Leo）：不出城；攻方上了牆或進了城、隊裡一半以上的人沒有對手時，過去打，
+## 裡面沒有敵人了就回原位。以前守位只看 16 公尺內，同一段牆另一頭在打也站著看。
+## 用衝鋒令：會找全場的敵人，但 _siege_can_target 不讓守方近戰去打城外的人，所以不會衝出去。下過堅守、退守內院的不動
+func _siege_spent_defenders(dfd: int) -> void:
+	var foes := false
+	for i in count:
+		if team[i] != dfd and state[i] != State.DEAD:
+			var z := siege.zone_of(lvl[i], pos[i].x)
+			if z == SiegeMap.Zone.WALL or z == SiegeMap.Zone.IN:
+				foes = true
+				break
+	for s in squad_count:
+		if squad_team[s] != dfd or squad_alive[s] <= 0:
+			_spent_go.erase(s)
+			continue
+		if _spent_go.has(s):
+			if squad_order[s] != Order.CHARGE:
+				_spent_go.erase(s)              # 潰散，或玩家改下別的命令
+			elif not foes and not sortie:
+				_spent_go.erase(s)
+				squad_order[s] = Order.HOLD
+			continue
+		if not foes or sortie or squad_order[s] != Order.HOLD or squad_role[s] != Role.WALLGUARD \
+				or squad_type[s] != UnitType.INFANTRY or is_standing(s):
+			continue
+		var spent := false
+		var busy := 0
+		var j := _sq_head[s]
+		while j != -1:
+			spent = spent or _l_ammo[lo_spawn[j]] > 0
+			busy += int(target[j] != NO_TARGET)
+			j = _sq_next[j]
+		if spent and busy * 2 < squad_alive[s]:
+			squad_order[s] = Order.CHARGE
+			_spent_go[s] = true
 
 
 ## 僵持：很久沒人陣亡，兩邊各自站著等時間到。打法見 siege_stall；攻方還在城外守位的小隊（剩下的弓兵沒有目標可射）也衝鋒。
