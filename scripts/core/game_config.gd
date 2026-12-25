@@ -483,6 +483,8 @@ func _parse_dev_args() -> void:
 	if OS.get_cmdline_user_args().has("--metrics"):
 		add_child(load("res://scripts/debug/battle_metrics.gd").new())
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--monkey="):
+			add_child(load("res://scripts/debug/monkey_test.gd").new())
 		if a.begins_with("--flank-test="):
 			add_child(load("res://scripts/debug/flank_test.gd").new())
 		if a.begins_with("--form-test="):
