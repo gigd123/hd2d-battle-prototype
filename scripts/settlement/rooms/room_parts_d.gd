@@ -67,8 +67,9 @@ static func wall(k: TownKit, r: Dictionary, side: String) -> void:
 		_entrance(k)
 	for e: Array in r.get("windows", {}).get(side, []):
 		var s: float = e[3] if e.size() > 3 else 1.0
-		k.box(L.WOOD, Vector3(e[1] - 0.46 * s, e[2] - 0.5 * s, 0), Vector3(e[1] + 0.46 * s, e[2] + 0.5 * s, 0.08), LOG * 0.6, 0, "-z")
-		k.decor(e[0], Vector3(e[1], e[2], 0.09), Vector3.RIGHT, s, RoomShell.GLASS)
+		var out := 0.13 if r.get("logs", false) and not gable else 0.0           # 疊木牆比較厚
+		k.box(L.WOOD, Vector3(e[1] - 0.46 * s, e[2] - 0.5 * s, 0), Vector3(e[1] + 0.46 * s, e[2] + 0.5 * s, 0.08 + out), LOG * 0.6, 0, "-z")
+		k.decor(e[0], Vector3(e[1], e[2], 0.09 + out), Vector3.RIGHT, s, RoomShell.GLASS)
 
 
 ## 大門：雕花門柱、鐵帶板門（關著，出入由場景的互動處理）
@@ -580,7 +581,7 @@ static func hide(k: TownKit, o: Dictionary) -> void:
 
 ## 地上的獸皮（深色毛皮，不用共用版的亮橘色）
 static func furrug(k: TownKit, o: Dictionary) -> void:
-	k.decor("hide", Vector3(0, -0.012, 0), Vector3.RIGHT, o.get("s", 2.4), o.get("c", Color(0.60, 0.56, 0.52)), Vector3.FORWARD)
+	k.decor("hide", Vector3(0, -0.012, 0), Vector3.RIGHT, o.get("s", 2.4), o.get("c", Color(0.42, 0.42, 0.42)), Vector3.FORWARD)
 
 
 ## 牆上鐵架火把；light = 帶燈
@@ -902,7 +903,7 @@ static func mapboard(k: TownKit, _o: Dictionary) -> void:
 ## 刻螺旋紋的立石（祖墳寨、岬頭王寨）；沒有文字
 static func stone(k: TownKit, o: Dictionary) -> void:
 	var h: float = o.get("h", 2.4)
-	k.frustum(L.PLASTER, Vector2(-0.55, -0.24), Vector2(0.55, 0.24), 0.0, Vector2(-0.36, -0.16), Vector2(0.30, 0.16), h, Color(0.46, 0.46, 0.47))
+	k.frustum(L.PLASTER, Vector2(-0.55, -0.24), Vector2(0.55, 0.24), 0.0, Vector2(-0.36, -0.16), Vector2(0.30, 0.16), h, Color(0.27, 0.27, 0.29))
 	var prev := Vector3.ZERO
 	for i in 26:
 		var a := i * 0.62
