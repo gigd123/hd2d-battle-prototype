@@ -563,6 +563,8 @@ func _siege(r: Dictionary) -> Dictionary:
 		var z := q.x - gx + s * (tr + 2.0)
 		fl.append([Vector2(x, z), Vector2(minf(x, 14.0), z + s * 18.0), Vector2(minf(x, 14.0), s * half + 0.0 if absf(z) + 20.0 < half else z + s * 24.0)])
 	f["flanks"] = fl
+	if TownStyle.S[nation].has("gate_hp"):      # E 國的城門比較厚
+		f["gate_hp"] = TownStyle.S[nation]["gate_hp"]
 	f.merge(r.get("siege", {}), true)
 	return f
 
