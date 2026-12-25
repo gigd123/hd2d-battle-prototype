@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://bt8fj7834lhcq"
-path="res://.godot/imported/zhentian_bow.png-e155533436e1827e8aeaf7dee79140e9.image"
+path="res://.godot/imported/zhentian_bow.png-e155533436e1827e8aeaf7dee79140e9.ctex"
 
 [deps]
 
 source_file="res://art/hd/hero/zhentian_bow.png"
-dest_files=["res://.godot/imported/zhentian_bow.png-e155533436e1827e8aeaf7dee79140e9.image"]
+dest_files=["res://.godot/imported/zhentian_bow.png-e155533436e1827e8aeaf7dee79140e9.ctex"]
 
 [params]
 

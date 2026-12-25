@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://ckawabu72lv5o"
-path="res://.godot/imported/crossbow_n.png-9d799219606a8a3bffe7fc702ae617ca.image"
+path="res://.godot/imported/crossbow_n.png-9d799219606a8a3bffe7fc702ae617ca.ctex"
 
 [deps]
 
 source_file="res://art/hd/knight/crossbow_n.png"
-dest_files=["res://.godot/imported/crossbow_n.png-9d799219606a8a3bffe7fc702ae617ca.image"]
+dest_files=["res://.godot/imported/crossbow_n.png-9d799219606a8a3bffe7fc702ae617ca.ctex"]
 
 [params]
 

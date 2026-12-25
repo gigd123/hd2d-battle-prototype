@@ -42,6 +42,8 @@ static var sight_test := -1.0:
 		WorldState.save_far = r != INF         # 全部看得到時遠處也要走得順，所以不省算
 const TAGS_WITHIN := 95.0                  # 鏡頭比這個遠就不寫村莊名字，才不會擠在一起
 var _village_tags: Array[Node] = []
+var _towns := {}                          # 據點、村莊 id → 節點
+var _held := {}                            # 據點 id → 畫面上現在是哪國的旗、有沒有寫「被圍攻」
 var _warm := false                         # 領主的巡邏點都算好了
 
 
@@ -90,6 +92,7 @@ func _set_world(w: WorldState) -> void:
 	for p in world.parties:
 		_prev[p["id"]] = p["pos"]
 	_party_node(world.player())
+	_show_owners()
 	_follow = true
 	_focus = world.player()["pos"]
 	ui.show_town(world.player()["inside"])
@@ -103,6 +106,24 @@ func _party_node(p: Dictionary) -> WorldMapParty:
 	add_child(n)
 	_nodes[p["id"]] = n
 	return n
+
+
+## 據點換了主人就換旗、換名字的顏色；被圍攻的寫在名字上面
+func _show_owners() -> void:
+	for s in WorldDefs.settlements + WorldDefs.villages:
+		var who := WorldSiege.nation(world, s)
+		var g := WorldSiege.at(world, s["id"])
+		var now := [who, not g.is_empty(), g.get("storm", false)]
+		var was: Array = _held.get(s["id"], [s["nation"], false, false])
+		if now == was:
+			continue
+		_held[s["id"]] = now
+		var n: Node3D = _towns[s["id"]]
+		var tag := n.get_node("Label") as Label3D
+		if who != was[0]:
+			SettlementKit.set_owner_flag(n, who)
+			tag.modulate = WorldMapArt.name_color(who)
+		tag.text = ("正在攻城\n" if now[2] else "被圍攻\n" if now[1] else "") + s["name"]
 
 
 ## 玩家看得到多遠
@@ -145,6 +166,7 @@ func _build_scene() -> void:
 	for s in WorldDefs.settlements + WorldDefs.villages:
 		var n := WorldMapArt.settlement(s, made)
 		add_child(n)
+		_towns[s["id"]] = n
 		if s["kind"] == "village":
 			_village_tags.append(n.get_node("Label"))
 	for m: Node in made.values():
@@ -192,6 +214,7 @@ func _process(delta: float) -> void:
 				_prev[p["id"]] = p["pos"]
 			world.tick()
 			_read_events()
+		_show_owners()
 	_look_around()
 	_preload.poll()
 	_draw_parties()
@@ -207,6 +230,11 @@ func _read_events() -> void:
 		if e["kind"] == "news":
 			ui.add_news(world.date_text().get_slice("　", 0) + "　" + e["text"])
 			continue
+		if e["kind"] == "expelled":
+			waiting = false
+			ui.show_town(e["to"])
+			ui.toast("%s被攻下，你突圍時走散一成的人，退到%s" % [WorldDefs.settlement(e["id"])["name"], WorldDefs.settlement(e["to"])["name"]], 6.0)
+			continue
 		if e["party"] != WorldDefs.PLAYER:
 			if e["kind"] == "meet" and not ui.menu_open():
 				# 被領主追上：停下來，跳出遭遇視窗
@@ -221,10 +249,12 @@ func _read_events() -> void:
 				if world.player()["inside"] != "":
 					ui.show_town(e["id"])
 					save()
+				elif WorldSiege.nation(world, s) == world.player()["nation"] and s["kind"] != "village":
+					ui.toast("%s被圍，進不去；打跑圍城的敵軍就能解圍" % s["name"], 4.0)
 				elif s["kind"] == "village":
 					ui.toast("抵達%s（進村之後才做）" % s["name"])
 				else:
-					ui.toast("抵達%s（別國據點，進城與攻城之後才做）" % s["name"] if WorldDefs.grid else "%s 是敵方據點，進不去（攻城之後才做）" % s["name"])
+					ui.toast("抵達%s（敵國據點，玩家自己攻城之後才做）" % s["name"] if WorldDefs.grid else "%s 是敵方據點，進不去（攻城之後才做）" % s["name"])
 			"meet":
 				var q := world.party(e["id"])
 				if q["nation"] == world.player()["nation"]:
@@ -232,7 +262,7 @@ func _read_events() -> void:
 				else:
 					ui.show_encounter(e["id"])
 			"busy":
-				ui.toast("%s 正在交戰，等他們打完" % world.party(e["id"])["name"])
+				ui.toast("%s 正在%s，等他們打完" % [world.party(e["id"])["name"], "交戰" if world.party(e["id"])["fight"] != "" else "攻城"])
 			"stop":
 				if e["id"] != "":
 					ui.toast("目標進了據點，停止追擊")
@@ -463,7 +493,8 @@ func _draw_parties() -> void:
 		# 交戰中兩支軍隊貼在一起：靠北（畫面上方）那支的名字抬高，並寫上「交戰中」，才不會疊在一起
 		var upper: bool = p["fight"] != "" and p["pos"].y <= world.party(p["fight"])["pos"].y
 		tag.position.y = float(tag.get_meta("y")) + (2.2 if upper else 0.0)
-		tag.text = "%s%s  %d" % ["交戰中\n" if upper else "", p["name"], WorldState.count(p, "n")]
+		var doing := "交戰中\n" if upper else ("攻城中\n" if WorldSiege.storming(world, p) else "圍城中\n") if p["siege"] != "" and p["fight"] == "" else ""
+		tag.text = "%s%s  %d" % [doing, p["name"], WorldState.count(p, "n")]
 	var go: Dictionary = world.player()["go"]
 	_dest.visible = go["kind"] != ""
 	if _dest.visible:

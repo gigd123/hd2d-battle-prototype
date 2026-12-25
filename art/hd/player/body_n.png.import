@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://cvmqjbuugoytk"
-path="res://.godot/imported/body_n.png-4ab6751c2a81fc8fecf8a171355fa755.image"
+path="res://.godot/imported/body_n.png-4ab6751c2a81fc8fecf8a171355fa755.ctex"
 
 [deps]
 
 source_file="res://art/hd/player/body_n.png"
-dest_files=["res://.godot/imported/body_n.png-4ab6751c2a81fc8fecf8a171355fa755.image"]
+dest_files=["res://.godot/imported/body_n.png-4ab6751c2a81fc8fecf8a171355fa755.ctex"]
 
 [params]
 
