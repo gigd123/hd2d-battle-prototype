@@ -5,7 +5,7 @@ extends RefCounted
 
 const L := TownKit.L
 const OWN := ["windmill", "longship", "slipway", "cog", "crane", "breakwater", "beacon", "graves", "monument", "tent", "icehole", "sawpit", "ice", "hides", "watch",
-	"chains", "barrels", "spring", "pavilion", "lighthouse", "waterfall"]
+	"chains", "barrels", "spring", "pavilion", "lighthouse", "waterfall", "menhirs"]
 const LOG := Color(0.66, 0.54, 0.44)
 const PLANKS := Color(0.86, 0.78, 0.70)
 const CANVAS := [Color(0.80, 0.74, 0.62), Color(0.70, 0.64, 0.54), Color(0.74, 0.70, 0.64)]
@@ -550,3 +550,20 @@ static func waterfall(k: TownKit, o: Dictionary) -> void:
 		var f := TownFx.smoke(2.6, Color(0.95, 0.98, 1.0, 0.8))
 		f.position = k.xf * Vector3((i - 1) * w * 0.32, 0.6, 3.0)
 		k.extra.append(f)
+
+
+## 一圈立石：n 根高高低低的粗石柱，正中一塊平石（D 國祖墳）；r 半徑
+static func menhirs(k: TownKit, o: Dictionary) -> void:
+	var n: int = o.get("n", 9)
+	var r: float = o.get("r", 7.0)
+	for i in n:
+		var a := TAU * i / n
+		var h := k.rng.randf_range(2.4, 3.8)
+		var w := k.rng.randf_range(0.42, 0.62)
+		k.push_at(Vector3(cos(a) * r, 0, sin(a) * r), 90.0 - rad_to_deg(a) + k.rng.randf_range(-8.0, 8.0))
+		var lean := k.rng.randf_range(-0.16, 0.16)
+		k.frustum(L.ROCK, Vector2(-w, -0.34), Vector2(w, 0.34), -0.6, Vector2(-w * 0.66 + lean, -0.22), Vector2(w * 0.6 + lean, 0.22), h, Color(0.74, 0.74, 0.76) * k.rng.randf_range(0.85, 1.1))
+		k.col_box(Vector3(-w, -0.4, -0.35), Vector3(w, h, 0.35))
+		k.pop()
+	k.box(L.ROCK, Vector3(-1.3, -0.4, -0.7), Vector3(1.3, 0.75, 0.7), Color(0.80, 0.80, 0.82))
+	k.col_box(Vector3(-1.3, -0.4, -0.7), Vector3(1.3, 0.75, 0.7))

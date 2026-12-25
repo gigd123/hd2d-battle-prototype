@@ -21,11 +21,14 @@ const FILES := ["a_town", "a_castle", "a_village", "b_town", "b_castle", "b_vill
 	"f_town", "f_fort", "f_camp", "m_town", "m_fort", "m_camp"] + RECIPES
 ## 用模組拼的據點：recipes/〔編號〕.gd 的 const RECIPE，由 TownCompose 展開成同樣的格局。一國一排：城鎮、城堡、村莊
 const RECIPES := ["a_town_gold", "a_town_river", "a_castle_hazel", "a_castle_north", "a_castle_bridge",
-	"a_town_port", "a_town_silver", "a_castle_moat", "a_castle_vine", "a_castle_cross", "a_castle_falls", "a_castle_coast", "a_village_cross",
+	"a_town_port", "a_town_silver", "a_castle_moat", "a_castle_vine", "a_castle_cross", "a_castle_falls", "a_castle_coast",
+	"a_town_abbey", "a_castle_bend", "a_castle_hunt", "a_castle_motte", "a_village_cross",
 	"b_wall_town", "b_town_craft", "b_wall_south", "b_wall_castle", "b_castle_lake",
 	"b_town_terrace", "b_town_canal", "b_castle_ridge", "b_castle_isle", "b_castle_desert", "b_castle_palace", "b_castle_lock",
-	"c_town_spring", "c_castle_isle", "c_castle_cliff", "c_castle_bay", "c_castle_ring",
+	"b_town_oasis", "b_castle_eight", "b_castle_sea", "b_castle_karst",
+	"c_town_spring", "c_castle_isle", "c_castle_cliff", "c_castle_bay", "c_castle_ring", "c_castle_steps",
 	"d_castle_ring", "d_castle_isle", "d_castle_pass", "d_castle_cape", "d_castle_falls",
+	"d_castle_bog", "d_castle_wood", "d_castle_ship", "d_castle_barrow", "d_castle_iron",
 	"c_town_lake", "c_town_herd", "c_castle_west", "c_castle_east", "c_village_pond",
 	"d_town_fjord", "d_town_cape", "d_castle_west", "d_castle_south", "d_town_hill",
 	"e_town_royal", "e_town_valley", "e_castle_old", "e_castle_kin", "e_castle_gorge", "e_village_mine"]
