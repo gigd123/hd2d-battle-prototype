@@ -1052,7 +1052,7 @@ int DecideRun::siege_mode(int i, int tg, const Vector3 &tp) const {
 		}
 		return 2;
 	}
-	if (dy < 1.7) {
+	if (dy < ((sg_stall && lvl[i] == 2 && tg >= 0 && lvl[tg] == 2) ? sg_stall_dy : 1.7)) {
 		if (lvl[i] == 0 && crosses_wall(p, tp)) {   // 隔著城牆：城門破了走城門，沒破就爬梯（GDScript 同）
 			return 1;
 		}
@@ -1138,7 +1138,7 @@ double DecideRun::ladder_ahead_limit(int i) const {
 	double lim = INF_D;
 	double xi = pos[i].x;
 	for (int j : lad_ids[k]) {
-		if (j != i && state[j] != b.st_dead_dc && (double)pos[j].x > xi - 0.01 && ((double)pos[j].x > xi || j > i)) {
+		if (j != i && state[j] != b.st_dead_dc && ((double)pos[j].x > xi || ((double)pos[j].x == xi && j > i))) {
 			lim = mind(lim, (double)pos[j].x - ladder_gap(k));
 		}
 	}
@@ -1261,6 +1261,10 @@ void DecideRun::siege_one(int i, double delta) {
 			to.y = 0.0;
 			double d = (double)to.length();
 			double reach = (double)b.l_reach[lo[i]] + ((tg == TARGET_PLAYER && pl_mounted) ? 0.9 : 0.0);
+			double near = reach * 0.85;
+			if (sg_stall && tg >= 0 && lvl[i] + lvl[tg] >= 3) {
+				near = reach + sg_stall_reach;   // 一個在梯上、一個在牆頂（或都在梯上）
+			}
 			if (d > 0.001) {
 				face = to / (real_t)d;
 			}
@@ -1288,7 +1292,7 @@ void DecideRun::siege_one(int i, double delta) {
 					atk_cooldown[i] = b._g_range(b.lr_shot_min(lo[i]), b.lr_shot_max(lo[i]));
 					fire_arrow(i, p, tg, d, false);
 				}
-			} else if (d > reach * 0.85) {
+			} else if (d > near) {
 				desired = face * (real_t)((d > 6.0 || cav) ? run : walk);
 			} else {
 				if (b.l_backoff[lo[i]] && d < (double)b.l_min_d[lo[i]]) {
@@ -1657,6 +1661,11 @@ Array BattleSim::siege_pass(const Array &p_soa, const Array &p_sqa, const Array 
 		}
 		for (int k = 0; k < nl && o + 7 + k < (int)p_params.size(); k++) {
 			r.sg_moat_done[k] = pr[o + 7 + k] != 0.0;
+		}
+		if ((int)p_params.size() > o + 9 + nl) {
+			r.sg_stall = pr[o + 7 + nl] != 0.0;
+			r.sg_stall_reach = pr[o + 8 + nl];
+			r.sg_stall_dy = pr[o + 9 + nl];
 		}
 	}
 	g_state = (uint64_t)p_rng_state;

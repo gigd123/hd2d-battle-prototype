@@ -13,6 +13,7 @@ const SPEEDS := [1, 2, 4]
 const PITCH := WorldMapArt.PITCH
 const PICK_PX := 42.0                      # 滑鼠離軍隊、據點多近（畫面像素）算點到
 const SEE := 1.6                           # 離鏡頭中心幾倍鏡頭距離以內的軍隊才畫
+const DROP := 1.5                          # 再遠幾倍就放掉那支軍隊的節點
 const PAN_SPEED := 55.0
 const FAR := 130.0                          # 鏡頭最遠
 const FAR_WIDE := 240.0                    # 五國地圖
@@ -31,6 +32,7 @@ var _prev := {}                            # 軍隊 id → 上一步的位置（
 var _dest: MeshInstance3D
 var _can_save := true
 var _clock := 0.0
+var _preload: BattlePreload                # 靠近敵軍時先讀那場戰鬥的圖
 var _warm := false                         # 領主的巡邏點都算好了
 
 
@@ -44,6 +46,7 @@ func _ready() -> void:
 	_can_save = not "--world-new" in args and DisplayServer.get_name() != "headless"
 	GameConfig.hd_scene = GameConfig.art_mode == GameConfig.ArtMode.HD
 	RenderingServer.directional_shadow_atlas_set_size(8192, true)      # 影子邊緣清楚，跟戰場一樣
+	_preload = BattlePreload.new()
 	_build_scene()
 	ui = WorldMapUi.new()
 	ui.view = self
@@ -71,6 +74,7 @@ func _set_world(w: WorldState) -> void:
 		n.queue_free()
 	_nodes.clear()
 	_prev.clear()
+	_preload.reset()
 	for p in world.parties:
 		_prev[p["id"]] = p["pos"]
 	_party_node(world.player())
@@ -81,6 +85,7 @@ func _set_world(w: WorldState) -> void:
 
 ## 軍隊的節點：第一次進到畫面附近才做，五國地圖有二十幾支，一次全載入會等很久
 func _party_node(p: Dictionary) -> WorldMapParty:
+	_preload.finish()
 	var n := WorldMapParty.new()
 	n.setup(p)
 	add_child(n)
@@ -141,7 +146,9 @@ func _process(delta: float) -> void:
 				_prev[p["id"]] = p["pos"]
 			world.tick()
 			_read_events()
+	_preload.poll()
 	_draw_parties()
+	_preload.update(world, delta, ui.foe)
 	_move_camera(delta)
 	ui.refresh()
 
@@ -196,6 +203,7 @@ func toggle_wait() -> void:
 ## 開戰：先存檔（戰鬥途中離開就回到這裡），再進戰場
 func fight(enemy: String) -> void:
 	save()
+	_preload.fight(world, enemy)
 	var b := WorldBattle.create(world, enemy)
 	b.can_save = _can_save
 	GameConfig.begin_world_battle(b)
@@ -258,7 +266,12 @@ func test_losses() -> void:
 
 func to_menu() -> void:
 	save()
+	_preload.clear()
 	get_tree().change_scene_to_file(MENU_SCENE)
+
+
+func _exit_tree() -> void:
+	_preload.finish()                      # 背景工作還在動圖的快取，等它做完才換場景
 
 
 ## 直接關視窗也存檔
@@ -367,8 +380,9 @@ func _draw_parties() -> void:
 	for p in world.parties:
 		var near: bool = p["inside"] == "" and (WorldDefs.grid == null or _focus.distance_to(p["pos"]) < _dist * SEE)
 		if near and not _nodes.has(p["id"]):
-			if made:
-				continue                       # 一幀最多做一支，下一幀再做下一支
+			var men := WorldMapParty.men(p).filter(func(id): return id != "").map(UnitDefs.index_of)
+			if not _preload.picture_ready(men) or _preload.planning() or made:
+				continue                       # 圖還在背景讀；讀好了也一幀最多做一支
 			made = true
 			_party_node(p)
 		if not _nodes.has(p["id"]):
@@ -376,6 +390,9 @@ func _draw_parties() -> void:
 		var n: WorldMapParty = _nodes[p["id"]]
 		n.visible = near
 		if not near:
+			if p["id"] != WorldDefs.PLAYER and _focus.distance_to(p["pos"]) > maxf(_dist * SEE, FAR) * DROP:
+				_nodes.erase(p["id"])          # 離得很遠了：連同圖一起放掉，再遇到時背景重讀
+				n.queue_free()
 			continue
 		n.position = WorldMapArt.at3((_prev[p["id"]] as Vector2).lerp(p["pos"], k))
 		if p["fight"] != "":

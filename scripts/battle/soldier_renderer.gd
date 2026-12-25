@@ -22,27 +22,34 @@ func setup(bm: BattleManager) -> void:
 	_reset_frame_state()
 	_arts.clear()
 	_arts.resize(UnitDefs.count())
+	var used := {}
 	for i in bm.count:
-		var l := bm.lo[i]
-		if _arts[l] == null:
-			_arts[l] = SoldierArt.for_loadout(l)
-	# 戰鬥中可能換成的配置，圖集都先合成好（第一次換時才合成會卡一下）：騎槍 ⇄ 近戰武器、落馬（下馬）、彈藥用完、盾破。
-	# 換過的還會再換（例：換劍的騎士盾破後落馬），所以一路找到沒有新的為止
-	var next: Array[String] = ["alt", "dismount", "spent"]
-	if bm._shields_on:
-		next.append("broken")
-	var todo := range(UnitDefs.count()).filter(func(l): return _arts[l] != null)
-	while not todo.is_empty():
-		var d := UnitDefs.get_def(todo.pop_back())
-		for key in next:
-			var to: int = d[key]
-			if to >= 0 and _arts[to] == null:
-				_arts[to] = SoldierArt.for_loadout(to)
-				todo.append(to)
+		used[bm.lo[i]] = true
+	for l: int in with_swaps(used.keys(), bm._shields_on):
+		_arts[l] = SoldierArt.for_loadout(l)
 	_create(bm)
-	SoldierArt.release_unused(_arts)
+	if _n > 0:                             # 開場先建一次空的畫面：那時放掉，預讀好的圖與上一場的圖就白讀了
+		SoldierArt.release_unused(_arts)
 	_setup_shadows(_n)
 	_setup_arrows()
+
+
+## 這些配置加上戰鬥中可能換成的配置，圖集都要先準備好（第一次換時才準備會卡一下）：騎槍 ⇄ 近戰武器、落馬（下馬）、彈藥用完、盾破。
+## 換過的還會再換（例：換劍的騎士盾破後落馬），所以一路找到沒有新的為止
+static func with_swaps(loadouts: Array, shields: bool) -> Array:
+	var next: Array[String] = ["alt", "dismount", "spent"]
+	if shields:
+		next.append("broken")
+	var out := loadouts.duplicate()
+	var k := 0
+	while k < out.size():
+		var d := UnitDefs.get_def(out[k])
+		k += 1
+		for key in next:
+			var to: int = d[key]
+			if to >= 0 and not out.has(to):
+				out.append(to)
+	return out
 
 
 func _reset_frame_state() -> void:

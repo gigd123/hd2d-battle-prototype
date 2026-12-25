@@ -11,7 +11,7 @@ func _ready() -> void:
 		if l == null:
 			_expect(id != SiegeLayout.PROTO, "攻城測試場要有配置")
 			continue
-		print("%s：%d 道雲梯、牆高 %.1f m、城門 z = %.1f" % [id, l.ladder_z.size(), l.wall_h, l.gate_z])
+		print("%s：%d 道雲梯、牆高 %.1f m、城門 z = %.1f、城門耐久 %d" % [id, l.ladder_z.size(), l.wall_h, l.gate_z, l.gate_hp])
 		for p in l.problems():
 			_expect(false, "%s：%s" % [id, p])
 		for kit: Array in GameConfig.ENGINE_KITS:

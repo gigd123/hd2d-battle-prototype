@@ -1,6 +1,6 @@
 extends Node
 ## 據點裡找路與村莊戰佈陣的檢查（不開畫面）：
-##   godot --headless --path . res://scenes/town_battle_check.tscn
+##   godot --headless --path . res://scenes/town_battle_check.tscn（加 -- 編號 只看那幾座）
 ## 每一座寫了 "raid" 的據點：集結點、路線、守軍位置都站得住人；任兩點之間查得到路，而且一路不穿過房子與圍籬；
 ## 屋頂擋得住箭、貼著牆外走的士兵不會被屋頂抬起來。結尾 PASS／FAIL。
 
@@ -14,8 +14,11 @@ func chk(what: String, good: bool, detail := "") -> void:
 
 func _ready() -> void:
 	var n := 0
+	var only := Array(OS.get_cmdline_user_args())
 	for id: String in TownLayouts.FILES:
-		if TownLayouts.layout(id).has("raid"):
+		if not only.is_empty() and not only.has(id):
+			continue
+		if BattleTownAI.has_raid(id) or BattleTownAI.has_streets(id):
 			n += 1
 			_check(id)
 	chk("至少有一座能打村莊戰", n > 0)
@@ -24,7 +27,8 @@ func _ready() -> void:
 
 
 func _check(id: String) -> void:
-	var lay := TownBattleTerrain.battle_layout(TownLayouts.layout(id))
+	var l := TownLayouts.layout(id)
+	var lay := TownBattleTerrain.street_layout(l) if BattleTownAI.has_streets(id) else TownBattleTerrain.battle_layout(l)
 	var t := TownBattleTerrain.new()
 	t.setup_layout(lay)
 	add_child(t)

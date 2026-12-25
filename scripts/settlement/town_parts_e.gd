@@ -28,7 +28,7 @@ static func build(id: String, k: TownKit, o: Dictionary) -> void:
 # ---------------------------------------------------------------------------
 # 城牆、角台、城門
 # ---------------------------------------------------------------------------
-## 低矮厚牆：外側城垛與扶壁、內側鐵欄杆；rail_gap 樓梯口
+## 厚牆：外側城垛與扶壁、內側鐵欄杆；rail_gap 樓梯口
 static func wall(k: TownKit, o: Dictionary) -> void:
 	var ln: float = o["ln"]
 	var h: float = o["h"]

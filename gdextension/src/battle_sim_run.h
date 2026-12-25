@@ -134,6 +134,8 @@ struct DecideRun {
 	const int32_t *sq_ladder = nullptr;
 	int sg_attacker = 1;
 	bool sg_sortie = false, sg_gate_broken = false;
+	bool sg_stall = false;                 // 僵持（GDScript siege_stall、STALL_REACH、STALL_LADDER_DY）
+	double sg_stall_reach = 0.0, sg_stall_dy = 1.7;
 	Vector3 sg_ram_pos;
 	double sg_base_y = 0.0;
 	// 2026-12-18 雲梯由攻方扛去架設、守方遠程優先射梯（GDScript SiegeMap.ladder_*、_siege_ladder_target、_ladder_carrier）
@@ -666,7 +668,7 @@ struct DecideRun {
 			for (int gx = std::max(cx - rc, 0); gx < std::min(cx + rc + 1, grid_w); gx++) {
 				int j = cell_head[gz * grid_w + gx];
 				while (j != -1) {
-					if (team[j] != my_team && state[j] != b.st_dead_dc && (!siege || std::fabs((double)pos[j].y - (double)p.y) < 1.8)) {
+					if (team[j] != my_team && state[j] != b.st_dead_dc && (!siege || std::fabs((double)pos[j].y - (double)p.y) < ((sg_stall && lvl[i] == 2 && lvl[j] == 2) ? sg_stall_dy : 1.8))) {
 						double dx = (double)pos[j].x - (double)p.x;
 						double dz = (double)pos[j].z - (double)p.z;
 						double d = std::sqrt(dx * dx + dz * dz);

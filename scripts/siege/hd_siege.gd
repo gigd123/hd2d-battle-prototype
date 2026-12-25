@@ -3,6 +3,7 @@ extends Node3D
 ## 攻城戰的新美術（風格同 HdField）。SiegeMap 的方塊、碰撞、尺寸都不動：
 ##   1. 既有零件換成像素貼圖材質（石牆、鋪石、木板、屋瓦、鐵件）
 ##   2. 另外加純裝飾（牆腳石、牆頂線腳、箭孔、城門拱、門釘、城旗、主堡屋頂），沒有碰撞，也不伸進人走的地方
+## 據點的攻城配置有指定國家外觀（SiegeLayout.wall_style）時，石造的部分整個換成 SiegeFront 蓋的城牆，原本的方塊只藏起來、不拿掉。
 ## show_look(false) 隨時切回舊畫面。
 
 const TEAM := [Color(0.18, 0.40, 0.84), Color(0.84, 0.20, 0.18)]      # 同士兵的陣營色
@@ -10,6 +11,7 @@ const TEAM := [Color(0.18, 0.40, 0.84), Color(0.84, 0.20, 0.18)]      # 同士�
 var map: SiegeMap
 var _swap: Array = []                # [零件, 舊材質, 新材質]
 var _studs: MeshInstance3D           # 門釘：掛在城門底下，門破了一起消失
+var _hidden: Array[MeshInstance3D] = []      # 用國家外觀時藏起來的石造方塊
 var _banner: ShaderMaterial
 var _mats := {}
 
@@ -17,9 +19,18 @@ var _mats := {}
 func setup(m: SiegeMap) -> void:
 	map = m
 	name = "HdSiege"
+	var front := SiegeFront.has(m.lay.wall_style)
 	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
-		_swap.append([mi, mi.material_override, _material_for(mi)])
-	_build_stone()
+		if front and mi.visible and mi.material_override in [m._stone, m._stone_dark]:
+			_hidden.append(mi)
+		else:
+			_swap.append([mi, mi.material_override, _material_for(mi)])
+	if front:
+		var f := SiegeFront.build(m.lay)
+		f.position.y = m.base_y
+		add_child(f)
+	else:
+		_build_stone()
 	_build_gate()
 	_build_keep()
 	_build_banners()
@@ -28,6 +39,8 @@ func setup(m: SiegeMap) -> void:
 func show_look(on: bool) -> void:
 	visible = on
 	_studs.visible = on
+	for mi in _hidden:
+		mi.visible = not on
 	for s: Array in _swap:
 		(s[0] as MeshInstance3D).material_override = s[2] if on else s[1]
 
@@ -76,10 +89,11 @@ func _material_for(mi: MeshInstance3D) -> ShaderMaterial:
 		return _mat("siege/cobble")
 	var s := mi.mesh.get_aabb().size
 	var grain := s.max_axis_index()
+	var tint: Color = SiegeFront.DOOR.get(map.lay.wall_style, Color.WHITE) if map._gate_mesh.is_ancestor_of(mi) else Color.WHITE
 	if old == map._wood:
-		return _mat("plains/wood", Color.WHITE, grain)
+		return _mat("plains/wood", tint, grain)
 	if old == map._wood_dark:
-		return _mat("plains/wood", Color(0.72, 0.68, 0.70), grain)
+		return _mat("plains/wood", Color(0.72, 0.68, 0.70) * tint, grain)
 	var c := (old as StandardMaterial3D).albedo_color
 	if c.b > c.r:
 		return _iron_mat()
@@ -188,7 +202,19 @@ func _build_gate() -> void:
 	var gh := map.lay.gate_half
 	var y1 := b + map.lay.gate_tunnel_h
 	var x0 := map.lay.wall_x0
-	# 門拱：門洞上緣兩個角用階梯狀石塊補成拱形（3.6 公尺以上，騎馬的人也碰不到）
+	if not SiegeFront.has(map.lay.wall_style):
+		_build_arch(b, gh, y1, x0)
+	# 門釘（城門節點自己的座標）
+	var st := _begin()
+	for y: float in [0.0, 2.4]:
+		for i in 9:
+			var z := -2.2 + i * 0.55
+			_box(st, Vector3(-0.38, y - 0.07, z - 0.07), Vector3(-0.30, y + 0.07, z + 0.07))
+	_studs = _commit(st, _mat("plains/rock", Color(1.0, 0.92, 0.78), 0), map._gate_mesh)
+
+
+## 門拱：門洞上緣兩個角用階梯狀石塊補成拱形（3.6 公尺以上，騎馬的人也碰不到）
+func _build_arch(b: float, gh: float, y1: float, x0: float) -> void:
 	var arch := _begin()
 	for s: float in [-1.0, 1.0]:
 		for i in 6:
@@ -201,13 +227,6 @@ func _build_gate() -> void:
 	_box(arch, Vector3(x0 - 0.18, y1, -gh - 0.45), Vector3(x0, y1 + 0.45, gh + 0.45))
 	_box(arch, Vector3(x0 - 0.26, y1 - 0.12, -0.28), Vector3(x0, y1 + 0.6, 0.28))      # 拱心石
 	_commit(arch, _trim_mat()).position.z = map.lay.gate_z
-	# 門釘（城門節點自己的座標）
-	var st := _begin()
-	for y: float in [0.0, 2.4]:
-		for i in 9:
-			var z := -2.2 + i * 0.55
-			_box(st, Vector3(-0.38, y - 0.07, z - 0.07), Vector3(-0.30, y + 0.07, z + 0.07))
-	_studs = _commit(st, _mat("plains/rock", Color(1.0, 0.92, 0.78), 0), map._gate_mesh)
 
 
 func _build_keep() -> void:
@@ -254,6 +273,6 @@ func _build_banners() -> void:
 	for s: float in [-1.0, 1.0]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = q
-		mi.position = Vector3(map.lay.bastion_x.x - 0.10, map.wall_top() + 0.35, map.lay.gate_z + s * (map.lay.bastion_z.x + map.lay.bastion_z.y) * 0.5)
+		mi.position = Vector3(map.lay.bastion_x.x - SiegeFront.banner_out(map.lay.wall_style), map.wall_top() + 0.35, map.lay.gate_z + s * (map.lay.bastion_z.x + map.lay.bastion_z.y) * 0.5)
 		mi.rotation.y = -PI * 0.5
 		add_child(mi)

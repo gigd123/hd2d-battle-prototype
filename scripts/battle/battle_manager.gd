@@ -12,6 +12,7 @@ extends Node3D
 ## - 畫面由 SoldierRenderer 讀取這些陣列繪製；邏輯完全不知道畫面怎麼畫。
 
 signal battle_finished(winner_team: int)
+signal wall_lost(retreated: bool)           # 兩段式的城鎮：城牆失守（或守方自己撤），第一段結束
 ## 以下訊號只給畫面／音效回饋用
 signal soldier_struck(point: Vector3, landed: bool)          # 士兵之間出手（命中或被擋）
 signal trampled(point: Vector3, speed: float, killed: bool)   # 玩家騎馬撞上敵兵
@@ -675,7 +676,16 @@ var siege_attacker := 1                 # 攻方陣營；守方 = 1 - siege_atta
 var siege_start_delay := 6.0            # 開局幾秒後攻方開始進攻
 var siege_time_limit := 600.0           # 時間到攻方還沒打下來 → 守方勝
 var siege_started := false
+var _spent_go := {}                     # 守方箭用完、正在過去打城內敵人的小隊（_siege_spent_defenders）
 var sortie := false                     # 守方出城追擊（攻方快死光時）
+# 僵持（_siege_stall_check）：開打以後 SIEGE_STALL_T 秒沒有人陣亡 → 開到打完。平常的攻城戰碰不到，結果不變
+const SIEGE_STALL_T := 30.0
+const STALL_REACH := 0.35               # 隔著梯頂女兒牆打：貼不近，改成探身就砍（揮砍本來就搆得到武器距離 ＋0.4）
+const STALL_LADDER_DY := 2.6            # 同一道梯子上迎面碰到：間距 LADDER_GAP 時高低差超過平常的 1.7／1.8 公尺，誰都打不到誰
+var siege_stall := false
+var _stall_alive := -1
+var _stall_t := 0.0
+var _player_led := false                # 玩家下過命令
 var _gate_event_done := false
 var _siege_start_counts := PackedInt32Array([0, 0])
 
@@ -975,7 +985,8 @@ func spawn_from_setup(st: BattleSetup) -> void:
 			if t == st.player_side and k == skip_row:
 				n -= 1
 			var u := clampi(int(rows[k]["unit"]), 0, 2)
-			var l := UnitDefs.resolve(str(rows[k]["loadout"]), u)
+			# 街道戰帶進來的人直接指定配置（落馬的騎兵、守城的劍盾兵不在編成選單裡）
+			var l: int = rows[k]["lo"] if rows[k].has("lo") else UnitDefs.resolve(str(rows[k]["loadout"]), u)
 			while n > 0:
 				var m := mini(n, squad_size)
 				groups[u].append([l, m])
@@ -1017,13 +1028,19 @@ func spawn_from_setup(st: BattleSetup) -> void:
 				for m in int(list[k][1]):
 					_add_soldier(t, sq, m)
 		rear_x[t] = clampf(sign_x * (deploy_gap * 0.5 + max_depth + 9.0), -lim, lim)
+	if town != null and town.att == 1:
+		rear_x = [rear_x[1], rear_x[0]]        # 街道戰玩家當守方：陣營 0 的後方在城裡那一頭
 	_init_offsets()
+	if town != null and town.carry != null:
+		town.carry.apply(self)
 	if st.morale and siege == null:
 		morale = BattleMorale.new(self, st.seed_value)
 		skills = BattleSkills.new(self, morale, st.commander, st.seed_value)
 		if BattleHeroAI.any(st.hero_style):
 			hero_ai = BattleHeroAI.new(self, st.hero_style)
 		morale.start()
+		if town != null and town.carry != null:
+			town.carry.apply_morale(morale)
 		skills.start()
 		if hero_ai != null:
 			hero_ai.start()
@@ -1267,8 +1284,13 @@ func _clear() -> void:
 	_army_timer = 0.0
 	siege_started = false
 	sortie = false
+	_spent_go.clear()
+	siege_stall = false
+	_player_led = false
 	_gate_event_done = false
 	_yard_done = false
+	walls_gone = false
+	_breach_t = 0.0
 
 
 func _add_squad(t: int, anchor: Vector3, fwd: Vector3, ut: int = UnitType.INFANTRY, loadout := -1) -> int:
@@ -2055,6 +2077,8 @@ func _army_tick(delta: float) -> void:
 			else:
 				_ai_archers_close_in(t)
 			continue
+		if ai_team[t] and _ai_phase[t] >= 2 and not _ai_legacy[t]:
+			_ai_idle_charge(t)
 		if not ai_team[t] or _ai_phase[t] >= 2:
 			continue
 		var mode: int = ai_mode[t]
@@ -2112,6 +2136,7 @@ func _ai_commander(t: int) -> void:
 				_ai_note(t, "弓兵也壓上去")
 			else:
 				_ai_archers_close_in(t)
+		_ai_idle_charge(t)
 		_ai_walls(t)
 		_ai_cavalry(t)
 		return
@@ -2929,6 +2954,17 @@ func _ai_archers_close_in(t: int) -> void:
 		_start_move(s, squad_anchor[s], terrain.clamp_to_map(squad_anchor[s] + dir * adv, 6.0))
 
 
+## 衝鋒令只下一次，之後才變成守位的小隊會漏掉、整場站著不動；兩邊都剩這種小隊時就永遠打不完。這裡把它們補進衝鋒：
+## - 箭或投矛用完、整隊變步兵的弓兵隊：變成步兵時，步兵的衝鋒令早就下過了
+## - 全軍衝鋒之後，潰散又集結回來的弓兵隊（BattleMorale._rally 讓弓兵原地守位）
+## 正在排盾牆擋騎兵的不動，由 _ai_walls 收盾牆時再衝
+func _ai_idle_charge(t: int) -> void:
+	for s in squad_count:
+		if squad_team[s] == t and squad_alive[s] > 0 and squad_order[s] == Order.HOLD \
+				and (_is_foot(s) and _ai_wall[s] != AiWall.CAV or squad_type[s] == UnitType.ARCHER and _ai_phase[t] == 3):
+			squad_order[s] = Order.CHARGE
+
+
 func _ai_charge(t: int, mask: int) -> void:
 	_ai_phase[t] = 2 if mask != MASK_ALL else 3
 	_ai_charge_t[t] = battle_time
@@ -3022,6 +3058,7 @@ func _squad_tick(delta: float) -> void:
 	command_queue.clear()
 	for cmd in pending:
 		_apply_command(cmd)
+		_player_led = _player_led or (player != null and cmd["team"] == player.team)
 	_march(delta)
 	for s in squad_count:
 		squad_timer[s] -= delta
@@ -3719,6 +3756,9 @@ func _move_and_fight(delta: float) -> void:
 				to.y = 0.0
 				var d := to.length()
 				var reach: float = _l_reach[lo[i]] + (0.9 if tg == TARGET_PLAYER and player.mounted else 0.0)
+				var near := reach * 0.85
+				if siege_stall and tg >= 0 and lvl[i] + lvl[tg] >= 3:
+					near = reach + STALL_REACH      # 一個在梯上、一個在牆頂（或都在梯上）
 				if d > 0.001:
 					face = to / d
 				if nav:
@@ -3786,7 +3826,7 @@ func _move_and_fight(delta: float) -> void:
 							atk_anim[i] = _l_shot_anim[lo[i]]
 							atk_cooldown[i] = rng.randf_range(_l_shot_min[lo[i]], _l_shot_max[lo[i]])
 							_ha_shoot(i, p, tg, d)
-				elif d > reach * 0.85:
+				elif d > near:
 					desired = face * (run if (d > 6.0 or ut == UnitType.CAVALRY) else walk)
 					var tl := lo[i]
 					if (_l_tags[tl] & Tag.THROW) != 0 and siege == null and not drawn and d >= THROW_MIN_RANGE and d <= _l_range[tl] \
@@ -4077,6 +4117,7 @@ func _siege_params(sd: float) -> PackedFloat64Array:
 		SiegeMap.LADDER_CARRY_R, SiegeMap.LADDER_CARRY_SPEED, QUEUE_STOP, QUEUE_SLOW])
 	for f in siege.moat_fill:
 		a.append(1.0 if f >= 1.0 else 0.0)
+	a.append_array([1.0 if siege_stall else 0.0, STALL_REACH, STALL_LADDER_DY])
 	return a
 
 
@@ -5103,7 +5144,7 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 		for gx in range(maxi(cx - rc, 0), mini(cx + rc + 1, _grid_w)):
 			var j := _cell_head[gz * _grid_w + gx]
 			while j != -1:
-				if team[j] != my_team and state[j] != State.DEAD and (siege == null or absf(pos[j].y - p.y) < 1.8):
+				if team[j] != my_team and state[j] != State.DEAD and (siege == null or absf(pos[j].y - p.y) < (STALL_LADDER_DY if siege_stall and lvl[i] == 2 and lvl[j] == 2 else 1.8)):
 					var dx := pos[j].x - p.x
 					var dz := pos[j].z - p.z
 					var d := sqrt(dx * dx + dz * dz)
@@ -6404,7 +6445,7 @@ static func _closest_on_tri(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> V
 
 # ---------------------------------------------------------------------------
 func _check_victory() -> void:
-	if winner != -1:
+	if winner != -1 or walls_gone:
 		return
 	if OS.get_cmdline_user_args().has("--trace") and int(battle_time * 60.0) % 120 == 0:
 		var od := []
@@ -6426,6 +6467,10 @@ func _check_victory() -> void:
 			winner = 1 - lost
 			battle_finished.emit(winner)
 			return
+	if town != null and town.hold and battle_time >= time_limit:
+		winner = 1 - town.att                  # 街道戰：守方撐到時間到就守住了
+		battle_finished.emit(winner)
+		return
 	if siege == null and time_limit > 0.0 and battle_time >= time_limit:
 		# 時間到：剩餘人數多的一方勝，相同算平手
 		winner = 0 if alive_count[0] > alive_count[1] else (1 if alive_count[1] > alive_count[0] else 2)
@@ -6652,7 +6697,7 @@ func _siege_mode(i: int, tg: int, tp: Vector3) -> int:
 		if order == Order.CHARGE:
 			return 0 if mz == tz else 1
 		return 2
-	if dy < 1.7:
+	if dy < (STALL_LADDER_DY if siege_stall and lvl[i] == 2 and tg >= 0 and lvl[tg] == 2 else 1.7):
 		# 地面上隔著城牆（城門破了走城門；沒破就爬梯上牆再走坡道下去）。2026-12-14：以前城門沒破時直接走過去，
 		# 撞在牆面上站到時間到（攻方騎兵下馬後目標是城內的守方騎兵時看得到）
 		if lvl[i] == 0 and siege.crosses_wall(p, tp):
@@ -7218,6 +7263,38 @@ func _siege_yard_check(att: int) -> void:
 		k += 1
 
 
+## 兩段式的城鎮（SiegeLayout.streets）：攻方在牆頂與城內的人夠多，而且穩住 BREACH_TIME 秒 → 城牆失守，守軍退進街道，第一段結束
+const BREACH_MIN := 15
+const BREACH_RATIO := 0.6         # 至少是守方剩餘人數的幾倍
+const BREACH_TIME := 5.0
+var walls_gone := false
+var _breach_t := 0.0
+
+
+func _siege_breach_check(att: int, dt: float) -> void:
+	if walls_gone or winner != -1 or not siege.lay.streets or sortie:
+		return
+	var foes := 0
+	for i in count:
+		if state[i] != State.DEAD and team[i] == att and lvl[i] != 2 and siege.zone_of(lvl[i], pos[i].x) != SiegeMap.Zone.OUT:
+			foes += 1
+	if foes >= BREACH_MIN and foes >= alive_count[1 - att] * BREACH_RATIO:
+		_breach_t += dt
+		if _breach_t >= BREACH_TIME:
+			abandon_walls(false)
+	else:
+		_breach_t = 0.0
+
+
+## 第一段結束：城牆丟了，或守方玩家自己決定撤進街道（保留兵力）
+func abandon_walls(retreated := true) -> void:
+	if walls_gone or winner != -1 or siege == null or not siege.lay.streets or alive_count[1 - siege_attacker] == 0:
+		return
+	walls_gone = true
+	siege_event.emit("守軍放棄城牆，退進街道！" if retreated else "城牆失守，守軍退進街道！")
+	wall_lost.emit(retreated)
+
+
 ## 雙方指揮官（攻城戰版）
 func _siege_army_tick(delta: float) -> void:
 	_army_timer -= delta
@@ -7235,6 +7312,7 @@ func _siege_army_tick(delta: float) -> void:
 	if siege.gate_broken:
 		_on_gate_broken()
 	_siege_yard_check(att)
+	_siege_breach_check(att, army_think)
 	# 守方：哪道梯子有攻方爬上牆，就從城內預備隊派一隊上去
 	var on_wall := PackedInt32Array()
 	on_wall.resize(siege.lay.ladder_z.size())
@@ -7242,8 +7320,8 @@ func _siege_army_tick(delta: float) -> void:
 	for i in count:
 		if state[i] == State.DEAD or team[i] != att:
 			continue
-		if utype[i] == UnitType.INFANTRY or utype[i] == UnitType.SWORDSMAN:
-			att_melee += 1
+		if (utype[i] == UnitType.INFANTRY or utype[i] == UnitType.SWORDSMAN) and squad_type[squad[i]] != UnitType.ARCHER:
+			att_melee += 1             # 弓兵隊裡箭先用完、換成近戰的人不算：整隊還在守位，算進去就沒有人會衝
 		if lvl[i] != 0:
 			var lk := siege.nearest_ladder(pos[i].z)
 			if absf(pos[i].z - siege.lay.ladder_z[lk]) < 14.0:
@@ -7285,6 +7363,8 @@ func _siege_army_tick(delta: float) -> void:
 		for s in squad_count:
 			if squad_team[s] == att and squad_order[s] != Order.CHARGE:
 				squad_order[s] = Order.CHARGE
+	_siege_spent_defenders(dfd)
+	_siege_stall_check(att)
 	# 守方出城追擊（2026-12-22 Leo）：守方戰力（人數 × 品質，_team_power）明顯勝過攻方才出城。
 	# 玩家是守方而且還在場上 → 由玩家下令（AI 不自動出城）；玩家倒下 → 交給 AI。
 	# 以前是「攻方活人數不多於守方」：150 對 100 時攻方死 50 人就全軍出城，被城外完整的騎兵屠殺
@@ -7294,6 +7374,61 @@ func _siege_army_tick(delta: float) -> void:
 		for s in squad_count:
 			if squad_team[s] == dfd:
 				squad_order[s] = Order.CHARGE
+
+
+## 守方箭、投矛用完的弓兵隊（已經拿副武器，2026-12-25 Leo）：不出城；攻方上了牆或進了城、隊裡一半以上的人沒有對手時，過去打，
+## 裡面沒有敵人了就回原位。以前守位只看 16 公尺內，同一段牆另一頭在打也站著看。
+## 用衝鋒令：會找全場的敵人，但 _siege_can_target 不讓守方近戰去打城外的人，所以不會衝出去。下過堅守、退守內院的不動
+func _siege_spent_defenders(dfd: int) -> void:
+	var foes := false
+	for i in count:
+		if team[i] != dfd and state[i] != State.DEAD:
+			var z := siege.zone_of(lvl[i], pos[i].x)
+			if z == SiegeMap.Zone.WALL or z == SiegeMap.Zone.IN:
+				foes = true
+				break
+	for s in squad_count:
+		if squad_team[s] != dfd or squad_alive[s] <= 0:
+			_spent_go.erase(s)
+			continue
+		if _spent_go.has(s):
+			if squad_order[s] != Order.CHARGE:
+				_spent_go.erase(s)              # 潰散，或玩家改下別的命令
+			elif not foes and not sortie:
+				_spent_go.erase(s)
+				squad_order[s] = Order.HOLD
+			continue
+		if not foes or sortie or squad_order[s] != Order.HOLD or squad_role[s] != Role.WALLGUARD \
+				or squad_type[s] != UnitType.INFANTRY or is_standing(s):
+			continue
+		var spent := false
+		var busy := 0
+		var j := _sq_head[s]
+		while j != -1:
+			spent = spent or _l_ammo[lo_spawn[j]] > 0
+			busy += int(target[j] != NO_TARGET)
+			j = _sq_next[j]
+		if spent and busy * 2 < squad_alive[s]:
+			squad_order[s] = Order.CHARGE
+			_spent_go[s] = true
+
+
+## 僵持：很久沒人陣亡，兩邊各自站著等時間到。打法見 siege_stall；攻方還在城外守位的小隊（剩下的弓兵沒有目標可射）也衝鋒。
+## 玩家帶的攻方下過命令之後照玩家的，不替他衝
+func _siege_stall_check(att: int) -> void:
+	var alive := alive_count[0] + alive_count[1]
+	if not siege_started or alive != _stall_alive or alive == count:
+		_stall_alive = alive
+		_stall_t = battle_time
+		return
+	if battle_time - _stall_t < SIEGE_STALL_T:
+		return
+	siege_stall = true
+	if _player_led and player != null and player.team == att and not player.dead:
+		return
+	for s in squad_count:
+		if squad_team[s] == att and squad_order[s] == Order.HOLD and squad_role[s] == Role.NORMAL:
+			squad_order[s] = Order.CHARGE
 
 
 const SORTIE_POWER := 1.5     # 守方戰力是攻方的幾倍才出城
@@ -7472,7 +7607,7 @@ func _ladder_ahead_limit(i: int) -> float:
 	var lim := INF
 	var xi := pos[i].x
 	for j in _lad_ids[k]:
-		if j != i and state[j] != State.DEAD and pos[j].x > xi - 0.01 and (pos[j].x > xi or j > i):
+		if j != i and state[j] != State.DEAD and (pos[j].x > xi or (pos[j].x == xi and j > i)):
 			lim = minf(lim, pos[j].x - _ladder_gap(k))
 	return maxf(lim, xi) if lim != INF else INF
 

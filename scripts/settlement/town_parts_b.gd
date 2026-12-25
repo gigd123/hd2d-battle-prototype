@@ -12,7 +12,7 @@ const STONE := Color(0.80, 0.80, 0.80)
 const BRICK := Color(0.80, 0.80, 0.81)
 const WHITES := [Color(0.98, 0.96, 0.92), Color(0.90, 0.88, 0.84), Color(0.94, 0.90, 0.82)]
 ## 城牆的外皮：城鎮朱紅、城堡深灰磚；rock 是 C 國的毛石
-const SKINS := {"red": [L.REDWALL, Color(0.60, 0.48, 0.46)], "grey": [L.BRICK, Color(0.52, 0.53, 0.57)], "rock": [L.RUBBLE, Color.WHITE]}
+const SKINS := {"red": [L.REDWALL, Color(0.60, 0.48, 0.46)], "grey": [L.BRICK, Color(0.52, 0.53, 0.57)], "rock": [L.RUBBLE, Color.WHITE], "earth": [L.ADOBE, Color(0.94, 0.84, 0.68)]}
 
 
 static func build(id: String, k: TownKit, o: Dictionary) -> void:
@@ -282,16 +282,17 @@ static func house(k: TownKit, o: Dictionary) -> void:
 		_gable(k, w, d, y, d * 0.5, 0.75, 0.4, L.PLASTER, WHITES[1])
 
 
-## 四合院：灰白院牆＋小門樓，北面正房、東西廂房。kind town（一般人家）／barracks（兵營，木色、院裡放兵器架）
+## 四合院：灰白院牆＋小門樓，北面正房、東西廂房。kind town（一般人家）／barracks（兵營，木色、院裡放兵器架）／village（村莊：灰磚院牆，三面都是農舍，不用白牆）
 static func court(k: TownKit, o: Dictionary) -> void:
 	var w: float = o.get("w", 17.5)
 	var d: float = o.get("d", 13.0)
 	var hw := w * 0.5
 	var hd := d * 0.5
 	var barr: bool = o.get("kind", "town") == "barracks"
+	var vil: bool = o.get("kind", "town") == "village"
 	for s: Array in [[0.0, -hd, w, 0.0], [-hw, 0.0, d, 90.0], [hw, 0.0, d, 90.0], [-hw * 0.5 - 0.65, hd, hw - 1.3, 0.0], [hw * 0.5 + 0.65, hd, hw - 1.3, 0.0]]:
 		k.push_at(Vector3(s[0], 0, s[1]), s[3])
-		_yard_wall(k, s[2], barr)
+		_yard_wall(k, s[2], barr or vil)
 		k.pop()
 	# 小門樓
 	k.push_at(Vector3(0, 0, hd))
@@ -305,14 +306,21 @@ static func court(k: TownKit, o: Dictionary) -> void:
 	_gable(k, 3.4, 1.0, 2.75, 0.75, 0.45, 0.15, L.BRICK, BRICK)
 	k.pop()
 	var st := "wood" if barr or k.rng.randf() < 0.6 else "white"
+	var up := "mud" if k.rng.randf() < 0.5 else "plank"
 	k.push_at(Vector3(0, 0, -hd + 2.75))
-	house(k, {"w": w * 0.52, "d": 4.3, "style": st})
+	if vil:
+		farm(k, {"w": w * 0.52, "d": 4.3, "upper": up})
+	else:
+		house(k, {"w": w * 0.52, "d": 4.3, "style": st})
 	k.pop()
 	for s: float in [-1.0, 1.0]:
 		if not barr and k.rng.randf() < 0.18:
 			continue
 		k.push_at(Vector3(s * (hw - 2.3), 0, hd * 0.18), -s * 90.0)
-		house(k, {"w": d * 0.50, "d": 3.4, "style": st})
+		if vil:
+			farm(k, {"w": d * 0.50, "d": 3.4, "upper": up, "roof": "tile" if s < 0.0 else "shake"})
+		else:
+			house(k, {"w": d * 0.50, "d": 3.4, "style": st})
 		k.pop()
 	k.push_at(Vector3(k.rng.randf_range(-1.5, 1.5), 0, 1.0), k.rng.randf() * 90.0)
 	if barr:
@@ -628,6 +636,9 @@ static func banner(k: TownKit, o: Dictionary) -> void:
 
 ## 微拱的木橋（沿 x 長 ln、寬 w），底面高度由格局的 y 給
 static func bridge(k: TownKit, o: Dictionary) -> void:
+	if o.get("arch", false):
+		TownPartsX.arch_bridge(k, o)
+		return
 	var ln: float = o.get("ln", 9.0)
 	var w: float = o.get("w", 3.6)
 	var hw := w * 0.5
@@ -676,6 +687,11 @@ static func deck(id: String, o: Dictionary, local: Vector3) -> float:
 ## 水車小屋：屋子在原點、輪子在 −X 那側（要對著小溪）
 static func mill(k: TownKit, _o: Dictionary) -> void:
 	farm(k, {"w": 4.6, "d": 5.0, "roof": "shake"})
+	mill_wheel(k)
+
+
+## 水車的輪子：掛在小屋左邊（−X），慢慢轉
+static func mill_wheel(k: TownKit) -> void:
 	var r := 2.1
 	var wk := TownKit.new()
 	for x: float in [-0.45, 0.45]:
