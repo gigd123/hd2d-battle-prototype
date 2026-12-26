@@ -3,7 +3,7 @@ extends RefCounted
 ## 山壁 9 公尺高，往東西兩側慢慢變矮。礦坑裡面不做。
 
 const LAYOUT := {
-	"id": "e_village", "name": "鋼鐵王國村莊", "kind": "村莊", "nation": "e", "parts": "e",
+	"id": "e_village", "name": "艾森哈特村莊", "kind": "村莊", "nation": "e", "parts": "e",
 	"scale": 0.115, "center": Vector2(672, 440), "map": 250, "sun": -35.0, "bumps": 0.3, "dirt_tint": Color(0.52, 0.55, 0.60), "grass_tint": Color(0.86, 0.84, 0.78),
 	"spawn": Vector2(675, 740), "face": Vector2(0, -1), "horse": Vector2(712, 752),
 	"terraces": [[[Vector2(-420, 351.3), Vector2(-200, 336.3), Vector2(20, 341.3), Vector2(180, 316.3), Vector2(300, 241.3), Vector2(440, 191.3), Vector2(618, 176.3), Vector2(726, 176.3), Vector2(880, 156.3), Vector2(1010, 196.3), Vector2(1100, 291.3), Vector2(1250, 336.3), Vector2(1480, 341.3), Vector2(1760, 356.3), Vector2(1760, -1100), Vector2(-420, -1100)], 9.0, Vector2(48, 112)]],

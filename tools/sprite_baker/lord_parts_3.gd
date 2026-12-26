@@ -10,7 +10,7 @@ const P := preload("res://tools/sprite_baker/lord_parts.gd")
 const Q := preload("res://tools/sprite_baker/lord_parts_2.gd")
 
 const SETS := {
-	# A 騎士王國：四位有城
+	# A 瓦爾德馬克王國：四位有城
 	"w_a_hobart": ["armor_a_hobart", "helm_a_hobart", "shield_a_hobart", "a_:weapon_sword", "a_:lance_plain"],
 	"w_a_clement": ["armor_a_clement", "head_a_clement", "shield_a_clement", "a_:weapon_sword"],
 	"w_a_durand": ["armor_a_durand", "head_a_durand", "shield_a_durand", "weapon_a_durand"],
@@ -21,21 +21,21 @@ const SETS := {
 	"w_a_jerome": ["armor_a_jerome", "head_a_jerome", "shield_a_jerome", "a_:weapon_sword"],
 	"w_a_wilbur": ["armor_a_wilbur", "head_a_wilbur", "shield_a_wilbur", "weapon_a_wilbur"],
 	"w_a_glenn": ["armor_a_glenn", "head_a_glenn", "a_:quiver_bolts", "a_:weapon_sword"],
-	# B 東方帝國：四位有城、兩位只有村莊
+	# B 承胤帝國：四位有城、兩位只有村莊
 	"w_b_gu": ["armor_b_gu", "head_b_gu", "shield_b_gu", "b_:weapon_hengdao"],
 	"w_b_qin": ["armor_b_qin", "helm_b_qin", "shield_b_qin", "b_:weapon_hengdao_cav", "b_:lance_shuo"],
 	"w_b_luo": ["armor_b_luo", "head_b_luo", "shield_b_luo", "b_:weapon_shoudao"],
 	"w_b_ye": ["armor_b_ye", "helm_b_ye", "shield_b_ye", "weapon_b_ye"],
 	"w_b_tian": ["armor_b_tian", "head_b_tian", "b_:shield_rattan", "weapon_b_tian"],
 	"w_b_du": ["armor_b_du", "head_b_du", "b_:shield_lacquer", "b_:weapon_hengdao_cav"],
-	# C 雪國貴族：只有村莊
+	# C 伊斯卡爾王國貴族：只有村莊
 	"w_c_anselm": ["armor_c_anselm", "head_c_anselm", "shield_c_anselm", "c_:weapon_short_sword", "c_:lance_wood"],
 	"w_c_tibor": ["armor_c_tibor", "helm_c_tibor", "shield_c_tibor", "c_:weapon_silver_sword", "c_:lance_wood"],
 	"w_c_herbert": ["armor_c_herbert", "head_c_herbert", "shield_c_herbert", "c_:weapon_spear_leaf"],
-	# D 重步兵王國：只有村莊
+	# D 斯卡德海姆王國：只有村莊
 	"w_d_sven": ["armor_d_sven", "head_d_sven", "shield_d_sven", "d_:weapon_bearded_axe"],
 	"w_d_oddny": ["body_female", "armor_d_oddny", "head_d_oddny", "shield_d_oddny", "d_:javelins_back", "d_:weapon_bearded_axe"],
-	# E 鋼鐵王國：一位有城、一位只有村莊
+	# E 艾森哈特王國：一位有城、一位只有村莊
 	"w_e_rudolf": ["armor_e_rudolf", "helm_e_rudolf", "shield_e_rudolf", "e_:weapon_steel_sword"],
 	# Leo 2026-12-25 指定的三位
 	"w_a_edward": ["armor_a_edward", "head_a_edward", "shield_a_edward", "a_:weapon_sword", "a_:lance_plain"],
@@ -73,7 +73,7 @@ static func _halves(root: Node3D, c1: Color, c2: Color, low := -0.36) -> void:
 
 
 # ---------------------------------------------------------------------------
-# A 騎士王國：有城
+# A 瓦爾德馬克王國：有城
 # ---------------------------------------------------------------------------
 ## 霍巴特子爵（老派騎士，固執守規矩）：板甲、煤黑與象牙白對半的罩袍，黑長披風白邊
 static func armor_a_hobart(root: Node3D) -> void:
@@ -239,7 +239,7 @@ static func shield_a_simeon(root: Node3D) -> void:
 
 
 # ---------------------------------------------------------------------------
-# A 騎士王國：只有村莊
+# A 瓦爾德馬克王國：只有村莊
 # ---------------------------------------------------------------------------
 ## 奧爾本騎士（窮老騎士）：補丁疊補丁的燕麥色罩袍、舊鎖甲，生鏽的護膝
 static func armor_a_alban(root: Node3D) -> void:
@@ -417,7 +417,7 @@ static func head_a_glenn(root: Node3D) -> void:
 
 
 # ---------------------------------------------------------------------------
-# B 東方帝國
+# B 承胤帝國
 # ---------------------------------------------------------------------------
 ## 顧行遠（文官出身的刺史）：硃砂紅官袍、黑漆胸甲、寬黑帶，胸前一塊方形暗金補子（簡單雲紋）
 static func armor_b_gu(root: Node3D) -> void:
@@ -639,7 +639,7 @@ static func head_b_du(root: Node3D) -> void:
 
 
 # ---------------------------------------------------------------------------
-# C 雪國貴族：只有村莊
+# C 伊斯卡爾王國貴族：只有村莊
 # ---------------------------------------------------------------------------
 ## 安塞姆騎士（最年輕的貴族次子）：淡冰藍厚呢短外衣、鎖甲袖，白毛領與短斗篷
 static func armor_c_anselm(root: Node3D) -> void:
@@ -744,7 +744,7 @@ static func shield_c_herbert(root: Node3D) -> void:
 
 
 # ---------------------------------------------------------------------------
-# D 重步兵王國：只有村莊
+# D 斯卡德海姆王國：只有村莊
 # ---------------------------------------------------------------------------
 ## 斯文（頭人，農家大漢）：粗麻長衣、舊鎖甲背心，羊皮披肩、寬皮帶插著木匠錘
 static func armor_d_sven(root: Node3D) -> void:
@@ -819,7 +819,7 @@ static func shield_d_oddny(root: Node3D) -> void:
 
 
 # ---------------------------------------------------------------------------
-# E 鋼鐵王國
+# E 艾森哈特王國
 # ---------------------------------------------------------------------------
 ## 魯道夫男爵（第二座城堡的守將，鐵匠世家）：深灰半身板甲、厚鍛造皮圍裙，灰羊毛領，胸前風箱似的橫稜
 static func armor_e_rudolf(root: Node3D) -> void:

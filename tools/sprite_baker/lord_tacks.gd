@@ -167,7 +167,7 @@ static func _emperor(root: Node3D) -> void:
 	_chanfron(root, C.GOLD, L.OLD_GOLD, N.B_RED)
 
 
-## 奧托卡：鋼鐵大騎士的層疊馬甲加寬銀邊、黑布及膝，額前一排城垛（E 國的馬不放陣營色鞍布）
+## 奧托卡：艾森哈特禁衛騎士的層疊馬甲加寬銀邊、黑布及膝，額前一排城垛（E 國的馬不放陣營色鞍布）
 static func _steel_king(root: Node3D) -> void:
 	var body := M.j(root, "Body")
 	var silver := N.E_SILVER.lightened(0.12)

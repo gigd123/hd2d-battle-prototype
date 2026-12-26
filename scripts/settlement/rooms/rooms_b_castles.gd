@@ -13,7 +13,7 @@ const CARPET := Color(0.34, 0.08, 0.07)
 const PLANS := {
 	# 邊關：灰磚，柱列、兵器架；空位在兩側牆邊 (±7.4, −1～5)、門內兩角 (±7, 8)
 	"b_fort": {
-		"name": "東方王朝・邊關軍府", "nation": "b", "kind": "hall", "style": "fort", "w": 17.0, "d": 19.0, "h": 6.4, "door": "red_door", "door_scale": 1.35, "bright": 1.45,
+		"name": "承胤帝國・邊關軍府", "nation": "b", "kind": "hall", "style": "fort", "w": 17.0, "d": 19.0, "h": 6.4, "door": "red_door", "door_scale": 1.35, "bright": 1.45,
 		"floor": [L.ASHLAR, Color(0.42, 0.44, 0.46)], "dais_floor": [L.ASHLAR, Color(0.52, 0.53, 0.54)], "dais": [[-5.6, 5.6, -9.5, -4.8, 0.6, -2.4, 2.4, 1.4]],
 		"blank": {"n": [-1]}, "sym_wall": [["banner", "n", 4.6, {"y": 5.0, "w": 1.2, "ln": 2.6}], ["banner", "s", 5.0, {"y": 5.0, "w": 1.2, "ln": 2.6}]],
 		"parts_list": [["frame", 0, 0, 0, {"tone": "fort", "x": [4.8], "z": [-5.6, -0.6, 4.4], "w": 8.5, "d": 9.5, "h": 6.4}], ["screen", 0, -8.8, 0, {"n": 5, "pw": 0.95, "ph": 2.1, "theme": "pass"}], ["lordseat", 0, -7.5, 0], ["table", 0, -5.8, 0, {"ln": 2.0, "w": 0.8, "h": 0.62, "bench": false, "set": "map"}], ["rug", 0, 3.0, 0, {"w": 2.2, "d": 9.6, "c": CARPET}]],
@@ -24,7 +24,7 @@ const PLANS := {
 	},
 	# 山堡：窄而深，石壁擠進廳裡，沒有柱列；空位 (±4.6, −1～6)
 	"b_rock": {
-		"name": "東方王朝・山堡石廳", "nation": "b", "kind": "hall", "style": "rock", "w": 13.0, "d": 19.0, "h": 6.0, "door": "red_door", "door_scale": 1.3, "bright": 1.45,
+		"name": "承胤帝國・山堡石廳", "nation": "b", "kind": "hall", "style": "rock", "w": 13.0, "d": 19.0, "h": 6.0, "door": "red_door", "door_scale": 1.3, "bright": 1.45,
 		"floor": [L.SLAB, Color(0.92, 0.89, 0.86)], "dais_floor": [L.SLAB, Color(0.78, 0.74, 0.70)], "dais": [[-4.6, 4.6, -9.5, -5.0, 1.0, -2.0, 2.0, 1.9]],
 		"blank": {"n": [-1], "e": [0, 4], "w": [0, 4]}, "sym_wall": [["crag", "n", 5.0, {"w": 2.8, "h": 5.4}], ["crag", "e", -7.0, {"w": 3.4, "h": 5.0}], ["crag", "e", 8.0, {"w": 2.0, "h": 3.4}]],
 		"parts_list": [["screen", 0, -8.8, 0, {"n": 5, "pw": 0.9, "ph": 2.0, "theme": "mountain"}], ["lordseat", 0, -7.4, 0], ["rug", 0, 3.0, 0, {"w": 2.0, "d": 10.0, "c": CARPET}]],
@@ -35,7 +35,7 @@ const PLANS := {
 	},
 	# 水寨：木地板，兩側貼牆是水渠（廳蓋在水上）；空位 (±5.4, −1～6) 柱與水之間
 	"b_water": {
-		"name": "東方王朝・水寨議事廳", "nation": "b", "kind": "hall", "style": "court", "w": 19.0, "d": 18.0, "h": 6.6, "door": "red_door", "door_scale": 1.35, "bright": 1.4,
+		"name": "承胤帝國・水寨議事廳", "nation": "b", "kind": "hall", "style": "court", "w": 19.0, "d": 18.0, "h": 6.6, "door": "red_door", "door_scale": 1.35, "bright": 1.4,
 		"floor": [L.PLANK, Color(0.60, 0.48, 0.41)], "dais_floor": [L.PLANK, Color(0.72, 0.56, 0.47)], "dais": [[-5.0, 5.0, -9.0, -4.6, 0.6, -2.2, 2.2, 1.4]],
 		"blank": {"n": [-1]}, "sym_wall": [["oars", "n", 6.8, {"y": 3.0}]],
 		"parts_list": [["frame", 0, 0, 0, {"x": [4.6], "z": [-5.4, -0.6, 4.2], "w": 9.5, "d": 9.0, "h": 6.6}], ["screen", 0, -8.3, 0, {"n": 6, "pw": 0.9, "ph": 2.1, "theme": "sea"}], ["lordseat", 0, -7.0, 0], ["rug", 0, 3.0, 0, {"w": 2.2, "d": 9.0, "c": Color(0.11, 0.21, 0.27)}]],
@@ -46,7 +46,7 @@ const PLANS := {
 	},
 	# 行宮：明亮、有花木和水池，沒有兵器；空位 (±7.6, −4)、門內兩角
 	"b_garden": {
-		"name": "東方王朝・行宮別殿", "nation": "b", "kind": "hall", "style": "court", "w": 20.0, "d": 20.0, "h": 6.8, "door": "red_door", "door_scale": 1.4, "bright": 1.5,
+		"name": "承胤帝國・行宮別殿", "nation": "b", "kind": "hall", "style": "court", "w": 20.0, "d": 20.0, "h": 6.8, "door": "red_door", "door_scale": 1.4, "bright": 1.5,
 		"floor": [L.ASHLAR, Color(0.52, 0.54, 0.52)], "dais_floor": [L.ASHLAR, Color(0.66, 0.66, 0.62)], "dais": [[-5.4, 5.4, -10.0, -5.0, 0.8, -2.4, 2.4, 1.7]],
 		"blank": {"n": [2, 3, 1]}, "on_wall": [["swag", "n", 0.0, {"w": 7.0, "y": 5.1, "n": 4, "ln": 3.4, "c": Color(0.40, 0.30, 0.14)}]], "sym_wall": [["hang", "n", 5.2, {"id": "scroll1", "y": 3.0, "s": 1.9}]],
 		"parts_list": [["frame", 0, 0, 0, {"x": [4.8], "z": [-5.6, -0.6, 4.4], "w": 10.0, "d": 10.0, "h": 6.8}], ["screen", 0, -9.2, 0, {"n": 7, "pw": 0.88, "ph": 2.2, "theme": "pine"}], ["lordseat", 0, -7.8, 0], ["rug", 0, 3.4, 0, {"w": 2.4, "d": 10.4, "c": Color(0.30, 0.20, 0.09)}]],
@@ -57,7 +57,7 @@ const PLANS := {
 	},
 	# 方堂：正方的廳，四根柱，正中一塊大方毯與銅爐；空位在四面柱外 (±7, −2～5)
 	"b_square": {
-		"name": "東方王朝・方堂", "nation": "b", "kind": "hall", "style": "court", "w": 18.0, "d": 18.0, "h": 6.8, "door": "red_door", "door_scale": 1.4, "bright": 1.4,
+		"name": "承胤帝國・方堂", "nation": "b", "kind": "hall", "style": "court", "w": 18.0, "d": 18.0, "h": 6.8, "door": "red_door", "door_scale": 1.4, "bright": 1.4,
 		"floor": [L.ASHLAR, Color(0.44, 0.47, 0.48)], "dais_floor": [L.ASHLAR, Color(0.60, 0.60, 0.58)], "dais": [[-4.8, 4.8, -9.0, -5.2, 0.6, -2.2, 2.2, 1.4]],
 		"blank": {"n": [-1]}, "sym_wall": [["banner", "n", 6.4, {"y": 5.2, "w": 1.3, "ln": 2.8}], ["banner", "s", 5.4, {"y": 5.2, "w": 1.3, "ln": 2.8}]],
 		"parts_list": [["frame", 0, 0, 0, {"x": [4.9], "z": [-4.2, 4.6], "w": 9.0, "d": 9.0, "h": 6.8}], ["screen", 0, -8.3, 0, {"n": 6, "pw": 0.9, "ph": 2.2, "theme": "mountain"}], ["lordseat", 0, -7.0, 0], ["rug", 0, 0.4, 0, {"w": 5.6, "d": 5.6, "c": CARPET}], ["censer", 0, 0.4, 0]],
@@ -93,7 +93,7 @@ const VARY := {
 	# 衛長風：湖邊的長刀將，茶席、長柄刀、船模
 	"b_garden_lake": {"base": "b_garden", "name": "臨湖堡・望湖廳", "theme": "river", "add_parts_list": [["weapons", 7.6, -5.4, 0, {"ln": 2.6, "n": 7}], ["ship", -7.6, -6.0, 20, {"s": 1.0}], ["rtable", 7.4, 7.6, 0, {"square": true, "n": 4, "set": "tea"}], ["divider", 5.8, 8.4, 90, {"ln": 2.0}], ["planter", -7.4, 7.4, 0, {"ln": 2.8, "kind": "rice"}]], "add_people": [["archer", [Vector2(6.2, -4.0)], W]]},
 	# 賀朔：重騎將軍。馬槊、旗、鎧甲
-	"b_square_first": {"base": "b_square", "name": "東方王朝城堡・鎮軍堂", "theme": "mountain", "sym": [["armor", 7.6, -2.0, -90], ["armor", 7.6, 0.0, -90], ["weapons", 7.6, 3.4, 90, {"ln": 3.0, "n": 8}], ["flags", 6.4, -6.6, -20], ["drum", 6.6, 7.4, -120, {"s": 0.9}]], "add_people": [["swordsman", [Vector2(-4.6, 0.4)], E]]},
+	"b_square_first": {"base": "b_square", "name": "承胤帝國城堡・鎮軍堂", "theme": "mountain", "sym": [["armor", 7.6, -2.0, -90], ["armor", 7.6, 0.0, -90], ["weapons", 7.6, 3.4, 90, {"ln": 3.0, "n": 8}], ["flags", 6.4, -6.6, -20], ["drum", 6.6, 7.4, -120, {"s": 0.9}]], "add_people": [["swordsman", [Vector2(-4.6, 0.4)], E]]},
 	# 秦牧野：八方堡，八面旗、中央輿圖
 	"b_square_eight": {"base": "b_square", "name": "八方堡・八方堂", "theme": "terrace", "drop": ["censer"], "add_parts_list": [["sandtable", 0, 0.4, 0]], "sym_wall": [["wallmap", "n", 6.6, {"s": 2.6, "y": 2.8}]], "sym": [["flags", 7.2, -4.6, -45], ["flags", 7.6, 0.4, -90], ["flags", 7.2, 5.2, -135], ["flags", 5.0, 8.0, 180], ["armor", 7.8, 2.6, -90]], "add_people": [["swordsman", [Vector2(-4.6, 0.4)], E]], "add_places": [["八方沙盤", 0, 2.4, ""]]},
 	# 霍遠：荒漠輕騎，夯土、毯子、矮榻

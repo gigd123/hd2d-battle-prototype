@@ -3,7 +3,7 @@ extends RefCounted
 ## 圖上比例尺約 0.16 公尺／像素，縮成 0.118。
 
 const LAYOUT := {
-	"id": "e_castle", "name": "鋼鐵王國城堡", "kind": "城堡", "nation": "e", "parts": "e",
+	"id": "e_castle", "name": "艾森哈特城堡", "kind": "城堡", "nation": "e", "parts": "e",
 	"scale": 0.118, "center": Vector2(672, 400), "map": 250, "sun": -35.0, "mound": 4.0, "dirt_tint": Color(0.52, 0.55, 0.60), "grass_tint": Color(0.86, 0.84, 0.78),
 	"spawn": Vector2(672, 740), "face": Vector2(0, -1), "horse": Vector2(708, 755),
 	"wall_h": 8.5,

@@ -540,7 +540,7 @@ func _army_row(side: int, k: int) -> HBoxContainer:
 			lo.add_separator("兵種升級樹" if nat == "" else "本國兵種")
 			continue
 		var d := UnitDefs.get_def(opts[i])
-		lo.add_item(d["name"])
+		lo.add_item(TroopTree.plain_name(d) if nat != "" and str(d.get("faction", "")) == nat else str(d["name"]))
 		if d["tree"]:
 			lo.set_item_tooltip(i, TroopTree.describe(d["faction"], d["troop"]))
 		if opts[i] == cur:

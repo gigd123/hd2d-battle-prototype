@@ -1,5 +1,5 @@
 extends RefCounted
-## B 東方帝國（世界文明與軍事勢力設定 V0.2，2026-12-13；國名與兵種名都是佔位）。
+## B 承胤帝國（世界文明與軍事勢力設定 V0.2，2026-12-13；國名 2026-12-26 Leo 定案，兵種名暫定）。
 ## 文化參考多種亞洲文明融合的虛構帝國：官僚體系、邊境軍鎮、長城防線。騎兵 B+、步兵 A、遠程 A。
 ## 成熟均衡的軍事體系：步兵種類完整，弓與弩都發達，騎兵負責支援。所有線都從徵召兵（民兵）開始。
 ## 第二輪（Leo 2026-12-13）：長槍兵 → 重裝長槍兵（有盾）／長戟兵；長柄刀線拿掉；劍盾兵改刀盾兵 → 大盾刀兵／陌刀兵
@@ -19,7 +19,7 @@ const WALL_LORDS := "孤鴻與長城派系的領主"
 
 const FACTION := {
 	"id": "b",
-	"name": "B 東方帝國",
+	"name": "承胤帝國",
 	"desc": "均衡的混合軍團：步兵種類完整、弓弩都強（步兵 A、遠程 A），騎兵負責偵察、側翼與支援（騎兵 B+）。",
 	"own_tree": true,
 	"flag": {"base": Color(0.62, 0.10, 0.07), "ink": Color(0.93, 0.72, 0.30)},      # 旗面底色、家徽顏色（只管畫面）
@@ -55,13 +55,13 @@ const FACTION := {
 		{"id": "b_armored_cav", "name": "裝甲騎兵", "look": "b_armored_cav", "line": "cavalry", "tier": 2, "loadout": "lance", "armor": TroopTree.A_HEAVY, "horse": "warhorse_b",
 			"tags": ["avoid_spears"], "upgrades": ["b_elite_cav"]},
 		# 騎兵線的最高階（Leo 2026-12-23，不做第 4 階）：盔甲刻意停在 55%，不搶 A 國騎士的位置；重型戰馬比一般戰馬慢一點
-		{"id": "b_elite_cav", "name": "帝國精銳重騎兵", "look": "b_elite_cav", "line": "cavalry", "tier": 3, "kit": {"lance": "lance_heavy", "weapon": "cav_sword", "shield": "cav_large"},
+		{"id": "b_elite_cav", "name": "承胤重騎兵", "look": "b_elite_cav", "line": "cavalry", "tier": 3, "kit": {"lance": "lance_heavy", "weapon": "cav_sword", "shield": "cav_large"},
 			"armor": TroopTree.A_MED_HEAVY, "horse": "heavy_horse_b", "tags": ["avoid_spears"], "upgrades": []},
 		# --- 鴻翼背嵬（Leo 2026-12-24）：獨立兵種線、直接就是頂級，只屬於孤鴻與長城派系的領主，不進一般預設軍團 ---
 		# 步兵：遠用神臂弓、逼近換長戟、被貼身或在城牆上換刀盾。拿弩、拿戟時沒有盾，怕箭雨
 		{"id": "b_hongyi_guard", "name": "鴻翼戟衛", "look": "b_hongyi_guard", "line": "infantry", "tier": 4, "start": true, "lord_only": WALL_LORDS,
 			"kit": {"weapon": "ji_fine", "ranged": "shenbi_xbow", "close": {"weapon": "dao_fine", "shield": "inf_shield"}, "over": HONGYI_OVER}, "armor": A_HONGYI, "upgrades": []},
-		# 騎兵：先用硬弓射幾箭，收弓平舉騎槍衝鋒，之後換刀盾。近戰比 E 國皇家鋼鐵騎士弱一點
+		# 騎兵：先用硬弓射幾箭，收弓平舉騎槍衝鋒，之後換刀盾。近戰比 E 國王室騎士弱一點
 		{"id": "b_hongyi_rider", "name": "鴻翼驍騎", "look": "b_hongyi_rider", "line": "cavalry", "tier": 4, "start": true, "lord_only": WALL_LORDS,
 			"kit": {"lance": "lance_fine", "weapon": "cav_sword", "shield": "cav_fine", "ranged": "cav_hard_bow", "over": HONGYI_CAV_OVER}, "armor": A_HONGYI,
 			"horse": "royal_horse_b_hongyi", "tags": ["avoid_spears"], "upgrades": []},

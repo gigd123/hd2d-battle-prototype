@@ -1,9 +1,9 @@
 extends RefCounted
-## 鋼鐵王都（王室直轄城）：左右對稱、房子整排同一個樣式。中央廣場正對王室官邸，兩側是四座家族宅邸。
+## 艾森哈特王都（王室直轄城）：左右對稱、房子整排同一個樣式。中央廣場正對王室官邸，兩側是四座家族宅邸。
 ## 依據：Leo 2026-12-25 的據點文案（E 國城鎮 1）；E 國方向還沒定案，沿用已選的深灰石外觀，城名、格局暫定。
 
 const RECIPE := {
-	"id": "e_town_royal", "name": "鋼鐵王都", "kind": "城鎮", "nation": "e", "note": "左右對稱，王室官邸、家族宅邸、中央廣場",
+	"id": "e_town_royal", "name": "艾森哈特王都", "kind": "城鎮", "nation": "e", "note": "左右對稱，王室官邸、家族宅邸、中央廣場",
 	"map": 290, "sun": -34.0, "ground": 0.6, "no_flank": [-1.0, 1.0],
 	"ring": [Vector2(-50, 52), Vector2(-60, 36), Vector2(-60, -40), Vector2(-46, -56), Vector2(46, -56), Vector2(60, -40), Vector2(60, 36), Vector2(50, 52)], "gate": 0.0,
 	"towers": {1: null, 6: null}, "mid_towers": [[1, 0.3], [1, 0.7], [5, 0.3], [5, 0.7]], "side_gates": [[3, 0.5]], "stairs": [1, 0.5], "ladders": 4,

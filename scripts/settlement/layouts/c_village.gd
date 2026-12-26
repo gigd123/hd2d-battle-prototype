@@ -3,7 +3,7 @@ extends RefCounted
 ## 圖是斜看的，直接用會太扁，所以南北照抄、東西也不縮；比例 0.115 公尺／像素。
 
 const LAYOUT := {
-	"id": "c_village", "name": "北方雪國村莊", "kind": "村莊", "nation": "c", "parts": "c", "snow": true,
+	"id": "c_village", "name": "伊斯卡爾村莊", "kind": "村莊", "nation": "c", "parts": "c", "snow": true,
 	"scale": 0.115, "center": Vector2(660, 400), "map": 240, "sun": 20.0, "bumps": 0.8,
 	"spawn": Vector2(165, 690), "face": Vector2(1, -0.7), "horse": Vector2(130, 672),
 	"paint": [

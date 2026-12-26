@@ -54,7 +54,7 @@ const TIER_RULES := {
 	2: {"name": "正規", "prof": 30, "prof_low": 10, "physique": 2, "skill": 2},     # 出手快 4.5%、生命 +8%、強擊 +6%
 	3: {"name": "精銳", "prof": 60, "prof_low": 20, "physique": 5, "skill": 4},     # 出手快 9%、生命 +20%、強擊 +12%
 	4: {"name": "頂尖", "prof": 80, "prof_low": 20, "physique": 7, "skill": 6},     # 2026-12-13 加：出手快 12%、生命 +28%、強擊 +18%
-	5: {"name": "傳奇", "prof": 100, "prof_low": 30, "physique": 8, "skill": 7},    # 2026-12-16 加（只有 E 國鋼鐵大騎士）：出手快 15%、生命 +32%、強擊 +21%
+	5: {"name": "傳奇", "prof": 100, "prof_low": 30, "physique": 8, "skill": 7},    # 2026-12-16 加（只有 E 國艾森哈特禁衛騎士）：出手快 15%、生命 +32%、強擊 +21%
 }
 
 ## 彈藥（Leo 2026-12-14）：第幾階起的遠程兵算「高階」，帶兩袋箭或弩矢（投擲武器不管幾階都最多一袋）
@@ -83,13 +83,13 @@ const A_MAIL_LIGHT := {"head": "helmet", "body": "mail", "hands": "gloves", "leg
 const A_MED_HEAVY := {"head": "helmet", "body": "brigandine", "hands": "gauntlets", "legs": "boots"} # 55%
 const A_PLATE := {"head": "helmet", "body": "plate", "hands": "gauntlets", "legs": "greaves"}         # 69%（極重型）
 const A_ROYAL := {"head": "great_helm", "body": "plate", "hands": "gauntlets", "legs": "greaves"}     # 72%（頂級重型）
-# 2026-12-16 C 雪國、E 鋼鐵王國（Leo：E 的盔甲比其他國家多一些；C 精銳步兵不超過 D 精銳重裝 69%）
-const A_C_ELITE := {"head": "great_helm", "body": "brigandine", "hands": "gauntlets", "legs": "greaves"}  # 64%（C 雪國精銳衛士、貴族騎士）
+# 2026-12-16 C 伊斯卡爾王國、E 艾森哈特王國（Leo：E 的盔甲比其他國家多一些；C 精銳步兵不超過 D 精銳重裝 69%）
+const A_C_ELITE := {"head": "great_helm", "body": "brigandine", "hands": "gauntlets", "legs": "greaves"}  # 64%（C 伊斯卡爾精銳衛士、貴族騎士）
 const A_E1 := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "boots"}             # 29%（E 金屬輕甲）
 const A_E2 := {"head": "helmet", "body": "steel_mail", "hands": "gloves", "legs": "boots"}           # 49%（E 中重甲）
 const A_E3 := {"head": "helmet", "body": "steel_mail", "hands": "gauntlets", "legs": "greaves"}      # 59%（E 重甲）
-const A_E3_KNIGHT := {"head": "steel_great_helm", "body": "steel_mail", "hands": "steel_gauntlets", "legs": "steel_greaves"}  # 66%（E 鋼鐵騎士）
-const A_E4 := {"head": "helmet", "body": "plate", "hands": "steel_gauntlets", "legs": "greaves"}      # 70%（E 皇家鋼鐵衛士，比 D 精銳重裝 69% 多一點）
+const A_E3_KNIGHT := {"head": "steel_great_helm", "body": "steel_mail", "hands": "steel_gauntlets", "legs": "steel_greaves"}  # 66%（E 黑甲騎士）
+const A_E4 := {"head": "helmet", "body": "plate", "hands": "steel_gauntlets", "legs": "greaves"}      # 70%（E 王室衛士，比 D 精銳重裝 69% 多一點）
 const A_E5 := {"head": "steel_great_helm", "body": "steel_plate", "hands": "steel_gauntlets", "legs": "steel_greaves"}  # 79%（E 超重甲，上限 80%）
 
 ## 通用樹
@@ -743,6 +743,11 @@ static func lord_armies(fac_id: String) -> Array:
 	var fac := faction(fac_id)
 	return fac.get("lord_armies", []).map(func(a: Dictionary) -> Dictionary:
 		return {"id": "%s:%s" % [fac_id, a["id"]], "name": "%s：%s" % [fac["name"], a["name"]], "desc": fac["desc"], "size": int(a.get("size", 100))})
+
+
+## 兵種配置的名稱去掉前面的國名（已經知道是哪一國的地方用，欄位才放得下）
+static func plain_name(d: Dictionary) -> String:
+	return str(d["name"]).trim_prefix(str(faction(str(d.get("faction", ""))).get("name", "")) + " ")
 
 
 ## 編成預設帶幾人：國家與大部分領主 100，領主編成可以自己寫 size（孤鴻 85）

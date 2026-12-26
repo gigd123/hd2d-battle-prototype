@@ -20,7 +20,7 @@ class_name LordDefs
 ## troop 底子兵種；kit 用那個兵種的第幾組裝備（沒有隨機裝備的 = 0），或直接寫一組；horse 換外觀用的馬（數值跟原本那匹一樣）
 
 const LORDS := [
-	# A 騎士王國：都是重裝騎士，馬衣用自己的家色
+	# A 瓦爾德馬克王國：都是重裝騎士，馬衣用自己的家色
 	{"id": "a_king", "fac": "a", "name": "奧德里克", "title": "國王", "troop": "a_heavy_knight", "kit": 0, "horse": "royal_horse_a_king"},
 	{"id": "a_grant", "fac": "a", "name": "葛蘭特", "title": "伯爵", "troop": "a_heavy_knight", "kit": 0, "horse": "royal_horse_a_grant"},
 	{"id": "a_marshal", "fac": "a", "name": "雷恩哈特", "title": "大元帥", "troop": "a_heavy_knight", "kit": 3, "horse": "royal_horse_a_marshal"},
@@ -44,7 +44,7 @@ const LORDS := [
 	{"id": "a_jerome", "fac": "a", "name": "傑洛姆", "title": "騎士", "troop": "a_light_cav", "kit": 0, "look": "w_a_jerome", "village": true},
 	{"id": "a_wilbur", "fac": "a", "name": "威伯", "title": "莊園主", "troop": "a_spearman", "kit": 0, "look": "w_a_wilbur", "village": true},
 	{"id": "a_glenn", "fac": "a", "name": "葛倫", "title": "莊園主", "troop": "a_crossbow", "kit": 0, "look": "w_a_glenn", "village": true},
-	# B 東方帝國
+	# B 承胤帝國
 	{"id": "b_emperor", "fac": "b", "name": "陸承衍", "title": "皇帝", "troop": "b_elite_cav", "kit": 0, "horse": "heavy_horse_b_emperor"},
 	{"id": "b_heshuo", "fac": "b", "name": "賀朔", "title": "將軍", "troop": "b_elite_cav", "kit": 0},
 	{"id": "b_shenyue", "fac": "b", "name": "沈嶽", "title": "將軍", "troop": "b_hongyi_rider", "kit": 0},
@@ -64,7 +64,7 @@ const LORDS := [
 	{"id": "b_xuzhong", "fac": "b", "name": "許忠", "title": "將軍", "troop": "b_hongyi_rider", "kit": {"weapon": "cav_sword", "shield": "cav_fine", "ranged": "cav_xbow", "over": {"armor_reduce": 0.70}}, "look": "w_b_xuzhong"},
 	{"id": "b_tian", "fac": "b", "name": "田大成", "title": "莊主", "troop": "b_spearman", "kit": 0, "look": "w_b_tian", "village": true},
 	{"id": "b_du", "fac": "b", "name": "杜九", "title": "寨主", "troop": "b_light_cav", "kit": 0, "look": "w_b_du", "village": true},
-	# C 雪國
+	# C 伊斯卡爾王國
 	{"id": "c_king", "fac": "c", "name": "伊瓦爾", "title": "國王", "troop": "c_noble_knight", "kit": {"weapon": "horse_bow_fine", "sidearm": "cav_greatsword"}, "horse": "heavy_horse_c_king"},
 	{"id": "c_haakon", "fac": "c", "name": "哈康", "title": "領主", "troop": "c_noble_knight", "kit": 0},
 	{"id": "c_herold", "fac": "c", "name": "赫洛德", "title": "部落領袖", "troop": "c_elite_guard", "kit": {"weapon": "axe_hl", "shield": "large_shield"}},
@@ -80,7 +80,7 @@ const LORDS := [
 	{"id": "c_anselm", "fac": "c", "name": "安塞姆", "title": "騎士", "troop": "c_light_cav", "kit": 0, "look": "w_c_anselm", "village": true},
 	{"id": "c_tibor", "fac": "c", "name": "提伯", "title": "騎士", "troop": "c_cav", "kit": 0, "look": "w_c_tibor", "village": true},
 	{"id": "c_herbert", "fac": "c", "name": "赫伯", "title": "騎士", "troop": "c_heavy_inf", "kit": 1, "look": "w_c_herbert", "village": true},
-	# D 重步兵王國
+	# D 斯卡德海姆王國
 	{"id": "d_chief", "fac": "d", "name": "烏洛克", "title": "國王", "troop": "d_elite_berserker", "kit": 0},
 	{"id": "d_ragn", "fac": "d", "name": "拉格恩", "title": "酋長", "troop": "d_clan_rider", "kit": 0},
 	{"id": "d_branka", "fac": "d", "name": "布蘭卡", "title": "酋長", "troop": "d_berserker", "kit": 3},
@@ -95,7 +95,7 @@ const LORDS := [
 	{"id": "d_runa", "fac": "d", "name": "茹娜", "title": "酋長", "troop": "d_elite_archer", "kit": 2, "home": "d_castle_falls"},
 	{"id": "d_sven", "fac": "d", "name": "斯文", "title": "頭人", "troop": "d_heavy_sword", "kit": 0, "look": "w_d_sven", "village": true},
 	{"id": "d_oddny", "fac": "d", "name": "歐妮", "title": "頭人", "troop": "d_heavy_javelin", "kit": 0, "look": "w_d_oddny", "village": true},
-	# E 鋼鐵王國
+	# E 艾森哈特王國
 	{"id": "e_king", "fac": "e", "name": "奧托卡", "title": "國王", "troop": "e_grand_knight", "kit": {"weapon": "cav_steel_master", "shield": "cav_steel"}, "horse": "steel_horse_king"},
 	{"id": "e_matilda", "fac": "e", "name": "瑪蒂爾德", "title": "女伯爵", "troop": "e_royal_knight", "kit": 0},
 	{"id": "e_konrad", "fac": "e", "name": "康拉德", "title": "伯爵", "troop": "e_royal_guard", "kit": 0},

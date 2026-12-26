@@ -1,6 +1,6 @@
 class_name NationPartsC
 extends NationRigs
-## C 雪國的裝備零件（格式同 nation_parts_a.gd）：一個函式 = 一件裝備，SETS = 每個兵種穿哪幾件。
+## C 伊斯卡爾王國的裝備零件（格式同 nation_parts_a.gd）：一個函式 = 一件裝備，SETS = 每個兵種穿哪幾件。
 ## 布料以沒染色的灰白羊毛為主，冰藍只點綴，才不會像 A 國；每一階都有毛皮，越高階毛越多、鐵甲越多。
 
 const SETS := {
@@ -73,7 +73,7 @@ static func armor_wool_coat(root: Node3D) -> void:
 	_sash(root, 0.20)
 
 
-## 鎖子甲外披一圈毛皮短披肩，底下露灰外套與冰藍腰布（雪國步兵）
+## 鎖子甲外披一圈毛皮短披肩，底下露灰外套與冰藍腰布（雪原步兵）
 static func armor_mail_mantle(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -93,7 +93,7 @@ static func armor_mail_mantle(root: Node3D) -> void:
 	_sash(root, 0.215)
 
 
-## 銀灰札甲長甲裙、兩肩白毛護肩、毛邊靴（雪國重步兵）
+## 銀灰札甲長甲裙、兩肩白毛護肩、毛邊靴（雪原重步兵）
 static func armor_scale_fur(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -115,7 +115,7 @@ static func armor_scale_fur(root: Node3D) -> void:
 	_sash(root, 0.23)
 
 
-## 札甲、冰藍長外套、整圈白毛領、長披風（雪國精銳衛士）
+## 札甲、冰藍長外套、整圈白毛領、長披風（伊斯卡爾精銳衛士）
 static func armor_guard_cape(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -152,7 +152,7 @@ static func armor_guard_cape(root: Node3D) -> void:
 	_box(spine, "TeamSash", Vector3(0.13, 0.40, 0.03), Vector3(0.0, -0.06, -0.345), TEAM, Vector3(7, 0, 0))
 
 
-## 錐形盔襯毛帽、毛護耳（雪國精銳衛士）
+## 錐形盔襯毛帽、毛護耳（伊斯卡爾精銳衛士）
 static func helm_cone_fur(root: Node3D) -> void:
 	var head := _j(root, "Head")
 	# 頭：毛帽襯在錐形盔底下
@@ -168,7 +168,7 @@ static func helm_cone_fur(root: Node3D) -> void:
 		_ball(head, "TeamStreamer", Vector3(0.10, 0.14, 0.08), Vector3(0, 0.45 - 0.09 * k, -0.06 - 0.05 * k), TEAM)
 
 
-## 長橢圓盾：冷銀邊、冰藍底、白雪花（雪國精銳衛士）
+## 長橢圓盾：冷銀邊、冰藍底、白雪花（伊斯卡爾精銳衛士）
 static func shield_snowflake(root: Node3D) -> void:
 	# 長橢圓盾：灰白木板、冷銀邊、冰藍雪花
 	var mt := _j(root, "ShieldMount")
@@ -182,7 +182,7 @@ static func shield_snowflake(root: Node3D) -> void:
 	_box(mt, "TeamBand", Vector3(0.025, 0.34, 0.13), Vector3(0.085, 0, 0.23), TEAM)
 
 
-## 冷銀長劍（雪國精銳衛士）
+## 冷銀長劍（伊斯卡爾精銳衛士）
 static func weapon_silver_sword(root: Node3D) -> void:
 	# 冷銀長劍：寬劍身、短護手
 	var w := _j(root, "WeaponMount")
@@ -232,7 +232,7 @@ static func helm_fur_hat(root: Node3D) -> void:
 	_loft(head, "TeamBand", [[0.345, 0.128, 0.133], [0.305, 0.150, 0.155]], TEAM)
 
 
-## 鐵圓盔、一圈厚毛邊、鐵護鼻（雪國步兵）
+## 鐵圓盔、一圈厚毛邊、鐵護鼻（雪原步兵）
 static func helm_fur_brim(root: Node3D) -> void:
 	var head := _face(root, C_GREY)
 	_loft(head, "MetalDome", [[0.42, 0.02, 0.02], [0.385, 0.085, 0.09], [0.30, 0.142, 0.148], [0.22, 0.155, 0.16]], C_IRON)
@@ -243,7 +243,7 @@ static func helm_fur_brim(root: Node3D) -> void:
 	_ball(head, "TeamTassel", Vector3(0.08, 0.14, 0.08), Vector3(0, 0.39, -0.10), TEAM)
 
 
-## 尖頂護鼻盔、鎖子護頸圍到下巴、盔緣白毛（雪國重步兵）
+## 尖頂護鼻盔、鎖子護頸圍到下巴、盔緣白毛（雪原重步兵）
 static func helm_aventail(root: Node3D) -> void:
 	var head := _face(root)
 	_loft(head, "Mail", [[0.20, 0.155, 0.16], [0.06, 0.172, 0.172], [-0.06, 0.215, 0.195]], C_IRON, Vector2(0.85, TAU - 0.85))
@@ -288,7 +288,7 @@ static func shield_plank(root: Node3D) -> void:
 	_box(mt, "TeamBand", Vector3(0.025, 0.28, 0.08), Vector3(0.080, 0, 0.15), TEAM)
 
 
-## 大圓盾：左右各半的灰白與深冰藍、鐵邊（雪國步兵）
+## 大圓盾：左右各半的灰白與深冰藍、鐵邊（雪原步兵）
 static func shield_halved(root: Node3D) -> void:
 	var mt := _j(root, "ShieldMount")
 	var half := func(sgn: float) -> Array:
@@ -305,7 +305,7 @@ static func shield_halved(root: Node3D) -> void:
 	_box(mt, "TeamBand", Vector3(0.025, 0.36, 0.09), Vector3(0.088, 0, 0.17), TEAM)
 
 
-## 圓頂長盾：上圓下平、深灰底、兩道冰藍橫帶、白毛皮上緣（雪國重步兵）
+## 圓頂長盾：上圓下平、深灰底、兩道冰藍橫帶、白毛皮上緣（雪原重步兵）
 static func shield_gable(root: Node3D) -> void:
 	var mt := _j(root, "ShieldMount")
 	var o := [[-0.26, 0.26], [-0.20, 0.38], [-0.10, 0.45], [0.0, 0.47], [0.10, 0.45], [0.20, 0.38], [0.26, 0.26], [0.26, -0.56], [-0.26, -0.56]]
@@ -346,7 +346,7 @@ static func weapon_spear_silver(root: Node3D) -> void:
 	_cyl(_j(root, "WeaponMount"), "Spear__Wrap", 0.034, 0.034, 0.16, Vector3(0, 1.40, 0), C_ICE_D)
 
 
-## 短直劍：木柄、寬劍身（雪國步兵）
+## 短直劍：木柄、寬劍身（雪原步兵）
 static func weapon_short_sword(root: Node3D) -> void:
 	var w := _j(root, "WeaponMount")
 	_cyl(w, "Grip", 0.02, 0.02, 0.16, Vector3(0, -0.02, 0), LEATHER)
@@ -386,7 +386,7 @@ static func armor_sheepskin_vest(root: Node3D) -> void:
 	_sash(root, 0.215)
 
 
-## 灰白絎縫短襖、毛領、皮護臂（雪國弓箭手）
+## 灰白絎縫短襖、毛領、皮護臂（雪原弓箭手）
 static func armor_quilted_coat(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -424,7 +424,7 @@ static func armor_leather_cuirass(root: Node3D) -> void:
 	_sash(root, 0.225)
 
 
-## 銀鱗背心、灰白長袍冰藍寬邊、白毛長斗篷（皇家雪弓手）
+## 銀鱗背心、灰白長袍冰藍寬邊、白毛長斗篷（王室雪弓手）
 static func armor_royal_archer(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -470,7 +470,7 @@ static func helm_wool_hood(root: Node3D) -> void:
 	_loft(head, "TeamBand", [[0.335, 0.140, 0.145], [0.295, 0.158, 0.163]], TEAM)
 
 
-## 冰藍風帽、毛邊、灰鬍（雪國弓箭手）
+## 冰藍風帽、毛邊、灰鬍（雪原弓箭手）
 static func helm_ice_hood(root: Node3D) -> void:
 	var head := _face(root, WOOL)
 	_hood(head, C_ICE_D, HARE)
@@ -488,7 +488,7 @@ static func helm_tall_fur(root: Node3D) -> void:
 		_box(head, "TeamTail", Vector3(0.09, 0.15, 0.03), Vector3(0, 0.30 - 0.13 * k, -0.195), TEAM, Vector3(6, 0, 0))
 
 
-## 白毛邊兜帽、銀額冠（皇家雪弓手）
+## 白毛邊兜帽、銀額冠（王室雪弓手）
 static func helm_royal_hood(root: Node3D) -> void:
 	var head := _face(root)
 	_hood(head, C_ICE, C_FUR)
@@ -545,7 +545,7 @@ static func armor_noble_coat(root: Node3D) -> void:
 	_sash(root, 0.20)
 
 
-## 鎖子甲、毛皮短披肩、冰藍罩裙（雪國騎兵）
+## 鎖子甲、毛皮短披肩、冰藍罩裙（雪原騎兵）
 static func armor_mail_rider(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -559,7 +559,7 @@ static func armor_mail_rider(root: Node3D) -> void:
 	_sash(root, 0.215)
 
 
-## 深色長甲片、鐵腿甲、白毛護肩、短披風（雪國騎士）
+## 深色長甲片、鐵腿甲、白毛護肩、短披風（雪原騎士）
 static func armor_scale_rider(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -576,7 +576,7 @@ static func armor_scale_rider(root: Node3D) -> void:
 	_loft(_j(root, "Neck"), "FurScarf", [[0.10, 0.11, 0.11], [0.02, 0.19, 0.16], [-0.06, 0.21, 0.17]], C_FUR_D)
 
 
-## 冷銀札甲、整圈白毛領、冰藍短披風、銀腿甲（雪國貴族騎士）
+## 冷銀札甲、整圈白毛領、冰藍短披風、銀腿甲（伊斯卡爾貴族騎士）
 static func armor_noble_guard(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -628,7 +628,7 @@ static func armor_deer_rider(root: Node3D) -> void:
 		_loft(_j(root, "Knee" + s), "BootFur", [[0.04, 0.09, 0.10], [-0.02, 0.125, 0.135], [-0.10, 0.10, 0.11]], C_FUR)
 
 
-## 白毛邊尖盔、銀面甲護住口鼻（雪國騎士）
+## 白毛邊尖盔、銀面甲護住口鼻（雪原騎士）
 static func helm_masked_cone(root: Node3D) -> void:
 	var head := _face(root)
 	_loft(head, "Mail", [[0.20, 0.155, 0.16], [0.02, 0.175, 0.172], [-0.07, 0.215, 0.195]], C_IRON, Vector2(0.80, TAU - 0.80))
@@ -639,7 +639,7 @@ static func helm_masked_cone(root: Node3D) -> void:
 		_ball(head, "TeamStreamer", Vector3(0.10, 0.13, 0.08), Vector3(0, 0.46 - 0.09 * k, -0.05 - 0.055 * k), TEAM)
 
 
-## 圓頂高盔、兩側銀翼、毛護頸（雪國貴族騎士）
+## 圓頂高盔、兩側銀翼、毛護頸（伊斯卡爾貴族騎士）
 static func helm_silver_wing(root: Node3D) -> void:
 	var head := _face(root, C_GREY)
 	_loft(head, "Lappet", [[0.18, 0.152, 0.155], [0.0, 0.170, 0.168], [-0.06, 0.16, 0.15]], C_FUR, Vector2(0.85, TAU - 0.85))
@@ -693,7 +693,7 @@ static func _cav_shield(root: Node3D, rim: Color, face: Color, w: float, top: fl
 	return mt
 
 
-## 灰白長盾、中間一條冰藍直帶（雪國騎兵）
+## 灰白長盾、中間一條冰藍直帶（雪原騎兵）
 static func shield_cav_pale(root: Node3D) -> void:
 	var mt := _cav_shield(root, C_IRON, WOOL, 0.24, 0.34, -0.46)
 	_box(mt, "Rib", Vector3(0.02, 0.11, 0.62), Vector3(0.082, 0, -0.04), C_ICE_D)
@@ -701,7 +701,7 @@ static func shield_cav_pale(root: Node3D) -> void:
 	_box(mt, "TeamBand", Vector3(0.025, 0.34, 0.09), Vector3(0.086, 0, 0.21), TEAM)
 
 
-## 深灰大長盾、白色山形（雪國騎士）
+## 深灰大長盾、白色山形（雪原騎士）
 static func shield_cav_peak(root: Node3D) -> void:
 	var mt := _cav_shield(root, C_SILVER, C_GREY, 0.27, 0.38, -0.54)
 	for s in [1.0, -1.0]:
@@ -709,7 +709,7 @@ static func shield_cav_peak(root: Node3D) -> void:
 	_box(mt, "TeamBand", Vector3(0.025, 0.40, 0.10), Vector3(0.086, 0, 0.22), TEAM)
 
 
-## 冰藍大長盾、白色雪花、銀邊（雪國貴族騎士）
+## 冰藍大長盾、白色雪花、銀邊（伊斯卡爾貴族騎士）
 static func shield_cav_snow(root: Node3D) -> void:
 	var mt := _cav_shield(root, C_SILVER, C_ICE_D, 0.27, 0.40, -0.52)
 	for r in [0.0, 60.0, -60.0]:
@@ -733,7 +733,7 @@ static func lance_fur(root: Node3D) -> void:
 	_ball(_lance(root, C_GREY, BLADE), "Lance__Fur", Vector3(0.13, 0.16, 0.13), Vector3(0, 1.50, 0), C_FUR_D)
 
 
-## 冰藍桿、銀箍、鐵護手盤、一小面燕尾旗（雪國貴族騎士）
+## 冰藍桿、銀箍、鐵護手盤、一小面燕尾旗（伊斯卡爾貴族騎士）
 static func lance_ice(root: Node3D) -> void:
 	var w := _lance(root, C_ICE_D, BLADE)
 	_cyl(w, "Lance__MetalVamplate", 0.035, 0.105, 0.11, Vector3(0, 0.16, 0), C_SILVER)

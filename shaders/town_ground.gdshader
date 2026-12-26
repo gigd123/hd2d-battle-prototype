@@ -10,7 +10,7 @@ uniform sampler2D t_soil : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D t_hay : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D t_rock : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D paint : filter_linear, repeat_disable;
-uniform float snow = 0.0;             // 1 = 雪國：路是踩爛的泥雪
+uniform float snow = 0.0;             // 1 = 伊斯卡爾王國：路是踩爛的泥雪
 uniform float size_m = 240.0;
 uniform vec3 tint : source_color = vec3(1.0);
 uniform vec3 dirt_tint : source_color = vec3(1.0);

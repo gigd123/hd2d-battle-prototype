@@ -263,8 +263,7 @@ func _refresh_town() -> void:
 		_label(_town_grid, 16).text = h
 		_town_grid.get_child(-1).add_theme_color_override("font_color", Color(1.0, 0.9, 0.6))
 	for r in me["troops"]:
-		var nm := str(UnitDefs.get_def(UnitDefs.index_of(r["loadout"]))["name"])
-		for v in [nm.trim_prefix(_nation(me["nation"]) + " "), str(r["n"]), str(r["w"]), str(r["cap"])]:
+		for v in [TroopTree.plain_name(UnitDefs.get_def(UnitDefs.index_of(r["loadout"]))), str(r["n"]), str(r["w"]), str(r["cap"])]:
 			_label(_town_grid, 16).text = v
 	_town.reset_size()
 

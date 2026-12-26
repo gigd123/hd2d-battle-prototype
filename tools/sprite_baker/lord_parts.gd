@@ -8,7 +8,7 @@ extends NationRigs
 ## 披風下半截有自己的關節，走、跑、騎馬會往後揚（HeroParts._cape_swing）。
 
 const SETS := {
-	# A 騎士王國
+	# A 瓦爾德馬克王國
 	"l_a_king": ["armor_a_king", "head_a_king", "shield_a_king", "weapon_a_king", "a_:lance_painted"],
 	"l_a_grant": ["armor_a_grant", "helm_a_grant", "shield_a_grant", "a_:weapon_sword", "lance_a_grant"],
 	"l_a_marshal": ["armor_a_marshal", "head_a_marshal", "weapon_a_marshal"],
@@ -16,14 +16,14 @@ const SETS := {
 	"l_a_reynard": ["armor_a_reynard", "helm_a_reynard", "shield_a_reynard", "a_:weapon_sword", "a_:lance_blue"],
 	"l_a_edwin": ["armor_a_edwin", "helm_a_edwin", "shield_a_river", "a_:weapon_sword", "a_:lance_plain"],
 	"l_a_corwin": ["armor_a_corwin", "helm_a_corwin", "shield_a_corwin", "weapon_a_corwin"],
-	# B 東方帝國
+	# B 承胤帝國
 	"l_b_emperor": ["armor_b_emperor", "helm_b_emperor", "shield_b_emperor", "weapon_b_emperor", "b_:lance_shuo"],
 	"l_b_heshuo": ["armor_b_heshuo", "helm_b_heshuo", "b_:shield_oval_black", "b_:weapon_hengdao_cav", "b_:lance_shuo"],
 	"l_b_shenyue": ["armor_b_shenyue", "helm_b_shenyue", "b_:shield_hongyi_cav", "b_:weapon_dao_hongyi_cav", "b_:lance_hongyi", "b_:bow_hongyi"],
 	"l_b_cao": ["armor_b_cao", "head_b_cao", "shield_b_cao", "weapon_b_emperor"],
 	"l_b_shi": ["armor_b_shi", "head_b_shi", "shield_b_shi", "weapon_b_shi"],
 	"l_b_wei": ["armor_b_wei", "head_b_wei", "weapon_b_wei"],
-	# C 雪國
+	# C 伊斯卡爾王國
 	"l_c_king": ["armor_c_king", "head_c_king", "c_:quiver_hide", "weapon_c_king"],
 	"l_c_haakon": ["armor_c_haakon", "helm_c_haakon", "c_:shield_cav_peak", "c_:weapon_silver_sword", "c_:lance_fur"],
 	"l_c_herold": ["armor_c_herold", "head_c_herold", "shield_c_herold", "weapon_c_herold"],
@@ -31,7 +31,7 @@ const SETS := {
 	"l_c_signe": ["body_female", "armor_c_signe", "head_c_signe", "c_:shield_snowflake", "c_:weapon_silver_sword"],
 	"l_c_rodmar": ["armor_c_rodmar", "helm_c_rodmar", "shield_c_rodmar", "c_:weapon_silver_sword", "c_:lance_ice"],
 	"l_c_ulfar": ["armor_c_ulfar", "head_c_ulfar", "weapon_c_ulfar"],
-	# D 重步兵王國
+	# D 斯卡德海姆王國
 	"l_d_chief": ["armor_d_chief", "head_d_chief", "throwing_d_chief", "weapon_d_chief"],
 	"l_d_ragn": ["armor_d_ragn", "helm_d_ragn", "d_:shield_spiral", "d_:weapon_viking_sword"],
 	"l_d_branka": ["body_female", "armor_d_branka", "head_d_branka", "d_:shield_wolf", "d_:weapon_bearded_axe"],
@@ -39,7 +39,7 @@ const SETS := {
 	"l_d_gorm": ["armor_d_gorm", "head_d_gorm", "d_:shield_iron_round", "d_:weapon_bearded_axe"],
 	"l_d_sigrid": ["body_female", "armor_d_sigrid", "head_d_sigrid", "shield_d_sigrid", "d_:weapon_viking_sword"],
 	"l_d_torkel": ["armor_d_torkel", "helm_d_torkel", "shield_d_torkel", "d_:javelins_back", "d_:weapon_bearded_axe"],
-	# E 鋼鐵王國
+	# E 艾森哈特王國
 	"l_e_king": ["armor_e_king", "head_e_king", "xbow_back", "shield_e_king", "e_:weapon_master_sword"],
 	"l_e_matilda": ["body_female", "armor_e_matilda", "head_e_matilda", "shield_e_matilda", "e_:weapon_steel_sword", "e_:lance_banded"],
 	"l_e_konrad": ["armor_e_konrad", "helm_e_konrad", "e_:shield_tower", "e_:weapon_broadsword"],
@@ -276,7 +276,7 @@ static func _heater(root: Node3D, rim: Color, face: Color, s := 1.0) -> Node3D:
 
 
 # ---------------------------------------------------------------------------
-# A 騎士王國
+# A 瓦爾德馬克王國
 # ---------------------------------------------------------------------------
 ## 國王奧德里克（好戰、人高馬大）：五國最寬的層疊肩甲、灰白毛領、王室藍長披風、藍白戰裙
 static func armor_a_king(root: Node3D) -> void:
@@ -623,7 +623,7 @@ static func shield_a_river(root: Node3D) -> void:
 
 
 # ---------------------------------------------------------------------------
-# B 東方帝國
+# B 承胤帝國
 # ---------------------------------------------------------------------------
 ## 皇帝陸承衍（約五十歲、文人身形、多疑的指揮者）：黑鐵札甲外罩、黑底金紋長袍及踝，暗紅披風
 static func armor_b_emperor(root: Node3D) -> void:
@@ -915,7 +915,7 @@ static func weapon_b_shi(root: Node3D) -> void:
 
 
 # ---------------------------------------------------------------------------
-# C 雪國
+# C 伊斯卡爾王國
 # ---------------------------------------------------------------------------
 ## 國王（沉著的謀略家，外來騎士與雪境部落聯姻的王室）：銀板甲配厚毛大披肩、灰白長披風鑲毛邊，絎縫皮戰裙
 static func armor_c_king(root: Node3D) -> void:
@@ -1209,7 +1209,7 @@ static func weapon_c_ulfar(root: Node3D) -> void:
 
 
 # ---------------------------------------------------------------------------
-# D 重步兵王國
+# D 斯卡德海姆王國
 # ---------------------------------------------------------------------------
 ## 國王烏洛克（三十出頭、最壯）：鉚釘鐵片皮甲、赤膊粗臂、灰褐毛肩、破邊的暗紅披風
 static func armor_d_chief(root: Node3D) -> void:
@@ -1503,7 +1503,7 @@ static func shield_d_torkel(root: Node3D) -> void:
 
 
 # ---------------------------------------------------------------------------
-# E 鋼鐵王國
+# E 艾森哈特王國
 # ---------------------------------------------------------------------------
 ## 國王奧托卡（仁厚的守護者）：線條乾淨的黑灰板甲、細銀邊，短披風到膝上，沒有毛領
 static func armor_e_king(root: Node3D) -> void:

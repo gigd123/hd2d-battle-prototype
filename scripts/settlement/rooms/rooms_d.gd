@@ -1,6 +1,6 @@
 class_name RoomsD
 extends RefCounted
-## D 部落王國的室內格局：4 座城鎮大廳每座不同，13 座城堡共用 5 個模板，4 間旅店。欄位說明在 room_layouts.gd 檔頭，外殼欄位在 room_parts_d.gd 檔頭。
+## D 斯卡德海姆王國的室內格局：4 座城鎮大廳每座不同，13 座城堡共用 5 個模板，4 間旅店。欄位說明在 room_layouts.gd 檔頭，外殼欄位在 room_parts_d.gd 檔頭。
 ## 長屋的骨架（柱列、屋架、兩側牆上的東西）用下面的小函式排，每間只寫自己特別的部分。
 
 const L := TownKit.L
@@ -33,7 +33,7 @@ static var ROOMS := {
 # 骨架
 # ---------------------------------------------------------------------------
 static func _base(nm: String, kind: String, w: float, d: float, h: float, rise: float, px: float, zs: Array, more: Dictionary) -> Dictionary:
-	var r := {"name": "部落王國・" + nm, "nation": "d", "kind": kind, "style": "stave", "w": w, "d": d, "h": h, "rise": rise, "col_x": px, "col_z": zs, "bright": 1.25,
+	var r := {"name": "斯卡德海姆・" + nm, "nation": "d", "kind": kind, "style": "stave", "w": w, "d": d, "h": h, "rise": rise, "col_x": px, "col_z": zs, "bright": 1.25,
 		"floor": FLAGS, "dais_floor": DECK, "on_wall": [], "parts_list": [], "windows": {}, "smoke": [0.0]}
 	r.merge(more, true)
 	var bone := false

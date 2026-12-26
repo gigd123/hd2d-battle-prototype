@@ -11,7 +11,7 @@ const DIRT := [L.SOIL, Color(0.24, 0.24, 0.27)]
 const ROOMS := {
 	# 首都旅店：櫃檯在西北，大灶在正中，獵人、嚮導、過路騎士都有
 	"c_inn": {
-		"name": "北方雪國・旅店", "nation": "c", "kind": "inn", "style": "c_field", "w": 17.0, "d": 14.0, "h": 4.0, "door": "door", "door_scale": 1.15, "bright": 1.4,
+		"name": "伊斯卡爾・旅店", "nation": "c", "kind": "inn", "style": "c_field", "w": 17.0, "d": 14.0, "h": 4.0, "door": "door", "door_scale": 1.15, "bright": 1.4,
 		"floor": DIRT,
 		"windows": {"e": [["small", -3.4, 2.2, 1.5], ["small", 3.4, 2.2, 1.5]], "w": [["small", 1.4, 2.2, 1.5], ["small", -4.2, 2.2, 1.5]], "n": [["small", 1.2, 2.3, 1.5]]},
 		"on_wall": [["kegs", "n", -6.9, {"n": 3, "rows": 2}], ["shelf", "n", -3.8, {"id": "cups", "s": 1.4, "y": 1.3}], ["trophy", "n", 3.2, {"y": 2.4, "kind": "elk", "s": 1.0}], ["pelt", "n", 5.2, {"y": 2.2, "s": 0.85, "fur": "deer"}], ["gear", "n", 7.4, {"kind": "bows", "y": 2.1}],

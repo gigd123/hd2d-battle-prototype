@@ -2,7 +2,7 @@ extends RefCounted
 ## C 國城堡：方形內院、四角矮胖圓塔、主堡靠北牆。照 Leo 2026-12-24 平面圖（C國_實景/城堡_平面圖.jpg）換算成公尺：x 東、y 南，原點 = 內院中央。
 
 const LAYOUT := {
-	"id": "c_castle", "name": "北方雪國城堡", "kind": "城堡", "nation": "c", "parts": "c", "snow": true,
+	"id": "c_castle", "name": "伊斯卡爾城堡", "kind": "城堡", "nation": "c", "parts": "c", "snow": true,
 	"scale": 1.0, "center": Vector2(0, 0), "map": 240, "sun": -40.0,
 	"spawn": Vector2(0, 36), "face": Vector2(0, -1), "horse": Vector2(4, 38),
 	"wall_h": 6.8, "mound": 6.0,
