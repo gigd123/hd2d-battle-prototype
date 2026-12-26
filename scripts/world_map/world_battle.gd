@@ -97,8 +97,7 @@ static func _within(out: Array, more: Array) -> Array:
 
 ## 進哪一座實景打（SiegeLayout 的編號）
 func siege_scene() -> String:
-	var id: String = WorldDefs.settlement(town)["scene"]
-	return WorldDefs.SIEGE_SCENE.get(id, id)
+	return WorldDefs.settlement(town)["scene"]
 
 
 ## 兩段式的城鎮打到街道時，戰場只剩第二段的人：把城牆那一段的傷亡加回來，才是整場的戰果

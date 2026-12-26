@@ -19,10 +19,10 @@ const LAYOUT := {
 		[Vector2(32, 26), Vector2(8.6, 26)], [Vector2(-8.6, 26), Vector2(-32, 26)], [Vector2(-32, 26), Vector2(-32, -26)],
 	],
 	"parts_list": [
-		["gate", 0, 26, 180, {"shape": "square", "h": 8.2, "wall_h": 6.8}],
+		["gate", 0, 26, 180, {"shape": "square", "h": 8.2, "wall_h": 6.8, "gap": 7.0, "r": 3.0}],
 		["tower", -32, -26, 0, {"r": 4.4, "h": 9.2}], ["tower", 32, -26, 0, {"r": 4.4, "h": 9.2}], ["tower", 32, 26, 0, {"r": 4.4, "h": 9.2}], ["tower", -32, 26, 0, {"r": 4.4, "h": 9.2}],
 		["wall_stairs", -20, -23.65, 0, {"ln": 8.6, "w": 1.9}],
-		["keep", 0, -17.5, 0, {}],
+		["keep", 0, -17.5, 0, {"w": 17.0, "d": 13.0}],
 		["house", 18.5, -20, 0, {"w": 11.0, "d": 6.0, "floors": 1, "wall": "wood", "door": 0.0, "chimney": 0.7}],
 		["house", 25.6, -9, -90, {"w": 9.0, "d": 6.5, "floors": 1, "wall": "wood", "ridge": "z", "door": 0.0, "chimney": -0.6}], ["woodshed", 28.6, -1.6, -90, {}],
 		["stable", -25.4, 6, 90, {"w": 17.0, "d": 5.0, "stalls": 5}],
@@ -43,5 +43,19 @@ const LAYOUT := {
 		["swordsman", [Vector2(15, 10.6)], Vector2(0, -1)], ["swordsman", [Vector2(18, 10)], Vector2(0, -1)], ["archer", [Vector2(17.5, 15)], Vector2(0.6, -1)], ["archer", [Vector2(20, 15.6)], Vector2(0.6, -0.6)],
 		["folk", [Vector2(9.5, -2.2)], Vector2(0, -1)], ["folk", [Vector2(-15.5, 7), Vector2(-3, 5), Vector2(4, -2)]], ["guard", [Vector2(2, 18), Vector2(2, 0)]], ["folk", [Vector2(-18.2, 11)], Vector2(-1, 0)],
 	],
+	# 守城戰（欄位見 scripts/siege/siege_layout.gd）：正面是南牆，左右各 28 m，兩端是矮胖圓塔；退守時站在主堡前的內院
+	"siege": {"faces": [{
+		"plan_gate": Vector2(0, 28), "plan_out": Vector2(0, 1), "wall_style": "c",
+		"wall_h": 6.8, "wall_ends": Vector2(-28.0, 28.0), "end_towers": [], "ladder_run": 3.5, "tower_h": 2.8,
+		"ladder_z": [-23.0, -13.0, 20.0], "ramp_z": [-17.5, 13.5],
+		"keep": false, "inner_x": 33.0, "inner_half": 12.0,
+		"def_archers": ["gate", "tower-", "tower+", -18.0, 15.5, -26.0, 24.5, -11.6],
+		"reserve_x": 24.0, "reserve_z": [-9.0, 0.0, 9.0],
+		"yard": [Vector2(30, -5), Vector2(30, 5), Vector2(33, -11), Vector2(33, 11), Vector2(37, -4), Vector2(37, 4)],
+		"def_player": Vector2(10.0, -14.0), "def_horse": Vector2(26.0, -5.0),
+		"att_archer_z": [-36.0, -25.0, -13.0, -6.0, 6.0, 13.0, 25.0, 36.0, -44.0, 44.0],
+		"clear": [Rect2(11, -20, 28, 46), Rect2(-20, -25, 30, 50)],
+		"flanks": [[Vector2(20, 40), Vector2(12, 58), Vector2(12, 122)], [Vector2(20, -40), Vector2(12, -58), Vector2(12, -122)]],
+	}]},
 	"horses": [[-25.4, -0.6, 90], [-25.4, 6, 90], [-25.4, 9.6, 90]],
 }
