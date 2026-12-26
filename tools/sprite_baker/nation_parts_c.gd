@@ -442,7 +442,7 @@ static func armor_royal_archer(root: Node3D) -> void:
 		_loft(_j(root, "Knee" + s), "BootFur", [[-0.02, 0.09, 0.10], [-0.07, 0.12, 0.13], [-0.14, 0.10, 0.11]], C_FUR)
 
 
-## 灰白獵裝、交叉皮帶、破邊長斗篷（雪地遊俠）
+## 灰白獵裝、交叉皮帶、破邊長斗篷（雪境射手）
 static func armor_ranger(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -498,7 +498,7 @@ static func helm_royal_hood(root: Node3D) -> void:
 		_ball(head, "TeamStreamer", Vector3(0.10, 0.13, 0.08), Vector3(0, 0.36 - 0.10 * k, -0.15 - 0.035 * k), TEAM)
 
 
-## 灰白尖兜帽、深色面罩，只露眼睛（雪地遊俠）
+## 灰白尖兜帽、深色面罩，只露眼睛（雪境射手）
 static func helm_ranger_hood(root: Node3D) -> void:
 	var head := _face(root)
 	_hood(head, WOOL, WOOL_D)

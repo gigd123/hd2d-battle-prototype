@@ -831,7 +831,7 @@ func _build_loadout_tables() -> void:
 		var sn: Dictionary = d["snow"]
 		if terrain != null:
 			# 移動（開戰時算一次，戰鬥中不多算）。優先順序：雪地時坐騎的雪地加成（鹿，2026-12-18 Leo：看坐騎不看騎手）
-			# → 雪地時兵種的雪地加成（雪熊、遊俠：snow 有 move）→ 國家 × 地形表（terrain_speed，依兵種原屬國家）→ 地形預設
+			# → 雪地時兵種的雪地加成（雪熊、雪境射手：snow 有 move）→ 國家 × 地形表（terrain_speed，依兵種原屬國家）→ 地形預設
 			var snow := terrain.terrain_type == BattleTerrain.Type.SNOW
 			var cav := int(d["unit"]) == UnitType.CAVALRY
 			var gs: float = terrain.cav_ground_speed if cav else terrain.ground_speed

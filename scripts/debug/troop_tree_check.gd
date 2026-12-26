@@ -98,7 +98,7 @@ func _ready() -> void:
 	var tb: Dictionary = TroopTree.faction("b")["troops"]
 	var td: Dictionary = TroopTree.faction("d")["troops"]
 	var d_cav: Array = td.keys().filter(func(k): return td[k]["line"] == "cavalry")
-	chk("B 沒有長戟兵、D 騎兵只有氏族親騎（第 2 階起點）", not tb.has("b_halberd") and d_cav == ["d_clan_rider"]
+	chk("B 沒有長戟兵、D 騎兵只有斯卡德海姆輕騎兵（第 2 階起點）", not tb.has("b_halberd") and d_cav == ["d_clan_rider"]
 		and int(td["d_clan_rider"]["tier"]) == 2, str(d_cav))
 	var hs := UnitDefs.get_def(UnitDefs.index_of("tt:b:b_heavy_spear"))
 	var hsb := UnitDefs.get_def(int(hs["broken"]))
@@ -188,12 +188,12 @@ func _ready() -> void:
 	chk("第 1 階沒有技能點數（跟原本一樣）", (t1["skills"] as Dictionary).is_empty() and float(t1["spd_mult"]) == 1.0)
 	# C 伊斯卡爾王國、E 艾森哈特王國（2026-12-16）
 	var tc: Dictionary = TroopTree.faction("c")["troops"]
-	chk("C 雪地遊俠、雪熊戰士：民兵升一次（第 2 階）、沒有更高階",
+	chk("C 雪境射手、雪熊戰士：民兵升一次（第 2 階）、沒有更高階",
 		int(tc["c_ranger"]["tier"]) == 2 and (tc["c_militia_archer"]["upgrades"] as Array).has("c_ranger") and (tc["c_ranger"]["upgrades"] as Array).is_empty()
 		and int(tc["c_bear"]["tier"]) == 2 and (tc["c_militia"]["upgrades"] as Array).has("c_bear") and (tc["c_bear"]["upgrades"] as Array).is_empty())
 	var rg := UnitDefs.get_def(UnitDefs.index_of("tt:c:c_ranger"))
 	var ca := UnitDefs.get_def(UnitDefs.index_of("tt:c:c_archer"))
-	chk("雪地遊俠：強弓、弓熟練度比二階弓高、帶雪地適應（移動、放箭）", rg["weapon_id"] == "bow_strong" and int(rg["prof"]["bow"]) > int(ca["prof"]["bow"])
+	chk("雪境射手：強弓、弓熟練度比二階弓高、帶雪地適應（移動、放箭）", rg["weapon_id"] == "bow_strong" and int(rg["prof"]["bow"]) > int(ca["prof"]["bow"])
 		and float(rg["snow"].get("shot", 1.0)) < 1.0 and float(rg["snow"].get("move", 1.0)) > 1.0, "%s %s" % [rg["prof"]["bow"], rg["snow"]])
 	var bear := UnitDefs.get_def(UnitDefs.index_of("tt:c:c_bear"))
 	chk("雪熊戰士：體魄照第 2 階（不額外加血）、雪地適應（移動、出手）、落馬／破盾配置也帶雪地適應",
