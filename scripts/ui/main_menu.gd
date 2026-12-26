@@ -319,7 +319,7 @@ func _build() -> void:
 		col.add_child(nrow)
 		_nation_opts[side] = [nopt, nids]
 		var head := HBoxContainer.new()
-		for h in [["兵種", 90], ["武器配置", 150], ["人數", 110]]:
+		for h in [["兵種", 72], ["武器配置", 248], ["人數", 76]]:
 			var l := Label.new()
 			l.text = h[0]
 			l.custom_minimum_size = Vector2(h[1], 0)
@@ -505,7 +505,7 @@ func _army_row(side: int, k: int) -> HBoxContainer:
 	var r: Dictionary = setup.armies[side][k]
 	var h := HBoxContainer.new()
 	var unit := OptionButton.new()
-	unit.custom_minimum_size = Vector2(90, 0)
+	unit.custom_minimum_size = Vector2(72, 0)
 	for n in BattleSetup.UNIT_NAMES:
 		unit.add_item(n)
 	unit.select(int(r["unit"]))
@@ -552,7 +552,7 @@ func _army_row(side: int, k: int) -> HBoxContainer:
 	var cnt := SpinBox.new()
 	cnt.min_value = 0
 	cnt.max_value = 1000
-	cnt.custom_minimum_size = Vector2(110, 0)
+	cnt.custom_minimum_size = Vector2(76, 0)      # 省下的寬度給兵種名稱（斯卡德海姆精銳重裝步兵）
 	cnt.value = int(r["count"])
 	cnt.value_changed.connect(func(v):
 		r["count"] = int(v)

@@ -88,8 +88,8 @@ const A_C_ELITE := {"head": "great_helm", "body": "brigandine", "hands": "gauntl
 const A_E1 := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "boots"}             # 29%（E 金屬輕甲）
 const A_E2 := {"head": "helmet", "body": "steel_mail", "hands": "gloves", "legs": "boots"}           # 49%（E 中重甲）
 const A_E3 := {"head": "helmet", "body": "steel_mail", "hands": "gauntlets", "legs": "greaves"}      # 59%（E 重甲）
-const A_E3_KNIGHT := {"head": "steel_great_helm", "body": "steel_mail", "hands": "steel_gauntlets", "legs": "steel_greaves"}  # 66%（E 黑甲騎士）
-const A_E4 := {"head": "helmet", "body": "plate", "hands": "steel_gauntlets", "legs": "greaves"}      # 70%（E 王室衛士，比 D 精銳重裝 69% 多一點）
+const A_E3_KNIGHT := {"head": "steel_great_helm", "body": "steel_mail", "hands": "steel_gauntlets", "legs": "steel_greaves"}  # 66%（E 艾森哈特騎士）
+const A_E4 := {"head": "helmet", "body": "plate", "hands": "steel_gauntlets", "legs": "greaves"}      # 70%（E 艾森哈特王室衛士，比 D 精銳重裝 69% 多一點）
 const A_E5 := {"head": "steel_great_helm", "body": "steel_plate", "hands": "steel_gauntlets", "legs": "steel_greaves"}  # 79%（E 超重甲，上限 80%）
 
 ## 通用樹
@@ -218,7 +218,7 @@ static func _build(id: String, fname: String, f: Dictionary) -> Dictionary:
 			kept.append(tid)
 		else:
 			troops.erase(tid)
-	return {"id": id, "name": fname, "tier_rules": rules, "troops": troops, "order": kept,
+	return {"id": id, "name": fname, "short": str(f.get("short", "")), "tier_rules": rules, "troops": troops, "order": kept,
 		"desc": str(f.get("desc", "")), "army": f.get("army", []), "lord_armies": f.get("lord_armies", []), "terrain_speed": f.get("terrain_speed", {}),
 		"weapon_art": f.get("weapon_art", {}), "flag": f.get("flag", {}), "lines": f.get("lines", LINES.keys())}
 
@@ -368,7 +368,8 @@ static func build_configs(base_all: Array) -> Array:
 		var lord: Dictionary = job[4]
 		var st := stats_of(fac, fac["troops"][job[2]])      # 領主只留一組裝備，熟練度仍照整個兵種算
 		var label := "T%d %s" % [int(t["tier"]), t["name"]]
-		if fac["id"] != GENERIC_ID:
+		# 兵種名稱已經帶國名（艾森哈特騎士）就不再加一次；沒帶國名的特殊單位（雪熊戰士）、蠻族照舊加在前面
+		if fac["id"] != GENERIC_ID and (fac["short"] == "" or not str(t["name"]).begins_with(fac["short"])):
 			label = "%s %s" % [fac["name"], label]
 		if not lord.is_empty():
 			label = "%s %s" % [fac["name"], LordDefs.full_name(lord)]

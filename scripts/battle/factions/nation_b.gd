@@ -20,6 +20,7 @@ const WALL_LORDS := "孤鴻與長城派系的領主"
 const FACTION := {
 	"id": "b",
 	"name": "承胤帝國",
+	"short": "承胤",
 	"desc": "均衡的混合軍團：步兵種類完整、弓弩都強（步兵 A、遠程 A），騎兵負責偵察、側翼與支援（騎兵 B+）。",
 	"own_tree": true,
 	"flag": {"base": Color(0.62, 0.10, 0.07), "ink": Color(0.93, 0.72, 0.30)},      # 旗面底色、家徽顏色（只管畫面）
@@ -30,29 +31,29 @@ const FACTION := {
 	"weapon_art": {"dao": "hengdao", "cav_sword": "hengdao", "sword": "hengdao", "axe_tl": "ji", "ji_fine": "ji", "dao_fine": "hengdao"},
 	"add": [
 		# --- 步兵線（徵召兵起點）---
-		{"id": "b_levy", "name": "徵召步兵", "look": "b_levy", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_NONE,
+		{"id": "b_levy", "name": "承胤徵召步兵", "look": "b_levy", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_NONE,
 			"upgrades": ["b_spearman", "b_dao_shield"]},
-		{"id": "b_spearman", "name": "長槍兵", "look": "b_spearman", "line": "infantry", "tier": 2, "kit": {"weapon": "spear", "shield": "large_shield"}, "armor": TroopTree.A_MEDIUM,
+		{"id": "b_spearman", "name": "承胤長槍兵", "look": "b_spearman", "line": "infantry", "tier": 2, "kit": {"weapon": "spear", "shield": "large_shield"}, "armor": TroopTree.A_MEDIUM,
 			"upgrades": ["b_heavy_spear"]},
-		{"id": "b_heavy_spear", "name": "重裝長槍兵", "look": "b_heavy_spear", "line": "infantry", "tier": 3, "kit": {"weapon": "spear", "shield": "large_shield", "over": HEAVY_SPEAR_OVER}, "armor": TroopTree.A_HEAVY, "upgrades": []},
-		{"id": "b_dao_shield", "name": "刀盾兵", "look": "b_dao_shield", "line": "infantry", "tier": 2, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": TroopTree.A_MEDIUM,
+		{"id": "b_heavy_spear", "name": "承胤重裝長槍兵", "look": "b_heavy_spear", "line": "infantry", "tier": 3, "kit": {"weapon": "spear", "shield": "large_shield", "over": HEAVY_SPEAR_OVER}, "armor": TroopTree.A_HEAVY, "upgrades": []},
+		{"id": "b_dao_shield", "name": "承胤刀盾兵", "look": "b_dao_shield", "line": "infantry", "tier": 2, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": TroopTree.A_MEDIUM,
 			"upgrades": ["b_heavy_dao", "b_modao"]},
-		{"id": "b_heavy_dao", "name": "大盾刀兵", "look": "b_heavy_dao", "line": "infantry", "tier": 3, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": TroopTree.A_HEAVY, "upgrades": []},
-		{"id": "b_modao", "name": "陌刀兵", "look": "b_modao", "line": "infantry", "tier": 3, "kit": {"weapon": "modao"}, "armor": TroopTree.A_MEDIUM, "upgrades": []},
+		{"id": "b_heavy_dao", "name": "承胤大盾刀兵", "look": "b_heavy_dao", "line": "infantry", "tier": 3, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": TroopTree.A_HEAVY, "upgrades": []},
+		{"id": "b_modao", "name": "承胤陌刀兵", "look": "b_modao", "line": "infantry", "tier": 3, "kit": {"weapon": "modao"}, "armor": TroopTree.A_MEDIUM, "upgrades": []},
 		# --- 遠程線（徵召兵起點）：近身一律拿刀＋小盾（Leo 2026-12-16）---
-		{"id": "b_levy_archer", "name": "徵召弓手", "look": "b_levy_archer", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_NONE,
+		{"id": "b_levy_archer", "name": "承胤徵召弓手", "look": "b_levy_archer", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_NONE,
 			"upgrades": ["b_strongbow", "b_crossbow"]},
-		{"id": "b_strongbow", "name": "強弓手", "look": "b_strongbow", "line": "archer", "tier": 2, "kit": {"weapon": "bow_strong", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_LIGHT, "upgrades": []},
-		{"id": "b_crossbow", "name": "弩兵", "look": "b_crossbow", "line": "archer", "tier": 2, "kit": {"weapon": "crossbow_b", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_LIGHT_MED,
+		{"id": "b_strongbow", "name": "承胤強弓手", "look": "b_strongbow", "line": "archer", "tier": 2, "kit": {"weapon": "bow_strong", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_LIGHT, "upgrades": []},
+		{"id": "b_crossbow", "name": "承胤弩兵", "look": "b_crossbow", "line": "archer", "tier": 2, "kit": {"weapon": "crossbow_b", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_LIGHT_MED,
 			"tags": ["anti_armor"], "upgrades": ["b_heavy_xbow"]},
-		{"id": "b_heavy_xbow", "name": "重弩兵", "look": "b_heavy_xbow", "line": "archer", "tier": 3, "kit": {"weapon": "heavy_crossbow_b", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_MEDIUM,
+		{"id": "b_heavy_xbow", "name": "承胤重弩兵", "look": "b_heavy_xbow", "line": "archer", "tier": 3, "kit": {"weapon": "heavy_crossbow_b", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_MEDIUM,
 			"tags": ["anti_armor"], "upgrades": []},
 		# --- 騎兵線（徵召兵起點）---
-		{"id": "b_levy_rider", "name": "徵召騎手", "look": "b_levy_rider", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_NONE,
+		{"id": "b_levy_rider", "name": "承胤徵召騎手", "look": "b_levy_rider", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_NONE,
 			"horse": "light_horse_b_levy", "upgrades": ["b_light_cav", "b_armored_cav"]},
-		{"id": "b_light_cav", "name": "輕裝騎兵", "look": "b_light_cav", "line": "cavalry", "tier": 2, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_LIGHT,
+		{"id": "b_light_cav", "name": "承胤輕裝騎兵", "look": "b_light_cav", "line": "cavalry", "tier": 2, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_LIGHT,
 			"horse": "light_horse_b", "tags": ["skirmish"], "upgrades": []},
-		{"id": "b_armored_cav", "name": "裝甲騎兵", "look": "b_armored_cav", "line": "cavalry", "tier": 2, "loadout": "lance", "armor": TroopTree.A_HEAVY, "horse": "warhorse_b",
+		{"id": "b_armored_cav", "name": "承胤裝甲騎兵", "look": "b_armored_cav", "line": "cavalry", "tier": 2, "loadout": "lance", "armor": TroopTree.A_HEAVY, "horse": "warhorse_b",
 			"tags": ["avoid_spears"], "upgrades": ["b_elite_cav"]},
 		# 騎兵線的最高階（Leo 2026-12-23，不做第 4 階）：盔甲刻意停在 55%，不搶 A 國騎士的位置；重型戰馬比一般戰馬慢一點
 		{"id": "b_elite_cav", "name": "承胤重騎兵", "look": "b_elite_cav", "line": "cavalry", "tier": 3, "kit": {"lance": "lance_heavy", "weapon": "cav_sword", "shield": "cav_large"},
@@ -61,7 +62,7 @@ const FACTION := {
 		# 步兵：遠用神臂弓、逼近換長戟、被貼身或在城牆上換刀盾。拿弩、拿戟時沒有盾，怕箭雨
 		{"id": "b_hongyi_guard", "name": "鴻翼戟衛", "look": "b_hongyi_guard", "line": "infantry", "tier": 4, "start": true, "lord_only": WALL_LORDS,
 			"kit": {"weapon": "ji_fine", "ranged": "shenbi_xbow", "close": {"weapon": "dao_fine", "shield": "inf_shield"}, "over": HONGYI_OVER}, "armor": A_HONGYI, "upgrades": []},
-		# 騎兵：先用硬弓射幾箭，收弓平舉騎槍衝鋒，之後換刀盾。近戰比 E 國王室騎士弱一點
+		# 騎兵：先用硬弓射幾箭，收弓平舉騎槍衝鋒，之後換刀盾。近戰比 E 國艾森哈特王室騎士弱一點
 		{"id": "b_hongyi_rider", "name": "鴻翼驍騎", "look": "b_hongyi_rider", "line": "cavalry", "tier": 4, "start": true, "lord_only": WALL_LORDS,
 			"kit": {"lance": "lance_fine", "weapon": "cav_sword", "shield": "cav_fine", "ranged": "cav_hard_bow", "over": HONGYI_CAV_OVER}, "armor": A_HONGYI,
 			"horse": "royal_horse_b_hongyi", "tags": ["avoid_spears"], "upgrades": []},

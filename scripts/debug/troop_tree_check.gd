@@ -210,7 +210,7 @@ func _ready() -> void:
 	var rs := float(TroopDefs.HORSES[royal["horse"]].get("speed", 1.0)) * float(royal["spd_mult"])
 	chk("E 艾森哈特禁衛騎士速度跟 A 重裝騎士差不多（馬速 × 騎術，快不超過 3%）", gs >= rs and gs <= rs * 1.03, "%.3f %.3f" % [gs, rs])
 	var ex4 := UnitDefs.get_def(UnitDefs.index_of("tt:e:e_royal_xbow"))
-	chk("E 王室重弩兵：弩熟練度照階級 80、沒有盾", int(ex4["prof"]["crossbow"]) == 80 and not ex4["shield"], str(ex4["prof"]))
+	chk("E 艾森哈特王室重弩兵：弩熟練度照階級 80、沒有盾", int(ex4["prof"]["crossbow"]) == 80 and not ex4["shield"], str(ex4["prof"]))
 	# 鴻翼背嵬：三種拿法互相指得到、只在領主編成裡
 	for t in [["b_hongyi_guard", 0, "shenbi_xbow", "dao_fine"], ["b_hongyi_rider", 2, "cav_hard_bow", ""]]:
 		var m := UnitDefs.index_of("tt:b:" + t[0])
