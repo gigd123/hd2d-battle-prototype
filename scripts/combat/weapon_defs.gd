@@ -284,7 +284,7 @@ const ALL := [
 	# 鋼鐵戰斧（E 艾森哈特重步兵）：單手戰斧的鋼鐵版，破盾、破甲好一點
 	{"id": "steel_axe", "name": "鋼鐵戰斧", "shield_dmg": 1.7, "break_dmg": 0.5, "break_react": "heavy", "armor_pierce": 0.15, "layer": "axe_hl", "player": false,
 		"troop": {"reach": 1.55, "dmg_min": 13.0, "dmg_max": 18.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 100.0, "max_targets": 2, "knock": 1.1}},
-	# 鋼鐵騎兵長劍（E 艾森哈特王室騎士）／頂級鋼鐵長劍（E 艾森哈特禁衛騎士）
+	# 鋼鐵騎兵長劍（E 艾森哈特重裝騎士）／頂級鋼鐵長劍（E 艾森哈特禁衛騎士）
 	{"id": "cav_steel_sword", "name": "鋼鐵騎兵長劍", "layer": "sword", "player": false, "shield_dmg": 1.1, "armor_pierce": 0.1,
 		"troop": {"reach": 2.0, "dmg_min": 13.0, "dmg_max": 18.0, "cd_min": 0.9, "cd_max": 1.3, "arc_deg": 110.0, "max_targets": 2}},
 	{"id": "cav_steel_master", "name": "頂級鋼鐵長劍", "layer": "sword", "player": false, "shield_dmg": 1.2, "armor_pierce": 0.15,

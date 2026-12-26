@@ -492,7 +492,7 @@ static func armor_knight_plate(root: Node3D) -> void:
 	_sash(root, 0.235)
 
 
-## 黑板甲鑲冷銀邊、大肩甲、深灰短披風（艾森哈特王室騎士）
+## 黑板甲鑲冷銀邊、大肩甲、深灰短披風（艾森哈特重裝騎士）
 static func armor_royal_plate(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -571,7 +571,7 @@ static func helm_knight(root: Node3D) -> void:
 	_plume(head, 0.45, 5, 0.9)
 
 
-## 平頂大盔：冷銀十字窺縫、直立的大盔纓（艾森哈特王室騎士）
+## 平頂大盔：冷銀十字窺縫、直立的大盔纓（艾森哈特重裝騎士）
 static func helm_royal_crest(root: Node3D) -> void:
 	var head := _j(root, "Head")
 	_loft(head, "MetalHelm", [[0.41, 0.03, 0.03], [0.395, 0.125, 0.135], [0.26, 0.160, 0.170], [0.05, 0.162, 0.176], [-0.07, 0.150, 0.165]], E_IRON_L)
@@ -636,7 +636,7 @@ static func shield_cav_ridge(root: Node3D) -> void:
 	_box(mt, "TeamChief", Vector3(0.025, 0.48, 0.11), Vector3(0.090, 0, 0.25), TEAM)
 
 
-## 騎士盾：黑鐵、冷銀寬邊與銀十字（艾森哈特王室騎士）
+## 騎士盾：黑鐵、冷銀寬邊與銀十字（艾森哈特重裝騎士）
 static func shield_cav_silver(root: Node3D) -> void:
 	var mt := _cav_shield(root, E_IRON, E_SILVER, 1.06)
 	_box(mt, "MetalPale", Vector3(0.025, 0.075, 0.66), Vector3(0.088, 0, -0.08), E_SILVER)
@@ -692,7 +692,7 @@ static func lance_iron(root: Node3D) -> void:
 	_cyl(w, "Lance__MetalVamplate", 0.035, 0.105, 0.11, Vector3(0, 0.16, 0), E_STEEL)
 
 
-## 黑桿銀箍騎槍（艾森哈特王室騎士）
+## 黑桿銀箍騎槍（艾森哈特重裝騎士）
 static func lance_banded(root: Node3D) -> void:
 	var w := _lance(root, E_IRON, 0.038)
 	_cyl(w, "Lance__MetalVamplate", 0.035, 0.115, 0.13, Vector3(0, 0.16, 0), E_SILVER)
