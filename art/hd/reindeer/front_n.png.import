@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://dooxp1s3e4uhf"
-path="res://.godot/imported/front_n.png-e0cb5a459e61ad12923065383b1f52fd.image"
+path="res://.godot/imported/front_n.png-e0cb5a459e61ad12923065383b1f52fd.ctex"
 
 [deps]
 
 source_file="res://art/hd/reindeer/front_n.png"
-dest_files=["res://.godot/imported/front_n.png-e0cb5a459e61ad12923065383b1f52fd.image"]
+dest_files=["res://.godot/imported/front_n.png-e0cb5a459e61ad12923065383b1f52fd.ctex"]
 
 [params]
 

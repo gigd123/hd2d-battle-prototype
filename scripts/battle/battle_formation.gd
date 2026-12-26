@@ -269,9 +269,9 @@ func _sample(s: int, wedge: bool, str_v: float) -> void:
 func summary_line() -> String:
 	var parts: Array[String] = []
 	if stat_wall_n > 0:
-		parts.append("盾牆交戰中平均強度 %d%%" % roundi(stat_wall_sum / stat_wall_n * 100.0))
+		parts.append(Lang.t("盾牆交戰中平均強度 {0}%", [roundi(stat_wall_sum / stat_wall_n * 100.0)]))
 	if stat_wedge_n > 0:
-		parts.append("楔形衝鋒中平均強度 %d%%" % roundi(stat_wedge_sum / stat_wedge_n * 100.0))
+		parts.append(Lang.t("楔形衝鋒中平均強度 {0}%", [roundi(stat_wedge_sum / stat_wedge_n * 100.0)]))
 	return "　".join(parts)
 
 

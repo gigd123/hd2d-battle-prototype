@@ -12,14 +12,18 @@ extends Node3D
 ## - 畫面由 SoldierRenderer 讀取這些陣列繪製；邏輯完全不知道畫面怎麼畫。
 
 signal battle_finished(winner_team: int)
+signal wall_lost(retreated: bool)           # 兩段式的城鎮：城牆失守（或守方自己撤），第一段結束
 ## 以下訊號只給畫面／音效回饋用
 signal soldier_struck(point: Vector3, landed: bool)          # 士兵之間出手（命中或被擋）
 signal trampled(point: Vector3, speed: float, killed: bool)   # 玩家騎馬撞上敵兵
 signal arrow_fired(point: Vector3)
 signal arrow_hit(point: Vector3, on_unit: bool)
 signal cavalry_impact(point: Vector3, speed: float)            # 騎兵衝撞敵兵
+signal soldier_died(point: Vector3)                            # 士兵陣亡（只給音效）
+signal horse_died(point: Vector3)                              # 騎兵的馬被打死（只給音效）
 signal gate_struck(point: Vector3, broken: bool)               # 攻城槌撞到城門（broken = 這一下撞破了）
 signal shield_broken(point: Vector3, react: int)               # 士兵的盾被打破（react：BreakReact，只給畫面／音效）
+signal stone_landed(point: Vector3)                            # 投石機的石頭落地
 signal siege_event(text: String)                               # 攻城戰的戰況提示（城門被攻破等）
 signal squad_morale_event(kind: StringName, squad: int)          # 某隊潰散（&"rout"）或重新集結（&"rally"）：只給畫面通知用
 signal morale_event(text: String)                              # 士氣的戰況提示（潰散、重新集結、指揮官倒下）
@@ -128,6 +132,11 @@ const SIDEARM_DRAW := 3.0
 const SIDEARM_SHEATHE := 7.0
 const SIDEARM_SHEATHE_CAV := 3.5
 const SIDEARM_SWITCH := 0.6
+## 近身威脅優先（2026-12-24）：遠程兵（弓、弩、投矛、騎射）身邊 NEAR_THREAT 公尺內有敵人（含玩家）就一律以最近的那個為目標，
+## 不管「圍攻人數已滿」、指定攻擊的敵隊、守城優先射梯子等偏好。以前遠處 4 個弓兵瞄準玩家就佔滿名額，
+## 被玩家貼身的弓兵選不到玩家，繼續射遠處、白白挨打。--no-near-threat 關掉（比較用）。
+const NEAR_THREAT := 4.5
+const NEAR_CAV_SLOW := 3.0          # 騎兵／騎馬的玩家慢到這個速度（m/s）以下 = 停在旁邊砍人：跟步行的敵人一樣 SIDEARM_DRAW 內就拔副武器
 const SIDEARM_SIEGE_DY := 1.7       # 攻城戰：高度差超過這個不拔副武器（砍不到，C++ 寫死同值）
 ## 弓兵近身自保（2026-12-06）：
 ## - 拉開距離：步行的敵人逼近到 ARCHER_MIN_RANGE 內、但沒有人正衝著自己來（沒人把自己當目標）→ 先往後退開，回到射程再放箭；
@@ -209,6 +218,12 @@ const HORSE_HIT_MELEE := 0.4           # 步兵、騎兵近戰砍到騎兵：打
 const HORSE_HIT_ARROW := 0.5           # 箭（馬的身體比人大）
 const HORSE_HIT_CHARGE := 0.5          # 騎兵互撞
 const HORSE_HIT_SET := 0.8             # 長槍截停：槍尖是對著衝來的馬
+## 玩家的馬挨一下截停（長槍、長戟）或平舉騎槍，最多扣生命上限的這個比例（2026-12-24 Leo：玩家的馬全速 16.8，是士兵騎兵的將近兩倍，
+## 傷害跟著速度算，普通馬撞上長戟會一擊死，太突兀）。滿血的馬一定撐得過第一下；截停（馬速歸零）照舊。士兵騎兵不受影響
+const PLAYER_HORSE_HIT_MAX := 0.6
+## 玩家剛被截停後這麼多秒內不會再被第二個人截停（一般攻擊照打）；不然整排長戟在下一刻接著刺，馬還是等於一撞就死
+const PLAYER_SPEARED_GAP := 1.0
+var _pl_speared_until := -1.0
 const HORSE_HIT_PLAYER := 0.4          # 玩家近戰砍到騎兵（用玩家自己的亂數擲）
 const HORSE_KNOCKDOWN := 1.5           # 落馬後倒地幾秒
 const HORSE_FALL_DMG := 15.0           # 摔下馬騎士受的傷：HORSE_FALL_DMG + 當下速度 × HORSE_FALL_PER_SPEED（騎士的盔甲照樣減傷）
@@ -319,7 +334,7 @@ const ALT_SWITCH := 0.6
 enum Guard { NONE, ARROW, STEADY, WALL }   # guard[i].y：0 沒舉、1 擋箭（步兵減速）、2 舉盾不減速（騎兵擋箭、步兵擋衝鋒）、3 盾牆
 
 ## 攻城戰的小隊任務
-enum Role { NORMAL, RAM, RESERVE, WALLGUARD, GATE }
+enum Role { NORMAL, RAM, RESERVE, WALLGUARD, GATE, YARD }
 
 const TARGET_PLAYER := -2
 const NO_TARGET := -1
@@ -384,6 +399,7 @@ var lvl := PackedByteArray()            # 攻城戰：所在層（0 地面、1 �
 var lo := PackedInt32Array()            # 武器配置（UnitDefs 的編號），也是士兵圖集的編號
 var guard := PackedVector3Array()       # 舉盾：x、z = 舉盾方向（水平單位向量），y = Guard 種類；(0,0,0) = 沒舉。由 _guard_tick 依小隊狀態寫入
 var guard_list := PackedInt32Array()    # 目前 guard 不是 0 的士兵（畫面只畫這些人的盾）
+var _near_r := NEAR_THREAT              # 近身威脅優先的半徑（0 = 關掉，--no-near-threat／--no-reactions）；建配置表時設定
 var side_out := PackedByteArray()       # 弓兵：1 = 收起弓、拿著副武器（短刀）；見 SIDEARM_*
 var horse_hp := PackedFloat32Array()    # 馬的血量（> 0 = 騎在活馬上；0 = 沒有馬或馬死了）。騎士先死時馬的血留著（之後 Phase 5 空馬用）
 var ut0 := PackedByteArray()            # 開場時的兵種（落馬的騎兵陣亡、逃跑時仍算騎兵）
@@ -488,6 +504,13 @@ var _l_shot_anim := PackedFloat64Array()    # 出手動作秒數（弓 0.6；弩
 var _l_pdmg := PackedFloat64Array()         # 投射物傷害倍率（乘進 arrow_mult）
 var _l_pierce := PackedFloat64Array()       # 穿甲：打到有盔甲的人時盔甲減傷 × (1 − pierce)
 ## 雙手武器重新定位（2026-12-14）：近戰破甲、對「正在衝鋒」騎兵的加成（見 WeaponDefs 的 armor_pierce、vs_charge、charge_stop）
+## 穿隙爆擊（2026-12-24 Leo）：細小、細長的武器鑽進盔甲縫隙。沒被盾擋下的一擊有這個機率爆擊：
+## 傷害 = 基礎傷害 × CRIT_MULT，不算盔甲、也不再算破甲；打在馬身上不算爆擊。被打的是玩家或主將時倍率用 CRIT_MULT_LORD。
+## 不看部位、方向、是否正在交戰。機率寫在 WeaponDefs（近戰 crit、投射物 pcrit），C++ 同一套
+const CRIT_MULT := 2.5
+const CRIT_MULT_LORD := 1.5
+var _l_crit := PackedFloat64Array()         # 近戰爆擊率（0 = 沒有，也不擲亂數）
+var _l_pcrit := PackedFloat64Array()        # 投射物爆擊率
 var _l_mpierce := PackedFloat64Array()      # 近戰破甲：這把近戰武器打到有盔甲的人時，盔甲減傷 × (1 − 這個)（雙手斧的重擊）
 var _l_vs_charge := PackedFloat64Array()    # 近戰砍中正朝自己衝鋒的騎兵：傷害 × 這個（陌刀；1 = 沒有）
 var _l_charge_stop := PackedFloat64Array()  # 近戰砍中正朝自己衝鋒的騎兵：馬速剩這麼多（陌刀；1 = 不影響）
@@ -574,6 +597,8 @@ var stat_dead := PackedInt32Array()
 var stat_kill_src := PackedInt32Array()
 ## 每一方的 AI 指揮官設定（BattleSetup.AiMode）；ai_team[t] = false 表示由玩家指揮
 var ai_team := [false, true]
+## 在沒有城牆的據點裡打（村莊戰）才有：佈陣與電腦指揮（BattleTownAI）、繞房子（TownNav）；其他戰鬥是 null
+var town: BattleTownAI = null
 ## 士氣與潰散（scripts/battle/battle_morale.gd）：只在用戰鬥設定開的野戰、而且設定有開時才有，否則是 null
 var morale: BattleMorale = null
 ## 陣型完整性（scripts/battle/battle_formation.gd）：只在用戰鬥設定開的野戰、而且設定有開時才有，否則是 null
@@ -582,6 +607,10 @@ var formation: BattleFormation = null
 var skills: BattleSkills = null
 ## 英雄戰鬥風格（scripts/battle/battle_hero_ai.gd）：有任一方主將設了風格才建立；null = 跟改版前完全一樣
 var hero_ai: BattleHeroAI = null
+## 戰象玩法（battle_elephants.gd）：場上有戰象的野戰才建立，沒有就是 null、戰鬥結果跟以前逐值相同
+var elephants: BattleElephants = null
+## 帶好幾種武器、依戰況自己換的兵種（battle_weapon_sets.gd）：場上有才建立
+var weapon_sets: BattleWeaponSets = null
 var ai_mode := [BattleSetup.AiMode.HOLD, BattleSetup.AiMode.NORMAL]
 var _ai_charged := [false, false]
 var _ai_stood := [false, false]       # 堅守模式：已經下過堅守命令
@@ -647,7 +676,16 @@ var siege_attacker := 1                 # 攻方陣營；守方 = 1 - siege_atta
 var siege_start_delay := 6.0            # 開局幾秒後攻方開始進攻
 var siege_time_limit := 600.0           # 時間到攻方還沒打下來 → 守方勝
 var siege_started := false
+var _spent_go := {}                     # 守方箭用完、正在過去打城內敵人的小隊（_siege_spent_defenders）
 var sortie := false                     # 守方出城追擊（攻方快死光時）
+# 僵持（_siege_stall_check）：開打以後 SIEGE_STALL_T 秒沒有人陣亡 → 開到打完。平常的攻城戰碰不到，結果不變
+const SIEGE_STALL_T := 30.0
+const STALL_REACH := 0.35               # 隔著梯頂女兒牆打：貼不近，改成探身就砍（揮砍本來就搆得到武器距離 ＋0.4）
+const STALL_LADDER_DY := 2.6            # 同一道梯子上迎面碰到：間距 LADDER_GAP 時高低差超過平常的 1.7／1.8 公尺，誰都打不到誰
+var siege_stall := false
+var _stall_alive := -1
+var _stall_t := 0.0
+var _player_led := false                # 玩家下過命令
 var _gate_event_done := false
 var _siege_start_counts := PackedInt32Array([0, 0])
 
@@ -682,6 +720,7 @@ func setup(p_terrain: BattleTerrain, p_player: PlayerController) -> void:
 
 
 func _build_loadout_tables() -> void:
+	_near_r = NEAR_THREAT if (GameConfig.reactions_enabled and GameConfig.near_threat_enabled) else 0.0
 	var n := UnitDefs.count()
 	# Packed 陣列是值型別，要逐一 resize（放進陣列迴圈 resize 的是複本）
 	_l_reach.resize(n); _l_dmg_min.resize(n); _l_dmg_max.resize(n); _l_cd_min.resize(n); _l_cd_max.resize(n)
@@ -702,6 +741,7 @@ func _build_loadout_tables() -> void:
 	_l_couch_dmg.resize(n); _l_couch_spd.resize(n); _l_couch_shield.resize(n); _l_couch_break.resize(n)
 	_l_range.resize(n); _l_shot_min.resize(n); _l_shot_max.resize(n); _l_shot_anim.resize(n); _l_pdmg.resize(n)
 	_l_mpierce.resize(n); _l_vs_charge.resize(n); _l_charge_stop.resize(n); _l_cav_pierce.resize(n); _l_move_spread.resize(n)
+	_l_crit.resize(n); _l_pcrit.resize(n)
 	_l_pierce.resize(n); _l_spread.resize(n); _l_ammo.resize(n); _l_spent.resize(n); _l_pshield.resize(n); _l_proj.resize(n)
 	_l_spd.resize(n); _l_tags.resize(n); _l_alt.resize(n)
 	_range_max = ARCHER_RANGE
@@ -771,6 +811,8 @@ func _build_loadout_tables() -> void:
 		_l_pdmg[k] = float(d["proj_dmg"])
 		_l_pierce[k] = float(d["pierce"])
 		_l_mpierce[k] = float(d["armor_pierce"])
+		_l_crit[k] = float(d["crit"])
+		_l_pcrit[k] = float(d["pcrit"])
 		_l_vs_charge[k] = float(d["vs_charge"])
 		_l_charge_stop[k] = float(d["charge_stop"])
 		_l_cav_pierce[k] = float(d["cav_pierce"])
@@ -937,13 +979,14 @@ func spawn_from_setup(st: BattleSetup) -> void:
 		var sign_x := -1.0 if t == 0 else 1.0
 		var fwd := Vector3(-sign_x, 0, 0)
 		var groups := [[], [], []]           # 步兵、弓兵、騎兵：每項 [配置, 人數]
-		var rows: Array = st.armies[t]
+		var rows: Array = BattleElephants.cap_rows(st.armies[t])      # 戰象每 100 人最多 1 頭
 		for k in rows.size():
 			var n := int(rows[k]["count"])
 			if t == st.player_side and k == skip_row:
 				n -= 1
 			var u := clampi(int(rows[k]["unit"]), 0, 2)
-			var l := UnitDefs.resolve(str(rows[k]["loadout"]), u)
+			# 街道戰帶進來的人直接指定配置（落馬的騎兵、守城的劍盾兵不在編成選單裡）
+			var l: int = rows[k]["lo"] if rows[k].has("lo") else UnitDefs.resolve(str(rows[k]["loadout"]), u)
 			while n > 0:
 				var m := mini(n, squad_size)
 				groups[u].append([l, m])
@@ -977,17 +1020,27 @@ func spawn_from_setup(st: BattleSetup) -> void:
 				max_depth = maxf(max_depth, depth)
 				var anchor := Vector3(sign_x * (deploy_gap * 0.5 + depth), 0, clampf(lateral, -lim, lim))
 				anchor.x = clampf(anchor.x, -lim, lim)
+				if town != null:
+					var at := town.place(t, u, k)
+					anchor = at[0]
+					fwd = at[1]
 				var sq := _add_squad(t, anchor, fwd, u, int(list[k][0]))
 				for m in int(list[k][1]):
 					_add_soldier(t, sq, m)
 		rear_x[t] = clampf(sign_x * (deploy_gap * 0.5 + max_depth + 9.0), -lim, lim)
+	if town != null and town.att == 1:
+		rear_x = [rear_x[1], rear_x[0]]        # 街道戰玩家當守方：陣營 0 的後方在城裡那一頭
 	_init_offsets()
+	if town != null and town.carry != null:
+		town.carry.apply(self)
 	if st.morale and siege == null:
 		morale = BattleMorale.new(self, st.seed_value)
 		skills = BattleSkills.new(self, morale, st.commander, st.seed_value)
 		if BattleHeroAI.any(st.hero_style):
 			hero_ai = BattleHeroAI.new(self, st.hero_style)
 		morale.start()
+		if town != null and town.carry != null:
+			town.carry.apply_morale(morale)
 		skills.start()
 		if hero_ai != null:
 			hero_ai.start()
@@ -1001,6 +1054,12 @@ func spawn_from_setup(st: BattleSetup) -> void:
 	if st.formation and siege == null:
 		formation = BattleFormation.new(self)
 		formation.start()
+	if siege == null and BattleElephants.any(self):
+		elephants = BattleElephants.new(self)
+		elephants.start()
+	if town != null:
+		town.start()
+	_start_weapon_sets()
 	if renderer:
 		renderer.setup(self)
 
@@ -1015,7 +1074,7 @@ func spawn_parade(p: TroopParade) -> void:
 		var sq := _add_squad(0, g["anchor"], TroopParade.FACE, g["unit"], g["loadout"])
 		for m in g["count"]:
 			_add_soldier(0, sq, m)
-		if g["big"]:                    # 只有一頭：站到名牌正下方（隊形的第一格在最邊邊）
+		if g["count"] == 1:             # 只有一頭（一人）：站到名牌正下方（隊形的第一格在最邊邊）
 			pos[count - 1].x = g["anchor"].x
 			prev_pos[count - 1].x = g["anchor"].x
 	_rebuild_grid()
@@ -1061,11 +1120,13 @@ func _clear() -> void:
 	dbg_set_hits = PackedInt32Array([0, 0])
 	n_charge_cuts = PackedInt32Array([0, 0])
 	n_charge_cut_kills = PackedInt32Array([0, 0])
+	n_crits = PackedInt32Array([0, 0])
 	dbg_set_kills = PackedInt32Array([0, 0])
 	dbg_set_dmg = PackedFloat32Array([0, 0])
 	dbg_charge_hits = PackedInt32Array([0, 0])
 	dbg_charge_dmg = PackedFloat32Array([0, 0])
 	dbg_set_pl_hits = 0
+	_pl_speared_until = -1.0
 	dbg_set_pl_dmg = 0.0
 	if flags != null:
 		flags.queue_free()
@@ -1073,6 +1134,8 @@ func _clear() -> void:
 	morale = null
 	skills = null
 	hero_ai = null
+	elephants = null
+	weapon_sets = null
 	lord_growth = null
 	_track = PackedInt32Array([-1, -1])
 	_tr_cd = PackedFloat64Array([1.0, 1.0])
@@ -1221,7 +1284,13 @@ func _clear() -> void:
 	_army_timer = 0.0
 	siege_started = false
 	sortie = false
+	_spent_go.clear()
+	siege_stall = false
+	_player_led = false
 	_gate_event_done = false
+	_yard_done = false
+	walls_gone = false
+	_breach_t = 0.0
 
 
 func _add_squad(t: int, anchor: Vector3, fwd: Vector3, ut: int = UnitType.INFANTRY, loadout := -1) -> int:
@@ -1503,13 +1572,12 @@ func command_status(t: int, mask: int) -> String:
 		var mor := ""
 		if morale != null:
 			var ms := morale.team_summary(t, bits[k])
-			mor = "　士氣 %d" % roundi(ms.x) if ms.y == 0 else "　士氣 %d・潰散 %d 隊" % [roundi(ms.x), int(ms.y)]
+			mor = Lang.t("　士氣 {0}", [roundi(ms.x)]) if ms.y == 0 else Lang.t("　士氣 {0}・潰散 {1} 隊", [roundi(ms.x), int(ms.y)])
 		if formation != null:
 			var fc := formation.team_summary(sel)
 			if fc >= 0.0:
-				mor += "　陣型 %d%%" % roundi(fc * 100.0)
-		lines.append("%s%s %d 隊 %d 人　%s・%s%s%s" % ["▶ " if (mask & bits[k]) != 0 else "　 ", names[k], sel.size(), men,
-			"／".join(orders.keys()), "／".join(forms.keys()), "・保持陣型" if keep else "", mor])
+				mor += Lang.t("　陣型 {0}%", [roundi(fc * 100.0)])
+		lines.append(Lang.t("{0}{1} {2} 隊 {3} 人　{4}・{5}{6}{7}", ["▶ " if (mask & bits[k]) != 0 else "　 ", names[k], sel.size(), men, Lang.list(orders.keys(), "／"), Lang.list(forms.keys(), "／"), "・保持陣型" if keep else "", mor]))
 	if skills != null and skills.status_line(t) != "":
 		lines.append(skills.status_line(t))
 	return "\n".join(lines)
@@ -1641,8 +1709,7 @@ func _apply_command(cmd: Dictionary) -> void:
 			for s in sel:
 				_set_stand(s, false)     # 換別的命令就解除堅守
 				if siege != null and squad_role[s] == Role.RAM and order != Order.CHARGE:
-					squad_role[s] = Role.NORMAL
-					squad_ladder[s] = -1    # RAM 用這欄存推槌槽位偏移（0／10），轉成一般隊要清掉，不然會被當成梯子編號
+					_ram_release(s)
 				var f := fwd if fwd.length() > 0.1 else squad_facing[s]
 				match order:
 					Order.HOLD:
@@ -1677,8 +1744,7 @@ func _apply_stand(sel: Array[int], on: bool, fwd: Vector3) -> void:
 	for s in sel:
 		_set_stand(s, true)
 		if siege != null and squad_role[s] == Role.RAM:
-			squad_role[s] = Role.NORMAL
-			squad_ladder[s] = -1
+			_ram_release(s)
 		if squad_order[s] == Order.MOVE:
 			squad_order[s] = Order.HOLD
 		elif squad_order[s] != Order.HOLD:
@@ -1752,6 +1818,10 @@ func _march(delta: float) -> void:
 			squad_anchor[s] = g
 			squad_order[s] = Order.HOLD
 			continue
+		if town != null:
+			# 據點裡：集結點沿著路繞過房子
+			to = town.nav.march(s, Vector2(a.x, a.z), Vector2(g.x, g.z)) - Vector2(a.x, a.z)
+			d = maxf(to.length(), 0.01)
 		var step := minf(d, spd * delta)
 		squad_anchor[s] = Vector3(a.x + to.x / d * step, 0, a.z + to.y / d * step)
 
@@ -1775,6 +1845,8 @@ func _physics_process(delta: float) -> void:
 	_sim_phase = (_sim_phase + 1) % sim_div
 	var sd := delta * sim_div
 
+	if town != null:
+		town.nav.begin_step()
 	_rebuild_grid()
 	var t1 := Time.get_ticks_usec()
 
@@ -1818,6 +1890,8 @@ func _physics_process(delta: float) -> void:
 		var th := Time.get_ticks_usec()
 		if hero_ai != null:
 			hero_ai.pre_decide(delta)
+		if elephants != null:
+			elephants.pre_decide(delta)
 		th = Time.get_ticks_usec() - th
 		_field_decide(sd)
 		if hero_ai != null:
@@ -1826,8 +1900,14 @@ func _physics_process(delta: float) -> void:
 			th += Time.get_ticks_usec() - th2
 			_hero_acc += th
 			_hero_max = maxi(_hero_max, th)
+		if elephants != null:
+			elephants.post_decide()
+		if town != null:
+			town.nav.steer(self)
 		t2 = Time.get_ticks_usec()
 		_field_move_pass(sd)
+		if elephants != null:
+			elephants.after_move(delta)
 		t_mvpass = Time.get_ticks_usec() - t2
 		if _couch_on and _couch_any:
 			_couch_pass(delta)
@@ -1837,6 +1917,8 @@ func _physics_process(delta: float) -> void:
 		# 攻城戰（第 4 步，有 C++ 引擎就用 C++ 版）：攻擊名額、個人決策、行動、出手、放箭，每個士兵決策完立刻移動
 		t2 = Time.get_ticks_usec()
 		_siege_soldiers(sd)
+	if weapon_sets != null:
+		weapon_sets.tick()
 	var t3 := Time.get_ticks_usec()
 	_field_arrows(delta)
 	if loose != null:
@@ -1870,6 +1952,11 @@ func _physics_process(delta: float) -> void:
 				print("[perf] 英雄風格 AI 每物理步平均 %.3f ms　最重的一步 %.2f ms" % [_hero_acc / 120000.0, _hero_max / 1000.0])
 				_hero_acc = 0
 				_hero_max = 0
+			if town != null:
+				print("[perf] 找路 每物理步平均 %.3f ms　最重的一步 %.2f ms　查路 %d 次" % [town.nav.stat_us / 120000.0, town.nav.stat_max / 1000.0, town.nav.stat_paths])
+				town.nav.stat_us = 0
+				town.nav.stat_max = 0
+				town.nav.stat_paths = 0
 			if siege == null:
 				print("[perf] 電腦指揮官 每物理步平均 %.3f ms　最重的一步 %.2f ms" % [_ai_acc / 120000.0, _ai_max / 1000.0])
 				_ai_acc = 0
@@ -1961,6 +2048,9 @@ func _cell_of(x: float, z: float) -> int:
 
 
 func _army_tick(delta: float) -> void:
+	if town != null:
+		town.tick(delta)
+		return
 	# 新版電腦指揮官：兩方錯開半個週期各算各的（500 對 500 時一次約 1 ms，不要擠在同一個物理步）
 	for t in 2:
 		if _ai_new(t):
@@ -1986,6 +2076,8 @@ func _army_tick(delta: float) -> void:
 			else:
 				_ai_archers_close_in(t)
 			continue
+		if ai_team[t] and _ai_phase[t] >= 2 and not _ai_legacy[t]:
+			_ai_idle_charge(t)
 		if not ai_team[t] or _ai_phase[t] >= 2:
 			continue
 		var mode: int = ai_mode[t]
@@ -2043,6 +2135,7 @@ func _ai_commander(t: int) -> void:
 				_ai_note(t, "弓兵也壓上去")
 			else:
 				_ai_archers_close_in(t)
+		_ai_idle_charge(t)
 		_ai_walls(t)
 		_ai_cavalry(t)
 		return
@@ -2083,11 +2176,11 @@ func _ai_commander(t: int) -> void:
 		stand_for = 0.0
 	var why := ""
 	if _foe_foot_near(t, AI_FOE_CLOSE):
-		why = "敵步兵逼近"
+		why = "敵步兵逼近"   # i18n:off 開發者紀錄
 	elif _ai_stand_t[t] >= 0.0 and battle_time - _ai_stand_t[t] >= stand_for:
-		why = "對射 %.0f 秒" % (battle_time - _ai_stand_t[t])
+		why = "對射 %.0f 秒" % (battle_time - _ai_stand_t[t])   # i18n:off 開發者紀錄
 	elif battle_time > (60.0 if terrain.size_m <= 320 else 100.0):
-		why = "推進逾時"
+		why = "推進逾時"   # i18n:off 開發者紀錄
 	if why != "":
 		_ai_phase[t] = 2
 		_ai_charge_t[t] = battle_time
@@ -2158,6 +2251,13 @@ func _any_gap_below(a: Array[int], b: Array[int], r: float) -> bool:
 ## 電腦指揮官的騎兵：攔敵騎、打落單弓兵、等步兵接敵後繞側翼
 func _ai_cavalry(t: int) -> void:
 	var mine := _select(t, MASK_CAV)
+	if elephants != null:
+		# 戰象不繞側翼、不攔騎兵：跟步兵一起推進，步兵衝鋒就從正面踩進去
+		for s in mine.duplicate():
+			if elephants.is_elephant_squad(s):
+				mine.erase(s)
+				if _ai_phase[t] >= 2 and squad_order[s] != Order.CHARGE:
+					squad_order[s] = Order.CHARGE
 	if mine.is_empty():
 		return
 	var e_foot := _select(1 - t, MASK_INF)
@@ -2165,6 +2265,11 @@ func _ai_cavalry(t: int) -> void:
 	var e_cav := _select(1 - t, MASK_CAV)
 	var my_arc := _select(t, MASK_ARC)
 	var my_foot := _select(t, MASK_INF)
+	if elephants != null:
+		# 騎兵不去攔戰象（騎兵撞象很吃虧）；敵軍只剩戰象時才打
+		var others := e_cav.filter(func(s: int) -> bool: return not elephants.is_elephant_squad(s))
+		if not (e_foot.is_empty() and e_arc.is_empty() and others.is_empty()):
+			e_cav.assign(others)
 	if e_foot.is_empty() and e_arc.is_empty() and e_cav.is_empty():
 		return
 	# 敵軍的正面方向與陣線寬度（以敵步兵＋弓兵；都沒有就用全軍）
@@ -2370,7 +2475,7 @@ func _ai_cavalry(t: int) -> void:
 		squad_facing[s] = to.normalized()
 		_start_move(s, c2, wp)
 		_ai_note(t, "騎兵隊%d 繞%s翼去打敵%s隊%d%s" % [s, "右" if side > 0 else "左", U_NAMES[squad_type[pick]], pick,
-			"（落單）" if alone.has(pick) else ("（敵正面是長槍／盾牆）" if front_hard else "")])
+			"（落單）" if alone.has(pick) else ("（敵正面是長槍／盾牆）" if front_hard else "")])   # i18n:off
 
 
 ## 這一隊是不是長槍隊（長桿武器：會截停騎兵、敵人貼近會退開保持距離；長槍、雙手長槍、長戟、長柄刀）
@@ -2848,6 +2953,17 @@ func _ai_archers_close_in(t: int) -> void:
 		_start_move(s, squad_anchor[s], terrain.clamp_to_map(squad_anchor[s] + dir * adv, 6.0))
 
 
+## 衝鋒令只下一次，之後才變成守位的小隊會漏掉、整場站著不動；兩邊都剩這種小隊時就永遠打不完。這裡把它們補進衝鋒：
+## - 箭或投矛用完、整隊變步兵的弓兵隊：變成步兵時，步兵的衝鋒令早就下過了
+## - 全軍衝鋒之後，潰散又集結回來的弓兵隊（BattleMorale._rally 讓弓兵原地守位）
+## 正在排盾牆擋騎兵的不動，由 _ai_walls 收盾牆時再衝
+func _ai_idle_charge(t: int) -> void:
+	for s in squad_count:
+		if squad_team[s] == t and squad_alive[s] > 0 and squad_order[s] == Order.HOLD \
+				and (_is_foot(s) and _ai_wall[s] != AiWall.CAV or squad_type[s] == UnitType.ARCHER and _ai_phase[t] == 3):
+			squad_order[s] = Order.CHARGE
+
+
 func _ai_charge(t: int, mask: int) -> void:
 	_ai_phase[t] = 2 if mask != MASK_ALL else 3
 	_ai_charge_t[t] = battle_time
@@ -2941,6 +3057,7 @@ func _squad_tick(delta: float) -> void:
 	command_queue.clear()
 	for cmd in pending:
 		_apply_command(cmd)
+		_player_led = _player_led or (player != null and cmd["team"] == player.team)
 	_march(delta)
 	for s in squad_count:
 		squad_timer[s] -= delta
@@ -3112,11 +3229,11 @@ func _siege_guard() -> void:
 		var g := Vector3.ZERO
 		if state[i] != State.DEAD and (_l_tags[lo[i]] & Tag.SHIELD_ADVANCE) != 0 and _l_shield[lo[i]] == 1 and shield_hp[i] != 0.0:
 			if team[i] == att:
-				if lvl[i] == 0 and pos[i].x < SiegeMap.WALL_X0 - 0.5:
+				if lvl[i] == 0 and pos[i].x < siege.lay.wall_x0 - 0.5:
 					g = want
-			elif lvl[i] == 1 and pos[i].x < SiegeMap.WALL_X1 and not sortie and not _siege_foe_near(i):
+			elif lvl[i] == 1 and pos[i].x < siege.lay.wall_x1 and not sortie and not _siege_foe_near(i):
 				g = want_d
-		elif state[i] != State.DEAD and team[i] == att and lvl[i] == 0 and pos[i].x < SiegeMap.WALL_X0 - 0.5 \
+		elif state[i] != State.DEAD and team[i] == att and lvl[i] == 0 and pos[i].x < siege.lay.wall_x0 - 0.5 \
 				and _l_shield[lo[i]] == 1 and shield_hp[i] != 0.0:
 			# 攻方有盾的士兵在城外地面（往雲梯走、梯腳排隊、推攻城槌）：跟野戰一樣，看到箭飛來／中箭就朝射手舉盾
 			# （2026-12-16：以前攻城戰關掉這個反應，有盾步兵攻城只靠盾的被動擋箭，被擋下的不到一成）。上了梯子、牆頂照舊不舉
@@ -3226,6 +3343,7 @@ func _on_arrow_incoming(j: int, flight: float, from: Vector3) -> void:
 
 ## 士兵自主反應：弓兵換副武器（只在野戰、配置有副武器的弓兵、沒被打暈時每步呼叫）。回傳這一步是否拿著副武器。
 ## 拔刀：目標是步行的敵人且在 SIDEARM_DRAW 內，或騎兵／騎馬的玩家且在 ARCHER_POINT_BLANK 內。
+## 騎兵幾乎停下來（NEAR_CAV_SLOW）時跟步行的敵人一樣早拔。
 ## 收刀：沒有目標，或目標退到 SIDEARM_SHEATHE（騎兵 SIDEARM_SHEATHE_CAV）外。換武器的 SIDEARM_SWITCH 秒內不能出手。
 func _sidearm_switch(i: int, p: Vector3, tg: int) -> bool:
 	if tg == NO_TARGET:
@@ -3239,7 +3357,11 @@ func _sidearm_switch(i: int, p: Vector3, tg: int) -> bool:
 		d = INF                          # 攻城戰：目標在別層（梯子下段、城下）砍不到，照舊用弓
 	var mounted := (tg >= 0 and utype[tg] == UnitType.CAVALRY) or (tg == TARGET_PLAYER and player.mounted)
 	if side_out[i] == 0:
-		if d < (ARCHER_POINT_BLANK if mounted else SIDEARM_DRAW):
+		var near_draw := not mounted
+		if mounted and _near_r > 0.0:
+			var tv := vel[tg] if tg >= 0 else player.move_velocity()
+			near_draw = Vector2(tv.x, tv.z).length() < NEAR_CAV_SLOW
+		if d < (SIDEARM_DRAW if near_draw else ARCHER_POINT_BLANK):
 			side_out[i] = 1
 			atk_cooldown[i] = maxf(atk_cooldown[i], SIDEARM_SWITCH)
 			atk_anim[i] = 0.0
@@ -3343,6 +3465,10 @@ func _think(i: int) -> void:
 			cur_d = p.distance_to(pos[tg])
 		if pd < radius and pd < cur_d and _player_att_n < max_attackers_player and (siege == null or _siege_can_target_player(i)):
 			tg = TARGET_PLAYER
+	if _near_r > 0.0 and (utype[i] == UnitType.ARCHER or (_l_tags[lo[i]] & Tag.HORSE_ARCHER) != 0):
+		var nt := _near_threat(i, p, my_team)
+		if nt != NO_TARGET:
+			tg = nt                      # 遠程兵：貼身的敵人優先（見 NEAR_THREAT）
 	if order == Order.ROUT:
 		tg = NO_TARGET                 # 潰散：不找目標、不出手，只顧著跑
 	if tg != target[i]:
@@ -3356,6 +3482,30 @@ func _think(i: int) -> void:
 	var near_player := player != null and p.distance_squared_to(player.global_position) < 400.0
 	var engaged := tg != NO_TARGET and _target_pos(tg).distance_squared_to(p) < 64.0
 	think_timer[i] = (think_near if (engaged or near_player) else think_far) * rng.randf_range(0.8, 1.2)
+
+
+## 遠程兵身邊 _near_r 公尺內最近的敵人（士兵或玩家，不看圍攻人數）；沒有就回傳 NO_TARGET（C++ near_threat 同一套）
+func _near_threat(i: int, p: Vector3, my_team: int) -> int:
+	var best := NO_TARGET
+	var best_d := _near_r * _near_r
+	var r_cells := int(ceil(_near_r / cell_size))
+	var c0x := clampi(int((p.x - _grid_origin) / cell_size), 0, _grid_w - 1)
+	var c0z := clampi(int((p.z - _grid_origin) / cell_size), 0, _grid_w - 1)
+	for cz in range(maxi(c0z - r_cells, 0), mini(c0z + r_cells + 1, _grid_w)):
+		for cx in range(maxi(c0x - r_cells, 0), mini(c0x + r_cells + 1, _grid_w)):
+			var j := _cell_head[cz * _grid_w + cx]
+			while j != -1:
+				if team[j] != my_team and state[j] != State.DEAD:
+					var d := p.distance_squared_to(pos[j])
+					if d < best_d and (siege == null or (absf(pos[j].y - p.y) <= SIDEARM_SIEGE_DY and _siege_can_target(i, j))):
+						best_d = d
+						best = j
+				j = _cell_next[j]
+	if my_team != player_team() and player != null and player.is_targetable():
+		var pp := player.global_position
+		if p.distance_squared_to(pp) < best_d and (siege == null or (absf(pp.y - p.y) <= SIDEARM_SIEGE_DY and _siege_can_target_player(i))):
+			best = TARGET_PLAYER
+	return best
 
 
 func _find_enemy(i: int, p: Vector3, my_team: int, radius: float) -> int:
@@ -3516,7 +3666,7 @@ func _move_and_fight(delta: float) -> void:
 			if dv.y != 0.0:
 				# 從雲梯上摔下來（只有攻城戰）：拋物線往城外落到地面，落地後照一般屍體滑動
 				var fp := pos[i] + dv * delta
-				fp.x = minf(fp.x, SiegeMap.WALL_X0 - 0.3)
+				fp.x = minf(fp.x, siege.lay.wall_x0 - 0.3)
 				fp = terrain.clamp_to_map(fp, 4.0)
 				var g := _floor_y(lvl[i], fp)
 				if fp.y <= g:
@@ -3588,7 +3738,7 @@ func _move_and_fight(delta: float) -> void:
 					nav = true
 					tp = siege.waypoint(lvl[i], p, tp, _target_zone(tg), _ladder_pref(i), ut == UnitType.CAVALRY)
 					climb = siege.last_climb
-					nav_queue = siege.last_queue
+					nav_queue = siege.last_queue and not _ladder_open(p)
 				elif lvl[i] == 0 and tg >= 0 and lvl[tg] == 1:
 					# 敵人站在坡道下段、就在攻擊距離內：邊打邊往坡道上擠（以前只能站在坡道口打，
 					# 牆上的守軍一個接一個下來補位，一兩個人就能擋住上百人）
@@ -3605,6 +3755,9 @@ func _move_and_fight(delta: float) -> void:
 				to.y = 0.0
 				var d := to.length()
 				var reach: float = _l_reach[lo[i]] + (0.9 if tg == TARGET_PLAYER and player.mounted else 0.0)
+				var near := reach * 0.85
+				if siege_stall and tg >= 0 and lvl[i] + lvl[tg] >= 3:
+					near = reach + STALL_REACH      # 一個在梯上、一個在牆頂（或都在梯上）
 				if d > 0.001:
 					face = to / d
 				if nav:
@@ -3656,7 +3809,7 @@ func _move_and_fight(delta: float) -> void:
 						face = _ha_flee_dir(p, face)
 						disengage_t[i] = HA_FLEE_TIME
 						desired = face * run
-					elif d > archer_range_l(lo[i], p.y - tp.y):
+					elif d > archer_range_l(lo[i], p.y - tp.y) or _arc_walled(i):
 						# 射程外：行進、保持陣型照小隊命令走；衝鋒、攻擊、自由行動往敵人騎
 						if squad_order[squad[i]] == Order.MOVE or (squad_keep[squad[i]] != 0 and squad_order[squad[i]] != Order.CHARGE):
 							use_slot = true
@@ -3672,7 +3825,7 @@ func _move_and_fight(delta: float) -> void:
 							atk_anim[i] = _l_shot_anim[lo[i]]
 							atk_cooldown[i] = rng.randf_range(_l_shot_min[lo[i]], _l_shot_max[lo[i]])
 							_ha_shoot(i, p, tg, d)
-				elif d > reach * 0.85:
+				elif d > near:
 					desired = face * (run if (d > 6.0 or ut == UnitType.CAVALRY) else walk)
 					var tl := lo[i]
 					if (_l_tags[tl] & Tag.THROW) != 0 and siege == null and not drawn and d >= THROW_MIN_RANGE and d <= _l_range[tl] \
@@ -3719,10 +3872,10 @@ func _move_and_fight(delta: float) -> void:
 				var far := false
 				var queue := false
 				if siege != null and (lvl[i] == 2 or siege.zone_of(lvl[i], p.x) != goal_zone \
-						or (lvl[i] == 1 and SiegeMap.tower_split(p, goal))):
+						or (lvl[i] == 1 and (siege.tower_split(p, goal) or siege.tower_detour(p, goal) != goal))):
 					goal = siege.waypoint(lvl[i], p, goal, goal_zone, _ladder_pref(i), ut == UnitType.CAVALRY)
 					climb = siege.last_climb
-					queue = siege.last_queue
+					queue = siege.last_queue and not _ladder_open(p)
 					far = true
 				elif siege != null and lvl[i] == 0 and goal_zone == SiegeMap.Zone.IN:
 					var dt2 := siege.ramp_detour(p, goal, rad[i])
@@ -3821,17 +3974,18 @@ func _field_decide(sd: float) -> void:
 			_decide_params(sd) + _track_params(), rng.state)     # 野戰才接追蹤的主將（攻城的參數後面還有別的）
 	if chk:
 		var dbg0 := [dbg_melee_kills.duplicate(), dbg_fired.duplicate(), n_side_draw.duplicate(), n_shield_blocks.duplicate(),
-			n_charge_cuts.duplicate(), n_charge_cut_kills.duplicate()]
+			n_charge_cuts.duplicate(), n_charge_cut_kills.duplicate(), n_crits.duplicate()]
 		_gd_decide(sd)
 		var c: PackedInt32Array = out[6]
-		var bad := _dc_compare(out[0], out[1], out[2], out[5], out[7], "決策")
+		var bad := _dc_compare(out[0], out[1], out[2], out[5], out[7], "決策")   # i18n:off
 		if out[3] != _mv_desired: bad += 1; _dc_note("決策 desired")
 		if out[4] != _mv_face: bad += 1; _dc_note("決策 face")
 		if int(out[8]) != _arrow_next: bad += 1; _dc_note("決策 arrow_next")
 		var d4 := PackedInt32Array([dbg_melee_kills[0] - dbg0[0][0], dbg_melee_kills[1] - dbg0[0][1], dbg_fired[0] - dbg0[1][0],
 			dbg_fired[1] - dbg0[1][1], 0, 0, 0, 0, think_calls, _player_att_n, 0, 0,
 			n_side_draw[0] - dbg0[2][0], n_side_draw[1] - dbg0[2][1], n_shield_blocks[0] - dbg0[3][0], n_shield_blocks[1] - dbg0[3][1],
-			n_charge_cuts[0] - dbg0[4][0], n_charge_cuts[1] - dbg0[4][1], n_charge_cut_kills[0] - dbg0[5][0], n_charge_cut_kills[1] - dbg0[5][1]])
+			n_charge_cuts[0] - dbg0[4][0], n_charge_cuts[1] - dbg0[4][1], n_charge_cut_kills[0] - dbg0[5][0], n_charge_cut_kills[1] - dbg0[5][1],
+			n_crits[0] - dbg0[6][0], n_crits[1] - dbg0[6][1]])
 		if c != d4: bad += 1; _dc_note("決策 計數 %s vs %s" % [str(c), str(d4)])
 		_dc_check_done(bad)
 	else:
@@ -3853,6 +4007,7 @@ func _field_decide(sd: float) -> void:
 		if c.size() > 19:
 			n_charge_cuts[0] += c[16]; n_charge_cuts[1] += c[17]
 			n_charge_cut_kills[0] += c[18]; n_charge_cut_kills[1] += c[19]
+		_take_crits(c)
 		rng.state = out[7]
 		_arrow_next = out[8]
 	_flush_events()
@@ -3884,16 +4039,17 @@ func _siege_soldiers(sd: float) -> void:
 	var out: Array = native.siege_pass(_decide_soa(), _siege_sqa(), _arrow_arrays(), _siege_params(sd), rng.state)
 	if chk:
 		var dbg0 := [dbg_melee_kills.duplicate(), dbg_fired.duplicate(), n_side_draw.duplicate(), n_shield_blocks.duplicate(),
-			n_charge_cuts.duplicate(), n_charge_cut_kills.duplicate()]
+			n_charge_cuts.duplicate(), n_charge_cut_kills.duplicate(), n_crits.duplicate()]
 		_gd_decide(sd)
 		var c: PackedInt32Array = out[4]
-		var bad := _dc_compare(out[0], out[1], out[2], out[3], out[5], "攻城")
+		var bad := _dc_compare(out[0], out[1], out[2], out[3], out[5], "攻城")   # i18n:off
 		if int(out[6]) != _arrow_next: bad += 1; _dc_note("攻城 arrow_next")
 		var d4 := PackedInt32Array([dbg_melee_kills[0] - dbg0[0][0], dbg_melee_kills[1] - dbg0[0][1], dbg_fired[0] - dbg0[1][0],
 			dbg_fired[1] - dbg0[1][1], 0, 0, 0, 0, think_calls, _player_att_n, 0, 0,
 			n_side_draw[0] - dbg0[2][0], n_side_draw[1] - dbg0[2][1], n_shield_blocks[0] - dbg0[3][0], n_shield_blocks[1] - dbg0[3][1],
-			n_charge_cuts[0] - dbg0[4][0], n_charge_cuts[1] - dbg0[4][1], n_charge_cut_kills[0] - dbg0[5][0], n_charge_cut_kills[1] - dbg0[5][1]])
-		if c != d4: bad += 1; _dc_note("攻城 計數 %s vs %s" % [str(c), str(d4)])
+			n_charge_cuts[0] - dbg0[4][0], n_charge_cuts[1] - dbg0[4][1], n_charge_cut_kills[0] - dbg0[5][0], n_charge_cut_kills[1] - dbg0[5][1],
+			n_crits[0] - dbg0[6][0], n_crits[1] - dbg0[6][1]])
+		if c != d4: bad += 1; _dc_note("攻城 計數 %s vs %s" % [str(c), str(d4)])   # i18n:off
 		_dc_check_done(bad)
 	else:
 		_decide_take(out[0])
@@ -3907,6 +4063,7 @@ func _siege_soldiers(sd: float) -> void:
 		n_shield_blocks[0] += c[14]; n_shield_blocks[1] += c[15]      # 2026-12-16 攻城戰的盾也算耐久
 		n_charge_cuts[0] += c[16]; n_charge_cuts[1] += c[17]
 		n_charge_cut_kills[0] += c[18]; n_charge_cut_kills[1] += c[19]
+		_take_crits(c)
 		think_calls = c[8]
 		_player_att_n = c[9]
 		rng.state = out[5]
@@ -3922,16 +4079,19 @@ func _native_siege_ready() -> bool:
 	if not native.has_method("siege_pass"):
 		return false
 	native.siege_setup(
-		PackedFloat64Array([SiegeMap.WALL_X0, SiegeMap.WALL_X1, SiegeMap.WALK_X0, SiegeMap.WALL_H, SiegeMap.PARAPET_H,
-			SiegeMap.GATE_HALF, SiegeMap.GATE_TUNNEL_H, SiegeMap.LADDER_RUN, SiegeMap.LADDER_HALF, SiegeMap.LADDER_SPEED,
-			SiegeMap.RAMP_RUN, SiegeMap.RAMP_HALF, SiegeMap.BASTION_X.x, SiegeMap.BASTION_X.y, SiegeMap.BASTION_Z.x,
-			SiegeMap.BASTION_Z.y, SiegeMap.RAM_LEN, SiegeMap.RAM_HALF_W, LADDER_DEAL_MULT, SIEGE_WALL_ARROW_MULT, LADDER_GAP,
+		PackedFloat64Array([siege.lay.wall_x0, siege.lay.wall_x1, siege.lay.walk_x0, siege.lay.wall_h, SiegeMap.PARAPET_H,
+			siege.lay.gate_half, siege.lay.gate_tunnel_h, siege.lay.ladder_run, SiegeMap.LADDER_HALF, SiegeMap.LADDER_SPEED,
+			siege.lay.ramp_run, siege.lay.ramp_half, siege.lay.bastion_x.x, siege.lay.bastion_x.y, siege.lay.bastion_z.x,
+			siege.lay.bastion_z.y, SiegeMap.RAM_LEN, SiegeMap.RAM_HALF_W, LADDER_DEAL_MULT, SIEGE_WALL_ARROW_MULT, LADDER_GAP,
 			Role.NORMAL, Role.RAM, Src.CHARGE, SiegeMap.Zone.OUT, SiegeMap.Zone.IN, SiegeMap.Zone.WALL, SiegeMap.Zone.LADDER,
 			LADDER_FALL_VX, LADDER_FALL_VY, LADDER_FALL_G,
-			SiegeMap.TOWER_H, SiegeMap.TOWER_X0, SiegeMap.TOWER_X1, SiegeMap.STAIR_RUN, SiegeMap.STAIR_Z1,
+			siege.lay.tower_h, siege.lay.tower_x0, siege.lay.tower_x1, siege.lay.stair_run, siege.lay.stair_z1,
 			GameConfig.ram_roof, SiegeMap.RAM_ROOF_RIDGE, SiegeMap.RAM_ROOF_EAVE_Y,
-			1.0 if GameConfig.crenel_block else 0.0, SiegeMap.LADDER_SILL_H, SiegeMap.STRIKE_H]),
-		PackedFloat64Array(SiegeMap.LADDER_Z), PackedFloat64Array(SiegeMap.RAMP_Z))
+			1.0 if GameConfig.crenel_block else 0.0, SiegeMap.LADDER_SILL_H, SiegeMap.STRIKE_H,
+			siege.lay.gate_z, siege.lay.inner_x, siege.lay.inner_half, 1.0 if siege.lay.nav_fix else 0.0, Role.YARD,
+			siege.belfry_half_len(), SiegeMap.BELFRY_HALF_W, SiegeMap.BELFRY_TOP, SiegeMap.BELFRY_CLIMB, SiegeMap.BELFRY_MEN_GAP,
+			siege.moat_x.x, siege.moat_x.y, siege.lay.gate_half + SiegeMap.MOAT_BRIDGE_MARGIN, SiegeMap.MOAT_FILL_HALF, SiegeMap.MOAT_WAIT, SiegeMap.MOAT_LOOK] + siege.belfry.map(func(on: bool) -> float: return 1.0 if on else 0.0)),
+		PackedFloat64Array(siege.lay.ladder_z), PackedFloat64Array(siege.lay.ramp_z))
 	_sg_ready = 1
 	return true
 
@@ -3949,11 +4109,14 @@ func _siege_params(sd: float) -> PackedFloat64Array:
 	a.append_array([1.0 if ctx[0] else 0.0, pf.x, pf.y, pf.z, ctx[3], ctx[4], ctx[6], trample_speed, trample_cooldown,
 		siege_attacker, 1.0 if sortie else 0.0, 1.0 if siege.gate_broken else 0.0, rp.x, rp.y, rp.z, siege.base_y])
 	# 2026-12-18：雲梯狀態（每道：架好、有人扛、架設進度、位置 x、z）、守方遠程優先射梯
-	for lk in SiegeMap.LADDER_Z.size():
+	for lk in siege.lay.ladder_z.size():
 		var lp: Vector3 = siege.ladder_pos[lk]
 		a.append_array([1.0 if siege.ladder_up[lk] else 0.0, 1.0 if siege.ladder_carried[lk] else 0.0, siege.ladder_raise[lk], lp.x, lp.z])
 	a.append_array([1.0 if GameConfig.siege_arc_ladder else 0.0, SIEGE_ARC_LADDER_PREF, SIEGE_ARC_RAM_Z,
 		SiegeMap.LADDER_CARRY_R, SiegeMap.LADDER_CARRY_SPEED, QUEUE_STOP, QUEUE_SLOW])
+	for f in siege.moat_fill:
+		a.append(1.0 if f >= 1.0 else 0.0)
+	a.append_array([1.0 if siege_stall else 0.0, STALL_REACH, STALL_LADDER_DY])
 	return a
 
 
@@ -3976,19 +4139,21 @@ func _field_arrows(delta: float) -> void:
 		_track[0], _track[1], _tr_adm[0], _tr_adm[1]])
 	if siege != null:
 		params.append_array([siege.ram_pos.x, siege.ram_pos.y, siege.ram_pos.z])
+		for lp in siege.ladder_pos:
+			params.append(lp.x)             # 攻城塔擋箭要知道塔在哪裡
 	var out: Array = native.arrow_pass(_decide_soa(), squad_alive, _arrow_arrays(), params, rng.state)
 	if chk:
-		var dbg0 := [dbg_arrow_hits.duplicate(), dbg_arrow_kills.duplicate(), dbg_wall_block.duplicate(), n_shield_blocks.duplicate()]
+		var dbg0 := [dbg_arrow_hits.duplicate(), dbg_arrow_kills.duplicate(), dbg_wall_block.duplicate(), n_shield_blocks.duplicate(), n_crits.duplicate()]
 		_deferring = true
 		_update_arrows(delta)
 		_deferring = false
 		var c: PackedInt32Array = out[4]
-		var bad := _dc_compare(out[0], out[1], out[2], out[3], out[5], "箭矢")
+		var bad := _dc_compare(out[0], out[1], out[2], out[3], out[5], "箭矢")   # i18n:off
 		var d4 := PackedInt32Array([0, 0, 0, 0, dbg_arrow_hits[0] - dbg0[0][0], dbg_arrow_hits[1] - dbg0[0][1],
 			dbg_arrow_kills[0] - dbg0[1][0], dbg_arrow_kills[1] - dbg0[1][1], arrows_in_flight, 0,
 			dbg_wall_block[0] - dbg0[2][0], dbg_wall_block[1] - dbg0[2][1], 0, 0, n_shield_blocks[0] - dbg0[3][0], n_shield_blocks[1] - dbg0[3][1],
-			0, 0, 0, 0])
-		if c != d4: bad += 1; _dc_note("箭矢 計數 %s vs %s" % [str(c), str(d4)])
+			0, 0, 0, 0, n_crits[0] - dbg0[4][0], n_crits[1] - dbg0[4][1]])
+		if c != d4: bad += 1; _dc_note("箭矢 計數 %s vs %s" % [str(c), str(d4)])   # i18n:off
 		_dc_check_done(bad)
 	else:
 		_decide_take(out[0])
@@ -4001,9 +4166,15 @@ func _field_arrows(delta: float) -> void:
 		dbg_wall_block[0] += c[10]; dbg_wall_block[1] += c[11]
 		if c.size() > 15:
 			n_shield_blocks[0] += c[14]; n_shield_blocks[1] += c[15]
+		_take_crits(c)
 		arrows_in_flight = c[8]
 		rng.state = out[5]
 	_flush_events()
+
+
+func _take_crits(c: PackedInt32Array) -> void:
+	if c.size() > 21:
+		n_crits[0] += c[20]; n_crits[1] += c[21]
 
 
 ## 第一次用到時把常數與武器配置表交給 C++
@@ -4027,13 +4198,14 @@ func _native_decide_ready() -> bool:
 			ARCHER_STEPBACK_LEASH, SIDEARM_WINDUP, SIDEARM_RECOVER,
 			ARROW_SHIELD_DMG, BreakReact.NONE] + BREAK_STUN + BREAK_KNOCK + [ARMOR_PREF_BASE, Tag.ANTI_ARMOR, THROW_MIN_RANGE, Tag.THROW, Tag.JAVELIN, JAVELIN_THROW_RANGE,
 			Tag.HORSE_ARCHER, HA_KITE_FOOT, HA_KITE_CAV, HA_FLEE_TIME, HA_EDGE, HA_SHOT_H, HA_FLEE_ANGLE,
-			HA_ORBIT_DIST, HA_ORBIT_SPEED, HA_ORBIT_PULL, HA_ORBIT_TURN, 0.0, HA_SHIELDED_PEN, HA_FULL_HP, HA_WOUNDED_MIN, CharacterStats.HA_MOVE_REF]),
+			HA_ORBIT_DIST, HA_ORBIT_SPEED, HA_ORBIT_PULL, HA_ORBIT_TURN, 0.0, HA_SHIELDED_PEN, HA_FULL_HP, HA_WOUNDED_MIN, CharacterStats.HA_MOVE_REF,
+			_near_r, NEAR_CAV_SLOW, CRIT_MULT, CRIT_MULT_LORD]),
 		[PackedFloat64Array(U_WALK), PackedFloat64Array(U_RUN), PackedFloat64Array(U_SPACING), PackedFloat64Array(U_HEIGHT)],
 		[_l_reach, _l_dmg_min, _l_dmg_max, _l_cd_min, _l_cd_max, _l_cos_half, _l_max_t, _l_acc, _l_block, _l_arrow, _l_min_d,
 			_l_close, _l_backoff, _l_knock, _l_vs_cav, _l_g_arrow, _l_g_block, _l_g_charge, _l_armor, _l_side, _l_horse_armor,
 			_l_shield_dmg, _l_break_dmg, _l_break_react,
 			_l_range, _l_shot_min, _l_shot_max, _l_shot_anim, _l_pdmg, _l_pierce, _l_spread, _l_ammo, _l_spent, _l_pshield, _l_spd, _l_tags,
-			_l_mpierce, _l_vs_charge, _l_charge_stop, _l_cav_pierce, _l_move_spread])
+			_l_mpierce, _l_vs_charge, _l_charge_stop, _l_cav_pierce, _l_move_spread, _l_crit, _l_pcrit])
 	_dc_ready = 1
 	return true
 
@@ -4583,8 +4755,9 @@ func _set_busy(j: int) -> void:
 
 ## 長槍截停刺中玩家的馬：j = 刺中的士兵。玩家照常可以舉盾擋（take_damage 會判斷），馬速剩 set_slow
 func _player_speared(j: int, dmg: float) -> void:
-	if player == null or player.dead:
+	if player == null or player.dead or battle_time < _pl_speared_until:
 		return
+	_pl_speared_until = battle_time + PLAYER_SPEARED_GAP
 	dbg_set_pl_hits += 1
 	dbg_set_pl_dmg += dmg
 	_set_busy(j)
@@ -4624,6 +4797,8 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 	var run: float = U_RUN[ut] * _l_spd[lo[i]]
 	if siege != null and _ladder_carrier(i):
 		run *= SiegeMap.LADDER_CARRY_SPEED
+	if siege != null and lvl[i] == 0:
+		desired = siege.moat_steer(p, desired)
 	# 分離力（網格鄰居）
 	var push := Vector3.ZERO
 	var my_r := rad[i]
@@ -4836,7 +5011,7 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 	# 地形：上坡變慢、下坡稍快，涉水與積雪減速
 	var turn_w := 0.0
 	var dl := Vector2(desired.x, desired.z).length()
-	if dl > 0.1 and lvl[i] == 0:
+	if dl > 0.1 and lvl[i] == 0 and not (siege != null and siege.in_moat(p)):
 		desired *= terrain.move_factor(p.x, p.z, desired.x / dl, desired.z / dl, ut == UnitType.CAVALRY and siege == null)
 	if ut == UnitType.CAVALRY:
 		# 馬不能橫著走：身體朝向以有限速度轉向目標方向，速度只沿身體朝向
@@ -4897,7 +5072,8 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 	if siege != null and lvl[i] == 2:
 		# 雲梯上：只能沿梯子上下，速度有上限
 		v.z = 0.0
-		v.x = clampf(v.x, -SiegeMap.LADDER_SPEED, SiegeMap.LADDER_SPEED)
+		var cs := SiegeMap.BELFRY_CLIMB if siege.belfry[siege.nearest_ladder(p.z)] else SiegeMap.LADDER_SPEED
+		v.x = clampf(v.x, -cs, cs)
 		ps = Vector3(clampf(ps.x, -1.5, 1.5), 0, 0)
 	p.x += (v.x + ps.x) * delta
 	p.z += (v.z + ps.z) * delta
@@ -4907,10 +5083,10 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 		elif lvl[i] == 2:
 			p.x = minf(p.x, _ladder_ahead_limit(i))
 		p = siege.resolve(lvl[i], pos[i], p, my_r, climb)
-		if lvl[i] == 2 and siege.last_level == 1 and _ladder_top_blocked(i, p):
+		if lvl[i] == 2 and siege.last_level == 1 and not siege.belfry[siege.nearest_ladder(p.z)] and _ladder_top_blocked(i, p):
 			# 梯頂有敵人擋著：上不去，只能在梯頂跟他打
 			p = pos[i]
-			p.x = minf(p.x, SiegeMap.WALK_X0 - 0.15)
+			p.x = minf(p.x, siege.lay.walk_x0 - 0.15)
 		else:
 			lvl[i] = siege.last_level
 		p = terrain.clamp_to_map(p, 4.0)
@@ -4946,8 +5122,11 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 			var pd := rng.randf_range(_l_dmg_min[l], _l_dmg_max[l])
 			if _tslot(i) >= 0:
 				pd *= _tr_dmg[_tslot(i)]       # 主將強擊（C++ 同）
-			if siege != null and lvl[i] == 2:
+			if siege != null and lvl[i] == 2 and not siege.belfry[siege.nearest_ladder(p.z)]:
 				pd *= LADDER_DEAL_MULT
+			if _l_crit[l] > 0.0 and rng.randf() < _l_crit[l]:
+				pd *= CRIT_MULT_LORD           # 玩家目前沒有盔甲；之後有盔甲時這裡也要略過盔甲（C++ 同）
+				n_crits[team[i]] += 1
 			_hurt_player(3, pd, p, l)
 			_fx_struck(fx_point, true)
 		else:
@@ -4964,7 +5143,7 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 		for gx in range(maxi(cx - rc, 0), mini(cx + rc + 1, _grid_w)):
 			var j := _cell_head[gz * _grid_w + gx]
 			while j != -1:
-				if team[j] != my_team and state[j] != State.DEAD and (siege == null or absf(pos[j].y - p.y) < 1.8):
+				if team[j] != my_team and state[j] != State.DEAD and (siege == null or absf(pos[j].y - p.y) < (STALL_LADDER_DY if siege_stall and lvl[i] == 2 and lvl[j] == 2 else 1.8)):
 					var dx := pos[j].x - p.x
 					var dz := pos[j].z - p.z
 					var d := sqrt(dx * dx + dz * dz)
@@ -5008,7 +5187,7 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 			charging = siege == null and _l_vs_charge[l] != 1.0 and _cav_charging_at(j, p)
 			if charging:
 				dmg *= _l_vs_charge[l]
-		if siege != null and lvl[i] == 2:
+		if siege != null and lvl[i] == 2 and not siege.belfry[siege.nearest_ladder(p.z)]:
 			dmg *= LADDER_DEAL_MULT
 		if blocked:
 			# 盾完全擋下這一擊，只扣盾的耐久；剛好打破時持盾者另外受破盾傷害（C++ 同一套）
@@ -5021,6 +5200,9 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 		if utype[j] == UnitType.CAVALRY:
 			pr = maxf(pr, _l_cav_pierce[l])
 		var pm := _armor_pierce_mult(pr, j) if pr > 0.0 else 1.0
+		if _l_crit[l] > 0.0 and rng.randf() < _l_crit[l]:
+			pm = _crit_mult(j)         # 穿隙爆擊：不算盔甲與破甲（C++ 同一套）
+			n_crits[my_team] += 1
 		dmg *= pm
 		var killed := apply_damage(j, dmg, dir * 0.15 * _l_knock[l], Src.MELEE, -1.0, pm)
 		if killed:
@@ -5051,6 +5233,11 @@ func _cav_charging_at(j: int, p: Vector3) -> bool:
 
 
 ## 近戰破甲：盔甲減傷只剩 (1 − pierce)。apply_damage 會再乘盔甲倍率 a，所以先乘 (1 − (1 − a)(1 − pierce)) / a（跟投射物的穿甲同一條算式）
+## 穿隙爆擊的倍率：先除掉盔甲（apply_damage 會再乘回來），所以實際傷害 = 基礎傷害 × 爆擊倍率
+func _crit_mult(hit: int) -> float:
+	return (CRIT_MULT_LORD if _tslot(hit) >= 0 else CRIT_MULT) / maxf(float(_l_armor[lo[hit]]), 0.01)
+
+
 func _armor_pierce_mult(pierce: float, hit: int) -> float:
 	var a := float(_l_armor[lo[hit]])
 	if pierce <= 0.0 or a >= 1.0 or a <= 0.0:
@@ -5064,7 +5251,9 @@ func _armor_pierce_mult(pierce: float, hit: int) -> float:
 ## 攻城、已衝鋒的弓兵：連續 3 支箭都插在城牆或塔樓上，代表隔著建築射不到，改成走近（必要時走導航點）
 ## 以前最後剩幾個弓兵隔著塔樓對射，一直射不中，拖到時間結束
 func _arc_walled(i: int) -> bool:
-	return siege != null and arc_blocked[i] >= 3 and squad_order[squad[i]] == Order.CHARGE
+	if siege == null:
+		return arc_blocked[i] == 255          # 據點裡中間隔著房子（TownNav 設定；野戰永遠是 0）
+	return arc_blocked[i] >= 3 and squad_order[squad[i]] == Order.CHARGE
 
 
 ## 弓兵被騎兵近身時要退去的位置（最近的己方步兵隊中心）；不用退（不是騎兵、附近沒步兵、已在步兵隊裡、
@@ -5181,15 +5370,15 @@ func _ha_flee_dir(p: Vector3, face: Vector3) -> Vector3:
 func _fire_arrow(i: int, p: Vector3, tg: int, d: float, close := false) -> void:
 	var start := p + Vector3(0, HA_SHOT_H if utype[i] == UnitType.CAVALRY else 1.5, 0)
 	var tp := _target_pos(tg)
-	if siege != null and lvl[i] == 1 and SiegeMap.in_tower_top(p) and tp.y < p.y:
+	if siege != null and lvl[i] == 1 and siege.in_tower_top(p) and tp.y < p.y:
 		# 塔頂往下射（2026-12-16）：箭從塔樓朝目標那一面的外側出發（城外 → 塔樓外側面，城門口 → 靠城門那一面）
-		if tp.x < SiegeMap.BASTION_X.x:
-			start.x = SiegeMap.BASTION_X.x - 0.2
-		elif absf(tp.z) < SiegeMap.BASTION_Z.x:
-			start.z = signf(p.z) * (SiegeMap.BASTION_Z.x - 0.2)
-	elif siege != null and lvl[i] == 1 and p.x < SiegeMap.WALL_X1 and tp.x < SiegeMap.WALL_X0:
+		if tp.x < siege.lay.bastion_x.x:
+			start.x = siege.lay.bastion_x.x - 0.2
+		elif absf(tp.z - siege.lay.gate_z) < siege.lay.bastion_z.x:
+			start.z = siege.lay.gate_z + signf(p.z - siege.lay.gate_z) * (siege.lay.bastion_z.x - 0.2)
+	elif siege != null and lvl[i] == 1 and p.x < siege.lay.wall_x1 and tp.x < siege.lay.wall_x0:
 		# 牆頂弓兵探出城垛往下射：箭從女兒牆外側出發，射得到牆腳
-		start.x = SiegeMap.WALL_X0 - 0.2
+		start.x = siege.lay.wall_x0 - 0.2
 	var tvel := vel[tg] if tg >= 0 else player.move_velocity()
 	var flight := clampf(d / ARROW_SPEED, 0.45, 2.0)
 	var aim_h := 1.0
@@ -5230,7 +5419,7 @@ func _fire_arrow(i: int, p: Vector3, tg: int, d: float, close := false) -> void:
 
 
 ## 玩家射箭：初速由拉弓程度決定，傷害固定；命中時呼叫 player.on_arrow_hit
-func fire_player_arrow(start: Vector3, v0: Vector3, dmg: float, shooter_team: int) -> void:
+func fire_player_arrow(start: Vector3, v0: Vector3, dmg: float, shooter_team: int, crit := 0.0) -> void:
 	var k := _arrow_next
 	_arrow_next = (k + 1) % MAX_ARROWS
 	arrow_pos[k] = start
@@ -5239,7 +5428,7 @@ func fire_player_arrow(start: Vector3, v0: Vector3, dmg: float, shooter_team: in
 	arrow_src[k] = -1
 	arrow_state[k] = 1
 	arrow_life[k] = 5.0
-	arrow_mult[k] = 1.0
+	arrow_mult[k] = CRIT_MULT if crit > 0.0 and _player_rng.randf() < crit else 1.0     # 玩家的箭：大於 1 = 這支是爆擊
 	arrow_dmg[k] = dmg
 	arrow_fired.emit(start)
 
@@ -5286,8 +5475,14 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 		# 插在城牆、女兒牆或城門上
 		dbg_wall_block[arrow_team[k]] += 1
 		var src := arrow_src[k]
-		if src >= 0 and src < count and (p.x > SiegeMap.WALK_X0 or p.y - siege.base_y < SiegeMap.WALL_H):
+		if src >= 0 and src < count and (p.x > siege.lay.walk_x0 or p.y - siege.base_y < siege.lay.wall_h):
 			arc_blocked[src] = mini(arc_blocked[src] + 1, 255)   # 女兒牆擋掉的不算（那是對牆頂的正常壓制）
+		arrow_state[k] = 2
+		arrow_life[k] = ARROW_STUCK_TIME
+		_fx_arrow_hit(p, false)
+		return
+	if siege != null and siege.belfry_blocks(p):
+		dbg_wall_block[arrow_team[k]] += 1
 		arrow_state[k] = 2
 		arrow_life[k] = ARROW_STUCK_TIME
 		_fx_arrow_hit(p, false)
@@ -5301,7 +5496,7 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 		arrow_life[k] = ARROW_STUCK_TIME
 		_fx_arrow_hit(p, false)
 		return
-	if p.y - ground > (3.0 if siege == null else SiegeMap.WALL_H + 3.0):
+	if p.y - ground > (3.0 if siege == null else siege.lay.wall_h + 3.0):
 		return
 	var tm := arrow_team[k]
 	var hit := -1
@@ -5329,7 +5524,7 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 		var flat := Vector3(v.x, 0, v.z).normalized()
 		# 盾擋箭（士兵和玩家射的箭同一套）：攻城牆頭掩護、舉盾方向射來的箭大多擋掉、正面中箭盾擋掉一部分
 		var cover := 1.0
-		if siege != null and lvl[hit] == 1 and pos[hit].x < SiegeMap.WALL_X1:
+		if siege != null and lvl[hit] == 1 and pos[hit].x < siege.lay.wall_x1:
 			cover = SIEGE_WALL_ARROW_MULT
 		var gh := guard[hit]
 		var sm := 1.0           # 盾的箭傷倍率（1 = 沒擋到）
@@ -5355,17 +5550,28 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 					_ev(9, hit, 0.0, flat)
 		elif arrow_dmg[k] > 0.0:
 			var pdmg := arrow_dmg[k] * cover
-			var killed := apply_damage(hit, pdmg, flat * 0.35, Src.PLAYER)
+			var ppm := 1.0
+			if arrow_mult[k] > 1.0:
+				ppm = _crit_mult(hit)            # 玩家的箭射出時就擲好爆擊（arrow_mult 記著）
+				pdmg *= ppm
+				n_crits[tm] += 1
+			var killed := apply_damage(hit, pdmg, flat * 0.35, Src.PLAYER, -1.0, ppm)
+			if ppm != 1.0:
+				pdmg *= _l_armor[lo[hit]]        # 回報給玩家的是爆擊的實際傷害（基礎傷害 × 倍率），不是除過盔甲的中間值
 			if player:
 				if _deferring:
-					_ev(5, pdmg, 1.0 if killed else 0.0, p)
+					_ev(5, pdmg, (1.0 if killed else 0.0) + (2.0 if ppm != 1.0 else 0.0), p)
 				else:
-					player.on_arrow_hit(p, pdmg, killed)
+					player.on_arrow_hit(p, pdmg, killed, ppm != 1.0)
 		else:
 			dbg_arrow_hits[tm] += 1
 			if arrow_src[k] >= 0 and arrow_src[k] < count:
 				arc_blocked[arrow_src[k]] = 0
 			var apm := _pierce_mult(k, hit)
+			var pc := _proj_crit(k)
+			if pc > 0.0 and rng.randf() < pc:
+				apm = _crit_mult(hit)            # 穿隙爆擊（C++ 同一套、同樣的擲骰順序）
+				n_crits[tm] += 1
 			var adm := rng.randf_range(ARROW_DAMAGE_MIN, ARROW_DAMAGE_MAX) * arrow_mult[k] * cover * apm
 			if _tslot(arrow_src[k]) >= 0:
 				adm *= _tr_adm[_tslot(arrow_src[k])]     # 主將弓術（C++ 同）
@@ -5385,7 +5591,12 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 		_fx_arrow_hit(p, true)
 		return
 	if pl_ok and tm != player.team and p.distance_to(pl_center) < pl_r:
-		_hurt_player(4, ARROW_DAMAGE_PLAYER * arrow_mult[k], p - v.normalized(), -1)
+		var ad := ARROW_DAMAGE_PLAYER * arrow_mult[k]
+		var pc := _proj_crit(k)
+		if pc > 0.0 and rng.randf() < pc:
+			ad *= CRIT_MULT_LORD
+			n_crits[tm] += 1
+		_hurt_player(4, ad, p - v.normalized(), -1)
 		arrow_state[k] = 0
 		_fx_arrow_hit(p, true)
 
@@ -5451,7 +5662,10 @@ func _player_strike(j: int, dmg: float, knock: Vector3, from: Vector3, sh: Array
 	var pm := 1.0
 	if sh.size() > 3 and float(sh[3]) > 0.0:
 		pm = _armor_pierce_mult(float(sh[3]), j)     # 玩家的雙手斧重擊也破甲（跟士兵同一套）
-		dmg *= pm
+	if sh.size() > 4 and float(sh[4]) > 0.0 and _player_rng.randf() < float(sh[4]):
+		pm = _crit_mult(j)
+		n_crits[1 - team[j]] += 1
+	dmg *= pm
 	return 1 if apply_damage(j, dmg, knock, Src.PLAYER, hch, pm) else 0
 
 # ---------------------------------------------------------------------------
@@ -5498,6 +5712,12 @@ func _proj_shield(k: int) -> float:
 
 
 ## 穿甲：盔甲減傷只剩 (1 − pierce)。apply_damage 會再乘盔甲倍率 a，所以這裡先乘 (1 − (1 − a)(1 − pierce)) / a（沒穿甲 = 1）
+## 箭 k 的爆擊率（士兵射的；看射手的配置，跟 _pierce_mult 一樣）
+func _proj_crit(k: int) -> float:
+	var l := _proj_lo(k)
+	return _l_pcrit[l] if l >= 0 else 0.0
+
+
 func _pierce_mult(k: int, hit: int) -> float:
 	var l := _proj_lo(k)
 	if l < 0 or _l_pierce[l] <= 0.0:
@@ -5582,6 +5802,7 @@ func _dismount(i: int) -> void:
 	if nl < 0 or utype[i] != UnitType.CAVALRY:
 		return
 	n_horse_dead[team[i]] += 1
+	horse_died.emit(pos[i] + Vector3(0, 1.5, 0))
 	if renderer != null:
 		renderer.add_horse_corpse(pos[i], facing[i], team[i], battle_time, str(UnitDefs.get_def(lo[i]).get("horse", "")))    # 只有畫面：死掉的馬留在原地播倒地動作
 	_lo_mount[i] = lo[i]
@@ -5598,6 +5819,8 @@ func _dismount(i: int) -> void:
 	_dismounted_dirty = true
 	if state[i] != State.DEAD:
 		cavalry_impact.emit(pos[i] + Vector3(0, 0.6, 0), 4.0)
+	if elephants != null:
+		elephants.on_down(i)
 	_squad_check_dismounted(squad[i], nl)
 
 
@@ -5868,36 +6091,34 @@ func couch_metrics() -> Dictionary:
 func couch_line() -> String:
 	if not _couch_on or n_couch_hits[0] + n_couch_hits[1] == 0:
 		return ""
-	return "平舉騎槍　藍軍刺中 %d 下（刺死 %d、刺穿盾 %d、被方盾撐住 %d）　紅軍刺中 %d 下（刺死 %d、刺穿盾 %d、被撐住 %d）" % [
-		n_couch_hits[0], n_couch_kills[0], n_couch_broken[1], n_couch_held[1], n_couch_hits[1], n_couch_kills[1], n_couch_broken[0], n_couch_held[0]]
+	return Lang.t("平舉騎槍　藍軍刺中 {0} 下（刺死 {1}、刺穿盾 {2}、被方盾撐住 {3}）　紅軍刺中 {4} 下（刺死 {5}、刺穿盾 {6}、被撐住 {7}）", [n_couch_hits[0], n_couch_kills[0], n_couch_broken[1], n_couch_held[1], n_couch_hits[1], n_couch_kills[1], n_couch_broken[0], n_couch_held[0]])
 
 
 func shield_line() -> String:
 	if not _shields_on or n_shield_broken[0] + n_shield_broken[1] == 0:
 		return ""
-	return "破盾　藍軍被打破 %d 面（騎兵撞破 %d）　紅軍 %d 面（騎兵撞破 %d）" % [n_shield_broken[0], n_charge_broken[0], n_shield_broken[1], n_charge_broken[1]]
+	return Lang.t("破盾　藍軍被打破 {0} 面（騎兵撞破 {1}）　紅軍 {2} 面（騎兵撞破 {3}）", [n_shield_broken[0], n_charge_broken[0], n_shield_broken[1], n_charge_broken[1]])
 
 
 ## 彈藥用完（2026-12-14 彈藥上限：箭、弩矢、投矛用完拿副武器變步兵）
 func ammo_line() -> String:
 	if n_ammo_out[0] + n_ammo_out[1] == 0:
 		return ""
-	return "彈藥用完　藍軍 %d 人、紅軍 %d 人射完或丟完，拔副武器變步兵" % [n_ammo_out[0], n_ammo_out[1]]
+	return Lang.t("彈藥用完　藍軍 {0} 人、紅軍 {1} 人射完或丟完，拔副武器變步兵", [n_ammo_out[0], n_ammo_out[1]])
 
 
 func mount_line() -> String:
 	if n_vol_dismount[0] + n_vol_dismount[1] == 0:
 		return ""
-	return "騎兵下馬　藍軍 %d 人、紅軍 %d 人自己下馬步戰（馬牽到後方）" % [n_vol_dismount[0], n_vol_dismount[1]]
+	return Lang.t("騎兵下馬　藍軍 {0} 人、紅軍 {1} 人自己下馬步戰（馬牽到後方）", [n_vol_dismount[0], n_vol_dismount[1]])
 
 
 func horse_line() -> String:
 	if not _horses_on or (n_horse_dead[0] + n_horse_dead[1] == 0 and (loose == null or loose.n_spawned[0] + loose.n_spawned[1] == 0)):
 		return ""
-	var line := "落馬　藍軍騎兵被打死馬 %d 匹（落馬後陣亡 %d）　紅軍 %d 匹（落馬後陣亡 %d）" % [n_horse_dead[0], n_dismount_dead[0], n_horse_dead[1], n_dismount_dead[1]]
+	var line := Lang.t("落馬　藍軍騎兵被打死馬 {0} 匹（落馬後陣亡 {1}）　紅軍 {2} 匹（落馬後陣亡 {3}）", [n_horse_dead[0], n_dismount_dead[0], n_horse_dead[1], n_dismount_dead[1]])
 	if loose != null:
-		line += "\n空馬　藍軍 %d 匹　紅軍 %d 匹　重新上馬　藍軍 %d（騎敵方的馬 %d）　紅軍 %d（騎敵方的馬 %d）" % [loose.n_spawned[0], loose.n_spawned[1],
-			loose.n_remount[0], loose.n_remount_foe[0], loose.n_remount[1], loose.n_remount_foe[1]]
+		line += Lang.t("\n空馬　藍軍 {0} 匹　紅軍 {1} 匹　重新上馬　藍軍 {2}（騎敵方的馬 {3}）　紅軍 {4}（騎敵方的馬 {5}）", [loose.n_spawned[0], loose.n_spawned[1], loose.n_remount[0], loose.n_remount_foe[0], loose.n_remount[1], loose.n_remount_foe[1]])
 	return line
 
 
@@ -5925,6 +6146,7 @@ func _kill(i: int) -> void:
 
 ## 陣亡統計（陣營存活數、擊殺數、死因）
 func _kill_stats(i: int, src: int) -> void:
+	soldier_died.emit(pos[i] + Vector3(0, 1.4, 0))
 	if horse_hp[i] > 0.0 and loose != null:
 		# 騎士先死、馬還活著：留下一匹空馬（只有野戰有馬血）。陣亡者的馬血不歸零（_damage_preknocked 用它判斷是不是摔下馬，
 		# 改了會讓屍體滑行速度跟以前不同）；每人只會陣亡一次，不會重複留下空馬
@@ -6084,7 +6306,7 @@ func _flush_events() -> void:
 					player.take_damage(a, p, true, HORSE_HIT_ARROW, shield_info(-1))
 			5:
 				if player:
-					player.on_arrow_hit(p, a, b != 0.0)
+					player.on_arrow_hit(p, a, (int(b) & 1) != 0, (int(b) & 2) != 0)
 			6:
 				_kill_stats(int(a), int(b))
 			7:
@@ -6110,6 +6332,9 @@ func _flush_events() -> void:
 ## 對每個敵方士兵的身體（腳、胸、頭三個球）求距離。exclude 是本次揮擊已命中的目標。
 func sweep_query(a0: Vector3, b0: Vector3, a1: Vector3, b1: Vector3, radius: float, attacker_team: int, exclude: Dictionary) -> PackedInt32Array:
 	var out := PackedInt32Array()
+	if siege != null:
+		for c in siege.catapults:
+			c.swept(b0, a1, b1, attacker_team, self)
 	var lo := Vector3(minf(minf(a0.x, b0.x), minf(a1.x, b1.x)), 0, minf(minf(a0.z, b0.z), minf(a1.z, b1.z)))
 	var hi := Vector3(maxf(maxf(a0.x, b0.x), maxf(a1.x, b1.x)), 0, maxf(maxf(a0.z, b0.z), maxf(a1.z, b1.z)))
 	var margin := 1.0
@@ -6217,7 +6442,7 @@ static func _closest_on_tri(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> V
 
 # ---------------------------------------------------------------------------
 func _check_victory() -> void:
-	if winner != -1:
+	if winner != -1 or walls_gone:
 		return
 	if OS.get_cmdline_user_args().has("--trace") and int(battle_time * 60.0) % 120 == 0:
 		var od := []
@@ -6239,12 +6464,17 @@ func _check_victory() -> void:
 			winner = 1 - lost
 			battle_finished.emit(winner)
 			return
+	if town != null and town.hold and battle_time >= time_limit:
+		winner = 1 - town.att                  # 街道戰：守方撐到時間到就守住了
+		battle_finished.emit(winner)
+		return
 	if siege == null and time_limit > 0.0 and battle_time >= time_limit:
 		# 時間到：剩餘人數多的一方勝，相同算平手
 		winner = 0 if alive_count[0] > alive_count[1] else (1 if alive_count[1] > alive_count[0] else 2)
 		battle_finished.emit(winner)
 
 
+# i18n:off 效能與除錯資訊，給開發者看
 func stats_text() -> String:
 	if siege != null:
 		return _siege_stats_text()
@@ -6258,15 +6488,16 @@ func stats_text() -> String:
 	if winner != -1:
 		s += "\n%s！（Esc 選單可重新開始）" % winner_text(winner)
 	return s
+# i18n:on
 
 
 func winner_text(w: int) -> String:
 	if w == 2:
-		return "平手"
-	var t := "藍軍勝利" if w == 0 else "紅軍勝利"
-	if player != null:
-		t += "（你方）" if w == player.team else "（敵方）"
-	return t
+		return Lang.t("平手")
+	var side := {"side": BattleSetup.SIDE_NAMES[w]}
+	if player == null:
+		return Lang.t("{side}勝利", side)
+	return Lang.t("{side}勝利（你方）", side) if w == player.team else Lang.t("{side}勝利（敵方）", side)
 
 
 ## 陣營 t、兵種 ut 的開場／陣亡人數
@@ -6362,7 +6593,7 @@ const SIEGE_ARC_RAM_Z := 9.0           # 離攻城槌（z）這麼近的守方�
 
 ## 正在扛梯的攻方步兵（走得慢，見 SiegeMap.LADDER_CARRY_SPEED）（C++ 同一套）
 func _ladder_carrier(i: int) -> bool:
-	if team[i] != siege_attacker or lvl[i] != 0 or (utype[i] != UnitType.INFANTRY and utype[i] != UnitType.SWORDSMAN) \
+	if team[i] != siege_attacker or siege.belfry[siege.nearest_ladder(pos[i].z)] or lvl[i] != 0 or (utype[i] != UnitType.INFANTRY and utype[i] != UnitType.SWORDSMAN) \
 			or squad_role[squad[i]] == Role.RAM:
 		return false
 	var lk := siege.nearest_ladder(pos[i].z)
@@ -6375,13 +6606,15 @@ func _ladder_carrier(i: int) -> bool:
 
 
 func _siege_ladder_target(j: int) -> bool:
+	if siege.belfry[siege.nearest_ladder(pos[j].z)]:
+		return false            # 攻城塔擋箭，不值得優先射
 	if lvl[j] == 2:
 		return true
 	if lvl[j] != 0:
 		return false
 	var lk := siege.nearest_ladder(pos[j].z)
-	var lz: float = SiegeMap.LADDER_Z[lk]
-	if pos[j].x > SiegeMap.ladder_foot_x() - 4.0 and pos[j].x < SiegeMap.WALL_X0 and absf(pos[j].z - lz) < 3.0:
+	var lz: float = siege.lay.ladder_z[lk]
+	if pos[j].x > siege.lay.ladder_foot_x() - 4.0 and pos[j].x < siege.lay.wall_x0 and absf(pos[j].z - lz) < 3.0:
 		return true
 	if not siege.ladder_up[lk]:
 		var lp: Vector3 = siege.ladder_pos[lk]
@@ -6396,7 +6629,7 @@ func _ladder_pref(i: int) -> int:
 	if squad_role[sq] == Role.RAM:
 		return -1
 	var lk := squad_ladder[sq]
-	return lk if lk >= 0 and lk < SiegeMap.LADDER_Z.size() else -1
+	return lk if lk >= 0 and lk < siege.lay.ladder_z.size() else -1
 
 
 ## 攻城戰的目標過濾：守方近戰不追出城外（城門破了才守門口）、不追梯子下半段的人；騎兵不上牆
@@ -6405,10 +6638,15 @@ func _siege_can_target(i: int, j: int) -> bool:
 	if utype[i] == UnitType.CAVALRY and (zj == SiegeMap.Zone.LADDER or (zj == SiegeMap.Zone.WALL and not siege.gate_broken)):
 		return false            # 騎兵不爬梯子；城門破了之後可以進城、從坡道騎上牆
 	if utype[i] == UnitType.ARCHER and team[i] != siege_attacker and lvl[i] == 1 and lvl[j] == 0 and zj == SiegeMap.Zone.OUT \
-			and pos[i].x < SiegeMap.WALL_X1 and not SiegeMap.in_tower_top(pos[i]) and siege.bastion_shadow(pos[i].z, pos[j]):
+			and pos[i].x < siege.lay.wall_x1 and not siege.in_tower_top(pos[i]) and siege.bastion_shadow(pos[i].z, pos[j]):
 		return false            # 牆頂弓兵被城門塔樓擋住，射不到（不要一直把箭插在塔樓上）
 	if team[i] == siege_attacker or utype[i] == UnitType.ARCHER or sortie:
 		return true
+	if squad_role[squad[i]] == Role.YARD and zj != SiegeMap.Zone.IN:
+		# 退守內院：不回頭追牆上的人，只還手貼身的
+		var dx := pos[j].x - pos[i].x
+		var dz := pos[j].z - pos[i].z
+		return lvl[i] == lvl[j] and dx * dx + dz * dz < YARD_FIGHT * YARD_FIGHT
 	if zj == SiegeMap.Zone.OUT:
 		return false            # 守方近戰不出城（城門破了也是在門內列陣堵門）
 	if zj == SiegeMap.Zone.LADDER:
@@ -6440,6 +6678,8 @@ func _siege_mode(i: int, tg: int, tp: Vector3) -> int:
 		return 0 if (dy < 1.7 and hd < 2.6) else 2
 	var mz := siege.zone_of(lvl[i], p.x)
 	var tz := _target_zone(tg)
+	if lvl[i] == 2 and team[i] == siege_attacker and tz == SiegeMap.Zone.WALL and siege.belfry[siege.nearest_ladder(p.z)]:
+		return 1                # 攻城塔裡：先衝過吊橋，上了牆頂再打
 	var order := squad_order[sq]
 	if team[i] != siege_attacker and not sortie:
 		# 守方：目標已經退到城外或梯子下半段（上次選目標之後才移動過去，要等下次重新選目標才會換掉），
@@ -6456,7 +6696,7 @@ func _siege_mode(i: int, tg: int, tp: Vector3) -> int:
 		if order == Order.CHARGE:
 			return 0 if mz == tz else 1
 		return 2
-	if dy < 1.7:
+	if dy < (STALL_LADDER_DY if siege_stall and lvl[i] == 2 and tg >= 0 and lvl[tg] == 2 else 1.7):
 		# 地面上隔著城牆（城門破了走城門；沒破就爬梯上牆再走坡道下去）。2026-12-14：以前城門沒破時直接走過去，
 		# 撞在牆面上站到時間到（攻方騎兵下馬後目標是城內的守方騎兵時看得到）
 		if lvl[i] == 0 and siege.crosses_wall(p, tp):
@@ -6469,8 +6709,11 @@ func _siege_mode(i: int, tg: int, tp: Vector3) -> int:
 		else:
 			var zp := siege.zone_of_point(player.global_position)
 			tl = 1 if zp == SiegeMap.Zone.WALL else (2 if zp == SiegeMap.Zone.LADDER else 0)
-		if (tl != lvl[i] or (tl == 1 and SiegeMap.tower_split(p, tp))) and hd > _l_reach[lo[i]] + 0.6:
+		if (tl != lvl[i] or (tl == 1 and siege.tower_split(p, tp))) and hd > _l_reach[lo[i]] + 0.6:
 			return 1
+		if siege.lay.nav_fix and tl == 1 and (lvl[i] == 2 and siege.strike_blocked(p, tp) \
+				or lvl[i] == 1 and hd > _l_reach[lo[i]] and siege.tower_detour(p, tp) != tp):
+			return 1            # 梯上被城垛擋住打不到 → 再往上爬；牆頂上隔著塔樓 → 走走道繞過去
 		return 0
 	if order != Order.CHARGE and squad_role[sq] != Role.NORMAL and hd > engage_radius:
 		return 2
@@ -6483,12 +6726,12 @@ func _siege_objective(i: int) -> Vector3:
 	if squad_team[sq] == siege_attacker:
 		if siege.gate_broken or siege.zone_of(lvl[i], pos[i].x) == SiegeMap.Zone.WALL:
 			_obj_zone = SiegeMap.Zone.IN
-			return Vector3(30.0, 0, clampf(pos[i].z, -20.0, 20.0))
+			return Vector3(siege.lay.inner_x, 0, clampf(pos[i].z, siege.lay.gate_z - siege.lay.inner_half, siege.lay.gate_z + siege.lay.inner_half))
 		var lk := _ladder_pref(i)
 		if lk < 0:
 			lk = siege.nearest_ladder(pos[i].z)
 		_obj_zone = SiegeMap.Zone.WALL
-		return Vector3(SiegeMap.WALK_X0 + 1.4, 0, SiegeMap.LADDER_Z[lk])
+		return Vector3(siege.lay.walk_x0 + 1.4, 0, siege.lay.ladder_z[lk])
 	_obj_zone = squad_zone[sq]
 	return slot_position(sq, slot[i])
 
@@ -6502,7 +6745,7 @@ func _wall_rally(s: int, at: Vector3) -> Vector3:
 			if o < s:
 				idx += 1
 			total += 1
-	return Vector3(SiegeMap.WALK_X0 + 0.8, 0, at.z + (idx - (total - 1) * 0.5) * 7.5)
+	return Vector3(siege.lay.walk_x0 + 0.8, 0, at.z + (idx - (total - 1) * 0.5) * 7.5)
 
 
 ## 攻城戰開局：攻方 n_att 人在城外西側，守方 n_def 人在牆上與城內
@@ -6518,7 +6761,7 @@ func spawn_siege(attacker: int, n_att := 400, n_def := 200, armies: Array = []) 
 	var defender := 1 - attacker
 	var fwd_a := Vector3(1, 0, 0)
 	var fwd_d := Vector3(-1, 0, 0)
-	var ladders: Array = SiegeMap.LADDER_Z
+	var ladders: Array = siege.lay.ladder_z
 	# ---- 攻方 ----
 	var n_sq := int(ceil(float(n_att) / squad_size))
 	var n_arc := roundi(n_sq * 0.20)
@@ -6535,14 +6778,14 @@ func spawn_siege(attacker: int, n_att := 400, n_def := 200, armies: Array = []) 
 		var col := j % 2
 		var row := j / 2
 		var lz: float = ladders[lk]
-		plan.append([UnitType.INFANTRY, Vector3(-24.0 - row * 5.5, 0, lz + (col - 0.5) * 7.5), Role.NORMAL, lk, Order.HOLD, SiegeMap.Zone.OUT])
-	var arc_z := [-47.0, -40.0, -22.0, -6.0, 6.0, 29.0, 37.0, 45.0, -56.0, 53.0]
+		plan.append([UnitType.INFANTRY, Vector3(siege.lay.att_ladder_x - row * 5.5, 0, lz + (col - 0.5) * 7.5), Role.NORMAL, lk, Order.HOLD, SiegeMap.Zone.OUT])
+	var arc_z := siege.lay.att_archer_z
 	for k in n_arc:
 		var az: float = arc_z[k % arc_z.size()] + (k / arc_z.size()) * 3.0
-		plan.append([UnitType.ARCHER, Vector3(-19.0 - (k / arc_z.size()) * 4.0, 0, az), Role.NORMAL, -1, Order.HOLD, SiegeMap.Zone.OUT])
-	var cav_z := [-12.0, 12.0, -40.0, 40.0, -26.0, 26.0]
+		plan.append([UnitType.ARCHER, Vector3(siege.lay.att_archer_x - (k / arc_z.size()) * 4.0, 0, az), Role.NORMAL, -1, Order.HOLD, SiegeMap.Zone.OUT])
+	var cav_z := siege.lay.att_cavalry_z
 	for k in n_cav:
-		plan.append([UnitType.CAVALRY, Vector3(-52.0, 0, cav_z[k % cav_z.size()]), Role.RESERVE, -1, Order.HOLD, SiegeMap.Zone.OUT])
+		plan.append([UnitType.CAVALRY, Vector3(siege.lay.att_cavalry_x, 0, cav_z[k % cav_z.size()]), Role.RESERVE, -1, Order.HOLD, SiegeMap.Zone.OUT])
 	for e in plan:
 		var sq := _add_squad(attacker, e[1], fwd_a, e[0])
 		squad_role[sq] = e[2]
@@ -6559,9 +6802,9 @@ func spawn_siege(attacker: int, n_att := 400, n_def := 200, armies: Array = []) 
 	var n_inf := n_sq - n_arc
 	remaining = n_def
 	plan.clear()
-	var wall_x := SiegeMap.WALK_X0 + 0.7
+	var wall_x := siege.lay.walk_x0 + 0.7
 	for k in n_arc:
-		plan.append([UnitType.ARCHER, _siege_arc_spot(k, wall_x), Role.WALLGUARD, -1, SiegeMap.Zone.WALL])
+		plan.append([UnitType.ARCHER, siege.lay.archer_spot(k), Role.WALLGUARD, -1, SiegeMap.Zone.WALL])
 	var placed := 0
 	for lz in ladders:
 		for s in [-1.0, 1.0]:
@@ -6570,11 +6813,11 @@ func spawn_siege(attacker: int, n_att := 400, n_def := 200, armies: Array = []) 
 				placed += 1
 	for s in [-1.0, 1.0]:
 		if placed < n_inf:
-			plan.append([UnitType.SWORDSMAN, Vector3(16.5, 0, s * 3.4), Role.GATE, -1, SiegeMap.Zone.IN])
+			plan.append([UnitType.SWORDSMAN, Vector3(siege.lay.gate_guard.x, 0, siege.lay.gate_z + s * siege.lay.gate_guard.y), Role.GATE, -1, SiegeMap.Zone.IN])
 			placed += 1
 	var r_i := 0
 	while placed < n_inf:
-		plan.append([UnitType.SWORDSMAN, Vector3(27.0 + (r_i / 3) * 6.0, 0, -14.0 + (r_i % 3) * 14.0), Role.RESERVE, -1, SiegeMap.Zone.IN])
+		plan.append([UnitType.SWORDSMAN, siege.lay.reserve_spot(r_i), Role.RESERVE, -1, SiegeMap.Zone.IN])
 		placed += 1
 		r_i += 1
 	for e in plan:
@@ -6609,15 +6852,21 @@ func _spawn_siege_armies(attacker: int, armies: Array) -> void:
 	var defender := 1 - attacker
 	var fwd_a := Vector3(1, 0, 0)
 	var fwd_d := Vector3(-1, 0, 0)
-	var ladders: Array = SiegeMap.LADDER_Z
+	var ladders: Array = siege.lay.ladder_z
 	var ga := _siege_groups(armies[0])
 	var gd := _siege_groups(armies[1])
 	# ---- 攻方 ----
 	var plan: Array = []          # [type, anchor, role, ladder/offset, order, zone, loadout, 人數]
 	var inf: Array = ga[0]
+	# 攻方沒有步兵（蒼原遊牧這種純騎兵部落，2026-12-24 Leo）：全員下馬，照步兵的位置推攻城槌、扛雲梯，拿近戰武器打
+	var on_foot: bool = inf.is_empty() and not ga[2].is_empty()
+	var foot_ut: int = UnitType.CAVALRY if on_foot else UnitType.INFANTRY
+	if on_foot:
+		inf = ga[2]
+		ga[2] = []
 	for k in inf.size():
 		if k < 2:
-			plan.append([UnitType.INFANTRY, siege.ram_pos, Role.RAM, k * 10, Order.CHARGE, SiegeMap.Zone.OUT, inf[k][0], inf[k][1]])
+			plan.append([foot_ut, siege.ram_pos, Role.RAM, k * 10, Order.CHARGE, SiegeMap.Zone.OUT, inf[k][0], inf[k][1]])
 			continue
 		var kk := k - 2
 		var lk := kk % ladders.size()
@@ -6625,74 +6874,68 @@ func _spawn_siege_armies(attacker: int, armies: Array) -> void:
 		var col := j % 2
 		var row := j / 2
 		var lz: float = ladders[lk]
-		plan.append([UnitType.INFANTRY, Vector3(-24.0 - row * 5.5, 0, lz + (col - 0.5) * 7.5), Role.NORMAL, lk, Order.HOLD, SiegeMap.Zone.OUT, inf[k][0], inf[k][1]])
-	var arc_z := [-47.0, -40.0, -22.0, -6.0, 6.0, 29.0, 37.0, 45.0, -56.0, 53.0]
+		plan.append([foot_ut, Vector3(siege.lay.att_ladder_x - row * 5.5, 0, lz + (col - 0.5) * 7.5), Role.NORMAL, lk, Order.HOLD, SiegeMap.Zone.OUT, inf[k][0], inf[k][1]])
+	var arc_z := siege.lay.att_archer_z
 	var arc: Array = ga[1]
 	for k in arc.size():
 		var az: float = arc_z[k % arc_z.size()] + (k / arc_z.size()) * 3.0
-		plan.append([UnitType.ARCHER, Vector3(-19.0 - (k / arc_z.size()) * 4.0, 0, az), Role.NORMAL, -1, Order.HOLD, SiegeMap.Zone.OUT, arc[k][0], arc[k][1]])
-	var cav_z := [-12.0, 12.0, -40.0, 40.0, -26.0, 26.0]
+		plan.append([UnitType.ARCHER, Vector3(siege.lay.att_archer_x - (k / arc_z.size()) * 4.0, 0, az), Role.NORMAL, -1, Order.HOLD, SiegeMap.Zone.OUT, arc[k][0], arc[k][1]])
+	var cav_z := siege.lay.att_cavalry_z
 	var cav: Array = ga[2]
 	for k in cav.size():
-		plan.append([UnitType.CAVALRY, Vector3(-52.0 - (k / cav_z.size()) * 6.0, 0, cav_z[k % cav_z.size()]), Role.RESERVE, -1, Order.HOLD, SiegeMap.Zone.OUT, cav[k][0], cav[k][1]])
+		plan.append([UnitType.CAVALRY, Vector3(siege.lay.att_cavalry_x - (k / cav_z.size()) * 6.0, 0, cav_z[k % cav_z.size()]), Role.RESERVE, -1, Order.HOLD, SiegeMap.Zone.OUT, cav[k][0], cav[k][1]])
 	_siege_place(attacker, fwd_a, plan)
+	if on_foot:
+		for sq in squad_count:
+			squad_dismount(sq, false)
+		for i in count:
+			var p := slot_position(squad[i], slot[i])      # 下馬後隊形間距變小，直接站到步兵的位置
+			p.y = _floor_y(0, p)
+			pos[i] = p
+			prev_pos[i] = p
+			stun[i] = 0.0
 	# ---- 守方 ----
 	plan.clear()
-	var wall_x := SiegeMap.WALK_X0 + 0.7
+	var wall_x := siege.lay.walk_x0 + 0.7
 	arc = _siege_gate_first(gd[1])
 	for k in arc.size():
-		plan.append([UnitType.ARCHER, _siege_arc_spot(k, wall_x), Role.WALLGUARD, -1, Order.HOLD, SiegeMap.Zone.WALL, arc[k][0], arc[k][1]])
+		plan.append([UnitType.ARCHER, siege.lay.archer_spot(k), Role.WALLGUARD, -1, Order.HOLD, SiegeMap.Zone.WALL, arc[k][0], arc[k][1]])
 	inf = gd[0]
 	var spots: Array = []         # [anchor, role, zone]
 	for lz in ladders:
 		for sgn in [-1.0, 1.0]:
 			spots.append([Vector3(wall_x + 0.4, 0, lz + sgn * 3.6), Role.WALLGUARD, SiegeMap.Zone.WALL])
 	for sgn in [-1.0, 1.0]:
-		spots.append([Vector3(16.5, 0, sgn * 3.4), Role.GATE, SiegeMap.Zone.IN])
+		spots.append([Vector3(siege.lay.gate_guard.x, 0, siege.lay.gate_z + sgn * siege.lay.gate_guard.y), Role.GATE, SiegeMap.Zone.IN])
 	var r_i := 0
 	for k in inf.size():
 		var sp: Array
 		if k < spots.size():
 			sp = spots[k]
 		else:
-			sp = [Vector3(27.0 + (r_i / 3) * 6.0, 0, -14.0 + (r_i % 3) * 14.0), Role.RESERVE, SiegeMap.Zone.IN]
+			sp = [siege.lay.reserve_spot(r_i), Role.RESERVE, SiegeMap.Zone.IN]
 			r_i += 1
 		plan.append([UnitType.SWORDSMAN, sp[0], sp[1], -1, Order.HOLD, sp[2], inf[k][0], inf[k][1]])
 	cav = gd[2]
 	for k in cav.size():
-		plan.append([UnitType.CAVALRY, Vector3(27.0 + (r_i / 3) * 6.0, 0, -14.0 + (r_i % 3) * 14.0), Role.RESERVE, -1, Order.HOLD, SiegeMap.Zone.IN, cav[k][0], cav[k][1]])
+		plan.append([UnitType.CAVALRY, siege.lay.reserve_spot(r_i), Role.RESERVE, -1, Order.HOLD, SiegeMap.Zone.IN, cav[k][0], cav[k][1]])
 		r_i += 1
 	_siege_place(defender, fwd_d, plan)
 	_siege_start_counts = PackedInt32Array([alive_count[0], alive_count[1]])
 	_siege_ladders_init()
 	_siege_def_ammo()
+	_start_weapon_sets()
 	if renderer:
 		renderer.setup(self)
 
 
-## 守方遠程上牆的位置（z）。第一隊站城門正上方（2026-12-16）：城門兩側的塔樓會擋住旁邊牆段的弓兵，
-## 只有站在城門正上方的才射得到推攻城槌的人（以前第一隊在 −38，城門上方沒人，攻城槌從來沒被射死過）
-## 2026-12-16 Leo 要城門兩側能上塔樓：第二、三隊上兩座塔頂（比牆頂高 2.6 m，從側面俯射城門口），
-## 原本 ±7 那兩個位置現在是塔樓樓梯，拿掉。±INF = 塔頂（_siege_arc_spot 換成塔頂的位置）
-const SIEGE_DEF_ARC_Z := [0.0, -INF, INF, -38.0, -22.0, 26.0, 34.0, -48.0, 46.0]
-const SIEGE_TOWER_SPOT := Vector2(7.9, 3.5)     # 塔頂小隊的位置（x、|z|）：面向城門、兩排緊密隊形
-
-
-## 守方第 k 隊遠程上牆的位置
-func _siege_arc_spot(k: int, wall_x: float) -> Vector3:
-	var z: float = SIEGE_DEF_ARC_Z[k % SIEGE_DEF_ARC_Z.size()]
-	if is_inf(z):
-		return Vector3(SIEGE_TOWER_SPOT.x, 0, signf(z) * SIEGE_TOWER_SPOT.y)
-	return Vector3(wall_x, 0, z)
-
-
 ## 塔頂小隊面向城門（隊形橫向沿 x 排在塔頂上），其他照原本的朝向
 func _siege_spot_fwd(anchor: Vector3, fwd: Vector3) -> Vector3:
-	return Vector3(0, 0, -signf(anchor.z)) if SiegeMap.in_tower_top(anchor) else fwd
+	return Vector3(0, 0, -signf(anchor.z - siege.lay.gate_z)) if siege.in_tower_top(anchor) else fwd
 
 
 func _siege_tower_form(sq: int) -> void:
-	if SiegeMap.in_tower_top(squad_anchor[sq]):
+	if siege.in_tower_top(squad_anchor[sq]):
 		squad_form[sq] = Form.TIGHT
 
 
@@ -6717,6 +6960,8 @@ func _siege_groups(rows: Array) -> Array:
 		var n := int(r["count"])
 		var u := clampi(int(r["unit"]), 0, 2)
 		var l := UnitDefs.resolve(str(r["loadout"]), u)
+		if BattleElephants.is_elephant_lo(l):
+			continue          # 戰象不參加攻城戰（城門、坡道、雲梯都過不去）
 		while n > 0:
 			var m := mini(n, squad_size)
 			groups[u].append([l, m])
@@ -6740,8 +6985,8 @@ func _siege_place(t: int, fwd: Vector3, plan: Array) -> void:
 ## 攻方步兵與騎兵放在城內，檢查他們會不會走坡道上牆（騎兵騎上去）把牆上的守軍清掉。
 func _siege_mopup_setup() -> void:
 	siege.break_gate()
-	for lk in SiegeMap.LADDER_Z.size():
-		siege.set_ladder(lk, true, SiegeMap.LADDER_Z[lk], Vector3.ZERO)
+	for lk in siege.lay.ladder_z.size():
+		siege.set_ladder(lk, true, siege.lay.ladder_z[lk], Vector3.ZERO)
 	siege_started = true
 	var k := 0
 	for i in count:
@@ -6764,6 +7009,8 @@ func _siege_mopup_setup() -> void:
 ## 攻城槌：數槌旁的推槌兵、推進、撞門
 func _siege_step(delta: float) -> void:
 	_siege_ladders_step(delta)
+	for c in siege.catapults:
+		c.step(delta, self)
 	var crew := 0
 	var rp := siege.ram_pos
 	for i in count:
@@ -6793,10 +7040,33 @@ func _siege_step(delta: float) -> void:
 			_on_gate_broken()
 
 
+## 攻城塔開局停在推塔小隊第一排前面幾公尺
+const BELFRY_AHEAD := 4.5
+
+
+## 這個點 r 公尺內的攻方步兵（推塔、填護城河的人手；推槌兵不算）
+func _siege_crew(at: Vector3, r: float) -> int:
+	var n := 0
+	for i in count:
+		if state[i] == State.DEAD or team[i] != siege_attacker or lvl[i] != 0 or stun[i] > 0.0 or squad_role[squad[i]] == Role.RAM \
+				or (utype[i] != UnitType.INFANTRY and utype[i] != UnitType.SWORDSMAN):
+			continue
+		var dx := pos[i].x - at.x
+		var dz := pos[i].z - at.z
+		if dx * dx + dz * dz < r * r:
+			n += 1
+	return n
+
+
+func _belfry_step(lk: int, delta: float) -> void:
+	if siege.step_belfry(lk, delta, _siege_crew(siege.belfry_back(lk), SiegeMap.BELFRY_CREW_R) if siege_started else 0):
+		siege_event.emit("攻城塔靠上城牆，放下吊橋")
+
+
 ## 雲梯開局：平放在被派到這道梯子的第一排攻方步兵中間（--no-ladder-carry 或沒有人派到這道梯：開局就架好）
 func _siege_ladders_init() -> void:
-	for lk in SiegeMap.LADDER_Z.size():
-		var lz: float = SiegeMap.LADDER_Z[lk]
+	for lk in siege.lay.ladder_z.size():
+		var lz: float = siege.lay.ladder_z[lk]
 		var best := Vector3.ZERO
 		var found := false
 		for s in squad_count:
@@ -6805,7 +7075,9 @@ func _siege_ladders_init() -> void:
 				if not found or squad_anchor[s].x > best.x:
 					best = squad_anchor[s]
 					found = true
-		if found and GameConfig.ladder_carry:
+		if found and GameConfig.ladder_carry and siege.belfry[lk]:
+			siege.set_ladder(lk, false, lz, Vector3(best.x + BELFRY_AHEAD, 0, lz))
+		elif found and GameConfig.ladder_carry:
 			siege.set_ladder(lk, false, lz, Vector3(best.x, 0, lz))
 		else:
 			siege.set_ladder(lk, true, lz, Vector3.ZERO)
@@ -6814,12 +7086,19 @@ func _siege_ladders_init() -> void:
 ## 雲梯每步更新（GDScript 才有；C++ 只讀結果）：梯子附近的攻方步兵算扛梯的人，梯子跟著他們的中心走；
 ## 到梯腳後旁邊一直有人就逐漸架起來，架好才能爬
 func _siege_ladders_step(delta: float) -> void:
-	var foot_x := SiegeMap.ladder_foot_x()
+	var foot_x := siege.lay.ladder_foot_x()
 	var r2 := SiegeMap.LADDER_CARRY_R * SiegeMap.LADDER_CARRY_R
-	for lk in SiegeMap.LADDER_Z.size():
+	if player != null:
+		siege.belfry_look_inside(player.global_position)
+	for lk in siege.lay.ladder_z.size():
+		if siege.moat_closed(lk) and siege_started and siege.step_moat(lk, delta, _siege_crew(Vector3(siege.moat_x.x - SiegeMap.MOAT_WAIT, 0, siege.lay.ladder_z[lk]), SiegeMap.MOAT_CREW_R)):
+			siege_event.emit(Lang.t("護城河填出第 {n} 條路", {"n": lk + 1}))
 		if siege.ladder_up[lk]:
 			continue
-		var lz: float = SiegeMap.LADDER_Z[lk]
+		if siege.belfry[lk]:
+			_belfry_step(lk, delta)
+			continue
+		var lz: float = siege.lay.ladder_z[lk]
 		var lp: Vector3 = siege.ladder_pos[lk]
 		var n := 0
 		var sx := 0.0
@@ -6847,7 +7126,7 @@ func _siege_ladders_step(delta: float) -> void:
 			siege.ladder_raise[lk] = minf(siege.ladder_raise[lk] + delta / SiegeMap.LADDER_RAISE_T, 1.0)
 			if siege.ladder_raise[lk] >= 1.0:
 				siege.ladder_up[lk] = true
-				siege_event.emit("第 %d 道雲梯架起來了" % (lk + 1))
+				siege_event.emit(Lang.t("第 {n} 道雲梯架起來了", {"n": lk + 1}))
 		siege.ladder_carried[lk] = carried
 		siege.update_ladder_visual(lk)
 
@@ -6860,11 +7139,13 @@ func _on_gate_broken() -> void:
 	for s in squad_count:
 		if squad_team[s] == siege_attacker:
 			if squad_role[s] == Role.RAM or squad_role[s] == Role.RESERVE:
+				if squad_role[s] == Role.RAM:
+					_ram_release(s)
 				squad_role[s] = Role.NORMAL
 				squad_order[s] = Order.CHARGE
 				squad_ladder[s] = -1
 	# 守方：城門守衛和還沒派上牆的預備隊在門洞後面列陣堵門（不出城）
-	var gate_slots := [Vector2(15.5, -3.6), Vector2(15.5, 3.6), Vector2(19.0, -6.5), Vector2(19.0, 0.0), Vector2(19.0, 6.5), Vector2(22.5, -3.6), Vector2(22.5, 3.6)]
+	var gate_slots := siege.lay.gate_block
 	var g := 0
 	for s in squad_count:
 		if squad_team[s] != siege_attacker and squad_alive[s] > 0 and squad_order[s] == Order.HOLD \
@@ -6872,14 +7153,145 @@ func _on_gate_broken() -> void:
 			var gs: Vector2 = gate_slots[mini(g, gate_slots.size() - 1)]
 			squad_role[s] = Role.GATE
 			squad_zone[s] = SiegeMap.Zone.IN
-			squad_anchor[s] = Vector3(gs.x, 0, gs.y)
+			squad_anchor[s] = Vector3(gs.x, 0, siege.lay.gate_z + gs.y)
 			squad_facing[s] = Vector3(-1, 0, 0)
 			g += 1
+
+
+## 推槌的人手（2026-12-24 Leo：騎兵要下馬推槌）：
+## 1. 前排有人倒下，後排的推槌兵往前補（攻城槌旁只有前 RAM_SLOTS 個位置算在推，以前後排一直站在槌後面，剩 4 個人卻推不動）
+## 2. 推槌的剩不到 RAM_CREW_FULL 人（槌會變慢）：叫一隊騎兵預備隊下馬去推，其他的騎著馬在城外等城門破了衝進城
+## 3. 沒有騎兵可以補、剩的人又推不動（不到 2 人）：改去爬梯
+const RAM_SLOTS := 12
+
+
+## 推槌隊改回一般隊：squad_ladder 不再是推槌位置的偏移，槽位重新從 0 排（推槌時跨隊排位置，會留空號）
+func _ram_release(s: int) -> void:
+	squad_role[s] = Role.NORMAL
+	squad_ladder[s] = -1
+	var k := 0
+	for i in count:
+		if squad[i] == s and state[i] != State.DEAD:
+			slot[i] = k
+			k += 1
+
+
+func _siege_ram_fill(att: int) -> void:
+	if siege.gate_broken:
+		return
+	# 推槌的位置跨隊一起排：把每隊的偏移（0／10）併進槽位編號
+	var men: Array[int] = []
+	for i in count:
+		if state[i] != State.DEAD and squad_role[squad[i]] == Role.RAM:
+			slot[i] += maxi(squad_ladder[squad[i]], 0)
+			men.append(i)
+	for s in squad_count:
+		if squad_role[s] == Role.RAM:
+			squad_ladder[s] = 0
+	if siege_started and men.size() < SiegeMap.RAM_CREW_FULL:
+		for s in squad_count:
+			if squad_team[s] != att or squad_type[s] != UnitType.CAVALRY or squad_role[s] != Role.RESERVE or squad_alive[s] == 0 \
+					or not _ai_mount(s) or squad_dismount(s, false) == 0:
+				continue
+			squad_role[s] = Role.RAM
+			squad_order[s] = Order.CHARGE
+			squad_ladder[s] = 0
+			for i in count:
+				if squad[i] == s and state[i] != State.DEAD:
+					slot[i] = count      # 還沒有位置，下面排
+					men.append(i)
+			siege_event.emit("攻方騎兵下馬推攻城槌")
+			break
+	if siege_started and men.size() < 2:
+		for i in men:
+			_ram_release(squad[i])
+		return
+	# 站在後面的往前補到最前面的空位
+	var used := {}
+	for i in men:
+		used[slot[i]] = true
+	var free := 0
+	for i in men:
+		if slot[i] < RAM_SLOTS:
+			continue
+		while used.has(free):
+			free += 1
+		if free < RAM_SLOTS or slot[i] >= count:
+			used[free] = true
+			slot[i] = free
 
 
 ## 這一隊下不下馬由電腦決定：攻城 AI 本來就指揮雙方所有小隊；玩家對這隊按過下馬／上馬鍵，之後就照玩家的，電腦不再動它
 func _ai_mount(s: int) -> bool:
 	return not _mount_by_player.has(s)
+
+
+## 退守內院（SiegeLayout.yard，2026-12-24 A 國城堡守城戰）：攻方在牆頂與城內的人數 ≥ YARD_MIN，而且不少於還在牆上的守軍 × YARD_RATIO
+## → 守方小隊離開城牆，到內院列陣。玩家下過命令的小隊（Role.NORMAL）照玩家的，不退
+const YARD_MIN := 10
+const YARD_RATIO := 0.35
+const YARD_FIGHT := 2.5       # 往內院退的路上，只還手這麼近的敵人
+var _yard_done := false
+
+
+func _siege_yard_check(att: int) -> void:
+	if _yard_done or siege.lay.yard.is_empty() or sortie:
+		return
+	var foes := 0
+	var mine := 0
+	for i in count:
+		if state[i] == State.DEAD or lvl[i] == 2:
+			continue
+		if team[i] == att:
+			foes += int(siege.zone_of(lvl[i], pos[i].x) != SiegeMap.Zone.OUT)
+		elif lvl[i] == 1:
+			mine += 1
+	if foes < YARD_MIN or foes < mine * YARD_RATIO:
+		return
+	_yard_done = true
+	siege_event.emit("城牆失守，守軍退守內院！")
+	var k := 0
+	for s in squad_count:
+		if squad_team[s] == att or squad_alive[s] == 0 or squad_order[s] != Order.HOLD or squad_role[s] == Role.NORMAL:
+			continue
+		var y: Vector2 = siege.lay.yard[k % siege.lay.yard.size()]
+		squad_role[s] = Role.YARD
+		squad_zone[s] = SiegeMap.Zone.IN
+		squad_anchor[s] = Vector3(y.x + (k / siege.lay.yard.size()) * 3.0, 0, siege.lay.gate_z + y.y)
+		squad_facing[s] = Vector3(-1, 0, 0)
+		k += 1
+
+
+## 兩段式的城鎮（SiegeLayout.streets）：攻方在牆頂與城內的人夠多，而且穩住 BREACH_TIME 秒 → 城牆失守，守軍退進街道，第一段結束
+const BREACH_MIN := 15
+const BREACH_RATIO := 0.6         # 至少是守方剩餘人數的幾倍
+const BREACH_TIME := 5.0
+var walls_gone := false
+var _breach_t := 0.0
+
+
+func _siege_breach_check(att: int, dt: float) -> void:
+	if walls_gone or winner != -1 or not siege.lay.streets or sortie:
+		return
+	var foes := 0
+	for i in count:
+		if state[i] != State.DEAD and team[i] == att and lvl[i] != 2 and siege.zone_of(lvl[i], pos[i].x) != SiegeMap.Zone.OUT:
+			foes += 1
+	if foes >= BREACH_MIN and foes >= alive_count[1 - att] * BREACH_RATIO:
+		_breach_t += dt
+		if _breach_t >= BREACH_TIME:
+			abandon_walls(false)
+	else:
+		_breach_t = 0.0
+
+
+## 第一段結束：城牆丟了，或守方玩家自己決定撤進街道（保留兵力）
+func abandon_walls(retreated := true) -> void:
+	if walls_gone or winner != -1 or siege == null or not siege.lay.streets or alive_count[1 - siege_attacker] == 0:
+		return
+	walls_gone = true
+	siege_event.emit("守軍放棄城牆，退進街道！" if retreated else "城牆失守，守軍退進街道！")
+	wall_lost.emit(retreated)
 
 
 ## 雙方指揮官（攻城戰版）
@@ -6898,17 +7310,20 @@ func _siege_army_tick(delta: float) -> void:
 		siege_event.emit("攻城開始！")
 	if siege.gate_broken:
 		_on_gate_broken()
+	_siege_yard_check(att)
+	_siege_breach_check(att, army_think)
 	# 守方：哪道梯子有攻方爬上牆，就從城內預備隊派一隊上去
-	var on_wall := PackedInt32Array([0, 0, 0])
+	var on_wall := PackedInt32Array()
+	on_wall.resize(siege.lay.ladder_z.size())
 	var att_melee := 0
 	for i in count:
 		if state[i] == State.DEAD or team[i] != att:
 			continue
-		if utype[i] == UnitType.INFANTRY or utype[i] == UnitType.SWORDSMAN:
-			att_melee += 1
+		if (utype[i] == UnitType.INFANTRY or utype[i] == UnitType.SWORDSMAN) and squad_type[squad[i]] != UnitType.ARCHER:
+			att_melee += 1             # 弓兵隊裡箭先用完、換成近戰的人不算：整隊還在守位，算進去就沒有人會衝
 		if lvl[i] != 0:
 			var lk := siege.nearest_ladder(pos[i].z)
-			if absf(pos[i].z - SiegeMap.LADDER_Z[lk]) < 14.0:
+			if absf(pos[i].z - siege.lay.ladder_z[lk]) < 14.0:
 				on_wall[lk] += 1
 	for lk in on_wall.size():
 		if on_wall[lk] < 3:
@@ -6928,26 +7343,9 @@ func _siege_army_tick(delta: float) -> void:
 				siege_event.emit("守軍騎兵下馬上牆")
 			squad_role[pick] = Role.WALLGUARD
 			squad_zone[pick] = SiegeMap.Zone.WALL
-			squad_anchor[pick] = Vector3(SiegeMap.WALK_X0 + 1.0, 0, SiegeMap.LADDER_Z[lk] + rng.randf_range(-5.0, 5.0))
-			siege_event.emit("守軍增援第 %d 道雲梯" % (lk + 1))
-	# 攻方騎兵（電腦指揮）：城門破之前騎兵進不了城。攻城槌還有人推就騎著馬在城外等城門破（騎兵下馬爬梯很虧，
-	# 量測 A 國 1.5:1 攻城會從全勝變全敗）；攻城槌沒人推了（城門破不了）或步行近戰兵死光，才每次決策叫一隊騎兵下馬去爬梯
-	if siege_started and not siege.gate_broken:
-		var foot := 0
-		for i in count:
-			if state[i] != State.DEAD and team[i] == att and utype[i] != UnitType.CAVALRY and utype[i] != UnitType.ARCHER:
-				foot += 1
-		var ram_idle := siege.ram_crew == 0 and battle_time > siege_start_delay + 20.0
-		if foot == 0 or ram_idle:
-			for s in squad_count:
-				if squad_team[s] == att and squad_type[s] == UnitType.CAVALRY and squad_role[s] == Role.RESERVE and squad_alive[s] > 0 \
-						and _ai_mount(s):
-					if squad_dismount(s, false) > 0:
-						squad_role[s] = Role.NORMAL
-						squad_order[s] = Order.CHARGE
-						squad_ladder[s] = -1
-						siege_event.emit("攻方騎兵下馬爬梯")
-						break
+			squad_anchor[pick] = Vector3(siege.lay.walk_x0 + 1.0, 0, siege.lay.ladder_z[lk] + rng.randf_range(-5.0, 5.0))
+			siege_event.emit(Lang.t("守軍增援第 {n} 道雲梯", {"n": lk + 1}))
+	_siege_ram_fill(att)
 	if _ds_wall_t < 0.0:
 		for i in count:
 			if team[i] == att and state[i] != State.DEAD and lvl[i] == 1:
@@ -6964,6 +7362,8 @@ func _siege_army_tick(delta: float) -> void:
 		for s in squad_count:
 			if squad_team[s] == att and squad_order[s] != Order.CHARGE:
 				squad_order[s] = Order.CHARGE
+	_siege_spent_defenders(dfd)
+	_siege_stall_check(att)
 	# 守方出城追擊（2026-12-22 Leo）：守方戰力（人數 × 品質，_team_power）明顯勝過攻方才出城。
 	# 玩家是守方而且還在場上 → 由玩家下令（AI 不自動出城）；玩家倒下 → 交給 AI。
 	# 以前是「攻方活人數不多於守方」：150 對 100 時攻方死 50 人就全軍出城，被城外完整的騎兵屠殺
@@ -6975,15 +7375,75 @@ func _siege_army_tick(delta: float) -> void:
 				squad_order[s] = Order.CHARGE
 
 
+## 守方箭、投矛用完的弓兵隊（已經拿副武器，2026-12-25 Leo）：不出城；攻方上了牆或進了城、隊裡一半以上的人沒有對手時，過去打，
+## 裡面沒有敵人了就回原位。以前守位只看 16 公尺內，同一段牆另一頭在打也站著看。
+## 用衝鋒令：會找全場的敵人，但 _siege_can_target 不讓守方近戰去打城外的人，所以不會衝出去。下過堅守、退守內院的不動
+func _siege_spent_defenders(dfd: int) -> void:
+	var foes := false
+	for i in count:
+		if team[i] != dfd and state[i] != State.DEAD:
+			var z := siege.zone_of(lvl[i], pos[i].x)
+			if z == SiegeMap.Zone.WALL or z == SiegeMap.Zone.IN:
+				foes = true
+				break
+	for s in squad_count:
+		if squad_team[s] != dfd or squad_alive[s] <= 0:
+			_spent_go.erase(s)
+			continue
+		if _spent_go.has(s):
+			if squad_order[s] != Order.CHARGE:
+				_spent_go.erase(s)              # 潰散，或玩家改下別的命令
+			elif not foes and not sortie:
+				_spent_go.erase(s)
+				squad_order[s] = Order.HOLD
+			continue
+		if not foes or sortie or squad_order[s] != Order.HOLD or squad_role[s] != Role.WALLGUARD \
+				or squad_type[s] != UnitType.INFANTRY or is_standing(s):
+			continue
+		var spent := false
+		var busy := 0
+		var j := _sq_head[s]
+		while j != -1:
+			spent = spent or _l_ammo[lo_spawn[j]] > 0
+			busy += int(target[j] != NO_TARGET)
+			j = _sq_next[j]
+		if spent and busy * 2 < squad_alive[s]:
+			squad_order[s] = Order.CHARGE
+			_spent_go[s] = true
+
+
+## 僵持：很久沒人陣亡，兩邊各自站著等時間到。打法見 siege_stall；攻方還在城外守位的小隊（剩下的弓兵沒有目標可射）也衝鋒。
+## 玩家帶的攻方下過命令之後照玩家的，不替他衝
+func _siege_stall_check(att: int) -> void:
+	var alive := alive_count[0] + alive_count[1]
+	if not siege_started or alive != _stall_alive or alive == count:
+		_stall_alive = alive
+		_stall_t = battle_time
+		return
+	if battle_time - _stall_t < SIEGE_STALL_T:
+		return
+	siege_stall = true
+	if _player_led and player != null and player.team == att and not player.dead:
+		return
+	for s in squad_count:
+		if squad_team[s] == att and squad_order[s] == Order.HOLD and squad_role[s] == Role.NORMAL:
+			squad_order[s] = Order.CHARGE
+
+
 const SORTIE_POWER := 1.5     # 守方戰力是攻方的幾倍才出城
+const SORTIE_MEN := 0.5       # 而且攻方人數剩不到守方的幾倍（2026-12-24 Leo）：騎兵多的守方光看戰力，一開戰就會丟下城牆衝出去
 
 
 func _sortie_ready(att: int, dfd: int) -> bool:
 	if not ai_team[dfd] and player != null and not player.dead:
 		return false
-	return alive_count[att] == 0 or _team_power(dfd, MASK_ALL) >= SORTIE_POWER * _team_power(att, MASK_ALL)
+	if alive_count[att] == 0:
+		return true
+	return alive_count[att] <= alive_count[dfd] * SORTIE_MEN \
+		and _team_power(dfd, MASK_ALL) >= SORTIE_POWER * _team_power(att, MASK_ALL)
 
 
+# i18n:off 效能與除錯資訊，給開發者看
 func _siege_stats_text() -> String:
 	var att := siege_attacker
 	var dfd := 1 - att
@@ -6995,16 +7455,17 @@ func _siege_stats_text() -> String:
 	elif siege.ram_at_gate:
 		ram = "攻城槌撞門中（推槌 %d 人）" % siege.ram_crew
 	else:
-		ram = "攻城槌距城門 %.0f m（推槌 %d 人）" % [SiegeMap.RAM_STOP_X - siege.ram_pos.x, siege.ram_crew]
+		ram = "攻城槌距城門 %.0f m（推槌 %d 人）" % [siege.ram_stop_x() - siege.ram_pos.x, siege.ram_crew]
 	var s := "攻城戰（你是%s）　攻方 %d/%d　守方 %d/%d　城門 %d/%d　%s　剩餘 %d:%02d" % [
 		you, alive_count[att], _siege_start_counts[att], alive_count[dfd], _siege_start_counts[dfd],
-		int(siege.gate_hp), int(SiegeMap.GATE_HP), ram, int(left) / 60, int(left) % 60]
+		int(siege.gate_hp), int(siege.lay.gate_hp), ram, int(left) / 60, int(left) % 60]
 	s += "\n戰場邏輯 %.2f ms（網格 %.2f／決策 %.2f［%d 次］／移動戰鬥 %.2f／箭矢 %.2f［%d 支］）　士兵畫面 %.2f ms" % [
 		t_total / 1000.0, t_grid / 1000.0, t_think / 1000.0, think_calls, t_move / 1000.0, t_arrows / 1000.0, arrows_in_flight, t_render / 1000.0]
 	if winner != -1:
 		var w := "攻方" if winner == att else "守方"
 		s += "\n%s勝利！%s（Esc 選單可重新開始）" % [w, "（時間到）" if alive_count[0] > 0 and alive_count[1] > 0 else ""]
 	return s
+# i18n:on
 
 
 var dbg_arrow_kills := PackedInt32Array([0, 0])
@@ -7012,6 +7473,7 @@ var dbg_melee_kills := PackedInt32Array([0, 0])
 var dbg_arrow_hits := PackedInt32Array([0, 0])
 var dbg_wall_block := PackedInt32Array([0, 0])
 var n_charge_cuts := PackedInt32Array([0, 0])       # 陌刀：每方砍中正朝自己衝鋒的騎兵幾次
+var n_crits := PackedInt32Array([0, 0])             # 穿隙爆擊：每方打出幾次
 var n_charge_cut_kills := PackedInt32Array([0, 0])  # 其中砍死幾騎
 var dbg_set_hits := PackedInt32Array([0, 0])     # 長槍迎擊：每方步兵刺中衝來的騎兵幾次
 var dbg_set_kills := PackedInt32Array([0, 0])    # 其中刺死幾騎
@@ -7029,7 +7491,7 @@ var _dense_log := OS.get_cmdline_user_args().has("--dense-log")   # 命令列加
 func reaction_line() -> String:
 	if n_guard_warn[0] + n_guard_warn[1] + n_side_draw[0] + n_side_draw[1] == 0:
 		return ""
-	return "士兵反應　看到箭飛來先舉盾：藍軍 %d 次　紅軍 %d 次　｜　弓兵近身拔短刀：藍軍 %d 次　紅軍 %d 次" % [n_guard_warn[0], n_guard_warn[1], n_side_draw[0], n_side_draw[1]]
+	return Lang.t("士兵反應　看到箭飛來先舉盾：藍軍 {0} 次　紅軍 {1} 次　｜　弓兵近身拔短刀：藍軍 {2} 次　紅軍 {3} 次", [n_guard_warn[0], n_guard_warn[1], n_side_draw[0], n_side_draw[1]])
 
 
 ## 英雄戰鬥風格的戰後統計（沒有設風格時是空字串）
@@ -7044,15 +7506,42 @@ func hero_line() -> String:
 	return "　".join(parts)
 
 
+## 戰後結算：戰象（沒有戰象是空字串）
+func elephant_line() -> String:
+	if elephants == null:
+		return ""
+	var parts: Array[String] = []
+	for t in 2:
+		if elephants.st_n[t] > 0:
+			parts.append(Lang.t("{0}戰象 {1}", [BattleSetup.SIDE_NAMES[t], elephants.summary_line(t)]))
+	return "　".join(parts)
+
+
+## 戰後結算：換武器的兵種（沒有是空字串）
+func _start_weapon_sets() -> void:
+	if BattleWeaponSets.any(self):
+		weapon_sets = BattleWeaponSets.new(self)
+
+
+func weapon_sets_line() -> String:
+	if weapon_sets == null:
+		return ""
+	var parts: Array[String] = []
+	for t in 2:
+		if weapon_sets.n_bow[t] + weapon_sets.n_close[t] > 0:
+			parts.append(Lang.t("{0}{1} {2}", [BattleSetup.SIDE_NAMES[t], "鴻翼背嵬", weapon_sets.summary_line(t)]))   # i18n:off 名稱待定案
+	return "　".join(parts)
+
+
 func spear_set_line() -> String:
 	var cuts := n_charge_cuts[0] + n_charge_cuts[1]
 	if dbg_set_hits[0] + dbg_set_hits[1] + dbg_set_pl_hits + cuts == 0:
 		return ""
-	var line := "長槍迎擊　藍軍刺中衝來的騎兵 %d 次（刺死 %d 騎）　紅軍 %d 次（刺死 %d 騎）" % [dbg_set_hits[0], dbg_set_kills[0], dbg_set_hits[1], dbg_set_kills[1]]
+	var line := Lang.t("長槍迎擊　藍軍刺中衝來的騎兵 {0} 次（刺死 {1} 騎）　紅軍 {2} 次（刺死 {3} 騎）", [dbg_set_hits[0], dbg_set_kills[0], dbg_set_hits[1], dbg_set_kills[1]])
 	if dbg_set_pl_hits > 0:
-		line += "　玩家騎馬被刺 %d 次（%d 傷害）" % [dbg_set_pl_hits, roundi(dbg_set_pl_dmg)]
+		line += Lang.t("　玩家騎馬被刺 {0} 次（{1} 傷害）", [dbg_set_pl_hits, roundi(dbg_set_pl_dmg)])
 	if cuts > 0:
-		line += "　陌刀斬中衝鋒騎兵 藍 %d 次（斬死 %d）紅 %d 次（斬死 %d）" % [n_charge_cuts[0], n_charge_cut_kills[0], n_charge_cuts[1], n_charge_cut_kills[1]]
+		line += Lang.t("　陌刀斬中衝鋒騎兵 藍 {0} 次（斬死 {1}）紅 {2} 次（斬死 {3}）", [n_charge_cuts[0], n_charge_cut_kills[0], n_charge_cuts[1], n_charge_cut_kills[1]])
 	return line
 var dbg_fired := PackedInt32Array([0, 0])
 
@@ -7074,10 +7563,11 @@ const QUEUE_SLOW := 3.0
 const LADDER_FALL_VX := 1.5
 const LADDER_FALL_VY := 0.9
 const LADDER_FALL_G := 14.0
-var _lad_ids: Array = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+var _lad_ids: Array = []       # 每道雲梯一格
 
 
 func _build_ladder_queue() -> void:
+	_lad_ids.resize(siege.lay.ladder_z.size())
 	for k in _lad_ids.size():
 		_lad_ids[k] = PackedInt32Array()
 	for i in count:
@@ -7088,15 +7578,29 @@ func _build_ladder_queue() -> void:
 			_lad_ids[k] = a
 
 
+func _ladder_gap(k: int) -> float:
+	return SiegeMap.BELFRY_MEN_GAP if siege.belfry[k] else LADDER_GAP
+
+
 func _ladder_foot_busy(z: float) -> bool:
 	var k := siege.nearest_ladder(z)
-	if absf(z - SiegeMap.LADDER_Z[k]) > SiegeMap.LADDER_HALF + 0.5:
+	if absf(z - siege.lay.ladder_z[k]) > SiegeMap.LADDER_HALF + 0.5:
 		return false
-	var foot := SiegeMap.WALL_X0 - SiegeMap.LADDER_RUN
+	var foot := siege.lay.ladder_foot_x()
 	for j in _lad_ids[k]:
-		if state[j] != State.DEAD and pos[j].x < foot + LADDER_GAP * 1.5:
+		if state[j] != State.DEAD and pos[j].x < foot + _ladder_gap(k) * 1.5:
 			return true
 	return false
+
+
+## 人就在梯腳排隊點旁邊、梯子架好了、梯腳又空著：不用再等，直接走到梯腳上去爬（以前圍成一圈的人都在「排隊距離」內，沒有人上前）
+func _ladder_open(p: Vector3) -> bool:
+	if not siege.lay.nav_fix:
+		return false
+	var k := siege.nearest_ladder(p.z)
+	var dx := p.x - (siege.lay.ladder_foot_x() - 1.0)
+	var dz: float = p.z - siege.lay.ladder_z[k]
+	return siege.ladder_up[k] and dx * dx + dz * dz < 2.9 and not _ladder_foot_busy(siege.lay.ladder_z[k])
 
 
 func _ladder_ahead_limit(i: int) -> float:
@@ -7104,14 +7608,14 @@ func _ladder_ahead_limit(i: int) -> float:
 	var lim := INF
 	var xi := pos[i].x
 	for j in _lad_ids[k]:
-		if j != i and state[j] != State.DEAD and pos[j].x > xi - 0.01 and (pos[j].x > xi or j > i):
-			lim = minf(lim, pos[j].x - LADDER_GAP)
+		if j != i and state[j] != State.DEAD and (pos[j].x > xi or (pos[j].x == xi and j > i)):
+			lim = minf(lim, pos[j].x - _ladder_gap(k))
 	return maxf(lim, xi) if lim != INF else INF
 
 
 func _ladder_top_blocked(i: int, p: Vector3) -> bool:
 	var top := siege.wall_top()
-	var ex := SiegeMap.WALK_X0 + 0.4
+	var ex := siege.lay.walk_x0 + 0.4
 	# 只看梯頂附近的網格（以前是掃全部士兵）
 	var rc := int(ceil(1.3 / cell_size))
 	var c0x := clampi(int((ex - _grid_origin) / cell_size), 0, _grid_w - 1)
@@ -7133,9 +7637,10 @@ func _ladder_top_blocked(i: int, p: Vector3) -> bool:
 
 # ---- 開發統計 --death-stats（只讀狀態，不影響戰鬥；GDScript 版才記錄）----
 const DS_PROJ := ["箭", "弩矢", "投矛", "投擲斧"]
-const DS_SRC := ["近戰", "遠程", "衝撞", "玩家"]
+const DS_SRC := ["近戰", "遠程", "衝撞", "玩家"]   # i18n:off
 
 
+# i18n:off 陣亡紀錄檔的欄位，給開發者看
 ## 陣亡位置：攻城戰分 雲梯上／梯頂（牆頂、離梯子 6 m 內）／城牆通道（牆頂其他地方）／坡道／城門（門洞與門後 12 m）／城內／城外；野戰都是「野戰」
 func _ds_loc(i: int) -> String:
 	if siege == null:
@@ -7146,13 +7651,13 @@ func _ds_loc(i: int) -> String:
 	if lvl[i] == 2:
 		return "雲梯上"
 	if lvl[i] == 1:
-		if p.x >= SiegeMap.WALL_X1:
+		if p.x >= siege.lay.wall_x1:
 			return "坡道"
-		var lz: float = SiegeMap.LADDER_Z[siege.nearest_ladder(p.z)]
+		var lz: float = siege.lay.ladder_z[siege.nearest_ladder(p.z)]
 		return "梯頂" if absf(p.z - lz) < 6.0 else "城牆通道"
-	if p.x < SiegeMap.WALL_X0:
+	if p.x < siege.lay.wall_x0:
 		return "城外"
-	if absf(p.z) < 8.0 and p.x < SiegeMap.WALL_X1 + 12.0:
+	if absf(p.z - siege.lay.gate_z) < 8.0 and p.x < siege.lay.wall_x1 + 12.0:
 		return "城門"
 	return "城內"
 
@@ -7163,6 +7668,7 @@ func _ds_phase() -> String:
 	if siege.gate_broken:
 		return "城門破後"
 	return "城牆戰" if _ds_wall_t >= 0.0 else "登牆前"
+# i18n:on
 
 
 func _ds_name(i: int) -> String:

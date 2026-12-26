@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b7mbj485p3ydu"
+path="res://.godot/imported/body.png-86ce10108370d7f13daf58d5066f9fe8.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_l_c_haakon/body.png"
+dest_files=["res://.godot/imported/body.png-86ce10108370d7f13daf58d5066f9fe8.ctex"]
+
+[params]
+

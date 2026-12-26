@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://dk82v1w0td41"
-path="res://.godot/imported/horse.png-1b9aeea2760847968178d1d50c00efa5.image"
+path="res://.godot/imported/horse.png-1b9aeea2760847968178d1d50c00efa5.ctex"
 
 [deps]
 
 source_file="res://art/hd/snow_deer/horse.png"
-dest_files=["res://.godot/imported/horse.png-1b9aeea2760847968178d1d50c00efa5.image"]
+dest_files=["res://.godot/imported/horse.png-1b9aeea2760847968178d1d50c00efa5.ctex"]
 
 [params]
 

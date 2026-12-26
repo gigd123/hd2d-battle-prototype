@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dslkf7lgy0c2o"
+path="res://.godot/imported/shield.png-3dc36c5c1af93ad2a38f84a19fe53baa.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_b_hongyi_rider/shield.png"
+dest_files=["res://.godot/imported/shield.png-3dc36c5c1af93ad2a38f84a19fe53baa.ctex"]
+
+[params]
+

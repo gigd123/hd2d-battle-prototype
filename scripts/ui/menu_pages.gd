@@ -85,7 +85,13 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 8)
-	parent.add_child(grid)
+	# 放不下就捲動（能打的城會越來越多）
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.add_child(grid)
+	parent.add_child(sc)
+	grid.minimum_size_changed.connect(func():
+		sc.custom_minimum_size.y = minf(grid.get_combined_minimum_size().y, sc.get_viewport_rect().size.y - 250.0))
 	var add := func(text: String, cb: Callable, enabled := true) -> void:
 		var b := Button.new()
 		b.text = text
@@ -101,57 +107,85 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 			_apply_global(id)
 		after.call(reloaded)
 
-	add.call("方向數：%s" % GameConfig.direction_mode_name(), run.bind("directions"))
-	add.call("除錯資訊（武器軌跡、小隊目標）：%s" % _on_off(GameConfig.debug_draw), run.bind("debug_draw"))
+	add.call(Lang.t("方向數：{0}", [GameConfig.direction_mode_name()]), run.bind("directions"))
+	add.call(Lang.t("除錯資訊（武器軌跡、小隊目標）：{0}", [_on_off(GameConfig.debug_draw)]), run.bind("debug_draw"))
 	var has_cpp := ClassDB.class_exists("BattleSim")
-	add.call("戰場運算：%s" % ("C++" if GameConfig.native_sim_enabled() else ("GDScript" if has_cpp else "GDScript（C++ 未載入）")),
+	add.call(Lang.t("戰場運算：{0}", [("C++" if GameConfig.native_sim_enabled() else ("GDScript" if has_cpp else "GDScript（C++ 未載入）"))]),
 		run.bind("sim_backend"), has_cpp)
-	add.call("士兵畫面：%s" % GameConfig.backend_name(), run.bind("soldier_backend"))
-	add.call("後製特效：%s" % _on_off(GameConfig.postfx_enabled), run.bind("postfx"))
-	add.call("看板模式：%s" % ("完全面向相機" if GameConfig.full_billboard else "Y 軸直立"), run.bind("billboard"))
-	add.call("畫面風格：%s" % GameConfig.art_mode_name(), run.bind("art"))
-	add.call("光影畫質（新風格）：%s" % GameConfig.LIGHT_NAMES[GameConfig.light_quality], run.bind("light"), GameConfig.art_mode == GameConfig.ArtMode.HD)
-	add.call("士兵圖（新風格）：%s" % ("零件疊圖（省記憶體）" if GameConfig.unit_layers else "先合成（舊）"), run.bind("unit_layers"), GameConfig.art_mode == GameConfig.ArtMode.HD)
-	add.call("士兵自主反應（見箭舉盾、弓兵拔短刀）：%s" % _on_off(GameConfig.reactions_enabled), run.bind("reactions"))
-	add.call("馬匹獨立血量與落馬：%s" % _on_off(GameConfig.horse_hp_enabled), run.bind("horse_hp"))
-	add.call("盾牌耐久與破盾：%s" % _on_off(GameConfig.shield_hp_enabled), run.bind("shield_hp"))
-	add.call("平舉騎槍衝刺：%s" % _on_off(GameConfig.couch_enabled), run.bind("couch"))
-	add.call("弓術也加箭的飛行速度：%s" % _on_off(CharacterStats.archery_arrow_speed), run.bind("archery_speed"))
+	add.call(Lang.t("士兵畫面：{0}", [GameConfig.backend_name()]), run.bind("soldier_backend"))
+	add.call(Lang.t("後製特效：{0}", [_on_off(GameConfig.postfx_enabled)]), run.bind("postfx"))
+	add.call(Lang.t("看板模式：{0}", ["完全面向相機" if GameConfig.full_billboard else "Y 軸直立"]), run.bind("billboard"))
+	add.call(Lang.t("畫面風格：{0}", [GameConfig.art_mode_name()]), run.bind("art"))
+	add.call(Lang.t("光影畫質（新風格）：{0}", [GameConfig.LIGHT_NAMES[GameConfig.light_quality]]), run.bind("light"), GameConfig.art_mode == GameConfig.ArtMode.HD)
+	add.call(Lang.t("士兵圖（新風格）：{0}", ["零件疊圖（省記憶體）" if GameConfig.unit_layers else "先合成（舊）"]), run.bind("unit_layers"), GameConfig.art_mode == GameConfig.ArtMode.HD)
+	add.call(Lang.t("士兵自主反應（見箭舉盾、弓兵拔短刀）：{0}", [_on_off(GameConfig.reactions_enabled)]), run.bind("reactions"))
+	add.call(Lang.t("馬匹獨立血量與落馬：{0}", [_on_off(GameConfig.horse_hp_enabled)]), run.bind("horse_hp"))
+	add.call(Lang.t("盾牌耐久與破盾：{0}", [_on_off(GameConfig.shield_hp_enabled)]), run.bind("shield_hp"))
+	add.call(Lang.t("平舉騎槍衝刺：{0}", [_on_off(GameConfig.couch_enabled)]), run.bind("couch"))
+	add.call(Lang.t("弓術也加箭的飛行速度：{0}", [_on_off(CharacterStats.archery_arrow_speed)]), run.bind("archery_speed"))
 	# 可以走進去的據點實景（TownLayouts.FILES，加一座城就多一個按鈕）
-	for id: String in TownLayouts.FILES:
-		add.call("走進%s（實景）" % TownLayouts.layout(id)["name"], func():
-			TownScene.enter(parent.get_tree(), id)
-			after.call(true))
+	TownScene.pick_rows(grid, 16, func(id: String):
+		TownScene.enter(parent.get_tree(), id)
+		after.call(true))
 	if bf == null:
 		add.call("兵種閱兵場（各國所有兵種）", func():
 			TroopParade.enter(parent.get_tree())
 			after.call(true))
+		add.call(Lang.t("攻城器械：{0}", [GameConfig.engine_kit_name(GameConfig.siege_engines)]), run.bind("siege_engines"))
 		# 初始選單：直接進攻城戰（場地、英雄等在「戰鬥設定」裡選）
-		add.call("攻城戰（攻方 400 人）", func():
-			GameConfig.siege_mode = true
-			GameConfig.siege_side = 0
-			after.call(true)
-			parent.get_tree().change_scene_to_file("res://scenes/battlefield.tscn"))
-		add.call("攻城戰（守方 200 人）", func():
-			GameConfig.siege_mode = true
-			GameConfig.siege_side = 1
-			after.call(true)
-			parent.get_tree().change_scene_to_file("res://scenes/battlefield.tscn"))
+		for c: Array in SiegeLayout.choices():
+			var row := HBoxContainer.new()
+			grid.add_child(row)
+			var t := Label.new()
+			t.text = c[1]
+			t.clip_text = true
+			t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(t)
+			for side in 2:
+				var men: int = GameConfig.RAID_MEN[side] if BattleTownAI.has_raid(c[0]) else [400, 200][side]
+				var b := Button.new()
+				b.text = Lang.t("{0} {1} 人", [["攻方", "守方"][side], men])
+				b.pressed.connect(func():
+					GameConfig.siege_mode = true
+					GameConfig.siege_id = c[0]
+					GameConfig.siege_side = side
+					after.call(true)
+					parent.get_tree().change_scene_to_file("res://scenes/battlefield.tscn"))
+				row.add_child(b)
+			if BattleTownAI.has_streets(c[0]):
+				for side in 2:
+					add.call(Lang.t("{0}（只打街道戰）：{1} {2} 人", [c[1], ["攻方", "守方"][side], GameConfig.RAID_MEN[side]]), func():
+						GameConfig.siege_mode = true
+						GameConfig.siege_id = c[0]
+						GameConfig.siege_side = side
+						GameConfig.street_next = GameConfig.fresh_street()
+						after.call(true)
+						parent.get_tree().change_scene_to_file("res://scenes/battlefield.tscn"))
 		return
 	if bf.player and not bf.spectator:
-		add.call("英雄「孤鴻」（方天畫戟）：%s" % _on_off(bf.player.hero), run.bind("hero"))
+		add.call(Lang.t("英雄「{0}」（{1}）：{2}", [HeroDefs.HERO["name"], HeroDefs.weapon()["name"], _on_off(bf.player.hero)]), run.bind("hero"))
 	add.call("離開閱兵場" if bf.parade else "兵種閱兵場（各國所有兵種）", run.bind("parade"))
-	add.call("下一個場地（目前：%s）" % bf.terrain.type_name(), run.bind("next_terrain"))
+	add.call(Lang.t("下一個場地（目前：{0}）", [bf.terrain.type_name()]), run.bind("next_terrain"))
 	add.call("隨機場地", run.bind("random_terrain"))
-	add.call("切換到野戰" if bf.siege_map else "切換到攻城戰", run.bind("siege"))
-	if bf.siege_map:
-		add.call("攻城戰換邊（目前：%s）" % ("攻方" if GameConfig.siege_side == 0 else "守方"), run.bind("siege_side"))
+	if GameConfig.siege_mode:
+		add.call("切換到野戰", run.bind("siege"))
+	for c: Array in SiegeLayout.choices():
+		if not GameConfig.siege_mode or GameConfig.siege_id != c[0]:
+			add.call(Lang.t("{0}：{1}", [c[2], c[1]]), run.bind("siege:" + str(c[0])))
+		if BattleTownAI.has_streets(c[0]) and not GameConfig.street_mode():
+			add.call(Lang.t("只打街道戰：{0}", [c[1]]), run.bind("streets:" + str(c[0])))
+	if GameConfig.siege_mode and bf.siege_map:
+		add.call(Lang.t("攻城器械：{0}（換一種會重開）", [GameConfig.engine_kit_name(GameConfig.siege_engines)]), run.bind("siege_engines"))
+	if GameConfig.siege_mode:
+		add.call(Lang.t("攻守換邊（目前：{0}）", [["攻方", "守方", "觀戰"][GameConfig.siege_side]]), run.bind("siege_side"))
 	add.call("重開戰鬥", run.bind("restart"))
 
 
 ## 初始選單用：只改全域設定（進戰場後生效）
 static func _apply_global(id: String) -> void:
 	match id:
+		"siege_engines":
+			GameConfig.next_engine_kit()
 		"directions":
 			GameConfig.cycle_direction_mode()
 		"debug_draw":

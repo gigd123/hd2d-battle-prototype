@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://ce13u135e6j2i"
+path="res://.godot/imported/body.png-43040fbe4f727a7c90a2414f5d16bb61.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_l_e_king/body.png"
+dest_files=["res://.godot/imported/body.png-43040fbe4f727a7c90a2414f5d16bb61.ctex"]
+
+[params]
+

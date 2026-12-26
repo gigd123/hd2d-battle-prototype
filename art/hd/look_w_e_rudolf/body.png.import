@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b5g05b8oyt6pc"
+path="res://.godot/imported/body.png-ec3ca8def7c5c57e05ca27fda984d142.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_w_e_rudolf/body.png"
+dest_files=["res://.godot/imported/body.png-ec3ca8def7c5c57e05ca27fda984d142.ctex"]
+
+[params]
+

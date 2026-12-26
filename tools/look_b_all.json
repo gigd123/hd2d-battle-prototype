@@ -23,11 +23,6 @@
    },
    {
     "unit": 0,
-    "loadout": "tt:b:b_halberd",
-    "count": 10
-   },
-   {
-    "unit": 0,
     "loadout": "tt:b:b_dao_shield",
     "count": 10
    },
@@ -96,11 +91,6 @@
    {
     "unit": 0,
     "loadout": "tt:b:b_heavy_spear",
-    "count": 10
-   },
-   {
-    "unit": 0,
-    "loadout": "tt:b:b_halberd",
     "count": 10
    },
    {

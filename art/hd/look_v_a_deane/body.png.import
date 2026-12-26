@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dlgus4ko58wm1"
+path="res://.godot/imported/body.png-7a6740e9d044ea725d6093239a0dc8ef.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_v_a_deane/body.png"
+dest_files=["res://.godot/imported/body.png-7a6740e9d044ea725d6093239a0dc8ef.ctex"]
+
+[params]
+

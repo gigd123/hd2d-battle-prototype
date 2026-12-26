@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dpjffn1srmhhp"
+path="res://.godot/imported/body_n.png-0c68acbdfa0e7da78c1ebacc7969bd05.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_w_a_hobart/body_n.png"
+dest_files=["res://.godot/imported/body_n.png-0c68acbdfa0e7da78c1ebacc7969bd05.ctex"]
+
+[params]
+

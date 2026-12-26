@@ -25,6 +25,7 @@ extends RefCounted
 ##   vs_cavalry    打騎兵的傷害倍率（長槍類較高；不管騎兵在幹嘛都算）
 ##   vs_charge / charge_stop   砍中「正朝自己衝鋒」的騎兵：傷害 × vs_charge、馬速剩 charge_stop（陌刀；追著跑走的騎兵不算）
 ##   cav_pierce    只對騎兵的近戰破甲（長戟的槍尖對騎士的盔甲；和 armor_pierce 取大的）
+##   crit / pcrit  穿隙爆擊率：近戰（WeaponDefs 上層欄位）／投射物（troop 欄位）。爆擊無視盔甲，倍率見 BattleManager.CRIT_MULT
 ##   armor_pierce  近戰破甲：打到有盔甲的人時，盔甲減傷只剩 (1 − armor_pierce)（雙手斧的重擊；WeaponDefs 上層欄位，玩家也用）
 ##   charge_mult   騎兵衝撞的傷害倍率（騎槍較高）
 ##   guard_arrow   舉盾時，從舉盾方向（左右各 60° 內）射來的箭的傷害倍率（有盾的配置才有）
@@ -58,11 +59,11 @@ const DEFAULT := {
 	"range": 42.0, "shot_cd_min": 2.4, "shot_cd_max": 3.2, "shot_anim": 0.6, "proj_dmg": 1.0, "pierce": 0.0,
 	"spread": 0.035, "ammo": 0, "proj_shield": -1.0, "proj": "arrow", "reload": false,
 	# 雙手武器重新定位（2026-12-14；欄位說明見 WeaponDefs）。預設 = 沒有效果
-	"armor_pierce": 0.0, "vs_charge": 1.0, "charge_stop": 1.0, "cav_pierce": 0.0,
+	"armor_pierce": 0.0, "crit": 0.0, "pcrit": 0.0, "vs_charge": 1.0, "charge_stop": 1.0, "cav_pierce": 0.0,
 }
 
 ## 配置的 "throw"（近戰兵帶的投擲武器）從那把武器拿的欄位
-const THROW_KEYS := ["range", "shot_cd_min", "shot_cd_max", "shot_anim", "proj_dmg", "pierce", "spread", "ammo", "proj_shield", "proj"]
+const THROW_KEYS := ["range", "shot_cd_min", "shot_cd_max", "shot_anim", "proj_dmg", "pierce", "pcrit", "spread", "ammo", "proj_shield", "proj"]
 
 ## 盾。同一面盾配什麼武器都擋得一樣（2026-12-03 Leo 決定）；數值沿用原本預設配置（長槍＋盾、騎槍＋盾）的盾
 ## 盾牌耐久（2026-12-08，第一版數值待試玩）：
@@ -91,6 +92,10 @@ const SHIELDS := {
 	"large_shield": {"name": "大盾", "shield": true,
 		"block": 0.2, "arrow_mult": 0.65, "guard_arrow": 0.22, "guard_block": 0.52, "guard_charge": 0.42,
 		"shield_hp": 170.0, "shield_mat": "wood", "break_fx": "splinter", "block_angle_deg": 80.0},
+	# 盾女圓盾（2026-12-25）：比大盾多擋一點，角度也寬一點；D 國盾女專用
+	"maiden_shield": {"name": "盾女圓盾", "shield": true,
+		"block": 0.25, "arrow_mult": 0.6, "guard_arrow": 0.2, "guard_block": 0.6, "guard_charge": 0.38,
+		"shield_hp": 180.0, "shield_mat": "wood", "break_fx": "splinter", "block_angle_deg": 85.0},
 	"cav_small": {"name": "小型騎兵盾", "shield": true,
 		"block": 0.1, "arrow_mult": 0.8, "guard_arrow": 0.4, "guard_block": 0.35, "guard_charge": 0.75,
 		"shield_hp": 80.0, "shield_mat": "wood", "break_fx": "splinter", "block_angle_deg": 70.0},
@@ -164,7 +169,7 @@ const ALL := [
 			# 2026-12-06 野戰長槍調強時，攻城保留舊數值（攻城平衡另外調過）
 			"dmg_min": 9.0, "dmg_max": 14.0, "cd_min": 1.2, "cd_max": 1.8, "min_dist": 1.0, "close_mult": 0.5}},
 	{"id": "siege_lance", "name": "騎槍＋盾（攻城）", "unit": 2, "weapon": "lance", "shield": "siege_plain", "armor": NO_ARMOR, "sidearm": "",
-		"hidden": true, "over": {"charge_mult": 1.0}},
+		"hidden": true, "over": {"charge_mult": 1.0}, "dismount": "dis_lance"},
 	# --- 落馬的騎兵（hidden）：步兵身體，拿原本的騎槍或劍、原本的騎兵盾 ---
 	{"id": "dis_lance", "name": "落馬騎兵（騎槍＋盾）", "unit": 0, "weapon": "lance", "shield": "cav_shield", "armor": NO_ARMOR, "sidearm": "",
 		"hidden": true, "broken": "br_dis_lance"},
@@ -268,7 +273,7 @@ static func _flatten(c: Dictionary) -> Dictionary:
 	r["anim"] = w["anim"]
 	# 破盾能力：近戰用的那把武器（弓兵用副武器）
 	var mw: Dictionary = WeaponDefs.by_id(side) if (side != "" and w["kind"] == "bow") else w
-	for k in ["shield_dmg", "break_dmg", "break_react", "armor_pierce"]:
+	for k in ["shield_dmg", "break_dmg", "break_react", "armor_pierce", "crit"]:
 		r[k] = mw[k]
 	for k in ["charge_shield", "charge_break", "couch_dmg", "couch_per_speed", "couch_shield", "couch_break"]:
 		r[k] = w[k]
@@ -302,6 +307,11 @@ static func _flatten(c: Dictionary) -> Dictionary:
 	r["spent"] = index_of(c.get("spent", "")) if c.get("spent", "") != "" else -1
 	# 騎槍騎士（2026-12-13 第二輪）：騎槍配置 ⇄ 同一人拿近戰武器的配置（衝鋒用騎槍，撞上後換武器，拉開距離再換回騎槍）
 	r["alt"] = index_of(c.get("alt", "")) if c.get("alt", "") != "" else -1
+	# 帶好幾種武器、依戰況自己換（BattleWeaponSets）：這個配置的角色，和同一個人其他拿法的配置
+	var ws: Dictionary = c.get("ws", {})
+	r["ws_role"] = str(ws.get("role", ""))
+	for k in ["main", "bow", "close"]:
+		r["ws_" + k] = index_of(ws[k]) if ws.has(k) else -1
 	# 同一個兵種每人隨機配不同武器（2026-12-13 第二輪）：[[配置 id, 比重], ...]，攤平成依比重交錯排好的配置編號表
 	r["mix"] = _mix_pattern(c.get("mix", []))
 	# 一般兵種的技能點數（2026-12-13 第二輪，TroopTree 依階級算好的倍率；手寫配置全 1 ＝ 不變）
@@ -451,10 +461,10 @@ static func default_for(unit: int) -> int:
 
 ## 配置 id 轉編號；找不到或不屬於該兵種時退回該兵種的預設（升級樹的兵種雖然是隱藏配置，也可以選）
 static func resolve(id: String, unit: int) -> int:
-	var i := index_of(id)
+	var i := index_of(TroopTree.current_id(id))
 	if i < 0:
 		return default_for(unit)
 	var c: Dictionary = configs()[i]
-	if int(c["unit"]) != unit or (c.get("hidden", false) and not c.get("tree", false)):
+	if int(c["unit"]) != unit or (c.get("hidden", false) and not c.get("tree", false) and not LordDefs.is_lord(id)):
 		return default_for(unit)
 	return i

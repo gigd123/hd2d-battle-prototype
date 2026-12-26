@@ -192,7 +192,14 @@ func decode_hd(layer: String, normal: bool) -> Image:
 	var cfg := ConfigFile.new()
 	if cfg.load(dir.path_join(layer + ("_n.png" if normal else ".png")) + ".import") != OK:
 		return null
-	var b := FileAccess.get_file_as_bytes(str(cfg.get_value("remap", "path", "")))
+	var path := str(cfg.get_value("remap", "path", ""))
+	if path.ends_with(".image"):                          # 玩家、通用騎士、坐騎用「Image」匯入，不是貼圖
+		var im := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as Image
+		if im == null:
+			return null
+		im.convert(HdAtlas.NORMAL_FORMAT if normal else Image.FORMAT_RGBA8)
+		return im
+	var b := FileAccess.get_file_as_bytes(path)
 	const HEAD := 56                                      # 檔頭 36＋格式、寬高、縮圖層數、像素格式、資料長度 20
 	if b.size() < HEAD or b.slice(0, 4).get_string_from_ascii() != "GST2" or b.decode_u32(36) != 2:      # 2 = WebP
 		return null

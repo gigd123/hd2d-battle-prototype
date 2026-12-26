@@ -1,0 +1,53 @@
+{
+ "version": 1,
+ "terrain": "plains",
+ "map_size": 160,
+ "seed": 3,
+ "player_side": -1,
+ "armies": [
+  [
+   {
+    "unit": 2,
+    "loadout": "ld:a_king",
+    "count": 1
+   },
+   {
+    "unit": 2,
+    "loadout": "tt:a:a_heavy_knight",
+    "count": 14
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:a:a_heavy_inf",
+    "count": 20
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:a:a_archer",
+    "count": 15
+   }
+  ],
+  [
+   {
+    "unit": 0,
+    "loadout": "ld:d_chief",
+    "count": 1
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:d:d_elite_berserker",
+    "count": 15
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:d:d_elite_heavy",
+    "count": 20
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:d:d_heavy_javelin",
+    "count": 14
+   }
+  ]
+ ]
+}

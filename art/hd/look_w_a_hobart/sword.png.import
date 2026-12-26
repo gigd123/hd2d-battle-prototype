@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dmg0r8w0navn7"
+path="res://.godot/imported/sword.png-a60f3ff06dc0ab840f8225b281d678d7.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_w_a_hobart/sword.png"
+dest_files=["res://.godot/imported/sword.png-a60f3ff06dc0ab840f8225b281d678d7.ctex"]
+
+[params]
+

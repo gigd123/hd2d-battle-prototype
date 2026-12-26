@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cx1158oydg23d"
+path="res://.godot/imported/shield.png-f5a2afc471068c3eb9c1289710054f9a.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_l_a_reynard/shield.png"
+dest_files=["res://.godot/imported/shield.png-f5a2afc471068c3eb9c1289710054f9a.ctex"]
+
+[params]
+

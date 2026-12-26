@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cmq4gjrf8qsy"
+path="res://.godot/imported/shield.png-28bcb06b0453b72293fc65e439ddd3db.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_l_d_torkel/shield.png"
+dest_files=["res://.godot/imported/shield.png-28bcb06b0453b72293fc65e439ddd3db.ctex"]
+
+[params]
+

@@ -70,6 +70,12 @@ var pitch_compensation := 0.85
 ## 啟動參數 --siege=attack|defend 直接進入
 var siege_mode := false
 var siege_side := -1
+## 打哪一座城（SiegeLayout.of 的編號）；--siege-layout=編號 指定，預設是現有的攻城測試場
+var siege_id := SiegeLayout.PROTO
+## 這一場額外放哪些攻城器械（"" = 照那座城的格局檔）：用逗號分開，belfry:0 = 攻城塔換掉第 0 道雲梯、moat = 護城河、
+## catapult:6 = 投石機 6 發。戰鬥設定、測試功能選單選 ENGINE_KITS 其中一種，--engines= 可以自己寫
+var siege_engines := ""
+const ENGINE_KITS := [["", "沒有（照這座城）"], ["belfry:0", "攻城塔"], ["moat", "護城河"], ["catapult", "投石機"], ["belfry:0,moat,catapult", "三種都有"]]
 ## 兵種閱兵場（TroopParade，測試功能選單；啟動參數 --parade）：平原上排好各國所有兵種，不打仗
 var parade := false
 ## 雲梯由攻方扛去架設（--no-ladder-carry：開局就架好，比較用）
@@ -117,6 +123,8 @@ var spear_set_enabled := true
 var stand_refill_enabled := true
 ## 士兵自主反應：看到箭飛來先舉盾、弓兵近身換短刀（--no-reactions 關掉，比較用：關掉時行為和改版前相同）
 var reactions_enabled := true
+## 遠程兵近身威脅優先：貼身的敵人（含玩家）一定當目標、馬停在旁邊也早點拔副武器（--no-near-threat 關掉，比較用）
+var near_threat_enabled := true
 ## 馬匹獨立血量與落馬（--no-horse-hp 關掉，比較用：關掉時和改版前逐值相同；攻城戰一律沒有）
 var horse_hp_enabled := true
 ## 落馬的騎兵重新騎上己方空馬（--no-remount 關掉，比較用：關掉時戰鬥結果和沒有空馬時逐值相同）
@@ -163,12 +171,22 @@ func begin_world_battle(b: WorldBattle) -> void:
 		_setup_before_world = setup
 	world_battle = b
 	setup = b.setup
-	siege_mode = false
+	siege_mode = b.town != ""
+	if siege_mode:                         # 玩家攻城或守城：進那座據點的實景
+		siege_id = b.siege_scene()
+		siege_side = 1 if b.defend else 0
+		siege_engines = ""
+		siege_armies = [b.setup.armies[1], b.setup.armies[0]] if b.defend else b.setup.armies      # [攻方, 守方]
+		battle_seed = b.setup.seed_value
 	legacy_layout = false
 
 
 func end_world_battle() -> void:
 	if world_battle != null:
+		if world_battle.town != "":
+			siege_mode = false
+			siege_side = -1
+			siege_armies = []
 		world_battle = null
 		setup = _setup_before_world
 const LAST_SETUP_PATH := "user://last_setup.json"
@@ -227,10 +245,11 @@ func save_progress() -> void:
 ##   --no-spear-set     關掉長槍迎擊（比較用）
 ##   --no-stand-refill  堅守時前排倒下後排不往前補位（比較用）
 ##   --no-reactions     關掉士兵自主反應（比較用）
+##   --no-near-threat   關掉遠程兵近身威脅優先（比較用）
 ##   --no-horse-hp      關掉馬匹獨立血量與落馬（比較用）
 ##   --no-remount       落馬騎兵不會重新騎上空馬（比較用）
 ##   --no-shield-hp     關掉盾牌耐久與破盾（比較用）
-##   --hero             玩家以英雄「孤鴻」（方天畫戟）出戰
+##   --hero             玩家以英雄「孤鴻」（孤鴻斬）出戰
 ##   --skills=run:5,power:10   玩家（騎士和英雄都套）的人物技能點數：run 跑速、riding 騎術、archery 弓術、physique 體魄、shield 盾防、power 強擊
 ##   --prof=one_hand:50        玩家的武器熟練度：one_hand、two_hand、polearm、bow、crossbow
 ##   --no-aim-spread    關掉弓的準心散布（比較用）
@@ -274,6 +293,8 @@ func _parse_setup_args() -> void:
 			spear_set_enabled = false   # 關掉長槍迎擊（比較用，與改版前逐值相同）
 		elif a == "--no-stand-refill":
 			stand_refill_enabled = false   # 堅守時後排不補位（比較用，與改版前逐值相同）
+		elif a == "--no-near-threat":
+			near_threat_enabled = false
 		elif a == "--no-reactions":
 			reactions_enabled = false   # 關掉士兵自主反應（比較用，行為與改版前相同）
 		elif a == "--no-aim-spread":
@@ -301,15 +322,15 @@ func _parse_setup_args() -> void:
 			for k in ["lord", "lord_blue", "lord_red"]:
 				char_stats[k].apply_text(a.get_slice("=", 1), true)
 		elif a.begins_with("--nations="):
-			# 兩方套用國家的預設混合軍團（各 --nation-size= 人，預設 100），例：--nations=a,d
+			# 兩方套用國家的預設混合軍團（各 --nation-size= 人，預設 100，孤鴻 85），例：--nations=a,d；領主的編成寫 b:guhong
 			var v := a.get_slice("=", 1).split(",")
-			var n := 100
+			var n := 0
 			for b in OS.get_cmdline_user_args():
 				if b.begins_with("--nation-size="):
 					n = int(b.get_slice("=", 1))
 			if v.size() == 2:
 				for side in 2:
-					setup.apply_nation(side, v[side], n)
+					setup.apply_nation(side, v[side], n if n > 0 else TroopTree.army_size(v[side]))
 		elif a.begins_with("--cmd="):
 			var v := a.get_slice("=", 1).split(",")
 			if v.size() == 2:
@@ -333,9 +354,121 @@ func _parse_setup_args() -> void:
 			from_file = true
 	if from_file and setup.siege:
 		siege_mode = true
-		siege_side = 1 if setup.player_side == 1 else 0
+		siege_side = 1 if setup.player_side == 1 else (2 if setup.player_side < 0 and BattleTownAI.has_raid(setup.siege_id) else 0)
 		siege_armies = [setup.armies[0].duplicate(true), setup.armies[1].duplicate(true)]
+		if siege_id == SiegeLayout.PROTO:
+			siege_id = setup.siege_id       # --siege-layout 優先
+		if siege_engines == "":
+			siege_engines = setup.siege_engines
 		battle_seed = setup.seed_value
+
+
+## 城鎮兩段式攻城的第二段（街道戰）帶進來的人；null = 不是街道戰。street_next 由換場的地方填，Battlefield 開場時拿走：
+## 其他任何重新載入（重打、換邊、換場地）都沒有 street_next，會回到第一段
+var street: StreetCarry = null
+var street_next: StreetCarry = null
+
+
+## 正在打沒有城牆的據點（村莊戰），或城鎮的街道戰：地形、佈陣、電腦指揮照格局檔的 "raid" 欄位
+func raid_mode() -> bool:
+	return siege_mode and (BattleTownAI.has_raid(siege_id) or (street != null and BattleTownAI.has_streets(siege_id)))
+
+
+func street_mode() -> bool:
+	return raid_mode() and street != null
+
+
+## 不打城牆，直接從街道戰開始（測試功能、--streets）：兩方照選的編成，都沒有損失
+func fresh_street() -> StreetCarry:
+	var c := StreetCarry.new()
+	c.attacker = 1 if siege_side == 1 else 0
+	c.spectator = siege_side == 2 or (setup.siege and setup.player_side < 0)
+	return c
+
+
+## 重打、換邊前呼叫：直接從街道戰開始的場次，重來還是街道戰；從城牆打過來的回到第一段
+func keep_fresh_street() -> void:
+	if street_mode() and street.start_n[0] == 0:
+		street_next = fresh_street()
+
+
+## 正在打有城牆的攻城戰
+func siege_walls() -> bool:
+	return siege_mode and not raid_mode()
+
+
+## 村莊戰的戰鬥設定：玩家武器、士氣等照戰鬥設定；兵力用選單選的編成，沒選就是預設編成（攻 150、守 100）。
+## 藍軍（西側）永遠是攻方。siege_side：0 玩家當攻方、1 守方、2 觀戰
+const RAID_MEN := [150, 100]
+const STREET_TIME := 600.0      # 街道戰守方撐這麼久就算守住
+func raid_setup() -> BattleSetup:
+	var s := setup.duplicate_setup()
+	s.terrain_type = BattleTerrain.Type.PLAINS
+	s.player_side = -1 if siege_side == 2 else maxi(siege_side, 0)
+	if street != null:
+		# 街道戰：陣營跟第一段一樣，玩家是陣營 0，不管攻守
+		s.player_side = -1 if street.spectator else 0
+		s.time_limit = STREET_TIME
+		if street.start_n[0] > 0:
+			s.armies = street.armies()
+			return s
+		for t in 2:
+			var role := 0 if t == street.attacker else 1
+			if siege_armies.is_empty():
+				# 守方用這座城自己國家的兵
+				s.apply_nation(t, "a" if role == 0 else String(TownLayouts.layout(siege_id).get("nation", "a")), RAID_MEN[role])
+			else:
+				s.armies[t] = (siege_armies[role] as Array).duplicate(true)
+		return s
+	for t in 2:
+		if siege_armies.is_empty():
+			s.apply_nation(t, "a", RAID_MEN[t])
+		else:
+			s.armies[t] = (siege_armies[t] as Array).duplicate(true)
+	return s
+
+
+static func engine_kit_name(kit: String) -> String:
+	for k: Array in ENGINE_KITS:
+		if k[0] == kit:
+			return k[1]
+	return kit
+
+
+## 測試功能選單：換下一種
+func next_engine_kit() -> void:
+	var at := -1
+	for k in ENGINE_KITS.size():
+		if ENGINE_KITS[k][0] == siege_engines:
+			at = k
+	siege_engines = ENGINE_KITS[(at + 1) % ENGINE_KITS.size()][0]
+
+
+## 「種類:數字」→ 一件器械：belfry 的數字是第幾道雲梯，catapult 的是發數
+static func parse_engine(text: String) -> Dictionary:
+	var n := int(text.get_slice(":", 1)) if text.contains(":") else 0
+	match text.get_slice(":", 0):
+		"belfry": return {"type": "belfry", "ladder": n}
+		"catapult": return {"type": "catapult", "shots": n} if n > 0 else {"type": "catapult"}
+	return {"type": text.get_slice(":", 0)}
+
+
+## 目前這座城的攻城配置；那座城還沒有攻城配置就用測試場
+func siege_layout() -> SiegeLayout:
+	var l := SiegeLayout.of(siege_id)
+	if l == null:
+		push_error("%s 沒有攻城配置，改用攻城測試場" % siege_id)
+		l = SiegeLayout.of(SiegeLayout.PROTO)
+	if siege_engines != "":
+		l.engines = []
+		for e: String in siege_engines.split(",", false):
+			if e != "moat":
+				l.engines.append(parse_engine(e))
+			elif l.moat.is_empty() and l.can_add_moat():
+				l.moat = l.default_moat()
+		for p in l.problems():
+			push_warning("攻城器械：%s" % p)
+	return l
 
 
 func _parse_dev_args() -> void:
@@ -384,9 +517,13 @@ func _parse_dev_args() -> void:
 		elif a.begins_with("--sim="):
 			var v := a.get_slice("=", 1)
 			sim_backend = SimBackend.GD if v == "gd" else (SimBackend.CHECK if v == "check" else SimBackend.CPP)
+		elif a.begins_with("--engines="):
+			siege_engines = a.get_slice("=", 1)
+		elif a.begins_with("--siege-layout="):
+			siege_id = a.get_slice("=", 1)
 		elif a.begins_with("--siege="):
 			siege_mode = true
-			siege_side = 1 if a.get_slice("=", 1) == "defend" else 0
+			siege_side = {"defend": 1, "spectate": 2}.get(a.get_slice("=", 1), 0)
 		elif a.begins_with("--art="):
 			art_mode = {"placeholder": ArtMode.PLACEHOLDER, "hd": ArtMode.HD}.get(a.get_slice("=", 1), ArtMode.BAKED)
 		elif a.begins_with("--units="):
@@ -396,6 +533,8 @@ func _parse_dev_args() -> void:
 	if OS.get_cmdline_user_args().has("--metrics"):
 		add_child(load("res://scripts/debug/battle_metrics.gd").new())
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--monkey="):
+			add_child(load("res://scripts/debug/monkey_test.gd").new())
 		if a.begins_with("--flank-test="):
 			add_child(load("res://scripts/debug/flank_test.gd").new())
 		if a.begins_with("--form-test="):

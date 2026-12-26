@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://n2784vxgwnxt"
+path="res://.godot/imported/body.png-8b3560ac40d1776168082f05afa15cbb.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_n_durgan/body.png"
+dest_files=["res://.godot/imported/body.png-8b3560ac40d1776168082f05afa15cbb.ctex"]
+
+[params]
+

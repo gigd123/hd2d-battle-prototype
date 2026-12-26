@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://xpnbs5uypkns"
-path="res://.godot/imported/front.png-bf93c1f907971aaaba35aa69c8c168a7.image"
+path="res://.godot/imported/front.png-bf93c1f907971aaaba35aa69c8c168a7.ctex"
 
 [deps]
 
 source_file="res://art/hd/snow_deer/front.png"
-dest_files=["res://.godot/imported/front.png-bf93c1f907971aaaba35aa69c8c168a7.image"]
+dest_files=["res://.godot/imported/front.png-bf93c1f907971aaaba35aa69c8c168a7.ctex"]
 
 [params]
 

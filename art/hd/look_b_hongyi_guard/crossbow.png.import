@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://0tuapvgowjxe"
+path="res://.godot/imported/crossbow.png-0c310ec1967bc9acf89383b0e8ce1fc5.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_b_hongyi_guard/crossbow.png"
+dest_files=["res://.godot/imported/crossbow.png-0c310ec1967bc9acf89383b0e8ce1fc5.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b7ivic84m2dpf"
+path="res://.godot/imported/axe_ts.png-9706bc654995d5034c654e3e3a75270c.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_v_d_eskil/axe_ts.png"
+dest_files=["res://.godot/imported/axe_ts.png-9706bc654995d5034c654e3e3a75270c.ctex"]
+
+[params]
+

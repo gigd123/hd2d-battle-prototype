@@ -1,0 +1,5 @@
+{
+  "extends": "civil.json",
+  "name": "look_p_m_woman",
+  "source": "hd:p_m_woman"
+}

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b8dvkjpyw1d4a"
+path="res://.godot/imported/body.png-02fc45ad191ac4e63124e96fc26c039b.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_f_moragh/body.png"
+dest_files=["res://.godot/imported/body.png-02fc45ad191ac4e63124e96fc26c039b.ctex"]
+
+[params]
+

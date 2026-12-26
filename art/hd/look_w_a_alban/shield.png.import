@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dfgtps6khvplm"
+path="res://.godot/imported/shield.png-c062765db33ce69e763c4e35e7411f8e.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_w_a_alban/shield.png"
+dest_files=["res://.godot/imported/shield.png-c062765db33ce69e763c4e35e7411f8e.ctex"]
+
+[params]
+

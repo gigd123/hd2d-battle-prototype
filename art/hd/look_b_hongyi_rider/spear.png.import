@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://ch2lvpweuixm7"
+path="res://.godot/imported/spear.png-a9bf5afa4c389d134888a147213467a4.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_b_hongyi_rider/spear.png"
+dest_files=["res://.godot/imported/spear.png-a9bf5afa4c389d134888a147213467a4.ctex"]
+
+[params]
+

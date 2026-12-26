@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cirjuma17ll14"
+path="res://.godot/imported/front.png-d40012a8205f7c400d8cbd6d7ee1e43d.ctex"
+
+[deps]
+
+source_file="res://art/hd/horse_l_a_edward/front.png"
+dest_files=["res://.godot/imported/front.png-d40012a8205f7c400d8cbd6d7ee1e43d.ctex"]
+
+[params]
+

@@ -134,6 +134,8 @@ struct DecideRun {
 	const int32_t *sq_ladder = nullptr;
 	int sg_attacker = 1;
 	bool sg_sortie = false, sg_gate_broken = false;
+	bool sg_stall = false;                 // 僵持（GDScript siege_stall、STALL_REACH、STALL_LADDER_DY）
+	double sg_stall_reach = 0.0, sg_stall_dy = 1.7;
 	Vector3 sg_ram_pos;
 	double sg_base_y = 0.0;
 	// 2026-12-18 雲梯由攻方扛去架設、守方遠程優先射梯（GDScript SiegeMap.ladder_*、_siege_ladder_target、_ladder_carrier）
@@ -157,7 +159,7 @@ struct DecideRun {
 	double trample_speed = 0.0, trample_cooldown = 0.0;
 	// 輸出
 	PackedFloat64Array events;
-	int counters[18] = { 0 };   // 近戰擊殺 ×2、放箭 ×2、箭命中 ×2、箭擊殺 ×2、箭插在城牆上 ×2、弓兵拔短刀 ×2、盾擋下 ×2（擋的那一方）、陌刀斬中衝鋒騎兵 ×2、其中斬死 ×2
+	int counters[20] = { 0 };   // 近戰擊殺 ×2、放箭 ×2、箭命中 ×2、箭擊殺 ×2、箭插在城牆上 ×2、弓兵拔短刀 ×2、盾擋下 ×2（擋的那一方）、陌刀斬中衝鋒騎兵 ×2、其中斬死 ×2、穿隙爆擊 ×2
 
 	explicit DecideRun(BattleSim &p_b) :
 			b(p_b) {}
@@ -296,6 +298,37 @@ struct DecideRun {
 		return best;
 	}
 
+	// GDScript _near_threat：遠程兵身邊最近的敵人（士兵或玩家，不看圍攻人數）
+	int near_threat(int i, const Vector3 &p, int my_team) {
+		int best = NO_TARGET;
+		double best_d = b.k_near_r * b.k_near_r;
+		const int rc = (int)std::ceil(b.k_near_r / cell_size);
+		const int c0x = cell_x(p.x);
+		const int c0z = cell_x(p.z);
+		for (int cz = std::max(c0z - rc, 0); cz < std::min(c0z + rc + 1, grid_w); cz++) {
+			for (int cx = std::max(c0x - rc, 0); cx < std::min(c0x + rc + 1, grid_w); cx++) {
+				int j = cell_head[cz * grid_w + cx];
+				while (j != -1) {
+					if (team[j] != my_team && state[j] != b.st_dead_dc) {
+						double d = (double)p.distance_squared_to(pos[j]);
+						if (d < best_d && (!siege || (std::fabs((double)pos[j].y - (double)p.y) <= 1.7 && siege_can_target(i, j)))) {
+							best_d = d;
+							best = j;
+						}
+					}
+					j = cell_next[j];
+				}
+			}
+		}
+		if (my_team != pl_team_for_target && pl_targetable) {
+			if ((double)p.distance_squared_to(pl_pos) < best_d &&
+					(!siege || (std::fabs((double)pl_pos.y - (double)p.y) <= 1.7 && siege_can_target_player(i)))) {
+				best = TARGET_PLAYER;
+			}
+		}
+		return best;
+	}
+
 	int find_enemy(int i, const Vector3 &p, int my_team, double radius) {
 		int best = NO_TARGET;
 		double best_d = radius * radius;
@@ -413,6 +446,12 @@ struct DecideRun {
 				tg = TARGET_PLAYER;
 			}
 		}
+		if (b.k_near_r > 0.0 && (utype[i] == b.ut_arc || b.is_ha(lo[i]))) {
+			int nt = near_threat(i, p, my_team);
+			if (nt != NO_TARGET) {
+				tg = nt;                 // 遠程兵：貼身的敵人優先
+			}
+		}
 		if (order == b.or_rout) {
 			tg = NO_TARGET; // 潰散：不找目標、不出手，只顧著跑
 		}
@@ -466,8 +505,25 @@ struct DecideRun {
 	bool arc_walled(int i) const;
 	void build_ladder_queue();
 	bool ladder_foot_busy(double z) const;
+	bool ladder_open(const Vector3 &p) const;
+	Vector3 tower_detour(const Vector3 &p, const Vector3 &goal) const;
+	Vector3 waypoint_raw(int level, const Vector3 &p, Vector3 goal, int goal_zone, int p_ladder_pref, bool no_ladder);
 	double ladder_ahead_limit(int i) const;
 	bool ladder_top_blocked(int i, const Vector3 &p) const;
+	bool on_belfry(double z) const { return b.sg_belfry[nearest_ladder(z)]; }
+	bool belfry_blocks(const Vector3 &p) const;
+	// 護城河（SiegeMap.moat_*）：c = -1 是橋，其他是第幾道雲梯前面
+	bool sg_moat_done[SG_MAX_LADDERS] = {};
+	bool has_moat() const { return b.sg_moat_x1 > b.sg_moat_x0; }
+	bool moat_closed(int k) const { return has_moat() && !sg_moat_done[k]; }
+	double moat_gap(int c) const { return c < 0 ? b.sg_moat_bridge : (sg_moat_done[c] ? b.sg_moat_fill : 0.0); }
+	double moat_gap_z(int c) const { return c < 0 ? b.sg_gate_z : b.sg_ladder_z[c]; }
+	int moat_nearest(double z) const;
+	bool moat_open(double z) const;
+	bool in_moat(const Vector3 &p) const { return has_moat() && (double)p.x > b.sg_moat_x0 && (double)p.x < b.sg_moat_x1; }
+	Vector3 moat_steer(const Vector3 &p, const Vector3 &desired) const;
+	Vector3 moat_wait(const Vector3 &p, double lz);
+	double ladder_gap(int k) const { return b.sg_belfry[k] ? b.sg_bel_gap : b.k_ladder_gap; }
 	void siege_one(int i, double delta);
 	void siege_move_one(int i, Vector3 desired, Vector3 face, int climb, double delta);
 
@@ -587,8 +643,12 @@ struct DecideRun {
 				if (tslot(i) >= 0) {
 					pd *= tr_dmg[tslot(i)];   // 主將強擊
 				}
-				if (siege && lvl[i] == 2) {
+				if (siege && lvl[i] == 2 && !on_belfry(p.z)) {
 					pd *= b.k_ladder_deal_mult;
+				}
+				if (b.lr_crit(l) > 0.0 && (double)b._g_randf() < b.lr_crit(l)) {
+					pd *= b.k_crit_mult_lord;
+					counters[18 + team[i]] += 1;
 				}
 				ev(3, pd, l, p);
 				ev(0, 1, 0, fx_point);
@@ -608,7 +668,7 @@ struct DecideRun {
 			for (int gx = std::max(cx - rc, 0); gx < std::min(cx + rc + 1, grid_w); gx++) {
 				int j = cell_head[gz * grid_w + gx];
 				while (j != -1) {
-					if (team[j] != my_team && state[j] != b.st_dead_dc && (!siege || std::fabs((double)pos[j].y - (double)p.y) < 1.8)) {
+					if (team[j] != my_team && state[j] != b.st_dead_dc && (!siege || std::fabs((double)pos[j].y - (double)p.y) < ((sg_stall && lvl[i] == 2 && lvl[j] == 2) ? sg_stall_dy : 1.8))) {
 						double dx = (double)pos[j].x - (double)p.x;
 						double dz = (double)pos[j].z - (double)p.z;
 						double d = std::sqrt(dx * dx + dz * dz);
@@ -666,7 +726,7 @@ struct DecideRun {
 					dmg *= b.lr_vs_charge(l);
 				}
 			}
-			if (siege && lvl[i] == 2) {
+			if (siege && lvl[i] == 2 && !on_belfry(p.z)) {
 				dmg *= b.k_ladder_deal_mult;
 			}
 			if (blocked) {
@@ -683,6 +743,10 @@ struct DecideRun {
 				pr = std::max(pr, b.lr_cav_pierce(l));
 			}
 			double pm = pr > 0.0 ? armor_pierce_mult(pr, j) : 1.0;
+			if (b.lr_crit(l) > 0.0 && (double)b._g_randf() < b.lr_crit(l)) {
+				pm = crit_mult(j);   // 穿隙爆擊：不算盔甲與破甲
+				counters[18 + my_team] += 1;
+			}
 			dmg *= pm;
 			bool killed = apply_damage(j, dmg, dir * (real_t)0.15 * (real_t)b.l_knock[l], b.src_melee, pm);
 			if (killed) {
@@ -715,6 +779,16 @@ struct DecideRun {
 		double dz = (double)p.z - (double)pos[j].z;
 		double d = std::sqrt(dx * dx + dz * dz);
 		return d > 0.001 && ((double)v.x * dx + (double)v.z * dz) > 0.5 * sp * d;
+	}
+	// GDScript _crit_mult：先除掉盔甲（apply_damage 會再乘回來）
+	double crit_mult(int hit) const {
+		double a = b.l_armor.empty() ? 1.0 : (double)b.l_armor[lo[hit]];
+		return (tslot(hit) >= 0 ? b.k_crit_mult_lord : b.k_crit_mult) / std::max(a, 0.01);
+	}
+	// GDScript _proj_crit：士兵射的箭的爆擊率
+	double proj_crit(int k) const {
+		int src = a_src[k];
+		return (a_dmg[k] > 0.0f || src < 0 || src >= cnt) ? 0.0 : b.lr_pcrit(lo[src]);
 	}
 	// GDScript _armor_pierce_mult：近戰破甲
 	double armor_pierce_mult(double pierce, int hit) const {
@@ -901,8 +975,8 @@ struct DecideRun {
 			// 塔頂往下射：箭從塔樓朝目標那一面的外側出發（GDScript 同）
 			if ((double)tp.x < b.sg_bastion_x0) {
 				start.x = (real_t)(b.sg_bastion_x0 - 0.2);
-			} else if (std::fabs((double)tp.z) < b.sg_bastion_z0) {
-				start.z = (real_t)(signd((double)p.z) * (b.sg_bastion_z0 - 0.2));
+			} else if (std::fabs((double)tp.z - b.sg_gate_z) < b.sg_bastion_z0) {
+				start.z = (real_t)(b.sg_gate_z + signd((double)p.z - b.sg_gate_z) * (b.sg_bastion_z0 - 0.2));
 			}
 		} else if (siege && lvl[i] == 1 && (double)p.x < b.sg_wall_x1 && (double)tp.x < b.sg_wall_x0) {
 			// 牆頂弓兵探出城垛往下射：箭從女兒牆外側出發，射得到牆腳
@@ -965,7 +1039,13 @@ struct DecideRun {
 		}
 		bool mounted = (tg >= 0 && utype[tg] == b.ut_cav) || (tg == TARGET_PLAYER && pl_mounted);
 		if (side_out[i] == 0) {
-			if (d < (mounted ? b.k_point_blank : b.k_side_draw)) {
+			bool near_draw = !mounted;
+			if (mounted && b.k_near_r > 0.0) {
+				// 騎兵幾乎停下來（停在旁邊砍人）：跟步行的敵人一樣早拔
+				const Vector3 tv = tg >= 0 ? vel[tg] : pl_vel;
+				near_draw = (double)Vector2(tv.x, tv.z).length() < b.k_near_cav_slow;
+			}
+			if (d < (near_draw ? b.k_side_draw : b.k_point_blank)) {
 				side_out[i] = 1;
 				atk_cooldown[i] = (float)maxd((double)atk_cooldown[i], b.k_side_switch);
 				atk_anim[i] = 0.0f;
@@ -1083,7 +1163,7 @@ struct DecideRun {
 			} else if (ut == b.ut_arc && !drawn && d > b.k_archer_min_range) {
 				if (sq_order[sq_i] == b.or_move && (double)p.distance_squared_to(slot_position(sq_i, slot[i])) > 9.0) {
 					use_slot = true;
-				} else if (d > archer_range_l(lo[i], (double)p.y - (double)tp.y)) {
+				} else if (d > archer_range_l(lo[i], (double)p.y - (double)tp.y) || (!siege && arc_blocked[i] == 255)) {
 					if (sq_keep[sq_i] != 0 && sq_order[sq_i] != b.or_charge) {
 						use_slot = true;
 					} else {
@@ -1124,7 +1204,7 @@ struct DecideRun {
 					face = ha_flee_dir(p, face);
 					disengage_t[i] = (float)b.k_ha_flee;
 					desired = face * (real_t)run;
-				} else if (d > archer_range_l(lo[i], (double)p.y - (double)tp.y)) {
+				} else if (d > archer_range_l(lo[i], (double)p.y - (double)tp.y) || (!siege && arc_blocked[i] == 255)) {
 					if (sq_order[sq_i] == b.or_move || (sq_keep[sq_i] != 0 && sq_order[sq_i] != b.or_charge)) {
 						use_slot = true;
 					} else {
@@ -1261,6 +1341,13 @@ struct DecideRun {
 			ev(2, 0, 0, p);
 			return;
 		}
+		if (siege && belfry_blocks(p)) {
+			counters[8 + a_team[k]] += 1;
+			a_state[k] = 2;
+			a_life[k] = (float)b.k_arrow_stuck;
+			ev(2, 0, 0, p);
+			return;
+		}
 		if (siege && ram_roof_blocks(p0, p)) {
 			// 插在攻城槌頂棚或車身上（2026-12-22）
 			counters[8 + a_team[k]] += 1;
@@ -1336,9 +1423,16 @@ struct DecideRun {
 				}
 			} else if (a_dmg[k] > 0.0f) {
 				double pdmg = (double)a_dmg[k] * cover;
-				bool killed = apply_damage(hit, pdmg, flat * (real_t)0.35, b.src_player);
+				double ppm = 1.0;
+				if (a_mult[k] > 1.0f) {
+					ppm = crit_mult(hit);   // 玩家的箭射出時就擲好爆擊
+					pdmg *= ppm;
+					counters[18 + tm] += 1;
+				}
+				bool killed = apply_damage(hit, pdmg, flat * (real_t)0.35, b.src_player, ppm);
 				if (pl_exists) {
-					ev(5, pdmg, killed ? 1 : 0, p);
+					const bool crit = ppm != 1.0;
+					ev(5, crit ? pdmg * (b.l_armor.empty() ? 1.0 : (double)b.l_armor[lo[hit]]) : pdmg, (killed ? 1 : 0) + (crit ? 2 : 0), p);
 				}
 			} else {
 				counters[4 + tm] += 1;
@@ -1346,6 +1440,11 @@ struct DecideRun {
 					arc_blocked[a_src[k]] = 0;
 				}
 				double apm = pierce_mult(k, hit);
+				double pc = proj_crit(k);
+				if (pc > 0.0 && (double)b._g_randf() < pc) {
+					apm = crit_mult(hit);
+					counters[18 + tm] += 1;
+				}
 				double adm = (double)b._g_range(b.k_arrow_dmg_min, b.k_arrow_dmg_max) * (double)a_mult[k] * cover * apm;
 				if (tslot(a_src[k]) >= 0) {
 					adm *= tr_adm[tslot(a_src[k])];   // 主將弓術
@@ -1366,7 +1465,13 @@ struct DecideRun {
 			return;
 		}
 		if (pl_ok && tm != pl_team && (double)p.distance_to(pl_center) < pl_r) {
-			ev(4, b.k_arrow_dmg_player * (double)a_mult[k], 0, p - v.normalized());
+			double ad = b.k_arrow_dmg_player * (double)a_mult[k];
+			double pc = proj_crit(k);
+			if (pc > 0.0 && (double)b._g_randf() < pc) {
+				ad *= b.k_crit_mult_lord;
+				counters[18 + tm] += 1;
+			}
+			ev(4, ad, 0, p - v.normalized());
 			a_state[k] = 0;
 			ev(2, 1, 0, p);
 		}
@@ -1566,7 +1671,7 @@ struct ArrowCopies {
 // 計數：[近戰擊殺 ×2, 放箭 ×2, 箭命中 ×2, 箭擊殺 ×2, c8, c9, 箭插在城牆上 ×2]
 inline PackedInt32Array bsrun_counters(const DecideRun &r, int c8, int c9) {
 	PackedInt32Array counters;
-	counters.resize(20);
+	counters.resize(22);
 	for (int k = 0; k < 8; k++) {
 		counters[k] = r.counters[k];
 	}
@@ -1578,7 +1683,7 @@ inline PackedInt32Array bsrun_counters(const DecideRun &r, int c8, int c9) {
 	counters[13] = r.counters[11];
 	counters[14] = r.counters[12];
 	counters[15] = r.counters[13];
-	for (int k = 16; k < 20; k++) {
+	for (int k = 16; k < 22; k++) {
 		counters[k] = r.counters[k - 2];
 	}
 	return counters;

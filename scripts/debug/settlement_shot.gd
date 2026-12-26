@@ -67,7 +67,7 @@ func _map_shots(style: String, owner_id: String, out: String) -> void:
 	RenderingServer.directional_shadow_atlas_set_size(8192, true)
 	add_child(WorldMapArt.ground())
 	add_child(WorldMapArt.scenery())
-	var sites := {"city": WorldDefs.SETTLEMENTS[0]["at"], "castle": WorldDefs.SETTLEMENTS[1]["at"], "village": WorldMapArt.VILLAGES[0]["at"]}
+	var sites := {"city": WorldDefs.settlements[0]["at"], "castle": WorldDefs.settlements[1]["at"], "village": WorldMapArt.VILLAGES[0]["at"]}
 	for kind in sites:
 		var n := SettlementModels.make(style, kind, owner_id)
 		n.position = WorldMapArt.at3(sites[kind])

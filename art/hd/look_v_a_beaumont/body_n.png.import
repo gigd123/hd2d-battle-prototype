@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://ck4xpxhxnq7ij"
+path="res://.godot/imported/body_n.png-3f9cc8fd5bfd3b8f575b51bbc4359cbe.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_v_a_beaumont/body_n.png"
+dest_files=["res://.godot/imported/body_n.png-3f9cc8fd5bfd3b8f575b51bbc4359cbe.ctex"]
+
+[params]
+

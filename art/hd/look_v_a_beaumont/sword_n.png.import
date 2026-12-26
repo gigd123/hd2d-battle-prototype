@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://ci1ktlmrrkpvr"
+path="res://.godot/imported/sword_n.png-2548956a90aa253aee58cb2c4b8e770f.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_v_a_beaumont/sword_n.png"
+dest_files=["res://.godot/imported/sword_n.png-2548956a90aa253aee58cb2c4b8e770f.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cs5ulew103p25"
+path="res://.godot/imported/glaive.png-c1c3bc3f69c2967dd974ec74243c5f9c.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_o_bahru/glaive.png"
+dest_files=["res://.godot/imported/glaive.png-c1c3bc3f69c2967dd974ec74243c5f9c.ctex"]
+
+[params]
+

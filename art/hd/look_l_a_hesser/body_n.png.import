@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://5bapqefqdols"
+path="res://.godot/imported/body_n.png-dbf3c57a4fa98f3bfcaa3d9e47b1578b.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_l_a_hesser/body_n.png"
+dest_files=["res://.godot/imported/body_n.png-dbf3c57a4fa98f3bfcaa3d9e47b1578b.ctex"]
+
+[params]
+

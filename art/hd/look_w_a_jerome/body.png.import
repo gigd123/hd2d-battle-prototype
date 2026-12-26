@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bpcthclar6en7"
+path="res://.godot/imported/body.png-dae1f2f4cd50637498389060b7be603a.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_w_a_jerome/body.png"
+dest_files=["res://.godot/imported/body.png-dae1f2f4cd50637498389060b7be603a.ctex"]
+
+[params]
+

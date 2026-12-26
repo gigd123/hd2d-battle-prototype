@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://deot72vfilkrg"
+path="res://.godot/imported/shield.png-1d74278f98f27009b927afd4b65d2d2d.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_s_maiden_axe/shield.png"
+dest_files=["res://.godot/imported/shield.png-1d74278f98f27009b927afd4b65d2d2d.ctex"]
+
+[params]
+

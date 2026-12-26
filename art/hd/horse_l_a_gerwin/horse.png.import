@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://djv0yqwvhi8ro"
+path="res://.godot/imported/horse.png-d40e74e6c1c3eeead35bdda7f256a0e3.ctex"
+
+[deps]
+
+source_file="res://art/hd/horse_l_a_gerwin/horse.png"
+dest_files=["res://.godot/imported/horse.png-d40e74e6c1c3eeead35bdda7f256a0e3.ctex"]
+
+[params]
+

@@ -8,11 +8,16 @@ uniform sampler2D t_dirt : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D t_pave : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D t_soil : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D t_hay : source_color, filter_nearest_mipmap, repeat_enable;
+uniform sampler2D t_rock : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D paint : filter_linear, repeat_disable;
+uniform float snow = 0.0;             // 1 = 雪國：路是踩爛的泥雪
 uniform float size_m = 240.0;
 uniform vec3 tint : source_color = vec3(1.0);
 uniform vec3 dirt_tint : source_color = vec3(1.0);
+uniform vec3 rock_tint : source_color = vec3(1.0);
+uniform float steep = 9.0;             // 坡度（1 − 法線 y）超過多少露岩；預設不露
 varying vec3 wp;
+varying vec3 wn;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
@@ -23,6 +28,7 @@ float vnoise(vec2 p) {
 }
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wn = NORMAL;
 }
 void fragment() {
 	vec2 uv = wp.xz;
@@ -50,6 +56,21 @@ void fragment() {
 		// 鋪石之間積土，邊緣長草
 		if (k.g < 0.66 && n > 0.45) { c = mix(c, dirt, 0.6); }
 		else if (vnoise(q * 0.6 + 60.0) > 0.70) { c *= vec3(0.84, 0.82, 0.78); }
+	}
+	if (1.0 - normalize(wn).y + (n - 0.5) * 0.12 > steep && raw.r + raw.g + raw.b + raw.a < 0.5) {
+		vec2 side = abs(wn.x) > abs(wn.z) ? wp.zy : wp.xy;
+		c = texture(t_rock, (wn.y > 0.75 ? uv : side) / 4.0).rgb * rock_tint;
+	}
+	if (snow > 0.5) {
+		vec3 white = texture(t_grass, uv / 4.0).rgb * tint;
+		float open = max(max(k.r, k.g), max(k.b, k.a));
+		float sp = vnoise(q * 0.38 + 23.0) * 0.6 + n * 0.4;
+		if (open > 0.5) {
+			// 路邊是半融的灰雪，路上留幾塊沒踩到的白雪
+			c *= vec3(0.80, 0.80, 0.84);
+			if (open < 0.70 || sp > 0.60) { c = mix(white * vec3(0.90, 0.90, 0.93), c, n > 0.50 ? 0.42 : 0.12); }
+		}
+		shade = (big > 0.6 ? vec3(0.96, 0.97, 1.0) : vec3(1.0)) * (open > 0.5 ? vec3(1.0) : vec3(1.05, 1.21, 1.40));
 	}
 	ALBEDO = c * shade;
 	ROUGHNESS = 1.0;

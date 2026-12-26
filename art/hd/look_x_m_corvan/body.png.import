@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cyqxqxo7uck0p"
+path="res://.godot/imported/body.png-17b4659d4f247280418019a25a3ac630.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_m_corvan/body.png"
+dest_files=["res://.godot/imported/body.png-17b4659d4f247280418019a25a3ac630.ctex"]
+
+[params]
+

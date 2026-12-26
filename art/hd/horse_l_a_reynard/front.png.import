@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://fnx2tb77exm8"
+path="res://.godot/imported/front.png-c71317b61563cd6dc082c4d3e743ed30.ctex"
+
+[deps]
+
+source_file="res://art/hd/horse_l_a_reynard/front.png"
+dest_files=["res://.godot/imported/front.png-c71317b61563cd6dc082c4d3e743ed30.ctex"]
+
+[params]
+

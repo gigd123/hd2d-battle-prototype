@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://sq1uds7ieefd"
+path="res://.godot/imported/body.png-6a4fde86aeac8a7ba7d0bab600afc7f9.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_o_bahru/body.png"
+dest_files=["res://.godot/imported/body.png-6a4fde86aeac8a7ba7d0bab600afc7f9.ctex"]
+
+[params]
+

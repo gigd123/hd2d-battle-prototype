@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://c27xdxg1nv7vk"
+path="res://.godot/imported/front.png-995072f0617af8ce6d991e085abba687.ctex"
+
+[deps]
+
+source_file="res://art/hd/horse_l_a_corwin/front.png"
+dest_files=["res://.godot/imported/front.png-995072f0617af8ce6d991e085abba687.ctex"]
+
+[params]
+

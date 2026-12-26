@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b2tw7aa0x8kf2"
+path="res://.godot/imported/body.png-94a9db87c8219a48e9cd63319340653a.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_o_fazan/body.png"
+dest_files=["res://.godot/imported/body.png-94a9db87c8219a48e9cd63319340653a.ctex"]
+
+[params]
+

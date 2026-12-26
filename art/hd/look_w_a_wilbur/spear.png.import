@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cy0b6toif5ncc"
+path="res://.godot/imported/spear.png-4b20471c9739471dfd79994bd69ae55d.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_w_a_wilbur/spear.png"
+dest_files=["res://.godot/imported/spear.png-4b20471c9739471dfd79994bd69ae55d.ctex"]
+
+[params]
+

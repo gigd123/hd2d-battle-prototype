@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cfw3iiifsb2xo"
+path="res://.godot/imported/body_n.png-8745efe4ea455aa422dd229bd822a7b9.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_m_sythis/body_n.png"
+dest_files=["res://.godot/imported/body_n.png-8745efe4ea455aa422dd229bd822a7b9.ctex"]
+
+[params]
+

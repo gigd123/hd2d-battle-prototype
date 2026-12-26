@@ -23,6 +23,7 @@ config/icon="res://icon.svg"
 
 [autoload]
 
+Lang="*res://scripts/core/lang.gd"
 GameConfig="*res://scripts/core/game_config.gd"
 SoundSettings="*res://scripts/audio/sound_settings.gd"
 
@@ -32,6 +33,15 @@ window/size/viewport_width=1600
 window/size/viewport_height=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/hd_unit_import/plugin.cfg")
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://i18n/en.po")
+locale/fallback="zh_TW"
 
 [physics]
 
@@ -51,3 +61,5 @@ hd_aged={
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0
+textures/webp_compression/compression_method=4
+textures/webp_compression/lossless_compression_factor=75.0

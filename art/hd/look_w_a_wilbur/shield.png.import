@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cfuuiufclg34n"
+path="res://.godot/imported/shield.png-591e09d4a53af09f9e9753cd4259d6d4.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_w_a_wilbur/shield.png"
+dest_files=["res://.godot/imported/shield.png-591e09d4a53af09f9e9753cd4259d6d4.ctex"]
+
+[params]
+

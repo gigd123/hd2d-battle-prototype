@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://dihkwetdmgr6t"
-path="res://.godot/imported/modao.png-a3770064fba1cc73afba0fe3e06cff1e.image"
+path="res://.godot/imported/modao.png-a3770064fba1cc73afba0fe3e06cff1e.ctex"
 
 [deps]
 
 source_file="res://art/hd/knight/modao.png"
-dest_files=["res://.godot/imported/modao.png-a3770064fba1cc73afba0fe3e06cff1e.image"]
+dest_files=["res://.godot/imported/modao.png-a3770064fba1cc73afba0fe3e06cff1e.ctex"]
 
 [params]
 

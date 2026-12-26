@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://ck3daq1c20qfl"
-path="res://.godot/imported/shield_n.png-3cf358adb74b9d2f53506aa1f9b570cf.image"
+path="res://.godot/imported/shield_n.png-3cf358adb74b9d2f53506aa1f9b570cf.ctex"
 
 [deps]
 
 source_file="res://art/hd/knight/shield_n.png"
-dest_files=["res://.godot/imported/shield_n.png-3cf358adb74b9d2f53506aa1f9b570cf.image"]
+dest_files=["res://.godot/imported/shield_n.png-3cf358adb74b9d2f53506aa1f9b570cf.ctex"]
 
 [params]
 

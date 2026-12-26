@@ -2,8 +2,8 @@ extends SceneTree
 ## 人物成長速度估算（2026-12-17 第二版）：
 ##   godot --headless --path . -s res://scripts/debug/growth_sim.gd
 ## 1. 三種玩家（一般／積極／高手）每場固定的出手、命中、擊殺、傷害，用 CharacterStats 的真實規則一場一場累積，
-##    印出第 1、3、5、10、20、30、50 場後的等級與主武器熟練度，以及到 5／10／20 級、熟練度 50／80／100／120 要幾場。
-## 2. 熟練度 0／20／50／80／100／120 時，玩家每把武器一刀（蓄力＋揮出＋收招）的實際秒數與每 10 秒能出手幾次。
+##    印出第 1、3、5、10、20、30、50 場後的等級與主武器熟練度，以及到 5／10／20 級、熟練度 50／80／100／120／150 要幾場。
+## 2. 熟練度 0／20／50／80／100／120／150 時，玩家每把武器一刀（蓄力＋揮出＋收招）的實際秒數與每 10 秒能出手幾次。
 ## 每場數字是假設（命中率、每刀傷害），不是實測；勝負都算勝（+XP_WIN）。
 
 const PLAYERS := [
@@ -39,7 +39,7 @@ func _init() -> void:
 			for lv in [5, 10, 20]:
 				if st.level >= lv and not at_lv.has(lv):
 					at_lv[lv] = n
-			for pv in [50, 80, 100, 120]:
+			for pv in [50, 80, 100, 120, 150]:
 				if int(st.prof["one_hand"]) >= pv and not at_p.has(pv):
 					at_p[pv] = n
 		var kx := 0.0
@@ -55,12 +55,12 @@ func _init() -> void:
 		var b2: Array[String] = []
 		for lv in [5, 10, 20]:
 			b2.append("%d 級 %s 場" % [lv, str(at_lv.get(lv, ">600"))])
-		for pv in [50, 80, 100, 120]:
+		for pv in [50, 80, 100, 120, 150]:
 			b2.append("熟練 %d %s 場" % [pv, str(at_p.get(pv, ">600"))])
 		print("[sim]   " + "　".join(b2))
 
 	print("[sim] --- 熟練度對一刀時間（蓄力＋揮出＋收招，步行）---")
-	var levels := [0, 20, 50, 80, 100, 120]
+	var levels := [0, 20, 50, 80, 100, 120, 150]
 	var head := "[sim] 武器　　　"
 	for p in levels:
 		head += "　%3d" % p

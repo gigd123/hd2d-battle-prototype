@@ -13,7 +13,18 @@ const ROOFS := {"slate": L.SLATE, "shake": L.SHAKE, "thatch": L.THATCH}
 
 
 static func build(id: String, k: TownKit, o: Dictionary) -> void:
-	Callable(TownPartsA, id).call(k, o)
+	# 碼頭、木船、曬魚架、蘆葦各國共用 D 國的木造版；風車、大船、墓園…在 TownPartsX；營火用 C 國的、礦坑用 E 國的
+	if id in TownPartsX.OWN:
+		TownPartsX.build(id, k, o)
+	elif id == "mill":
+		house(k, {"w": 4.6, "d": 5.0, "floors": 1, "ridge": "z", "wall": "stone", "roof": "shake", "door": 0.0})
+		TownPartsB.mill_wheel(k)
+	elif id in ["crag", "mine", "track", "minecart", "coal", "hoist", "furnace"]:
+		Callable(TownPartsE, id).call(k, o)
+	elif id in ["brazier", "bonfire", "woodshed", "logs", "bench"]:
+		Callable(TownPartsC, id).call(k, o)
+	else:
+		Callable(TownPartsD if id in ["dock", "boat", "fishrack", "reeds"] else TownPartsA, id).call(k, o)
 
 
 # ---------------------------------------------------------------------------
@@ -128,6 +139,7 @@ static func house(k: TownKit, o: Dictionary) -> void:
 		k.box(L.RUBBLE, Vector3(cx - 0.45, y, cz - 0.42), Vector3(cx + 0.45, top, cz + 0.42), STONE * 0.94, -1, "-y")
 		k.box(L.ASHLAR, Vector3(cx - 0.56, top, cz - 0.53), Vector3(cx + 0.56, top + 0.22, cz + 0.53), TRIM)
 		k.box(L.WOOD, Vector3(cx - 0.26, top + 0.2, cz - 0.24), Vector3(cx + 0.26, top + 0.26, cz + 0.24), Color(0.2, 0.18, 0.18))
+		k.smoke(Vector3(cx, top + 0.3, cz))
 	k.pop()
 	# 門口的棚子、招牌
 	if o.has("awning"):
@@ -731,6 +743,33 @@ static func wall_stairs(k: TownKit, o: Dictionary) -> void:
 	k.col_box(Vector3(-ln * 0.5 - 0.6, 0, -w * 0.5), Vector3(-ln * 0.5, 3, w * 0.5), true)
 
 
+## 高台的擋土牆、大石階、橋、岩壁：形狀沿用 B、D 國的，換成石塊（A、C、E 國模組用）
+static func terrace(k: TownKit, o: Dictionary) -> void:
+	_as_stone(k, {L.BRICK: L.RUBBLE}, TownPartsB.terrace, o)
+
+
+static func stairs(k: TownKit, o: Dictionary) -> void:
+	_as_stone(k, {L.BRICK: L.RUBBLE}, TownPartsB.stairs, o)
+
+
+static func bridge(k: TownKit, o: Dictionary) -> void:
+	if o.get("arch", false):
+		TownPartsX.arch_bridge(k, o)
+		return
+	_as_stone(k, {L.PLANK: L.PAVE, L.WOOD: L.ASHLAR}, TownPartsB.bridge, o)
+
+
+static func cliff(k: TownKit, o: Dictionary) -> void:
+	TownPartsD.cliff(k, o)
+
+
+static func _as_stone(k: TownKit, swap: Dictionary, fn: Callable, o: Dictionary) -> void:
+	var old := k.remap
+	k.remap = old.merged(swap, true)
+	fn.call(k, o)
+	k.remap = old
+
+
 # ---------------------------------------------------------------------------
 # 街上的東西
 # ---------------------------------------------------------------------------
@@ -927,7 +966,7 @@ static func rack(k: TownKit, o: Dictionary) -> void:
 	for i in n:
 		var x := (i + 0.5 - n * 0.5) * w / n
 		if i % 4 == 3:
-			k.decor("shield", Vector3(x, 0.8, 0.1), Vector3.RIGHT, 0.9)
+			k.decor("shield", Vector3(x, 0.8, 0.1), Vector3.RIGHT, 0.9, o.get("tint", Color.WHITE))
 			continue
 		k.beam(Vector3(x, 0.02, 0.26), Vector3(x, 2.15, -0.06), 0.045, 0.045, Color(0.86, 0.74, 0.60))
 		k.beam(Vector3(x, 2.15, -0.06), Vector3(x, 2.45, -0.10), 0.07, 0.03, Color(0.85, 0.87, 0.9), L.ROCK)

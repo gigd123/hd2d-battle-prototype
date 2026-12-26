@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dceq74j4xcedj"
+path="res://.godot/imported/sword_n.png-33ed9ce2d4073fe0cec3783b2ffbf5d2.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_b_hongyi_rider/sword_n.png"
+dest_files=["res://.godot/imported/sword_n.png-33ed9ce2d4073fe0cec3783b2ffbf5d2.ctex"]
+
+[params]
+

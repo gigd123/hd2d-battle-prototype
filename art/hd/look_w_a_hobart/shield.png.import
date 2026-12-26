@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://diesdi4ao7pnr"
+path="res://.godot/imported/shield.png-8682918de6a4168cadadb080deb1cfa3.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_w_a_hobart/shield.png"
+dest_files=["res://.godot/imported/shield.png-8682918de6a4168cadadb080deb1cfa3.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://hl5bm3v3l1qt"
+path="res://.godot/imported/shield_n.png-96e0579bd7a5a3da060a3767ad0ec6eb.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_s_maiden_mask/shield_n.png"
+dest_files=["res://.godot/imported/shield_n.png-96e0579bd7a5a3da060a3767ad0ec6eb.ctex"]
+
+[params]
+

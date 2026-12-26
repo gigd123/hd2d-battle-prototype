@@ -1,0 +1,8 @@
+{
+ "version": 1,
+ "terrain": "plains",
+ "map_size": 160,
+ "seed": 3,
+ "player_side": -1,
+ "armies": [[{"unit": 0, "loadout": "tt:d:d_shieldmaiden", "count": 24}, {"unit": 0, "loadout": "tt:d:d_heavy_sword", "count": 10}], [{"unit": 0, "loadout": "tt:d:d_shieldmaiden", "count": 24}, {"unit": 0, "loadout": "tt:d:d_sword_warrior", "count": 10}]]
+}

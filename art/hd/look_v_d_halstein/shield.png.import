@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b8fpldarq55rs"
+path="res://.godot/imported/shield.png-51a255ba6bbae7c62fa121fb59006550.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_v_d_halstein/shield.png"
+dest_files=["res://.godot/imported/shield.png-51a255ba6bbae7c62fa121fb59006550.ctex"]
+
+[params]
+

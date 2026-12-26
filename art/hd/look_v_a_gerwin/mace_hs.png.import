@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://c7euayekvetkr"
+path="res://.godot/imported/mace_hs.png-8673298d64223b2d3ad3fac0e5bdaa05.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_v_a_gerwin/mace_hs.png"
+dest_files=["res://.godot/imported/mace_hs.png-8673298d64223b2d3ad3fac0e5bdaa05.ctex"]
+
+[params]
+

@@ -12,6 +12,7 @@ Px reduce(ivec2 p) {
 	o.solid = false; o.col = vec3(0.0); o.nd = vec3(0.0); o.team = false; o.metal = false; o.key_depth = 99.0;
 	if (p.x < 0 || p.y < 0 || p.x >= frame.x * 8 || p.y >= frame.y) { return o; }
 	vec3 c[9];
+	float team[9];
 	int n = 0;
 	int keys = 0;
 	float kd = 0.0;
@@ -25,6 +26,7 @@ Px reduce(ivec2 p) {
 		vec3 nd = texelFetch(src, q + ivec2(0, h), 0).rgb;
 		if (m.b > 0.5) { keys++; kd += nd.b; continue; }
 		c[n] = t.rgb;
+		team[n] = m.r;
 		o.nd += nd;
 		mk += m.rg;
 		n++;
@@ -36,11 +38,10 @@ Px reduce(ivec2 p) {
 	for (int i = 0; i < n; i++) {
 		int k = 0;
 		for (int j = 0; j < n; j++) { k += distance(c[i], c[j]) < 0.004 ? 1 : 0; }
-		if (k > best) { best = k; o.col = c[i]; }
+		if (k > best) { best = k; o.col = c[i]; o.team = team[i] > 0.5; }   // 陣營色跟著選中的顏色走，交界才不會冒出沒染色的白點
 	}
 	o.nd /= float(n);
 	o.nd.b *= 8.0;
-	o.team = mk.x / float(n) > 0.5;
 	o.metal = mk.y / float(n) > 0.5;
 	return o;
 }

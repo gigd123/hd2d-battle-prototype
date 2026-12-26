@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bpliko0d2p2x0"
+path="res://.godot/imported/body_n.png-675c5b40753a6c5b02bb6b77a00d3b82.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_l_d_sigrid/body_n.png"
+dest_files=["res://.godot/imported/body_n.png-675c5b40753a6c5b02bb6b77a00d3b82.ctex"]
+
+[params]
+

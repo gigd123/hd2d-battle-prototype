@@ -56,6 +56,54 @@ func setup(scenario: String) -> void:
 				[71.0, "report", ""],
 				[71.5, "quit", ""],
 			]
+		"belfry_shots":
+			# 攻城塔（配 --engines=belfry:0）：推進中、靠牆後從城外斜後方、從城內往外
+			steps = [
+				[0.2, "camview", "-10,-30,26,-0.9,38"], [0.3, "render", "0"],
+				[21.5, "render", "1"], [22.0, "shot", "b1_push"],
+				[22.1, "camview", "4,-30,24,-0.8,38"], [22.2, "render", "0"],
+				[45.5, "render", "1"], [46.0, "shot", "b2_dock"],
+				[46.1, "camview", "9,-30,20,1.1,48"],
+				[48.0, "shot", "b3_wall"],
+				[48.2, "quit", ""],
+			]
+		"moat_shots":
+			# 護城河（配 --engines=moat）：正在填、橋與城門、填好以後
+			steps = [
+				[0.2, "camview", "-4,-22,30,-0.9,40"], [0.3, "render", "0"],
+				[13.5, "render", "1"], [14.0, "shot", "m1_fill"],
+				[14.1, "camview", "-3,2,26,-0.7,36"], [14.2, "render", "0"],
+				[39.5, "render", "1"], [40.0, "shot", "m2_bridge"],
+				[40.1, "camview", "-3,-14,34,-1.2,42"],
+				[42.0, "shot", "m3_filled"],
+				[42.2, "quit", ""],
+			]
+		"catapult_shots":
+			# 投石機（配 --engines=catapult）：投石機與人手、落點的影子
+			steps = [
+				[0.2, "camview", "-41,-22,14,-0.6,34"], [0.3, "render", "0"],
+				[0.4, "stoneshots", "16,-1.1,46"],
+			]
+		"town_wall_shots":
+			# 兩段式攻城第一段（配 --siege=attack --siege-layout=a_town）：全景、雲梯、城內
+			steps = [
+				[0.2, "camview", "10,-8,62,-0.9,30"], [1.0, "shot", "w1_wide"], [1.1, "render", "0"],
+				[44.5, "render", "1"], [45.0, "shot", "w2_climb"],
+				[45.1, "camview", "10,-26,26,-1.2,38"], [45.6, "shot", "w3_ladders"],
+				[45.7, "camview", "20,0,40,1.2,42"], [46.2, "shot", "w4_inside"],
+				[46.3, "abandon_walls", ""], [50.0, "shot", "w5_lost"],
+				[50.2, "quit", ""],
+			]
+		"street_shots":
+			# 街道戰（配 --streets --siege-layout=a_town）：開場、街口、廣場
+			steps = [
+				[0.2, "camview", "34,4,62,-1.35,52"], [1.0, "shot", "s1_start"], [1.1, "render", "0"],
+				[9.5, "render", "1"], [10.0, "camview", "22,0,24,-1.57,34"], [10.4, "shot", "s2_street"], [10.5, "render", "0"],
+				[17.0, "render", "1"], [17.2, "camview", "42,8,30,-1.2,40"], [17.7, "shot", "s3_plaza"],
+				[17.8, "camview", "42,8,34,1.3,40"], [18.3, "shot", "s4_defend"],
+				[24.0, "camview", "44,10,46,-0.6,48"], [24.5, "shot", "s5_melee"],
+				[24.7, "quit", ""],
+			]
 		"ladder_angles":
 			# 雲梯各角度截圖（2026-12-19 檢查梯上士兵時有時無、斜角變扁）：三道雲梯，城內往外（Leo 影片的角度）與城外往內
 			steps = [[0.2, "camview", "4,-14,26,1.5708,50"]]
@@ -371,13 +419,28 @@ func setup(scenario: String) -> void:
 		"growth_bench":
 			# 人物成長量測（2026-12-17）：玩家自動駕駛打一整場野戰（要搭配 --print-results，分出勝負時印結算＋成長行）。
 			# --bot=casual|active|expert（一般／積極／高手：出手間隔、找敵距離、會不會先挑落單或正在跟別人打的敵人、低血退後）
-			# --gb-weapon=sword|greatsword|spear|axe_ts|bow（--hero 用方天畫戟）。玩家陣亡會重生
+			# --gb-weapon=sword|greatsword|spear|axe_ts|bow（--hero 用孤鴻斬）。玩家陣亡會重生
 			steps = [[0.3, "gbstart", ""], [900.0, "quit", ""]]
+		"near_archers":
+			# 玩家衝進敵方遠程兵裡（2026-12-24）：--na-mode=foot（步行砍）|stand（步行站著挨打）|ride（騎馬停在旁邊）|pass（騎馬來回穿過）。
+			# 印出離玩家 3 公尺內的遠程兵：以玩家為目標、拿出副武器、還在射別人 各佔幾成，和玩家每秒受到的傷害
+			steps = [[0.4, "nearstart", ""], [40.0, "nearreport", ""], [40.1, "quit", ""]]
 		"aim_view_shots":
 			# 弓的準心（2026-12-22）：拉弓不放，剛開始／收縮中／收緊／手痠散開各截一張，再切第一人稱截一張。弓術用 --skills=archery:N
 			steps = [[0.2, "isolate", ""], [0.25, "weapon", str(WeaponDefs.index_of("bow"))], [0.3, "playercam", "-1.5708,6.5,8"],
 				[0.5, "hold", "attack"], [0.75, "shot", "a0_start"], [1.1, "shot", "a1_shrink"], [2.0, "shot", "a2_steady"], [6.5, "shot", "a3_tired"],
 				[6.6, "release", "attack"], [7.8, "hold", "aim_view"], [7.95, "release", "aim_view"], [8.1, "hold", "attack"], [9.6, "shot", "a4_first_person"], [9.8, "quit", ""]]
+		"hero_bow":
+			# 孤鴻的震天弓（2026-12-24）：換弓、對敵陣連射（命中數看 report）
+			steps = [[0.5, "hero", "on"], [0.7, "hold", "switch_weapon"], [0.9, "release", "switch_weapon"], [1.0, "teleport", "-10,2"], [1.1, "charge_team", "1"],
+				[1.2, "playercam", "-1.5708,6.5,8"], [1.3, "shot", "hb0_hold"], [1.4, "aimbot", "on"]]
+			for k in 8:
+				steps += [[2.0 + k * 1.6, "hold", "attack"], [3.1 + k * 1.6, "release", "attack"]]
+			steps += [[2.9, "shot", "hb1_draw"], [3.2, "shot", "hb2_release"], [15.0, "report", ""], [15.1, "quit", ""]]
+		"hero_bow_ride":
+			# 騎馬拉震天弓
+			steps = [[0.5, "hero", "on"], [0.7, "hold", "switch_weapon"], [0.9, "release", "switch_weapon"], [1.0, "tap", "mount"],
+				[2.6, "playercam", "-0.6,6.5,8"], [2.8, "hold", "attack"], [4.0, "shot", "hb3_ride"], [4.1, "release", "attack"], [4.4, "quit", ""]]
 		"skills_test":
 			# 人物技能點數與武器熟練度（2026-12-08）：直接改 GameConfig.char_stats 檢查每項效果、上限、切換英雄、0 點跟原本一樣
 			steps = [[0.05, "isolate", ""], [0.3, "skillstest", ""], [1.0, "quit", ""]]
@@ -907,8 +970,19 @@ func _skills_test() -> void:
 	GameConfig.char_stats["hero"].set_skill("physique", 5)
 	pl.refresh_stats()
 	chk.call("英雄體魄 5：480", pl.max_hp, 480.0)
-	chk.call("方天畫戟算長桿", 1.0 if CharacterStats.weapon_class(pl.wdef) == "polearm" else 0.0, 1.0)
+	chk.call("孤鴻斬算雙手", 1.0 if CharacterStats.weapon_class(pl.wdef) == "two_hand" else 0.0, 1.0)
+	# 震天弓：切換武器鍵和孤鴻斬互換；比玩家一般弓和士兵最好的弓（頂級強弓的傷害倍率）都重
+	pl.call("_switch_weapon")
+	var plain := WeaponDefs.by_id("bow")
+	chk.call("英雄換成震天弓", 1.0 if pl.wdef["id"] == "zhentian_bow" and pl.is_bow() and pl.hero else 0.0, 1.0)
+	chk.call("震天弓拉滿傷害是一般弓的 1.6 倍", float(pl.wdef["arrow_dmg_max"]) / float(plain["arrow_dmg_max"]), 1.6)
+	chk.call("震天弓的倍率高於頂級強弓", 1.0 if float(pl.wdef["arrow_dmg_max"]) / float(plain["arrow_dmg_max"]) > float(WeaponDefs.by_id("bow_strong_fine")["troop"]["proj_dmg"]) else 0.0, 1.0)
+	chk.call("震天弓吃弓熟練度", 1.0 if CharacterStats.weapon_class(pl.wdef) == "bow" else 0.0, 1.0)
+	pl.call("_switch_weapon")
+	chk.call("再換回孤鴻斬", 1.0 if pl.wdef["id"] == "guhong_zhan" else 0.0, 1.0)
+	pl.call("_switch_weapon")
 	pl.set_hero(false)
+	chk.call("拿著弓切回騎士：武器是騎士自己的", 1.0 if pl.wdef["id"] == WeaponDefs.ALL[pl.weapon]["id"] else 0.0, 1.0)
 	chk.call("切回騎士：350", pl.max_hp, 350.0)
 	# 歸零
 	GameConfig.char_stats["knight"] = CharacterStats.from_profile("knight")
@@ -1172,6 +1246,8 @@ func _physics_process(delta: float) -> void:
 		_foot_stop_step(delta)
 	if _aimbot:
 		_update_aimbot()
+	if _na_mode != "":
+		_na_step(delta)
 	if _gb_on:
 		_gb_step(delta)
 	if _op_active:
@@ -1305,8 +1381,8 @@ func _run(step: Array) -> void:
 				if qbm.state[qi] == BattleManager.State.DEAD or qbm.team[qi] != qbm.siege_attacker or qbm.lvl[qi] != 0:
 					continue
 				var qp: Vector3 = qbm.pos[qi]
-				for lz in SiegeMap.LADDER_Z:
-					var rx := qp.x - (SiegeMap.WALL_X0 - SiegeMap.LADDER_RUN - 1.0)
+				for lz in qbm.siege.lay.ladder_z:
+					var rx := qp.x - (qbm.siege.lay.ladder_foot_x() - 1.0)
 					var rz := qp.z - float(lz)
 					var rr := sqrt(rx * rx + rz * rz)
 					if rr < 6.0 and rr > 0.5:
@@ -1321,6 +1397,28 @@ func _run(step: Array) -> void:
 			_qs[2] += qt
 			_qs[3] += qw
 			print("[queue] t=%.0f 梯腳 %d 人　速度 %.2f　切向 %.2f" % [_t, qn, qv / maxf(qn, 1.0), qt / maxf(qn, 1.0)])
+		"stoneshots":
+			# 投石機第一發：發射、快落地、砸到各拍一張（後兩張鏡頭看落點；參數 "距離,方位,俯角"）
+			var cat: SiegeCatapult = get_tree().current_scene.battle.siege.catapults[0]
+			while cat._fly < 0.0 and cat._t > 0.6:
+				await get_tree().physics_frame
+			await _run([0.0, "render", "1"])
+			while cat._fly < 0.2:
+				await get_tree().physics_frame
+			await _run([0.0, "shot", "c1_throw"])
+			await _run([0.0, "camview", "%f,%f,%s" % [cat._to.x, cat._to.z, arg]])
+			var srig: OrbitFollowCamera = get_tree().current_scene.get("cam_rig")
+			srig.auto_orbit_center = cat._to
+			srig.set("_focus", cat._to)
+			while cat._fly < SiegeCatapult.FLIGHT - 0.5:
+				await get_tree().physics_frame
+			await _run([0.0, "shot", "c2_shadow"])
+			while cat._fly >= 0.0:
+				await get_tree().physics_frame
+			for k in 12:
+				await get_tree().physics_frame
+			await _run([0.0, "shot", "c3_hit"])
+			await _run([0.0, "quit", ""])
 		"camview":
 			# 參數：中心 x, z, 距離, yaw, 俯角（鏡頭不轉）
 			var cv := arg.split(",")
@@ -1401,7 +1499,7 @@ func _run(step: Array) -> void:
 			var tv := arg.split(",")
 			var np := Vector3.ZERO
 			if action == "teleport_wall":
-				np = Vector3(SiegeMap.WALK_X0 + 1.0, tsg.wall_top() + 0.1, float(tv[0]))
+				np = Vector3(tsg.lay.walk_x0 + 1.0, tsg.wall_top() + 0.1, float(tv[0]))
 			else:
 				var ter2: BattleTerrain = tbf.get("terrain")
 				np = Vector3(float(tv[0]), 0, float(tv[1]))
@@ -1463,12 +1561,16 @@ func _run(step: Array) -> void:
 			var sv := Vector2(spl.velocity.x, spl.velocity.z).length()
 			print("[scenario] %s　騎馬 %s　坐騎 %s　馬速 %.2f　玩家速度 %.2f　坐騎速度倍率 %.2f　坐騎雪地 %.3f　國家地形 騎 %.3f 步 %.3f" % [arg, str(spl.mounted),
 				spl.horse.kind, spl.horse.speed, sv, spl.horse.mount_speed_mult(), spl.horse.mount_snow_mult(), spl.ground_speed_mult(true), spl.ground_speed_mult(false)])
+		"abandon_walls":
+			# 守方撤進街道（暫停選單的按鈕同一個動作），之後會跳出換場畫面（遊戲暫停，這裡要繼續跑才能截圖）
+			process_mode = Node.PROCESS_MODE_ALWAYS
+			(get_tree().current_scene.get("battle") as BattleManager).abandon_walls()
 		"clear_ladder_tops":
 			# 殺掉守在雲梯梯頂附近的守軍（只拍截圖用，用 --sim=gd）
 			var lbm: BattleManager = get_tree().current_scene.get("battle")
 			for j in lbm.count:
 				if lbm.team[j] != lbm.siege_attacker and lbm.state[j] != BattleManager.State.DEAD and lbm.lvl[j] == 1:
-					for lz in SiegeMap.LADDER_Z:
+					for lz in lbm.siege.lay.ladder_z:
 						if absf(lbm.pos[j].z - float(lz)) < 9.0:
 							lbm.call("_kill", j)
 							break
@@ -1534,6 +1636,10 @@ func _run(step: Array) -> void:
 			_fs_phase = 0
 		"shieldtest":
 			_shield_test()
+		"nearstart":
+			_na_start()
+		"nearreport":
+			_na_report()
 		"gbstart":
 			_gb_start()
 		"skillstest":
@@ -1792,6 +1898,9 @@ func _run(step: Array) -> void:
 		"cam":
 			var rig: Node = get_tree().current_scene.get("cam_rig")
 			rig.set("distance", float(arg))
+		"render":
+			# 截圖劇本的等待時間不畫畫面（雲端沒有顯示卡，畫一張要很久）
+			get_viewport().disable_3d = arg != "1"
 		"shot":
 			await RenderingServer.frame_post_draw
 			DirAccess.make_dir_recursive_absolute(shots_dir)
@@ -1821,6 +1930,109 @@ func _print_growth() -> void:
 		var gs: CharacterStats = GameConfig.char_stats[k]
 		if not gs.battle.is_empty() and not gs.battle["counts"].is_empty():
 			print("[growth] %s %s" % [k, gs.battle_summary()])
+
+
+# ---------------------------------------------------------------------------
+# near_archers：玩家貼身時遠程兵的反應（量測用）
+# ---------------------------------------------------------------------------
+var _na_mode := ""
+var _na_n := 0              # 取樣：每個物理步 × 3 公尺內的遠程兵
+var _na_on_me := 0
+var _na_drawn := 0
+var _na_far := 0            # 目標在 6 公尺外（還在射遠處）
+var _na_dmg := 0.0
+var _na_hp0 := 0.0
+var _na_time := 0.0         # 身邊有遠程兵的時間
+var _na_kills0 := 0
+var _na_dir := 1.0
+
+
+func _na_start() -> void:
+	_na_mode = "foot"
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--na-mode="):
+			_na_mode = a.get_slice("=", 1)
+	var bm: BattleManager = get_tree().current_scene.get("battle")
+	var pl: PlayerController = get_tree().current_scene.get("player")
+	if _na_mode in ["foot", "stand"]:
+		_gb_start()
+		_gb_on = _na_mode == "foot"
+	else:
+		pl.mount_instant()
+	pl.max_hp = 100000.0
+	pl.hp = pl.max_hp
+	_na_hp0 = pl.hp
+	_na_kills0 = bm.alive_count[1]
+	_na_place(bm, pl)
+
+
+## 把玩家放到紅軍遠程兵中央
+func _na_place(bm: BattleManager, pl: PlayerController) -> void:
+	var c := Vector3.ZERO
+	var n := 0
+	for i in bm.count:
+		if bm.team[i] != pl.team and bm.state[i] != BattleManager.State.DEAD:
+			c += bm.pos[i]
+			n += 1
+	if n == 0:
+		return
+	var at := bm.pos[_na_nearest(bm, pl, c / n)] + Vector3(-1.8, 0.1, 0)
+	if pl.mounted and pl.horse:
+		pl.horse.global_position = at
+	pl.global_position = at
+
+
+func _na_nearest(bm: BattleManager, pl: PlayerController, at: Vector3) -> int:
+	var best := 0
+	var bd := INF
+	for i in bm.count:
+		if bm.team[i] != pl.team and bm.state[i] != BattleManager.State.DEAD and bm.pos[i].distance_squared_to(at) < bd:
+			bd = bm.pos[i].distance_squared_to(at)
+			best = i
+	return best
+
+
+func _na_step(delta: float) -> void:
+	var bm: BattleManager = get_tree().current_scene.get("battle")
+	var pl: PlayerController = get_tree().current_scene.get("player")
+	if pl.mounted and pl.horse:
+		pl.horse.hp = 100000.0
+		if _na_mode == "pass":
+			var rig: OrbitFollowCamera = get_tree().current_scene.get("cam_rig")
+			var tf := bm.pos[_na_nearest(bm, pl, pl.global_position)] - pl.global_position
+			if Vector2(tf.x, tf.z).length() > 18.0:
+				rig.yaw = lerp_angle(rig.yaw, atan2(-tf.x, -tf.z), 0.2)
+			Input.action_press("move_forward")
+	var near := 0
+	for i in bm.count:
+		if bm.team[i] == pl.team or bm.state[i] == BattleManager.State.DEAD or bm._l_side[bm.lo[i]] != 1:
+			continue
+		var d := Vector2(bm.pos[i].x - pl.global_position.x, bm.pos[i].z - pl.global_position.z).length()
+		if d > 3.0:
+			continue
+		near += 1
+		_na_n += 1
+		var tg := bm.target[i]
+		if tg == BattleManager.TARGET_PLAYER:
+			_na_on_me += 1
+		elif tg >= 0 and bm.pos[tg].distance_to(bm.pos[i]) > 6.0:
+			_na_far += 1
+		if bm.side_out[i] == 1:
+			_na_drawn += 1
+	if near > 0:
+		_na_time += delta
+	elif _na_mode in ["stand", "ride"] and _t > 1.0:
+		_na_place(bm, pl)         # 身邊沒人了：移到下一個
+	_na_dmg += maxf(_na_hp0 - pl.hp, 0.0)
+	_na_hp0 = pl.hp
+
+
+func _na_report() -> void:
+	var bm: BattleManager = get_tree().current_scene.get("battle")
+	var n := maxf(_na_n, 1)
+	print("NEAR %s" % JSON.stringify({"mode": _na_mode, "on_me": snappedf(_na_on_me / n, 0.001), "drawn": snappedf(_na_drawn / n, 0.001),
+		"far": snappedf(_na_far / n, 0.001), "near_avg": snappedf(_na_n / maxf(_na_time * 60.0, 1), 0.01), "dps": snappedf(_na_dmg / 39.6, 0.01),
+		"red_lost": _na_kills0 - bm.alive_count[1]}))
 
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://btwdlkcxond1u"
+path="res://.godot/imported/shield.png-186ef613be12da8272df3c1f00c13618.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_l_e_matilda/shield.png"
+dest_files=["res://.godot/imported/shield.png-186ef613be12da8272df3c1f00c13618.ctex"]
+
+[params]
+

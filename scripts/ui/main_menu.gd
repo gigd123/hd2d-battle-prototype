@@ -28,7 +28,10 @@ var _formation_chk: CheckBox
 var _cmd_opts: Array = [null, null]
 var _style_opts: Array = [null, null]
 var _nation_opts: Array = [null, null]   # 每方 [OptionButton, 國家 id 陣列]
+var _army_pick := ["", ""]               # 每方選的是哪個編成：國家 id，或領主的編成（"b:guhong"）
 var _mode_opt: OptionButton
+var _engine_opt: OptionButton
+var _sieges: Array = []             # 能打的城 [編號, 名稱]
 var _col_titles: Array[Label] = [null, null]   # 兩方編成欄的標題（攻城戰改成攻方／守方）
 var _home: Control                     # 首頁（五個按鈕）
 var _settings_page: Control            # 戰鬥設定頁
@@ -79,7 +82,7 @@ func _build_home() -> void:
 	box.add_child(sub)
 	box.add_child(Control.new())
 	for item in [["開始戰鬥", func(): _go_battle(true)], ["戰鬥設定", _show_settings],
-			["大地圖（試作）", func(): get_tree().change_scene_to_file("res://scenes/world_map.tscn")],
+			["大地圖（試作）", func(): _go_map(WorldDefs.AB)], ["五國世界地圖（試走）", func(): _go_map(WorldDefs.FIVE)],
 			["按鍵操作說明", func(): _show_sub("help")], ["音量設定", func(): _show_sub("sound")], ["測試功能", func(): _show_sub("tests")],
 			["離開遊戲", func(): get_tree().quit()]]:
 		var b := Button.new()
@@ -88,6 +91,20 @@ func _build_home() -> void:
 		b.add_theme_font_size_override("font_size", 22)
 		b.pressed.connect(item[1])
 		box.add_child(b)
+	var langs := Lang.LANGUAGES.keys()
+	var lb := Button.new()                       # 按一下換下一種語言；整個選單重建，組好的句子也會換
+	lb.text = "語言 Language：%s" % Lang.LANGUAGES[Lang.current()]      # i18n:off
+	lb.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	lb.custom_minimum_size = Vector2(380, 44)
+	lb.pressed.connect(func() -> void:
+		Lang.use(langs[(langs.find(Lang.current()) + 1) % langs.size()])
+		get_tree().reload_current_scene())
+	box.add_child(lb)
+
+
+func _go_map(id: String) -> void:
+	WorldDefs.use(id)
+	get_tree().change_scene_to_file("res://scenes/world_map.tscn")
 
 
 func _show_home() -> void:
@@ -190,9 +207,13 @@ func _build() -> void:
 
 	# --- 左：地圖與玩家 ---
 	var left := _section(cols, "地圖", 400, true)
-	_mode_opt = _option(left, "戰場", ["野戰", "攻城戰（左欄攻方、右欄守方）"], func(i):
-		setup.siege = i == 1
+	_sieges = SiegeLayout.choices(true)
+	_mode_opt = _option(left, "戰場", ["野戰"] + _sieges.map(func(c: Array) -> String: return Lang.t("{0}：{1}", [c[2], c[1]])), func(i):
+		setup.siege = i > 0
+		if i > 0:
+			setup.siege_id = _sieges[i - 1][0]
 		_refresh_mode())
+	_engine_opt = _option(left, "攻城器械", GameConfig.ENGINE_KITS.map(func(k: Array) -> String: return k[1]), func(i): setup.siege_engines = GameConfig.ENGINE_KITS[i][0])
 	_terrain_opt = _option(left, "場地", BattleTerrain.TYPE_NAMES, func(i): setup.terrain_type = i)
 	_size_opt = _option(left, "地圖尺寸", BattleSetup.MAP_SIZE_NAMES, func(i):
 		setup.map_size = BattleSetup.MAP_SIZES[i]
@@ -221,7 +242,7 @@ func _build() -> void:
 		setup.player_counts = on
 		_refresh_totals())
 	_respawn_chk = _check(left, "陣亡後在後方重生（不勾 = 改成觀戰）", func(on): setup.player_respawn = on)
-	_hero_chk = _check(left, "以英雄「孤鴻」出戰（方天畫戟；戰鬥中可在 Esc →「測試功能」切換）", func(on): setup.player_hero = on)
+	_hero_chk = _check(left, Lang.t("以英雄「{0}」出戰（{1}；戰鬥中可在 Esc →「測試功能」切換）", [HeroDefs.HERO["name"], HeroDefs.weapon()["name"]]), func(on): setup.player_hero = on)
 	var wl := Label.new()
 	wl.text = "攜帶武器（Q 循環切換，第一把是開場武器）"
 	left.add_child(wl)
@@ -239,7 +260,7 @@ func _build() -> void:
 
 	# --- 中、右：兩方編成 ---
 	for side in 2:
-		var col := _section(cols, BattleSetup.SIDE_NAMES[side] + ("（西側）" if side == 0 else "（東側）"), 0)
+		var col := _section(cols, ["藍軍（西側）", "紅軍（東側）"][side], 0)
 		_col_titles[side] = col.get_child(0) as Label
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# 用 HFlowContainer：欄太窄時自動換行，不會把右欄撐出畫面
@@ -270,22 +291,29 @@ func _build() -> void:
 			nopt.add_item(f["name"])
 			nopt.set_item_tooltip(nopt.item_count - 1, f["desc"])
 			nids.append(f["id"])
+			for a in TroopTree.lord_armies(f["id"]):
+				nopt.add_item(a["name"])
+				nopt.set_item_tooltip(nopt.item_count - 1, a["desc"])
+				nids.append(a["id"])
+		var nspin := SpinBox.new()
 		nopt.item_selected.connect(func(i):
-			setup.nation[side] = nids[i]
+			_army_pick[side] = nids[i]
+			nspin.value = TroopTree.army_size(nids[i])
+			setup.nation[side] = str(nids[i]).get_slice(":", 0)
 			_refresh_army(side))
 		nrow.add_child(nopt)
-		var nspin := SpinBox.new()
 		nspin.min_value = 1
 		nspin.max_value = 1000
 		nspin.value = 100
-		nspin.suffix = "人"
+		nspin.suffix = Lang.t("人")
+		nspin.get_line_edit().expand_to_text_length = true
 		nrow.add_child(nspin)
 		var napply := Button.new()
 		napply.text = "套用混合軍團"
 		napply.tooltip_text = "依該國預設比例分配人數，覆蓋目前編成"
 		napply.pressed.connect(func():
 			if setup.nation[side] != "":
-				setup.apply_nation(side, setup.nation[side], int(nspin.value))
+				setup.apply_nation(side, _picked(side), int(nspin.value))
 				_refresh_army(side))
 		nrow.add_child(napply)
 		col.add_child(nrow)
@@ -430,7 +458,14 @@ func _refresh_all() -> void:
 	_seed_spin.set_value_no_signal(setup.seed_value)
 	_seed_random.set_pressed_no_signal(setup.random_seed)
 	_time_opt.select(maxi(TIME_LIMITS.find(setup.time_limit), 0))
-	_mode_opt.select(1 if setup.siege else 0)
+	var mode_i := 0
+	for c in _sieges.size():
+		if setup.siege and (mode_i == 0 or _sieges[c][0] == setup.siege_id):
+			mode_i = c + 1
+	_mode_opt.select(mode_i)
+	for k in GameConfig.ENGINE_KITS.size():
+		if k == 0 or GameConfig.ENGINE_KITS[k][0] == setup.siege_engines:
+			_engine_opt.select(k)
 	_refresh_mode()
 	_side_opt.select(2 if setup.player_side < 0 else setup.player_side)
 	_mounted_chk.set_pressed_no_signal(setup.player_mounted)
@@ -446,8 +481,14 @@ func _refresh_all() -> void:
 		_ai_opts[side].select(setup.ai_mode[side])
 		_cmd_opts[side].select(setup.commander[side])
 		_style_opts[side].select(HeroStyles.index_of(setup.hero_style[side]))
-		_nation_opts[side][0].select(maxi(_nation_opts[side][1].find(setup.nation[side]), 0))
+		_nation_opts[side][0].select(maxi(_nation_opts[side][1].find(_picked(side)), 0))
 		_refresh_army(side)
+
+
+## 國家清單選到的那一項；設定被換成別的國家（讀檔、範本）就回到那國的預設軍團
+func _picked(side: int) -> String:
+	var nat: String = setup.nation[side]
+	return _army_pick[side] if str(_army_pick[side]).get_slice(":", 0) == nat else nat
 
 
 func _refresh_army(side: int) -> void:
@@ -529,13 +570,15 @@ func _army_row(side: int, k: int) -> HBoxContainer:
 
 ## 戰場類型：攻城戰時兩欄標題改成攻方／守方
 func _refresh_mode() -> void:
+	# 村莊戰沒有城牆，用不到器械
+	_engine_opt.get_parent().visible = setup.siege and not BattleTownAI.has_raid(setup.siege_id)
 	for side in 2:
 		if _col_titles[side] == null:
 			continue
 		if setup.siege:
 			_col_titles[side].text = "藍軍・攻方（城外）" if side == 0 else "紅軍・守方（城內）"
 		else:
-			_col_titles[side].text = BattleSetup.SIDE_NAMES[side] + ("（西側）" if side == 0 else "（東側）")
+			_col_titles[side].text = ["藍軍（西側）", "紅軍（東側）"][side]
 
 
 func _refresh_totals() -> void:
@@ -546,17 +589,22 @@ func _refresh_totals() -> void:
 		var extra := ""
 		if setup.player_side == side:
 			extra = "　＋你（已計入）" if setup.player_counts else "　＋你"
-		_side_totals[side].text = "合計 %d 人%s" % [n, extra]
+		var up := 0        # 戰象超過上限的不上場，先在這裡講
+		for r in BattleElephants.cap_rows(setup.armies[side]):
+			up += int(r["count"])
+		if not setup.siege and up < n:
+			extra += Lang.t("　戰象每 {0} 人最多 1 頭，多的 {1} 頭不上場", [BattleElephants.MEN_PER_ELEPHANT, n - up])
+		_side_totals[side].text = Lang.t("合計 {0} 人{1}", [n, extra])
 	if _total_label == null:
 		return
 	var total := setup.total()
-	var txt := "雙方合計 %d 人　實際地圖 %d m　場地 %s" % [total, setup.resolved_map_size(), BattleTerrain.TYPE_NAMES[setup.terrain_type]]
+	var txt := Lang.t("雙方合計 {0} 人　實際地圖 {1} m　場地 {2}", [total, setup.resolved_map_size(), BattleTerrain.TYPE_NAMES[setup.terrain_type]])
 	_total_label.remove_theme_color_override("font_color")
 	if setup.side_total(0) == 0 or setup.side_total(1) == 0:
-		txt += "　｜　兩方都至少要有 1 人才能開打"
+		txt += Lang.t("　｜　兩方都至少要有 1 人才能開打")
 		_total_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4))
 	elif total > BattleSetup.TESTED_TOTAL:
-		txt += "　｜　超過目前測試過的 %d 人，可能會卡，仍可開打" % BattleSetup.TESTED_TOTAL
+		txt += Lang.t("　｜　超過目前測試過的 {0} 人，可能會卡，仍可開打", [BattleSetup.TESTED_TOTAL])
 		_total_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
 	_total_label.text = txt
 
@@ -586,7 +634,10 @@ func _go_battle(from_menu: bool) -> void:
 		GameConfig.siege_armies = []
 		if setup.siege:
 			# 攻城戰：玩家永遠是陣營 0；選藍軍＝攻方、紅軍＝守方（攻城戰不支援觀戰，選「不參戰」當攻方）
-			GameConfig.siege_side = 1 if setup.player_side == 1 else 0
+			GameConfig.siege_id = setup.siege_id
+			GameConfig.siege_engines = setup.siege_engines
+			# 村莊戰（沒有城牆）可以觀戰
+			GameConfig.siege_side = 1 if setup.player_side == 1 else (2 if setup.player_side < 0 and BattleTownAI.has_raid(setup.siege_id) else 0)
 			GameConfig.siege_armies = [setup.armies[0].duplicate(true), setup.armies[1].duplicate(true)]
 			GameConfig.battle_seed = setup.seed_value
 		GameConfig.from_menu = true

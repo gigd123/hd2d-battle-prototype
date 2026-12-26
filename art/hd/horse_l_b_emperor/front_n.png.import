@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bf54il18lmivh"
+path="res://.godot/imported/front_n.png-5829089e17341cdf000e9a2b5745ae62.ctex"
+
+[deps]
+
+source_file="res://art/hd/horse_l_b_emperor/front_n.png"
+dest_files=["res://.godot/imported/front_n.png-5829089e17341cdf000e9a2b5745ae62.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://in6u24cxyy2y"
+path="res://.godot/imported/body.png-51d653e8480fa70ebe58a0d7034fd1f8.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_f_borvik/body.png"
+dest_files=["res://.godot/imported/body.png-51d653e8480fa70ebe58a0d7034fd1f8.ctex"]
+
+[params]
+

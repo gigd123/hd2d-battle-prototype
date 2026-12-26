@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://byr5rdlg13pgn"
+path="res://.godot/imported/body.png-58b8d15a2684cf3c2a9a23b7e650512b.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_v_d_runa/body.png"
+dest_files=["res://.godot/imported/body.png-58b8d15a2684cf3c2a9a23b7e650512b.ctex"]
+
+[params]
+

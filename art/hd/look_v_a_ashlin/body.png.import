@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://hqb4s7466xsx"
+path="res://.godot/imported/body.png-c4323634591dc2d59c434a1304b87b8c.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_v_a_ashlin/body.png"
+dest_files=["res://.godot/imported/body.png-c4323634591dc2d59c434a1304b87b8c.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cjen7pqqln7aa"
+path="res://.godot/imported/front.png-676f6ce84d7061c6233988796f1b1cf8.ctex"
+
+[deps]
+
+source_file="res://art/hd/horse_l_a_hobart/front.png"
+dest_files=["res://.godot/imported/front.png-676f6ce84d7061c6233988796f1b1cf8.ctex"]
+
+[params]
+

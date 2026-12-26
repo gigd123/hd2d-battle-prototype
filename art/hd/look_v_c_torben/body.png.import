@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://brl7ju3oobeiw"
+path="res://.godot/imported/body.png-6fbc44d56c9b052d8e45357f4360afe3.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_v_c_torben/body.png"
+dest_files=["res://.godot/imported/body.png-6fbc44d56c9b052d8e45357f4360afe3.ctex"]
+
+[params]
+

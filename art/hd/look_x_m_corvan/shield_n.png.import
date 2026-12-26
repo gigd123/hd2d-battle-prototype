@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cn3jgbd21u2et"
+path="res://.godot/imported/shield_n.png-939a2fb2513b802a129a646662a653f6.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_m_corvan/shield_n.png"
+dest_files=["res://.godot/imported/shield_n.png-939a2fb2513b802a129a646662a653f6.ctex"]
+
+[params]
+

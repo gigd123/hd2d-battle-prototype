@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cwfjlve2ym2yg"
+path="res://.godot/imported/body.png-ad5f8666e6d41974c5b524a699ec1560.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_l_d_branka/body.png"
+dest_files=["res://.godot/imported/body.png-ad5f8666e6d41974c5b524a699ec1560.ctex"]
+
+[params]
+

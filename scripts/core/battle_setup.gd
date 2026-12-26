@@ -33,7 +33,7 @@ var player_weapons: Array = ["sword", "spear", "bow"]
 var player_counts := false
 ## 玩家陣亡後：true = 4 秒後在後方重生；false = 改成觀戰直到分出勝負
 var player_respawn := false
-## 玩家以英雄「孤鴻」（HeroDefs，方天畫戟）出戰；戰場中也可以按 J 切換
+## 玩家以英雄「孤鴻」（HeroDefs，孤鴻斬）出戰；戰場中也可以按 J 切換
 var player_hero := false
 ## 時間上限（秒），0 = 不限；時間到以剩餘人數判勝負
 var time_limit := 0.0
@@ -51,6 +51,9 @@ var nation := ["", ""]
 ## 攻城戰（2026-12-13）：true = 開打時進攻城戰，armies[0] 是攻方（城外）、armies[1] 是守方（城內）；
 ## 攻城的 AI、地圖、規則照舊，只把原本固定的 400／200 人與預設兵種換成這裡的編成
 var siege := false
+## 攻城戰打哪一座城（SiegeLayout.of 的編號）
+var siege_id := SiegeLayout.PROTO
+var siege_engines := ""          # 額外的攻城器械（GameConfig.siege_engines）
 
 
 static func make_default() -> BattleSetup:
@@ -87,7 +90,7 @@ func apply_preset(side: int, n: int) -> void:
 
 ## 套用國家的預設混合軍團（2026-12-13）：依比例分 total 人；之後各列人數可以自己改（＝調比例）
 func apply_nation(side: int, id: String, total: int) -> void:
-	nation[side] = id
+	nation[side] = id.get_slice(":", 0)       # id 也可以是領主的編成，例如 "b:guhong"（TroopTree.lord_armies）
 	if id == "":
 		return
 	var rows := TroopTree.army_rows(id, total)
@@ -165,6 +168,8 @@ func to_dict() -> Dictionary:
 		"hero_style": hero_style.duplicate(),
 		"nation": nation.duplicate(),
 		"siege": siege,
+		"siege_id": siege_id,
+		"siege_engines": siege_engines,
 	}
 
 
@@ -190,6 +195,8 @@ static func from_dict(d: Dictionary) -> BattleSetup:
 				rows.append({"unit": u, "loadout": UnitDefs.get_def(lo)["id"], "count": clampi(int(r.get("count", 0)), 0, 2000)})
 			s.armies[side] = rows
 	s.siege = bool(d.get("siege", false))
+	s.siege_id = str(d.get("siege_id", SiegeLayout.PROTO))
+	s.siege_engines = str(d.get("siege_engines", ""))
 	var na = d.get("nation", null)
 	if na is Array and (na as Array).size() == 2:
 		s.nation = [str(na[0]), str(na[1])]
@@ -244,12 +251,12 @@ func summary() -> String:
 	var parts: Array[String] = []
 	for side in 2:
 		var rows: Array[String] = []
-		for r in armies[side]:
+		for r in (armies[side] if siege else BattleElephants.cap_rows(armies[side])):
 			if int(r["count"]) <= 0:
 				continue
 			var lo := UnitDefs.resolve(str(r["loadout"]), int(r["unit"]))
-			rows.append("%s(%s)%d" % [UNIT_NAMES[int(r["unit"])], UnitDefs.get_def(lo)["name"], int(r["count"])])
-		parts.append("%s %d：%s" % [SIDE_NAMES[side], side_total(side), "、".join(rows)])
+			rows.append(Lang.t("{0}({1}){2}", [UNIT_NAMES[int(r["unit"])], UnitDefs.get_def(lo)["name"], int(r["count"])]))
+		parts.append(Lang.t("{0} {1}：{2}", [SIDE_NAMES[side], side_total(side), Lang.list(rows)]))
 	var who := "觀戰"
 	if player_side >= 0:
 		var ws: Array[String] = []
@@ -257,6 +264,5 @@ func summary() -> String:
 			ws.append(str(WeaponDefs.get_def(WeaponDefs.index_of(str(w)))["name"]))
 		if player_hero:
 			ws = [str(HeroDefs.HERO["title"])]
-		who = "%s・%s・%s%s" % [SIDE_NAMES[player_side], "騎馬" if player_mounted else "步行", "／".join(ws), "（計入人數）" if player_counts else ""]
-	return "%s　%s　地圖 %d m%s　｜　%s　｜　玩家：%s" % [
-		BattleTerrain.TYPE_NAMES[terrain_type], "種子 %d" % seed_value, resolved_map_size(), ("" if morale else "　不計士氣") + ("" if formation else "　不計陣型完整性"), "　".join(parts), who]
+		who = Lang.t("{0}・{1}・{2}{3}", [SIDE_NAMES[player_side], "騎馬" if player_mounted else "步行", Lang.list(ws, "／"), "（計入人數）" if player_counts else ""])
+	return Lang.t("{0}　{1}　地圖 {2} m{3}　｜　{4}　｜　玩家：{5}", [BattleTerrain.TYPE_NAMES[terrain_type], Lang.t("種子 {0}", [seed_value]), resolved_map_size(), ("" if morale else Lang.t("　不計士氣")) + ("" if formation else Lang.t("　不計陣型完整性")), "　".join(parts), who])

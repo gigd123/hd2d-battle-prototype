@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cxn3ibjynkijn"
+path="res://.godot/imported/bow_n.png-581ad0e2cc09d7f8a2421c9887544d14.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_f_borvik/bow_n.png"
+dest_files=["res://.godot/imported/bow_n.png-581ad0e2cc09d7f8a2421c9887544d14.ctex"]
+
+[params]
+

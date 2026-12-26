@@ -200,6 +200,10 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 	} else {
 		tag_horse_archer = 0;
 	}
+	k_near_r = p_consts.size() > 102 ? c[101] : 0.0;
+	k_near_cav_slow = p_consts.size() > 102 ? c[102] : 0.0;
+	k_crit_mult = p_consts.size() > 104 ? c[103] : 2.5;
+	k_crit_mult_lord = p_consts.size() > 104 ? c[104] : 1.5;
 	if (p_consts.size() > 78) {
 		k_arrow_shield_dmg = c[69];
 		br_none = (int)c[70];
@@ -269,6 +273,12 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 		l_move_spread = to_vec<double>(p_loadout[40]);
 	} else {
 		l_move_spread.clear();
+	}
+	if (p_loadout.size() > 42) {
+		l_crit = to_vec<double>(p_loadout[41]);
+		l_pcrit = to_vec<double>(p_loadout[42]);
+	} else {
+		l_crit.clear(); l_pcrit.clear();
 	}
 	dc_ready = mv_ready && u_walk_d.size() >= 4 && !l_reach.empty();
 }
@@ -419,6 +429,9 @@ Array BattleSim::arrow_pass(const Array &p_soa, const PackedInt32Array &p_squad_
 	}
 	if (p_params.size() >= 23) {
 		r.sg_ram_pos = Vector3((real_t)pr[20], (real_t)pr[21], (real_t)pr[22]);   // 攻城槌位置（頂棚擋箭）
+		for (int k = 0; k < (int)sg_ladder_z.size() && k < DecideRun::SG_MAX_LADDERS && 23 + k < (int)p_params.size(); k++) {
+			r.sg_lad_x[k] = pr[23 + k];   // 攻城塔擋箭
+		}
 	}
 	g_state = (uint64_t)p_rng_state;
 

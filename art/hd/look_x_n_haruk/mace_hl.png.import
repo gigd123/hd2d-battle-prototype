@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://0isg5lggde7"
+path="res://.godot/imported/mace_hl.png-8fc41a0ee63cb5f8f0a552b385e0337c.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_n_haruk/mace_hl.png"
+dest_files=["res://.godot/imported/mace_hl.png-8fc41a0ee63cb5f8f0a552b385e0337c.ctex"]
+
+[params]
+

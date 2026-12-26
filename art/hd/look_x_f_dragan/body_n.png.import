@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cix3fid0plyxp"
+path="res://.godot/imported/body_n.png-8270e19b9a33ae61d302a907028681e9.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_f_dragan/body_n.png"
+dest_files=["res://.godot/imported/body_n.png-8270e19b9a33ae61d302a907028681e9.ctex"]
+
+[params]
+

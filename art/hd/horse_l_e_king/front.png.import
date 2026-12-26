@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dp3wse0bvfrol"
+path="res://.godot/imported/front.png-d179af5a8bcca1e181d848daa6cd5835.ctex"
+
+[deps]
+
+source_file="res://art/hd/horse_l_e_king/front.png"
+dest_files=["res://.godot/imported/front.png-d179af5a8bcca1e181d848daa6cd5835.ctex"]
+
+[params]
+

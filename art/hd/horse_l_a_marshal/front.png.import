@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bbqia4jfi1a7v"
+path="res://.godot/imported/front.png-5ab8912e4cd3f157637e9497b4d9862e.ctex"
+
+[deps]
+
+source_file="res://art/hd/horse_l_a_marshal/front.png"
+dest_files=["res://.godot/imported/front.png-5ab8912e4cd3f157637e9497b4d9862e.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://ca73m7crvr5oo"
+path="res://.godot/imported/body.png-96f2d120d769a045f64fe944db3f4b56.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_m_brannoc/body.png"
+dest_files=["res://.godot/imported/body.png-96f2d120d769a045f64fe944db3f4b56.ctex"]
+
+[params]
+

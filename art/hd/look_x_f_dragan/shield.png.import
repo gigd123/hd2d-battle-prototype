@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://2dc2rj8hd4wd"
+path="res://.godot/imported/shield.png-29ca4af1f2f60dc66b581d3c05b3f81b.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_f_dragan/shield.png"
+dest_files=["res://.godot/imported/shield.png-29ca4af1f2f60dc66b581d3c05b3f81b.ctex"]
+
+[params]
+

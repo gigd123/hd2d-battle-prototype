@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cs2pg84d31hh1"
+path="res://.godot/imported/spear.png-70b2642e0a15cd50923e4dc7b1ab70b5.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_l_a_hesser/spear.png"
+dest_files=["res://.godot/imported/spear.png-70b2642e0a15cd50923e4dc7b1ab70b5.ctex"]
+
+[params]
+

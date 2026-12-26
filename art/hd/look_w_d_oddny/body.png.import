@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bw4r4hi5caskj"
+path="res://.godot/imported/body.png-014eca002c75ba4b5d0aeea35a7baf5b.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_w_d_oddny/body.png"
+dest_files=["res://.godot/imported/body.png-014eca002c75ba4b5d0aeea35a7baf5b.ctex"]
+
+[params]
+

@@ -9,7 +9,7 @@ extends RefCounted
 ## C++ 和 GDScript 參考版看到的是同一份輸入，--sim=check 照樣逐值比對。
 
 enum Mode { FOLLOW, ENGAGE, RUN, RETURN, ROUT }
-const MODE_NAMES := ["跟隊", "交戰", "跑開", "回本隊", "潰散"]
+const MODE_NAMES := ["跟隊", "交戰", "跑開", "回本隊", "潰散"]   # i18n:off
 
 const DECIDE_TICK := 0.25
 const THINK_HOLD := 0.3          # 有目標時把主將的 think_timer 撐在這個值以上（C++ 不會換目標）
@@ -210,11 +210,11 @@ func _decide(t: int, l: int) -> void:
 	# 被圍太多人：先跑開
 	var crowd := _crowd(t, p)
 	if crowd > int(c["crowd_max"]):
-		_start_run(t, l, p, "敵人比友軍多 %d 人" % crowd)
+		_start_run(t, l, p, "敵人比友軍多 %d 人" % crowd)   # i18n:off 開發者紀錄
 		return
 	# 游擊：打幾下就跑開
 	if int(c["hit_run"]) == 1 and hits[t] >= int(c["hits"]) and not low:
-		_start_run(t, l, p, "打了 %d 下" % hits[t])
+		_start_run(t, l, p, "打了 %d 下" % hits[t])   # i18n:off 開發者紀錄
 		return
 	if low:
 		# 撤退：回到己方後排（弓兵附近），只打貼到身邊的人；不交還給一般士兵決策（不然又會被拉去打）
@@ -233,7 +233,7 @@ func _decide(t: int, l: int) -> void:
 func _set_mode(t: int, m: int, g: int) -> void:
 	if _log and (m != mode[t] or (m == Mode.ENGAGE and g != tgt[t] and mode[t] != Mode.ENGAGE)):
 		print("[hero] t=%.1f %s 主將 %s → %s%s" % [bm.battle_time, BattleSetup.SIDE_NAMES[t], MODE_NAMES[mode[t]], MODE_NAMES[m],
-			("（目標 %s）" % ("玩家" if g == BattleManager.TARGET_PLAYER else "#%d" % g)) if m == Mode.ENGAGE else ""])
+			("（目標 %s）" % ("玩家" if g == BattleManager.TARGET_PLAYER else "#%d" % g)) if m == Mode.ENGAGE else ""])   # i18n:off
 	if m != Mode.ENGAGE and mode[t] == Mode.ENGAGE:
 		# 不再鎖目標：交還給一般士兵決策（下一次 think 重新找）
 		var l: int = bm.morale.lord[t]
@@ -477,7 +477,5 @@ func _hp_left(t: int) -> float:
 func summary_line(t: int) -> String:
 	if not watch[t]:
 		return ""
-	var fate := ("%d:%02d 重傷退場" % [int(st_down_t[t]) / 60, int(st_down_t[t]) % 60]) if st_down_t[t] >= 0.0 else ("存活（生命 %d%%）" % roundi(_hp_left(t) * 100.0))
-	return "%s主將風格「%s」：約親手擊殺 %d、出手 %d 次、跑開 %d 次、離本隊平均 %.0f m、%s" % [
-		BattleSetup.SIDE_NAMES[t], HeroStyles.display_name(style[t]), st_kills[t], st_swings[t], st_runs[t],
-		st_dist_sum[t] / maxf(st_dist_n[t], 1), fate]
+	var fate := (Lang.t("{0}:{1} 重傷退場", [int(st_down_t[t]) / 60, "%02d" % (int(st_down_t[t]) % 60)])) if st_down_t[t] >= 0.0 else (Lang.t("存活（生命 {0}%）", [roundi(_hp_left(t) * 100.0)]))
+	return Lang.t("{0}主將風格「{1}」：約親手擊殺 {2}、出手 {3} 次、跑開 {4} 次、離本隊平均 {5} m、{6}", [BattleSetup.SIDE_NAMES[t], HeroStyles.display_name(style[t]), st_kills[t], st_swings[t], st_runs[t], "%.0f" % (st_dist_sum[t] / maxf(st_dist_n[t], 1)), fate])

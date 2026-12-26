@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dmgd08hwvf1on"
+path="res://.godot/imported/bow.png-8cda232ffe034da0a39153e63b2c144b.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_b_hongyi_rider/bow.png"
+dest_files=["res://.godot/imported/bow.png-8cda232ffe034da0a39153e63b2c144b.ctex"]
+
+[params]
+

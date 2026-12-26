@@ -139,6 +139,10 @@ func start() -> void:
 		if lord[t] >= 0:
 			bm.hp[lord[t]] *= bm.skills.lord_hp_mult(t) if bm.skills != null else LORD_HP
 			bm.hp[lord[t]] *= GameConfig.lord_stats(t).hp_mult()   # 領主的人物技能「體魄」（0 點 = ×1.0）
+	# 同一邊的其他領主（大地圖上友軍一起來）不是主將，但一樣耐打
+	for i in bm.count:
+		if i != lord[bm.team[i]] and LordDefs.is_lord(UnitDefs.get_def(bm.lo[i])["id"]):
+			bm.hp[i] *= LORD_HP
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--lord-down-at="):
 			_lord_down_at = float(a.get_slice("=", 1))
@@ -150,6 +154,10 @@ func start() -> void:
 ## 主將：放在後方的弓兵隊（指揮官待在陣線後面）；沒有弓兵就挑最靠後、最靠中間的步兵隊，再沒有就任一隊。取隊伍第一人
 ## 戰士型（battle_skills.gd）改放最前排、最靠中間的步兵隊
 func _pick_lord(t: int) -> int:
+	# 軍隊裡有指名的國王或領主（LordDefs 的配置）就是他，不看風格與隊伍位置
+	for i in bm.count:
+		if bm.team[i] == t and LordDefs.is_lord(UnitDefs.get_def(bm.lo[i])["id"]):
+			return i
 	# 英雄風格指定主將位置（衝陣最前排、護衛靠弓兵的步兵隊、游擊騎兵隊）；沒設風格照原本規則
 	var at := bm.hero_ai.lord_at(t) if bm.hero_ai != null else ""
 	if at == "cavalry":
@@ -683,7 +691,7 @@ func _type_name(s: int) -> String:
 func _msg(t: int, text: String) -> void:
 	var pt := bm.player.team if bm.player != null else -1
 	var side: String = ("我方" if t == pt else "敵方") if pt >= 0 else BattleSetup.SIDE_NAMES[t]
-	_msgs.append(side + text)
+	_msgs.append(Lang.t("{side}{msg}", {"side": side, "msg": text}))
 
 
 func _flush_msgs() -> void:
@@ -722,8 +730,8 @@ func summary_line() -> String:
 	for t in 2:
 		var cmd := "指揮官在場"
 		if cmd_down_at[t] >= 0.0:
-			cmd = "指揮官 %d:%02d 重傷退場" % [int(cmd_down_at[t]) / 60, int(cmd_down_at[t]) % 60]
+			cmd = Lang.t("指揮官 {0}:{1} 重傷退場", [int(cmd_down_at[t]) / 60, "%02d" % (int(cmd_down_at[t]) % 60)])
 			if cmd_up[t]:
-				cmd += "（已回到戰場）"
-		parts.append("%s：潰散 %d 次、重新集結 %d 次、逃離 %d 人、%s" % [BattleSetup.SIDE_NAMES[t], stat_routs[t], stat_rallies[t], fled_total(t), cmd])
-	return "士氣　" + "　".join(parts)
+				cmd += Lang.t("（已回到戰場）")
+		parts.append(Lang.t("{0}：潰散 {1} 次、重新集結 {2} 次、逃離 {3} 人、{4}", [BattleSetup.SIDE_NAMES[t], stat_routs[t], stat_rallies[t], fled_total(t), cmd]))
+	return Lang.t("士氣　{0}", ["　".join(parts)])

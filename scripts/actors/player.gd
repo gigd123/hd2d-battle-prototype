@@ -176,8 +176,9 @@ var _hrng := RandomNumberGenerator.new()     # 打在馬身上還是人身上（
 var horse_kills_taken := 0                   # 開發統計：騎的馬被打死幾次
 var _flash_t := 0.0              # 受擊閃紅剩餘秒數
 var _recoil := Vector3.ZERO      # 畫面上的後仰位移（不影響判定）
-## 英雄（HeroDefs）：測試功能選單切換。英雄時 wdef 是方天畫戟（每次出手依連段換成橫掃或突刺招式）
+## 英雄（HeroDefs）：測試功能選單切換。英雄時 wdef 是孤鴻斬（每次出手依連段換成橫掃或突刺招式）或震天弓（hero_bow）
 var hero := false
+var hero_bow := false            # 英雄目前拿的是弓（切換武器鍵和刀互換）
 var _combo_i := 0
 var _combo_idle := 99.0
 var _knight_stats := {}          # 切成英雄前的騎士數值（切回來時還原）
@@ -218,7 +219,11 @@ func _build_visual() -> void:
 
 ## 預渲染圖集名稱：英雄用自己的圖集，其餘是騎士（馬上的騎士圖也跟著換）
 func art_set_name() -> String:
-	return String(HeroDefs.HERO["art"]) if hero else "knight"
+	if not hero:
+		return "player" if GameConfig.hd_units() else "knight"       # 舊美術沒有玩家專屬的圖
+	if peaceful and GameConfig.baked_set(HeroDefs.HERO["art_bare"]):
+		return HeroDefs.HERO["art_bare"]          # 城鎮裡不戴盔
+	return HeroDefs.HERO["art"]
 
 
 ## 設定指揮官血量倍率：目前形態（騎士或英雄）的原始血量 × m，之後切換形態也一直乘著。重複呼叫不會疊乘
@@ -274,7 +279,10 @@ func ground_speed_mult(cav: bool) -> float:
 
 
 func ride_speed_mult() -> float:
-	return stats().ride_mult()
+	var fear := 1.0       # 馬怕象：靠近敵方戰象跑不快（跟士兵騎兵同一套）
+	if battle is BattleManager and battle.elephants != null:
+		fear = battle.elephants.fear_mult(global_position, team)
+	return stats().ride_mult() * fear
 
 
 ## 近戰傷害倍率：強擊＋指揮官戰士型，共用上限（CharacterStats.MELEE_BONUS_CAP）
@@ -310,9 +318,9 @@ func _grow_swing(cls: String) -> void:
 func _announce_growth(cls: String, prof_up: int, lv_up: int) -> void:
 	var st := stats()
 	if lv_up > 0:
-		grew.emit("升級！等級 %d　技能點 +%d（未分配 %d，Esc → 測試功能 → 配點）" % [st.level, lv_up * CharacterStats.POINTS_PER_LEVEL, st.points])
+		grew.emit(Lang.t("升級！等級 {0}　技能點 +{1}（未分配 {2}，Esc → 測試功能 → 配點）", [st.level, lv_up * CharacterStats.POINTS_PER_LEVEL, st.points]))
 	elif prof_up > 0 and int(st.prof.get(cls, 0)) % 5 == 0:
-		grew.emit("%s熟練 %d" % [CharacterStats.class_name_of(cls), int(st.prof[cls])])
+		grew.emit(Lang.t("{0}熟練 {1}", [CharacterStats.class_name_of(cls), int(st.prof[cls])]))
 
 
 ## 熟練度：這把武器的動作時間倍率（1 = 沒加快）
@@ -328,6 +336,7 @@ func set_hero(on: bool) -> void:
 	var old_layer: String = wdef["layer"]
 	var old_baked := _baked
 	hero = on
+	hero_bow = false
 	if on:
 		# 存的是沒乘指揮官倍率的騎士原始血量
 		_knight_stats = {"max_hp": max_hp / _hp_applied, "walk_speed": walk_speed, "run_speed": run_speed}
@@ -355,6 +364,11 @@ func set_hero(on: bool) -> void:
 		old_baked.release_layer(old_layer)
 	hero_changed.emit(on)
 	weapon_changed.emit(wdef["name"])
+
+
+## 英雄沒在出手時的武器：孤鴻斬（橫掃招式）或震天弓
+func _hero_weapon() -> Dictionary:
+	return HeroDefs.bow() if hero_bow else HeroDefs.weapon()
 
 
 ## 英雄出手：奔跑中一律突刺，否則照連段（橫掃、橫掃、突刺）；停手太久連段從頭開始
@@ -420,16 +434,18 @@ func mount_instant() -> void:
 
 ## 換武器：dir = +1 下一把、-1 上一把（有攜帶清單時只在清單內切換）
 func _switch_weapon(dir := 1) -> void:
-	if hero:
-		return                         # 英雄只帶方天畫戟
+	if hero and _release_t >= 0.0:
+		return                         # 剛放箭的收招還沒完，不能靠換武器跳過
 	var old_layer: String = wdef["layer"]
-	if weapon_set.size() > 0:
+	if hero:
+		hero_bow = not hero_bow        # 英雄固定帶孤鴻斬和震天弓
+	elif weapon_set.size() > 0:
 		var k := weapon_set.find(weapon)
 		weapon = weapon_set[posmod(k + dir, weapon_set.size())]
 	else:
 		var ps := WeaponDefs.player_indices()
 		weapon = ps[posmod(ps.find(weapon) + dir, ps.size())]
-	wdef = WeaponDefs.get_def(weapon)
+	wdef = _hero_weapon() if hero else WeaponDefs.get_def(weapon)
 	draw_t = -1.0
 	_build_visual()
 	if horse:
@@ -441,7 +457,7 @@ func _switch_weapon(dir := 1) -> void:
 
 
 func weapon_name() -> String:
-	return ("%s・%s" % [HeroDefs.HERO["name"], wdef["name"]]) if hero else String(wdef["name"])
+	return Lang.t("{0}・{1}", [HeroDefs.HERO["name"], wdef["name"]]) if hero else String(wdef["name"])
 
 
 func is_bow() -> bool:
@@ -630,7 +646,8 @@ func take_damage(amount: float, from_pos = null, ranged := false, horse_ch := 0.
 	var raw := amount
 	if horse_ch > 0.0 and is_seated() and horse and not horse.dead and _horse_can_be_hurt() and not _blocks(from_pos, ranged):
 		if _hrng.randf() < horse_ch:
-			if horse.take_damage(amount):
+			# 截停、平舉騎槍：馬一下最多扣 PLAYER_HORSE_HIT_MAX（馬鎧減傷後），滿血不會一擊死
+			if horse.take_damage(minf(amount, horse.max_hp * BattleManager.PLAYER_HORSE_HIT_MAX / horse.armor_mult) if impact else amount):
 				_horse_killed()
 			return
 	# 盔甲減傷（跟士兵同一套：先盾、再盔甲）；sh 第 4 個 = 攻擊的近戰破甲（雙手斧的重擊），盔甲減傷只剩 (1 − 破甲)
@@ -926,7 +943,7 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("aim_view"):
 		aim_view = 2 if aim_view == 1 else 1
 	if hero and attack_phase == AttackPhase.NONE:
-		wdef = HeroDefs.weapon()       # 沒在出手時回到橫掃招式（格擋、提示都看它）
+		wdef = _hero_weapon()          # 沒在出手時回到橫掃招式（格擋、提示都看它）
 		_combo_idle += delta
 
 	if peaceful:
@@ -1456,7 +1473,7 @@ func _sweep(prev_base: Vector3, prev_tip: Vector3, base: Vector3, tip: Vector3) 
 ## 這一刀的破盾能力 [破盾係數 × 蓄力加成, 破盾額外傷害係數, BreakReact]
 func strike_shield_info() -> Array:
 	var hold := 1.0 + HOLD_SHIELD_BONUS * clampf(_hold_t / HOLD_SHIELD_FULL, 0.0, 1.0)
-	return [float(wdef["shield_dmg"]) * hold, float(wdef["break_dmg"]), BattleManager.break_react_id(wdef["break_react"]), float(wdef["armor_pierce"])]
+	return [float(wdef["shield_dmg"]) * hold, float(wdef["break_dmg"]), BattleManager.break_react_id(wdef["break_react"]), float(wdef["armor_pierce"]), float(wdef["crit"])]
 
 
 # ---------------------------------------------------------------------------
@@ -1516,7 +1533,7 @@ func _fire_arrow(power: float) -> void:
 	_shot_class = CharacterStats.weapon_class(wdef)
 	_grow_swing(_shot_class)
 	if battle != null:
-		battle.call("fire_player_arrow", origin, dir * spd, dmg, team)
+		battle.call("fire_player_arrow", origin, dir * spd, dmg, team, float(wdef["troop"].get("pcrit", 0.0)))
 
 
 ## 在 max_deg 度的圓錐內隨機偏一點（半徑均勻取 → 比較常落在中央附近，不會超出準心圈）
@@ -1534,8 +1551,12 @@ func first_person() -> bool:
 	return aim_view_active() and aim_view == 2
 
 
+var last_arrow_crit := false      # 剛射中的那支箭是不是穿隙爆擊（準心字樣用）
+
+
 ## BattleManager 回報玩家的箭射中士兵
-func on_arrow_hit(point: Vector3, dmg: float, killed: bool) -> void:
+func on_arrow_hit(point: Vector3, dmg: float, killed: bool, crit := false) -> void:
+	last_arrow_crit = crit
 	arrows_hit += 1
 	credit(dmg, killed, _shot_class)
 	hit_detail.emit(point, dmg, killed, 0.0)

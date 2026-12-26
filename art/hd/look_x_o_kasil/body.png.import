@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bgyjegfgirgow"
+path="res://.godot/imported/body.png-853a2930df4a5e3d6cb25167d1b78415.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_o_kasil/body.png"
+dest_files=["res://.godot/imported/body.png-853a2930df4a5e3d6cb25167d1b78415.ctex"]
+
+[params]
+

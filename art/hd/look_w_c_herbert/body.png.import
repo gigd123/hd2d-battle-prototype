@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://sxdwbe6s563a"
+path="res://.godot/imported/body.png-75f8db5b9800f1b64f57122619d6f5ba.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_w_c_herbert/body.png"
+dest_files=["res://.godot/imported/body.png-75f8db5b9800f1b64f57122619d6f5ba.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://u8arbl3byof5"
+path="res://.godot/imported/body.png-2db65886f3e7ac6f8edd4e272f8afc1d.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_o_yasmin/body.png"
+dest_files=["res://.godot/imported/body.png-2db65886f3e7ac6f8edd4e272f8afc1d.ctex"]
+
+[params]
+

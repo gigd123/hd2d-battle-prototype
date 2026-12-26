@@ -79,7 +79,7 @@ const FACTION := {
 			"horse": "heavy_horse_c", "tags": ["avoid_spears"], "upgrades": []},
 		# 2026-12-18 Leo：盔甲減傷直接覆寫（偵查兵 20%、雪鹿 30%，畫面照原本的輕甲），熟練度、技能照 Leo 給的
 		# 特殊：馴鹿偵查兵（輕騎兵升一次；騎射、輕甲、馴鹿）→ 雪鹿游騎兵（第 3 階；優質騎弓、兩袋箭、雪鹿）
-		# 雪地加成：射速 +45%（放箭間隔 ×0.69）；移動加成在坐騎上（TroopDefs.HORSES 的 snow_move：雪地不減速、+40%，誰騎都一樣；落馬後照 C 國步兵）（2026-12-18 Leo）。skirmish：電腦指揮時避開重騎兵、先打弓兵
+		# 雪地加成：射速 +45%（放箭間隔 ×0.69）；移動加成在坐騎上（TroopDefs.HORSES 的 snow_move：雪地不減速、+30%，誰騎都一樣；落馬後照 C 國步兵）（2026-12-18 Leo）。skirmish：電腦指揮時避開重騎兵、先打弓兵
 		{"id": "c_reindeer_scout", "name": "馴鹿偵查兵", "look": "c_reindeer_scout", "line": "cavalry", "tier": 2, "kit": {"weapon": "horse_bow", "sidearm": "cav_sword", "bags_add": 1, "over": {"armor_reduce": 0.2}},
 			"armor": TroopTree.A_LIGHT, "horse": "reindeer", "prof": {"bow": 80, "one_hand": 50}, "skills": {"riding": 2, "archery": 5, "horse_archery": 5, "power": 3},
 			"snow": {"shot": 0.69}, "tags": ["skirmish"], "origin": "輕騎兵升一次（雪地特殊兵種）", "upgrades": ["c_snow_deer"]},

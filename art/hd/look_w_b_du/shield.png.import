@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b7jqycmdurkxo"
+path="res://.godot/imported/shield.png-4cd34bfb10b4885152dec19e23a4ea3b.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_w_b_du/shield.png"
+dest_files=["res://.godot/imported/shield.png-4cd34bfb10b4885152dec19e23a4ea3b.ctex"]
+
+[params]
+

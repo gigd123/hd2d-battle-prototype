@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://cgr2ma5i5d6tl"
-path="res://.godot/imported/glaive_n.png-7dcc4764d676e6a5d996827bfeb9b406.image"
+path="res://.godot/imported/glaive_n.png-7dcc4764d676e6a5d996827bfeb9b406.ctex"
 
 [deps]
 
 source_file="res://art/hd/knight/glaive_n.png"
-dest_files=["res://.godot/imported/glaive_n.png-7dcc4764d676e6a5d996827bfeb9b406.image"]
+dest_files=["res://.godot/imported/glaive_n.png-7dcc4764d676e6a5d996827bfeb9b406.ctex"]
 
 [params]
 

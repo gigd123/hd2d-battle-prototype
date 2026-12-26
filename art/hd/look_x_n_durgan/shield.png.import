@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b71o5wtapp325"
+path="res://.godot/imported/shield.png-44c76b5632ef0552025a59cb06d3fe90.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_n_durgan/shield.png"
+dest_files=["res://.godot/imported/shield.png-44c76b5632ef0552025a59cb06d3fe90.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dq6jkhbbb0mo4"
+path="res://.godot/imported/body.png-68becc4593ac86c9faa6951841f78774.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_f_ulmar/body.png"
+dest_files=["res://.godot/imported/body.png-68becc4593ac86c9faa6951841f78774.ctex"]
+
+[params]
+

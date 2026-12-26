@@ -5,10 +5,10 @@ extends RefCounted
 ## Leo 2026-12-16：盔甲減傷比其他國家多一些，武器跟盾也比較好；第 4 階騎兵跟 A 國第 4 階騎兵差不多。
 ##
 ##   步兵   鋼鐵徵召兵 29% → 鋼鐵步兵 49% → 鋼鐵重步兵 59% → 皇家鋼鐵衛士 70%（同階別國：0／44／54／69）
-##   弩兵   鋼鐵弩兵 → 精銳弩兵 → 重裝弩兵 → 皇家重弩兵：單發重、穿甲；弩的熟練度壓在 30（裝填不必頂尖）、沒有盾（近戰仍怕步兵）
+##   弩兵   鋼鐵弩兵 → 精銳弩兵 → 重裝弩兵 → 皇家重弩兵：單發重、穿甲；熟練度照階級（2026-12-24 Leo：以前壓在 30，太低）、沒有盾（近戰仍怕步兵）
 ##   騎兵   五階：鋼鐵輕騎兵 29% → 鋼鐵騎兵 49% → 鋼鐵騎士 59% → 皇家鋼鐵騎士 72%（＝A 第 4 階）→ 鋼鐵大騎士 79%
 ##          鋼鐵大騎士：超重甲 79%、鋼鐵披甲戰馬（140 血、馬鎧 38%）、頂級鋼鐵重騎槍與長劍、頂級鋼鐵騎兵盾。
-##          速度與機動跟 A 國重裝騎士一樣：馬速 1.0（同優質重型戰馬）、騎術固定 6 點（同 A 第 4 階；盔甲重量不影響速度）
+##          速度與機動跟 A 國重裝騎士一樣：馬速 1.0（同優質重型戰馬）、騎術、強擊 8、熟練 110（2026-12-24 Leo：最高階騎士不能輸給低一階的騎兵；以前騎術固定 6）
 ## 招募成本、兵源少、補充慢：目前沒有經濟系統，只寫在說明；測試平台用人數表現
 
 const FACTION := {
@@ -37,11 +37,11 @@ const FACTION := {
 		{"id": "e_xbow", "name": "鋼鐵弩兵", "look": "e_xbow", "line": "archer", "tier": 1, "kit": {"weapon": "crossbow", "sidearm": "sword"}, "armor": TroopTree.A_E1,
 			"tags": ["anti_armor"], "upgrades": ["e_elite_xbow"]},
 		{"id": "e_elite_xbow", "name": "精銳弩兵", "look": "e_elite_xbow", "line": "archer", "tier": 2, "kit": {"weapon": "crossbow_fine", "sidearm": "sword_fine"}, "armor": TroopTree.A_E2,
-			"prof": {"crossbow": 30}, "tags": ["anti_armor"], "upgrades": ["e_heavy_xbow"]},
+			"tags": ["anti_armor"], "upgrades": ["e_heavy_xbow"]},
 		{"id": "e_heavy_xbow", "name": "重裝弩兵", "look": "e_heavy_xbow", "line": "archer", "tier": 3, "kit": {"weapon": "heavy_crossbow", "sidearm": "sword_fine"}, "armor": TroopTree.A_HEAVY,
-			"prof": {"crossbow": 30}, "tags": ["anti_armor"], "upgrades": ["e_royal_xbow"]},
+			"tags": ["anti_armor"], "upgrades": ["e_royal_xbow"]},
 		{"id": "e_royal_xbow", "name": "皇家重弩兵", "look": "e_royal_xbow", "line": "archer", "tier": 4, "kit": {"weapon": "steel_heavy_crossbow", "sidearm": "steel_sword"}, "armor": TroopTree.A_E3,
-			"prof": {"crossbow": 30}, "tags": ["anti_armor"], "upgrades": []},
+			"tags": ["anti_armor"], "upgrades": []},
 		# --- 騎兵線：鋼鐵騎士團（五階）---
 		{"id": "e_light_cav", "name": "鋼鐵輕騎兵", "look": "e_light_cav", "line": "cavalry", "tier": 1, "kit": {"lance": "lance", "weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_E1,
 			"horse": "light_horse_e", "upgrades": ["e_cav"]},
@@ -57,7 +57,7 @@ const FACTION := {
 		{"id": "e_royal_knight", "name": "皇家鋼鐵騎士", "look": "e_royal_knight", "line": "cavalry", "tier": 4, "kit": {"lance": "lance_fine", "weapon": "cav_sword", "shield": "cav_fine"}, "armor": TroopTree.A_ROYAL,
 			"horse": "royal_horse_e", "tags": ["avoid_spears"], "upgrades": ["e_grand_knight"]},
 		{"id": "e_grand_knight", "name": "鋼鐵大騎士", "look": "e_grand_knight", "line": "cavalry", "tier": 5, "kit": {"lance": "steel_lance", "weapon": "cav_steel_master", "shield": "cav_steel"}, "armor": TroopTree.A_E5,
-			"horse": "steel_horse", "skills": {"riding": 6}, "tags": ["avoid_spears"], "upgrades": []},
+			"horse": "steel_horse", "prof_level": 110, "skills": {"riding": 8, "power": 8}, "tags": ["avoid_spears"], "upgrades": []},
 	],
 	# 預設混合軍團：騎兵比例高、全軍精銳（兵少要靠選單的人數表現）
 	# Leo 2026-12-23：E 領主少，75 人要能打平或小贏別國 100 人 → 鋼鐵步兵 12 → 8、皇家鋼鐵衛士 6 → 10。

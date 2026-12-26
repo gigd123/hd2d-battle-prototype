@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dkdoe5v2i07xh"
+path="res://.godot/imported/body.png-3477f95d88563815f103bd9779b67edc.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_w_b_xiedong/body.png"
+dest_files=["res://.godot/imported/body.png-3477f95d88563815f103bd9779b67edc.ctex"]
+
+[params]
+

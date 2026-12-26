@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cayctoejjgnko"
+path="res://.godot/imported/body_n.png-e4863c43787ffcccc84f973aa1e82ac2.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_l_d_torkel/body_n.png"
+dest_files=["res://.godot/imported/body_n.png-e4863c43787ffcccc84f973aa1e82ac2.ctex"]
+
+[params]
+

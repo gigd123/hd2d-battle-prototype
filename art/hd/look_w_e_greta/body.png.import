@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bk8foyai83ylc"
+path="res://.godot/imported/body.png-4aaf9f42e927efa629dc7fecd29ec0c2.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_w_e_greta/body.png"
+dest_files=["res://.godot/imported/body.png-4aaf9f42e927efa629dc7fecd29ec0c2.ctex"]
+
+[params]
+

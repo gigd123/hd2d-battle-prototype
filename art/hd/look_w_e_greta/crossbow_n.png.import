@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b456xwfj7dr4a"
+path="res://.godot/imported/crossbow_n.png-cd73292a78828f8c5d6ef1da4dfc9949.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_w_e_greta/crossbow_n.png"
+dest_files=["res://.godot/imported/crossbow_n.png-cd73292a78828f8c5d6ef1da4dfc9949.ctex"]
+
+[params]
+

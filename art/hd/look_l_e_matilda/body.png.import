@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bb74tke0fv5dn"
+path="res://.godot/imported/body.png-ba3b70105021bbe03ba3349812bc0c05.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_l_e_matilda/body.png"
+dest_files=["res://.godot/imported/body.png-ba3b70105021bbe03ba3349812bc0c05.ctex"]
+
+[params]
+

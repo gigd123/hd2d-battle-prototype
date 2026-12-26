@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://comt8uhdhpa8t"
+path="res://.godot/imported/body_n.png-8d93f41da487ed5e06f5273d3d9ffc8b.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_l_a_corwin/body_n.png"
+dest_files=["res://.godot/imported/body_n.png-8d93f41da487ed5e06f5273d3d9ffc8b.ctex"]
+
+[params]
+

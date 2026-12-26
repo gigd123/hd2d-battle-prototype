@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bb2h245mr3phq"
+path="res://.godot/imported/body.png-83515cb6c2146f6e26aaa11f754198d7.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_n_sulana/body.png"
+dest_files=["res://.godot/imported/body.png-83515cb6c2146f6e26aaa11f754198d7.ctex"]
+
+[params]
+

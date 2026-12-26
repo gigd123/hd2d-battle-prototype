@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dkle5uj251ss6"
+path="res://.godot/imported/front_n.png-f83a7fc8c275d0a76c508dfa8085110b.ctex"
+
+[deps]
+
+source_file="res://art/hd/horse_l_a_deane/front_n.png"
+dest_files=["res://.godot/imported/front_n.png-f83a7fc8c275d0a76c508dfa8085110b.ctex"]
+
+[params]
+

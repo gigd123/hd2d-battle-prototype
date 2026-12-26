@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://ck63loyo5202"
+path="res://.godot/imported/sword.png-bd7725e552a87fa4a56e8f69c7f761ed.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_n_talhan/sword.png"
+dest_files=["res://.godot/imported/sword.png-bd7725e552a87fa4a56e8f69c7f761ed.ctex"]
+
+[params]
+

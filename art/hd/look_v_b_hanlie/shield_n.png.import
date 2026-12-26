@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://du3ido2wxvaxd"
+path="res://.godot/imported/shield_n.png-8cd9993b3c5438d268c622d7a44f8ece.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_v_b_hanlie/shield_n.png"
+dest_files=["res://.godot/imported/shield_n.png-8cd9993b3c5438d268c622d7a44f8ece.ctex"]
+
+[params]
+

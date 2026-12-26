@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dvyldb4wrm6xm"
+path="res://.godot/imported/horse_n.png-913c31714b43b7caa46bb8b31e1d5c21.ctex"
+
+[deps]
+
+source_file="res://art/hd/horse_l_a_hesser/horse_n.png"
+dest_files=["res://.godot/imported/horse_n.png-913c31714b43b7caa46bb8b31e1d5c21.ctex"]
+
+[params]
+

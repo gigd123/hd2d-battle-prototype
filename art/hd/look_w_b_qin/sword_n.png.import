@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://gstnw2hfb1id"
+path="res://.godot/imported/sword_n.png-7dcbb385b5343b994b2c1bd6b481a00d.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_w_b_qin/sword_n.png"
+dest_files=["res://.godot/imported/sword_n.png-7dcbb385b5343b994b2c1bd6b481a00d.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cd672qjv5s77w"
+path="res://.godot/imported/body.png-24594e69fd7a48b76ac041f2fea1b098.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_l_a_reynard/body.png"
+dest_files=["res://.godot/imported/body.png-24594e69fd7a48b76ac041f2fea1b098.ctex"]
+
+[params]
+

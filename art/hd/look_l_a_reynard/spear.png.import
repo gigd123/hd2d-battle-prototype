@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://clkaokibv8dc4"
+path="res://.godot/imported/spear.png-2d953ddd6c0e624b3a498d92940f2379.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_l_a_reynard/spear.png"
+dest_files=["res://.godot/imported/spear.png-2d953ddd6c0e624b3a498d92940f2379.ctex"]
+
+[params]
+

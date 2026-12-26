@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://ch8x2los1dlo"
+path="res://.godot/imported/sword.png-240e66968fad55115486f702f17a9fce.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_w_e_greta/sword.png"
+dest_files=["res://.godot/imported/sword.png-240e66968fad55115486f702f17a9fce.ctex"]
+
+[params]
+

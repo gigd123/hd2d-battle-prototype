@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://w7fpmgfm7qm3"
+path="res://.godot/imported/body_n.png-f612d05128a157bbc2fdb0bf19075cba.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_v_d_halstein/body_n.png"
+dest_files=["res://.godot/imported/body_n.png-f612d05128a157bbc2fdb0bf19075cba.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cm3uypgsku2ys"
+path="res://.godot/imported/sword_n.png-f95eb56f794e47d581a2fb476821e7a4.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_l_e_matilda/sword_n.png"
+dest_files=["res://.godot/imported/sword_n.png-f95eb56f794e47d581a2fb476821e7a4.ctex"]
+
+[params]
+

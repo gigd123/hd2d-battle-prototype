@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bb8ddsw1grv63"
+path="res://.godot/imported/body.png-5d2da4f3cae56b1daef1bfe012147b29.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_f_selka/body.png"
+dest_files=["res://.godot/imported/body.png-5d2da4f3cae56b1daef1bfe012147b29.ctex"]
+
+[params]
+

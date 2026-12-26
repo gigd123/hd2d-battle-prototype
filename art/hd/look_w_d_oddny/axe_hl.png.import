@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://7ahgehocs6gi"
+path="res://.godot/imported/axe_hl.png-9ee2e1a3e3705767bb302beecfec055e.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_w_d_oddny/axe_hl.png"
+dest_files=["res://.godot/imported/axe_hl.png-9ee2e1a3e3705767bb302beecfec055e.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b75kv2y6m1ic7"
+path="res://.godot/imported/body.png-688fea11af1725e726efacb686ce9da2.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_m_kiern/body.png"
+dest_files=["res://.godot/imported/body.png-688fea11af1725e726efacb686ce9da2.ctex"]
+
+[params]
+

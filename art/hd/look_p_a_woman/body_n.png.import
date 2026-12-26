@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://or4gakfclvwp"
+path="res://.godot/imported/body_n.png-05a0e7fd3f4f856089333674dab9b68f.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_p_a_woman/body_n.png"
+dest_files=["res://.godot/imported/body_n.png-05a0e7fd3f4f856089333674dab9b68f.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://exjgx2wd4n0p"
+path="res://.godot/imported/axe_hs.png-d472def149bb56c4dafdf33a6eca6c51.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_f_borvik/axe_hs.png"
+dest_files=["res://.godot/imported/axe_hs.png-d472def149bb56c4dafdf33a6eca6c51.ctex"]
+
+[params]
+

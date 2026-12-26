@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://jxp4khypjcm5"
+path="res://.godot/imported/shield.png-706d5a6bd19bdd305f886a040b9f8bfb.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_v_c_naima/shield.png"
+dest_files=["res://.godot/imported/shield.png-706d5a6bd19bdd305f886a040b9f8bfb.ctex"]
+
+[params]
+

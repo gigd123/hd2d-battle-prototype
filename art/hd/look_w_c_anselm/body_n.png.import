@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b0t27eaqurj7u"
+path="res://.godot/imported/body_n.png-81a572cbf410018430ed409ee0add5f8.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_w_c_anselm/body_n.png"
+dest_files=["res://.godot/imported/body_n.png-81a572cbf410018430ed409ee0add5f8.ctex"]
+
+[params]
+

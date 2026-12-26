@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dr65habyjaibj"
+path="res://.godot/imported/bow.png-2f5066237a4f168d249d0fce44ba8a08.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_n_talhan/bow.png"
+dest_files=["res://.godot/imported/bow.png-2f5066237a4f168d249d0fce44ba8a08.ctex"]
+
+[params]
+

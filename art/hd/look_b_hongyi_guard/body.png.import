@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://q71tdbw8txma"
+path="res://.godot/imported/body.png-a9f3d396a58bbb86f6140f47d0aea117.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_b_hongyi_guard/body.png"
+dest_files=["res://.godot/imported/body.png-a9f3d396a58bbb86f6140f47d0aea117.ctex"]
+
+[params]
+

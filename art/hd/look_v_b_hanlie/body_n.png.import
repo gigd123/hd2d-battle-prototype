@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dvs7ste2n5q6q"
+path="res://.godot/imported/body_n.png-d5819de1a4f27320524020414f4b4c6f.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_v_b_hanlie/body_n.png"
+dest_files=["res://.godot/imported/body_n.png-d5819de1a4f27320524020414f4b4c6f.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dql38xjq2w1b5"
+path="res://.godot/imported/spear_n.png-7ab64cb02277f1974a3a5972e7e299a0.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_w_a_hobart/spear_n.png"
+dest_files=["res://.godot/imported/spear_n.png-7ab64cb02277f1974a3a5972e7e299a0.ctex"]
+
+[params]
+

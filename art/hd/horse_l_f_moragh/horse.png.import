@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cna1tllphwch1"
+path="res://.godot/imported/horse.png-aa1e132bbaf254206a49ec38898751ae.ctex"
+
+[deps]
+
+source_file="res://art/hd/horse_l_f_moragh/horse.png"
+dest_files=["res://.godot/imported/horse.png-aa1e132bbaf254206a49ec38898751ae.ctex"]
+
+[params]
+

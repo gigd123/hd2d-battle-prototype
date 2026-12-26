@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cm71dvqpw2vy7"
+path="res://.godot/imported/body.png-938a3590048b744c4b112c09da278823.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_l_a_marshal/body.png"
+dest_files=["res://.godot/imported/body.png-938a3590048b744c4b112c09da278823.ctex"]
+
+[params]
+

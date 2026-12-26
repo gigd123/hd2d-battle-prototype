@@ -36,7 +36,7 @@ func _init() -> void:
 	var gb := int(b.prof["polearm"]) - 60
 	chk("同樣 100 練習量：0 起漲得比 60 起多", ga > gb * 2, "0→%d、60→%d" % [ga, 60 + gb])
 	var c := CharacterStats.from_profile("knight")
-	c.train("bow", 100000.0)
+	c.train("bow", 200000.0)
 	chk("自然成長停在上限 %d" % CharacterStats.PROF_GROW_MAX, int(c.prof["bow"]) == CharacterStats.PROF_GROW_MAX)
 	chk("練習量不會變成熟練度以外的東西（經驗 0）", c.xp == 0.0 and c.level == 1)
 	# 經驗與升級
@@ -127,7 +127,7 @@ func _init() -> void:
 	lg2.auto_spend("charger")
 	chk("主將自動配點（衝陣風格）：點數用完", lg2.points == 0 and lg2.total_points() == 5, str(lg2.skills))
 	print("[growth] --- 熟練度要多少練習量（出手 1、命中 +2、擊殺 +3）---")
-	for t in [10, 20, 30, 50, 80, 100, 120]:
+	for t in [10, 20, 30, 50, 80, 100, 120, 150]:
 		print("[growth] 熟練度 %3d：總練習量 %5.0f" % [t, CharacterStats.prof_total_cost(t)])
 	print("[growth] --- 升到 N 級要的總經驗 ---")
 	var tot := 0.0

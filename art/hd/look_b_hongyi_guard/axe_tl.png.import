@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://rtm6bcuko4sl"
+path="res://.godot/imported/axe_tl.png-42d6d478b9eb2c5eb8960ed062dbaa42.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_b_hongyi_guard/axe_tl.png"
+dest_files=["res://.godot/imported/axe_tl.png-42d6d478b9eb2c5eb8960ed062dbaa42.ctex"]
+
+[params]
+

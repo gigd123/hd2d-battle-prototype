@@ -1,14 +1,15 @@
 [remap]
 
-importer="image"
-type="Image"
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
 uid="uid://xuijkd3tca6c"
-path="res://.godot/imported/axe_ts.png-75d0b656efc8a862dab7740f609bc723.image"
+path="res://.godot/imported/axe_ts.png-75d0b656efc8a862dab7740f609bc723.ctex"
 
 [deps]
 
 source_file="res://art/hd/knight/axe_ts.png"
-dest_files=["res://.godot/imported/axe_ts.png-75d0b656efc8a862dab7740f609bc723.image"]
+dest_files=["res://.godot/imported/axe_ts.png-75d0b656efc8a862dab7740f609bc723.ctex"]
 
 [params]
 

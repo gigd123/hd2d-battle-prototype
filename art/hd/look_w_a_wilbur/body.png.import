@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bpy2ydef6ryvd"
+path="res://.godot/imported/body.png-b782919963e32d2988c3b721a9bcc15a.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_w_a_wilbur/body.png"
+dest_files=["res://.godot/imported/body.png-b782919963e32d2988c3b721a9bcc15a.ctex"]
+
+[params]
+

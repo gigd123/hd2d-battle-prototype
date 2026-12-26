@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://c62oc3mdioc6b"
+path="res://.godot/imported/spear_n.png-b0f09c26e4b873bb7e382aa5a50cb1c3.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_n_okule/spear_n.png"
+dest_files=["res://.godot/imported/spear_n.png-b0f09c26e4b873bb7e382aa5a50cb1c3.ctex"]
+
+[params]
+

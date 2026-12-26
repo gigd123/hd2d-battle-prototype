@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://ccvakcaorerhe"
+path="res://.godot/imported/shield.png-f40fcd1ea099ebde931977a9e96fbb52.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_v_a_beaumont/shield.png"
+dest_files=["res://.godot/imported/shield.png-f40fcd1ea099ebde931977a9e96fbb52.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dl28mcvml3f84"
+path="res://.godot/imported/bow.png-83104f2ad2297563bc93770ca6f3b5b7.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_x_n_sakai/bow.png"
+dest_files=["res://.godot/imported/bow.png-83104f2ad2297563bc93770ca6f3b5b7.ctex"]
+
+[params]
+

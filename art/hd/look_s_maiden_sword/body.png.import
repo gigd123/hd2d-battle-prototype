@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dukyevbj7n0py"
+path="res://.godot/imported/body.png-005798b891e2260f3c671c99e2e52a23.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_s_maiden_sword/body.png"
+dest_files=["res://.godot/imported/body.png-005798b891e2260f3c671c99e2e52a23.ctex"]
+
+[params]
+

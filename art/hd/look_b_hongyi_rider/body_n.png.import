@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://d13fpowsdxx3x"
+path="res://.godot/imported/body_n.png-7581607827b6f0b6a9309312805dd93b.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_b_hongyi_rider/body_n.png"
+dest_files=["res://.godot/imported/body_n.png-7581607827b6f0b6a9309312805dd93b.ctex"]
+
+[params]
+

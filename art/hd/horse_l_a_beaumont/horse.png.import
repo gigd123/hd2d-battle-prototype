@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://gsmwjhbtwmba"
+path="res://.godot/imported/horse.png-85043924b2d48acdcaab9c3c27bf84b3.ctex"
+
+[deps]
+
+source_file="res://art/hd/horse_l_a_beaumont/horse.png"
+dest_files=["res://.godot/imported/horse.png-85043924b2d48acdcaab9c3c27bf84b3.ctex"]
+
+[params]
+

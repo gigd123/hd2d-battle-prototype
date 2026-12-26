@@ -65,7 +65,7 @@ static func _time_ratio(st: CharacterStats, uprof: Dictionary, cls: String) -> f
 
 ## 結算、量測用：「近戰出手 ×0.90、傷害 ×1.15、箭傷 ×1.00」
 func stat_text(t: int) -> String:
-	return "出手間隔 ×%.2f、放箭間隔 ×%.2f、近戰傷害 ×%.2f、箭傷 ×%.2f" % [bm._tr_cd[t], bm._tr_scd[t], bm._tr_dmg[t], bm._tr_adm[t]]
+	return Lang.t("出手間隔 ×{0}、放箭間隔 ×{1}、近戰傷害 ×{2}、箭傷 ×{3}", ["%.2f" % bm._tr_cd[t], "%.2f" % bm._tr_scd[t], "%.2f" % bm._tr_dmg[t], "%.2f" % bm._tr_adm[t]])
 
 
 func active() -> bool:
@@ -131,6 +131,6 @@ func summary_lines() -> Array[String]:
 		var sk: Array[String] = []
 		for d in CharacterStats.SKILLS:
 			if st.skill(d["id"]) > 0:
-				sk.append("%s %d" % [d["name"], st.skill(d["id"])])
-		out.append("%s主將成長：%s　技能 %s　（這場：%s）" % [BattleSetup.SIDE_NAMES[t], st.battle_summary(), "、".join(sk) if not sk.is_empty() else "無", stat_text(t)])
+				sk.append(Lang.t("{0} {1}", [d["name"], st.skill(d["id"])]))
+		out.append(Lang.t("{0}主將成長：{1}　技能 {2}　（這場：{3}）", [BattleSetup.SIDE_NAMES[t], st.battle_summary(), Lang.list(sk) if not sk.is_empty() else "無", stat_text(t)]))
 	return out

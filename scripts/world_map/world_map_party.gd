@@ -1,7 +1,7 @@
 class_name WorldMapParty
 extends Node3D
 ## 大地圖上的一支軍隊（只有畫面）：領主騎馬帶旗，後面跟兩個人，用戰場的士兵圖。
-## 領主 = 名冊裡最高階的騎兵；跟班 = 人數最多的步兵與弓兵。看得出帶的是什麼兵。
+## 領主 = 他自己的外型（WorldDefs 的 look → LordDefs），沒有的用名冊裡最高階的騎兵；跟班 = 人數最多的步兵與弓兵。看得出帶的是什麼兵。
 
 const SCALE := 1.75                        # 比戰場的人放大多少，遠看才認得出來
 const FLAG_SCALE := 1.6
@@ -36,12 +36,18 @@ func setup(p: Dictionary) -> void:
 	base.material_override = WorldMapArt._mat(Color(0.95, 0.72, 0.25) if me else team)
 	base.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(base)
-	var picks := [_pick(p, 2, true), _pick(p, 0, false), _pick(p, 1, false)]
+	var picks := men(p)
 	for k in 3:
 		if picks[k] != "":
 			_add_man(picks[k], Vector2.ZERO if k == 0 else FOLLOW[k - 1], p["nation"])
 	_add_flag(p, me)
 	add_child(WorldMapArt.label("", 9.0, 34, Color(1.0, 0.9, 0.55) if me else team.lightened(0.6)))
+
+
+## 畫哪三個人（配置 id，"" = 沒有）：領主、步兵、弓兵
+static func men(p: Dictionary) -> Array:
+	var lord := WorldBattle.lord_loadout(p)
+	return [lord if lord != "" else _pick(p, 2, true), _pick(p, 0, false), _pick(p, 1, false)]
 
 
 ## 名冊裡某一線（0 步、1 弓、2 騎）的代表：top = 最高階，否則人最多的。看編成不看現有人數，打完仗外觀不會變
@@ -93,8 +99,8 @@ static func _single(mat: Material) -> MultiMeshInstance3D:
 ## 每位領主一個家徽；邊框玩家金色、其他國家色
 func _add_flag(p: Dictionary, me: bool) -> void:
 	var idx := 0
-	for k in WorldDefs.PARTIES.size():
-		if WorldDefs.PARTIES[k]["id"] == p["id"]:
+	for k in WorldDefs.parties.size():
+		if WorldDefs.parties[k]["id"] == p["id"]:
 			idx = k
 	_flag = flag_node(p["nation"], idx, 0.03125 * FLAG_SCALE, me)
 	_flag.name = "Flag"
@@ -151,7 +157,7 @@ func animate(p: Dictionary, from: Vector2, running: bool, cam: Basis, clock: flo
 		var mm: MultiMesh = m["mmi"].multimesh
 		mm.set_instance_custom_data(0, Color(row * 8 + dir.x, float(dir.y), 0.0, 0.0))
 		if moved:                              # 地面高度要查河與丘陵，站著不動就不重查
-			m["mmi"].position = Vector3(off.x, WorldMapArt.height(p["pos"] + off) - WorldMapArt.height(p["pos"]), off.y)
+			m["mmi"].position = Vector3(off.x, WorldMapArt.stand(p["pos"] + off) - WorldMapArt.stand(p["pos"]), off.y)
 	var at := -_face * 1.5
 	_flag.position = Vector3(at.x, 0, at.y)
 	_flag.multimesh.set_instance_custom_data(0, Color(0.0, 1.0 if _face.dot(Vector2(cam.x.x, cam.x.z)) > 0.0 else 0.0, position.x, FLAG_UP))

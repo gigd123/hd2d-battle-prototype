@@ -4,7 +4,7 @@ extends RefCounted
 ## 由 tools/audio/build_sfx.py 產生，來源與授權見 audio/CREDITS.md。
 ##
 ## 要換音效：把同名的檔案換掉或多放幾個編號即可，不用改程式。
-## 還沒有音檔的名稱會退回 PlaceholderAudio 的程式合成音；兩邊都沒有就不出聲（例如馬蹄，等錄音素材）。
+## 沒有音檔的名稱就不出聲。
 
 const DIR := "res://audio/sfx/"
 const MAX_VARIANTS := 12
@@ -22,6 +22,17 @@ static var _cache: Dictionary = {}      # 名稱 → Array[AudioStream]
 static var _last: Dictionary = {}       # 名稱 → 上次放第幾個（不連續放同一個）
 
 
+## 沒有畫面的執行（--headless：批次測試、檢查）不真的播放。本來就沒有人聽，而且會碰到 Godot 4.7.2 的錯誤：
+## 播放中的聲音改音量時，混音執行緒可能讀到剛釋放的記憶體而當掉（godotengine/godot#124217，批次測試約 1/100）
+static var silent := DisplayServer.get_name() == "headless"
+
+
+## 所有音效都從這裡開始播
+static func start(player: Node, from := 0.0) -> void:
+	if not silent:
+		player.call(&"play", from)
+
+
 static func variants(name: StringName) -> Array:
 	if not _cache.has(name):
 		var list: Array = []
@@ -34,10 +45,6 @@ static func variants(name: StringName) -> Array:
 			if not ResourceLoader.exists(p):
 				break
 			list.append(load(p))
-		if list.is_empty():
-			var synth := _placeholder(name)
-			if synth:
-				list.append(synth)
 		_cache[name] = list
 	return _cache[name]
 
@@ -60,12 +67,3 @@ static func pick(name: StringName) -> AudioStream:
 
 static func trim(name: StringName) -> float:
 	return TRIM.get(name, 0.0)
-
-
-static func _placeholder(name: StringName) -> AudioStream:
-	match name:
-		&"war_cry":
-			return PlaceholderAudio.war_cry()
-		&"horn":
-			return PlaceholderAudio.horn()
-	return null

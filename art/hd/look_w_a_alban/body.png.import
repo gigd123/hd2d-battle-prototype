@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://mfb3jjoo15sa"
+path="res://.godot/imported/body.png-8d9d8bcfa13e1a882670b1a4d6f3e9ec.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_w_a_alban/body.png"
+dest_files=["res://.godot/imported/body.png-8d9d8bcfa13e1a882670b1a4d6f3e9ec.ctex"]
+
+[params]
+

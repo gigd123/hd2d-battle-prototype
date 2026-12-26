@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://v3xja7t2y3uf"
+path="res://.godot/imported/body_n.png-8f4a87a4798cf8e4a1735beaadae6459.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_w_d_sven/body_n.png"
+dest_files=["res://.godot/imported/body_n.png-8f4a87a4798cf8e4a1735beaadae6459.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://4bk5bu77x0of"
+path="res://.godot/imported/body.png-46b208b367165d333f30aa8ee5cb16ca.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_l_b_emperor/body.png"
+dest_files=["res://.godot/imported/body.png-46b208b367165d333f30aa8ee5cb16ca.ctex"]
+
+[params]
+

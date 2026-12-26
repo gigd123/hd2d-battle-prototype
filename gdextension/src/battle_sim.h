@@ -43,7 +43,8 @@ public:
 	// 之後 9 個動作各 4 個數字（起始列、幀數、每秒幀數、是否循環）：idle、walk、run、attack、walk_attack、death、
 	// guard、guard_walk、guard_run（舉盾：畫士兵原本的盾舉在身前）
 	// [39]（2026-12-13）出手動作秒數（攻擊進度 = 1 − atk_anim ÷ 這個；弓 0.6、近戰 0.45、弩含上弦比較長）
-	enum { ANIM_HEAD = 3, ANIM_STRIDE = 40, ACT_IDLE = 0, ACT_WALK, ACT_RUN, ACT_ATTACK, ACT_WALK_ATTACK, ACT_DEATH,
+	// [40..43]（2026-12-24）騎兵邊跑邊出手的馬腳：奔馳幀數、fps、小跑幀數、fps（奔馳幀數 0 = 沒有）；見 soldier_art.gd 的 legs
+	enum { ANIM_HEAD = 3, ANIM_STRIDE = 44, ACT_IDLE = 0, ACT_WALK, ACT_RUN, ACT_ATTACK, ACT_WALK_ATTACK, ACT_DEATH,
 		ACT_GUARD, ACT_GUARD_WALK, ACT_GUARD_RUN };
 	// 每個士兵在 MultiMesh 緩衝區佔的浮點數：12（transform）+ 4（color）+ 4（custom）
 	enum { STRIDE = 20, SHADOW_STRIDE = 12, ARROW_STRIDE = 12 };
@@ -175,6 +176,7 @@ private:
 	// 騎射（2026-12-17，常數 [85..91]，GDScript 的 Tag.HORSE_ARCHER、HA_*）：標籤位元 0 = 舊版沒傳 → 沒有騎射
 	int tag_horse_archer = 0;
 	double k_ha_kite_foot = 18.0, k_ha_kite_cav = 28.0, k_ha_flee = 2.2, k_ha_edge = 24.0, k_ha_shot_h = 2.3, k_ha_flee_angle = 0.6, k_ha_move_ref = 9.5;
+	double k_near_r = 0.0, k_near_cav_slow = 0.0;   // 遠程兵近身威脅優先（GDScript NEAR_THREAT、NEAR_CAV_SLOW；0 = 關掉）
 	// 騎射加強（2026-12-18，常數 [92..99]，GDScript HA_ORBIT_*、HA_SHIELDED_PEN、HA_FULL_HP、HA_WOUNDED_MIN）：
 	// 繞圈邊騎邊射、回身射、挑盾沒對著自己／受傷的人射、貼身拔劍不等放箭冷卻。[96] 保留不用。沒傳（舊版）= 停下放箭的舊行為
 	bool ha_v2 = false;
@@ -197,6 +199,11 @@ private:
 	// 雙手武器重新定位（2026-12-14，loadout 第 36～38 個陣列，沒傳 = 沒有效果）：近戰破甲、砍中正朝自己衝鋒的騎兵的傷害倍率與馬速剩多少
 	std::vector<double> l_mpierce, l_vs_charge, l_charge_stop, l_cav_pierce;   // l_cav_pierce：loadout 第 39 個陣列
 	std::vector<double> l_move_spread;   // 騎射：全速時多出來的散布比例（loadout 第 40 個陣列，2026-12-23）
+	// 穿隙爆擊（2026-12-24，loadout 第 41、42 個陣列，沒傳 = 沒有）：近戰、投射物的爆擊率；倍率是常數 [103]、[104]
+	std::vector<double> l_crit, l_pcrit;
+	double k_crit_mult = 2.5, k_crit_mult_lord = 1.5;
+	inline double lr_crit(int l) const { return l_crit.empty() ? 0.0 : l_crit[l]; }
+	inline double lr_pcrit(int l) const { return l_pcrit.empty() ? 0.0 : l_pcrit[l]; }
 	inline double lr_mpierce(int l) const { return l_mpierce.empty() ? 0.0 : l_mpierce[l]; }
 	inline double lr_vs_charge(int l) const { return l_vs_charge.empty() ? 1.0 : l_vs_charge[l]; }
 	inline double lr_charge_stop(int l) const { return l_charge_stop.empty() ? 1.0 : l_charge_stop[l]; }
@@ -236,7 +243,13 @@ private:
 		   sg_gate_tunnel_h = 4.9, sg_ladder_run = 3.4, sg_ladder_half = 0.7, sg_ladder_speed = 1.0, sg_ramp_run = 9.0,
 		   sg_ramp_half = 1.5, sg_bastion_x0 = 5.4, sg_bastion_x1 = 8.0, sg_bastion_z0 = 3.0, sg_bastion_z1 = 6.6,
 		   sg_ram_len = 4.4, sg_ram_half_w = 0.8;
+	double sg_gate_z = 0.0, sg_inner_x = 30.0, sg_inner_half = 20.0; bool sg_nav_fix = false; int role_yard = -1;    // 城門中線、攻方進城後的目標（SiegeLayout）
 	std::vector<double> sg_ladder_z, sg_ramp_z;
+	// 攻城塔（2026-12-25）：consts[47..51] = 塔身前後長度的一半、半寬、塔頂比牆頂高多少、上塔速度、前後間距，consts[58..] 每道雲梯一格（1 = 這一道是攻城塔）
+	double sg_bel_hl = 1.6, sg_bel_hw = 1.5, sg_bel_top = 2.4, sg_bel_climb = 2.0, sg_bel_gap = 0.6;
+	bool sg_belfry[8] = {};
+	// 護城河（2026-12-25）：consts[52..57] = 兩岸的 x（相等 = 沒有）、橋的半寬、填平處的半寬、等待的人離岸多遠、離岸多近開始繞
+	double sg_moat_x0 = 0.0, sg_moat_x1 = 0.0, sg_moat_bridge = 2.9, sg_moat_fill = 2.2, sg_moat_wait = 2.2, sg_moat_look = 2.0;
 	double k_fall_vx = 1.5, k_fall_vy = 0.9, k_fall_g = 14.0;
 	// 城門塔樓頂與樓梯（2026-12-16）：consts[31..35]，舊版沒傳就用預設值
 	double sg_tower_h = 2.6, sg_tower_x0 = 5.9, sg_tower_x1 = 10.2, sg_stair_run = 4.2, sg_stair_z1 = 10.8;

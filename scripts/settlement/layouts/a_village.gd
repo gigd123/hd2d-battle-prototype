@@ -28,6 +28,22 @@ const LAYOUT := {
 		["soil", "poly", [Vector2(960, 620), Vector2(1240, 560), Vector2(1270, 800), Vector2(1000, 850)]], ["soil", "poly", [Vector2(200, 690), Vector2(420, 740), Vector2(380, 900), Vector2(150, 850)]],
 	],
 	"walls": [],
+	# 村莊戰（欄位說明在 scripts/battle/battle_town_ai.gd）：攻方從西邊兩條路進村，守軍守路口與水井
+	"raid": {
+		"clear": Rect2(-104, -52, 58, 104),
+		"lanes": [
+			{"from": Vector2(-95, 585), "to": [Vector2(200, 488), Vector2(350, 390), Vector2(500, 365), Vector2(690, 355), Vector2(775, 360)]},
+			{"from": Vector2(-95, 165), "to": [Vector2(210, 240), Vector2(330, 340), Vector2(400, 362), Vector2(600, 378), Vector2(775, 360)]},
+		],
+		"lane_order": [0, 1, 0, 0, 1],
+		"cav_lane": {"from": Vector2(-160, 380), "to": [Vector2(130, 520), Vector2(290, 600), Vector2(600, 700), Vector2(828, 650), Vector2(790, 500), Vector2(760, 400)]},
+		"foot": [[Vector2(405, 342), Vector2(300, 342)], [Vector2(405, 394), Vector2(300, 394)], [Vector2(450, 368), Vector2(300, 368)],
+			[Vector2(796, 520), Vector2(828, 660)], [Vector2(560, 374), Vector2(400, 362)], [Vector2(690, 362), Vector2(500, 365)], [Vector2(790, 330), Vector2(690, 355)]],
+		"arc": [[Vector2(492, 368), Vector2(300, 368)], [Vector2(536, 368), Vector2(300, 368)], [Vector2(745, 330), Vector2(600, 378)]],
+		"cav": [[Vector2(690, 95), Vector2(400, 95)], [Vector2(770, 95), Vector2(400, 95)]],
+		"sortie": [Vector2(430, 105), Vector2(310, 200)],
+		"player": [Vector2(-190, 480), Vector2(730, 372)],
+	},
 	"parts_list": [
 		["house", 455, 282, 4, {"w": 12.4, "d": 7.6, "floors": 1, "ridge": "x", "wall": "wood", "ground": "plaster", "roof": "thatch", "chimney": 0.3, "door": 0.8, "awning": [-4.6, 3.2, "thatch"]}],
 		["house", 473, 458, 158, {"w": 12.4, "d": 7.6, "floors": 1, "ridge": "x", "wall": "wood", "ground": "plaster", "roof": "thatch", "chimney": -0.35, "door": -0.6}],

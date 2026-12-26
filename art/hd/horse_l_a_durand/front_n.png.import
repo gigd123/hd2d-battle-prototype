@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://2b3kvhebj2wg"
+path="res://.godot/imported/front_n.png-62ad20cddbba485c528db395149dd038.ctex"
+
+[deps]
+
+source_file="res://art/hd/horse_l_a_durand/front_n.png"
+dest_files=["res://.godot/imported/front_n.png-62ad20cddbba485c528db395149dd038.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dpfpn0xvsw1cb"
+path="res://.godot/imported/body.png-a31c5a35536e743c6a723ed047c445fb.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_s_maiden_axe/body.png"
+dest_files=["res://.godot/imported/body.png-a31c5a35536e743c6a723ed047c445fb.ctex"]
+
+[params]
+

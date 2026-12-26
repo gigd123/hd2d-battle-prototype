@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dpgovhs8dq7d3"
+path="res://.godot/imported/body.png-c37a6fff71ac45bf5d9fafdd221dfd6f.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_v_a_gerwin/body.png"
+dest_files=["res://.godot/imported/body.png-c37a6fff71ac45bf5d9fafdd221dfd6f.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://ltkb0kaunle6"
+path="res://.godot/imported/body.png-329e11f724fb82cae8fd1a5698c7a46f.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_v_a_marcel/body.png"
+dest_files=["res://.godot/imported/body.png-329e11f724fb82cae8fd1a5698c7a46f.ctex"]
+
+[params]
+
