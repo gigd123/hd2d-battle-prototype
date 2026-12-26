@@ -380,6 +380,85 @@ func show_join(sides: Array) -> void:
 	_button(box, "離開", close_menu, 420)
 
 
+## 敵國據點門口：圍城、加入友軍的圍城；準備好了就能進攻
+func show_siege(id: String) -> void:
+	var w: WorldState = view.world
+	var me := w.player()
+	var s := WorldDefs.settlement(id)
+	var ours: bool = WorldSiege.at(w, id).get("nation", "") == me["nation"]
+	var in_it: bool = me["siege"] == id
+	var us := WorldBattle.besieging(w, id)
+	var them := WorldBattle.holding(w, id)
+	var left := WorldSiege.prep_left(w, s)
+	var box := _open_window(Lang.t("{0}（{1}）", [s["name"], _nation(WorldSiege.nation(w, s))]))
+	others = us.slice(1) + them
+	_siege_grid(box, us, them)
+	_label(box, 16).text = Lang.t("兵力評估（算進城牆）：{0}", [WorldBattle.odds_text(WorldSiege.odds(w, us, s))])
+	var why := WorldSiege.why_not(w, s)
+	if why != "":
+		_label(box, 16).text = why
+	elif not in_it:
+		_button(box, Lang.t("加入圍城（還要準備 {0} 小時）" if ours else "開始圍城（準備 {0} 小時後可以進攻）", [ceili(left)]), func():
+			close_menu()
+			WorldSiege.player_camp(w, s)
+			view.waiting = true
+			toast(Lang.t("在{0}外紮營。準備好會通知你，點這座據點可以撤圍", [s["name"]]), 5.0), 420)
+	elif left > 0.0:
+		_label(box, 16).text = Lang.t("還要準備 {0} 小時才能進攻", [ceili(left)])
+	else:
+		var coming := WorldSiege._with(w, us, s).size() - us.size()
+		if coming > 0:
+			_label(box, 16).text = Lang.t("還有 {0} 位領主在路上", [coming])
+		_button(box, "進攻（進戰場）", func(): view.storm(id), 420)
+		_button(box, "自動結算（不進戰場，結果會比親自打稍差）", func():
+			close_menu()
+			view.auto_storm(id), 420)
+	if in_it:
+		_button(box, "繼續圍城", func():
+			close_menu()
+			view.waiting = true, 420)
+		_button(box, "撤圍", func():
+			close_menu()
+			WorldSiege.player_leave(w), 420)
+	else:
+		_button(box, "離開", close_menu, 420)
+
+
+## 攻守兩邊各有誰
+func _siege_grid(box: Control, att: Array, def: Array) -> void:
+	var g := GridContainer.new()
+	g.columns = 5
+	g.add_theme_constant_override("h_separation", 26)
+	box.add_child(g)
+	for h in ["", "合計", "步兵", "弓兵", "騎兵"]:
+		_label(g, 18).text = h
+	for t in [att, def]:
+		if t.size() > 1:
+			_army_row(g, Lang.t("攻方 {0} 支軍隊" if t == att else "守方 {0} 支軍隊", [t.size()]), t, 18)
+		for p in t:
+			_army_row(g, ("　" if t.size() > 1 else "") + p["name"], [p], 16 if t.size() > 1 else 18)
+
+
+## 玩家待的據點要被攻打了：親自守、讓公式算、突圍。一定要選一個
+func show_defend(id: String) -> void:
+	var w: WorldState = view.world
+	var s := WorldDefs.settlement(id)
+	var us := WorldBattle.holding(w, id)
+	var them := WorldBattle.besieging(w, id)
+	var box := _open_window(Lang.t("敵軍開始攻打{0}", [s["name"]]))
+	_locked = true
+	others = us.slice(1) + them
+	_siege_grid(box, them, us)
+	_label(box, 16).text = Lang.t("兵力評估（算進城牆）：{0}", [WorldBattle.odds_text(1.0 / maxf(WorldSiege.odds(w, them, s), 0.001))])
+	_button(box, "守城（進戰場）", func(): view.defend(id), 420)
+	_button(box, "自動結算（不進戰場，結果會比親自打稍差）", func():
+		close_menu()
+		view.auto_defend(id), 420)
+	_button(box, "突圍（走散約一成的人）", func():
+		close_menu()
+		view.break_out(id), 420)
+
+
 ## 戰報。lines 第一行是標題
 func show_report(lines: Array[String]) -> void:
 	var box := _open_window(lines[0])

@@ -1,6 +1,7 @@
 extends RefCounted
 ## C 國城鎮：圓形城池、環形路、中央圓形市集廣場。照 Leo 2026-12-24 平面圖（C國_實景/城鎮_平面圖.jpg）換算成公尺：x 東、y 南，原點 = 廣場中央。
 ## 圖上的中央大火盆改成石圈營火（Leo 覺得大火盆不合理）。城牆 12 邊形、半徑 60；環路半徑 38；內圈房屋 28.5、外圈 47.5。
+## 2026-12-26：南門那一面從 31 公尺拉寬到 60 公尺，攻城戰的正面才擺得下雲梯。
 
 const LAYOUT := {
 	"id": "c_town", "name": "北方雪國城鎮", "kind": "城鎮", "nation": "c", "parts": "c", "snow": true,
@@ -18,10 +19,10 @@ const LAYOUT := {
 	],
 	"walls": [
 		[Vector2(58, 15.5), Vector2(42.4, 42.4)],
-		[Vector2(42.4, 42.4), Vector2(15.5, 58)],
-		[Vector2(15.5, 58), Vector2(8.6, 58)],
-		[Vector2(-8.6, 58), Vector2(-15.5, 58)],
-		[Vector2(-15.5, 58), Vector2(-42.4, 42.4)],
+		[Vector2(42.4, 42.4), Vector2(30, 58)],
+		[Vector2(30, 58), Vector2(8.6, 58)],
+		[Vector2(-8.6, 58), Vector2(-30, 58)],
+		[Vector2(-30, 58), Vector2(-42.4, 42.4)],
 		[Vector2(-42.4, 42.4), Vector2(-58, 15.5)],
 		[Vector2(-58, 15.5), Vector2(-58, 8.6)],
 		[Vector2(-58, -8.6), Vector2(-58, -15.5)],
@@ -34,21 +35,21 @@ const LAYOUT := {
 		[Vector2(58, 8.6), Vector2(58, 15.5)],
 	],
 	"parts_list": [
-		["gate", 0, 58, 180, {}],
-		["gate", 58, 0, -90, {"closed": true}],
-		["gate", -58, 0, 90, {"closed": true}],
-		["tower", 58, 15.5, 0, {}],
-		["tower", 42.4, 42.4, 0, {}],
-		["tower", 15.5, 58, 0, {}],
-		["tower", -15.5, 58, 0, {}],
-		["tower", -42.4, 42.4, 0, {}],
-		["tower", -58, 15.5, 0, {}],
-		["tower", -58, -15.5, 0, {}],
-		["tower", -42.4, -42.4, 0, {}],
-		["tower", -15.5, -58, 0, {}],
-		["tower", 15.5, -58, 0, {}],
-		["tower", 42.4, -42.4, 0, {}],
-		["tower", 58, -15.5, 0, {}],
+		["gate", 0, 58, 180, {"gap": 7.0, "r": 3.0}],
+		["gate", 58, 0, -90, {"closed": true, "gap": 7.0, "r": 3.0}],
+		["gate", -58, 0, 90, {"closed": true, "gap": 7.0, "r": 3.0}],
+		["tower", 58, 15.5, 0, {"r": 4.0}],
+		["tower", 42.4, 42.4, 0, {"r": 4.0}],
+		["tower", 30, 58, 0, {"r": 4.0}],
+		["tower", -30, 58, 0, {"r": 4.0}],
+		["tower", -42.4, 42.4, 0, {"r": 4.0}],
+		["tower", -58, 15.5, 0, {"r": 4.0}],
+		["tower", -58, -15.5, 0, {"r": 4.0}],
+		["tower", -42.4, -42.4, 0, {"r": 4.0}],
+		["tower", -15.5, -58, 0, {"r": 4.0}],
+		["tower", 15.5, -58, 0, {"r": 4.0}],
+		["tower", 42.4, -42.4, 0, {"r": 4.0}],
+		["tower", 58, -15.5, 0, {"r": 4.0}],
 		["hall", 0, -30, 0, {"w": 22.0, "d": 10.0}],
 		["house", 19.8, -20.5, -44, {"w": 9.5, "d": 7.5, "ridge": "z", "shop": "sword", "awning": [-2.4, 3.6, "shake"], "door": 1.6, "chimney": -0.7}],
 		["house", 26.8, -9.7, -70, {"w": 9.0, "d": 7.5, "shop": "shield", "chimney": 0.6, "dormer": 1}],
@@ -135,5 +136,37 @@ const LAYOUT := {
 		["folk", [Vector2(9.2, 6.4)], Vector2(1, 0.6)], ["folk", [Vector2(-9.2, 6.4)], Vector2(-1, 0.6)], ["folk", [Vector2(-5.4, -9.4)], Vector2(-0.5, -1)], ["folk", [Vector2(9.2, -6.4)], Vector2(1, -0.6)],
 		["folk", [Vector2(1.5, 50), Vector2(1.5, 18), Vector2(12.4, 12.4), Vector2(17, 5), Vector2(17.5, -3)]], ["folk", [Vector2(-37, 2), Vector2(-20, 1.5), Vector2(-9, 1.5)]], ["guard", [Vector2(37.5, 5), Vector2(33, 19), Vector2(26.9, 26.9)]],
 	],
+	# 兩段式攻城的第一段：守南牆（欄位見 scripts/siege/siege_layout.gd）。登城坡道開在外圈房屋之間，城門直通環路
+	"siege": {"faces": [{
+		"plan_gate": Vector2(0, 60), "plan_out": Vector2(0, 1), "wall_style": "c",
+		"wall_h": 6.0, "wall_ends": Vector2(-26.4, 26.4), "end_towers": [], "ladder_run": 3.2, "tower_h": 2.8, "gate_tunnel_h": 4.6,
+		"ladder_z": [-23.0, -13.0, 15.0], "ramp_z": [-18.5, 19.5],
+		"keep": false, "inner_x": 33.0, "inner_half": 7.0,
+		"def_archers": ["gate", "tower-", "tower+", -17.5, 20.0, -25.0, 24.6, -11.6],
+		"gate_block": [Vector2(15.5, -3.6), Vector2(15.5, 3.6), Vector2(19.0, -5.0), Vector2(19.0, 0.0), Vector2(19.0, 5.0), Vector2(23.0, -3.0), Vector2(23.0, 3.0)],
+		"reserve_x": 28.5, "reserve_z": [-7.0, 0.0, 7.0],
+		"def_player": Vector2(10.0, -14.0), "def_horse": Vector2(24.5, 0.0),
+		"att_archer_z": [-36.0, -25.0, -13.0, -6.0, 6.0, 13.0, 25.0, 36.0, -44.0, 44.0],
+		"clear": [Rect2(11, -26, 26, 52), Rect2(-20, -30, 30, 60)],
+		"flanks": [[Vector2(12, 39), Vector2(12, 132)], [Vector2(12, -39), Vector2(12, -132)]],
+	}]},
+	# 第二段：街道戰（欄位見 scripts/battle/battle_town_ai.gd）。攻方一路直走南街，兩路沿環路繞到東西兩側；
+	# 守方守圓形市集的南、西、東三個路口，弓兵在營火北邊，騎兵在領主大廳兩旁
+	"raid": {
+		"clear": Rect2(-60, -24, 66, 48), "stand": true,
+		"lanes": [
+			{"from": Vector2(0, 52), "cols": 1, "to": [Vector2(0, 34), Vector2(0, 18), Vector2(0, 8)]},
+			{"from": Vector2(-18.5, 51), "cols": 1, "to": [Vector2(-19, 33), Vector2(-33, 19), Vector2(-38, 0), Vector2(-20, 0), Vector2(-8, 0)]},
+			{"from": Vector2(18.5, 51), "cols": 1, "to": [Vector2(19, 33), Vector2(33, 19), Vector2(38, 0), Vector2(20, 0), Vector2(8, 0)]},
+		],
+		"lane_order": [0, 1, 2, 0, 0],
+		"cav_lane": {"from": Vector2(0, 74), "cols": 1, "to": [Vector2(0, 40), Vector2(0, 18), Vector2(0, 8)]},
+		"foot": [[Vector2(0, 13), Vector2(0, 34)], [Vector2(-14, 0), Vector2(-34, 0)], [Vector2(14, 0), Vector2(34, 0)],
+			[Vector2(0, 8.5), Vector2(0, 34)], [Vector2(-8.5, 1), Vector2(-34, 0)], [Vector2(8.5, 1), Vector2(34, 0)], [Vector2(0, -9), Vector2(0, 34)]],
+		"arc": [[Vector2(-4, -7.5), Vector2(-2, 20)], [Vector2(4, -7.5), Vector2(2, 20)], [Vector2(-8.5, -3), Vector2(-24, 0)], [Vector2(8.5, -3), Vector2(24, 0)]],
+		"cav": [[Vector2(-15, -31), Vector2(-14, -10)], [Vector2(15, -31), Vector2(14, -10)], [Vector2(-21, -31), Vector2(-14, -10)], [Vector2(21, -31), Vector2(14, -10)]],
+		"sortie": [Vector2(0, -10)],
+		"player": [Vector2(0, 66), Vector2(0, -14)],
+	},
 	"horses": [[-24.1, 16.9, 125], [-25.7, 14.3, 119], [-28.1, 8.6, 107]],
 }
