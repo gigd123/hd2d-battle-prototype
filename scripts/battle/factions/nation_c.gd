@@ -55,7 +55,7 @@ const FACTION := {
 		# 特殊：雪熊戰士（一次升級；二、三階之間；雪地約等於三階）
 		{"id": "c_bear", "name": "雪熊戰士", "look": "c_bear", "line": "infantry", "tier": 2, "mix": BEAR, "armor": TroopTree.A_MEDIUM,
 			"prof_level": 70, "skills": {"power": 5, "run": 4, "shield": 3},
-			"snow": {"move": 1.22, "atk": 0.77}, "tags": ["aggressive"], "origin": "民兵步兵升一次（特殊兵種，沒有更高階）", "upgrades": []},
+			"snow": {"move": 1.22, "atk": 0.77}, "tags": ["assault"], "origin": "民兵步兵升一次（特殊兵種，沒有更高階）", "upgrades": []},
 		# --- 弓兵線（民兵起點）：近身拿短刀（民兵）／短柄斧 ---
 		{"id": "c_militia_archer", "name": "民兵弓箭手", "look": "c_militia_archer", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "sidearm": "dagger"}, "armor": TroopTree.A_LIGHT,
 			"upgrades": ["c_archer", "c_ranger"]},
