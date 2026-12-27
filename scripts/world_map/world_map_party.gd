@@ -102,7 +102,7 @@ func _add_flag(p: Dictionary, me: bool) -> void:
 	for k in WorldDefs.parties.size():
 		if WorldDefs.parties[k]["id"] == p["id"]:
 			idx = k
-	_flag = flag_node(p["nation"], idx, 0.03125 * FLAG_SCALE, me)
+	_flag = flag_node(WorldTribes.flag_of(p["id"], p["nation"]), idx, 0.03125 * FLAG_SCALE, me)
 	_flag.name = "Flag"
 	add_child(_flag)
 

@@ -33,6 +33,7 @@ var fights: Array = []
 ## 這一步發生的事，畫面讀完自己清掉。不存檔：
 ##   {"kind": "arrive"｜"meet"｜"busy"｜"stop", "party": id, "id": 對象 id}；meet 的 party 不是玩家時 = 玩家被追上
 ##   {"kind": "news", "text": 發生什麼事}
+##   {"kind": "raid", "text" 消息｜"", "toast" 跳出來的提示｜""}：境外部落入侵的消息
 ##   {"kind": "call", "nation", "text", "target"}：國王召集領主
 ##   {"kind": "siege", "party": 玩家, "id": 據點}：玩家圍的城準備好了
 ##   {"kind": "besieged"｜"defend", "party": 玩家, "id": 據點}：玩家待的據點被圍、敵軍要攻城了
@@ -45,6 +46,8 @@ var sieges: Array = []
 ## 國王召集（WorldCampaign）
 var campaigns: Array = []
 var calls := {}
+## 境外部落入侵（WorldTribes）
+var raids := WorldTribes.fresh()
 
 
 static func save_path() -> String:
@@ -217,6 +220,7 @@ func tick() -> void:
 	if WorldSiege.on():
 		WorldSiege.tick(self)
 		WorldCampaign.tick(self)
+		WorldTribes.tick(self)
 
 
 # ---------------------------------------------------------------------------
@@ -283,6 +287,8 @@ func nearest_town(p: Dictionary) -> Dictionary:
 
 ## 領主的駐地；丟了就暫時以最近的己方據點為家，收復後自動回來
 static func home(w: WorldState, p: Dictionary) -> Dictionary:
+	if WorldTribes.has(p["nation"]):
+		return WorldTribes.base(w, p)
 	var s := WorldDefs.settlement(WorldDefs.party_def(p["id"]).get("seat", ""))
 	if s.is_empty() or WorldSiege.nation(w, s) == p["nation"]:
 		return s
@@ -293,9 +299,11 @@ static func home(w: WorldState, p: Dictionary) -> Dictionary:
 	return s
 
 
-## 戰敗：直接回到最近的己方據點，休整 h 小時。回傳那個據點
+## 戰敗：直接回到最近的己方據點，休整 h 小時。回傳那個據點。沒有根據地的境外部落離開地圖
 func fall_back(id: String, h: float) -> Dictionary:
 	var p := party(id)
+	if WorldTribes.homeless(self, p):
+		return WorldTribes.leave(self, p)
 	var s := nearest_town(p)
 	p["go"] = _no_go()
 	p["siege"] = ""
@@ -450,7 +458,7 @@ func to_dict() -> Dictionary:
 		out.append(d)
 	return {"version": VERSION, "map": WorldDefs.map, "size": [WorldDefs.size.x, WorldDefs.size.y], "ticks": ticks, "parties": out, "fights": fights.duplicate(true),
 		"owners": owners.duplicate(true), "guards": guards.duplicate(), "sieges": sieges.duplicate(true),
-		"campaigns": campaigns.duplicate(true), "calls": calls.duplicate()}
+		"campaigns": campaigns.duplicate(true), "calls": calls.duplicate(), "raids": raids.duplicate(true)}
 
 
 ## 格式不對（壞檔、版本不同、別張地圖的、地圖大小變了、少了玩家）回傳 null
@@ -500,6 +508,7 @@ static func from_dict(d: Dictionary) -> WorldState:
 			w.campaigns.append(e)
 	for n in d.get("calls", {}):
 		w.calls[n] = int(d["calls"][n])
+	w.raids = WorldTribes.read(d.get("raids", {}), w.ticks)
 	if w.player().is_empty():
 		return null
 	for e in WorldDefs.parties:                # 存檔之後才加進地圖的領主
