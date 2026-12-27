@@ -304,7 +304,7 @@ func _check_lynx() -> void:
 	var m := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_lynx"))
 	var foot := UnitDefs.get_def(int(m["dismount"]))
 	var h: Dictionary = TroopDefs.HORSES[m["horse"]]
-	chk("山貓騎士：裝甲 60%、馬 110 血 25% 減傷、大盾、投擲斧 10 把（落馬後照帶）", is_equal_approx(m["armor_reduce"], 0.60) and m["shield"] and float(h["hp"]) == 110.0
+	chk("山貓騎士：裝甲 60%、披甲戰馬 160 血 25% 減傷、大盾、投擲斧 10 把（落馬後照帶）", is_equal_approx(m["armor_reduce"], 0.60) and m["shield"] and float(h["hp"]) == 160.0
 		and is_equal_approx(h["armor_reduce"], 0.25) and int(m["ammo"]) == 10 and int(foot["ammo"]) == 10 and int(foot["unit"]) == 0, "%s %s" % [m["ammo"], foot["ammo"]])
 	chk("山貓騎士不在 D 國預設軍團", not TroopTree.army_rows("d", 100).any(func(r: Dictionary) -> bool: return r["loadout"] == "tt:d:d_lynx"))
 	for q in [["d:lynx35", 35, 30], ["d:lynx25", 25, 21], ["d:lynx20", 20, 17]]:
