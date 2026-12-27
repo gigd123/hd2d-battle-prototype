@@ -335,6 +335,13 @@ const ALL := [
 	{"id": "cav_great_axe", "prof": "two_hand", "name": "開山斧", "shield_dmg": 2.2, "armor_pierce": 0.2, "break_dmg": 0.6, "break_react": "heavy", "layer": "axe_ts", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "player": false,
 		"troop": {"reach": 2.2, "dmg_min": 17.0, "dmg_max": 24.0, "cd_min": 1.8, "cd_max": 2.4, "arc_deg": 130.0, "max_targets": 2, "knock": 1.5}},
+	# 雙手巨錘（韓書，Leo 2026-12-27）：馬上掄的長柄大錘。跟開山斧同一級，慢一點，不破盾改破甲、擊退多（起始值，待量測）
+	{"id": "cav_great_hammer", "prof": "two_hand", "name": "巨錘", "shield_dmg": 1.5, "armor_pierce": 0.33, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_ts", "anim": "heavy", "hands": 2,
+		"shield": false, "block": "weapon", "player": false,
+		"troop": {"reach": 2.15, "dmg_min": 17.0, "dmg_max": 24.0, "cd_min": 1.9, "cd_max": 2.5, "arc_deg": 130.0, "max_targets": 2, "knock": 3.2}},
+	{"id": "great_hammer", "prof": "two_hand", "name": "巨錘", "shield_dmg": 1.5, "armor_pierce": 0.33, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_ts", "anim": "heavy", "hands": 2,
+		"shield": false, "block": "weapon", "player": false,
+		"troop": {"reach": 1.75, "dmg_min": 16.0, "dmg_max": 23.0, "cd_min": 1.7, "cd_max": 2.3, "arc_deg": 130.0, "max_targets": 2, "knock": 3.2}},
 	# 騎弩：馬上用的輕弩，射得準、能穿甲，上弦比弓慢很多，箭帶得少。動作與圖層借用騎射的弓（馬背上沒有踩鐙上弦的動作）
 	{"id": "cav_xbow", "prof": "crossbow", "name": "騎弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,

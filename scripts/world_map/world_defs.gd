@@ -179,7 +179,7 @@ const AB_PARTIES := [
 	{"id": "a_lord1", "name": "艾德蒙伯爵", "nation": "a", "size": 75, "at": Vector2(-96, 26)},
 	{"id": "a_lord2", "name": "海瑟男爵", "nation": "a", "size": 60, "at": Vector2(-42, -34)},
 	{"id": "b_lord1", "name": "衛長風", "nation": "b", "size": 100, "at": Vector2(76, -1)},
-	{"id": "b_lord2", "name": "沈淵", "nation": "b", "size": 85, "at": Vector2(98, -24)},
+	{"id": "b_lord2", "name": "韓書", "nation": "b", "size": 85, "at": Vector2(98, -24)},
 	{"id": "b_lord3", "name": "賀朔", "nation": "b", "size": 70, "at": Vector2(44, 46)},
 ]
 
@@ -251,7 +251,7 @@ const FIVE_LORDS := [
 	{"name": "裴玄度", "look": "b_pei", "nation": "b", "size": 130, "seat": "b_castle_palace"},
 	{"name": "薛鎮", "look": "b_xue", "nation": "b", "size": 120, "seat": "b_castle_lock"},
 	{"name": "秦牧野", "look": "b_qin", "nation": "b", "size": 130, "seat": "b_castle_eight"},
-	{"name": "沈淵", "look": "b_shenyue", "nation": "b", "size": 125, "seat": "b_castle_sea", "army": "b:shenyuan"},
+	{"name": "韓書", "look": "b_shenyue", "nation": "b", "size": 125, "seat": "b_castle_sea", "army": "b:hanshu"},
 	{"name": "韓烈", "look": "b_hanlie", "nation": "b", "size": 120, "seat": "b_castle_karst"},
 	{"name": "田大成", "look": "b_tian", "nation": "b", "size": 75, "seat": "b_village_terrace", "village": true},
 	{"name": "杜九", "look": "b_du", "nation": "b", "size": 80, "seat": "b_village_road", "village": true},

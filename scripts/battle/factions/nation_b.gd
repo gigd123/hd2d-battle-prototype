@@ -97,10 +97,10 @@ const FACTION := {
 			["b_hongyi_guard", 14], ["b_hongyi_rider", 6],
 			["b_heavy_spear", 11], ["b_heavy_dao", 8], ["b_strongbow", 20], ["b_crossbow", 10], ["b_heavy_xbow", 12],
 			["b_light_cav", 9], ["b_armored_cav", 7], ["b_elite_cav", 3]]},
-		# 沈淵：背嵬 20%（Leo 2026-12-27），其他照國家預設軍團的比例
-		{"id": "shenyuan", "name": "沈淵的軍團", "army": [
+		# 韓書（Leo 2026-12-27）：衝鋒型，步兵 50%、騎兵 30%、弓弩 20%，其中背嵬 20%（戟衛 12、驍騎 8）
+		{"id": "hanshu", "name": "韓書的軍團", "army": [
 			["b_hongyi_guard", 12], ["b_hongyi_rider", 8],
-			["b_spearman", 9], ["b_heavy_spear", 9], ["b_dao_shield", 8], ["b_heavy_dao", 5], ["b_modao", 7],
-			["b_strongbow", 11], ["b_crossbow", 8], ["b_heavy_xbow", 7], ["b_light_cav", 6], ["b_armored_cav", 6], ["b_elite_cav", 4]]},
+			["b_heavy_spear", 9], ["b_dao_shield", 7], ["b_heavy_dao", 10], ["b_modao", 12],
+			["b_strongbow", 10], ["b_crossbow", 6], ["b_heavy_xbow", 4], ["b_light_cav", 5], ["b_armored_cav", 9], ["b_elite_cav", 8]]},
 	],
 }
