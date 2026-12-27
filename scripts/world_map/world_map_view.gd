@@ -189,6 +189,10 @@ func _build_scene() -> void:
 			_village_tags.append(n.get_node("Label"))
 	for m: Node in made.values():
 		m.free()
+	if WorldQuests.on():
+		var marks := WorldQuestMarks.new()
+		marks.view = self
+		add_child(marks)
 	WorldMapArt.light(self)
 	_cam = Camera3D.new()
 	_cam.fov = 38.0
@@ -499,6 +503,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_1, KEY_2, KEY_3: speed_i = event.physical_keycode - KEY_1
 			KEY_F: _follow = true
 			KEY_U: ui.show_troops()
+			KEY_J: ui.show_quests()
 
 
 func _click(at: Vector2) -> void:

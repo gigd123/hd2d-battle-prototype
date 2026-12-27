@@ -2481,3 +2481,308 @@ msgstr "  → {0}  {1} gold each  Wage {2} → {3}  Armor {4}% → {5}%"
 
 msgid "全升 {0}"
 msgstr "All {0}"
+
+# --- 任務與旅店傭兵（scripts/world_map/world_quests.gd、world_quests_ui.gd、world_inn.gd） ---
+
+msgid "剿匪"
+msgstr "Hunt bandits"
+
+msgid "送信"
+msgstr "Deliver a letter"
+
+msgid "運貨"
+msgstr "Haul goods"
+
+msgid "護送商人"
+msgstr "Escort a merchant"
+
+msgid "巡視村莊"
+msgstr "Visit villages"
+
+msgid "補充兵員"
+msgstr "Supply recruits"
+
+msgid "打擊敵軍"
+msgstr "Strike the enemy"
+
+msgid "攻下據點"
+msgstr "Take a stronghold"
+
+msgid "解圍"
+msgstr "Relieve a siege"
+
+msgid "糧食"
+msgstr "grain"
+
+msgid "木料"
+msgstr "timber"
+
+msgid "鹽"
+msgstr "salt"
+
+msgid "布匹"
+msgstr "cloth"
+
+msgid "鐵料"
+msgstr "iron"
+
+msgid "藥草"
+msgstr "herbs"
+
+msgid "鎮長"
+msgstr "Mayor"
+
+msgid "管家"
+msgstr "Steward"
+
+msgid "村長"
+msgstr "Elder"
+
+msgid "{0}的{1}"
+msgstr "{1} of {0}"
+
+msgid "旅店"
+msgstr "Inn"
+
+msgid "別國的人不會把事情託給你"
+msgstr "People of other realms will not trust you with their affairs"
+
+msgid "國王只把事情交給有名聲的人：聲望要 {0}，現在 {1}"
+msgstr "The king only trusts people of renown: {0} needed, you have {1}"
+
+msgid "對方討厭你，不想把事情交給你"
+msgstr "They dislike you too much to ask for your help"
+
+msgid "上次的事沒有辦好，{0} 天後再來"
+msgstr "The last job went badly. Come back in {0} d"
+
+msgid "放棄了"
+msgstr "abandoned"
+
+msgid "任務完成「{0}」：{1} 金、聲望 +{2}"
+msgstr "Task done \"{0}\": {1} gold, renown +{2}"
+
+msgid "、{0} 好感 +{1}"
+msgstr ", relation with {0} +{1}"
+
+msgid "任務失敗「{0}」：{1}"
+msgstr "Task failed \"{0}\": {1}"
+
+msgid "，{0} 好感 {1}"
+msgstr ", relation with {0} {1}"
+
+msgid "託你的人已經不在這個國家"
+msgstr "the one who asked is no longer with this realm"
+
+msgid "那股強盜已經散了"
+msgstr "that band has already scattered"
+
+msgid "收信的人已經不在這個國家"
+msgstr "the recipient is no longer with this realm"
+
+msgid "目的地被敵軍佔領了"
+msgstr "the destination fell to the enemy"
+
+msgid "友軍已經攻下那裡"
+msgstr "your allies already took it"
+
+msgid "那裡已經失守"
+msgstr "it has already fallen"
+
+msgid "那裡已經解圍了"
+msgstr "the siege is already over"
+
+msgid "任務取消「{0}」：{1}"
+msgstr "Task cancelled \"{0}\": {1}"
+
+msgid "目的地被圍，進不去"
+msgstr "the destination is under siege and cannot be entered"
+
+msgid "過了期限"
+msgstr "too late"
+
+msgid "前面有強盜埋伏，衝著你護送的商人來了"
+msgstr "Bandits are lying in wait ahead, and they want your merchant"
+
+msgid "巡視過{0}，還有 {1} 座村莊"
+msgstr "Visited {0}. Villages left: {1}"
+
+msgid "商人在混戰中被搶了"
+msgstr "the merchant was robbed in the fighting"
+
+msgid "你被俘，貨物全丟了"
+msgstr "you were captured and lost the goods"
+
+msgid "第 {0} 階以上的{1}"
+msgstr "{1}, tier {0} or higher"
+
+msgid "「{0}附近有一股{1}，大約 {2} 個人，攔路搶東西。請你去把他們趕散。」"
+msgstr "\"A band of {1}, about {2} strong, is robbing travellers near {0}. Please scatter them.\""
+
+msgid "「這封信要親手交給{0}。聽說對方目前{1}。」"
+msgstr "\"This letter must be handed to {0} in person. Last I heard: {1}.\""
+
+msgid "「這批{0}要運到{1}，路上小心，別讓人搶了。」"
+msgstr "\"This load of {0} must get to {1}. Be careful, and don't let anyone take it.\""
+
+msgid "「有位商人要去{0}，路上不太平，想跟著你的隊伍走。」"
+msgstr "\"A merchant is bound for {0}. The roads are not safe, so they would like to travel with you.\""
+
+msgid "「好一陣子沒人去看過附近的村莊了。請你走一趟{0}，讓大家安心。」"
+msgstr "\"Nobody has looked in on the villages for a while. Please visit {0} and set minds at ease.\""
+
+msgid "「這裡人手不夠。帶 {0} 個{1}過來，錢不會少給。」"
+msgstr "\"We are short of hands. Bring {0} of these: {1}. You will be paid well.\""
+
+msgid "「{0}的軍隊最近太囂張。去打贏他們任何一位領主。」"
+msgstr "\"The armies of {0} have grown too bold. Go and defeat any one of their lords.\""
+
+msgid "「{0}是我們的下一個目標。你帶兵去，或是跟著友軍，把那裡拿下來。」"
+msgstr "\"{0} is our next target. Take it, on your own or alongside our allies.\""
+
+msgid "「{0}被敵軍圍住了，撐不了多久。快去打退他們！」"
+msgstr "\"{0} is under siege and cannot hold for long. Drive them off, quickly!\""
+
+msgid "打散這股{0}（{1} 人），目前{2}"
+msgstr "Scatter this band: {0} (men: {1}), now {2}"
+
+msgid "找到{0}談話，對方目前{1}"
+msgstr "Find and speak with {0}, now {1}"
+
+msgid "把{0}運到{1}；被俘會全丟"
+msgstr "Haul the {0} to {1}. You lose it all if captured"
+
+msgid "平安走到{0}；路上打輸就失敗"
+msgstr "Reach {0} safely. Losing a battle on the way fails the task"
+
+msgid "去過 {0}／{1} 座村莊，還沒去：{2}"
+msgstr "Villages visited: {0}/{1}. Still to visit: {2}"
+
+msgid "帶 {0} 個{1}去見{2}（你有 {3} 個，傷兵不算）"
+msgstr "Bring {0} of these: {1}, to {2} (you have {3}, wounded not counted)"
+
+msgid "，對方目前{0}"
+msgstr ", now {0}"
+
+msgid "打贏{0}的任何一位領主，跟友軍一起打也算"
+msgstr "Defeat any lord of {0}. Fighting alongside allies counts"
+
+msgid "攻下{0}，跟友軍一起攻也算；友軍自己先攻下就取消"
+msgstr "Take {0}. Attacking alongside allies counts. Cancelled if they take it without you"
+
+msgid "打退圍攻{0}的敵軍，或進城一起守住"
+msgstr "Drive off the army besieging {0}, or help hold the walls"
+
+msgid "在{0}"
+msgstr "at {0}"
+
+msgid "在{0}附近"
+msgstr "near {0}"
+
+msgid "酬勞 {0} 金、聲望 +{1}"
+msgstr "Pay {0} gold, renown +{1}"
+
+msgid "旅店：傭兵與工作"
+msgstr "Inn: mercenaries and jobs"
+
+msgid "找{0}"
+msgstr "See the {0}"
+
+msgid "「有什麼事要我去辦嗎？」"
+msgstr "\"Is there anything I can do for you?\""
+
+msgid "{0}　旅店"
+msgstr "{0}  Inn"
+
+msgid "金幣 {0}　｜　部隊 {1}／{2} 人　｜　每天軍餉 {3} 金"
+msgstr "Gold {0}  |  Troops {1}/{2}  |  Daily wages {3} gold"
+
+msgid "傭兵（{0} 天後換一批）"
+msgstr "Mercenaries (new faces in {0} d)"
+
+msgid "這幾天沒有找工作的傭兵"
+msgstr "No mercenaries are looking for work these days"
+
+msgid "一人"
+msgstr "Each"
+
+msgid "全部"
+msgstr "All"
+
+msgid "工作"
+msgstr "Jobs"
+
+msgid "進行中「{0}」：{1}　（剩 {2} 天）"
+msgstr "In progress \"{0}\": {1}  ({2} d left)"
+
+msgid "交出 {0} 個{1}"
+msgstr "Hand over {0}: {1}"
+
+msgid "現在沒有別的事要託你，過幾天再來"
+msgstr "Nothing else for you right now. Come back in a few days"
+
+msgid "現在沒有事要託你，過幾天再來"
+msgstr "Nothing for you right now. Come back in a few days"
+
+msgid "接下"
+msgstr "Accept"
+
+msgid "接下「{0}」，按 J 看任務"
+msgstr "Accepted \"{0}\". Press J to see your tasks"
+
+msgid "{0}　｜　{1}　｜　期限 {2} 天"
+msgstr "{0}  |  {1}  |  Time limit {2} d"
+
+msgid "手上已經有 {0} 件事，先辦完或放棄幾件"
+msgstr "You already have {0} tasks. Finish or abandon some first"
+
+msgid "任務（{0}／{1}）"
+msgstr "Tasks ({0}/{1})"
+
+msgid "手上沒有任務。去自己國家的城鎮、城堡、村莊、旅店，或找領主談話，都可能有人託你辦事。"
+msgstr "You have no tasks. Ask in the towns, castles, villages and inns of your realm, or speak with its lords."
+
+msgid "{0}　（剩 {1} 天）"
+msgstr "{0}  ({1} d left)"
+
+msgid "看在哪裡"
+msgstr "Show on map"
+
+msgid "確定放棄？"
+msgstr "Really abandon?"
+
+msgid "放棄"
+msgstr "Abandon"
+
+msgid "{0}託的　｜　{1}"
+msgstr "From {0}  |  {1}"
+
+msgid "退伍老兵"
+msgstr "Old soldiers"
+
+msgid "失業護衛"
+msgstr "Idle guards"
+
+msgid "碼頭打手"
+msgstr "Dockside toughs"
+
+msgid "山裡獵戶"
+msgstr "Hill hunters"
+
+msgid "落魄弓手"
+msgstr "Down-and-out archers"
+
+msgid "流浪騎手"
+msgstr "Wandering riders"
+
+msgid "沒落騎士"
+msgstr "Ruined knights"
+
+msgid "任務（J）"
+msgstr "Tasks (J)"
+
+msgid "任務（J）　{0}"
+msgstr "Tasks (J)  {0}"
+
+msgid "找村長：有沒有事要幫忙"
+msgstr "See the elder: is there anything to do?"

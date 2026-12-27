@@ -79,6 +79,8 @@ static func show(ui: WorldMapUi, id: String) -> void:
 			_small(ui, row, "－%d" % n, false, func():
 				_change(ui, func(): WorldEco.dismiss(w, ld, n))
 				again.call())
+	if s["kind"] == "village":
+		ui._button(box, "找村長：有沒有事要幫忙", func(): WorldQuestsUi.giver(ui, "office:" + id, again), 420)
 	# 下：糧食
 	var food := HBoxContainer.new()
 	food.add_theme_constant_override("separation", 12)
