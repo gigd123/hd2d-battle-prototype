@@ -77,6 +77,10 @@ const AS_WAIT_MAX := 20.0       # 全軍衝鋒後最多再跟這麼久，避免�
 const AS_LEAD_R := 30.0         # 只跟這麼近的友軍
 const AS_LEAD_SHARE := 12.0     # 已經有別的突擊隊跟著的前排，挑的時候當作遠這麼多（分散開）
 const AS_TICK := 0.25
+## 預備隊（BattleDeploy 的一成精銳）：步兵衝鋒時留在後面
+const RSV_DELAY := -1.0         # 步兵接敵這麼久之後投入；負數 = 不留預備隊
+const RSV_NEAR := 8.0           # 敵隊（含騎兵）逼近到這裡就投入
+const RSV_WAIT_MAX := 20.0      # 衝鋒後最多等這麼久
 const AI_AGGRO_RANGE := 45.0    # aggressive：敵步兵／弓兵進到這麼近就自己衝上去（不等對射）     # 繞側翼時集結點移動速度倍率（一般列隊行進是騎兵 ×1.6，繞側翼要用跑的）
 ## 電腦指揮官的陣型（盾牆、楔形；--ai-forms-off=0|1|both 關掉那一方，與改版前逐值相同，做對照用）
 ## 盾牆只限持盾步兵（can_shieldwall）。效果仍依實際排列縮放（battle_formation.gd），排不整齊就沒加成
@@ -660,6 +664,11 @@ var _as_go := [false, false]    # 剛下了推進或步兵衝鋒令，等命令�
 var _ai_wall := PackedByteArray()
 var _ai_wall_t := PackedFloat32Array()
 var _ai_wall_cav := PackedInt32Array()
+## 開戰站位（BattleDeploy，2026-12-27）：[陣營]，null = 舊站位；每隊的角色與預備隊狀態（0 不是、1 等著、2 已投入）
+var deploy: Array = [null, null]
+var squad_dep := PackedByteArray()
+var _rsv := PackedByteArray()
+var _rsv_delay := [RSV_DELAY, RSV_DELAY]
 var _ai_log := OS.get_cmdline_user_args().has("--ai-log")    # 命令列加 --ai-log：印出電腦指揮官的每個決定
 ## 野戰時間上限（秒，0 = 不限）；時間到以剩餘人數判勝負，相同算平手（winner = 2）
 var time_limit := 0.0
@@ -992,6 +1001,8 @@ func spawn_from_setup(st: BattleSetup) -> void:
 	time_limit = st.time_limit
 	var skip_row := st.player_slot_row()
 	var lim := terrain.half_extent() - 10.0
+	if town == null:
+		_deploy_setup(st)
 	for t in 2:
 		var sign_x := -1.0 if t == 0 else 1.0
 		var fwd := Vector3(-sign_x, 0, 0)
@@ -1008,6 +1019,9 @@ func spawn_from_setup(st: BattleSetup) -> void:
 				var m := mini(n, squad_size)
 				groups[u].append([l, m])
 				n -= m
+		if deploy[t] != null:
+			_spawn_deployed(t, groups, fwd, lim)
+			continue
 		var n_inf: int = groups[0].size()
 		var n_arc: int = groups[1].size()
 		var inf_cols := clampi(n_inf, 1, 6)
@@ -1079,6 +1093,55 @@ func spawn_from_setup(st: BattleSetup) -> void:
 	_start_weapon_sets()
 	if renderer:
 		renderer.setup(self)
+
+
+## 這場兩方用哪種站位（GameConfig.deploy_mode；命令列 --deploy、--deploy0、--deploy1 可以各自指定，做對照用）
+func _deploy_setup(st: BattleSetup) -> void:
+	var foes := [[], []]
+	for t in 2:
+		for r in BattleElephants.cap_rows(st.armies[t]):
+			foes[t].append([r["lo"] if r.has("lo") else UnitDefs.resolve(str(r["loadout"]), clampi(int(r["unit"]), 0, 2)), int(r["count"])])
+	for t in 2:
+		var m := GameConfig.deploy_mode
+		var one := GameConfig.deploy_one_wing
+		for a in OS.get_cmdline_user_args():
+			var v := a.get_slice("=", 1)
+			if a.begins_with("--deploy=") or a.begins_with("--deploy%d=" % t):
+				m = maxi(BattleDeploy.Mode.keys().find(v.to_upper()), 0)
+			elif a.begins_with("--deploy-wing=") or a.begins_with("--deploy-wing%d=" % t):
+				one = v == "one"
+		if m == BattleDeploy.Mode.OLD:
+			continue
+		deploy[t] = BattleDeploy.new()
+		deploy[t].setup(m, one, st.seed_value * 2 + t, foes[1 - t])
+		_ai_note(t, deploy[t].note())
+
+
+## 用 BattleDeploy 排好位置生成一方；groups = [步兵, 弓兵, 騎兵]，每項 [配置, 人數]
+func _spawn_deployed(t: int, groups: Array, fwd: Vector3, lim: float) -> void:
+	var items: Array = []
+	for u in 3:
+		for g in groups[u]:
+			items.append({"i": items.size(), "u": u, "lo": int(g[0]), "n": int(g[1]), "role": BattleDeploy.role_of(int(g[0]))})
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--deploy-reserve%d=" % t):
+			_rsv_delay[t] = float(a.get_slice("=", 1))
+	if _rsv_delay[t] >= 0.0:
+		BattleDeploy.pick_reserve(items)
+	var off: Dictionary = deploy[t].layout(items, 9.5, 5.0, 13.0)
+	var max_depth := 0.0
+	for it in items:
+		var o: Vector2 = off[it["i"]]
+		max_depth = maxf(max_depth, o.y)
+		var anchor := Vector3(-fwd.x * (deploy_gap * 0.5 + o.y), 0, clampf(fwd.x * o.x, -lim, lim))
+		anchor.x = clampf(anchor.x, -lim, lim)
+		var sq := _add_squad(t, anchor, fwd, it["u"], it["lo"])
+		squad_dep[sq] = it["role"]
+		_rsv[sq] = 1 if it["role"] == BattleDeploy.Role.RESERVE else 0
+		for m in it["n"]:
+			_add_soldier(t, sq, m)
+		_ai_note(t, "隊%d %s %d 人 %s　右 %.0f 後 %.0f" % [sq, UnitDefs.get_def(it["lo"])["name"], it["n"], BattleDeploy.Role.keys()[it["role"]], o.x, o.y])   # i18n:off 開發者紀錄
+	rear_x[t] = clampf(-fwd.x * (deploy_gap * 0.5 + max_depth + 9.0), -lim, lim)
 
 
 ## 兵種閱兵場（TroopParade）：全部是玩家那一方，站在原地不打、不下令
@@ -1261,6 +1324,10 @@ func _clear() -> void:
 	_cav_task = PackedByteArray()
 	_ai_wall = PackedByteArray()
 	_ai_wall_t = PackedFloat32Array()
+	deploy = [null, null]
+	squad_dep = PackedByteArray()
+	_rsv = PackedByteArray()
+	_rsv_delay = [RSV_DELAY, RSV_DELAY]
 	_as_go = [false, false]
 	_as_lead = PackedInt32Array()
 	_as_t0 = PackedFloat32Array()
@@ -1344,6 +1411,8 @@ func _add_squad(t: int, anchor: Vector3, fwd: Vector3, ut: int = UnitType.INFANT
 	_cav_task.append(CavTask.NONE)
 	_ai_wall.append(AiWall.NONE)
 	_ai_wall_t.append(0.0)
+	squad_dep.append(0)
+	_rsv.append(0)
 	_as_lead.append(-1)
 	_as_t0.append(0.0)
 	_as_hit.append(-1.0)
@@ -1621,6 +1690,23 @@ func _select(t: int, mask: int, include_rout := false) -> Array[int]:
 ## 群組排列：步兵在前（最多 6 隊一排）、弓兵在步兵後、騎兵在兩翼；只有一種兵種時就排成一橫列。
 ## 結果寫進 squad_off（往右、往後的位移），中心是 (0, 0)。
 func _arrange(sel: Array[int]) -> void:
+	if not sel.is_empty() and deploy[squad_team[sel[0]]] != null:
+		var items: Array = []
+		var cw := 0.0
+		var rd := 0.0
+		var hw := 0.0
+		for s in sel:
+			var sz := _squad_size(s)
+			if squad_type[s] == UnitType.CAVALRY:
+				hw = maxf(hw, sz.x + 5.0)
+			else:
+				cw = maxf(cw, sz.x + 4.0)
+				rd = maxf(rd, sz.y + 3.5)
+			items.append({"i": s, "lo": squad_lo[s], "n": squad_alive[s], "role": squad_dep[s]})
+		var off: Dictionary = deploy[squad_team[sel[0]]].layout(items, cw, rd, hw)
+		for s in sel:
+			squad_off[s] = off[s]
+		return
 	var groups := [[], [], []]
 	for s in sel:
 		var ut := squad_type[s]
@@ -2357,6 +2443,10 @@ func _ai_cavalry(t: int) -> void:
 		if squad_form[f] == Form.SHIELDWALL or _l_vs_cav[squad_lo[f]] > 1.0:
 			hard += 1
 	var front_hard := hard * 2 >= e_foot.size() and not e_foot.is_empty()
+	# 開戰時就知道對方長槍多：騎兵繞開長槍隊，挑別的步兵或弓兵
+	var shun: bool = deploy[t] != null and deploy[t].foe_spear
+	# 對方弓弩多：騎兵先繞去衝弓兵
+	var hunt: bool = deploy[t] != null and deploy[t].foe_archer
 	# 步兵接敵了沒（任一自己步兵隊貼上敵隊）
 	var inf_contact := _any_gap_below(my_foot, e_fa, 3.0)
 	if inf_contact and _ai_contact_t[t] < 0.0:
@@ -2443,7 +2533,7 @@ func _ai_cavalry(t: int) -> void:
 			side = 1.0 if s % 2 == 0 else -1.0
 		var pick := -1
 		# 標籤：avoid_spears 不挑長槍隊（剛撞過打不動的那隊更不挑）；skirmish 先挑弓兵
-		var avoid := (tags & Tag.AVOID_SPEARS) != 0
+		var avoid := (tags & Tag.AVOID_SPEARS) != 0 or shun
 		var skirm := (tags & Tag.SKIRMISH) != 0
 		var foot_ok: Array[int] = []
 		for f in e_foot:
@@ -2458,7 +2548,7 @@ func _ai_cavalry(t: int) -> void:
 			_cav_reserve(s, t, my_foot, side)
 			continue
 		elif go:
-			if (front_hard or skirm or (avoid and foot_ok.is_empty())) and not e_arc.is_empty():
+			if (front_hard or skirm or hunt or (avoid and foot_ok.is_empty())) and not e_arc.is_empty():
 				pick = _cav_pick(s, e_arc, ce, re, side)
 			elif not foot_ok.is_empty():
 				# 敵陣線在自己這一側的最外面那隊：打它的側面
@@ -2601,7 +2691,11 @@ func _ai_aggressive(t: int) -> void:
 ## 突擊步兵：推進、衝鋒的命令生效後，附近有持盾或持長槍的友軍隊就跟在後面（沒有就照常跟大家一起）
 func _ai_assault_start(t: int) -> void:
 	for s in _select(t, MASK_INF):
-		if (_l_tags[squad_lo[s]] & Tag.ASSAULT) == 0:
+		if _rsv[s] == 1 and _ai_phase[t] >= 2:
+			squad_order[s] = Order.HOLD      # 預備隊：步兵衝鋒時留在後面，由 _ai_reserve 決定何時投入
+			_set_keep(s, true)
+			continue
+		if (_l_tags[squad_lo[s]] & Tag.ASSAULT) == 0 and not (deploy[t] != null and squad_dep[s] == BattleDeploy.Role.BREAKER):
 			continue
 		if _as_lead[s] < 0:
 			_as_lead[s] = _as_pick_lead(s)
@@ -2625,6 +2719,8 @@ func _ai_assault(delta: float) -> void:
 		if _as_go[t] and command_queue.is_empty():
 			_as_go[t] = false
 			_ai_assault_start(t)
+		if deploy[t] != null and _ai_phase[t] >= 2:
+			_ai_reserve(t)
 	for s in squad_count:
 		if _as_lead[s] < 0:
 			continue
@@ -2657,13 +2753,42 @@ func _ai_assault(delta: float) -> void:
 		_ai_note(t, "突擊隊%d 衝鋒（%s，等了 %.1f 秒）" % [s, why, battle_time - _as_t0[s]])
 
 
+## 預備隊投入：前排接敵 RSV_DELAY 秒後、有步兵隊潰散、敵人逼近、或等太久
+func _ai_reserve(t: int) -> void:
+	for s in squad_count:
+		if squad_team[s] != t or _rsv[s] != 1 or not _ai_new(t):
+			continue
+		if squad_alive[s] <= 0 or squad_order[s] == Order.ROUT:
+			_rsv[s] = 2
+			continue
+		if squad_order[s] != Order.HOLD:
+			continue
+		var why := ""
+		if _ai_contact_t[t] >= 0.0 and battle_time - _ai_contact_t[t] >= _rsv_delay[t]:
+			why = "前排接敵"   # i18n:off 開發者紀錄
+		elif battle_time - _ai_inf_t[t] >= RSV_WAIT_MAX:
+			why = "等太久"   # i18n:off 開發者紀錄
+		elif _any_gap_below([s] as Array[int], _select(1 - t, MASK_ALL), RSV_NEAR):
+			why = "敵人逼近"   # i18n:off 開發者紀錄
+		else:
+			for k in squad_count:
+				if squad_team[k] == t and _is_foot(k) and squad_order[k] == Order.ROUT:
+					why = "有隊潰散"   # i18n:off 開發者紀錄
+		if why == "":
+			continue
+		_rsv[s] = 2
+		_set_keep(s, false)
+		squad_order[s] = Order.CHARGE
+		_ai_note(t, "預備隊%d 投入（%s）" % [s, why])
+
+
 ## 挑前排：最近的持盾或持長槍步兵隊（自己不是突擊步兵、沒潰散）；沒有就 -1
 func _as_pick_lead(s: int) -> int:
 	var best := -1
 	var bs := 1e9
 	for k in _select(squad_team[s], MASK_INF):
 		var l := squad_lo[k]
-		if k == s or (_l_tags[l] & Tag.ASSAULT) != 0 or (_l_shield[l] == 0 and _l_set[l] <= 0.0):
+		if k == s or _rsv[k] == 1 or (_l_tags[l] & Tag.ASSAULT) != 0 or (_l_shield[l] == 0 and _l_set[l] <= 0.0):
 			continue
 		var d := Vector2(squad_center[k].x - squad_center[s].x, squad_center[k].z - squad_center[s].z).length()
 		if d > AS_LEAD_R:
@@ -3080,7 +3205,7 @@ func _ai_archers_close_in(t: int) -> void:
 ## 正在排盾牆擋騎兵的不動，由 _ai_walls 收盾牆時再衝
 func _ai_idle_charge(t: int) -> void:
 	for s in squad_count:
-		if squad_team[s] == t and squad_alive[s] > 0 and squad_order[s] == Order.HOLD and _as_lead[s] < 0 \
+		if squad_team[s] == t and squad_alive[s] > 0 and squad_order[s] == Order.HOLD and _as_lead[s] < 0 and not (_rsv[s] == 1 and _ai_new(t)) \
 				and (_is_foot(s) and _ai_wall[s] != AiWall.CAV or squad_type[s] == UnitType.ARCHER and _ai_phase[t] == 3):
 			squad_order[s] = Order.CHARGE
 
