@@ -15,6 +15,9 @@ const PLAN_NAMES := {"patrol": "巡邏", "refill": "回據點補兵", "flee": "�
 static func think(w: WorldState, p: Dictionary) -> void:
 	if p["fight"] != "":
 		return
+	if WorldBandits.is_one(p):
+		WorldBandits.think(w, p)
+		return
 	if p["village"]:                           # 只有村莊的小領主平時待在村裡，國王召集才出門；村莊丟了住別座城，收復後回去
 		_village(w, p)
 		return
@@ -85,7 +88,7 @@ static func _enemies(w: WorldState, p: Dictionary, within: float) -> Array:
 	var at: Vector2 = p["pos"]
 	for q in w.parties:                        # 先比距離：大多數在這裡就排除了
 		if at.distance_to(q["pos"]) <= within and WorldDefs.hostile(p["nation"], q["nation"]) \
-				and q["inside"] == "" and q["fight"] == "" and not WorldSiege.storming(w, q) and w.ticks >= int(q["safe"]) \
+				and not WorldBandits.is_one(q) and q["inside"] == "" and q["fight"] == "" and not WorldSiege.storming(w, q) and w.ticks >= int(q["safe"]) \
 				and (WorldDefs.grid == null or WorldDefs.grid.clear(p["pos"], q["pos"])):      # 隔著山、河、牆的不管
 			out.append(q)
 	return out
@@ -191,6 +194,8 @@ static func warm(w: WorldState) -> bool:
 	if WorldDefs.grid == null:
 		return false
 	for p in w.parties:
+		if WorldBandits.is_one(p):
+			continue
 		var key := [p["id"], WorldState.home(w, p).get("id", "")]
 		if p["id"] != WorldDefs.PLAYER and not _warmed.has(key):
 			_warmed[key] = true

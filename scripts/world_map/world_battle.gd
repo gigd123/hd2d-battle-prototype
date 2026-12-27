@@ -19,6 +19,7 @@ var _edge_at_start := 1.0                 # 兩邊的相剋與地形，開打時
 var can_save := true
 var end := -1                              # 怎麼收場（End），-1 = 還沒
 var done := false                          # 已經寫回名冊（同一場不會寫兩次）
+var _spoils := {}                          # 打贏時的戰利品（WorldEco.spoils）
 var report: Array[String] = []             # 戰報（第一行是標題）
 ## 兩方主將的能力：第一版領主不成長，每場都用全新的一份，不動測試平台藍、紅主將的成長存檔
 var lord_stats: Array[CharacterStats] = [CharacterStats.from_profile("lord"), CharacterStats.from_profile("lord")]
@@ -427,6 +428,8 @@ func won() -> bool:
 func _close(how: End, res: BattleResult) -> void:
 	done = true
 	end = how
+	if how == End.WIN and WorldEco.on():
+		_spoils = WorldEco.spoils(self, res)
 	if defend:
 		_close_defense(res)
 		return
@@ -464,6 +467,10 @@ func _close(how: End, res: BattleResult) -> void:
 
 
 func _after() -> void:
+	if WorldEco.on():
+		if not _spoils.is_empty():
+			report.append(WorldEco.take_spoils(world, _spoils))
+		WorldEco.trim(world.player())
 	world.player()["safe"] = world.ticks + int(WorldDefs.SAFE_HOURS / WorldState.TICK)
 	if can_save:
 		world.save_json(WorldState.save_path())
@@ -475,6 +482,8 @@ func _recuperate(caught: bool) -> void:
 	if caught:
 		for r in world.player()["troops"]:
 			r["w"] = 0                         # 傷兵帶不走
+		if WorldEco.on():
+			report.append(WorldEco.captured(world))
 		h = 24.0 * (WorldDefs.CAPTURE_DAYS.x + setup.seed_value % (WorldDefs.CAPTURE_DAYS.y - WorldDefs.CAPTURE_DAYS.x + 1))
 	var t := world.fall_back(WorldDefs.PLAYER, h)
 	world.pass_hours(h)
@@ -545,6 +554,11 @@ func _close_defense(res: BattleResult) -> void:
 
 ## 打輸的領主各自退回最近的據點
 func _flee(lost: Array) -> void:
+	if not lost.is_empty() and WorldBandits.is_one(lost[0]):
+		for p in lost:
+			world.fall_back(p["id"], 0.0)
+		report.append("剩下的強盜一哄而散")
+		return
 	var to: Array = lost.map(func(p): return "%s 退回%s" % [p["name"], world.fall_back(p["id"], WorldDefs.REST_HOURS)["name"]])
 	if not to.is_empty():
 		report.append("，".join(to) + "休整")

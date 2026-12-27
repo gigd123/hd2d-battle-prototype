@@ -47,7 +47,13 @@ func setup(p: Dictionary) -> void:
 ## 畫哪三個人（配置 id，"" = 沒有）：領主、步兵、弓兵
 static func men(p: Dictionary) -> Array:
 	var lord := WorldBattle.lord_loadout(p)
-	return [lord if lord != "" else _pick(p, 2, true), _pick(p, 0, false), _pick(p, 1, false)]
+	if lord == "":
+		lord = _pick(p, 2, true)
+	if lord == "" and p["id"] == WorldDefs.PLAYER:      # 開局沒有騎兵：自己還是騎著馬
+		lord = WorldEco.first_rider(p["nation"])
+	if WorldBandits.is_one(p):                 # 強盜頭子走路，排在最前面
+		lord = _pick(p, 0, true)
+	return [lord, _pick(p, 0, false), _pick(p, 1, false)]
 
 
 ## 名冊裡某一線（0 步、1 弓、2 騎）的代表：top = 最高階，否則人最多的。看編成不看現有人數，打完仗外觀不會變

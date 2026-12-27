@@ -148,7 +148,7 @@ const CAPTURE_BASE := 0.55
 const CAPTURE_MOUNTED := 0.15              # 騎馬出戰時減多少
 const CAPTURE_CAV := 0.30                  # 剩下的人全是騎兵時減多少，照比例算
 
-const NATION_COLOR := {"a": Color(0.25, 0.45, 0.85), "b": Color(0.80, 0.24, 0.20), "c": Color(0.80, 0.88, 0.93), "d": Color(0.79, 0.60, 0.26), "e": Color(0.42, 0.41, 0.48)}
+const NATION_COLOR := {"a": Color(0.25, 0.45, 0.85), "b": Color(0.80, 0.24, 0.20), "c": Color(0.80, 0.88, 0.93), "d": Color(0.79, 0.60, 0.26), "e": Color(0.42, 0.41, 0.48), "bandit": Color(0.36, 0.27, 0.20)}
 
 ## 地形區域：先比對河，再依序比對圓形區域，都不在就是平原。r = 半徑
 const RIVER := [Vector2(14, -80), Vector2(6, -52), Vector2(16, -26), Vector2(4, 0), Vector2(-8, 24), Vector2(4, 50), Vector2(-4, 80)]

@@ -236,6 +236,15 @@ func _read_events() -> void:
 			if e["nation"] == world.player()["nation"]:      # 自己的國王：順便告訴你要打哪裡
 				ui.toast("%s\n目標：%s" % [e["text"], WorldDefs.settlement(e["target"])["name"]], 6.0)
 			continue
+		if e["kind"] == "eco":
+			ui.add_news(world.date_text().get_slice("　", 0) + "　" + e["text"])
+			ui.toast(e["text"], 5.0)
+			continue
+		if e["kind"] == "gone":
+			if _nodes.has(e["id"]):
+				_nodes[e["id"]].queue_free()
+				_nodes.erase(e["id"])
+			continue
 		if e["kind"] == "expelled":
 			waiting = false
 			ui.show_town(e["to"])
@@ -257,8 +266,10 @@ func _read_events() -> void:
 					save()
 				elif WorldSiege.nation(world, s) == world.player()["nation"] and s["kind"] != "village":
 					ui.toast("%s被圍，進不去；打跑圍城的敵軍就能解圍" % s["name"], 4.0)
+				elif s["kind"] == "village" and WorldEco.on() and WorldSiege.nation(world, s) == world.player()["nation"]:
+					WorldEcoUi.show(ui, s["id"])
 				elif s["kind"] == "village":
-					ui.toast("抵達%s（進村之後才做）" % s["name"])
+					ui.toast("抵達%s，別國的村莊不會賣東西給你" % s["name"] if WorldEco.on() else "抵達%s（進村之後才做）" % s["name"])
 				elif WorldDefs.grid:
 					ui.show_siege(e["id"])
 				else:
@@ -357,6 +368,15 @@ func _auto(b: WorldBattle) -> void:
 	b.auto_resolve()
 	_set_world(world)
 	ui.show_report(b.report)
+
+
+## 玩家的部隊變了（徵兵、遣散）：預讀的圖、地圖上的人跟著換
+func roster_changed(before: Array) -> void:
+	_preload.roster_changed(WorldDefs.PLAYER)
+	var me := world.player()
+	if WorldMapParty.men(me) != before:
+		_nodes[WorldDefs.PLAYER].queue_free()
+		_party_node(me)
 
 
 func leave_town() -> void:
@@ -541,10 +561,10 @@ func _draw_parties() -> void:
 				_nodes.erase(p["id"])          # 離得很遠了：連同圖一起放掉，再遇到時背景重讀
 				n.queue_free()
 			continue
-		n.position = WorldMapArt.at3((_prev[p["id"]] as Vector2).lerp(p["pos"], k))
+		n.position = WorldMapArt.at3((_prev.get(p["id"], p["pos"]) as Vector2).lerp(p["pos"], k))
 		if p["fight"] != "":
 			n.face_foe(p["pos"], world.party(p["fight"])["pos"])
-		n.animate(p, _prev[p["id"]], running(), _cam.global_basis, _clock)
+		n.animate(p, _prev.get(p["id"], p["pos"]), running(), _cam.global_basis, _clock)
 		var tag := n.get_node("Label") as Label3D
 		if not tag.has_meta("y"):
 			tag.set_meta("y", tag.position.y)
