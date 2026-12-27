@@ -546,7 +546,9 @@ func _storm() -> void:
 			GameConfig.end_world_battle()
 		ends[b.end] = int(ends.get(b.end, 0)) + 1
 		var won := b.won()
-		good = good and (WorldSiege.nation(w, s) == ("a" if won else owner)) and me["siege"] == ""
+		# 玩家打輸要休養或被關幾天，這段時間友軍可能自己打下來，那就不該算在玩家頭上
+		var by_friend: bool = b.end in [WorldBattle.End.LOSE, WorldBattle.End.CAPTURED] and str(w.owners.get(s["id"], {}).get("by", WorldDefs.PLAYER)) != WorldDefs.PLAYER
+		good = good and (WorldSiege.nation(w, s) == ("a" if won else owner) or by_friend) and me["siege"] == ""
 		var x: Array[int] = _nums(b.report[1])
 		if won or b.end == WorldBattle.End.RETREAT:
 			var left := WorldSiege.guard(w, s) if won and w.owners.get(s["id"], {}).get("by", "") == WorldDefs.PLAYER else 0

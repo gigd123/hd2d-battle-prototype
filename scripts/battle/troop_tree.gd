@@ -245,9 +245,7 @@ static func stats_of(fac: Dictionary, troop: Dictionary) -> Dictionary:
 	for d in CharacterStats.SKILLS:
 		if cs.skill(d["id"]) > 0:
 			skills[d["id"]] = cs.skill(d["id"])
-	# hp：直接指定生命（只有 Leo 指定數字、體魄湊不出來的兵種用），沒寫就照體魄
-	var hp_mult := float(troop["hp"]) / TroopDefs.BASE_HP if troop.has("hp") else cs.hp_mult()
-	return {"prof": prof, "hp_mult": hp_mult, "physique": cs.skill("physique"), "skills": skills, "cs": cs}
+	return {"prof": prof, "hp_mult": cs.hp_mult(), "physique": cs.skill("physique"), "skills": skills, "cs": cs}
 
 
 ## 兵種的所有裝備組（mix 的每一組；只寫 kit 就一組；舊寫法 loadout 回傳空）
@@ -788,10 +786,16 @@ static func army_size(id: String) -> int:
 	return 100
 
 
+## 領主帶的第 1 階兵（Leo 2026-12-27：大約一成），從第 2 階換來，第 3 階以上不動
+const LORD_RECRUITS := 0.10
+
+
 ## 國家的預設混合軍團，依比例分配 total 人（最大餘數法，合計剛好 total；比例 0 的不出現）。
 ## 回傳戰鬥設定的編成列 [{unit, loadout, count}]（BattleSetup.armies 的格式），之後玩家可以自己改人數＝調比例
 ## fac_id 也可以是領主的編成 "b:guhong"（見 lord_armies）
-static func army_rows(id: String, total: int) -> Array:
+## recruits：把多少百分點的第 2 階兵換成同一條線的第 1 階（最多換掉一半）。領主的編成一定會換；
+## 國家預設軍團不換，但領主拿它當自己的軍隊時要換（WorldState._new_party）
+static func army_rows(id: String, total: int, recruits := 0.0) -> Array:
 	var fac_id := id.get_slice(":", 0)
 	var fac := faction(fac_id)
 	var army: Array = fac.get("army", [])
@@ -800,16 +804,34 @@ static func army_rows(id: String, total: int) -> Array:
 		for a in fac.get("lord_armies", []):
 			if a["id"] == id.get_slice(":", 1):
 				army = a["army"]
+		recruits = LORD_RECRUITS
+	var counts := _split(army.map(func(row): return float(row[1])), total)
+	if counts.is_empty():
+		return []
+	var ids: Array = army.map(func(row): return str(row[0]))
+	if recruits > 0.0:
+		_add_recruits(fac, ids, counts, roundi(recruits * total))
+	var out: Array = []
+	for k in ids.size():
+		if counts[k] <= 0:
+			continue
+		var t: Dictionary = fac["troops"][ids[k]]
+		out.append({"unit": int(LINES[t["line"]]), "loadout": config_id(fac_id, ids[k]), "count": counts[k]})
+	return out
+
+
+## 照比例把 total 分成整數（最大餘數法，合計剛好 total）；比例全是 0 回傳空的
+static func _split(weights: Array, total: int) -> Array:
 	var sum := 0.0
-	for row in army:
-		sum += float(row[1])
+	for x: float in weights:
+		sum += x
 	if sum <= 0.0:
 		return []
 	var counts: Array = []
 	var rems: Array = []
 	var used := 0
-	for row in army:
-		var exact := float(total) * float(row[1]) / sum
+	for x: float in weights:
+		var exact: float = total * x / sum
 		counts.append(int(floor(exact)))
 		rems.append(exact - floor(exact))
 		used += int(floor(exact))
@@ -821,13 +843,31 @@ static func army_rows(id: String, total: int) -> Array:
 		counts[best] += 1
 		rems[best] = -1.0
 		used += 1
-	var out: Array = []
-	for k in army.size():
-		if counts[k] <= 0:
+	return counts
+
+
+## 第 2 階兵照比例讓出 want 個名額給自己的第 1 階（升級樹上的前一階；沒有前一階的不換），最多讓出一半。直接改 ids、counts
+static func _add_recruits(fac: Dictionary, ids: Array, counts: Array, want: int) -> void:
+	var first := {}                            # 第幾列 → 它的第 1 階
+	var second := 0
+	for k in ids.size():
+		if int(fac["troops"][ids[k]]["tier"]) != 2:
 			continue
-		var t: Dictionary = fac["troops"][str(army[k][0])]
-		out.append({"unit": int(LINES[t["line"]]), "loadout": config_id(fac_id, str(army[k][0])), "count": counts[k]})
-	return out
+		var low := parents_of(fac, ids[k]).filter(func(p): return int(fac["troops"][p]["tier"]) == 1)
+		if not low.is_empty():
+			first[k] = low[0]
+			second += counts[k]
+	var from: Array = first.keys()
+	var give := _split(from.map(func(k): return float(counts[k])), mini(want, second / 2))
+	for g in range(give.size() - 1, -1, -1):   # 從後面插，前面的位置才不會跑掉；新兵排在自己那種第 2 階旁邊，站位不變
+		if give[g] > 0:
+			counts[from[g]] -= give[g]
+			var at := ids.find(first[from[g]])
+			if at >= 0:                        # 兩種第 2 階出自同一種新兵：併成一列
+				counts[at] += give[g]
+			else:
+				ids.insert(from[g] + 1, first[from[g]])
+				counts.insert(from[g] + 1, give[g])
 
 
 ## 誰可以升級成這個兵種（上一階）
@@ -921,9 +961,9 @@ static func describe(fac_id: String, troop_id: String) -> String:
 	for tg in t.get("tags", []):
 		extra += "\nAI：%s" % TAGS.get(tg, tg)
 	var parents := parents_of(fac, troop_id)
-	return "%s　%s線第 %d 階（%s）\n生命 ×%.2f（%s）　技能 %s\n熟練度 %s\n盔甲減傷 %d%%　武器 %s%s\n升級自：%s\n可升級：%s" % [
+	return "%s　%s線第 %d 階（%s）\n生命 ×%.2f（體魄 %d）　技能 %s\n熟練度 %s\n盔甲減傷 %d%%　武器 %s%s\n升級自：%s\n可升級：%s" % [
 		t["name"], LINE_NAMES[t["line"]], int(t["tier"]), fac["tier_rules"][int(t["tier"])]["name"],
-		st["hp_mult"], "指定" if t.has("hp") else "體魄 %d" % st["physique"], skills_text(st), "、".join(prof_txt) if not prof_txt.is_empty() else "0",
+		st["hp_mult"], st["physique"], skills_text(st), "、".join(prof_txt) if not prof_txt.is_empty() else "0",
 		roundi(float(d["armor_reduce"]) * 100.0), equip_text(t), extra,
 		names.call(parents) if not parents.is_empty() else "—（起點兵種）", names.call(t["upgrades"])]
 

@@ -11,7 +11,7 @@ extends RefCounted
 ## 比原本的長戟兵（1.6／1.6／0.35）低，因為他有大盾
 const HEAVY_SPEAR_OVER := {"vs_cavalry": 1.3, "set_spear": 1.3, "cav_pierce": 0.2}
 
-## 鴻翼背嵬：精製札甲。2026-12-27 Leo 指定減傷、生命、馬、箭數、熟練度與技能（兵種的 hp、prof、skills）
+## 鴻翼背嵬：精製札甲。2026-12-27 Leo 指定減傷、生命、馬、箭數、熟練度與技能（體魄 9 = 136、8 = 132）
 const A_HONGYI := {"head": "great_helm", "body": "brigandine", "hands": "gauntlets", "legs": "greaves"}
 const HONGYI_OVER := {"armor_reduce": 0.66}    # 部件湊不出來，直接寫
 const HONGYI_CAV_OVER := {"armor_reduce": 0.72}
@@ -62,13 +62,13 @@ const FACTION := {
 		# 步兵：遠用神臂弓、逼近換長戟、被貼身或在城牆上換刀盾。拿弩、拿戟時沒有盾，怕箭雨
 		{"id": "b_hongyi_guard", "name": "鴻翼戟衛", "look": "b_hongyi_guard", "line": "infantry", "tier": 4, "start": true, "lord_only": WALL_LORDS,
 			"kit": {"weapon": "ji_fine", "ranged": "shenbi_xbow", "close": {"weapon": "dao_fine", "shield": "inf_shield"}, "over": HONGYI_OVER}, "armor": A_HONGYI,
-			"hp": 130.0, "prof": {"one_hand": 90, "polearm": 100, "crossbow": 100}, "skills": {"run": 5, "shield": 6, "power": 7}, "upgrades": []},
+			"physique": 8, "prof": {"one_hand": 100, "polearm": 110, "crossbow": 110}, "skills": {"run": 5, "shield": 6, "power": 8}, "upgrades": []},
 		# 騎兵：先用硬弓射幾箭，收弓平舉騎槍衝鋒，之後換刀盾。近戰比 E 國艾森哈特重裝騎士弱一點
 		{"id": "b_hongyi_rider", "name": "鴻翼驍騎", "look": "b_hongyi_rider", "line": "cavalry", "tier": 4, "start": true, "lord_only": WALL_LORDS,
 			"kit": {"lance": "lance_fine", "weapon": "cav_sword", "shield": "cav_fine", "ranged": "cav_hard_bow", "over": HONGYI_CAV_OVER}, "armor": A_HONGYI,
 			"horse": "royal_horse_b_hongyi", "tags": ["avoid_spears"],
-			"hp": 135.0, "prof": {"one_hand": 110, "polearm": 110, "bow": 110},
-			"skills": {"riding": 7, "archery": 7, "horse_archery": 7, "shield": 6, "power": 7}, "upgrades": []},
+			"physique": 9, "prof": {"one_hand": 120, "polearm": 120, "bow": 130},
+			"skills": {"riding": 7, "archery": 7, "horse_archery": 7, "shield": 7, "power": 8}, "upgrades": []},
 	],
 	"army": [
 		["b_spearman", 12], ["b_heavy_spear", 11], ["b_dao_shield", 10], ["b_heavy_dao", 6], ["b_modao", 9],

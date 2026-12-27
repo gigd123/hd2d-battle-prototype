@@ -240,6 +240,14 @@ func _ready() -> void:
 			cav += int(r["count"]) if int(r["unit"]) == 2 else 0
 			elite += int(r["count"]) if String(r["loadout"]).contains("hongyi") else 0
 		chk("領主編成 %s：100 人裡騎兵 %d 人、背嵬 %d 人" % q, sum == 100 and cav == q[1] and elite == q[2], "%d %d %d" % [sum, cav, elite])
+	# Leo 2026-12-27：一階／二階／三階／四階；二階有一成換成一階。國家預設軍團本身不換，領主拿來用時才換
+	for q in [["a:chris", 0.0, [10, 15, 45, 30]], ["a:edward", 0.0, [10, 25, 35, 30]], ["a:gerwin", 0.0, [10, 35, 35, 20]],
+			["a:grant", 0.0, [10, 40, 28, 22]], ["a", 0.0, [0, 74, 20, 6]], ["a", TroopTree.LORD_RECRUITS, [10, 64, 20, 6]],
+			["b", TroopTree.LORD_RECRUITS, [10, 52, 38, 0]], ["b:xiedong", 0.0, [10, 20, 50, 20]]]:
+		var tiers := [0, 0, 0, 0]
+		for r: Dictionary in TroopTree.army_rows(q[0], 100, q[1]):
+			tiers[int(UnitDefs.get_def(UnitDefs.index_of(r["loadout"]))["tier"]) - 1] += int(r["count"])
+		chk("%s 的兵階比例%s" % [q[0], "（領主帶的）" if q[1] > 0.0 else ""], tiers == q[2], str(tiers))
 	var gu := 0
 	var gh := 0
 	for r: Dictionary in TroopTree.army_rows("b:guhong", TroopTree.army_size("b:guhong")):
