@@ -6255,6 +6255,8 @@ func voluntary_dismount(i: int) -> bool:
 
 ## 自己下馬的人牽馬回來上馬（城牆、雲梯上不能上馬）
 func voluntary_remount(i: int) -> bool:
+	if weapon_sets != null and _led_horse.has(i):
+		weapon_sets.stow(i)
 	if state[i] == State.DEAD or not _led_horse.has(i) or utype[i] != UnitType.INFANTRY or lvl[i] != 0:
 		return false
 	var led: Array = _led_horse[i]
@@ -7782,7 +7784,7 @@ func weapon_sets_line() -> String:
 	var parts: Array[String] = []
 	for t in 2:
 		if weapon_sets.n_bow[t] + weapon_sets.n_close[t] > 0:
-			parts.append(Lang.t("{0}{1} {2}", [BattleSetup.SIDE_NAMES[t], "鴻翼背嵬", weapon_sets.summary_line(t)]))   # i18n:off 名稱待定案
+			parts.append(Lang.t("{0}另帶弓弩的兵 {1}", [BattleSetup.SIDE_NAMES[t], weapon_sets.summary_line(t)]))
 	return "　".join(parts)
 
 

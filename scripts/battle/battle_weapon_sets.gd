@@ -15,6 +15,7 @@ extends RefCounted
 ## 騎兵：
 ##   騎槍或刀 → 弓  附近（收弓距離再遠一點）沒有敵人、有敵隊進到射程、還有箭，離上次收弓超過 CAV_REST 秒
 ##   弓 → 騎槍      射了 CAV_VOLLEY 箭、步行的敵人進到 CAV_STOW、騎兵進到 CAV_STOW_CAV（留衝刺距離）、玩家的行進命令、射完
+## 騎兵下馬、落馬後（kit 的 foot_ranged，2026-12-27 鐵岩騎士）：照步兵的規則先射再近戰；沒寫的只剩近戰武器
 ## 換武器要 SWITCH 秒，這段時間不能出手。射掉的箭、弩上弦的進度、盾的耐久都記在這裡，換來換去不會補滿。
 ## 不用亂數。
 
@@ -43,6 +44,7 @@ var _role := PackedByteArray()        # 每個配置的角色
 var _main := PackedInt32Array()
 var _bow := PackedInt32Array()
 var _close := PackedInt32Array()
+var _volley := PackedInt32Array()     # 騎兵一次射幾支就收弓
 var _men := PackedInt32Array()        # 帶好幾種武器的士兵
 var _foot_ut := {}                    # 步兵 → 原本的類型（守城的步兵是 SWORDSMAN），拿弩時暫時換成弓兵
 var _seen := 0                        # 看過幾個士兵（援軍加進來時接著看）
@@ -78,6 +80,7 @@ func _init(m: BattleManager) -> void:
 		_main.append(int(d["ws_main"]))
 		_bow.append(int(d["ws_bow"]))
 		_close.append(int(d["ws_close"]))
+		_volley.append(int(d["ws_volley"]) if int(d["ws_volley"]) > 0 else CAV_VOLLEY)
 
 
 ## 每步在移動之後呼叫（野戰、攻城戰都是）
@@ -95,6 +98,8 @@ func tick() -> void:
 		if r == Role.NONE:
 			_drawn.erase(i)              # 落馬：只剩刀盾
 			continue
+		if r != Role.BOW and _drawn.has(i) and bm.utype[i] != BattleManager.UnitType.CAVALRY and not _foot_ut.has(i):
+			_drawn.erase(i)              # 拿著弓弩時馬死了或下馬：剩下的箭還在身上
 		if r != Role.BOW and _drawn.has(i):
 			_shots[i] = _ammo(_bow[bm.lo[i]])      # 箭射完，戰鬥程式已經換成主武器
 			_drawn.erase(i)
@@ -158,7 +163,7 @@ func _cavalry(i: int, r: int) -> void:
 	# 玩家下的行進命令不停下來射；電腦指揮的騎兵繞側翼途中會先停下射一輪
 	var moving := order == BattleManager.Order.ROUT or (order == BattleManager.Order.MOVE and bm._cav_task[s] == BattleManager.CavTask.NONE)
 	if r == Role.BOW:
-		if moving or int(_shots[i]) - int(_drawn[i]) >= CAV_VOLLEY or _enemy_near(i, CAV_STOW, 0.0) or _cav_near(i, CAV_STOW_CAV):
+		if moving or int(_shots[i]) - int(_drawn[i]) >= _volley[bm.lo[i]] or _enemy_near(i, CAV_STOW, 0.0) or _cav_near(i, CAV_STOW_CAV):
 			_rest[i] = bm.battle_time + CAV_REST
 			_put_away(i)
 		return
@@ -252,6 +257,12 @@ func _take_bow(i: int) -> void:
 		_foot_ut[i] = bm.utype[i]
 		bm.utype[i] = BattleManager.UnitType.ARCHER
 	n_bow[bm.team[i]] += 1
+
+
+## 拿著弓弩步戰的騎兵要上馬：先收起來（上馬只認步兵）
+func stow(i: int) -> void:
+	if _drawn.has(i) and _foot_ut.has(i):
+		_put_away(i)
 
 
 func _put_away(i: int) -> void:

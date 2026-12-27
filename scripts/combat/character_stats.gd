@@ -21,6 +21,8 @@ extends RefCounted
 ##   shield   盾防   盾牌耐久 +SHIELD_HP_PER／點、舉盾可擋的角度每點 +SHIELD_ANGLE_PER 度（武器格擋不算）
 ##   power    強擊   所有近戰武器傷害 +POWER_PER／點（猛擊技能不算）。跟指揮官戰士型的傷害倍率共用上限 MELEE_BONUS_CAP
 ##
+##   command  統率   只管大地圖：部隊上限每點 +COMMAND_PER 人（Leo 2026-12-27）；戰場上沒有作用
+##
 ## 武器熟練度（每類 0～PROF_MAX）：動作時間 × (1 − PROF_SPEED_PER × 熟練度)
 ##   one_hand 單手｜two_hand 雙手｜polearm 長桿｜bow 弓｜crossbow 弩（目前還沒有弩，先留欄位）
 ##   武器屬於哪一類看 WeaponDefs 的 "prof" 欄位
@@ -64,6 +66,7 @@ const HA_MOVE_CUT := 0.06
 const HA_MOVE_REF := 9.5         # 士兵的速度比例 = 目前速度 ÷ 這個（騎兵基本跑速）；玩家用馬速 ÷ 全速
 const THROW_DMG_PER := 0.03     # 10 點：+30%（比照弓術）
 const THROW_SPEED_PER := 0.025  # 10 點：+25%
+const COMMAND_PER := 10          # 10 點：部隊上限 +100
 const HP_PER := 0.04            # 10 點：騎士 250 → 350、孤鴻 400 → 560
 const SHIELD_HP_PER := 0.06     # 10 點：盾 120 → 192
 const SHIELD_ANGLE_PER := 1.5   # 10 點：75° → 90°
@@ -106,6 +109,7 @@ const SKILLS := [
 	{"id": "physique", "name": "體魄"},
 	{"id": "shield", "name": "盾防"},
 	{"id": "power", "name": "強擊"},
+	{"id": "command", "name": "統率"},
 ]
 const PROFS := [
 	{"id": "one_hand", "name": "單手"},
@@ -532,6 +536,8 @@ func skill_effect(id: String) -> String:
 			return Lang.t("弓箭傷害 +{0}%、準心 {1} 秒收緊、穩住 {2} 秒{3}", [roundi(BOW_DMG_PER * v * 100), "%.2f" % aim_time(), "%.1f" % aim_hold(), Lang.t("、箭飛行 +{0}%", [roundi(BOW_SPEED_PER * v * 100)]) if archery_arrow_speed else ""])
 		"horse_archery":
 			return Lang.t("騎馬射弓：傷害 +{0}%、準心 {1} 秒收緊、穩住 {2} 秒{3}、全速散布 ×{4}", [roundi(HA_DMG_PER * v * 100), "%.2f" % aim_time(true), "%.1f" % aim_hold(true), Lang.t("、箭飛行 +{0}%", [roundi(HA_SPEED_PER * v * 100)]) if archery_arrow_speed else "", "%.2f" % move_spread_mult(1.0)])
+		"command":
+			return Lang.t("大地圖部隊上限 +{0} 人", [COMMAND_PER * v])
 		"physique":
 			return Lang.t("最大生命 +{0}%", [roundi(HP_PER * v * 100)])
 		"shield":

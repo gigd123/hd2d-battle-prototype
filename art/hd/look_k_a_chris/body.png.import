@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://d1423jattimj"
+path="res://.godot/imported/body.png-264b9c00431f833e675456f2fcfc6076.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_k_a_chris/body.png"
+dest_files=["res://.godot/imported/body.png-264b9c00431f833e675456f2fcfc6076.ctex"]
+
+[params]
+

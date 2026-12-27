@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://de3bqxuwcv0x8"
+path="res://.godot/imported/crossbow_n.png-519966706e9b25f45640d6ccc90374b5.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_k_a_ironrock/crossbow_n.png"
+dest_files=["res://.godot/imported/crossbow_n.png-519966706e9b25f45640d6ccc90374b5.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cnhtxcbs6w5t0"
+path="res://.godot/imported/body.png-40ae86bcf11cbd7ab11d09c2f071f1a9.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_k_a_ironrock/body.png"
+dest_files=["res://.godot/imported/body.png-40ae86bcf11cbd7ab11d09c2f071f1a9.ctex"]
+
+[params]
+

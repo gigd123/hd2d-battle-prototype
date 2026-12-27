@@ -258,6 +258,11 @@ const ALL := [
 	# 2026-12-27 D 斯卡德海姆山貓騎士：騎兵戰斧的長柄版，只長 15 公分
 	{"id": "lynx_axe", "name": "山貓爪斧", "shield_dmg": 1.6, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_hl", "player": false,
 		"troop": {"reach": 2.1, "dmg_min": 12.0, "dmg_max": 17.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 100.0, "max_targets": 2, "knock": 1.2}},
+	# 2026-12-27 A 鐵岩騎士專屬：錘頭更重的單手錘，專門對付重甲（破甲 0.33 同雙手錘，騎兵錘是 0.18）；出手慢一點。落馬後拿同一把
+	{"id": "ironrock_mace", "name": "鐵岩錘", "shield_dmg": 1.3, "armor_pierce": 0.33, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hl", "player": false,
+		"troop": {"reach": 1.9, "dmg_min": 14.0, "dmg_max": 18.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 100.0, "max_targets": 2, "knock": 2.2}},
+	{"id": "ironrock_mace_foot", "name": "鐵岩錘", "shield_dmg": 1.3, "armor_pierce": 0.33, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hl", "player": false,
+		"troop": {"reach": 1.55, "dmg_min": 14.0, "dmg_max": 18.0, "cd_min": 1.05, "cd_max": 1.45, "arc_deg": 100.0, "max_targets": 2, "knock": 2.2}},
 	{"id": "cav_mace", "name": "騎兵錘", "shield_dmg": 1.2, "armor_pierce": 0.18, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hl", "player": false,
 		"troop": {"reach": 1.9, "dmg_min": 11.0, "dmg_max": 15.0, "cd_min": 0.9, "cd_max": 1.3, "arc_deg": 100.0, "max_targets": 2, "knock": 2.0}},
 	# ===== 2026-12-16 C 伊斯卡爾王國、E 艾森哈特王國（品質用新的裝備條目表現，不用倍率；畫面沿用同類武器的圖層；示意數值，待量測）=====
@@ -315,16 +320,16 @@ const ALL := [
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
 		"troop": {"range": 52.0, "shot_cd_min": 6.1, "shot_cd_max": 7.3, "shot_anim": 5.0, "reload": true, "proj_dmg": 2.3, "pcrit": 0.01, "pierce": 0.5,
 			"spread": 0.022, "ammo": 30, "proj_shield": 1.4, "proj": "bolt"}},
-	# ===== 2026-12-24 鴻翼背嵬（B 國長城派系領主專屬；背在身上的第二把武器，箭只帶一般弓弩兵的三分之一）=====
+	# ===== 2026-12-24 鴻翼背嵬（B 國長城派系領主專屬；背在身上的第二把武器；箭數 Leo 2026-12-27：弩 20、弓 15）=====
 	# 神臂弓：腳踏上弦的強弩，射程、穿甲跟東方重弩同級，上弦快一點
 	{"id": "shenbi_xbow", "prof": "crossbow", "name": "神臂弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
 		"troop": {"range": 52.0, "shot_cd_min": 6.4, "shot_cd_max": 7.6, "shot_anim": 5.2, "reload": true, "proj_dmg": 2.0, "pcrit": 0.01, "pierce": 0.6,
-			"spread": 0.02, "ammo": 8, "proj_shield": 1.4, "proj": "bolt"}},
+			"spread": 0.02, "ammo": 20, "proj_shield": 1.4, "proj": "bolt"}},
 	# 騎兵硬弓：馬背上拉的硬弓，箭重；射速跟一般弓一樣
 	{"id": "cav_hard_bow", "prof": "bow", "name": "硬弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 40.0, "proj_dmg": 1.35, "pcrit": 0.02, "pierce": 0.2, "spread": 0.04, "ammo": 8}},
+		"troop": {"range": 40.0, "proj_dmg": 1.35, "pcrit": 0.02, "pierce": 0.2, "spread": 0.04, "ammo": 15}},
 	# ===== 2026-12-25 謝冬、許忠的武器（Leo 指定「梨花開山斧」與「藏在背後的弩，精準無比」；數值是起始值，待量測）=====
 	# 開山斧：馬上掄的雙手大斧。跟騎兵大劍同一級，揮得慢一點、範圍小一點，換來雙手斧的破盾與破甲
 	{"id": "cav_great_axe", "prof": "two_hand", "name": "開山斧", "shield_dmg": 2.2, "armor_pierce": 0.2, "break_dmg": 0.6, "break_react": "heavy", "layer": "axe_ts", "anim": "heavy", "hands": 2,

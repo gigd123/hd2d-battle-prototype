@@ -122,9 +122,11 @@ func refresh() -> void:
 	var me := w.player()
 	var wounded := WorldState.count(me, "w")
 	_top.text = "%s　%s　｜　兵力 %d／%d%s　｜　%s　速度 %.1f" % [w.date_text(),
-		"" if view.running() else "（暫停）", WorldState.count(me, "n"), WorldState.count(me, "cap"),
+		"" if view.running() else "（暫停）", WorldState.count(me, "n"), WorldEco.limit(w) if WorldEco.on() else WorldState.count(me, "cap"),
 		"（傷兵 %d）" % wounded if wounded > 0 else "",
 		BattleTerrain.TYPE_NAMES[WorldDefs.terrain_at(me["pos"])], WorldState.speed(me)]
+	if WorldEco.on():
+		_top.text += "\n" + WorldEcoUi.status(w)
 	if WorldDefs.grid and view.moving():
 		_top.text += "　｜　還要走 " + _days(WorldState.hours_left(me))
 	_wait_btn.text = "停下（空白鍵）" if view.moving() else ("停止等待" if view.waiting else "等待（空白鍵）")
@@ -213,14 +215,14 @@ static func _days(h: float) -> String:
 
 
 func _nation(id: String) -> String:
-	return TroopTree.faction(id)["name"]
+	return "強盜" if id == WorldBandits.NATION else TroopTree.faction(id)["name"]
 
 
 # ---------------------------------------------------------------------------
 # 據點面板
 # ---------------------------------------------------------------------------
 func _build_town() -> void:
-	_town = _panel(Control.PRESET_TOP_LEFT, Vector2(16, 72))
+	_town = _panel(Control.PRESET_TOP_LEFT, Vector2(16, 98 if WorldEco.on() else 72))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	_town.add_child(box)
@@ -232,6 +234,8 @@ func _build_town() -> void:
 	_town_note = _label(box, 16)
 	var row := HBoxContainer.new()
 	box.add_child(row)
+	if WorldEco.on():
+		_button(row, "徵兵與糧食", func(): WorldEcoUi.show(self, _town_id), 160)
 	_town_wait = _button(row, "", func(): view.toggle_wait(), 200)
 	_button(row, "出城", func(): view.leave_town(), 100)
 	_town.visible = false
@@ -250,6 +254,9 @@ func _refresh_town() -> void:
 	_town_wait.text = "停止休整" if view.waiting else "休整補兵"
 	_town_note.text = "還缺 %d 人，每小時補 %d 人；傷兵在這裡恢復較快" % [miss, int(WorldDefs.REFILL_PER_HOUR)] if miss > 0 \
 		else ("兵額已滿，傷兵恢復中" if WorldState.count(me, "w") > 0 else "兵額已滿")
+	if WorldEco.on():
+		_town_wait.text = "停止休整" if view.waiting else "休整"
+		_town_note.text = "在城裡照市價吃飯，傷兵恢復較快；補人要自己徵兵"
 	var key := str(me["troops"])
 	if key == _town_key:
 		return
@@ -259,11 +266,11 @@ func _refresh_town() -> void:
 	for c in _town_grid.get_children():
 		_town_grid.remove_child(c)
 		c.queue_free()
-	for h in ["兵種", "健康", "傷兵", "編成"]:
+	for h in ["兵種", "健康", "傷兵", "日餉" if WorldEco.on() else "編成"]:
 		_label(_town_grid, 16).text = h
 		_town_grid.get_child(-1).add_theme_color_override("font_color", Color(1.0, 0.9, 0.6))
 	for r in me["troops"]:
-		for v in [TroopTree.plain_name(UnitDefs.get_def(UnitDefs.index_of(r["loadout"]))), str(r["n"]), str(r["w"]), str(r["cap"])]:
+		for v in [TroopTree.plain_name(UnitDefs.get_def(UnitDefs.index_of(r["loadout"]))), str(r["n"]), str(r["w"]), str(WorldEco.wage(r["loadout"]) if WorldEco.on() else r["cap"])]:
 			_label(_town_grid, 16).text = v
 	_town.reset_size()
 
