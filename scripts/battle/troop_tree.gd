@@ -245,7 +245,9 @@ static func stats_of(fac: Dictionary, troop: Dictionary) -> Dictionary:
 	for d in CharacterStats.SKILLS:
 		if cs.skill(d["id"]) > 0:
 			skills[d["id"]] = cs.skill(d["id"])
-	return {"prof": prof, "hp_mult": cs.hp_mult(), "physique": cs.skill("physique"), "skills": skills, "cs": cs}
+	# hp：直接指定生命（只有 Leo 指定數字、體魄湊不出來的兵種用），沒寫就照體魄
+	var hp_mult := float(troop["hp"]) / TroopDefs.BASE_HP if troop.has("hp") else cs.hp_mult()
+	return {"prof": prof, "hp_mult": hp_mult, "physique": cs.skill("physique"), "skills": skills, "cs": cs}
 
 
 ## 兵種的所有裝備組（mix 的每一組；只寫 kit 就一組；舊寫法 loadout 回傳空）
@@ -919,9 +921,9 @@ static func describe(fac_id: String, troop_id: String) -> String:
 	for tg in t.get("tags", []):
 		extra += "\nAI：%s" % TAGS.get(tg, tg)
 	var parents := parents_of(fac, troop_id)
-	return "%s　%s線第 %d 階（%s）\n生命 ×%.2f（體魄 %d）　技能 %s\n熟練度 %s\n盔甲減傷 %d%%　武器 %s%s\n升級自：%s\n可升級：%s" % [
+	return "%s　%s線第 %d 階（%s）\n生命 ×%.2f（%s）　技能 %s\n熟練度 %s\n盔甲減傷 %d%%　武器 %s%s\n升級自：%s\n可升級：%s" % [
 		t["name"], LINE_NAMES[t["line"]], int(t["tier"]), fac["tier_rules"][int(t["tier"])]["name"],
-		st["hp_mult"], st["physique"], skills_text(st), "、".join(prof_txt) if not prof_txt.is_empty() else "0",
+		st["hp_mult"], "指定" if t.has("hp") else "體魄 %d" % st["physique"], skills_text(st), "、".join(prof_txt) if not prof_txt.is_empty() else "0",
 		roundi(float(d["armor_reduce"]) * 100.0), equip_text(t), extra,
 		names.call(parents) if not parents.is_empty() else "—（起點兵種）", names.call(t["upgrades"])]
 

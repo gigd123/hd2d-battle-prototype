@@ -105,11 +105,11 @@ const FACTION := {
 		# 愛德華（Leo 2026-12-25）：騎兵 50%，擅長快速行軍與進攻，步兵、弓弩都少。2026-12-27 起其中 20% 是疾風騎士
 		{"id": "edward", "name": "愛德華的軍團", "army": [
 			["a_spearman", 14], ["a_swordsman", 14], ["a_heavy_inf", 6], ["a_archer", 9], ["a_crossbow", 7],
-			["a_gale", 20], ["a_light_cav", 10], ["a_noble_cav", 12], ["a_knight", 6], ["a_heavy_knight", 2]]},
+			["a_gale", 20], ["a_light_cav", 4], ["a_noble_cav", 2], ["a_knight", 22], ["a_heavy_knight", 2]]},
 		# 克里斯（Leo 2026-12-27）：混合型，鐵岩騎士 20%，步兵與弩兵都紮實
 		{"id": "chris", "name": "克里斯的軍團", "army": [
 			["a_ironrock", 20], ["a_light_cav", 4], ["a_noble_cav", 8], ["a_knight", 4],
-			["a_spearman", 14], ["a_swordsman", 12], ["a_heavy_inf", 14], ["a_archer", 9], ["a_crossbow", 15]]},
+			["a_spearman", 5], ["a_swordsman", 4], ["a_heavy_inf", 31], ["a_archer", 9], ["a_crossbow", 15]]},
 		# 葛蘭特（愛德華的舅舅）、葛爾文（克里斯的堂兄）：國家預設軍團，10% 的騎士換成私兵
 		{"id": "grant", "name": "葛蘭特的軍團", "army": [
 			["a_gale", 10], ["a_light_cav", 6], ["a_noble_cav", 16], ["a_knight", 6], ["a_heavy_knight", 2],

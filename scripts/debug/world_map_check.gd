@@ -797,6 +797,11 @@ func _raids() -> void:
 	for row in seat["troops"]:
 		row["n"] = 0
 	WorldState.changed(seat)
+	for p: Dictionary in w.parties:            # 其他領主也只剩一小半：不然誰先趕來解圍，會決定打不打得下來
+		if p["nation"] == "b" and p != seat:
+			for row in p["troops"]:
+				row["n"] = ceili(int(row["n"]) * 0.3)
+			WorldState.changed(p)
 	w.calls["b"] = 1 << 40                     # 攻下之後才看國王多快召集
 	w.save_json(tmp_path)
 	var v := WorldState.load_json(tmp_path)

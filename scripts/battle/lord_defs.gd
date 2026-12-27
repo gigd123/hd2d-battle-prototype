@@ -65,8 +65,8 @@ const LORDS := [
 	{"id": "b_xue", "fac": "b", "name": "薛鎮", "title": "將軍", "troop": "b_modao", "kit": 0, "home": "b_castle_lock"},
 	{"id": "b_gu", "fac": "b", "name": "顧行遠", "title": "刺史", "troop": "b_dao_shield", "kit": 0, "look": "w_b_gu"},
 	{"id": "b_qin", "fac": "b", "name": "秦牧野", "title": "將軍", "troop": "b_elite_cav", "kit": 0, "look": "w_b_qin"},
-	{"id": "b_xiedong", "fac": "b", "name": "謝冬", "title": "將軍", "troop": "b_hongyi_rider", "kit": {"weapon": "cav_great_axe", "over": {"armor_reduce": 0.70}}, "horse": "royal_horse_b_xiedong", "look": "w_b_xiedong"},
-	{"id": "b_xuzhong", "fac": "b", "name": "許忠", "title": "將軍", "troop": "b_hongyi_rider", "kit": {"weapon": "cav_sword", "shield": "cav_fine", "ranged": "cav_xbow", "over": {"armor_reduce": 0.70}}, "look": "w_b_xuzhong"},
+	{"id": "b_xiedong", "fac": "b", "name": "謝冬", "title": "將軍", "troop": "b_hongyi_rider", "kit": {"weapon": "cav_great_axe", "over": {"armor_reduce": 0.72}}, "horse": "royal_horse_b_xiedong", "look": "w_b_xiedong"},
+	{"id": "b_xuzhong", "fac": "b", "name": "許忠", "title": "將軍", "troop": "b_hongyi_rider", "kit": {"weapon": "cav_sword", "shield": "cav_fine", "ranged": "cav_xbow", "over": {"armor_reduce": 0.72}}, "look": "w_b_xuzhong"},
 	{"id": "b_tian", "fac": "b", "name": "田大成", "title": "莊主", "troop": "b_spearman", "kit": 0, "look": "w_b_tian", "village": true},
 	{"id": "b_du", "fac": "b", "name": "杜九", "title": "寨主", "troop": "b_light_cav", "kit": 0, "look": "w_b_du", "village": true},
 	# C 伊斯卡爾王國

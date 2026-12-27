@@ -320,16 +320,16 @@ const ALL := [
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
 		"troop": {"range": 52.0, "shot_cd_min": 6.1, "shot_cd_max": 7.3, "shot_anim": 5.0, "reload": true, "proj_dmg": 2.3, "pcrit": 0.01, "pierce": 0.5,
 			"spread": 0.022, "ammo": 30, "proj_shield": 1.4, "proj": "bolt"}},
-	# ===== 2026-12-24 鴻翼背嵬（B 國長城派系領主專屬；背在身上的第二把武器，箭只帶一般弓弩兵的三分之一）=====
+	# ===== 2026-12-24 鴻翼背嵬（B 國長城派系領主專屬；背在身上的第二把武器；箭數 Leo 2026-12-27：弩 20、弓 15）=====
 	# 神臂弓：腳踏上弦的強弩，射程、穿甲跟東方重弩同級，上弦快一點
 	{"id": "shenbi_xbow", "prof": "crossbow", "name": "神臂弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
 		"troop": {"range": 52.0, "shot_cd_min": 6.4, "shot_cd_max": 7.6, "shot_anim": 5.2, "reload": true, "proj_dmg": 2.0, "pcrit": 0.01, "pierce": 0.6,
-			"spread": 0.02, "ammo": 8, "proj_shield": 1.4, "proj": "bolt"}},
+			"spread": 0.02, "ammo": 20, "proj_shield": 1.4, "proj": "bolt"}},
 	# 騎兵硬弓：馬背上拉的硬弓，箭重；射速跟一般弓一樣
 	{"id": "cav_hard_bow", "prof": "bow", "name": "硬弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 40.0, "proj_dmg": 1.35, "pcrit": 0.02, "pierce": 0.2, "spread": 0.04, "ammo": 8}},
+		"troop": {"range": 40.0, "proj_dmg": 1.35, "pcrit": 0.02, "pierce": 0.2, "spread": 0.04, "ammo": 15}},
 	# ===== 2026-12-25 謝冬、許忠的武器（Leo 指定「梨花開山斧」與「藏在背後的弩，精準無比」；數值是起始值，待量測）=====
 	# 開山斧：馬上掄的雙手大斧。跟騎兵大劍同一級，揮得慢一點、範圍小一點，換來雙手斧的破盾與破甲
 	{"id": "cav_great_axe", "prof": "two_hand", "name": "開山斧", "shield_dmg": 2.2, "armor_pierce": 0.2, "break_dmg": 0.6, "break_react": "heavy", "layer": "axe_ts", "anim": "heavy", "hands": 2,
