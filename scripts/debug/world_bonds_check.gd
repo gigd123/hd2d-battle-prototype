@@ -1,7 +1,8 @@
 extends Node
 ## 好感、性格、俘虜、招降的檢查（不開畫面）：godot --headless --path . res://scenes/world_bonds_check.tscn
-## 後面加 -- rules、-- run、-- view 可以只跑一部分。結尾 PASS／FAIL。劇情設定檔用假的，不讀真的那一份。
+## 後面加 -- rules、-- acts、-- run、-- view 可以只跑一部分。結尾 PASS／FAIL。劇情設定檔用假的，不讀真的那一份。
 ##   rules  性格名冊、增減、送禮、俘虜、招降條件、存讀檔；有真的劇情設定檔時，檢查裡面的代號與格式
+##   acts   性格與交情影響行動：響應召集、約好友救援、遠近參戰、追擊、騷擾敵境
 ##   run    領主自己跑 60 天，中途有人投向別國，存讀檔後結果相同
 ##   view   視窗打得開、按鈕有作用
 
@@ -25,10 +26,12 @@ func _ready() -> void:
 		"a_reynard": {"need": 60, "weak": true, "leader": "a_grant", "follow": 30, "crown_need": 95},
 		"a_corwin": {"need": 50, "weak": true, "leader": "a_grant", "follow": 30, "sworn": true}}}
 	var parts := Array(OS.get_cmdline_user_args())
-	var all := not parts.any(func(a): return a in ["rules", "run", "view"])
+	var all := not parts.any(func(a): return a in ["rules", "acts", "run", "view"])
 	if all or "rules" in parts:
 		_rules()
 		_judge()
+	if all or "acts" in parts:
+		_acts()
 	if all or "run" in parts:
 		_run()
 	if all or "view" in parts:
@@ -202,6 +205,99 @@ func _story_file() -> void:
 	var rules: Dictionary = d.get("recruit", {})
 	chk("劇情設定檔的代號與格式", pairs.all(func(k): return k.size() == 2 and known.call(k[0]) and known.call(k[1]) and k[0] < k[1])
 		and rules.keys().all(known) and rules.values().all(func(r): return r.has("need") and (not r.has("leader") or known.call(r["leader"]))))
+
+
+## 只剩這幾位在外面站好，其他領主全部待在城裡休養、不響應、不出門
+func _only(at: Dictionary) -> WorldState:
+	var w := WorldState.new_game()
+	for n in WorldDefs.CALL_EVERY:
+		w.calls[n] = 1 << 40
+	for p in w.parties:
+		if not at.has(p["id"]):
+			p["rest"] = 1 << 30
+			continue
+		p["pos"] = at[p["id"]]
+		p["inside"] = ""
+	w.player()["pos"] = WorldState.gate(WorldDefs.settlement("a_capital"))
+	return w
+
+
+func _acts() -> void:
+	var w := WorldState.new_game()
+	var id := func(look): return WorldBonds.id_of(look)
+	var c := func(look, town := ""): return WorldTemper.answer_chance(w, id.call(look), town)
+	chk("響應出兵：國王、忠誠的一定來，好戰的比多疑的高很多", c.call("a_king") == 100 and c.call("a_rupert") == 100 and c.call("a_deane") >= c.call("a_corwin") + 40,
+		"狄恩 %d、柯文 %d、海瑟 %d、艾許林 %d" % [c.call("a_deane"), c.call("a_corwin"), c.call("a_hesser"), c.call("a_ashlin")])
+	chk("救援：溫厚的比出兵願意，貪利的比出兵不願意", c.call("a_ashlin", "a_town_port") > c.call("a_ashlin") and c.call("a_glenn", "a_town_silver") < c.call("a_glenn"))
+	chk("好友的城一定來", c.call("a_chris", "a_castle_hunt") == 100 and WorldTemper.tie(w, id.call("a_chris"), "a_castle_hunt") == 1)
+	var came := 0
+	for i in 400:
+		w.ticks = i * int(WorldTemper.ANSWER_DAYS * 24.0 / WorldState.TICK)
+		came += int(WorldTemper.answers(w, id.call("a_corwin")))
+	chk("實際來的次數符合機率", absf(came / 4.0 - c.call("a_corwin")) < 8.0, "%d／400" % came)
+	w.ticks = 0
+	var was := WorldBonds.between(w, id.call("a_corwin"), id.call("a_king"))
+	var wall := WorldDefs.settlement("b_castle")
+	WorldCampaign._call(w, "a", "attack", wall, "a_castle", [w.party(id.call("a_king")), w.party(id.call("a_deane"))], [id.call("a_corwin")])
+	chk("沒來的：消息裡看得到，跟國王的交情變差", w.events[-1]["text"].contains("柯文男爵沒有響應") and WorldBonds.between(w, id.call("a_corwin"), id.call("a_king")) == was + WorldTemper.SNUB, w.events[-1]["text"])
+	# 去敵境
+	var raids := func(look): return WorldTemper.raid_count(WorldLords.def_of(w.party(id.call(look))))
+	chk("好戰的多去、溫厚的不去；艾森哈特照樣不出國境", raids.call("a_deane") == 3 and raids.call("a_ashlin") == 0 and raids.call("b_qin") == 1 and raids.call("b_wei") == 0 and raids.call("e_konrad") == 0)
+	# 境外部落、玩家、強盜照舊
+	chk("沒有性格的不受影響", WorldTemper.rate(w.player(), "dare") == 1.0 and WorldTemper.answer_chance(w, WorldDefs.PLAYER) == 100)
+	# 貓爪團：山貓的城堡被一支軍隊圍住，國王不會召集，好友自己約好去救
+	var cape := WorldDefs.settlement("d_castle_cape")
+	var foe: String = id.call("a_marshal")
+	w = _only({foe: WorldState.gate(cape)})
+	var pack: Array = ["d_jorn", "d_magnus", "d_folke", "d_torvald"].map(func(k): return id.call(k))
+	for q in w.parties:
+		if q["nation"] == "d":
+			q["rest"] = 0
+			q["stay"] = 1 << 30
+	w.party(foe)["siege"] = cape["id"]
+	w.sieges.append({"town": cape["id"], "nation": "a", "since": 0, "until": 1 << 30, "storm": false})
+	WorldCampaign._pals(w)
+	chk("好友約好去救", not WorldCampaign._relief(w, "d") and w.campaigns.size() == 1, "" if w.events.is_empty() else w.events[-1]["text"])
+	chk("去的只有好友", not w.campaigns.is_empty() and w.campaigns[0]["who"].all(func(q): return q in pack))
+	var v := WorldState.from_dict(JSON.parse_string(JSON.stringify(w.to_dict(), "", true, true)))
+	while not w.campaigns.is_empty() and w.ticks < 2000:
+		w.tick()
+		v.tick()
+	chk("去救的路上存讀檔，結果相同", v.to_dict() == w.to_dict())
+	chk("解圍成功", w.sieges.is_empty() and WorldSiege.nation(w, cape) == "d", "%.0f 小時" % w.hours())
+	# 遠近參戰：25 單位外，好友來，普通交情的不來
+	var at := WorldState.gate(WorldDefs.settlement("d_castle_wood")) + Vector2(0, 6)
+	var lead: String = id.call("d_jorn")
+	var spot := Vector2.INF
+	for k in 16:
+		var g := WorldDefs.grid.open_near(at + Vector2.from_angle(TAU * k / 16.0) * 24.0)
+		if spot == Vector2.INF and g != Vector2.INF and at.distance_to(g) > 18.0 and at.distance_to(g) < 28.0 and WorldDefs.grid.clear(at, g):
+			spot = g
+	var pal: String = id.call("d_folke")
+	var other: String = id.call("d_harvar")
+	w = _only({lead: at, pal: spot, other: spot})
+	var team := WorldFight.team(w, lead, at).map(func(q): return q["id"])
+	chk("好友從遠一點的地方趕來一起打，普通交情的不來", spot != Vector2.INF and pal in team and not other in team)
+	w.party(pal)["pos"] = at
+	w.party(other)["pos"] = at
+	WorldBonds.bump(w, lead, other, -100)
+	team = WorldFight.team(w, lead, at).map(func(q): return q["id"])
+	chk("討厭帶頭的，在旁邊也不幫", pal in team and not other in team)
+	# 朋友被追：把握不夠時不會自己去打，但朋友被追就去
+	var hunter: String = id.call("a_king")
+	w = _only({lead: at, pal: spot, hunter: at.lerp(spot, 0.5)})
+	w.party(hunter)["troops"][0]["n"] = 1
+	WorldState.changed(w.party(hunter))
+	for r in w.party(pal)["troops"]:
+		r["n"] = int(r["n"] * 0.75)
+	WorldState.changed(w.party(pal))
+	var alone := WorldLords._chase(w, w.party(pal))
+	w.go_party(hunter, lead)
+	chk("朋友被追，去救", not alone and WorldLords._chase(w, w.party(pal)) and w.party(pal)["plan"] == "aid" and w.party(pal)["go"]["id"] == hunter)
+	w.party(lead)["nation"] = "a"
+	w.party(pal)["go"] = WorldState._no_go()
+	w.party(hunter)["inside"] = "a_capital"
+	chk("好友投向別國，不會主動打他", not WorldLords._chase(w, w.party(pal)))
 
 
 func _run() -> void:
