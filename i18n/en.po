@@ -326,6 +326,9 @@ msgstr "Ladder {n} is up"
 msgid "城門被攻破！"
 msgstr "The gate has fallen!"
 
+msgid "攻方一部分騎兵下馬爬梯"
+msgstr "Some attacking cavalry dismount to climb the ladders"
+
 msgid "攻方騎兵下馬推攻城槌"
 msgstr "Attacking cavalry dismount to push the ram"
 
