@@ -2182,3 +2182,36 @@ msgstr "Defend (fight the battle)"
 
 msgid "突圍（走散約一成的人）"
 msgstr "Break out (about a tenth of your men are lost)"
+
+msgid "糧食吃完了，{0} 人離開。沒東西吃的時候傷兵不會好"
+msgstr "Out of food. Men who left: {0}. The wounded will not heal while you are starving"
+
+msgid "軍餉少發 {0} 金，{1} 人離開"
+msgstr "Wages short by {0} gold. Men who left: {1}"
+
+msgid "軍餉少發 {0} 金"
+msgstr "Wages short by {0} gold"
+
+msgid "戰利品：{0} 金、{1} 份糧"
+msgstr "Spoils: {0} gold, {1} rations"
+
+msgid "被搜走 {0} 金，糧食全部丟了"
+msgstr "Your captors took {0} gold and all your food"
+
+msgid "金幣 {0}（每天軍餉 {1}）　｜　糧食 {2} 份，夠吃 {3} 天"
+msgstr "Gold {0} (daily wages {1})  |  Food {2}, lasts {3} days"
+
+msgid "{0}　徵兵與糧食"
+msgstr "{0}: recruits and food"
+
+msgid "金幣 {0}　｜　部隊 {1}／{2} 人　｜　每天軍餉 {3} 金、吃 {4} 份糧"
+msgstr "Gold {0}  |  Men {1}/{2}  |  Per day: wages {3} gold, food {4}"
+
+msgid "可以徵的人（{0} 天後換一批）"
+msgstr "Recruits (days until new ones: {0})"
+
+msgid "糧食 {0} 份，夠吃 {1} 天（最多帶 {2} 天）　每 10 份 {3} 金"
+msgstr "Food {0}, lasts {1} days (carry limit {2} days)  {3} gold per 10"
+
+msgid "買 {0} 天份"
+msgstr "Buy for {0} d"
