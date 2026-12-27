@@ -234,6 +234,8 @@ func _process(delta: float) -> void:
 			_read_events()
 		_show_owners()
 		_drop_gone()
+	if not world.bonds["held"].is_empty() and not ui.menu_open():      # 戰報看完，處置剛抓到的領主
+		WorldBondsUi.held(ui)
 	_look_around()
 	_preload.poll()
 	_draw_parties()
@@ -309,7 +311,9 @@ func _read_events() -> void:
 				ui.show_siege(e["id"])
 			"meet":
 				var q := world.party(e["id"])
-				if q["nation"] == world.player()["nation"]:
+				if q["nation"] == world.player()["nation"] and WorldBonds.is_lord(q["id"]):
+					WorldBondsUi.talk(ui, q["id"])
+				elif q["nation"] == world.player()["nation"]:
 					ui.toast("與 %s 會合" % q["name"])
 				else:
 					ui.show_encounter(e["id"])
@@ -401,6 +405,13 @@ func roster_changed(before: Array) -> void:
 	if WorldMapParty.men(me) != before:
 		_nodes[WorldDefs.PLAYER].queue_free()
 		_party_node(me)
+
+
+## 領主換了國家：地圖上的旗子與顏色重做
+func refresh_party(id: String) -> void:
+	if _nodes.has(id):
+		_nodes[id].queue_free()
+		_nodes.erase(id)
 
 
 func leave_town() -> void:

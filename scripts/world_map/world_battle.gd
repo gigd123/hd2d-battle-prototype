@@ -19,6 +19,7 @@ var _edge_at_start := 1.0                 # 兩邊的相剋與地形，開打時
 var can_save := true
 var end := -1                              # 怎麼收場（End），-1 = 還沒
 var done := false                          # 已經寫回名冊（同一場不會寫兩次）
+var relief := false                       # 這一仗是守城，或打跑圍城的敵軍
 var _spoils := {}                          # 打贏時的戰利品（WorldEco.spoils）
 var _drill := 0.0                          # 這一場每個士兵分到的經驗（WorldUpgrade.per_head）
 var report: Array[String] = []             # 戰報（第一行是標題）
@@ -432,6 +433,7 @@ func won() -> bool:
 func _close(how: End, res: BattleResult) -> void:
 	done = true
 	end = how
+	relief = defend or them.any(func(p): return p.get("siege", "") != "")
 	if how == End.WIN and WorldEco.on():
 		_spoils = WorldEco.spoils(self, res)
 	if WorldEco.on():
@@ -480,6 +482,8 @@ func _after() -> void:
 		var line := WorldUpgrade.drill(world.player(), _drill)
 		if line != "":
 			report.append(line)
+	if WorldBonds.on():
+		report.append_array(WorldBonds.after_battle(self))
 	world.player()["safe"] = world.ticks + int(WorldDefs.SAFE_HOURS / WorldState.TICK)
 	if can_save:
 		world.save_json(WorldState.save_path())

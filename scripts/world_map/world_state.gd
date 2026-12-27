@@ -52,6 +52,8 @@ var calls := {}
 var eco := {}
 ## 境外部落入侵（WorldTribes）
 var raids := WorldTribes.fresh()
+## 好感、俘虜、稱王（WorldBonds）
+var bonds := WorldBonds.fresh()
 
 
 static func save_path() -> String:
@@ -229,6 +231,7 @@ func tick() -> void:
 		WorldSiege.tick(self)
 		WorldCampaign.tick(self)
 		WorldTribes.tick(self)
+		WorldBonds.tick(self)
 	if WorldEco.on():
 		WorldEco.tick(self)
 
@@ -254,6 +257,12 @@ func _end_fight(f: Dictionary) -> void:
 	var won := WorldBattle.settle_lords(a, b, hash([ticks, f["a"], f["b"]]), WorldDefs.terrain_at(a[0]["pos"]))
 	var win := a if won else b
 	var lose := b if won else a
+	if WorldBonds.on():
+		var saved: Array = []                  # 敗方正在圍城：城裡的人被救了
+		for id in lose.map(func(p): return p["siege"]):
+			if id != "":
+				saved = WorldSiege.defenders(self, id)
+		WorldBonds.lords_fought(self, win, lose, saved)
 	var t := {}
 	for p in lose:
 		var s := fall_back(p["id"], WorldDefs.REST_HOURS)
@@ -472,7 +481,7 @@ func to_dict() -> Dictionary:
 		out.append(d)
 	return {"version": VERSION, "map": WorldDefs.map, "size": [WorldDefs.size.x, WorldDefs.size.y], "ticks": ticks, "parties": out, "fights": fights.duplicate(true),
 		"owners": owners.duplicate(true), "guards": guards.duplicate(), "sieges": sieges.duplicate(true),
-		"campaigns": campaigns.duplicate(true), "calls": calls.duplicate(), "raids": raids.duplicate(true), "eco": eco.duplicate(true)}
+		"campaigns": campaigns.duplicate(true), "calls": calls.duplicate(), "raids": raids.duplicate(true), "eco": eco.duplicate(true), "bonds": bonds.duplicate(true)}
 
 
 ## 格式不對（壞檔、版本不同、別張地圖的、地圖大小變了、少了玩家）回傳 null
@@ -528,8 +537,9 @@ static func from_dict(d: Dictionary) -> WorldState:
 	if w.player().is_empty():
 		return null
 	w.eco = WorldEco.load_eco(w, d.get("eco", {}))
+	w.bonds = WorldBonds.read(d.get("bonds", {}))
 	for e in WorldDefs.parties:                # 存檔之後才加進地圖的領主
-		if w.party(e["id"]).is_empty():
+		if w.party(e["id"]).is_empty() and not e["id"] in w.bonds["exiled"]:
 			w.parties.append(_new_party(e))
 	for p in w.parties:                        # 據點被拿掉、改到別國：不要卡在不存在的地方
 		if p["inside"] != "" and (WorldDefs.settlement(p["inside"]).is_empty() or WorldSiege.nation(w, WorldDefs.settlement(p["inside"])) != p["nation"]):

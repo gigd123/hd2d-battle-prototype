@@ -2264,6 +2264,191 @@ msgstr "Food {0}, lasts {1} days (carry limit {2} days)  {3} gold per 10"
 msgid "買 {0} 天份"
 msgstr "Buy for {0} d"
 
+# --- 好感與領主性格（scripts/world_map/world_bonds.gd、world_bonds_ui.gd） ---
+
+msgid "正直"
+msgstr "Upright"
+
+msgid "忠誠"
+msgstr "Loyal"
+
+msgid "溫厚"
+msgstr "Kind"
+
+msgid "好戰"
+msgstr "Warlike"
+
+msgid "高傲"
+msgstr "Proud"
+
+msgid "多疑"
+msgstr "Wary"
+
+msgid "貪利"
+msgstr "Greedy"
+
+msgid "務實"
+msgstr "Pragmatic"
+
+msgid "生死之交"
+msgstr "Sworn friends"
+
+msgid "交情深厚"
+msgstr "Close"
+
+msgid "友善"
+msgstr "Friendly"
+
+msgid "普通"
+msgstr "Neutral"
+
+msgid "冷淡"
+msgstr "Cold"
+
+msgid "厭惡"
+msgstr "Hostile"
+
+msgid "仇視"
+msgstr "Hateful"
+
+msgid "好感：{0}"
+msgstr "Relations: {0}"
+
+msgid "好感：{0}，另有 {1} 位也聽說了"
+msgstr "Relations: {0}. Others who heard of it: {1}"
+
+msgid "俘虜了 {0}，等你處置"
+msgstr "Captured {0}. Their fate is yours to decide"
+
+msgid "你們的交情已經不是送禮能再增進的了"
+msgstr "Gifts can no longer bring you closer"
+
+msgid "最近才收過你的禮，{0} 天後再說"
+msgstr "Accepted a gift from you recently. Days until the next: {0}"
+
+msgid "對方已經在你這一邊"
+msgstr "Already on your side"
+
+msgid "境外的部落不會歸順"
+msgstr "The tribes beyond the wall will not submit"
+
+msgid "對方已經自立為王，要先擊敗對方的王國、俘虜本人"
+msgstr "A crowned ruler now. Defeat the kingdom and capture its ruler first"
+
+msgid "一國之君不會投向別人"
+msgstr "A ruler will not serve another"
+
+msgid "對方誓死追隨 {0}"
+msgstr "Sworn to follow {0} to the death"
+
+msgid "對方只會追隨一國之君，你還沒有稱王"
+msgstr "Will only follow a ruler, and you wear no crown"
+
+msgid "你這一邊要有 {0} 座城鎮（現在 {1}）"
+msgstr "Towns your side must hold: {0} (now {1})"
+
+msgid "你這一邊要有 {0} 座城堡（現在 {1}）"
+msgstr "Castles your side must hold: {0} (now {1})"
+
+msgid "你這一邊要有 {0} 位領主（現在 {1}）"
+msgstr "Lords your side must have: {0} (now {1})"
+
+msgid "{0}還沒有衰弱，不會離開"
+msgstr "{0} is still strong; no reason to leave"
+
+msgid "交情還不夠：要 {0}，現在 {1}"
+msgstr "Relations too low: need {0}, now {1}"
+
+msgid "{0} 離開{1}，投向{2}"
+msgstr "{0} left {1} and joined {2}"
+
+msgid "{0} 離開奧維薩大陸，流亡海外"
+msgstr "{0} left the continent of Orvessa for exile overseas"
+
+msgid "送禮（你有 {0} 金）"
+msgstr "Give a gift (your gold: {0})"
+
+msgid "{0} 金"
+msgstr "{0} gold"
+
+msgid "對方收下了，好感 +{0}"
+msgstr "Gift accepted. Relations +{0}"
+
+msgid "對你的好感 {0}（{1}）"
+msgstr "Relations with you: {0} ({1})"
+
+msgid "性格：{0}"
+msgstr "Personality: {0}"
+
+msgid "交情好：{0}"
+msgstr "Friends: {0}"
+
+msgid "不和：{0}"
+msgstr "Rivals: {0}"
+
+msgid "對方討厭你，野戰時不會過來幫忙"
+msgstr "Dislikes you and will not join your field battles"
+
+msgid "勸對方投向{0}"
+msgstr "Persuade to join {0}"
+
+msgid "對方拒絕了。{0}"
+msgstr "Refused. {0}"
+
+msgid "{0} 帶著部隊投向你這一邊"
+msgstr "{0} brought an army over to your side"
+
+msgid "{0}　城裡的領主"
+msgstr "{0}: lords in town"
+
+msgid "現在沒有領主在城裡"
+msgstr "No lords are here now"
+
+msgid "{0}（好感 {1}）"
+msgstr "{0} (relations {1})"
+
+msgid "{0}（{1}）成了你的俘虜"
+msgstr "{0} ({1}) is your prisoner"
+
+msgid "放走（對方會離開大陸，你得到好名聲）"
+msgstr "Release into exile (you gain renown)"
+
+msgid "以禮相待，放走"
+msgstr "Treat with honor and release"
+
+msgid "{0} 離開了大陸"
+msgstr "{0} left the continent"
+
+msgid "{0} 記得你的恩情，好感 +{1}"
+msgstr "{0} will remember your mercy. Relations +{1}"
+
+msgid "要 {0} 金贖金才放人"
+msgstr "Demand a ransom of {0} gold"
+
+msgid "收到贖金，{0} 對你的好感 {1}"
+msgstr "Ransom received. Relations with {0}: {1}"
+
+msgid "領主一覽"
+msgstr "Lords"
+
+msgid "性格"
+msgstr "Personality"
+
+msgid "對你的好感"
+msgstr "Relations with you"
+
+msgid "交情最好"
+msgstr "Closest to"
+
+msgid "好感 {0}　{1}"
+msgstr "Relations {0}  {1}"
+
+msgid "與領主交談"
+msgstr "Talk to a lord"
+
+msgid "交談"
+msgstr "Talk"
+
 msgid "部隊與升級（{0} 人可以升級）"
 msgstr "Troops and promotions ({0} ready)"
 
