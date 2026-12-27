@@ -145,6 +145,7 @@ struct DecideRun {
 	double sg_lad_raise[SG_MAX_LADDERS] = {};
 	double sg_lad_x[SG_MAX_LADDERS] = {}, sg_lad_z[SG_MAX_LADDERS] = {};
 	bool sg_arc_ladder = false;
+	double sg_arc_focus = 0.0, sg_arc_counter = 1.0, sg_mouth = 0.0;             // 雙方弓弩優先目標的距離平方折數（GDScript SIEGE_ARC_FOCUS；0 = 關）
 	double sg_arc_pref = 1.0, sg_arc_ram_z = 0.0, sg_carry_r = 2.5, sg_carry_speed = 1.0;
 	// 梯腳排隊點：站著等的距離、放慢的範圍（GDScript QUEUE_STOP、QUEUE_SLOW）
 	double sg_queue_stop = 1.0, sg_queue_slow = 3.0;
@@ -263,6 +264,11 @@ struct DecideRun {
 		if (lpref) {
 			prune = sg_arc_pref;
 		}
+		// 雙方弓弩的任務：守方射推槌兵、攻方壓制牆頂弓弩手（GDScript _siege_focus_mult）
+		const bool focus = i >= 0 && siege && sg_arc_focus > 0.0 && !lpref && utype[i] == b.ut_arc;
+		if (focus) {
+			prune = sg_arc_focus;
+		}
 		while (true) {
 			int ns = -1;
 			double nd = INF_D;
@@ -287,6 +293,9 @@ struct DecideRun {
 				}
 				if (lpref && siege_ladder_target(j)) {
 					d *= sg_arc_pref;
+				}
+				if (focus) {
+					d *= siege_focus_mult(j, my_team);
 				}
 				if (d < best_d && (!siege || i < 0 || siege_can_target(i, j))) {
 					best_d = d;
@@ -498,6 +507,8 @@ struct DecideRun {
 	bool bastion_shadow(double from_z, const Vector3 &to) const;
 	bool siege_can_target(int i, int j) const;
 	bool siege_ladder_target(int j) const;
+	double siege_focus_mult(int j, int my_team) const;
+	bool at_ladder_mouth(int j) const;
 	bool ladder_carrier(int i) const;
 	bool siege_can_target_player(int i) const;
 	int siege_mode(int i, int tg, const Vector3 &tp) const;
@@ -1393,7 +1404,7 @@ struct DecideRun {
 			// 盾擋箭（士兵和玩家射的箭同一套）
 			double cover = 1.0;
 			if (siege && lvl[hit] == 1 && (double)pos[hit].x < b.sg_wall_x1) {
-				cover = b.k_wall_arrow_mult;
+				cover = at_ladder_mouth(hit) ? 1.0 : b.k_wall_arrow_mult;
 			}
 			Vector3 gh = guard ? guard[hit] : Vector3();
 			double sm = 1.0;

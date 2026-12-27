@@ -983,6 +983,26 @@ bool DecideRun::siege_ladder_target(int j) const {
 	return false;
 }
 
+// GDScript _siege_focus_mult：守方射推槌兵；攻方先射梯口的守軍，再射牆頂的弓弩手
+double DecideRun::siege_focus_mult(int j, int my_team) const {
+	if (my_team == sg_attacker) {
+		if (at_ladder_mouth(j)) {
+			return sg_arc_focus;
+		}
+		return (utype[j] == b.ut_arc && lvl[j] == 1) ? sg_arc_counter : 1.0;
+	}
+	return (sq_role[squad[j]] == b.role_ram && !sg_gate_broken) ? sg_arc_focus : 1.0;
+}
+
+// GDScript _at_ladder_mouth：守軍站在架好的雲梯梯口，沒有城垛掩護
+bool DecideRun::at_ladder_mouth(int j) const {
+	if (lvl[j] != 1 || team[j] == sg_attacker || (double)pos[j].x >= b.sg_wall_x1 || sg_arc_focus <= 0.0) {
+		return false;
+	}
+	int lk = nearest_ladder(pos[j].z);
+	return sg_lad_up[lk] && std::fabs((double)pos[j].z - b.sg_ladder_z[lk]) < sg_mouth;
+}
+
 // GDScript _ladder_carrier：正在扛梯的攻方步兵
 bool DecideRun::ladder_carrier(int i) const {
 	if (team[i] != sg_attacker || on_belfry(pos[i].z) || lvl[i] != 0 || (utype[i] != b.ut_inf && utype[i] != b.ut_sword) || sq_role[squad[i]] == b.role_ram) {
@@ -1300,10 +1320,10 @@ void DecideRun::siege_one(int i, double delta) {
 				} else if (drawn && tg >= 0 && b.l_backoff[lo[tg]] && d > (double)b.l_min_d[lo[tg]] * 0.8) {
 					desired = face * (real_t)walk * (real_t)0.7;
 				}
-				if (cav) {
+				if (cav && !b.is_ha(lo[i])) {     // 騎射手的 engage_t 記射了幾支箭（GDScript 同）
 					engage_t[i] = (float)((double)engage_t[i] + delta);
-					if ((double)engage_t[i] > b.k_cav_melee_time) {
-						engage_t[i] = 0.0f;
+					if (std::fmod((double)engage_t[i], b.K_CAV_THROW) > b.k_cav_melee_time) {
+						engage_t[i] = (float)(std::floor((double)engage_t[i] / b.K_CAV_THROW) * b.K_CAV_THROW);
 						disengage_t[i] = (float)b.k_cav_disengage;
 						face = (-face).rotated(Vector3(0, 1, 0), b._g_range(-0.7, 0.7));
 					}
@@ -1666,6 +1686,11 @@ Array BattleSim::siege_pass(const Array &p_soa, const Array &p_sqa, const Array 
 			r.sg_stall = pr[o + 7 + nl] != 0.0;
 			r.sg_stall_reach = pr[o + 8 + nl];
 			r.sg_stall_dy = pr[o + 9 + nl];
+		}
+		if ((int)p_params.size() > o + 12 + nl) {
+			r.sg_arc_focus = pr[o + 10 + nl];
+			r.sg_arc_counter = pr[o + 11 + nl];
+			r.sg_mouth = pr[o + 12 + nl];
 		}
 	}
 	g_state = (uint64_t)p_rng_state;

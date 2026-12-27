@@ -40,6 +40,8 @@ static func mates(w: WorldState, p: Dictionary, at: Vector2, have: Array, men: i
 		var d := at.distance_to(q["pos"])
 		if d > maxf(WorldDefs.CALL_NEAR, WorldDefs.JOIN_RANGE * WorldDefs.stretch) or q["nation"] != p["nation"] or q["id"] == WorldDefs.PLAYER or q["id"] in have:
 			continue
+		if p["id"] == WorldDefs.PLAYER and WorldBonds.of(w, q["id"]) <= WorldBonds.COLD:
+			continue                           # 討厭玩家的不來幫忙
 		if q["inside"] != "" or q["fight"] != "" or q["plan"] in ["flee", "refill"] or WorldState.sums(q)["n"] <= 0 or WorldSiege.storming(w, q):
 			continue
 		var together: bool = (p["siege"] != "" and q["siege"] == p["siege"]) or (not c.is_empty() and WorldCampaign.of(w, q["id"]) == c)

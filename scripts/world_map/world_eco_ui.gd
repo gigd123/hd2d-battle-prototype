@@ -92,6 +92,7 @@ static func show(ui: WorldMapUi, id: String) -> void:
 	var n := 0
 	for k in w.eco["goods"]:
 		n += int(w.eco["goods"][k])
+	ui._button(box, Lang.t("部隊與升級（{0} 人可以升級）", [WorldUpgrade.ready_all(me)]), func(): WorldUpgradeUi.show(ui, again), 420)
 	ui._button(box, Lang.t("賣裝備（{0} 件）", [n]), func(): show_goods(ui, id), 420).disabled = n == 0
 	ui._button(box, "離開（Esc）", ui.close_menu, 420)
 
