@@ -4369,7 +4369,7 @@ func _siege_params(sd: float) -> PackedFloat64Array:
 	for f in siege.moat_fill:
 		a.append(1.0 if f >= 1.0 else 0.0)
 	a.append_array([1.0 if siege_stall else 0.0, STALL_REACH, STALL_LADDER_DY, SIEGE_ARC_FOCUS if GameConfig.siege_arc_focus else 0.0,
-		SIEGE_ARC_COUNTER, LADDER_MOUTH])
+		SIEGE_ARC_COUNTER, LADDER_MOUTH, GameConfig.siege_wall_shot])
 	return a
 
 
@@ -4396,7 +4396,7 @@ func _field_arrows(delta: float) -> void:
 			params.append(lp.x)             # 攻城塔擋箭要知道塔在哪裡
 		for up in siege.ladder_up:
 			params.append(1.0 if up else 0.0)       # 梯口的守軍沒有城垛掩護（_at_ladder_mouth）
-		params.append_array([siege_attacker, SIEGE_ARC_FOCUS if GameConfig.siege_arc_focus else 0.0, LADDER_MOUTH])
+		params.append_array([siege_attacker, SIEGE_ARC_FOCUS if GameConfig.siege_arc_focus else 0.0, LADDER_MOUTH, GameConfig.siege_mouth_cover])
 	var out: Array = native.arrow_pass(_decide_soa(), squad_alive, _arrow_arrays(), params, rng.state)
 	if chk:
 		var dbg0 := [dbg_arrow_hits.duplicate(), dbg_arrow_kills.duplicate(), dbg_wall_block.duplicate(), n_shield_blocks.duplicate(), n_crits.duplicate()]
@@ -5656,6 +5656,8 @@ func _fire_arrow(i: int, p: Vector3, tg: int, d: float, close := false) -> void:
 	arrow_state[k] = 1
 	arrow_life[k] = 4.0
 	arrow_mult[k] = (1.0 + clampf((p.y - tp.y) * HIGH_GROUND_DMG_PER_M, -0.15, 0.35)) * _l_pdmg[l]
+	if siege != null and lvl[i] == 1 and team[i] != siege_attacker:
+		arrow_mult[k] *= GameConfig.siege_wall_shot      # 守軍從牆頂往下射（C++ 同）
 	if close:
 		arrow_mult[k] *= CLOSE_SHOT_DMG
 	arrow_dmg[k] = 0.0
@@ -5783,7 +5785,7 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 		# 盾擋箭（士兵和玩家射的箭同一套）：攻城牆頭掩護、舉盾方向射來的箭大多擋掉、正面中箭盾擋掉一部分
 		var cover := 1.0
 		if siege != null and lvl[hit] == 1 and pos[hit].x < siege.lay.wall_x1:
-			cover = 1.0 if _at_ladder_mouth(hit) else SIEGE_WALL_ARROW_MULT
+			cover = GameConfig.siege_mouth_cover if _at_ladder_mouth(hit) else SIEGE_WALL_ARROW_MULT
 		var gh := guard[hit]
 		var sm := 1.0           # 盾的箭傷倍率（1 = 沒擋到）
 		if gh.y > 0.0 and atk_anim[hit] <= 0.0 and _l_g_arrow[lo[hit]] < 1.0 and shield_hp[hit] != 0.0 and Vector3(gh.x, 0, gh.z).dot(-flat) > GUARD_COS:

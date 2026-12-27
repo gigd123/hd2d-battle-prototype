@@ -440,6 +440,9 @@ Array BattleSim::arrow_pass(const Array &p_soa, const PackedInt32Array &p_squad_
 			r.sg_attacker = (int)pr[23 + nl * 2];   // 梯口的守軍沒有城垛掩護（at_ladder_mouth）
 			r.sg_arc_focus = pr[24 + nl * 2];
 			r.sg_mouth = pr[25 + nl * 2];
+			if ((int)p_params.size() >= 27 + nl * 2) {
+				r.sg_mouth_cover = pr[26 + nl * 2];
+			}
 		}
 	}
 	g_state = (uint64_t)p_rng_state;
