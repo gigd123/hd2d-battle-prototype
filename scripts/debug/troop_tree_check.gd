@@ -119,7 +119,7 @@ func _ready() -> void:
 	chk("D 國投矛兵：5 支投矛（一袋）、丟完換短劍小盾（盔甲熟練度跟著走）", int(jv["ammo"]) == 5 and jsp >= 0 and UnitDefs.get_def(jsp)["unit"] == 0
 		and is_equal_approx(UnitDefs.get_def(jsp)["armor_reduce"], jv["armor_reduce"]), "spent=%d" % jsp)
 	var eb := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_elite_berserker"))
-	chk("D 國精銳狂戰士：雙手斧、積極標籤、沒有狂暴", eb["weapon_id"] == "axe_ts_fine" and (eb["tags"] as Array).has("aggressive"), "%s %s" % [eb["weapon_id"], eb["tags"]])
+	chk("D 國精銳狂戰士：雙手斧、突擊標籤、沒有狂暴", eb["weapon_id"] == "axe_ts_fine" and (eb["tags"] as Array).has("assault"), "%s %s" % [eb["weapon_id"], eb["tags"]])
 	# 第二輪：每人隨機武器、騎槍 ⇄ 近戰武器、技能點數
 	var mx: PackedInt32Array = royal["mix"]
 	chk("重裝騎士每人隨機武器：12 人一輪、帶騎槍的 7 人", mx.size() == 12 and _count_lance(mx) == 7, "%d %d" % [mx.size(), _count_lance(mx)])
@@ -222,7 +222,7 @@ func _ready() -> void:
 			var cl := UnitDefs.get_def(int(d["ws_close"]))
 			chk("%s：貼身配置是短刀加盾，主武器沒有盾" % d["name"], cl["ws_role"] == "close" and cl["weapon_id"] == t[3] and cl["shield"] and not d["shield"] and int(cl["ws_main"]) == m)
 		chk("%s：不在 B 國預設軍團" % d["name"], not TroopTree.army_rows("b", 100).any(func(r: Dictionary) -> bool: return r["loadout"] == "tt:b:" + t[0]))
-	for q in [["b:guhong", 40], ["b:wall", 12]]:
+	for q in [["b:guhong", 60], ["b:wall", 12]]:
 		var n := 0
 		var all := 0
 		for r: Dictionary in TroopTree.army_rows(q[0], 100):
@@ -245,7 +245,7 @@ func _ready() -> void:
 	for r: Dictionary in TroopTree.army_rows("b:guhong", TroopTree.army_size("b:guhong")):
 		gu += int(r["count"])
 		gh += int(r["count"]) if String(r["loadout"]).contains("hongyi") else 0
-	chk("孤鴻的軍團預設 85 人、背嵬 34 人，其他編成 100 人", gu == 85 and gh == 34 and TroopTree.army_size("b") == 100 and TroopTree.army_size("b:wall") == 100, "%d／%d" % [gh, gu])
+	chk("孤鴻的軍團預設 85 人、背嵬 51 人，其他編成 100 人", gu == 85 and gh == 51 and TroopTree.army_size("b") == 100 and TroopTree.army_size("b:wall") == 100, "%d／%d" % [gh, gu])
 	_check_lords()
 	# 盾女：三種外觀各自成一組，盾破了還是同一套；只在希格麗德的編成裡，約三分之一
 	var looks := {}

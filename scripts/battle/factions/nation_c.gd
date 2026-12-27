@@ -26,10 +26,11 @@ const INF_T3 := [
 	{"weapon": "spear", "shield": "large_shield", "w": 1},
 ]
 ## 雪熊戰士：雙手斧為主，也有雙手錘、單手斧＋小盾
+## 2026-12-27 Leo 加強：盾防 2→3、強擊 4→5、單雙手熟練度 45→70、減傷 44%→50%（他給 50～55%；55% 時平原上會贏多數 3 階步兵，所以取 50%。外觀照原本的中甲）
 const BEAR := [
-	{"weapon": "axe_ts", "w": 3},
-	{"weapon": "mace_ts", "w": 1},
-	{"weapon": "axe_hl", "shield": "small_shield", "w": 2},
+	{"weapon": "axe_ts", "over": {"armor_reduce": 0.50}, "w": 3},
+	{"weapon": "mace_ts", "over": {"armor_reduce": 0.50}, "w": 1},
+	{"weapon": "axe_hl", "shield": "small_shield", "over": {"armor_reduce": 0.50}, "w": 2},
 ]
 
 const FACTION := {
@@ -54,8 +55,8 @@ const FACTION := {
 			"upgrades": []},
 		# 特殊：雪熊戰士（一次升級；二、三階之間；雪地約等於三階）
 		{"id": "c_bear", "name": "雪熊戰士", "look": "c_bear", "line": "infantry", "tier": 2, "mix": BEAR, "armor": TroopTree.A_MEDIUM,
-			"prof_level": 45, "skills": {"power": 4, "run": 4},
-			"snow": {"move": 1.22, "atk": 0.77}, "tags": ["aggressive"], "origin": "民兵步兵升一次（特殊兵種，沒有更高階）", "upgrades": []},
+			"prof_level": 70, "skills": {"power": 5, "run": 4, "shield": 3},
+			"snow": {"move": 1.22, "atk": 0.77}, "tags": ["assault"], "origin": "民兵步兵升一次（特殊兵種，沒有更高階）", "upgrades": []},
 		# --- 弓兵線（民兵起點）：近身拿短刀（民兵）／短柄斧 ---
 		{"id": "c_militia_archer", "name": "伊斯卡爾民兵弓箭手", "look": "c_militia_archer", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "sidearm": "dagger"}, "armor": TroopTree.A_LIGHT,
 			"upgrades": ["c_archer", "c_ranger"]},

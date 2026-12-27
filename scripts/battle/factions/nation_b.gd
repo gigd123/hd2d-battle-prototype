@@ -72,17 +72,18 @@ const FACTION := {
 		["b_strongbow", 14], ["b_crossbow", 10], ["b_heavy_xbow", 8],
 		["b_light_cav", 8], ["b_armored_cav", 8], ["b_elite_cav", 4],
 	],
-	# 領主自己的編成（選單的國家清單另外列出來；代號 "b:guhong"）。背嵬軍佔比：孤鴻 40%，長城派系其他領主 12%
+	# 領主自己的編成（選單的國家清單另外列出來；代號 "b:guhong"）。背嵬軍佔比：孤鴻 60%，長城派系其他領主 12%
 	"lord_armies": [
-		# size：別國帶 100 人時他帶幾人。Leo 2026-12-24：精兵多，帶 85 人（對 E 國 74 人：100 人全勝、85 人 14 勝 2 敗、80 人 6 勝 10 敗）
+		# size：別國帶 100 人時他帶幾人。Leo 2026-12-24：精兵多，帶 85 人（對 E 國 74 人：100 人全勝、85 人 14 勝 2 敗、80 人 6 勝 10 敗；這是背嵬 40% 時的量測）
+		# Leo 2026-12-27：背嵬 40% → 60%，其中驍騎 7 成、戟衛 3 成（100 人裡 42＋18）；其他兵種照原本的比例縮
 		{"id": "guhong", "name": "孤鴻的軍團", "size": 85, "army": [
-			["b_hongyi_guard", 26], ["b_hongyi_rider", 14],
-			["b_heavy_spear", 12], ["b_heavy_dao", 12], ["b_modao", 6], ["b_strongbow", 14], ["b_heavy_xbow", 8], ["b_light_cav", 4], ["b_armored_cav", 4]]},
+			["b_hongyi_guard", 18], ["b_hongyi_rider", 42],
+			["b_heavy_spear", 8], ["b_heavy_dao", 8], ["b_modao", 4], ["b_strongbow", 9], ["b_heavy_xbow", 5], ["b_light_cav", 3], ["b_armored_cav", 3]]},
 		{"id": "wall", "name": "長城領主的軍團", "army": [
 			["b_hongyi_guard", 8], ["b_hongyi_rider", 4],
 			["b_spearman", 10], ["b_heavy_spear", 11], ["b_dao_shield", 9], ["b_heavy_dao", 7], ["b_modao", 7],
 			["b_strongbow", 13], ["b_crossbow", 8], ["b_heavy_xbow", 8], ["b_light_cav", 6], ["b_armored_cav", 6], ["b_elite_cav", 3]]},
-		# 孤鴻的兩位親信（Leo 2026-12-25），背嵬各 20%（比長城派系其他領主多，孤鴻的一半；佔比是我們先訂的）
+		# 孤鴻的兩位親信（Leo 2026-12-25），背嵬各 20%（比長城派系其他領主多；佔比是我們先訂的）
 		# 謝冬：騎兵 40%，多是重騎，步兵當陣線
 		{"id": "xiedong", "name": "謝冬的軍團", "army": [
 			["b_hongyi_guard", 8], ["b_hongyi_rider", 12],

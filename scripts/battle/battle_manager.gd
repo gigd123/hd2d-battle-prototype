@@ -69,6 +69,14 @@ const AI_SPEAR_BOUNCE := 7.0    # avoid_spears：衝進正面的長槍隊打了�
 const AI_SPEAR_AVOID_T := 30.0  # 撤出來之後這麼久不再挑那一隊
 const AI_SKIRMISH_R := 20.0     # skirmish：沒被纏住的敵重騎兵離自己這麼近 → 先退開
 const AI_HEAVY_ARMOR := 0.45    # 盔甲減傷到這麼多（受傷倍率 ≤ 0.55）算重甲（重騎兵）
+## 突擊步兵（assault，2026-12-27 Leo）：全軍推進時就排到持盾或持長槍的友軍隊後面，前排接敵後才衝。整隊一起判斷，每 AS_TICK 秒一次
+const AS_GAP := 6.0             # 跟在前排中心後面這麼遠
+const AS_DELAY := 1.5           # 前排接敵這麼久之後衝出去
+const AS_NEAR := 1.0            # 任何敵隊（含騎兵）貼到這麼近 → 不等了，直接衝
+const AS_WAIT_MAX := 20.0       # 全軍衝鋒後最多再跟這麼久，避免站著發呆
+const AS_LEAD_R := 30.0         # 只跟這麼近的友軍
+const AS_LEAD_SHARE := 12.0     # 已經有別的突擊隊跟著的前排，挑的時候當作遠這麼多（分散開）
+const AS_TICK := 0.25
 const AI_AGGRO_RANGE := 45.0    # aggressive：敵步兵／弓兵進到這麼近就自己衝上去（不等對射）     # 繞側翼時集結點移動速度倍率（一般列隊行進是騎兵 ×1.6，繞側翼要用跑的）
 ## 電腦指揮官的陣型（盾牆、楔形；--ai-forms-off=0|1|both 關掉那一方，與改版前逐值相同，做對照用）
 ## 盾牆只限持盾步兵（can_shieldwall）。效果仍依實際排列縮放（battle_formation.gd），排不整齊就沒加成
@@ -528,8 +536,8 @@ var _l_proj := PackedByteArray()            # 畫面：0 箭、1 弩矢、2 投�
 var _l_spd := PackedFloat64Array()          # 速度倍率（騎的馬；步行 1.0）
 var _l_tags := PackedInt32Array()           # AI 行為標籤（Tag 位元）
 ## AI 行為標籤（兵種樹的兵種寫在 tags；見 TroopTree.TAGS）
-enum Tag { ANTI_ARMOR = 1, AVOID_SPEARS = 2, SKIRMISH = 4, AGGRESSIVE = 8, THROW = 16, SHIELD_ADVANCE = 32, JAVELIN = 64, HORSE_ARCHER = 128 }   # HORSE_ARCHER：騎兵拿弓（看配置自動加上）   # JAVELIN：投矛兵（不是寫在 tags，看投射物）   # THROW：配置帶投擲武器（不是寫在 tags，看 throw_id）
-const TAG_IDS := {"anti_armor": Tag.ANTI_ARMOR, "avoid_spears": Tag.AVOID_SPEARS, "skirmish": Tag.SKIRMISH, "aggressive": Tag.AGGRESSIVE, "shield_advance": Tag.SHIELD_ADVANCE}
+enum Tag { ANTI_ARMOR = 1, AVOID_SPEARS = 2, SKIRMISH = 4, AGGRESSIVE = 8, THROW = 16, SHIELD_ADVANCE = 32, JAVELIN = 64, HORSE_ARCHER = 128, ASSAULT = 256 }   # HORSE_ARCHER：騎兵拿弓（看配置自動加上）   # JAVELIN：投矛兵（不是寫在 tags，看投射物）   # THROW：配置帶投擲武器（不是寫在 tags，看 throw_id）
+const TAG_IDS := {"anti_armor": Tag.ANTI_ARMOR, "avoid_spears": Tag.AVOID_SPEARS, "skirmish": Tag.SKIRMISH, "aggressive": Tag.AGGRESSIVE, "shield_advance": Tag.SHIELD_ADVANCE, "assault": Tag.ASSAULT}
 ## 弩兵挑目標偏好重甲：距離平方 × (ARMOR_PREF_BASE + (1 − ARMOR_PREF_BASE) × 受傷倍率)，盔甲越重看起來越近
 const ARMOR_PREF_BASE := 0.35
 var _range_max := 42.0                      # 所有遠程配置裡最遠的射程（找目標半徑）
@@ -642,6 +650,12 @@ var _ai_timer := [0.0, 0.75]
 var _ai_legacy := [false, false]
 ## 命令列 --ai-forms-off=0|1|both：那一方的電腦指揮官不用盾牆／楔形（同 PR 33 以前），做新舊對照用
 var _ai_noform := [false, false]
+## 突擊步兵：跟著哪一隊前排（-1 = 沒在跟）、開始跟的時間、前排接敵的時間（-1 = 還沒）
+var _as_lead := PackedInt32Array()
+var _as_t0 := PackedFloat32Array()
+var _as_hit := PackedFloat32Array()
+var _as_timer := 0.0
+var _as_go := [false, false]    # 剛下了推進或步兵衝鋒令，等命令生效後挑前排
 ## 電腦指揮官排的盾牆（AiWall）、最後一次看到威脅的時間、擋騎兵時面向的敵騎隊；只在 GDScript 小隊層用
 var _ai_wall := PackedByteArray()
 var _ai_wall_t := PackedFloat32Array()
@@ -1247,6 +1261,10 @@ func _clear() -> void:
 	_cav_task = PackedByteArray()
 	_ai_wall = PackedByteArray()
 	_ai_wall_t = PackedFloat32Array()
+	_as_go = [false, false]
+	_as_lead = PackedInt32Array()
+	_as_t0 = PackedFloat32Array()
+	_as_hit = PackedFloat32Array()
 	_ai_wall_cav = PackedInt32Array()
 	_cav_tgt = PackedInt32Array()
 	_cav_wp = PackedVector3Array()
@@ -1326,6 +1344,9 @@ func _add_squad(t: int, anchor: Vector3, fwd: Vector3, ut: int = UnitType.INFANT
 	_cav_task.append(CavTask.NONE)
 	_ai_wall.append(AiWall.NONE)
 	_ai_wall_t.append(0.0)
+	_as_lead.append(-1)
+	_as_t0.append(0.0)
+	_as_hit.append(-1.0)
 	_ai_wall_cav.append(-1)
 	_cav_tgt.append(-1)
 	_cav_wp.append(anchor)
@@ -2061,6 +2082,7 @@ func _army_tick(delta: float) -> void:
 			if _ai_timer[t] <= 0.0:
 				_ai_timer[t] += army_think
 				_ai_commander(t)
+	_ai_assault(delta)
 	_army_timer -= delta
 	if _army_timer > 0.0:
 		return
@@ -2163,6 +2185,7 @@ func _ai_commander(t: int) -> void:
 		var adv: float = (dist - stop) * (0.5 if both else 1.0)
 		if adv > 4.0:
 			issue_advance(t, adv, dir, MASK_ALL)
+		_as_go[t] = true
 		_ai_note(t, "全軍推進 %.0f m（弓兵到敵軍約 %.0f m 停）" % [adv, stop])
 		return
 	# 推進／站定對射
@@ -2192,6 +2215,7 @@ func _ai_commander(t: int) -> void:
 		_enemy_charged = true
 		_ai_unwall_arrow(t)
 		issue_order(t, Order.CHARGE, Vector3.ZERO, Vector3.ZERO, MASK_INF)
+		_as_go[t] = true
 		issue_halt(t, MASK_ARC)     # 弓兵停在原地放箭；騎兵交給 _ai_cavalry
 		_ai_note(t, "步兵衝鋒（%s）" % why)
 	_ai_walls(t)
@@ -2572,6 +2596,100 @@ func _ai_aggressive(t: int) -> void:
 			squad_order[s] = Order.CHARGE
 			_set_keep(s, false)
 			_ai_note(t, "狂戰士隊%d 看到敵人就衝" % s)
+
+
+## 突擊步兵：推進、衝鋒的命令生效後，附近有持盾或持長槍的友軍隊就跟在後面（沒有就照常跟大家一起）
+func _ai_assault_start(t: int) -> void:
+	for s in _select(t, MASK_INF):
+		if (_l_tags[squad_lo[s]] & Tag.ASSAULT) == 0:
+			continue
+		if _as_lead[s] < 0:
+			_as_lead[s] = _as_pick_lead(s)
+			if _as_lead[s] < 0:
+				continue
+			_ai_note(t, "突擊隊%d 跟在步兵隊%d 後面" % [s, _as_lead[s]])
+		_as_t0[s] = battle_time
+		_as_hit[s] = -1.0
+		squad_order[s] = Order.HOLD
+		_set_keep(s, true)      # 跟的時候只打身邊的敵人，不會一個一個被引出去
+		_as_follow(s)
+
+
+## 每 AS_TICK 秒：更新跟隨位置，或放出去衝
+func _ai_assault(delta: float) -> void:
+	_as_timer -= delta
+	if _as_timer > 0.0:
+		return
+	_as_timer = AS_TICK
+	for t in 2:
+		if _as_go[t] and command_queue.is_empty():
+			_as_go[t] = false
+			_ai_assault_start(t)
+	for s in squad_count:
+		if _as_lead[s] < 0:
+			continue
+		var t := squad_team[s]
+		if squad_alive[s] <= 0 or squad_order[s] != Order.HOLD or not _ai_new(t):
+			_as_lead[s] = -1        # 潰散、有別的命令、改由玩家指揮：不再管這一隊
+			_set_keep(s, false)
+			continue
+		if squad_alive[_as_lead[s]] <= 0 or squad_order[_as_lead[s]] == Order.ROUT:
+			_as_lead[s] = _as_pick_lead(s)
+			_as_hit[s] = -1.0
+		var why := ""
+		if _as_lead[s] < 0:
+			why = "前面沒有友軍"   # i18n:off 開發者紀錄
+		elif _any_gap_below([s] as Array[int], _select(1 - t, MASK_ALL), AS_NEAR):
+			why = "敵人貼身"   # i18n:off 開發者紀錄
+		elif _ai_phase[t] >= 2 and battle_time - _as_t0[s] >= AS_WAIT_MAX:
+			why = "等太久"   # i18n:off 開發者紀錄
+		elif _as_hit[s] < 0.0:
+			if _any_gap_below([_as_lead[s]] as Array[int], _select(1 - t, MASK_ALL), 1.0):
+				_as_hit[s] = battle_time
+		elif battle_time - _as_hit[s] >= AS_DELAY:
+			why = "前排接敵"   # i18n:off 開發者紀錄
+		if why == "":
+			_as_follow(s)
+			continue
+		_as_lead[s] = -1
+		_set_keep(s, false)
+		squad_order[s] = Order.CHARGE
+		_ai_note(t, "突擊隊%d 衝鋒（%s，等了 %.1f 秒）" % [s, why, battle_time - _as_t0[s]])
+
+
+## 挑前排：最近的持盾或持長槍步兵隊（自己不是突擊步兵、沒潰散）；沒有就 -1
+func _as_pick_lead(s: int) -> int:
+	var best := -1
+	var bs := 1e9
+	for k in _select(squad_team[s], MASK_INF):
+		var l := squad_lo[k]
+		if k == s or (_l_tags[l] & Tag.ASSAULT) != 0 or (_l_shield[l] == 0 and _l_set[l] <= 0.0):
+			continue
+		var d := Vector2(squad_center[k].x - squad_center[s].x, squad_center[k].z - squad_center[s].z).length()
+		if d > AS_LEAD_R:
+			continue
+		for o in squad_count:
+			if o != s and _as_lead[o] == k:
+				d += AS_LEAD_SHARE
+		if d < bs:
+			bs = d
+			best = k
+	return best
+
+
+## 集結點放在前排中心的後方（背對最近的敵隊）
+func _as_follow(s: int) -> void:
+	var c := squad_center[_as_lead[s]]
+	var to := Vector3.ZERO
+	var bd := 1e9
+	for k in _select(1 - squad_team[s], MASK_INF | MASK_ARC):
+		var v := Vector3(squad_center[k].x - c.x, 0, squad_center[k].z - c.z)
+		if v.length_squared() < bd:
+			bd = v.length_squared()
+			to = v
+	var fwd := to.normalized() if to.length_squared() > 0.01 else squad_facing[s]
+	squad_facing[s] = fwd
+	squad_anchor[s] = terrain.clamp_to_map(Vector3(c.x, 0, c.z) - fwd * AS_GAP, 6.0)
 
 
 ## 騎兵預備隊：跟在自己步兵陣線那一翼的外側稍後方（步兵衝出去後不會被丟在原地）
@@ -2962,7 +3080,7 @@ func _ai_archers_close_in(t: int) -> void:
 ## 正在排盾牆擋騎兵的不動，由 _ai_walls 收盾牆時再衝
 func _ai_idle_charge(t: int) -> void:
 	for s in squad_count:
-		if squad_team[s] == t and squad_alive[s] > 0 and squad_order[s] == Order.HOLD \
+		if squad_team[s] == t and squad_alive[s] > 0 and squad_order[s] == Order.HOLD and _as_lead[s] < 0 \
 				and (_is_foot(s) and _ai_wall[s] != AiWall.CAV or squad_type[s] == UnitType.ARCHER and _ai_phase[t] == 3):
 			squad_order[s] = Order.CHARGE
 
