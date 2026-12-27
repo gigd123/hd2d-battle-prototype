@@ -724,6 +724,10 @@ func _campaign() -> void:
 	w = WorldState.new_game()
 	for n in WorldDefs.CALL_EVERY:
 		w.calls[n] = 1 << 40
+	foe = w.party("lord_b_town_canal")         # 城裡的領主沒有兵：不然他會先出城攔截，圍不起來
+	for r in foe["troops"]:
+		r["n"] = 0
+	WorldState.changed(foe)
 	for id in ["lord_a_town", "lord_a_town_river", "lord_a_capital"]:
 		var p := w.party(id)
 		p["pos"] = WorldState.gate(s) + Vector2(0, 6)
