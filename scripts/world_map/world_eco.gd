@@ -8,6 +8,7 @@ extends RefCounted
 ##   food    糧食幾份（一人一天一份，騎兵連馬兩份）
 ##   late／hungry  連續幾天發不出軍餉／連續幾小時沒東西吃
 ##   hired   這一批已經徵走的人 {據點 id: {"k": 第幾批, 兵種 id: 人數}}；每批有哪些人是算出來的，不用存
+##   renown  聲望，不會低於 0
 ##   goods   撿到的裝備 {物品 id: 件數}，見 WorldLoot
 
 static var enabled := true                 # 檢查舊規則時關掉：玩家 80 人、免費補兵
@@ -16,7 +17,16 @@ static var enabled := true                 # 檢查舊規則時關掉：玩家 8
 const START_GOLD := 300
 const START_FOOD_DAYS := 10.0
 const START := {"infantry": 14, "archer": 6}      # 都是第 1 階
-const LIMIT := 150                         # 部隊上限（含傷兵）。暫定，之後由統率技能或聲望決定
+# --- 部隊上限（含傷兵）＝ LIMIT ＋ 統率每點 CharacterStats.COMMAND_PER ＋ 聲望每 100 點 RENOWN_MEN。爵位以後再加（Leo 2026-12-27）---
+const LIMIT := 30
+const RENOWN_MEN := 2
+# --- 聲望：打贏一場，對方一人 RENOWN_FOE 點；以少勝多最多 ×1.5、以多欺少最少 ×0.5。跟友軍一起打照兵力分 ---
+const RENOWN_FOE := 3.0
+const RENOWN_ODDS := Vector2(0.5, 1.5)
+const RENOWN_TOWN := {"castle": 300, "city": 600, "capital": 750}      # 攻下據點另加
+const RENOWN_RELIEF := 300                 # 守住據點、打退圍城的敵軍另加
+const RENOWN_CAPTURED := 150               # 被俘扣掉
+const RENOWN_ABANDON := 150                # 丟下被圍的據點突圍扣掉
 # --- 每人的價錢與日餉，第 1～5 階 ---
 const HIRE := [10, 25, 60, 120, 240]
 const WAGE := [1, 2, 4, 7, 11]
@@ -53,7 +63,7 @@ static func setup(w: WorldState) -> void:
 	me["troops"] = []
 	for line in START:
 		_add(me, TroopTree.config_id(me["nation"], _picks(me["nation"], line, 1)[0]), START[line])
-	w.eco = {"gold": START_GOLD, "tab": 0.0, "food": eaters(me) * START_FOOD_DAYS, "late": 0, "hungry": 0, "hired": {}, "goods": {}}
+	w.eco = {"gold": START_GOLD, "tab": 0.0, "food": eaters(me) * START_FOOD_DAYS, "late": 0, "hungry": 0, "hired": {}, "goods": {}, "renown": 0}
 	WorldBandits.fill(w)
 
 
@@ -61,11 +71,14 @@ static func setup(w: WorldState) -> void:
 static func load_eco(w: WorldState, d: Dictionary) -> Dictionary:
 	if not on():
 		return d
+	for p in w.parties.filter(WorldBandits.is_one):      # 分種類之前的存檔
+		p.merge({"gang": "any", "land": "a"})
 	if d.is_empty():
-		return {"gold": START_GOLD, "tab": 0.0, "food": eaters(w.player()) * START_FOOD_DAYS, "late": 0, "hungry": 0, "hired": {}, "goods": {}}
+		return {"gold": START_GOLD, "tab": 0.0, "food": eaters(w.player()) * START_FOOD_DAYS, "late": 0, "hungry": 0, "hired": {}, "goods": {}, "renown": 0}
 	var e := d.duplicate(true)
 	for k in ["gold", "late", "hungry"]:
 		e[k] = int(e[k])
+	e["renown"] = int(e.get("renown", 0))
 	for k in ["tab", "food"]:
 		e[k] = snappedf(e[k], WorldState.GRAIN)
 	for id in e["goods"]:
@@ -109,6 +122,20 @@ static func eaters(p: Dictionary) -> int:
 	for r in p["troops"]:
 		sum += (int(r["n"]) + int(r["w"])) * (2 if int(r["unit"]) == 2 else 1)
 	return sum
+
+
+## 玩家在大地圖上用騎士那一份成長
+static func command() -> int:
+	return GameConfig.char_stats["knight"].skill("command") * CharacterStats.COMMAND_PER
+
+
+static func renown_men(w: WorldState) -> int:
+	return int(w.eco["renown"]) / 100 * RENOWN_MEN
+
+
+## 現在最多能帶幾人。人數已經超過時不會趕人，只是不能再徵
+static func limit(w: WorldState) -> int:
+	return LIMIT + command() + renown_men(w)
 
 
 static func heads(p: Dictionary) -> int:
@@ -299,7 +326,7 @@ static func hire(w: WorldState, s: Dictionary, loadout: String, n: int) -> int:
 	for o in offers(w, s):
 		if o["loadout"] != loadout:
 			continue
-		n = mini(n, mini(o["left"], LIMIT - heads(w.player())))
+		n = mini(n, mini(o["left"], limit(w) - heads(w.player())))
 		n = mini(n, int(w.eco["gold"]) / int(o["price"]))
 		if n <= 0:
 			return 0
@@ -365,7 +392,13 @@ static func spoils(b: WorldBattle, res: BattleResult) -> Dictionary:
 	for e in res.sides[1]:
 		men += int(e["start"])
 	var gold: int = LOOT_TOWN[_size_of(WorldDefs.settlement(b.town))] if b.town != "" and not b.defend else 0
-	return {"gold": roundi(gold * share), "food": roundi(men * LOOT_FOOD * share), "items": WorldLoot.roll(res.sides[1], share, WorldLoot.BANDIT if WorldBandits.is_one(b.them[0]) else 1.0, b.setup.seed_value + 3)}
+	var edge := WorldBattle.strength(res.sides[1]) / maxf(WorldBattle.strength(res.sides[0]), 0.001)
+	var fame := men * RENOWN_FOE * clampf(edge, RENOWN_ODDS.x, RENOWN_ODDS.y)
+	if b.town != "" and not b.defend:
+		fame += RENOWN_TOWN[_size_of(WorldDefs.settlement(b.town))]
+	elif b.defend or b.them.any(func(p): return p.get("siege", "") != ""):
+		fame += RENOWN_RELIEF
+	return {"renown": roundi(fame * share), "gold": roundi(gold * share), "food": roundi(men * LOOT_FOOD * share), "items": WorldLoot.roll(res.sides[1], share, WorldLoot.BANDIT if WorldBandits.is_one(b.them[0]) else 1.0, b.setup.seed_value + 3)}
 
 
 ## 收下戰利品，回傳戰報那幾行
@@ -379,7 +412,27 @@ static func take_spoils(w: WorldState, got: Dictionary) -> Array[String]:
 		else Lang.t("戰利品：{0} 份軍糧", [food])]
 	if int(got["gold"]) > 0:
 		out.append(Lang.t("攻下據點分到 {0} 金", [got["gold"]]))
+	w.eco["renown"] += int(got["renown"])
+	out.append(Lang.t("聲望 +{0}（現在 {1}）", [got["renown"], w.eco["renown"]]))
 	return out
+
+
+static func lose_renown(w: WorldState, n: int) -> void:
+	w.eco["renown"] = maxi(int(w.eco["renown"]) - n, 0)
+
+
+## 自動結算也給全軍經驗池（跟親自打的同一條規則），不然統率升不上去。回傳戰報那一行，沒有就是空的
+static func lead_xp(b: WorldBattle, res: BattleResult) -> String:
+	if not GameConfig.growth_enabled:
+		return ""
+	var sum := 0.0
+	for e in res.sides[1]:
+		sum += int(e["dead"]) * CharacterStats.kill_xp(tier(e["loadout"]))
+	var st: CharacterStats = GameConfig.char_stats["knight"]
+	var xp := sum * CharacterStats.XP_POOL_SHARE / b.us.size()
+	var up := st.gain_xp(xp)
+	GameConfig.save_progress()
+	return Lang.t("經驗 +{0}", [roundi(xp)]) + (Lang.t("，升到 {0} 級，技能點 +{1}", [st.level, up * CharacterStats.POINTS_PER_LEVEL]) if up > 0 else "")
 
 
 ## 被俘：錢被搜走一半，糧食與撿到的裝備全沒了。回傳戰報那一行
@@ -388,4 +441,5 @@ static func captured(w: WorldState) -> String:
 	w.eco["gold"] -= lost
 	w.eco["food"] = 0.0
 	w.eco["goods"] = {}
+	lose_renown(w, RENOWN_CAPTURED)
 	return Lang.t("被搜走 {0} 金，糧食和撿來的裝備全部丟了", [lost])

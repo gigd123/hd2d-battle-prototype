@@ -2204,6 +2204,24 @@ msgstr "Your share for taking the settlement: {0} gold"
 msgid "暫管據點每天收 {0} 金"
 msgstr "Settlements you hold bring in {0} gold a day"
 
+msgid "統率"
+msgstr "Command"
+
+msgid "大地圖部隊上限 +{0} 人"
+msgstr "Party limit on the world map +{0}"
+
+msgid "聲望 +{0}（現在 {1}）"
+msgstr "Renown +{0} (now {1})"
+
+msgid "經驗 +{0}"
+msgstr "XP +{0}"
+
+msgid "，升到 {0} 級，技能點 +{1}"
+msgstr ", reached level {0}, skill points +{1}"
+
+msgid "部隊上限 {0} ＝ 基本 {1}＋統率 {2} 點 {3}＋聲望 {4} 點 {5}　｜　等級 {6}，未分配技能點 {7}"
+msgstr "Party limit {0} = base {1} + Command {2} pts {3} + renown {4} pts {5}  |  Level {6}, unspent skill points {7}"
+
 msgid "賣裝備（{0} 件）"
 msgstr "Sell gear ({0} items)"
 

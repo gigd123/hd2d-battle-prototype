@@ -5,17 +5,27 @@ extends RefCounted
 ## 就是 WorldState.parties 裡的軍隊，多了 {"bandit": true, "slow": 速度倍率, "land": 在哪一國}。打輸就散了，過幾天別處再出現一股。
 
 const NATION := "bandit"
-const MANY := {"a": 18, "b": 18, "c": 13, "d": 15, "e": 8}      # 各國境內幾股
-const EVERY := 24.0                        # 每幾小時每國最多補一股
-const MEN := Vector2(6, 30)
+## 每一種：名字、在各國出現幾股、人數範圍、名冊 [兵種, 佔多少]（全是第 2 階）。roam = 會跨國境走動，不然只在本國
+## 艾森哈特沒有自己的強盜，只有流寇（Leo 2026-12-27）
+const GANGS := {
+	"any": {"name": "流寇", "many": {"a": 6, "b": 6, "c": 4, "d": 5, "e": 8}, "men": Vector2(6, 30), "roam": true,
+		"roster": [["tt:generic:inf_swordsman", 0.35], ["tt:generic:inf_spearman", 0.25], ["tt:generic:arc_archer", 0.25], ["tt:generic:inf_twohander", 0.15]]},
+	"a": {"name": "斷旗傭兵", "many": {"a": 12}, "men": Vector2(6, 28),
+		"roster": [["tt:a:a_swordsman", 0.5], ["tt:a:a_crossbow", 0.3], ["tt:a:a_spearman", 0.2]]},
+	"b": {"name": "私鹽販子", "many": {"b": 12}, "men": Vector2(8, 32),
+		"roster": [["tt:b:b_dao_shield", 0.6], ["tt:b:b_strongbow", 0.4]]},
+	"c": {"name": "雪徑盜獵隊", "many": {"c": 9}, "men": Vector2(6, 26),
+		"roster": [["tt:c:c_archer", 0.6], ["tt:c:c_infantry", 0.25], ["tt:c:c_reindeer_scout", 0.15]]},
+	"d": {"name": "被逐氏族", "many": {"d": 10}, "men": Vector2(6, 24),
+		"roster": [["tt:d:d_sword_warrior", 0.6], ["tt:d:d_javelin", 0.4]]},
+}
+const EVERY := 24.0                        # 每幾小時、每種在每國最多補一股
 const FEW := 1.7                           # 越大，人少的越多：平均約 15 人
 const SLOW := 0.85                         # 走得比同樣人數的軍隊慢，才追得上
 const SIGHT := 36.0
 const DARE := 1.0                          # 兵力是玩家幾倍以上才敢追
 const FEAR := 0.6                          # 低於幾倍就逃
 const ROAM := Vector2(40, 110)             # 一段路走多遠
-## 名冊：[通用兵種, 佔多少]。之後各國換成自己的強盜
-const ROSTER := [["inf_swordsman", 0.35], ["inf_spearman", 0.25], ["arc_archer", 0.25], ["inf_twohander", 0.15]]
 
 
 static func is_one(p: Dictionary) -> bool:
@@ -24,17 +34,19 @@ static func is_one(p: Dictionary) -> bool:
 
 ## 開局一次放滿
 static func fill(w: WorldState) -> void:
-	for land in MANY:
-		for i in int(MANY[land]):
-			_spawn(w, land, i)
+	for kind in GANGS:
+		for land in GANGS[kind]["many"]:
+			for i in int(GANGS[kind]["many"][land]):
+				_spawn(w, kind, land, i)
 
 
 static func tick(w: WorldState) -> void:
 	if w.ticks % int(EVERY / WorldState.TICK) != 0:
 		return
-	for land in MANY:
-		if w.parties.filter(func(p): return p.get("land", "") == land).size() < int(MANY[land]):
-			_spawn(w, land, 0)
+	for kind in GANGS:
+		for land in GANGS[kind]["many"]:
+			if w.parties.filter(func(p): return is_one(p) and p["gang"] == kind and p["land"] == land).size() < int(GANGS[kind]["many"][land]):
+				_spawn(w, kind, land, 0)
 
 
 static func remove(w: WorldState, p: Dictionary) -> void:
@@ -43,11 +55,11 @@ static func remove(w: WorldState, p: Dictionary) -> void:
 
 
 ## 在這國境內隨機找一個玩家看不到、走得到的地方放一股。找不到就算了，下次再試
-static func _spawn(w: WorldState, land: String, salt: int) -> void:
+static func _spawn(w: WorldState, kind: String, land: String, salt: int) -> void:
 	var g := WorldDefs.grid
 	var me := w.player()
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([w.ticks, land, salt, NATION])
+	rng.seed = hash([w.ticks, kind, land, salt, NATION])
 	var homes := WorldDefs.settlements.filter(func(s): return s["nation"] == land)
 	for i in 12:
 		var near: Dictionary = homes[rng.randi() % homes.size()]      # 從隨機一座據點往外找，才不會整片海都要試
@@ -55,14 +67,14 @@ static func _spawn(w: WorldState, land: String, salt: int) -> void:
 		if at == Vector2.INF or g.nation_at(at) != land or at.distance_to(me["pos"]) < WorldState.sight(me) \
 				or g.find_path(WorldState.gate(near), at).is_empty():
 			continue
-		var p := WorldState._new_party({"id": "bandit_%s_%d_%d" % [land, w.ticks, salt], "name": "強盜", "nation": NATION, "army": land, "size": 0, "at": at})
-		p.merge({"bandit": true, "slow": SLOW, "land": land})
+		var p := WorldState._new_party({"id": "bandit_%s_%s_%d_%d" % [kind, land, w.ticks, salt], "name": GANGS[kind]["name"], "nation": NATION, "army": land, "size": 0, "at": at})
+		p.merge({"bandit": true, "slow": SLOW, "gang": kind, "land": land})
 		var carry := [0.5]
-		var men := roundi(lerpf(MEN.x, MEN.y, pow(rng.randf(), FEW)))
-		for r in ROSTER:
+		var men := roundi(lerpf(GANGS[kind]["men"].x, GANGS[kind]["men"].y, pow(rng.randf(), FEW)))
+		for r in GANGS[kind]["roster"]:
 			var n := WorldBattle._part(men, r[1], carry)
 			if n > 0:
-				WorldEco._add(p, TroopTree.config_id(TroopTree.GENERIC_ID, r[0]), n)
+				WorldEco._add(p, r[0], n)
 		w.parties.append(p)
 		return
 
@@ -88,8 +100,9 @@ static func think(w: WorldState, p: Dictionary) -> void:
 		_walk(w, p, Vector2.from_angle(float(h % 628) / 100.0) * lerpf(ROAM.x, ROAM.y, float(h / 628 % 100) / 100.0))
 
 
-## 不走出五國國境（長城外、北方雪山）；走不到就下次換一個方向
+## 流寇不走出五國國境（長城外、北方雪山），其他的目的地都在本國（路上可能擦過邊境）；走不到就下次換一個方向
 static func _walk(w: WorldState, p: Dictionary, by: Vector2) -> void:
 	var at := WorldDefs.grid.open_near(WorldDefs.clamp_to_map(p["pos"] + by))
-	if at == Vector2.INF or WorldDefs.grid.nation_at(at) == "" or not w.go_point(p["id"], at):
+	var land := WorldDefs.grid.nation_at(at) if at != Vector2.INF else ""
+	if land == "" or (not GANGS[p["gang"]].get("roam", false) and land != p["land"]) or not w.go_point(p["id"], at):
 		w.stop(p["id"])

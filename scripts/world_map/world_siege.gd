@@ -407,4 +407,6 @@ static func break_out(w: WorldState) -> Dictionary:
 	var carry := [0.5]
 	for r in me["troops"]:
 		r["n"] -= WorldBattle._part(r["n"], WorldDefs.WITHDRAW_LOSS, carry)
+	if WorldEco.on():
+		WorldEco.lose_renown(w, WorldEco.RENOWN_ABANDON)
 	return w.fall_back(WorldDefs.PLAYER, 0.0)

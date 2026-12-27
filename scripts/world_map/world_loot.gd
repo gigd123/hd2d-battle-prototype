@@ -4,7 +4,7 @@ extends RefCounted
 ## 物品 id = "種類:編號"：weapon（WeaponDefs）、shield、armor（UnitDefs）、horse（TroopDefs.HORSES）。以後商店、玩家穿裝備用同一套 id 與 price()。
 
 const CHANCE := {"weapon": 0.30, "shield": 0.30, "armor": 0.25, "horse": 0.20}      # 每件撿得到的機會（其他壞了、跑了）
-const BANDIT := 3.0                        # 強盜身上帶著搶來的東西，機會乘這個
+const BANDIT := 2.5                        # 強盜身上帶著搶來的東西，機會乘這個
 const SELL := {"village": 0.25, "castle": 0.4, "city": 0.4}      # 賣出是買價的幾成
 const KINDS := ["weapon", "shield", "armor", "horse"]
 ## 武器買價；沒列的單手 40、雙手與長桿 60。名字有精製、優質、重型的 ×2，頂級、鋼鐵的 ×3

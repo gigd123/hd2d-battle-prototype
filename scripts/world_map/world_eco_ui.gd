@@ -29,7 +29,17 @@ static func show(ui: WorldMapUi, id: String) -> void:
 	var box := ui._open_window(Lang.t("{0}　徵兵與糧食", [s["name"]]))
 	var again := func(): show(ui, id)
 	var info := ui._label(box, 18)
-	info.text = Lang.t("金幣 {0}　｜　部隊 {1}／{2} 人　｜　每天軍餉 {3} 金、吃 {4} 份糧", [w.eco["gold"], WorldEco.heads(me), WorldEco.LIMIT, WorldEco.wages(me), WorldEco.eaters(me)])
+	info.text = Lang.t("金幣 {0}　｜　部隊 {1}／{2} 人　｜　每天軍餉 {3} 金、吃 {4} 份糧", [w.eco["gold"], WorldEco.heads(me), WorldEco.limit(w), WorldEco.wages(me), WorldEco.eaters(me)])
+	var lead := HBoxContainer.new()
+	lead.add_theme_constant_override("separation", 12)
+	box.add_child(lead)
+	var st: CharacterStats = GameConfig.char_stats["knight"]
+	ui._label(lead, 16).text = Lang.t("部隊上限 {0} ＝ 基本 {1}＋統率 {2} 點 {3}＋聲望 {4} 點 {5}　｜　等級 {6}，未分配技能點 {7}",
+		[WorldEco.limit(w), WorldEco.LIMIT, st.skill("command"), WorldEco.command(), w.eco["renown"], WorldEco.renown_men(w), st.level, st.points])
+	_small(ui, lead, "統率 ＋1", st.points <= 0 or st.skill("command") >= CharacterStats.SKILL_MAX, func():
+		st.spend_point("command")
+		GameConfig.save_progress()
+		again.call(), 100.0)
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 48)
 	box.add_child(cols)
@@ -46,7 +56,7 @@ static func show(ui: WorldMapUi, id: String) -> void:
 		var row := HBoxContainer.new()
 		g.add_child(row)
 		for n in [1, 5]:
-			_small(ui, row, "＋%d" % n, o["left"] <= 0 or w.eco["gold"] < o["price"] or WorldEco.heads(me) >= WorldEco.LIMIT, func():
+			_small(ui, row, "＋%d" % n, o["left"] <= 0 or w.eco["gold"] < o["price"] or WorldEco.heads(me) >= WorldEco.limit(w), func():
 				_change(ui, func(): WorldEco.hire(w, s, ld, n))
 				again.call())
 	# 右：自己的部隊

@@ -122,7 +122,7 @@ func refresh() -> void:
 	var me := w.player()
 	var wounded := WorldState.count(me, "w")
 	_top.text = "%s　%s　｜　兵力 %d／%d%s　｜　%s　速度 %.1f" % [w.date_text(),
-		"" if view.running() else "（暫停）", WorldState.count(me, "n"), WorldEco.LIMIT if WorldEco.on() else WorldState.count(me, "cap"),
+		"" if view.running() else "（暫停）", WorldState.count(me, "n"), WorldEco.limit(w) if WorldEco.on() else WorldState.count(me, "cap"),
 		"（傷兵 %d）" % wounded if wounded > 0 else "",
 		BattleTerrain.TYPE_NAMES[WorldDefs.terrain_at(me["pos"])], WorldState.speed(me)]
 	if WorldEco.on():

@@ -50,10 +50,12 @@ func _rules() -> void:
 	chk("開局 20 人、都是第 1 階、有錢有糧", WorldEco.heads(me) == 20 and me["troops"].all(func(r): return WorldEco.tier(r["loadout"]) == 1) and w.eco["gold"] == 300 and is_equal_approx(WorldEco.food_days(w), 10.0))
 	var gang := w.parties.filter(WorldBandits.is_one)
 	var men := gang.map(func(p): return WorldState.count(p, "n"))
-	chk("五國境內都有強盜，開局看不到、6～30 人、都是第 2 階", gang.size() == 72 and gang.all(func(p):
+	chk("五國境內都有強盜，開局看不到、6～32 人、都是第 2 階", gang.size() == 72 and gang.all(func(p):
 		return p["pos"].distance_to(me["pos"]) >= WorldState.sight(me) and WorldDefs.grid.nation_at(p["pos"]) == p["land"] and p["troops"].all(func(r): return WorldEco.tier(r["loadout"]) == 2))
-		and men.min() >= 6 and men.max() <= 30, "%d 股，%s" % [gang.size(), men])
+		and men.min() >= 6 and men.max() <= 32, "%d 股，%s" % [gang.size(), men])
 	var before_at := gang.map(func(p): return p["pos"])
+	chk("四國各有自己的強盜，艾森哈特只有流寇", ["any", "a", "b", "c", "d"].map(func(k): return gang.filter(func(p): return p["gang"] == k).size()) == [29, 12, 12, 9, 10]
+		and gang.filter(func(p): return p["land"] == "e").all(func(p): return p["name"] == "流寇"))
 	var slow := Time.get_ticks_usec()
 	for i in 24 * 20:
 		w.tick()
@@ -61,7 +63,8 @@ func _rules() -> void:
 	var moved := 0
 	for i in gang.size():
 		moved += int(gang[i]["pos"].distance_to(before_at[i]) > 20.0)
-	chk("一天後多半走遠了，沒走到境外", moved > 54 and gang.all(func(p): return WorldDefs.grid.nation_at(p["pos"]) != ""), "%d 股，四倍速每秒計算 %.0f 毫秒" % [moved, slow / 480.0 * 0.08])
+	chk("一天後多半走遠了，沒走到境外，本國的多半還在本國", moved > 54 and gang.all(func(p): return WorldDefs.grid.nation_at(p["pos"]) != "")
+		and gang.filter(func(p): return p["gang"] != "any" and WorldDefs.grid.nation_at(p["pos"]) != p["land"]).size() <= 4, "%d 股，四倍速每秒計算 %.0f 毫秒" % [moved, slow / 480.0 * 0.08])
 	w = WorldState.new_game()
 	me = w.player()
 	var k4 := WorldEco.wage("tt:a:a_heavy_knight")
@@ -85,7 +88,17 @@ func _rules() -> void:
 		for t in WorldDefs.settlements:
 			for q in WorldEco.offers(w, t):
 				n += WorldEco.hire(w, t, q["loadout"], 99)
-	chk("徵到上限為止", WorldEco.heads(me) == WorldEco.LIMIT, str(WorldEco.heads(me)))
+	chk("徵到上限為止", WorldEco.heads(me) == 30, str(WorldEco.heads(me)))
+	var st: CharacterStats = GameConfig.char_stats["knight"]
+	st.set_skill("command", 10)
+	w.eco["renown"] = 1250
+	chk("上限＝30＋統率 10 點 100＋聲望 1250 點 24", WorldEco.limit(w) == 154)
+	st.set_skill("command", 0)
+	w.eco["renown"] = 200
+	WorldEco.captured(w)
+	WorldEco.lose_renown(w, 100)
+	chk("被俘、棄城扣聲望，不會低於 0", w.eco["renown"] == 0)
+	w.eco["gold"] = 1000000
 	var before := WorldEco.offers(w, s).map(func(q): return q["left"])
 	w.ticks += int(WorldEco.RESTOCK_DAYS * 24.0 / WorldState.TICK)
 	chk("過幾天換一批人", WorldEco.offers(w, s).all(func(q): return q["left"] > 0), str(before))
@@ -168,7 +181,7 @@ func _fights() -> void:
 		var w := WorldState.new_game()
 		w.ticks = i * 480
 		var me := w.player()
-		var foe: Dictionary = w.parties.filter(WorldBandits.is_one)[i % 3] if i % 2 == 0 else w.party("lord_b_castle_lake")
+		var foe: Dictionary = w.parties.filter(WorldBandits.is_one)[i * 5 % 72] if i % 2 == 0 else w.party("lord_b_castle_lake")
 		foe["inside"] = ""
 		foe["pos"] = me["pos"]
 		var bandit := WorldBandits.is_one(foe)
@@ -180,10 +193,10 @@ func _fights() -> void:
 		b.auto_resolve()
 		ends[[bandit, b.end]] = int(ends.get([bandit, b.end], 0)) + 1
 		if b.end == WorldBattle.End.WIN:
-			good = good and w.eco["gold"] == gold and b.report[-1].begins_with("戰利品") and not w.eco["goods"].is_empty()
+			good = good and w.eco["gold"] == gold and b.report.any(func(t): return t.begins_with("戰利品")) and w.eco["renown"] > 0 and not w.eco["goods"].is_empty()
 			good = good and (w.party(foe["id"]).is_empty() if bandit else WorldSiege.nation(w, WorldDefs.settlement(foe["inside"])) == "b")
 			if i < 6:
-				print("[world_eco]     %s　%s" % [b.report[0], b.report[-1]])
+				print("[world_eco]     %s" % "　".join(b.report))
 		good = good and me["troops"].all(func(r): return r["cap"] == r["n"] + r["w"] and r["cap"] > 0)
 	chk("60 場：打贏有錢、強盜打輸就消失、名冊對得起來", good, str(ends))
 	# 跟友軍一起打：照兵力分
@@ -280,6 +293,8 @@ func _play(args: Array) -> void:
 ## 規則很笨的玩家：看得到打得贏的強盜就追；沒錢沒糧、人少就回最近的自己村莊或據點補；被領主追就躲進城
 func _life(k: int) -> Dictionary:
 	var w := WorldState.new_game()
+	var st: CharacterStats = GameConfig.char_stats["knight"]
+	st.reset_growth()
 	var home: Dictionary = WorldDefs.settlements.filter(func(s): return s["nation"] == "a")[k * 5 % 18]
 	w.player()["pos"] = WorldState.gate(home)
 	var gang := w.parties.filter(WorldBandits.is_one)      # 換一批強盜，每次才不一樣
@@ -310,6 +325,8 @@ func _life(k: int) -> Dictionary:
 				b.can_save = false
 				var g := WorldLoot.worth(w.eco["goods"])
 				b.auto_resolve()
+				while st.spend_point("command"):
+					pass
 				log["win" if b.won() else "lose"] += 1
 				log["loot"] += maxi(WorldLoot.worth(w.eco["goods"]) - g, 0)
 				break
@@ -340,7 +357,7 @@ func _life(k: int) -> Dictionary:
 	log["worth"] = int(w.eco["gold"])
 	for r in me["troops"]:
 		log["worth"] += int(r["cap"]) * WorldEco.hire_price(r["loadout"])
-	print("[world_eco]     第 %d 次（%s）每 10 天：%s → %d 人、%d 金、日餉 %d；勝 %d 敗 %d、戰利品 %d 金、缺糧缺餉 %d 次、遇到領主 %d 次" % [k, home["name"], line, log["men"], w.eco["gold"], WorldEco.wages(me), log["win"], log["lose"], log["loot"], log["left"], log["lord"]])
+	print("[world_eco]     第 %d 次（%s）每 10 天：%s → %d 人、%d 金、日餉 %d；勝 %d 敗 %d、戰利品 %d 金、缺糧缺餉 %d 次、遇到領主 %d 次、聲望 %d、統率 %d、上限 %d" % [k, home["name"], line, log["men"], w.eco["gold"], WorldEco.wages(me), log["win"], log["lose"], log["loot"], log["left"], log["lord"], w.eco["renown"], st.skill("command"), WorldEco.limit(w)])
 	return log
 
 
