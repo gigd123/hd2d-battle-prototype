@@ -120,7 +120,7 @@ var legacy_layout := false
 ## 長槍迎擊（--no-spear-set 關掉，比較用：關掉時和改版前逐值相同）
 var spear_set_enabled := true
 ## 野戰開戰站位（BattleDeploy.Mode）：0 舊站位（照清單由左排到右）、1 基本陣型、2 基本陣型＋依對手微調；騎兵全放一側
-var deploy_mode := 0
+var deploy_mode := 2
 var deploy_one_wing := false
 ## 堅守後排補位（2026-12-17；--no-stand-refill 關掉，比較用：關掉時和改版前逐值相同）
 var stand_refill_enabled := true
