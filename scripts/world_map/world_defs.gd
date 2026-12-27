@@ -149,7 +149,7 @@ const CAPTURE_MOUNTED := 0.15              # 騎馬出戰時減多少
 const CAPTURE_CAV := 0.30                  # 剩下的人全是騎兵時減多少，照比例算
 
 const NATION_COLOR := {"a": Color(0.25, 0.45, 0.85), "b": Color(0.80, 0.24, 0.20), "c": Color(0.80, 0.88, 0.93), "d": Color(0.79, 0.60, 0.26), "e": Color(0.42, 0.41, 0.48),
-	"n": Color(0.56, 0.62, 0.22), "o": Color(0.92, 0.46, 0.12), "f": Color(0.18, 0.36, 0.22), "m": Color(0.20, 0.52, 0.56)}      # 後四個是境外部落（WorldTribes）
+	"n": Color(0.56, 0.62, 0.22), "o": Color(0.92, 0.46, 0.12), "f": Color(0.18, 0.36, 0.22), "m": Color(0.20, 0.52, 0.56), "bandit": Color(0.36, 0.27, 0.20)}      # n～m 是境外部落（WorldTribes）
 
 ## 地形區域：先比對河，再依序比對圓形區域，都不在就是平原。r = 半徑
 const RIVER := [Vector2(14, -80), Vector2(6, -52), Vector2(16, -26), Vector2(4, 0), Vector2(-8, 24), Vector2(4, 50), Vector2(-4, 80)]
@@ -292,6 +292,42 @@ const FIVE_LORDS := [
 ]
 
 
+## 領主的統率（0～10，2026-12-27 Leo：國王全滿、領主大多 6～10、他設定的重要領主 8～10、凌鎮嶽 10）。鍵是 look，凌鎮嶽是 guhong。
+## 沒列的：城主 7、只有村莊的小領主 6。帶兵數照上面的 size，不超過 lord_limit()
+const COMMAND := {
+	"a_king": 10, "b_emperor": 10, "c_king": 10, "d_chief": 10, "e_king": 10,
+	# Leo 設定過的重要領主
+	"guhong": 10, "a_marshal": 10, "a_edward": 8, "a_chris": 9, "b_wei": 8, "b_xiedong": 8, "b_xuzhong": 9, "c_herold": 9, "d_sigrid": 9,
+	"d_bengt": 9, "d_jorn": 8, "d_magnus": 8, "d_folke": 8, "d_torvald": 8,
+	# 其他有特色的
+	"a_grant": 8, "b_cao": 8, "b_heshuo": 8, "c_haakon": 8, "c_rodmar": 8, "c_ulfar": 8, "e_matilda": 8, "e_konrad": 8, "f_moragh": 10,
+	"a_marcel": 6, "a_hesser": 6, "a_rupert": 6, "a_ashlin": 6, "a_oswin": 6, "a_durand": 6, "b_suheng": 6, "b_fang": 6, "b_gu": 6,
+	"c_torben": 6, "c_naima": 6, "c_jorg": 6, "d_ingvi": 6, "d_runa": 6,
+}
+
+
+## 領主的基本上限，看駐地（Leo 2026-12-27：給領主比玩家高的基本上限，才放得下各級的帶兵數）
+const LORD_LIMIT := {"village": 50, "castle": 70, "city": 110, "capital": 150}
+
+
+## 領主最多帶幾人：基本＋統率每點 10，跟玩家（WorldEco.limit）同一條公式
+static func lord_limit(l: Dictionary) -> int:
+	var s := settlement(l["seat"])
+	return int(LORD_LIMIT["capital" if s.get("capital", false) else s["kind"]]) + _command(l) * CharacterStats.COMMAND_PER
+
+
+static func _command(d: Dictionary) -> int:
+	return COMMAND.get(d.get("look", "guhong"), 6 if d.get("village", false) else 7)
+
+
+## 這位領主的統率。不是領主（強盜、守軍、A、B 原型）是 0
+static func command(id: String) -> int:
+	var d := party_def(id)
+	if map != FIVE or d.is_empty() or id == PLAYER:
+		return 0
+	return _command(d)
+
+
 ## 這座據點的領主（建議），A、B 原型沒有。第一位是城主
 static func lords_at(id: String) -> Array:
 	if map != FIVE:
@@ -331,6 +367,7 @@ static func use(id: String) -> void:
 	for l in FIVE_LORDS:
 		var d: Dictionary = l.duplicate()
 		d["id"] = lord_id(l)
+		d["size"] = mini(l["size"], lord_limit(l))
 		d["at"] = WorldState.gate(settlement(l["seat"]))
 		d["inside"] = l["seat"]
 		parties.append(d)

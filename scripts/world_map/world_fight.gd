@@ -32,6 +32,8 @@ static func team(w: WorldState, lead: String, at: Vector2, men := 0) -> Array:
 ## p 附近能一起打的友軍：同一支大軍、一起圍城的算 CALL_NEAR 之內，其他要在 JOIN_RANGE 之內。
 ## 在據點裡、別處交戰、攻城中、正要逃或回去補兵的不來
 static func mates(w: WorldState, p: Dictionary, at: Vector2, have: Array, men: int) -> Array:
+	if WorldBandits.is_one(p):                 # 強盜各走各的
+		return []
 	var c := WorldCampaign.of(w, p["id"])
 	var near: Array = []
 	for q in w.parties:

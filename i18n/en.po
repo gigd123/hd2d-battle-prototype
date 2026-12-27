@@ -2182,3 +2182,75 @@ msgstr "Defend (fight the battle)"
 
 msgid "突圍（走散約一成的人）"
 msgstr "Break out (about a tenth of your men are lost)"
+
+msgid "斷糧超過一天，{0} 人離開"
+msgstr "More than a day without food. Men who left: {0}"
+
+msgid "軍餉少發 {0} 金，{1} 人離開"
+msgstr "Wages short by {0} gold. Men who left: {1}"
+
+msgid "軍餉少發 {0} 金"
+msgstr "Wages short by {0} gold"
+
+msgid "戰利品：{0} 份軍糧、{1}（在城裡約賣 {2} 金）"
+msgstr "Spoils: {0} rations, {1} (worth about {2} gold in a town)"
+
+msgid "戰利品：{0} 份軍糧"
+msgstr "Spoils: {0} rations"
+
+msgid "攻下據點分到 {0} 金"
+msgstr "Your share for taking the settlement: {0} gold"
+
+msgid "暫管據點每天收 {0} 金"
+msgstr "Settlements you hold bring in {0} gold a day"
+
+msgid "統率"
+msgstr "Command"
+
+msgid "大地圖部隊上限 +{0} 人"
+msgstr "Party limit on the world map +{0}"
+
+msgid "聲望 +{0}（現在 {1}）"
+msgstr "Renown +{0} (now {1})"
+
+msgid "經驗 +{0}"
+msgstr "XP +{0}"
+
+msgid "，升到 {0} 級，技能點 +{1}"
+msgstr ", reached level {0}, skill points +{1}"
+
+msgid "部隊上限 {0} ＝ 基本 {1}＋統率 {2} 點 {3}＋聲望 {4} 點 {5}　｜　等級 {6}，未分配技能點 {7}"
+msgstr "Party limit {0} = base {1} + Command {2} pts {3} + renown {4} pts {5}  |  Level {6}, unspent skill points {7}"
+
+msgid "賣裝備（{0} 件）"
+msgstr "Sell gear ({0} items)"
+
+msgid "{0}　賣裝備"
+msgstr "{0}: sell gear"
+
+msgid "金幣 {0}"
+msgstr "Gold {0}"
+
+msgid "全部賣掉（{0} 金）"
+msgstr "Sell everything ({0} gold)"
+
+msgid "被搜走 {0} 金，糧食和撿來的裝備全部丟了"
+msgstr "Your captors took {0} gold, all your food and all your loot"
+
+msgid "金幣 {0}（每天軍餉 {1}）　｜　糧食 {2} 份，夠吃 {3} 天"
+msgstr "Gold {0} (daily wages {1})  |  Food {2}, lasts {3} days"
+
+msgid "{0}　徵兵與糧食"
+msgstr "{0}: recruits and food"
+
+msgid "金幣 {0}　｜　部隊 {1}／{2} 人　｜　每天軍餉 {3} 金、吃 {4} 份糧"
+msgstr "Gold {0}  |  Men {1}/{2}  |  Per day: wages {3} gold, food {4}"
+
+msgid "可以徵的人（{0} 天後換一批）"
+msgstr "Recruits (days until new ones: {0})"
+
+msgid "糧食 {0} 份，夠吃 {1} 天（最多帶 {2} 天）　每 10 份 {3} 金"
+msgstr "Food {0}, lasts {1} days (carry limit {2} days)  {3} gold per 10"
+
+msgid "買 {0} 天份"
+msgstr "Buy for {0} d"
