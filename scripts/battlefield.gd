@@ -138,6 +138,8 @@ func _ready() -> void:
 		player.respawn_enabled = false
 		if GameConfig.setup.player_hero:
 			player.set_hero(true)
+	if GameConfig.world_battle != null and not spectator:
+		WorldGear.dress(player, GameConfig.world_battle.world)
 	battle.setup(terrain, null if (stress_mode or spectator) else player)
 	battle.siege = siege_map
 	if terrain is TownBattleTerrain:
@@ -245,10 +247,6 @@ func _spawn_player_and_horse(at: Vector3) -> void:
 	horse = Horse.new()
 	horse.name = "Horse"
 	horse.terrain = terrain
-	var hd: Dictionary = TroopDefs.HORSES["warhorse"]       # 玩家的馬跟騎兵的戰馬同一張表
-	horse.max_hp = hd["hp"]
-	horse.hp = hd["hp"]
-	horse.armor_mult = 1.0 - float(hd["armor_reduce"])
 	add_child(horse)
 	var hp := at + Vector3(2.5, 0, 0)
 	horse.teleport(Vector3(hp.x, terrain.get_height(hp.x, hp.z) + 0.1, hp.z), PI * 0.5)
