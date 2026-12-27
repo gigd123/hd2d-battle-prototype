@@ -432,6 +432,15 @@ Array BattleSim::arrow_pass(const Array &p_soa, const PackedInt32Array &p_squad_
 		for (int k = 0; k < (int)sg_ladder_z.size() && k < DecideRun::SG_MAX_LADDERS && 23 + k < (int)p_params.size(); k++) {
 			r.sg_lad_x[k] = pr[23 + k];   // 攻城塔擋箭
 		}
+		const int nl = (int)sg_ladder_z.size();
+		if (nl <= DecideRun::SG_MAX_LADDERS && (int)p_params.size() >= 26 + nl * 2) {
+			for (int k = 0; k < nl; k++) {
+				r.sg_lad_up[k] = pr[23 + nl + k] != 0.0;
+			}
+			r.sg_attacker = (int)pr[23 + nl * 2];   // 梯口的守軍沒有城垛掩護（at_ladder_mouth）
+			r.sg_arc_focus = pr[24 + nl * 2];
+			r.sg_mouth = pr[25 + nl * 2];
+		}
 	}
 	g_state = (uint64_t)p_rng_state;
 
