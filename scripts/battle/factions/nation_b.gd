@@ -15,7 +15,7 @@ const HEAVY_SPEAR_OVER := {"vs_cavalry": 1.3, "set_spear": 1.3, "cav_pierce": 0.
 const A_HONGYI := {"head": "great_helm", "body": "brigandine", "hands": "gauntlets", "legs": "greaves"}
 const HONGYI_OVER := {"armor_reduce": 0.66}    # 部件湊不出來，直接寫
 const HONGYI_CAV_OVER := {"armor_reduce": 0.70}
-const WALL_LORDS := "孤鴻與長城派系的領主"
+const WALL_LORDS := "凌鎮嶽與長城派系的領主"
 
 const FACTION := {
 	"id": "b",
@@ -76,7 +76,7 @@ const FACTION := {
 	"lord_armies": [
 		# size：別國帶 100 人時他帶幾人。Leo 2026-12-24：精兵多，帶 85 人（對 E 國 74 人：100 人全勝、85 人 14 勝 2 敗、80 人 6 勝 10 敗；這是背嵬 40% 時的量測）
 		# Leo 2026-12-27：背嵬 40% → 60%，其中驍騎 7 成、戟衛 3 成（100 人裡 42＋18）；其他兵種照原本的比例縮
-		{"id": "guhong", "name": "孤鴻的軍團", "size": 85, "army": [
+		{"id": "guhong", "name": "凌鎮嶽的軍團", "size": 85, "army": [
 			["b_hongyi_guard", 18], ["b_hongyi_rider", 42],
 			["b_heavy_spear", 8], ["b_heavy_dao", 8], ["b_modao", 4], ["b_strongbow", 9], ["b_heavy_xbow", 5], ["b_light_cav", 3], ["b_armored_cav", 3]]},
 		{"id": "wall", "name": "長城領主的軍團", "army": [

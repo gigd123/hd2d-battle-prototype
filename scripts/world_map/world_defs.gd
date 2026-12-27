@@ -179,7 +179,7 @@ const AB_PARTIES := [
 	{"id": "a_lord1", "name": "艾德蒙伯爵", "nation": "a", "size": 75, "at": Vector2(-96, 26)},
 	{"id": "a_lord2", "name": "海瑟男爵", "nation": "a", "size": 60, "at": Vector2(-42, -34)},
 	{"id": "b_lord1", "name": "衛長風", "nation": "b", "size": 100, "at": Vector2(76, -1)},
-	{"id": "b_lord2", "name": "沈嶽", "nation": "b", "size": 85, "at": Vector2(98, -24)},
+	{"id": "b_lord2", "name": "沈淵", "nation": "b", "size": 85, "at": Vector2(98, -24)},
 	{"id": "b_lord3", "name": "賀朔", "nation": "b", "size": 70, "at": Vector2(44, 46)},
 ]
 
@@ -236,7 +236,7 @@ const FIVE_LORDS := [
 	{"name": "威伯莊園主", "look": "a_wilbur", "nation": "a", "size": 75, "seat": "a_village_manor_lake", "village": true},
 	{"name": "葛倫莊園主", "look": "a_glenn", "nation": "a", "size": 75, "seat": "a_village_manor_hill", "village": true},
 	{"name": "皇帝 陸承衍", "look": "b_emperor", "nation": "b", "size": 230, "seat": "b_capital", "keep": true},
-	{"name": "孤鴻", "nation": "b", "size": 150, "seat": "b_wall_town", "army": "b:guhong", "keep": true},            # 長城北段主將
+	{"name": "「孤鴻」凌鎮嶽", "nation": "b", "size": 150, "seat": "b_wall_town", "army": "b:guhong", "keep": true},            # 長城北段主將
 	{"name": "石崇山", "look": "b_shi", "nation": "b", "size": 160, "seat": "b_town_forge"},
 	{"name": "蘇衡", "look": "b_suheng", "nation": "b", "size": 155, "seat": "b_town_terrace"},
 	{"name": "方仲和", "look": "b_fang", "nation": "b", "size": 165, "seat": "b_town_canal"},
@@ -251,7 +251,7 @@ const FIVE_LORDS := [
 	{"name": "裴玄度", "look": "b_pei", "nation": "b", "size": 130, "seat": "b_castle_palace"},
 	{"name": "薛鎮", "look": "b_xue", "nation": "b", "size": 120, "seat": "b_castle_lock"},
 	{"name": "秦牧野", "look": "b_qin", "nation": "b", "size": 130, "seat": "b_castle_eight"},
-	{"name": "沈嶽", "look": "b_shenyue", "nation": "b", "size": 125, "seat": "b_castle_sea"},
+	{"name": "沈淵", "look": "b_shenyue", "nation": "b", "size": 125, "seat": "b_castle_sea"},
 	{"name": "韓烈", "look": "b_hanlie", "nation": "b", "size": 120, "seat": "b_castle_karst"},
 	{"name": "田大成", "look": "b_tian", "nation": "b", "size": 75, "seat": "b_village_terrace", "village": true},
 	{"name": "杜九", "look": "b_du", "nation": "b", "size": 80, "seat": "b_village_road", "village": true},

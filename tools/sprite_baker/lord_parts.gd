@@ -75,7 +75,7 @@ const MARSHAL_RED := Color(0.30, 0.07, 0.08)   # 大元帥罩袍的深紅
 const RAVEN := Color(0.085, 0.09, 0.12)       # 柯文、拉格恩
 const IMPERIAL := Color(0.30, 0.045, 0.055)   # 皇帝的暗紅
 const LEOPARD := Color(0.56, 0.39, 0.17)      # 賀朔
-const MOON := Color(0.50, 0.53, 0.58)         # 沈嶽的月白
+const MOON := Color(0.50, 0.53, 0.58)         # 沈淵的月白
 const PLUM := Color(0.25, 0.09, 0.24)         # 曹令則
 const JADE := Color(0.07, 0.33, 0.31)         # 皇帝與曹令則的劍穗
 
@@ -720,7 +720,7 @@ static func helm_b_heshuo(root: Node3D) -> void:
 		_ball(head, "Horsetail", Vector3(0.095, 0.13, 0.10), Vector3(0, 0.52 + 0.02 * k - 0.016 * k * k, -0.02 - 0.040 * k), WHITE_FUR)
 
 
-## 沈嶽（長城派系）：黑鐵札甲、暗紅戰裙，月白長披風
+## 沈淵（長城派系）：黑鐵札甲、暗紅戰裙，月白長披風
 static func armor_b_shenyue(root: Node3D) -> void:
 	_wall_lamellar(root, 1.09, 1.10)
 

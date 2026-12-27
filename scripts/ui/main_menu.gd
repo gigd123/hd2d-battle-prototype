@@ -242,7 +242,7 @@ func _build() -> void:
 		setup.player_counts = on
 		_refresh_totals())
 	_respawn_chk = _check(left, "陣亡後在後方重生（不勾 = 改成觀戰）", func(on): setup.player_respawn = on)
-	_hero_chk = _check(left, Lang.t("以英雄「{0}」出戰（{1}；戰鬥中可在 Esc →「測試功能」切換）", [HeroDefs.HERO["name"], HeroDefs.weapon()["name"]]), func(on): setup.player_hero = on)
+	_hero_chk = _check(left, Lang.t("以英雄{0}出戰（{1}；戰鬥中可在 Esc →「測試功能」切換）", [HeroDefs.full_name(), HeroDefs.weapon()["name"]]), func(on): setup.player_hero = on)
 	var wl := Label.new()
 	wl.text = "攜帶武器（Q 循環切換，第一把是開場武器）"
 	left.add_child(wl)
