@@ -81,6 +81,9 @@ func _ready() -> void:
 
 func _fresh_world() -> WorldState:
 	var w := WorldState.new_game()
+	if WorldEco.on() and _can_save:            # 聲望在存檔裡，本來就從 0 開始；等級、技能、熟練度是另一份檔，一起歸零（Leo 2026-12-27）
+		GameConfig.char_stats["knight"].reset_growth()
+		GameConfig.save_progress()
 	WorldTribes.start(w, randi() if _can_save else 0)      # 截圖、檢查時固定，結果才會相同
 	return w
 

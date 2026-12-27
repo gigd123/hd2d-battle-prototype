@@ -18,15 +18,16 @@ const START_GOLD := 300
 const START_FOOD_DAYS := 10.0
 const START := {"infantry": 14, "archer": 6}      # 都是第 1 階
 # --- 部隊上限（含傷兵）＝ LIMIT ＋ 統率每點 CharacterStats.COMMAND_PER ＋ 聲望每 100 點 RENOWN_MEN。爵位以後再加（Leo 2026-12-27）---
-const LIMIT := 30
+const LIMIT := 50
 const RENOWN_MEN := 2
-# --- 聲望：打贏一場，對方一人 RENOWN_FOE 點；以少勝多最多 ×1.5、以多欺少最少 ×0.5。跟友軍一起打照兵力分 ---
-const RENOWN_FOE := 3.0
-const RENOWN_ODDS := Vector2(0.5, 1.5)
-const RENOWN_TOWN := {"castle": 300, "city": 600, "capital": 750}      # 攻下據點另加
-const RENOWN_RELIEF := 300                 # 守住據點、打退圍城的敵軍另加
-const RENOWN_CAPTURED := 150               # 被俘扣掉
-const RENOWN_ABANDON := 150                # 丟下被圍的據點突圍扣掉
+# --- 聲望：打贏才有，看雙方強弱（Leo 2026-12-27）---
+# 點數 ＝（對方兵力抵幾個第 2 階兵 × RENOWN_FOE ＋ 據點或解圍的份）×（對方兵力 ÷ 我方兵力，含相剋、地形、城牆）的平方。
+# 勢均力敵 ×1；兩倍兵力打人 ×0.25；差 RENOWN_EASY 以下完全沒有，反覆欺負弱小的據點刷不到；以少勝多最多 × RENOWN_BEST。跟友軍一起打照兵力分
+const RENOWN_FOE := 2.0
+const RENOWN_EASY := 0.25
+const RENOWN_BEST := 2.0
+const RENOWN_TOWN := {"castle": 300, "city": 600, "capital": 750}
+const RENOWN_RELIEF := 300                 # 守住據點、打退圍城的敵軍
 # --- 每人的價錢與日餉，第 1～5 階 ---
 const HIRE := [10, 25, 60, 120, 240]
 const WAGE := [1, 2, 4, 7, 11]
@@ -131,6 +132,11 @@ static func command() -> int:
 
 static func renown_men(w: WorldState) -> int:
 	return int(w.eco["renown"]) / 100 * RENOWN_MEN
+
+
+## 對方兵力是我方的 k 倍時，聲望乘多少
+static func renown_mult(k: float) -> float:
+	return 0.0 if k <= RENOWN_EASY else minf(k * k, RENOWN_BEST)
 
 
 ## 現在最多能帶幾人。人數已經超過時不會趕人，只是不能再徵
@@ -392,12 +398,15 @@ static func spoils(b: WorldBattle, res: BattleResult) -> Dictionary:
 	for e in res.sides[1]:
 		men += int(e["start"])
 	var gold: int = LOOT_TOWN[_size_of(WorldDefs.settlement(b.town))] if b.town != "" and not b.defend else 0
-	var edge := WorldBattle.strength(res.sides[1]) / maxf(WorldBattle.strength(res.sides[0]), 0.001)
-	var fame := men * RENOWN_FOE * clampf(edge, RENOWN_ODDS.x, RENOWN_ODDS.y)
+	var foe := 0.0
+	for p in b.them:
+		foe += WorldBattle.party_strength(p)
+	var fame := foe / float(WorldDefs.TIER_WORTH[1]) * RENOWN_FOE
 	if b.town != "" and not b.defend:
 		fame += RENOWN_TOWN[_size_of(WorldDefs.settlement(b.town))]
 	elif b.defend or b.them.any(func(p): return p.get("siege", "") != ""):
 		fame += RENOWN_RELIEF
+	fame *= renown_mult(foe / maxf(all * b._edge_at_start, 0.001))
 	return {"renown": roundi(fame * share), "gold": roundi(gold * share), "food": roundi(men * LOOT_FOOD * share), "items": WorldLoot.roll(res.sides[1], share, WorldLoot.BANDIT if WorldBandits.is_one(b.them[0]) else 1.0, b.setup.seed_value + 3)}
 
 
@@ -413,12 +422,9 @@ static func take_spoils(w: WorldState, got: Dictionary) -> Array[String]:
 	if int(got["gold"]) > 0:
 		out.append(Lang.t("攻下據點分到 {0} 金", [got["gold"]]))
 	w.eco["renown"] += int(got["renown"])
-	out.append(Lang.t("聲望 +{0}（現在 {1}）", [got["renown"], w.eco["renown"]]))
+	if int(got["renown"]) > 0:
+		out.append(Lang.t("聲望 +{0}（現在 {1}）", [got["renown"], w.eco["renown"]]))
 	return out
-
-
-static func lose_renown(w: WorldState, n: int) -> void:
-	w.eco["renown"] = maxi(int(w.eco["renown"]) - n, 0)
 
 
 ## 自動結算也給全軍經驗池（跟親自打的同一條規則），不然統率升不上去。回傳戰報那一行，沒有就是空的
@@ -441,5 +447,4 @@ static func captured(w: WorldState) -> String:
 	w.eco["gold"] -= lost
 	w.eco["food"] = 0.0
 	w.eco["goods"] = {}
-	lose_renown(w, RENOWN_CAPTURED)
 	return Lang.t("被搜走 {0} 金，糧食和撿來的裝備全部丟了", [lost])

@@ -551,8 +551,6 @@ func _close_defense(res: BattleResult) -> void:
 	if caught or (end == End.LOSE and res.player_down):
 		_recuperate(caught)
 	else:
-		if WorldEco.on() and end == End.RETREAT:
-			WorldEco.lose_renown(world, WorldEco.RENOWN_ABANDON)
 		report.append(Lang.t("你帶著剩下的人退到{0}", [world.fall_back(WorldDefs.PLAYER, 0.0)["name"]]))
 	_after()
 

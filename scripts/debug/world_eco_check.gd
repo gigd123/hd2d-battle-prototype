@@ -88,16 +88,19 @@ func _rules() -> void:
 		for t in WorldDefs.settlements:
 			for q in WorldEco.offers(w, t):
 				n += WorldEco.hire(w, t, q["loadout"], 99)
-	chk("徵到上限為止", WorldEco.heads(me) == 30, str(WorldEco.heads(me)))
+	chk("徵到上限為止", WorldEco.heads(me) == 50, str(WorldEco.heads(me)))
 	var st: CharacterStats = GameConfig.char_stats["knight"]
 	st.set_skill("command", 10)
 	w.eco["renown"] = 1250
-	chk("上限＝30＋統率 10 點 100＋聲望 1250 點 24", WorldEco.limit(w) == 154)
+	chk("上限＝50＋統率 10 點 100＋聲望 1250 點 24", WorldEco.limit(w) == 174)
 	st.set_skill("command", 0)
-	w.eco["renown"] = 200
 	WorldEco.captured(w)
-	WorldEco.lose_renown(w, 100)
-	chk("被俘、棄城扣聲望，不會低於 0", w.eco["renown"] == 0)
+	chk("被俘不扣聲望", w.eco["renown"] == 1250)
+	w.eco["renown"] = 0
+	chk("聲望倍率：欺負弱小沒有、均勢 1、以少勝多最多 2", [0.2, 0.5, 1.0, 3.0].map(WorldEco.renown_mult) == [0.0, 0.25, 1.0, 2.0])
+	var leads := WorldDefs.FIVE_LORDS.map(func(l): return WorldDefs.command(WorldDefs.lord_id(l)))
+	chk("五位國王與凌鎮嶽統率 10，其他領主 6～10", leads.min() >= 6 and leads.max() == 10 and ["a_capital", "b_capital", "c_capital", "d_capital", "e_capital", "b_wall_town"].all(func(t): return WorldDefs.command("lord_" + t) == 10)
+		and WorldDefs.command(WorldBandits.NATION) == 0, "平均 %.1f" % (leads.reduce(func(a, c): return a + c) / float(leads.size())))
 	w.eco["gold"] = 1000000
 	var before := WorldEco.offers(w, s).map(func(q): return q["left"])
 	w.ticks += int(WorldEco.RESTOCK_DAYS * 24.0 / WorldState.TICK)
@@ -193,7 +196,7 @@ func _fights() -> void:
 		b.auto_resolve()
 		ends[[bandit, b.end]] = int(ends.get([bandit, b.end], 0)) + 1
 		if b.end == WorldBattle.End.WIN:
-			good = good and w.eco["gold"] == gold and b.report.any(func(t): return t.begins_with("戰利品")) and w.eco["renown"] > 0 and not w.eco["goods"].is_empty()
+			good = good and w.eco["gold"] == gold and b.report.any(func(t): return t.begins_with("戰利品")) and not w.eco["goods"].is_empty()
 			good = good and (w.party(foe["id"]).is_empty() if bandit else WorldSiege.nation(w, WorldDefs.settlement(foe["inside"])) == "b")
 			if i < 6:
 				print("[world_eco]     %s" % "　".join(b.report))
@@ -249,6 +252,10 @@ func _fights() -> void:
 	chk("暫管城堡 50、城鎮 100，別人管的不算", WorldEco.income(w) == 150)
 	b.us = [me]
 	b.town = "b_capital"
+	b._edge_at_start = 1.0
+	var fair: int = WorldEco.spoils(b, res)["renown"]
+	WorldEco._add(me, "tt:a:a_heavy_knight", 2000)
+	chk("大軍打小城沒有聲望，兵力相當才有", WorldEco.spoils(b, res)["renown"] == 0 and fair > 0, "%d" % fair)
 	chk("攻下首都 1800 金", WorldEco.spoils(b, res)["gold"] == 1800)
 	w.eco["goods"] = {"weapon:sword": 3}
 	had = w.eco["gold"]
@@ -403,6 +410,15 @@ func _view() -> void:
 	WorldEcoUi.show_goods(view.ui, "a_capital")
 	view.ui._menu.find_children("*", "Button", true, false).filter(func(b): return b.text == "賣 1")[0].pressed.emit()
 	view.ui._menu.find_children("*", "Button", true, false).filter(func(b): return b.text.begins_with("全部賣掉"))[0].pressed.emit()
+	var st: CharacterStats = GameConfig.char_stats["knight"]
+	st.gain_xp(5000.0)
+	st.spend_point("command")
+	view._fresh_world()
+	var kept := st.level
+	view._can_save = true
+	var fresh: WorldState = view._fresh_world()
+	view._can_save = false
+	chk("重新開局：等級、統率、聲望歸零；截圖、檢查用的不動", kept > 1 and st.level == 1 and st.points == 0 and st.skill("command") == 0 and fresh.eco["renown"] == 0)
 	chk("賣裝備的視窗有用", w.eco["gold"] == gold + 144 and w.eco["goods"].is_empty())
 	view.ui.close_menu()
 	view._read_events()
