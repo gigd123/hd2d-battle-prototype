@@ -9,11 +9,13 @@ extends RefCounted
 ## 正在圍城的：怕了、兵太少、沒有勝算才走，見 WorldSiege.stay
 ## p["plan"] = 目前在做什麼："patrol"、"refill"、"flee"、"chase"、"siege"、"relief"、"rally"（跟著國王的大軍時見 WorldCampaign）
 
-const PLAN_NAMES := {"patrol": "巡邏", "refill": "回據點補兵", "flee": "撤往據點", "chase": "追擊", "siege": "攻城", "relief": "解圍", "rally": "集結"}
+const PLAN_NAMES := {"patrol": "巡邏", "refill": "回據點補兵", "flee": "撤往據點", "chase": "追擊", "siege": "攻城", "relief": "解圍", "rally": "集結", "home": "撤回境外"}
 
 
 static func think(w: WorldState, p: Dictionary) -> void:
 	if p["fight"] != "":
+		return
+	if WorldTribes.think(w, p):                # 還沒有根據地的境外部落
 		return
 	if p["village"]:                           # 只有村莊的小領主平時待在村裡，國王召集才出門；村莊丟了住別座城，收復後回去
 		_village(w, p)
@@ -142,6 +144,10 @@ static func _may_chase(p: Dictionary, q: Dictionary) -> bool:
 ## 下一個巡邏點：同國的領主錯開，不會擠在一起
 static func _patrol(w: WorldState, p: Dictionary) -> void:
 	p["plan"] = "patrol"
+	var post := WorldTribes.post(w, p)
+	if post != "":                             # 部落要來打他的駐地：回去守著
+		w.go_town(p["id"], post)
+		return
 	p["leg"] = int(p["leg"]) + 1
 	var raid_leg: bool = int(p["leg"]) % WorldDefs.HOME_SHARE == WorldDefs.HOME_SHARE / 2
 	var go := WorldSiege.idea(w, p, raid_leg)
@@ -196,7 +202,7 @@ static func warm(w: WorldState) -> bool:
 			_warmed[key] = true
 			WorldState.sums(p)
 			WorldSiege._guard_strength(p["nation"], 1)
-			if not p["village"]:
+			if not p["village"] and key[1] != "":      # 還沒有根據地的境外部落不巡邏
 				_beat(w, p)
 			return true
 	return false

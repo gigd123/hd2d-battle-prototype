@@ -3,6 +3,7 @@ extends RefCounted
 ## 國王召集：把好幾位領主叫到一座據點外集結，排成縱隊一起行軍，去圍攻大據點、收復失土，或救被大軍圍住的城（只有五國地圖）。
 ## 圍城、攻打、結算仍是 WorldSiege；數值在 WorldDefs「召集」那一段。資料在 WorldState.campaigns，一國同時最多一支：
 ##   {"nation", "kind" "attack" 攻城｜"relief" 救援, "target" 目標據點, "rally" 集結據點, "by" 帶頭的領主,
+##    "camp" [x, y] 不在據點外集結時的紮營地（境外部落入侵，見 WorldTribes），
 ##    "who" [領主 id，順序就是紮營與出發的順序], "since" 何時召集, "march" 何時出發（-1 = 還在集結）, "pace" 整隊的速度}
 ## WorldState.calls = {國家: 最早何時可以再召集}
 
@@ -102,9 +103,12 @@ static func think(w: WorldState, p: Dictionary) -> bool:
 ## 集結時每位的紮營位置：據點門口外，五個一排
 static func camp(c: Dictionary, id: String) -> Vector2:
 	var k: int = c["spots"].find(id)
-	var gate := WorldState.gate(WorldDefs.settlement(c["rally"]))
+	var gate := WorldGrid.vec(c["camp"]) if c.has("camp") else WorldState.gate(WorldDefs.settlement(c["rally"]))
 	var gap := WorldDefs.CAMP_GAP
-	var at := WorldDefs.grid.open_near(gate + Vector2(((k % 5) - 2) * gap, 4.0 + (k / 5) * gap))
+	var off := Vector2(((k % 5) - 2) * gap, 4.0 + (k / 5) * gap)
+	if c.has("camp"):                          # 野外地方大：三個一排、隔開一點，名字才不會疊在一起
+		off = Vector2(((k % 3) - 1) * WorldTribes.CAMP_GAP.x, (k / 3) * WorldTribes.CAMP_GAP.y)
+	var at := WorldDefs.grid.open_near(gate + off)
 	return gate if at == Vector2.INF or not WorldDefs.grid.clear(gate, at) else at
 
 
@@ -172,7 +176,7 @@ static func _end(w: WorldState, c: Dictionary) -> void:
 			w.stop(p["id"])
 			p["march"] = 0.0
 	if c["kind"] == "attack":
-		_wait(w, c["nation"], WorldDefs.CALL_EVERY[c["nation"]])
+		_wait(w, c["nation"], WorldDefs.CALL_EVERY.get(c["nation"], WorldTribes.PUSH_EVERY))
 
 
 static func _men(list: Array) -> int:
@@ -218,8 +222,8 @@ static func _rally(w: WorldState, nation: String, town: String) -> Array:
 
 
 static func _call(w: WorldState, nation: String, kind: String, town: Dictionary, rally: String, who: Array) -> void:
-	var king: String = "lord_%s_capital" % nation
 	var ids: Array = who.map(func(p): return p["id"])
+	var king: String = WorldSiege._lead(who)["id"] if WorldTribes.has(nation) else "lord_%s_capital" % nation      # 部落沒有國王：兵最多的領主
 	var c := {"nation": nation, "kind": kind, "target": town["id"], "rally": rally, "by": king if king in ids else WorldSiege._lead(who)["id"],
 		"who": ids, "spots": ids.duplicate(), "since": w.ticks, "march": -1, "pace": 0.0}
 	w.campaigns.append(c)
@@ -241,13 +245,13 @@ static func _attack(w: WorldState, nation: String) -> bool:
 		var from := _rally(w, nation, s["id"])
 		if from.is_empty() or float(from[1]) > WorldDefs.CALL_REACH:
 			continue
-		var who := _able(w, nation, s, WorldDefs.settlement(from[0]), WorldDefs.CALL_FROM).slice(0, int(WorldDefs.CALL_LORDS[nation]))
+		var who := _able(w, nation, s, WorldDefs.settlement(from[0]), WorldDefs.CALL_FROM).slice(0, int(WorldDefs.CALL_LORDS.get(nation, WorldTribes.PUSH_LORDS)))
 		if who.size() < 2:
 			continue
 		var k := WorldSiege.odds(w, who, s)
 		if k < WorldDefs.CALL_DARE:
 			continue
-		var worth: float = WorldDefs.CALL_WORTH["capital" if s["capital"] else s["kind"]] * (WorldDefs.CALL_LOST if lost else 1.0)
+		var worth: float = WorldDefs.CALL_WORTH["capital" if s["capital"] else s["kind"]] * (WorldDefs.CALL_LOST if lost else 1.0) * (WorldTribes.RECLAIM_WORTH if lost and WorldTribes.has(owner) else 1.0)
 		var luck := 0.8 + 0.4 * (absi(hash([w.ticks, s["id"]])) % 1000) / 1000.0      # 不要每次都打同一座
 		var score := worth * minf(k, 2.0) * luck / (1.0 + float(from[1]) / WorldDefs.CALL_REACH)
 		if score > top:

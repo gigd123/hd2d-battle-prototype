@@ -148,7 +148,8 @@ const CAPTURE_BASE := 0.55
 const CAPTURE_MOUNTED := 0.15              # 騎馬出戰時減多少
 const CAPTURE_CAV := 0.30                  # 剩下的人全是騎兵時減多少，照比例算
 
-const NATION_COLOR := {"a": Color(0.25, 0.45, 0.85), "b": Color(0.80, 0.24, 0.20), "c": Color(0.80, 0.88, 0.93), "d": Color(0.79, 0.60, 0.26), "e": Color(0.42, 0.41, 0.48)}
+const NATION_COLOR := {"a": Color(0.25, 0.45, 0.85), "b": Color(0.80, 0.24, 0.20), "c": Color(0.80, 0.88, 0.93), "d": Color(0.79, 0.60, 0.26), "e": Color(0.42, 0.41, 0.48),
+	"n": Color(0.56, 0.62, 0.22), "o": Color(0.92, 0.46, 0.12), "f": Color(0.18, 0.36, 0.22), "m": Color(0.20, 0.52, 0.56)}      # 後四個是境外部落（WorldTribes）
 
 ## 地形區域：先比對河，再依序比對圓形區域，都不在就是平原。r = 半徑
 const RIVER := [Vector2(14, -80), Vector2(6, -52), Vector2(16, -26), Vector2(4, 0), Vector2(-8, 24), Vector2(4, 50), Vector2(-4, 80)]
@@ -191,6 +192,8 @@ const STANCE := {
 	"a": {"field": 4, "guard": 2, "out": true}, "d": {"field": 4, "guard": 2, "out": true},
 	"b": {"field": 2, "guard": 0, "out": true}, "c": {"field": 2, "guard": 0, "out": true},
 	"e": {"field": 0, "guard": 0, "out": false},
+	# 境外部落佔到據點之後
+	"n": {"field": 2, "guard": 2, "out": true}, "o": {"field": 2, "guard": 2, "out": true}, "f": {"field": 2, "guard": 2, "out": true}, "m": {"field": 2, "guard": 2, "out": true},
 }
 const GUARD_MIN := 4                       # 直直走得到的巡邏點少於幾個，就加上要繞路的
 const BORDER_SPOTS := 6                    # 機動的領主輪流去最靠近敵國的幾座己方據點
@@ -342,12 +345,12 @@ static func party_def(id: String) -> Dictionary:
 	for d in parties:
 		if d["id"] == id:
 			return d
-	return {}
+	return WorldTribes.lord(id)
 
 
-## 兩國是不是敵人。目前五國互相敵對（外交還沒做），之後的停戰、結盟改這裡
+## 兩國是不是敵人。目前五國互相敵對（外交還沒做），之後的停戰、結盟改這裡；境外部落彼此不打
 static func hostile(a: String, b: String) -> bool:
-	return a != b
+	return a != b and not (WorldTribes.has(a) and WorldTribes.has(b))
 
 
 static var _index := {}                    # 編號 → 據點或村莊
