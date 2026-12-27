@@ -7,14 +7,14 @@ extends RefCounted
 ##
 ## 欄位：
 ##   name      顯示名稱
-##   hp        生命
+##   hp        生命（步行兵種都是 BASE_HP；騎兵這格只在人馬共用一條血時用）
 ##   walk/run  走路、跑步速度（m/s；騎兵是馬的速度）
 ##   radius    碰撞半徑（公尺）；height = 身高（判斷箭有沒有射中）；spacing = 隊形間距
 ##   mounted   騎在馬上（目前只是標示，騎兵的行為仍看兵種編號）
 ##   horse     騎的馬（HORSES 的 id；"" = 步行）。馬有自己的血量（Phase 4，2026-12-04）：
 ##             打到騎兵的攻擊有一定機率打在馬身上（BattleManager 的 HORSE_HIT_*），馬死了騎士摔下來變步兵、短暫倒地，
 ##             拿原本的武器繼續打（UnitDefs 配置的 dismount）。
-##   rider_hp  有馬時騎士自己的生命（馬另算）；沒馬血量時（--no-horse-hp、攻城戰）照舊用 hp = 人馬一條血
+##   rider_hp  有馬時騎士自己的生命（馬另算）；沒馬血量時（--no-horse-hp、攻城戰）用 hp = 人馬一條血
 ##
 ## 熟練度（2026-12-08 改：Leo 決定熟練度只加快出手，不加傷害、不加格擋；分單手／雙手／長桿／弓／弩五類，跟玩家同一套）：
 ##   prof          每類熟練度 0～100。士兵用哪一類看手上武器的 WeaponDefs "prof"（弓兵的短刀算單手）。
@@ -123,18 +123,24 @@ const HORSES := {
 	"heavy_horse_c_king": {"name": "重型戰馬", "hp": 110.0, "armor_reduce": 0.25, "speed": 0.95, "art": "horse_l_c_king"},
 }
 
+## 所有士兵共用的基礎生命（Leo 2026-12-27：步兵、弓弩兵、騎兵都一樣，差異只來自體魄；以前弓弩兵 70、騎士 80）。
+## 實際生命 = 這個 × 體魄倍率（UnitDefs 的 hp_mult）；馬的血另外算（HORSES）
+const BASE_HP := 100.0
+## 沒有馬匹獨立血量時（攻城戰、--no-horse-hp）人馬共用一條血，馬佔的份量
+const HORSE_SHARE_HP := 50.0
+
 const ALL := [
-	{"id": "infantry", "name": "步兵", "hp": 100.0, "walk": 3.0, "run": 4.2,
+	{"id": "infantry", "name": "步兵", "hp": BASE_HP, "walk": 3.0, "run": 4.2,
 		"radius": 0.38, "height": 1.8, "spacing": 1.4, "mounted": false,
 		"level": 1, "prof": NO_PROF, "riding_skill": 0},
-	{"id": "archer", "name": "弓兵", "hp": 70.0, "walk": 3.0, "run": 4.0,
+	{"id": "archer", "name": "弓兵", "hp": BASE_HP, "walk": 3.0, "run": 4.0,
 		"radius": 0.38, "height": 1.8, "spacing": 1.4, "mounted": false,
 		"level": 1, "prof": NO_PROF, "riding_skill": 0},
-	{"id": "cavalry", "name": "騎兵", "hp": 150.0, "walk": 5.0, "run": 9.5,
-		"radius": 0.75, "height": 2.5, "spacing": 2.4, "mounted": true, "horse": "warhorse", "rider_hp": 80.0,
+	{"id": "cavalry", "name": "騎兵", "hp": BASE_HP + HORSE_SHARE_HP, "walk": 5.0, "run": 9.5,
+		"radius": 0.75, "height": 2.5, "spacing": 2.4, "mounted": true, "horse": "warhorse", "rider_hp": BASE_HP,
 		"level": 1, "prof": NO_PROF, "riding_skill": 0},
 	# 劍盾兵：目前只有攻城戰守方用
-	{"id": "swordsman", "name": "劍盾兵", "hp": 100.0, "walk": 3.0, "run": 4.2,
+	{"id": "swordsman", "name": "劍盾兵", "hp": BASE_HP, "walk": 3.0, "run": 4.2,
 		"radius": 0.38, "height": 1.8, "spacing": 1.4, "mounted": false,
 		"level": 1, "prof": NO_PROF, "riding_skill": 0},
 ]

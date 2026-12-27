@@ -157,7 +157,7 @@ const ALL := [
 		"troop": {"reach": 2.5, "dmg_min": 11.0, "dmg_max": 16.0, "arc_deg": 30.0, "max_targets": 1,
 			"min_dist": 1.1, "close_mult": 0.5, "backoff": true, "set_spear": 1.4, "set_slow": 0.25}},
 	# 短刀：弓兵的副武器（以前寫成「弓身與短刀」）。2026-12-04 調高：5～8 → 8～12、出手間隔 1.2～1.8 → 1.0～1.4（短刀出手快）。
-	# 每秒傷害約和長槍兵相當，但弓兵只有 70 血、沒有盾、距離短，正面對打還是輸步兵，只是不會一碰就全滅
+	# 每秒傷害約和長槍兵相當，但弓兵沒有盾、距離短，正面對打還是輸步兵，只是不會一碰就全滅
 	{"id": "dagger", "name": "短刀", "layer": "sword", "player": false,
 		"troop": {"reach": 1.4, "dmg_min": 8.0, "dmg_max": 12.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 90.0, "max_targets": 1}},
 	# 騎槍：平舉衝刺（2026-12-08）。以前用馬身衝撞的 charge_shield 3.0 代替，現在破盾改由平舉刺擊負責
