@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://2p8pl1qy6pr8"
+path="res://.godot/imported/body.png-50274a540d79da3c2093650bde8c6379.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_b_elite_xbow/body.png"
+dest_files=["res://.godot/imported/body.png-50274a540d79da3c2093650bde8c6379.ctex"]
+
+[params]
+
