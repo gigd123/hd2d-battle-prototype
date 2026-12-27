@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """產生蠻族兵種的烘圖設定（configs/look_*.json、hd_horse_*.json），並印出要烘的工作：一行一個「設定檔 圖層」。
 
-用法：python3 tools/sprite_baker/look_configs.py n > jobs.txt（n、o、f、m 蠻族四群，hy 鴻翼背嵬，sm D 國盾女，ly D 國貓爪團，l 國王與領主，p 平民、pt 只有蠻族平民）
+用法：python3 tools/sprite_baker/look_configs.py n > jobs.txt（n、o、f、m 蠻族四群，hy 鴻翼背嵬，sm D 國盾女，ly D 國貓爪團，ig A 國疾風與鐵岩，l 國王與領主，p 平民、pt 只有蠻族平民）
       xargs -a jobs.txt -P4 -L1 sh -c 'xvfb-run -a godot --path . res://tools/sprite_baker/hd_baker.tscn -- --config=res://tools/sprite_baker/configs/$0.json --layers=$1'
       全部烘完再 godot --headless --import --path .
 烘圖途中不要改 tools/sprite_baker 的程式：每個工作各開一次 Godot，改到一半會讀到錯的。
@@ -72,6 +72,11 @@ T = {
         ('y_d_magnus', ['bow', 'greatsword'], None, 'horse_l_d_magnus', (), 1.06),
         ('y_d_folke', ['axe_ts'], None, None, ['throw'], 1.07),
         ('y_d_torvald', ['axe_hl'], 'block', 'horse_d_lynx', (), 1.05),
+    ],
+    'ig': [  # A 國疾風騎士、鐵岩騎士與克里斯（外型在 ironrock_gale_parts.gd）；弩分兩層：bow = 馬上，crossbow = 下馬
+        ('k_a_gale', ['sword', 'greatsword', 'lance'], 'block', 'horse_a_gale'),
+        ('k_a_ironrock', ['bow', 'crossbow', 'mace_hl'], 'block', 'horse_a_ironrock'),
+        ('k_a_chris', ['bow', 'crossbow', 'mace_hl'], 'block', 'horse_a_ironrock', (), 1.04),
     ],
     'n': [  # 蒼原遊牧
         ('n_herder', ['bow', 'sword'], None, 'horse_n_herder'),

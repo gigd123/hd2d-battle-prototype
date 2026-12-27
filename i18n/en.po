@@ -808,6 +808,12 @@ msgstr "Cavalry battle axe"
 msgid "山貓爪斧"
 msgstr "Lynx claw axe"
 
+msgid "鐵岩錘"
+msgstr "Ironrock hammer"
+
+msgid "{0}另帶弓弩的兵 {1}"
+msgstr "{0} troops with a second ranged weapon: {1}"
+
 msgid "騎兵錘"
 msgstr "Cavalry mace"
 

@@ -68,7 +68,9 @@ static func new_game() -> WorldState:
 
 static func _new_party(d: Dictionary) -> Dictionary:
 	var troops: Array = []
-	for r in TroopTree.army_rows(d.get("army", d["nation"]), int(d["size"])):
+	# 五國領主帶一成左右的第 1 階兵；玩家與境外部落照原本的編成
+	var recruits := 0.0 if d["id"] == WorldDefs.PLAYER or WorldTribes.has(d["nation"]) else TroopTree.LORD_RECRUITS
+	for r in TroopTree.army_rows(d.get("army", d["nation"]), int(d["size"]), recruits):
 		troops.append({"loadout": r["loadout"], "unit": r["unit"], "cap": r["count"], "n": r["count"], "w": 0})
 	return {"id": d["id"], "name": d["name"], "nation": d["nation"], "pos": d["at"],
 		"go": _no_go(), "inside": d.get("inside", ""), "troops": troops, "refill": 0.0, "heal": 0.0, "rest": 0,

@@ -11,10 +11,10 @@ extends RefCounted
 ## 比原本的長戟兵（1.6／1.6／0.35）低，因為他有大盾
 const HEAVY_SPEAR_OVER := {"vs_cavalry": 1.3, "set_spear": 1.3, "cav_pierce": 0.2}
 
-## 鴻翼背嵬：精製札甲，比 E 國第 4 階（70%、72%）低一點
+## 鴻翼背嵬：精製札甲。2026-12-27 Leo 指定減傷、生命、馬、箭數、熟練度與技能（體魄 9 = 136、8 = 132）
 const A_HONGYI := {"head": "great_helm", "body": "brigandine", "hands": "gauntlets", "legs": "greaves"}
 const HONGYI_OVER := {"armor_reduce": 0.66}    # 部件湊不出來，直接寫
-const HONGYI_CAV_OVER := {"armor_reduce": 0.70}
+const HONGYI_CAV_OVER := {"armor_reduce": 0.72}
 const WALL_LORDS := "凌鎮嶽與長城派系的領主"
 
 const FACTION := {
@@ -61,11 +61,14 @@ const FACTION := {
 		# --- 鴻翼背嵬（Leo 2026-12-24）：獨立兵種線、直接就是頂級，只屬於孤鴻與長城派系的領主，不進一般預設軍團 ---
 		# 步兵：遠用神臂弓、逼近換長戟、被貼身或在城牆上換刀盾。拿弩、拿戟時沒有盾，怕箭雨
 		{"id": "b_hongyi_guard", "name": "鴻翼戟衛", "look": "b_hongyi_guard", "line": "infantry", "tier": 4, "start": true, "lord_only": WALL_LORDS,
-			"kit": {"weapon": "ji_fine", "ranged": "shenbi_xbow", "close": {"weapon": "dao_fine", "shield": "inf_shield"}, "over": HONGYI_OVER}, "armor": A_HONGYI, "upgrades": []},
+			"kit": {"weapon": "ji_fine", "ranged": "shenbi_xbow", "close": {"weapon": "dao_fine", "shield": "inf_shield"}, "over": HONGYI_OVER}, "armor": A_HONGYI,
+			"physique": 8, "prof": {"one_hand": 100, "polearm": 110, "crossbow": 110}, "skills": {"run": 5, "shield": 6, "power": 8}, "upgrades": []},
 		# 騎兵：先用硬弓射幾箭，收弓平舉騎槍衝鋒，之後換刀盾。近戰比 E 國艾森哈特重裝騎士弱一點
 		{"id": "b_hongyi_rider", "name": "鴻翼驍騎", "look": "b_hongyi_rider", "line": "cavalry", "tier": 4, "start": true, "lord_only": WALL_LORDS,
 			"kit": {"lance": "lance_fine", "weapon": "cav_sword", "shield": "cav_fine", "ranged": "cav_hard_bow", "over": HONGYI_CAV_OVER}, "armor": A_HONGYI,
-			"horse": "royal_horse_b_hongyi", "tags": ["avoid_spears"], "upgrades": []},
+			"horse": "royal_horse_b_hongyi", "tags": ["avoid_spears"],
+			"physique": 9, "prof": {"one_hand": 120, "polearm": 120, "bow": 130},
+			"skills": {"riding": 7, "archery": 7, "horse_archery": 7, "shield": 7, "power": 8}, "upgrades": []},
 	],
 	"army": [
 		["b_spearman", 12], ["b_heavy_spear", 11], ["b_dao_shield", 10], ["b_heavy_dao", 6], ["b_modao", 9],
@@ -84,15 +87,20 @@ const FACTION := {
 			["b_spearman", 10], ["b_heavy_spear", 11], ["b_dao_shield", 9], ["b_heavy_dao", 7], ["b_modao", 7],
 			["b_strongbow", 13], ["b_crossbow", 8], ["b_heavy_xbow", 8], ["b_light_cav", 6], ["b_armored_cav", 6], ["b_elite_cav", 3]]},
 		# 孤鴻的兩位親信（Leo 2026-12-25），背嵬各 20%（比長城派系其他領主多；佔比是我們先訂的）
-		# 謝冬：騎兵 40%，多是重騎，步兵當陣線
+		# 謝冬：騎兵 35%（Leo 2026-12-27，原本 40%），多是重騎，步兵當陣線
 		{"id": "xiedong", "name": "謝冬的軍團", "army": [
 			["b_hongyi_guard", 8], ["b_hongyi_rider", 12],
-			["b_heavy_spear", 14], ["b_heavy_dao", 14], ["b_modao", 12], ["b_strongbow", 6], ["b_crossbow", 6],
-			["b_light_cav", 6], ["b_armored_cav", 12], ["b_elite_cav", 10]]},
+			["b_heavy_spear", 14], ["b_heavy_dao", 14], ["b_modao", 12], ["b_strongbow", 9], ["b_crossbow", 8],
+			["b_light_cav", 5], ["b_armored_cav", 10], ["b_elite_cav", 8]]},
 		# 許忠：弓弩為主、騎兵 25%，擅長防守
 		{"id": "xuzhong", "name": "許忠的軍團", "army": [
 			["b_hongyi_guard", 14], ["b_hongyi_rider", 6],
 			["b_heavy_spear", 11], ["b_heavy_dao", 8], ["b_strongbow", 20], ["b_crossbow", 10], ["b_heavy_xbow", 12],
 			["b_light_cav", 9], ["b_armored_cav", 7], ["b_elite_cav", 3]]},
+		# 沈淵：背嵬 20%（Leo 2026-12-27），其他照國家預設軍團的比例
+		{"id": "shenyuan", "name": "沈淵的軍團", "army": [
+			["b_hongyi_guard", 12], ["b_hongyi_rider", 8],
+			["b_spearman", 9], ["b_heavy_spear", 9], ["b_dao_shield", 8], ["b_heavy_dao", 5], ["b_modao", 7],
+			["b_strongbow", 11], ["b_crossbow", 8], ["b_heavy_xbow", 7], ["b_light_cav", 6], ["b_armored_cav", 6], ["b_elite_cav", 4]]},
 	],
 }

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://c668egxtd247k"
+path="res://.godot/imported/front.png-c9154a59912ae50e75647cbcf028eb30.ctex"
+
+[deps]
+
+source_file="res://art/hd/horse_a_ironrock/front.png"
+dest_files=["res://.godot/imported/front.png-c9154a59912ae50e75647cbcf028eb30.ctex"]
+
+[params]
+
