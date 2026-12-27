@@ -114,6 +114,13 @@ func _ready() -> void:
 		"%s %.2f %s" % [royal["prof"]["polearm"], royal["armor_reduce"], royal["horse"]])
 	var hx := UnitDefs.get_def(UnitDefs.index_of("tt:b:b_heavy_xbow"))
 	chk("B 國重弩兵：用 B 國的重弩、帶反重甲標籤", hx["weapon_id"] == "heavy_crossbow_b" and (hx["tags"] as Array).has("anti_armor"), "%s %s" % [hx["weapon_id"], hx["tags"]])
+	# B 國第 4 階步兵與弩兵（Leo 2026-12-27）：熟練度 80、盔甲都比鴻翼戟衛低、從第 3 階升上來；騎兵沒有第 4 階
+	var hy_armor: float = UnitDefs.get_def(UnitDefs.index_of("tt:b:b_hongyi_guard"))["armor_reduce"]
+	for q in [["b_heavy_spear", "b_elite_spear", 0.64, "polearm"], ["b_heavy_dao", "b_elite_dao", 0.64, "one_hand"], ["b_modao", "b_elite_modao", 0.54, "two_hand"], ["b_heavy_xbow", "b_elite_xbow", 0.54, "crossbow"]]:
+		var e4 := UnitDefs.get_def(UnitDefs.index_of("tt:b:" + q[1]))
+		chk("B 國%s：第 4 階、盔甲 %d%%、熟練度 80、由第 3 階升級" % [tb[q[1]]["name"], roundi(q[2] * 100)], int(tb[q[1]]["tier"]) == 4 and is_equal_approx(e4["armor_reduce"], q[2])
+			and e4["armor_reduce"] < hy_armor and int(e4["prof"][q[3]]) == 80 and (tb[q[0]]["upgrades"] as Array) == [q[1]] and tb[q[1]]["look"] == q[1])
+	chk("B 國一般騎兵沒有第 4 階", tb.values().all(func(t): return t["line"] != "cavalry" or int(t["tier"]) < 4 or t.has("lord_only")))
 	var jv := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_javelin"))
 	var jsp: int = jv["spent"]
 	chk("D 國投矛兵：5 支投矛（一袋）、丟完換短劍小盾（盔甲熟練度跟著走）", int(jv["ammo"]) == 5 and jsp >= 0 and UnitDefs.get_def(jsp)["unit"] == 0
@@ -255,7 +262,7 @@ func _ready() -> void:
 	# Leo 2026-12-27：一階／二階／三階／四階；二階有一成換成一階。國家預設軍團本身不換，領主拿來用時才換
 	for q in [["a:chris", 0.0, [10, 15, 45, 30]], ["a:edward", 0.0, [10, 25, 35, 30]], ["a:gerwin", 0.0, [10, 35, 35, 20]],
 			["a:grant", 0.0, [10, 40, 28, 22]], ["a", 0.0, [0, 74, 20, 6]], ["a", TroopTree.LORD_RECRUITS, [10, 64, 20, 6]],
-			["b", TroopTree.LORD_RECRUITS, [10, 52, 38, 0]], ["b:xiedong", 0.0, [10, 22, 48, 20]]]:
+			["b", TroopTree.LORD_RECRUITS, [10, 39, 38, 13]], ["b:xiedong", 0.0, [10, 22, 48, 20]]]:
 		var tiers := [0, 0, 0, 0]
 		for r: Dictionary in TroopTree.army_rows(q[0], 100, q[1]):
 			tiers[int(UnitDefs.get_def(UnitDefs.index_of(r["loadout"]))["tier"]) - 1] += int(r["count"])

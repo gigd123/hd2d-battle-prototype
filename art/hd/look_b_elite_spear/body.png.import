@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://diyak62u5iw6s"
+path="res://.godot/imported/body.png-428ce0e7e05ec9de85b099abf3b8d143.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_b_elite_spear/body.png"
+dest_files=["res://.godot/imported/body.png-428ce0e7e05ec9de85b099abf3b8d143.ctex"]
+
+[params]
+
