@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://c74jb7pc7eijm"
+path="res://.godot/imported/bow_n.png-f1427db9c70dcca4b80b9ff9702e4538.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_y_d_magnus/bow_n.png"
+dest_files=["res://.godot/imported/bow_n.png-f1427db9c70dcca4b80b9ff9702e4538.ctex"]
+
+[params]
+

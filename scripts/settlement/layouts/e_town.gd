@@ -3,7 +3,7 @@ extends RefCounted
 ## 圖上比例尺約 0.2 公尺／像素，縮成 0.16。東、西城門目前關著。
 
 const LAYOUT := {
-	"id": "e_town", "name": "鋼鐵王國城鎮", "kind": "城鎮", "nation": "e", "parts": "e",
+	"id": "e_town", "name": "艾森哈特城鎮", "kind": "城鎮", "nation": "e", "parts": "e",
 	"scale": 0.16, "center": Vector2(672, 410), "map": 280, "sun": -35.0, "dirt_tint": Color(0.52, 0.55, 0.60), "grass_tint": Color(0.86, 0.84, 0.78),
 	"spawn": Vector2(672, 760), "face": Vector2(0, -1), "horse": Vector2(700, 775),
 	"wall_h": 7.4,

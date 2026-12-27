@@ -33,7 +33,9 @@ const PARTS := {"a_": "res://tools/sprite_baker/nation_parts_a.gd", "b_": "res:/
 	# 五國平民
 	"p_": "res://tools/sprite_baker/civil_parts.gd",
 	# D 國盾女
-	"s_": "res://tools/sprite_baker/shieldmaiden_parts.gd"}
+	"s_": "res://tools/sprite_baker/shieldmaiden_parts.gd",
+	# D 國貓爪團：五位領主與山貓騎士
+	"y_": "res://tools/sprite_baker/lynx_parts.gd"}
 
 const TEAM := Color(0.92, 0.92, 0.92)
 const SKIN := Color(0.90, 0.68, 0.52)
@@ -46,26 +48,26 @@ const STEEL_D := Color(0.42, 0.45, 0.52)
 const MAIL := Color(0.38, 0.40, 0.46)
 const BLADE := Color(0.74, 0.78, 0.84)
 const GOLD := Color(0.88, 0.66, 0.24)
-# A 騎士王國：皇家深藍、象牙白、金
+# A 瓦爾德馬克王國：皇家深藍、象牙白、金
 const A_BLUE := Color(0.13, 0.24, 0.60)
 const A_IVORY := Color(0.92, 0.88, 0.76)
 const A_PLATE := Color(0.44, 0.47, 0.53)     # 重裝騎士的板甲與馬甲：比一般鐵色暗，陽光下才不會整身發白
 const A_PLATE_D := Color(0.31, 0.335, 0.39)
-# B 東方帝國：朱紅、暗紅、黑、青銅金
+# B 承胤帝國：朱紅、暗紅、黑、青銅金
 const B_RED := Color(0.56, 0.09, 0.07)
 const B_RED_D := Color(0.30, 0.06, 0.07)
 const B_IRON := Color(0.25, 0.24, 0.27)
 const B_IRON_L := Color(0.35, 0.33, 0.35)
 const B_BRONZE := Color(0.66, 0.45, 0.17)
 const B_BLACK := Color(0.16, 0.13, 0.15)
-# C 雪國：冰藍、灰白、深灰、冷銀
+# C 伊斯卡爾王國：冰藍、灰白、深灰、冷銀
 const C_ICE := Color(0.28, 0.48, 0.66)
 const C_ICE_D := Color(0.17, 0.30, 0.44)
 const C_FUR := Color(0.76, 0.78, 0.79)
 const C_FUR_D := Color(0.55, 0.58, 0.63)
 const C_SILVER := Color(0.47, 0.53, 0.61)
 const C_GREY := Color(0.23, 0.25, 0.31)
-# D 重步兵王國：鐵灰、暗紅、赭黃、骨白
+# D 斯卡德海姆王國：鐵灰、暗紅、赭黃、骨白
 const D_IRON := Color(0.40, 0.40, 0.42)
 const D_RED := Color(0.44, 0.09, 0.09)
 const D_OCHRE := Color(0.72, 0.52, 0.22)
@@ -73,7 +75,7 @@ const D_BONE := Color(0.84, 0.79, 0.66)
 const D_PELT := Color(0.33, 0.24, 0.17)
 const D_PELT_D := Color(0.21, 0.15, 0.11)
 const D_BEARD := Color(0.56, 0.28, 0.11)
-# E 鋼鐵王國：國家色深灰（Leo 2026-12-23），黑灰鐵甲、冷銀邊，不用紫色。
+# E 艾森哈特王國：國家色深灰（Leo 2026-12-23），黑灰鐵甲、冷銀邊，不用紫色。
 # 底色刻意偏冷：陽光偏黃，用中性灰在戰場上會變成褐色
 const E_IRON := Color(0.115, 0.135, 0.175)
 const E_IRON_L := Color(0.19, 0.22, 0.28)

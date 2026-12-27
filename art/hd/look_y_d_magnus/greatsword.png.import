@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://der7t3tjes11g"
+path="res://.godot/imported/greatsword.png-74ba0e24cd02143aa351bade01bdb2af.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_y_d_magnus/greatsword.png"
+dest_files=["res://.godot/imported/greatsword.png-74ba0e24cd02143aa351bade01bdb2af.ctex"]
+
+[params]
+

@@ -12,7 +12,7 @@ const W := Vector2(-1, 0)
 const PLANS := {
 	# 旅店（大）：三面樓座、中央大木梯、櫃檯與酒罈架在東邊
 	"b_inn": {
-		"name": "東方王朝・旅店", "nation": "b", "kind": "inn", "style": "tower", "w": 19.0, "d": 16.0, "h": 6.8, "door": "red_door", "door_scale": 1.15, "bright": 1.35,
+		"name": "承胤帝國・旅店", "nation": "b", "kind": "inn", "style": "tower", "w": 19.0, "d": 16.0, "h": 6.8, "door": "red_door", "door_scale": 1.15, "bright": 1.35,
 		"floor": [L.ASHLAR, Color(0.50, 0.50, 0.48)], "blank": {"e": [0, 1]},
 		"on_wall": [["gallery", "n", 0.0, {"w": 19.0, "d": 3.0, "y": 3.2, "post_h": 6.5}], ["gallery", "w", 1.5, {"w": 13.0, "d": 2.9, "y": 3.2, "post_h": 6.5}], ["gallery", "e", 1.5, {"w": 13.0, "d": 2.9, "y": 3.2, "post_h": 6.5}],
 			["jarrack", "e", -5.2, {"n": 6}], ["jarrack", "e", -1.6, {"n": 6}], ["hang", "w", 5.0, {"id": "scroll3", "y": 1.95, "s": 1.3}], ["hang", "e", 5.6, {"id": "notices", "y": 1.8, "s": 1.8}],
@@ -33,7 +33,7 @@ const PLANS := {
 	},
 	# 旅店（小）：只有北面一條樓座，櫃檯在西北角；留著東北角、兩側給 VARY 擺當地的東西
 	"b_inn_small": {
-		"name": "東方王朝・旅店", "nation": "b", "kind": "inn", "style": "tower", "w": 15.0, "d": 14.0, "h": 6.6, "door": "red_door", "door_scale": 1.1, "bright": 1.4,
+		"name": "承胤帝國・旅店", "nation": "b", "kind": "inn", "style": "tower", "w": 15.0, "d": 14.0, "h": 6.6, "door": "red_door", "door_scale": 1.1, "bright": 1.4,
 		"floor": [L.PLANK, Color(0.62, 0.48, 0.40)], "blank": {"w": [0, 2]},
 		"on_wall": [["gallery", "n", 0.0, {"w": 15.0, "d": 3.0, "y": 3.2, "post_h": 6.3}], ["jarrack", "w", -4.6, {"n": 6}], ["hang", "n", -4.4, {"id": "scroll2", "y": 5.1, "s": 1.5}], ["hang", "n", 4.4, {"id": "scroll3", "y": 5.1, "s": 1.5}], ["hang", "e", 5.6, {"id": "notices", "y": 1.8, "s": 1.8}]],
 		"parts_list": [["counter", -4.4, -3.4, 90, {"ln": 4.4}], ["abacus", -4.4, -3.0, 90], ["steps", -2.6, -2.95, 0, {"h": 3.2, "run": 4.2, "w": 1.8}],

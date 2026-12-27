@@ -105,7 +105,7 @@ const SHIELDS := {
 	"cav_fine": {"name": "精製騎兵盾", "shield": true,
 		"block": 0.2, "arrow_mult": 0.65, "guard_arrow": 0.28, "guard_block": 0.48, "guard_charge": 0.55,
 		"shield_hp": 170.0, "shield_mat": "wood", "break_fx": "splinter", "block_angle_deg": 75.0},
-	# 2026-12-16 E 鋼鐵王國專屬（鋼鐵包邊、鍛造好：耐久高、擋得多；示意數值，待量測）
+	# 2026-12-16 E 艾森哈特王國專屬（鋼鐵包邊、鍛造好：耐久高、擋得多；示意數值，待量測）
 	"steel_shield": {"name": "鋼鐵盾", "shield": true,
 		"block": 0.18, "arrow_mult": 0.7, "guard_arrow": 0.27, "guard_block": 0.5, "guard_charge": 0.46,
 		"shield_hp": 170.0, "shield_mat": "wood", "break_fx": "splinter", "block_angle_deg": 75.0},
@@ -138,7 +138,7 @@ const ARMORS := {
 	# 2026-12-13 三國兵種樹：頂級重甲用
 	"great_helm": {"name": "大盔", "part": "head", "reduce": 0.15},
 	"brigandine": {"name": "鱗甲", "part": "body", "reduce": 0.32},
-	# 2026-12-16 E 鋼鐵王國專屬（鍛造品質較好，同部位比別國多一些；Leo：E 的盔甲減傷比其他國家多一些）
+	# 2026-12-16 E 艾森哈特王國專屬（鍛造品質較好，同部位比別國多一些；Leo：E 的盔甲減傷比其他國家多一些）
 	"steel_mail": {"name": "鋼鐵鎖子甲", "part": "body", "reduce": 0.30},
 	"steel_plate": {"name": "鋼鐵板甲", "part": "body", "reduce": 0.43},
 	"steel_great_helm": {"name": "鋼鐵大盔", "part": "head", "reduce": 0.17},

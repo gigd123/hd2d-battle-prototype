@@ -3,11 +3,11 @@
 
 # 編號、名稱、種類、國家、位置、是不是首都、實景。前 24 座是第一版就有的，位置沒動
 SITES = [
-    ("a_capital", "騎士王國首都", "city", "a", (1366, 566), True, "a_town"),
-    ("b_capital", "東方王朝首都", "city", "b", (893, 554), True, "b_town"),
-    ("c_capital", "北方雪國首都", "city", "c", (1326, 224), True, "c_town"),
-    ("d_capital", "部落王國首都", "city", "d", (1766, 430), True, "d_town"),
-    ("e_capital", "鋼鐵王國首都", "city", "e", (1520, 424), True, "e_town_royal"),
+    ("a_capital", "瓦爾德馬克首都", "city", "a", (1366, 566), True, "a_town"),
+    ("b_capital", "承胤帝國首都", "city", "b", (893, 554), True, "b_town"),
+    ("c_capital", "伊斯卡爾首都", "city", "c", (1326, 224), True, "c_town"),
+    ("d_capital", "斯卡德海姆首都", "city", "d", (1766, 430), True, "d_town"),
+    ("e_capital", "艾森哈特首都", "city", "e", (1520, 424), True, "e_town_royal"),
     ("e_town", "谷口鎮", "city", "e", (1557, 374), False, "e_town_valley"),
     ("b_wall_town", "北關城", "city", "b", (738, 429), False, "b_wall_town"),
     ("b_wall_castle", "北關堡", "castle", "b", (806, 345), False, "b_wall_castle"),
@@ -158,7 +158,7 @@ VILLAGES = [
     ("d_village_wood", "黑松村", "d_castle_ring", (1638, 370)),
     ("d_village_hill", "灰石村", "d_castle_bog", (1672, 394)),
     ("d_village_lake", "霧湖村", "d_castle_wood", (1714, 438)),
-    ("d_village_farm", "燕麥村", "d_castle_ship", (1644, 324)),
+    ("d_village_farm", "雞鳴村", "d_castle_ship", (1644, 324)),
     ("d_village_fire_river", "鮭河村", "d_castle_isle", (1786, 480)),
     ("d_village_mere", "鴉丘村", "d_town_bay", (1774, 532)),
     ("d_village_fire_hill", "狼岩村", "d_castle_west", (1692, 514)),

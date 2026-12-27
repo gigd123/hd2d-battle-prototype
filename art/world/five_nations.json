@@ -6,7 +6,7 @@
 	"settlements": [
 		{
 			"id": "a_capital",
-			"name": "騎士王國首都",
+			"name": "瓦爾德馬克首都",
 			"kind": "city",
 			"nation": "a",
 			"at": [
@@ -18,7 +18,7 @@
 		},
 		{
 			"id": "b_capital",
-			"name": "東方王朝首都",
+			"name": "承胤帝國首都",
 			"kind": "city",
 			"nation": "b",
 			"at": [
@@ -30,7 +30,7 @@
 		},
 		{
 			"id": "c_capital",
-			"name": "北方雪國首都",
+			"name": "伊斯卡爾首都",
 			"kind": "city",
 			"nation": "c",
 			"at": [
@@ -42,7 +42,7 @@
 		},
 		{
 			"id": "d_capital",
-			"name": "部落王國首都",
+			"name": "斯卡德海姆首都",
 			"kind": "city",
 			"nation": "d",
 			"at": [
@@ -54,7 +54,7 @@
 		},
 		{
 			"id": "e_capital",
-			"name": "鋼鐵王國首都",
+			"name": "艾森哈特首都",
 			"kind": "city",
 			"nation": "e",
 			"at": [
@@ -1559,7 +1559,7 @@
 		},
 		{
 			"id": "d_village_farm",
-			"name": "燕麥村",
+			"name": "雞鳴村",
 			"town": "d_castle_ship",
 			"at": [
 				444.0,
@@ -1787,28 +1787,28 @@
 	"roads": [],
 	"places": [
 		{
-			"name": "C 國西南入口",
+			"name": "伊斯卡爾西南入口",
 			"at": [
 				-34.5,
 				-148.5
 			]
 		},
 		{
-			"name": "C 國東南入口",
+			"name": "伊斯卡爾東南入口",
 			"at": [
 				282.0,
 				-133.5
 			]
 		},
 		{
-			"name": "E 國西谷口",
+			"name": "艾森哈特西谷口",
 			"at": [
 				298.5,
 				-66.75
 			]
 		},
 		{
-			"name": "E 國東北谷口",
+			"name": "艾森哈特東北谷口",
 			"at": [
 				393.75,
 				-99.75

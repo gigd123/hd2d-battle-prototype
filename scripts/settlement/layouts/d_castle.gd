@@ -4,7 +4,7 @@ extends RefCounted
 ## 2026-12-26：南門兩側的牆從微彎拉直，攻城戰的正面要是一道直牆。
 
 const LAYOUT := {
-	"id": "d_castle", "name": "部落王國城堡", "kind": "城堡", "nation": "d", "parts": "d",
+	"id": "d_castle", "name": "斯卡德海姆城堡", "kind": "城堡", "nation": "d", "parts": "d",
 	"scale": 1.0, "center": Vector2(0, 0), "map": 250, "sun": -35.0,
 	"spawn": Vector2(0, 38), "face": Vector2(0, -1), "horse": Vector2(4, 40),
 	"wall_h": 5.2, "mound": 6.0,

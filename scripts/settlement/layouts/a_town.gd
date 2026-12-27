@@ -4,7 +4,7 @@ extends RefCounted
 ## 欄位說明在 town_layouts.gd。
 
 const LAYOUT := {
-	"id": "a_town", "name": "騎士王國城鎮", "kind": "城鎮", "nation": "a", "parts": "a",
+	"id": "a_town", "name": "瓦爾德馬克城鎮", "kind": "城鎮", "nation": "a", "parts": "a",
 	"scale": 0.135, "center": Vector2(662, 378), "map": 240, "sun": -28.0,
 	"spawn": Vector2(662, 700), "face": Vector2(0, -1), "horse": Vector2(700, 712),
 	"wall_h": 6.0,

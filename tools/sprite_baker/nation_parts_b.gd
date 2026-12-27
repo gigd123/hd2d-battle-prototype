@@ -1,6 +1,6 @@
 class_name NationPartsB
 extends NationRigs
-## B 東方帝國的裝備零件（格式同 nation_parts_a.gd）：一個函式 = 一件裝備，SETS = 每個兵種穿哪幾件。
+## B 承胤帝國的裝備零件（格式同 nation_parts_a.gd）：一個函式 = 一件裝備，SETS = 每個兵種穿哪幾件。
 ## 徵召兵是布衣、第 2 階是皮甲或短札甲、第 3 階分成山文甲（長戟、大盾刀）與步人甲（重裝長槍、陌刀）、明光甲（重騎兵）。
 
 const SETS := {
@@ -103,7 +103,7 @@ static func weapon_shoudao(root: Node3D) -> void:
 	_slab(w, "MetalBlade", [[-0.03, 0.09], [0.04, 0.09], [0.075, 0.45], [0.085, 0.66], [0.02, 0.80], [-0.035, 0.84], [-0.03, 0.45]], BLADE, "blade", 0.0, 0.012)
 
 
-## 明光甲：兩面大圓護、分片長腿裙、短披風（帝國精銳重騎兵）。騎馬與落馬用同一套，戰袍只到大腿，腿裙掛在腿上跟著腿動
+## 明光甲：兩面大圓護、分片長腿裙、短披風（承胤重騎兵）。騎馬與落馬用同一套，戰袍只到大腿，腿裙掛在腿上跟著腿動
 static func armor_mingguang(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -144,7 +144,7 @@ static func armor_mingguang(root: Node3D) -> void:
 	_loft(_j(root, "Neck"), "Scarf", [[0.10, 0.12, 0.12], [0.02, 0.19, 0.16], [-0.06, 0.21, 0.17]], B_RED)
 
 
-## 鳳翅盔：護頸外翻、兩側青銅鳳翅、高盔纓（帝國精銳重騎兵）
+## 鳳翅盔：護頸外翻、兩側青銅鳳翅、高盔纓（承胤重騎兵）
 static func helm_phoenix(root: Node3D) -> void:
 	var head := _j(root, "Head")
 	_ball(head, "Face", Vector3(0.24, 0.29, 0.25), Vector3(0, 0.13, 0.01), SKIN)
@@ -162,7 +162,7 @@ static func helm_phoenix(root: Node3D) -> void:
 		_ball(head, "TeamTassel", Vector3(0.14 - 0.012 * k, 0.14, 0.14 - 0.012 * k), Vector3(0, 0.55 - 0.03 * k * k, -0.02 - 0.062 * k), TEAM)
 
 
-## 東方騎兵盾：寬橢圓、朱紅底、中央圓護（帝國精銳重騎兵）
+## 東方騎兵盾：寬橢圓、朱紅底、中央圓護（承胤重騎兵）
 static func shield_oval_cav(root: Node3D) -> void:
 	var mt := _j(root, "ShieldMount")
 	var oval := _oval(0.32, 0.40, -0.04)

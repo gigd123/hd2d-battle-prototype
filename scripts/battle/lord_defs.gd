@@ -17,10 +17,13 @@ class_name LordDefs
 ##   leader = 蠻族聯盟的盟主（只有一位，鐵角部的莫拉戈，暫定）。還沒放上世界地圖。
 ## home = 第二批領主（2026-12-25，外型在 lord_parts_2.gd、開頭 v_）：駐守哪座第二批據點（TownLayouts.RECIPES）。這批據點還沒放上世界地圖，
 ##   所以不在 WorldDefs.FIVE_LORDS；放上去時照 home 填 seat、look 填 id 就會帶隊。
+## epithet = 稱號（Leo 2026-12-27，寫成「山貓」本特）；reserve = 讓位的領主，不在世界地圖，留著以後用。
+## own = 哪幾項數值不照底子兵種（只有「小馬」馬格努斯的馬、「蠻牛」福爾克的重甲）。
+## D 國領主的頭銜是雅爾（男女同，國王除外）；只有一座村的小領主是頭人，貓爪團的托爾瓦例外，也稱雅爾。
 ## troop 底子兵種；kit 用那個兵種的第幾組裝備（沒有隨機裝備的 = 0），或直接寫一組；horse 換外觀用的馬（數值跟原本那匹一樣）
 
 const LORDS := [
-	# A 騎士王國：都是重裝騎士，馬衣用自己的家色
+	# A 瓦爾德馬克王國：都是重裝騎士，馬衣用自己的家色
 	{"id": "a_king", "fac": "a", "name": "奧德里克", "title": "國王", "troop": "a_heavy_knight", "kit": 0, "horse": "royal_horse_a_king"},
 	{"id": "a_grant", "fac": "a", "name": "葛蘭特", "title": "伯爵", "troop": "a_heavy_knight", "kit": 0, "horse": "royal_horse_a_grant"},
 	{"id": "a_marshal", "fac": "a", "name": "雷恩哈特", "title": "大元帥", "troop": "a_heavy_knight", "kit": 3, "horse": "royal_horse_a_marshal"},
@@ -44,7 +47,7 @@ const LORDS := [
 	{"id": "a_jerome", "fac": "a", "name": "傑洛姆", "title": "騎士", "troop": "a_light_cav", "kit": 0, "look": "w_a_jerome", "village": true},
 	{"id": "a_wilbur", "fac": "a", "name": "威伯", "title": "莊園主", "troop": "a_spearman", "kit": 0, "look": "w_a_wilbur", "village": true},
 	{"id": "a_glenn", "fac": "a", "name": "葛倫", "title": "莊園主", "troop": "a_crossbow", "kit": 0, "look": "w_a_glenn", "village": true},
-	# B 東方帝國
+	# B 承胤帝國
 	{"id": "b_emperor", "fac": "b", "name": "陸承衍", "title": "皇帝", "troop": "b_elite_cav", "kit": 0, "horse": "heavy_horse_b_emperor"},
 	{"id": "b_heshuo", "fac": "b", "name": "賀朔", "title": "將軍", "troop": "b_elite_cav", "kit": 0},
 	{"id": "b_shenyue", "fac": "b", "name": "沈嶽", "title": "將軍", "troop": "b_hongyi_rider", "kit": 0},
@@ -64,7 +67,7 @@ const LORDS := [
 	{"id": "b_xuzhong", "fac": "b", "name": "許忠", "title": "將軍", "troop": "b_hongyi_rider", "kit": {"weapon": "cav_sword", "shield": "cav_fine", "ranged": "cav_xbow", "over": {"armor_reduce": 0.70}}, "look": "w_b_xuzhong"},
 	{"id": "b_tian", "fac": "b", "name": "田大成", "title": "莊主", "troop": "b_spearman", "kit": 0, "look": "w_b_tian", "village": true},
 	{"id": "b_du", "fac": "b", "name": "杜九", "title": "寨主", "troop": "b_light_cav", "kit": 0, "look": "w_b_du", "village": true},
-	# C 雪國
+	# C 伊斯卡爾王國
 	{"id": "c_king", "fac": "c", "name": "伊瓦爾", "title": "國王", "troop": "c_noble_knight", "kit": {"weapon": "horse_bow_fine", "sidearm": "cav_greatsword"}, "horse": "heavy_horse_c_king"},
 	{"id": "c_haakon", "fac": "c", "name": "哈康", "title": "領主", "troop": "c_noble_knight", "kit": 0},
 	{"id": "c_herold", "fac": "c", "name": "赫洛德", "title": "部落領袖", "troop": "c_elite_guard", "kit": {"weapon": "axe_hl", "shield": "large_shield"}},
@@ -80,22 +83,29 @@ const LORDS := [
 	{"id": "c_anselm", "fac": "c", "name": "安塞姆", "title": "騎士", "troop": "c_light_cav", "kit": 0, "look": "w_c_anselm", "village": true},
 	{"id": "c_tibor", "fac": "c", "name": "提伯", "title": "騎士", "troop": "c_cav", "kit": 0, "look": "w_c_tibor", "village": true},
 	{"id": "c_herbert", "fac": "c", "name": "赫伯", "title": "騎士", "troop": "c_heavy_inf", "kit": 1, "look": "w_c_herbert", "village": true},
-	# D 重步兵王國
+	# D 斯卡德海姆王國
 	{"id": "d_chief", "fac": "d", "name": "烏洛克", "title": "國王", "troop": "d_elite_berserker", "kit": 0},
-	{"id": "d_ragn", "fac": "d", "name": "拉格恩", "title": "酋長", "troop": "d_clan_rider", "kit": 0},
-	{"id": "d_branka", "fac": "d", "name": "布蘭卡", "title": "酋長", "troop": "d_berserker", "kit": 3},
-	{"id": "d_gorm", "fac": "d", "name": "戈爾姆", "title": "酋長", "troop": "d_elite_heavy", "kit": 0},
-	{"id": "d_sigrid", "fac": "d", "name": "希格麗德", "title": "酋長", "troop": "d_elite_heavy", "kit": {"weapon": "sword_fine", "shield": "large_shield"}},
-	{"id": "d_harvar", "fac": "d", "name": "哈爾瓦", "title": "酋長", "troop": "d_elite_archer", "kit": 2},
-	{"id": "d_torkel", "fac": "d", "name": "托克爾", "title": "酋長", "troop": "d_heavy_javelin", "kit": 0},
-	{"id": "d_halstein", "fac": "d", "name": "哈爾斯坦", "title": "酋長", "troop": "d_elite_heavy", "kit": 0, "home": "d_castle_ring"},
-	{"id": "d_ingvi", "fac": "d", "name": "茵格薇", "title": "酋長", "troop": "d_sword_warrior", "kit": 0, "home": "d_castle_isle"},
-	{"id": "d_eskil", "fac": "d", "name": "艾斯基爾", "title": "酋長", "troop": "d_elite_berserker", "kit": 0, "home": "d_castle_pass"},
-	{"id": "d_gudmund", "fac": "d", "name": "古德蒙", "title": "親王", "troop": "d_elite_heavy", "kit": {"weapon": "sword_fine", "shield": "large_shield"}, "home": "d_castle_cape"},
-	{"id": "d_runa", "fac": "d", "name": "茹娜", "title": "酋長", "troop": "d_elite_archer", "kit": 2, "home": "d_castle_falls"},
-	{"id": "d_sven", "fac": "d", "name": "斯文", "title": "頭人", "troop": "d_heavy_sword", "kit": 0, "look": "w_d_sven", "village": true},
+	{"id": "d_branka", "fac": "d", "name": "布蘭卡", "title": "雅爾", "troop": "d_berserker", "kit": 3},
+	{"id": "d_gorm", "fac": "d", "name": "戈爾姆", "title": "雅爾", "troop": "d_elite_heavy", "kit": 0},
+	{"id": "d_sigrid", "fac": "d", "name": "希格麗德", "title": "雅爾", "troop": "d_elite_heavy", "kit": {"weapon": "sword_fine", "shield": "large_shield"}},
+	{"id": "d_harvar", "fac": "d", "name": "哈爾瓦", "title": "雅爾", "troop": "d_elite_archer", "kit": 2},
+	{"id": "d_halstein", "fac": "d", "name": "哈爾斯坦", "title": "雅爾", "troop": "d_elite_heavy", "kit": 0, "home": "d_castle_ring"},
+	{"id": "d_ingvi", "fac": "d", "name": "茵格薇", "title": "雅爾", "troop": "d_sword_warrior", "kit": 0, "home": "d_castle_isle"},
+	{"id": "d_runa", "fac": "d", "name": "茹娜", "title": "雅爾", "troop": "d_elite_archer", "kit": 2, "home": "d_castle_falls"},
 	{"id": "d_oddny", "fac": "d", "name": "歐妮", "title": "頭人", "troop": "d_heavy_javelin", "kit": 0, "look": "w_d_oddny", "village": true},
-	# E 鋼鐵王國
+	# 貓爪團（Leo 2026-12-27）：以本特為首的五位領主，私兵是山貓騎士。外型在 lynx_parts.gd
+	{"id": "d_bengt", "fac": "d", "name": "本特", "epithet": "「山貓」", "title": "雅爾", "troop": "d_lynx", "kit": {"weapon": "cav_sword", "shield": "cav_fine", "ranged": "cav_xbow", "over": {"armor_reduce": 0.60}}, "look": "y_d_bengt"},
+	{"id": "d_jorn", "fac": "d", "name": "尤恩", "epithet": "「睡熊」", "title": "雅爾", "troop": "d_heavy_javelin", "kit": 0, "look": "y_d_jorn"},
+	{"id": "d_magnus", "fac": "d", "name": "馬格努斯", "epithet": "「小馬」", "title": "雅爾", "troop": "d_lynx", "kit": {"weapon": "horse_bow_fine", "sidearm": "cav_greatsword", "over": {"armor_reduce": 0.60}}, "horse": "folke_horse", "look": "y_d_magnus", "own": ["horse"]},
+	{"id": "d_folke", "fac": "d", "name": "福爾克", "epithet": "「蠻牛」", "title": "雅爾", "troop": "d_elite_berserker", "kit": {"weapon": "axe_ts_fine", "throw": "throwing_axe", "over": {"armor_reduce": 0.65}}, "look": "y_d_folke", "own": ["armor_reduce"]},
+	{"id": "d_torvald", "fac": "d", "name": "托爾瓦", "epithet": "「金雞」", "title": "雅爾", "troop": "d_lynx", "kit": {"weapon": "cav_axe", "shield": "cav_large", "over": {"armor_reduce": 0.60}}, "look": "y_d_torvald", "village": true},
+	# 2026-12-27 讓位給貓爪團的五位：不在世界地圖上，資料與外型留著，以後可能當 NPC（Leo）
+	{"id": "d_ragn", "fac": "d", "name": "拉格恩", "title": "雅爾", "troop": "d_clan_rider", "kit": 0, "reserve": true},
+	{"id": "d_torkel", "fac": "d", "name": "托克爾", "title": "雅爾", "troop": "d_heavy_javelin", "kit": 0, "reserve": true},
+	{"id": "d_eskil", "fac": "d", "name": "艾斯基爾", "title": "雅爾", "troop": "d_elite_berserker", "kit": 0, "home": "d_castle_pass", "reserve": true},
+	{"id": "d_gudmund", "fac": "d", "name": "古德蒙", "title": "雅爾", "troop": "d_elite_heavy", "kit": {"weapon": "sword_fine", "shield": "large_shield"}, "home": "d_castle_cape", "reserve": true},
+	{"id": "d_sven", "fac": "d", "name": "斯文", "title": "頭人", "troop": "d_heavy_sword", "kit": 0, "look": "w_d_sven", "village": true, "reserve": true},
+	# E 艾森哈特王國
 	{"id": "e_king", "fac": "e", "name": "奧托卡", "title": "國王", "troop": "e_grand_knight", "kit": {"weapon": "cav_steel_master", "shield": "cav_steel"}, "horse": "steel_horse_king"},
 	{"id": "e_matilda", "fac": "e", "name": "瑪蒂爾德", "title": "女伯爵", "troop": "e_royal_knight", "kit": 0},
 	{"id": "e_konrad", "fac": "e", "name": "康拉德", "title": "伯爵", "troop": "e_royal_guard", "kit": 0},
@@ -145,8 +155,13 @@ static func is_lord(loadout_id: String) -> bool:
 	return loadout_id.begins_with("ld:")
 
 
+## 頭銜接在名字後面的（Leo 2026-12-27：中文的雅爾放後面，跟世界地圖的「葛蘭特伯爵」同一種寫法）；其他的（國王、將軍……）照舊放前面
+const TITLE_AFTER := ["雅爾", "頭人", "伯爵", "女伯爵", "子爵", "男爵", "騎士"]
+
+
 static func full_name(l: Dictionary) -> String:
-	return "%s %s" % [l["title"], l["name"]]
+	var who: String = l.get("epithet", "") + l["name"]
+	return who + l["title"] if l["title"] in TITLE_AFTER else "%s %s" % [l["title"], who]
 
 
 ## 這位領主當成一個兵種時的資料：底子兵種複製一份，只留一組裝備，換外型與馬的外觀

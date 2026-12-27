@@ -5,7 +5,7 @@ extends RefCounted
 ##高地 4 公尺，外牆在那一段連基座一起加高。
 
 const LAYOUT := {
-	"id": "d_town", "name": "部落王國城鎮", "kind": "城鎮", "nation": "d", "parts": "d",
+	"id": "d_town", "name": "斯卡德海姆城鎮", "kind": "城鎮", "nation": "d", "parts": "d",
 	"scale": 0.16, "center": Vector2(665, 390), "map": 300, "sun": -30.0,
 	"spawn": Vector2(248.2, 612.3), "face": Vector2(0.61, -0.79), "horse": Vector2(257.6, 623.3),
 	"wall_h": 4.8,

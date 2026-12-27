@@ -4,7 +4,7 @@ extends RefCounted
 ## 2026-12-26：南門那一面從 31 公尺拉寬到 60 公尺，攻城戰的正面才擺得下雲梯。
 
 const LAYOUT := {
-	"id": "c_town", "name": "北方雪國城鎮", "kind": "城鎮", "nation": "c", "parts": "c", "snow": true,
+	"id": "c_town", "name": "伊斯卡爾城鎮", "kind": "城鎮", "nation": "c", "parts": "c", "snow": true,
 	"scale": 1.0, "center": Vector2(0, 0), "map": 260, "sun": -35.0,
 	"spawn": Vector2(0, 67), "face": Vector2(0, -1), "horse": Vector2(4, 69),
 	"wall_h": 6.0,

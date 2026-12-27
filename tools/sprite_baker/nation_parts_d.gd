@@ -1,6 +1,6 @@
 class_name NationPartsD
 extends NationRigs
-## D 重步兵王國的裝備零件（格式同 nation_parts_a.gd）：一個函式 = 一件裝備，SETS = 每個兵種穿哪幾件。
+## D 斯卡德海姆王國的裝備零件（格式同 nation_parts_a.gd）：一個函式 = 一件裝備，SETS = 每個兵種穿哪幾件。
 ## 維京風：暗紅、赭黃粗布，深褐獸皮，鐵灰鎖子甲，綁腿、圓盾、鬍鬚斧。低階幾乎沒有甲，高階鐵甲與獸皮一起加厚。
 ## 遠程兵的副武器每人不同（有的沒有盾），所以盾一定要掛在 ShieldMount，不能畫死在身上。
 

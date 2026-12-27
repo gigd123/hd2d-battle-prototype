@@ -3,7 +3,7 @@ extends RefCounted
 ## 下層：兩座兵營、馬廄、訓練場、水井；上層（高 5 公尺）：主殿與兩側偏殿。南牆西段有樓梯上城牆。
 
 const LAYOUT := {
-	"id": "b_castle", "name": "東方王朝城堡", "kind": "城堡", "nation": "b", "parts": "b",
+	"id": "b_castle", "name": "承胤帝國城堡", "kind": "城堡", "nation": "b", "parts": "b",
 	"scale": 1.0, "center": Vector2(0, 0), "map": 260, "sun": -40.0,
 	"spawn": Vector2(0, 53), "face": Vector2(0, -1), "horse": Vector2(4, 55),
 	"wall_h": 7.0, "mound": 7.0, "wall_opt": {"skin": "grey"},

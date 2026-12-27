@@ -2,7 +2,7 @@ extends RefCounted
 ## A 國村莊（一條土路＋幾間茅草屋）。座標用 Leo 2026-12-24 平面圖（村莊_平面圖.jpg）的像素；欄位說明在 town_layouts.gd。
 
 const LAYOUT := {
-	"id": "a_village", "name": "騎士王國村莊", "kind": "村莊", "nation": "a", "parts": "a",
+	"id": "a_village", "name": "瓦爾德馬克村莊", "kind": "村莊", "nation": "a", "parts": "a",
 	"scale": 0.118, "center": Vector2(650, 390), "map": 240, "sun": 20.0, "bumps": 1.6,
 	"spawn": Vector2(225, 480), "face": Vector2(1, -0.35), "horse": Vector2(215, 462),
 	"paint": [

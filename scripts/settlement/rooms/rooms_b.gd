@@ -1,6 +1,6 @@
 class_name RoomsB
 extends RefCounted
-## B 東方王朝：室內格局。欄位說明在 room_layouts.gd 檔頭；B 國多的欄位：
+## B 承胤帝國：室內格局。欄位說明在 room_layouts.gd 檔頭；B 國多的欄位：
 ##   style 是 RoomPartsB.WALLS 的一種；blank 牆 → 不開窗的間（從 0 數，[-1] = 整面不開）
 ##   sym   中軸左右對稱的東西，格式同 parts_list，會自動鏡射一份到另一邊；sym_wall 同理，對 on_wall
 ## 城鎮大廳在這個檔，城堡大廳的模板在 rooms_b_castles.gd、旅店在 rooms_b_inns.gd；那兩檔的 VARY 是「模板＋擺設」：
@@ -27,7 +27,7 @@ const USE := {
 const PLANS := {
 	# 都城大殿：最大的一座。兩排柱、兩層高台、七扇山水屏風、編鐘，文東武西
 	"b_hall": {
-		"name": "東方王朝・大殿", "nation": "b", "kind": "hall", "style": "court", "w": 25.0, "d": 30.0, "h": 7.8, "door": "red_door", "door_scale": 1.6, "bright": 1.3,
+		"name": "承胤帝國・大殿", "nation": "b", "kind": "hall", "style": "court", "w": 25.0, "d": 30.0, "h": 7.8, "door": "red_door", "door_scale": 1.6, "bright": 1.3,
 		"floor": SLATE_FLOOR, "dais_floor": [L.ASHLAR, Color(0.60, 0.60, 0.58)], "dais": [[-7.2, 7.2, -15.0, -6.4, 1.0, -2.6, 2.6, 2.4], [-4.2, 4.2, -15.0, -10.0, 1.5, -2.0, 2.0, 2.4]],
 		"blank": {"n": [-1]},
 		"on_wall": [["swag", "n", 0.0, {"w": 9.0, "y": 5.9, "n": 5, "ln": 4.0}]],
