@@ -119,7 +119,7 @@ func _ready() -> void:
 	chk("D 國投矛兵：5 支投矛（一袋）、丟完換短劍小盾（盔甲熟練度跟著走）", int(jv["ammo"]) == 5 and jsp >= 0 and UnitDefs.get_def(jsp)["unit"] == 0
 		and is_equal_approx(UnitDefs.get_def(jsp)["armor_reduce"], jv["armor_reduce"]), "spent=%d" % jsp)
 	var eb := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_elite_berserker"))
-	chk("D 國精銳狂戰士：雙手斧、積極標籤、沒有狂暴", eb["weapon_id"] == "axe_ts_fine" and (eb["tags"] as Array).has("aggressive"), "%s %s" % [eb["weapon_id"], eb["tags"]])
+	chk("D 國精銳狂戰士：雙手斧、突擊標籤、沒有狂暴", eb["weapon_id"] == "axe_ts_fine" and (eb["tags"] as Array).has("assault"), "%s %s" % [eb["weapon_id"], eb["tags"]])
 	# 第二輪：每人隨機武器、騎槍 ⇄ 近戰武器、技能點數
 	var mx: PackedInt32Array = royal["mix"]
 	chk("重裝騎士每人隨機武器：12 人一輪、帶騎槍的 7 人", mx.size() == 12 and _count_lance(mx) == 7, "%d %d" % [mx.size(), _count_lance(mx)])
