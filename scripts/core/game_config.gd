@@ -82,6 +82,12 @@ var parade := false
 var ladder_carry := true
 ## 攻城守方遠程優先射梯上、梯腳、扛梯的人（--no-arc-ladder：照舊射最近的，比較用）
 var siege_arc_ladder := true
+## 攻城雙方弓弩的優先目標：守方城門上方先射推槌兵、攻方先壓制牆頂弓弩手（--no-arc-focus：照舊射最近的，比較用）
+var siege_arc_focus := true
+## 攻方電腦開始攻城時幾成騎兵下馬爬梯（--siege-dismount=0：照舊騎著馬等城門破，比較用）
+var siege_cav_dismount := 0.5
+## 城門耐久倍率，乘在每座城的 gate_hp 上（2026-12-27 起 2 倍；--gate-hp=1：照舊，比較用）
+var gate_hp_mult := 2.0
 ## 攻城槌頂棚屋簷半寬（離車身中線幾公尺；推槌兵站在 1.6 公尺）。--ram-roof=W；0 = 頂棚不擋箭（舊版，比較用）
 var ram_roof := 1.45
 ## 城垛擋近戰＋梯口矮牆（2026-12-22）。--no-crenel-block：舊版（梯口整段沒有牆、近戰不看城垛）
@@ -511,6 +517,12 @@ func _parse_dev_args() -> void:
 			ladder_carry = false
 		elif a == "--no-arc-ladder":
 			siege_arc_ladder = false
+		elif a == "--no-arc-focus":
+			siege_arc_focus = false
+		elif a.begins_with("--siege-dismount="):
+			siege_cav_dismount = clampf(float(a.get_slice("=", 1)), 0.0, 1.0)
+		elif a.begins_with("--gate-hp="):
+			gate_hp_mult = maxf(float(a.get_slice("=", 1)), 0.1)
 		elif a == "--no-crenel-block":
 			crenel_block = false
 		elif a.begins_with("--ram-roof="):
