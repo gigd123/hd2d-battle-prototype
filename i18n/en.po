@@ -2448,3 +2448,36 @@ msgstr "Talk to a lord"
 
 msgid "交談"
 msgstr "Talk"
+
+msgid "部隊與升級（{0} 人可以升級）"
+msgstr "Troops and promotions ({0} ready)"
+
+msgid "部隊（U）　{0} 人可升級"
+msgstr "Troops (U)  {0} ready"
+
+msgid "士兵經驗：每人 +{0}"
+msgstr "Troop experience: +{0} each"
+
+msgid "，{0} 人可以升級（按 U）"
+msgstr ", {0} ready for promotion (press U)"
+
+msgid "金幣 {0}　｜　部隊 {1}／{2} 人　｜　每天軍餉 {3} 金　｜　{4} 人可以升級"
+msgstr "Gold {0}  |  Troops {1}/{2}  |  Daily wages {3} gold  |  {4} ready for promotion"
+
+msgid "{0} 人"
+msgstr "{0} men"
+
+msgid "＋傷兵 {0}"
+msgstr " + {0} wounded"
+
+msgid "經驗平均 {0}／{1}　"
+msgstr "Average experience {0}/{1}  "
+
+msgid "{0} 人可以升級"
+msgstr "{0} ready for promotion"
+
+msgid "　→ {0}　每人 {1} 金　日餉 {2} → {3}　盔甲減傷 {4}% → {5}%"
+msgstr "  → {0}  {1} gold each  Wage {2} → {3}  Armor {4}% → {5}%"
+
+msgid "全升 {0}"
+msgstr "All {0}"

@@ -35,11 +35,16 @@ const FACTION := {
 			"upgrades": ["b_spearman", "b_dao_shield"]},
 		{"id": "b_spearman", "name": "承胤長槍兵", "look": "b_spearman", "line": "infantry", "tier": 2, "kit": {"weapon": "spear", "shield": "large_shield"}, "armor": TroopTree.A_MEDIUM,
 			"upgrades": ["b_heavy_spear"]},
-		{"id": "b_heavy_spear", "name": "承胤重裝長槍兵", "look": "b_heavy_spear", "line": "infantry", "tier": 3, "kit": {"weapon": "spear", "shield": "large_shield", "over": HEAVY_SPEAR_OVER}, "armor": TroopTree.A_HEAVY, "upgrades": []},
+		{"id": "b_heavy_spear", "name": "承胤重裝長槍兵", "look": "b_heavy_spear", "line": "infantry", "tier": 3, "kit": {"weapon": "spear", "shield": "large_shield", "over": HEAVY_SPEAR_OVER}, "armor": TroopTree.A_HEAVY, "upgrades": ["b_elite_spear"]},
+		# 第 4 階（Leo 2026-12-27）：長槍、大盾刀、陌刀、重弩各一種。武器跟第 3 階同一把，差在盔甲與階級的熟練度、體魄、技能；
+		# 盔甲都比鴻翼戟衛（66%）低：長槍、大盾刀 64%，陌刀、重弩 54%。騎兵線刻意不做第 4 階
+		{"id": "b_elite_spear", "name": "承胤精銳重裝長槍兵", "look": "b_elite_spear", "line": "infantry", "tier": 4, "kit": {"weapon": "spear", "shield": "large_shield", "over": HEAVY_SPEAR_OVER}, "armor": TroopTree.A_C_ELITE, "upgrades": []},
 		{"id": "b_dao_shield", "name": "承胤刀盾兵", "look": "b_dao_shield", "line": "infantry", "tier": 2, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": TroopTree.A_MEDIUM,
 			"upgrades": ["b_heavy_dao", "b_modao"]},
-		{"id": "b_heavy_dao", "name": "承胤大盾刀兵", "look": "b_heavy_dao", "line": "infantry", "tier": 3, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": TroopTree.A_HEAVY, "upgrades": []},
-		{"id": "b_modao", "name": "承胤陌刀兵", "look": "b_modao", "line": "infantry", "tier": 3, "kit": {"weapon": "modao"}, "armor": TroopTree.A_MEDIUM, "upgrades": []},
+		{"id": "b_heavy_dao", "name": "承胤大盾刀兵", "look": "b_heavy_dao", "line": "infantry", "tier": 3, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": TroopTree.A_HEAVY, "upgrades": ["b_elite_dao"]},
+		{"id": "b_elite_dao", "name": "承胤精銳大盾刀兵", "look": "b_elite_dao", "line": "infantry", "tier": 4, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": TroopTree.A_C_ELITE, "upgrades": []},
+		{"id": "b_modao", "name": "承胤陌刀兵", "look": "b_modao", "line": "infantry", "tier": 3, "kit": {"weapon": "modao"}, "armor": TroopTree.A_MEDIUM, "upgrades": ["b_elite_modao"]},
+		{"id": "b_elite_modao", "name": "承胤精銳陌刀兵", "look": "b_elite_modao", "line": "infantry", "tier": 4, "kit": {"weapon": "modao"}, "armor": TroopTree.A_HEAVY, "upgrades": []},
 		# --- 遠程線（徵召兵起點）：近身一律拿刀＋小盾（Leo 2026-12-16）---
 		{"id": "b_levy_archer", "name": "承胤徵召弓手", "look": "b_levy_archer", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_NONE,
 			"upgrades": ["b_strongbow", "b_crossbow"]},
@@ -47,7 +52,8 @@ const FACTION := {
 		{"id": "b_crossbow", "name": "承胤弩兵", "look": "b_crossbow", "line": "archer", "tier": 2, "kit": {"weapon": "crossbow_b", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_LIGHT_MED,
 			"tags": ["anti_armor"], "upgrades": ["b_heavy_xbow"]},
 		{"id": "b_heavy_xbow", "name": "承胤重弩兵", "look": "b_heavy_xbow", "line": "archer", "tier": 3, "kit": {"weapon": "heavy_crossbow_b", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_MEDIUM,
-			"tags": ["anti_armor"], "upgrades": []},
+			"tags": ["anti_armor"], "upgrades": ["b_elite_xbow"]},
+		{"id": "b_elite_xbow", "name": "承胤精銳重弩兵", "look": "b_elite_xbow", "line": "archer", "tier": 4, "kit": {"weapon": "heavy_crossbow_b", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_HEAVY, "tags": ["anti_armor"], "upgrades": []},
 		# --- 騎兵線（徵召兵起點）---
 		{"id": "b_levy_rider", "name": "承胤徵召騎手", "look": "b_levy_rider", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_NONE,
 			"horse": "light_horse_b_levy", "upgrades": ["b_light_cav", "b_armored_cav"]},
@@ -71,8 +77,9 @@ const FACTION := {
 			"skills": {"riding": 7, "archery": 7, "horse_archery": 7, "shield": 7, "power": 8}, "upgrades": []},
 	],
 	"army": [
-		["b_spearman", 12], ["b_heavy_spear", 11], ["b_dao_shield", 10], ["b_heavy_dao", 6], ["b_modao", 9],
-		["b_strongbow", 14], ["b_crossbow", 10], ["b_heavy_xbow", 8],
+		# 第 4 階共 13 人，從第 2 階的長槍兵、刀盾兵、弩兵扣（2026-12-27；第 3 階人數不變）
+		["b_spearman", 8], ["b_heavy_spear", 11], ["b_elite_spear", 4], ["b_dao_shield", 4], ["b_heavy_dao", 6], ["b_elite_dao", 3], ["b_modao", 9], ["b_elite_modao", 3],
+		["b_strongbow", 14], ["b_crossbow", 7], ["b_heavy_xbow", 8], ["b_elite_xbow", 3],
 		["b_light_cav", 8], ["b_armored_cav", 8], ["b_elite_cav", 4],
 	],
 	# 領主自己的編成（選單的國家清單另外列出來；代號 "b:guhong"）。背嵬軍佔比：孤鴻 60%，長城派系其他領主 12%
