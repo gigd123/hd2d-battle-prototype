@@ -8,7 +8,7 @@ extends RefCounted
 ##   food    糧食幾份（一人一天一份，騎兵連馬兩份）
 ##   late／hungry  連續幾天發不出軍餉／連續幾小時沒東西吃
 ##   hired   這一批已經徵走的人 {據點 id: {"k": 第幾批, 兵種 id: 人數}}；每批有哪些人是算出來的，不用存
-##   goods   之後放盔甲、武器、馬匹 {物品 id: 數量}，現在是空的
+##   goods   撿到的裝備 {物品 id: 件數}，見 WorldLoot
 
 static var enabled := true                 # 檢查舊規則時關掉：玩家 80 人、免費補兵
 
@@ -24,25 +24,24 @@ const HIRE_CAV := 3.0                      # 同階騎兵是步兵的幾倍（Le
 const WAGE_CAV := 2.5                      # 4 階騎兵 18 = 3 階步兵的 4.5 倍
 # --- 徵兵 ---
 const RESTOCK_DAYS := 5.0                  # 幾天換一批
-const SLOTS := {"village": Vector2i(6, 10), "castle": Vector2i(5, 8), "city": Vector2i(10, 16), "capital": Vector2i(14, 20)}
-const TIERS := {"village": [1.0], "castle": [0.3, 0.5, 0.2], "city": [0.4, 0.4, 0.2], "capital": [0.2, 0.4, 0.3, 0.1]}      # 第 1、2…階各佔多少
+const SLOTS := {"village": Vector2i(6, 10), "castle": Vector2i(5, 8), "city": Vector2i(10, 16), "capital": Vector2i(10, 16)}
+const TIERS := {"village": [1.0], "castle": [0.5, 0.5], "city": [0.5, 0.5], "capital": [0.5, 0.5]}      # 第 1、2 階各佔多少；更高階之後靠升級（Leo 2026-12-27）
 const LINE_SHARE := {"infantry": 0.55, "archer": 0.30, "cavalry": 0.15}
-const HELP_UNDER := 10                     # 部隊不到這麼多人、錢又不到 HELP_GOLD：第 1 階的人免費跟你走，才不會卡死
-const HELP_GOLD := 100
 # --- 糧食 ---
 const FOOD_PRICE := {"village": 0.4, "city": 0.5, "castle": 0.7}      # 一份幾金
 const FOOD_SNOW := 1.3                     # C 國糧食貴幾倍
 const CARRY_DAYS := 20.0                   # 最多帶幾天份
 # --- 發不出軍餉、沒東西吃 ---
+const HUNGRY_HEAL := 0.25                  # 斷糧時傷兵恢復剩幾成；斷糧超過一天才開始有人離開
 const LEAVE := 0.05                        # 第一天走掉幾成，之後每天多這麼多
 const LEAVE_MAX := 0.20
 const LOYAL := 10                          # 剩這麼多人就不會再走
-# --- 戰利品：倒下的敵人徵兵價的幾成，照你在我方佔的兵力分 ---
-const LOOT := 0.35
-const LOOT_BANDIT := 15                    # 強盜每人身上另外有幾金
+# --- 戰利品：掉落的裝備（WorldLoot）與軍糧，照你在我方佔的兵力分 ---
 const LOOT_FOOD := 2.0                     # 對方每人帶著幾份糧
-const LOOT_TOWN := {"castle": 600, "city": 1500, "capital": 4000}
-const CAPTURED_LOSE := 0.5                 # 被俘時錢被搜走幾成，糧食全沒了
+const LOOT_TOWN := {"castle": 600, "city": 1500, "capital": 1800}      # 攻下據點的獎金
+# --- 你暫管的據點每天的收入，被圍時沒有 ---
+const INCOME := {"castle": 50, "city": 100, "capital": 120}
+const CAPTURED_LOSE := 0.5                 # 被俘時錢被搜走幾成，糧食與撿到的裝備全沒了
 
 
 static func on() -> bool:
@@ -55,8 +54,7 @@ static func setup(w: WorldState) -> void:
 	for line in START:
 		_add(me, TroopTree.config_id(me["nation"], _picks(me["nation"], line, 1)[0]), START[line])
 	w.eco = {"gold": START_GOLD, "tab": 0.0, "food": eaters(me) * START_FOOD_DAYS, "late": 0, "hungry": 0, "hired": {}, "goods": {}}
-	for i in WorldBandits.START:
-		WorldBandits.spawn(w, i)
+	WorldBandits.fill(w)
 
 
 ## 存檔裡沒有這一份的（加入經濟之前的五國存檔）：給開局的錢與糧，原本的部隊留著
@@ -70,6 +68,8 @@ static func load_eco(w: WorldState, d: Dictionary) -> Dictionary:
 		e[k] = int(e[k])
 	for k in ["tab", "food"]:
 		e[k] = snappedf(e[k], WorldState.GRAIN)
+	for id in e["goods"]:
+		e["goods"][id] = int(e["goods"][id])
 	for id in e["hired"]:
 		for k in e["hired"][id]:
 			e["hired"][id][k] = int(e["hired"][id][k])
@@ -161,17 +161,30 @@ static func _eat(w: WorldState) -> void:
 		e["hungry"] = 0
 		return
 	e["hungry"] += 1
-	if int(e["hungry"]) % 24 == 1:
-		var gone := _leave(me, int(e["hungry"]) / 24)
-		_tell(w, Lang.t("糧食吃完了，{0} 人離開。沒東西吃的時候傷兵不會好", [gone]) if gone > 0 else "糧食吃完了，傷兵不會好；到自己國家的村莊、據點可以買")
+	if int(e["hungry"]) == 1:
+		_tell(w, "糧食吃完了，傷兵恢復變慢，超過一天會有人離開；到自己國家的村莊、據點可以買")
+	elif int(e["hungry"]) % 24 == 1:
+		var gone := _leave(me, int(e["hungry"]) / 24 - 1)
+		if gone > 0:
+			_tell(w, Lang.t("斷糧超過一天，{0} 人離開", [gone]))
 
 
 static func hungry(w: WorldState) -> bool:
 	return int(w.eco.get("hungry", 0)) > 0
 
 
+## 玩家暫管的據點今天收多少
+static func income(w: WorldState) -> int:
+	var sum := 0
+	for id in w.owners:
+		if w.owners[id].get("by", "") == WorldDefs.PLAYER and WorldSiege.at(w, id).is_empty():
+			sum += int(INCOME[_size_of(WorldDefs.settlement(id))])
+	return sum
+
+
 static func _pay(w: WorldState) -> void:
 	var e := w.eco
+	e["gold"] += income(w)
 	var due := wages(w.player())
 	if int(e["gold"]) >= due:
 		e["gold"] -= due
@@ -260,11 +273,10 @@ static func offers(w: WorldState, s: Dictionary) -> Array:
 		var id := TroopTree.config_id(s["nation"], ids[rng.randi() % ids.size()])
 		n[id] = int(n.get(id, 0)) + 1
 	var took: Dictionary = w.eco["hired"].get(s["id"], {})
-	var free := _free(w)
 	var out: Array = []
 	for id in n:
 		var left: int = n[id] - (int(took.get(id, 0)) if int(took.get("k", -1)) == k else 0)
-		out.append({"loadout": id, "left": left, "price": 0 if free > 0 and tier(id) == 1 and not _mounted(id) else hire_price(id)})
+		out.append({"loadout": id, "left": left, "price": hire_price(id)})
 	out.sort_custom(func(a, b): return _rank(a["loadout"]) < _rank(b["loadout"]))
 	return out
 
@@ -282,18 +294,13 @@ static func _rank(loadout: String) -> int:
 	return int(UnitDefs.get_def(UnitDefs.index_of(loadout))["unit"]) * 10000 + tier(loadout) * 1000 + UnitDefs.index_of(loadout) % 1000
 
 
-## 幾個人願意免費跟你走（人和錢都快沒了的時候）
-static func _free(w: WorldState) -> int:
-	return maxi(HELP_UNDER - heads(w.player()), 0) if int(w.eco["gold"]) < HELP_GOLD else 0
-
-
 ## 徵 n 個人；錢、名額、上限不夠就少徵。回傳實際徵了幾人
 static func hire(w: WorldState, s: Dictionary, loadout: String, n: int) -> int:
 	for o in offers(w, s):
 		if o["loadout"] != loadout:
 			continue
 		n = mini(n, mini(o["left"], LIMIT - heads(w.player())))
-		n = mini(n, _free(w) if o["price"] == 0 else int(w.eco["gold"]) / int(o["price"]))
+		n = mini(n, int(w.eco["gold"]) / int(o["price"]))
 		if n <= 0:
 			return 0
 		var k := _batch(w, s)
@@ -345,7 +352,7 @@ static func buy_food(w: WorldState, s: Dictionary, n: int) -> int:
 # ---------------------------------------------------------------------------
 # 戰後（WorldBattle）
 # ---------------------------------------------------------------------------
-## 打贏拿到多少 {"gold", "food"}。要在傷亡寫回名冊之前算：照開戰時玩家佔我方兵力的比例分
+## 打贏拿到什麼 {"gold" 攻下據點的獎金, "food", "items"}。要在傷亡寫回名冊之前算：照開戰時玩家佔我方兵力的比例分
 static func spoils(b: WorldBattle, res: BattleResult) -> Dictionary:
 	var mine := 0.0
 	var all := 0.0
@@ -353,30 +360,32 @@ static func spoils(b: WorldBattle, res: BattleResult) -> Dictionary:
 		var s := WorldBattle.party_strength(p)
 		all += s
 		mine += s if p["id"] == WorldDefs.PLAYER else 0.0
-	var gold := 0.0
-	var men := 0
-	var bandit := WorldBandits.is_one(b.them[0])
-	for e in res.sides[1]:
-		gold += int(e["dead"]) * (hire_price(e["loadout"]) * LOOT + (LOOT_BANDIT if bandit else 0))
-		men += int(e["start"])
-	if b.town != "" and not b.defend:
-		gold += LOOT_TOWN[_size_of(WorldDefs.settlement(b.town))]
 	var share := mine / maxf(all, 0.001)
-	return {"gold": roundi(gold * share), "food": roundi(men * LOOT_FOOD * share)}
+	var men := 0
+	for e in res.sides[1]:
+		men += int(e["start"])
+	var gold: int = LOOT_TOWN[_size_of(WorldDefs.settlement(b.town))] if b.town != "" and not b.defend else 0
+	return {"gold": roundi(gold * share), "food": roundi(men * LOOT_FOOD * share), "items": WorldLoot.roll(res.sides[1], share, b.setup.seed_value + 3)}
 
 
-## 收下戰利品，回傳戰報那一行
-static func take_spoils(w: WorldState, got: Dictionary) -> String:
+## 收下戰利品，回傳戰報那幾行
+static func take_spoils(w: WorldState, got: Dictionary) -> Array[String]:
 	trim(w.player())
 	var food := mini(got["food"], food_room(w))
 	w.eco["gold"] += int(got["gold"])
 	w.eco["food"] = snappedf(float(w.eco["food"]) + food, WorldState.GRAIN)
-	return Lang.t("戰利品：{0} 金、{1} 份糧", [got["gold"], food])
+	WorldLoot.add(w, got["items"])
+	var out: Array[String] = [Lang.t("戰利品：{0} 份軍糧、{1}（在城裡約賣 {2} 金）", [food, WorldLoot.text(got["items"]), WorldLoot.worth(got["items"])]) if not got["items"].is_empty() \
+		else Lang.t("戰利品：{0} 份軍糧", [food])]
+	if int(got["gold"]) > 0:
+		out.append(Lang.t("攻下據點分到 {0} 金", [got["gold"]]))
+	return out
 
 
-## 被俘：錢被搜走一半，糧食全沒了。回傳戰報那一行
+## 被俘：錢被搜走一半，糧食與撿到的裝備全沒了。回傳戰報那一行
 static func captured(w: WorldState) -> String:
 	var lost := int(int(w.eco["gold"]) * CAPTURED_LOSE)
 	w.eco["gold"] -= lost
 	w.eco["food"] = 0.0
-	return Lang.t("被搜走 {0} 金，糧食全部丟了", [lost])
+	w.eco["goods"] = {}
+	return Lang.t("被搜走 {0} 金，糧食和撿來的裝備全部丟了", [lost])

@@ -48,16 +48,30 @@ func _rules() -> void:
 	var w := WorldState.new_game()
 	var me := w.player()
 	chk("開局 20 人、都是第 1 階、有錢有糧", WorldEco.heads(me) == 20 and me["troops"].all(func(r): return WorldEco.tier(r["loadout"]) == 1) and w.eco["gold"] == 300 and is_equal_approx(WorldEco.food_days(w), 10.0))
-	chk("開局附近有強盜，看不到、不比玩家多太多", w.parties.filter(WorldBandits.is_one).size() == WorldBandits.START and w.parties.filter(WorldBandits.is_one).all(func(p):
-		return p["pos"].distance_to(me["pos"]) >= WorldState.sight(me) and WorldState.count(p, "n") >= 5 and WorldState.count(p, "n") <= 22))
+	var gang := w.parties.filter(WorldBandits.is_one)
+	var men := gang.map(func(p): return WorldState.count(p, "n"))
+	chk("五國境內都有強盜，開局看不到、6～30 人、都是第 2 階", gang.size() == 32 and gang.all(func(p):
+		return p["pos"].distance_to(me["pos"]) >= WorldState.sight(me) and WorldDefs.grid.nation_at(p["pos"]) == p["land"] and p["troops"].all(func(r): return WorldEco.tier(r["loadout"]) == 2))
+		and men.min() >= 6 and men.max() <= 30, "%d 股，%s" % [gang.size(), men])
+	var before_at := gang.map(func(p): return p["pos"])
+	var slow := Time.get_ticks_usec()
+	for i in 24 * 20:
+		w.tick()
+	slow = Time.get_ticks_usec() - slow
+	var moved := 0
+	for i in gang.size():
+		moved += int(gang[i]["pos"].distance_to(before_at[i]) > 20.0)
+	chk("一天後多半走遠了，沒走到境外", moved > 24 and gang.all(func(p): return WorldDefs.grid.nation_at(p["pos"]) != ""), "%d 股，四倍速每秒計算 %.0f 毫秒" % [moved, slow / 480.0 * 0.08])
+	w = WorldState.new_game()
+	me = w.player()
 	var k4 := WorldEco.wage("tt:a:a_heavy_knight")
 	chk("4 階騎兵日餉是 3 階步兵的 2 倍以上，5 階再更貴", k4 >= 2 * WorldEco.wage("tt:a:a_heavy_inf") and WorldEco.wage("tt:e:e_grand_knight") > k4, "%d、%d、%d" % [WorldEco.wage("tt:a:a_heavy_inf"), k4, WorldEco.wage("tt:e:e_grand_knight")])
 	# 每座自己的據點都徵得到人，而且沒有領主私兵
 	var good := true
 	for s in WorldDefs.settlements + WorldDefs.villages:
 		var of := WorldEco.offers(w, s)
-		good = good and not of.is_empty() and of.all(func(o): return not TroopTree.faction(s["nation"])["troops"][o["loadout"].get_slice(":", 2)].has("lord_only") and (s["kind"] != "village" or WorldEco.tier(o["loadout"]) == 1))
-	chk("161 座據點與村莊都有人可以徵、沒有領主私兵、村莊只有第 1 階", good)
+		good = good and not of.is_empty() and of.all(func(o): return not TroopTree.faction(s["nation"])["troops"][o["loadout"].get_slice(":", 2)].has("lord_only") and WorldEco.tier(o["loadout"]) <= (1 if s["kind"] == "village" else 2))
+	chk("161 座據點與村莊都有人可以徵、沒有領主私兵、村莊只有第 1 階、其他最高第 2 階", good)
 	# 徵兵
 	w = _quiet()
 	me = w.player()
@@ -99,23 +113,23 @@ func _rules() -> void:
 	w.eco["food"] = 0.0
 	me["troops"][0]["n"] -= 4
 	me["troops"][0]["w"] += 4
-	var news: Array = []
 	w.events.clear()
-	_hours(w, 30.0)
-	news = w.events.filter(func(e): return e["kind"] == "eco")
-	chk("沒東西吃：有人離開、會通知、傷兵不會好", WorldEco.hungry(w) and WorldEco.heads(me) < 20 and not news.is_empty() and WorldState.count(me, "w") == 4, "剩 %d 人" % WorldEco.heads(me))
+	_hours(w, 23.0)
+	chk("斷糧第一天：會通知、還沒有人離開", WorldEco.hungry(w) and WorldEco.heads(me) == 20 and w.events.any(func(e): return e["kind"] == "eco"))
+	_hours(w, 6.0)
+	chk("超過一天開始有人離開", WorldEco.heads(me) < 20, "剩 %d 人" % WorldEco.heads(me))
+	var heal := []
+	for food in [0.0, 9999.0]:
+		var q := _quiet()
+		q.eco["food"] = food
+		q.player()["troops"][0]["n"] = 4
+		q.player()["troops"][0]["w"] = 10
+		_hours(q, 24.0)
+		heal.append(10 - WorldState.count(q.player(), "w"))
+	chk("斷糧時傷兵恢復比較慢，但還是會好", heal[1] >= 2 and heal[0] < heal[1], str(heal))
 	w.eco["gold"] = 0
 	_hours(w, 24.0 * 20.0)
 	chk("一直沒錢沒糧也會剩 10 個人", WorldState.count(me, "n") == WorldEco.LOYAL)
-	for r in me["troops"]:
-		r["n"] = 0
-	me["troops"][0]["n"] = 2
-	WorldEco.trim(me)
-	n = 0
-	for v in WorldDefs.villages.filter(func(v): return v["nation"] == "a"):
-		for q in WorldEco.offers(w, v):
-			n += WorldEco.hire(w, v, q["loadout"], 99)
-	chk("幾乎打光又沒錢：村民免費跟你走，補到 10 人", WorldEco.heads(me) == 10 and w.eco["gold"] == 0, "%d 人" % n)
 	for r in me["troops"]:
 		r["n"] = 0
 		r["w"] = 0
@@ -166,7 +180,7 @@ func _fights() -> void:
 		b.auto_resolve()
 		ends[[bandit, b.end]] = int(ends.get([bandit, b.end], 0)) + 1
 		if b.end == WorldBattle.End.WIN:
-			good = good and w.eco["gold"] > gold and b.report[-1].begins_with("戰利品")
+			good = good and w.eco["gold"] == gold and b.report[-1].begins_with("戰利品") and not w.eco["goods"].is_empty()
 			good = good and (w.party(foe["id"]).is_empty() if bandit else WorldSiege.nation(w, WorldDefs.settlement(foe["inside"])) == "b")
 			if i < 6:
 				print("[world_eco]     %s　%s" % [b.report[0], b.report[-1]])
@@ -186,13 +200,33 @@ func _fights() -> void:
 	for e in res.sides[1]:
 		e["dead"] = e["start"]
 		e["alive"] = 0
-	var shared: int = WorldEco.spoils(b, res)["gold"]
+	var shared: int = WorldLoot.worth(WorldEco.spoils(b, res)["items"])
 	b.us = [me]
-	var alone: int = WorldEco.spoils(b, res)["gold"]
-	chk("跟友軍一起打，戰利品照兵力分", shared > 0 and shared < alone / 5, "20 人跟著 190 人的友軍分 %d 金，自己吃是 %d" % [shared, alone])
+	var alone: int = WorldLoot.worth(WorldEco.spoils(b, res)["items"])
+	chk("跟友軍一起打，戰利品照兵力分", shared > 0 and shared < alone / 4, "20 人跟著 190 人的友軍分 %d 金，自己吃是 %d" % [shared, alone])
+	# 賣裝備、暫管收入、攻城獎金
+	good = true
+	for u in UnitDefs.count():
+		if UnitDefs.get_def(u)["tree"]:
+			good = good and WorldLoot.kit(UnitDefs.get_def(u)).all(func(k): return WorldLoot.title(k) != "" and WorldLoot.price(k) > 0)
+	chk("所有兵種的裝備都有名字和價錢", good)
+	w.eco["goods"] = {"weapon:sword": 3, "horse:warhorse": 1}
 	var had: int = w.eco["gold"]
+	WorldLoot.sell(w, WorldDefs.settlement("a_capital"), "weapon:sword", 1)
+	chk("賣一把劍", w.eco["gold"] == had + 16 and w.eco["goods"]["weapon:sword"] == 2)
+	WorldLoot.sell_all(w, WorldDefs.settlement("a_capital"))
+	chk("全部賣掉", w.eco["gold"] == had + 48 + 96 and w.eco["goods"].is_empty())
+	w.owners["b_castle_lake"] = {"nation": "a", "by": WorldDefs.PLAYER}
+	w.owners["b_town_forge"] = {"nation": "a", "by": WorldDefs.PLAYER}
+	w.owners["b_castle"] = {"nation": "a", "by": "lord_a_town"}
+	chk("暫管城堡 50、城鎮 100，別人管的不算", WorldEco.income(w) == 150)
+	b.us = [me]
+	b.town = "b_capital"
+	chk("攻下首都 1800 金", WorldEco.spoils(b, res)["gold"] == 1800)
+	w.eco["goods"] = {"weapon:sword": 3}
+	had = w.eco["gold"]
 	WorldEco.captured(w)
-	chk("被俘：錢少一半、沒糧", w.eco["gold"] == had / 2 and w.eco["food"] == 0.0)
+	chk("被俘：錢少一半、糧與裝備全沒", w.eco["gold"] == had - had / 2 and w.eco["food"] == 0.0 and w.eco["goods"].is_empty())
 	# 存讀檔後接著跑相同；舊存檔沒有經濟也能讀
 	w = WorldState.new_game()
 	w.go_town(WorldDefs.PLAYER, "a_village_mill")
@@ -234,9 +268,11 @@ func _life(k: int) -> Dictionary:
 	var w := WorldState.new_game()
 	var home: Dictionary = WorldDefs.settlements.filter(func(s): return s["nation"] == "a")[k * 5 % 18]
 	w.player()["pos"] = WorldState.gate(home)
-	for p in w.parties.filter(WorldBandits.is_one):
+	var gang := w.parties.filter(WorldBandits.is_one)      # 換一批強盜，每次才不一樣
+	for p in gang:
 		w.parties.erase(p)
 	w.ticks = k * 7
+	WorldBandits.fill(w)
 	var me := w.player()
 	var log := {"win": 0, "lose": 0, "loot": 0, "wage": 0, "left": 0, "lord": 0}
 	var line := ""
@@ -258,10 +294,10 @@ func _life(k: int) -> Dictionary:
 					continue
 				var b := WorldBattle.create(w, id)
 				b.can_save = false
-				var g: int = w.eco["gold"]
+				var g := WorldLoot.worth(w.eco["goods"])
 				b.auto_resolve()
 				log["win" if b.won() else "lose"] += 1
-				log["loot"] += maxi(w.eco["gold"] - g, 0)
+				log["loot"] += maxi(WorldLoot.worth(w.eco["goods"]) - g, 0)
 				break
 			if e["kind"] == "arrive" and e["party"] == WorldDefs.PLAYER:
 				_shop(w, WorldDefs.settlement(e["id"]))
@@ -298,9 +334,10 @@ func _life(k: int) -> Dictionary:
 func _shop(w: WorldState, s: Dictionary) -> void:
 	if WorldSiege.nation(w, s) != w.player()["nation"]:
 		return
+	WorldLoot.sell_all(w, s)
 	WorldEco.buy_food(w, s, maxi(int(WorldEco.eaters(w.player()) * 10.0 - float(w.eco["food"])), 0))
 	for o in WorldEco.offers(w, s):
-		while o["left"] > 0 and int(w.eco["gold"]) - int(o["price"]) >= WorldEco.wages(w.player()) * 8 or o["price"] == 0:
+		while o["left"] > 0 and int(w.eco["gold"]) - int(o["price"]) >= WorldEco.wages(w.player()) * 8:
 			if WorldEco.hire(w, s, o["loadout"], 1) == 0:
 				break
 			o["left"] -= 1
@@ -330,6 +367,13 @@ func _view() -> void:
 		view.ui._menu.find_children("*", "Button", true, false).filter(func(b): return b.text == "買滿")[0].pressed.emit()
 		chk("%s：遣散、買糧有用" % id, WorldEco.heads(w.player()) == had - 1 and w.eco["food"] > food)
 		view.ui.close_menu()
+	w.eco["goods"] = {"weapon:sword": 3, "horse:warhorse": 1}
+	var gold: int = w.eco["gold"]
+	WorldEcoUi.show_goods(view.ui, "a_capital")
+	view.ui._menu.find_children("*", "Button", true, false).filter(func(b): return b.text == "賣 1")[0].pressed.emit()
+	view.ui._menu.find_children("*", "Button", true, false).filter(func(b): return b.text.begins_with("全部賣掉"))[0].pressed.emit()
+	chk("賣裝備的視窗有用", w.eco["gold"] == gold + 144 and w.eco["goods"].is_empty())
+	view.ui.close_menu()
 	view._read_events()
 	w.events.append({"kind": "arrive", "party": WorldDefs.PLAYER, "id": "a_village_mill"})
 	view._read_events()

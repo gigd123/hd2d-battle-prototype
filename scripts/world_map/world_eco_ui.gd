@@ -10,6 +10,9 @@ static func status(w: WorldState) -> String:
 	var me := w.player()
 	var days := WorldEco.food_days(w)
 	var out := Lang.t("金幣 {0}（每天軍餉 {1}）　｜　糧食 {2} 份，夠吃 {3} 天", [w.eco["gold"], WorldEco.wages(me), int(w.eco["food"]), "%.1f" % days])
+	var income := WorldEco.income(w)
+	if income > 0:
+		out += "　｜　" + Lang.t("暫管據點每天收 {0} 金", [income])
 	if WorldEco.hungry(w):
 		out += "　！沒東西吃"
 	elif days < 2.0 and me["inside"] == "":
@@ -38,7 +41,7 @@ static func show(ui: WorldMapUi, id: String) -> void:
 	for o in WorldEco.offers(w, s):
 		var ld: String = o["loadout"]
 		_troop(ui, g, ld)
-		for v in [str(o["left"]), str(o["price"]) if o["price"] > 0 else "免費", str(WorldEco.wage(ld))]:
+		for v in [str(o["left"]), str(o["price"]), str(WorldEco.wage(ld))]:
 			ui._label(g, 16).text = v
 		var row := HBoxContainer.new()
 		g.add_child(row)
@@ -76,7 +79,43 @@ static func show(ui: WorldMapUi, id: String) -> void:
 		_small(ui, food, Lang.t("買 {0} 天份", [d]) if d < 20 else "買滿", n <= 0 or w.eco["gold"] <= 0, func():
 			WorldEco.buy_food(w, s, n)
 			again.call(), 100.0)
+	var n := 0
+	for k in w.eco["goods"]:
+		n += int(w.eco["goods"][k])
+	ui._button(box, Lang.t("賣裝備（{0} 件）", [n]), func(): show_goods(ui, id), 420).disabled = n == 0
 	ui._button(box, "離開（Esc）", ui.close_menu, 420)
+
+
+## 賣掉撿到的裝備
+static func show_goods(ui: WorldMapUi, id: String) -> void:
+	var w: WorldState = ui.view.world
+	var s := WorldDefs.settlement(id)
+	var goods: Dictionary = w.eco["goods"]
+	var box := ui._open_window(Lang.t("{0}　賣裝備", [s["name"]]))
+	ui._label(box, 18).text = Lang.t("金幣 {0}", [w.eco["gold"]])
+	if s["kind"] == "village":
+		ui._label(box, 16).text = "村莊出的價錢比較低，城堡、城鎮賣得比較好"
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(520, clampf((goods.size() + 1) * 38.0, 80.0, 480.0))
+	box.add_child(scroll)
+	var g := _grid(ui, scroll, ["裝備", "種類", "件數", "一件賣", ""])
+	var sum := 0
+	for k in WorldLoot.sorted(goods):
+		var one := WorldLoot.sell_price(k, s)
+		sum += one * int(goods[k])
+		for v in [WorldLoot.title(k), {"weapon": "武器", "shield": "盾牌", "armor": "盔甲", "horse": "馬匹"}[k.get_slice(":", 0)], str(goods[k]), str(one)]:
+			ui._label(g, 16).text = v
+		var row := HBoxContainer.new()
+		g.add_child(row)
+		for c in [["賣 1", 1], ["全賣", 1 << 30]]:
+			_small(ui, row, c[0], false, func():
+				WorldLoot.sell(w, s, k, c[1])
+				show_goods(ui, id), 64.0)
+	ui._button(box, Lang.t("全部賣掉（{0} 金）", [sum]), func():
+		WorldLoot.sell_all(w, s)
+		show(ui, id), 420).disabled = goods.is_empty()
+	ui._button(box, "回到徵兵與糧食", func(): show(ui, id), 420)
 
 
 static func _change(ui: WorldMapUi, act: Callable) -> void:

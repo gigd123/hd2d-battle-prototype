@@ -1,0 +1,137 @@
+class_name WorldLoot
+extends RefCounted
+## 掉落的裝備（2026-12-27）：倒下的敵人身上穿的、拿的、騎的，有機會撿到，放進 WorldState.eco.goods，到據點賣錢。
+## 物品 id = "種類:編號"：weapon（WeaponDefs）、shield、armor（UnitDefs）、horse（TroopDefs.HORSES）。以後商店、玩家穿裝備用同一套 id 與 price()。
+
+const CHANCE := {"weapon": 0.30, "shield": 0.30, "armor": 0.25, "horse": 0.20}      # 每件撿得到的機會（其他壞了、跑了）
+const SELL := {"village": 0.25, "castle": 0.4, "city": 0.4}      # 賣出是買價的幾成
+const KINDS := ["weapon", "shield", "armor", "horse"]
+## 武器買價；沒列的單手 40、雙手與長桿 60。名字有精製、優質、重型的 ×2，頂級、鋼鐵的 ×3
+const WEAPON := {"dagger": 10, "short_sword": 15, "javelin": 15, "throwing_axe": 15, "spear": 25, "pike": 30, "axe_hs": 30, "bow": 30, "lance": 35}
+const SHIELD_PER_HP := 0.15
+const ARMOR_PER_REDUCE := 300.0            # 棉甲 30、鎖子甲 75、板甲 120
+const HORSE_BASE := 1.0                    # 血量 × (1 + 馬鎧 × 4)：輕馬 168、戰馬 240、重型 352
+
+
+static func info(id: String) -> Dictionary:
+	var k := id.get_slice(":", 1)
+	match id.get_slice(":", 0):
+		"weapon": return WeaponDefs.by_id(k)
+		"shield": return UnitDefs.SHIELDS[k]
+		"armor": return UnitDefs.ARMORS[k]
+	return TroopDefs.HORSES[k]
+
+
+static func title(id: String) -> String:
+	return info(id)["name"]
+
+
+static func price(id: String) -> int:
+	var d := info(id)
+	match id.get_slice(":", 0):
+		"weapon":
+			var name: String = d["name"]
+			var base: float = WEAPON.get(id.get_slice(":", 1), 40 if int(d["hands"]) == 1 else 60)
+			var good := 3.0 if name.contains("頂級") or name.contains("鋼鐵") else (2.0 if name.contains("精製") or name.contains("優質") or name.begins_with("重") or name.contains("重弩") else 1.0)
+			return roundi(base * good)
+		"shield": return roundi(float(d.get("shield_hp", 0.0)) * SHIELD_PER_HP)
+		"armor": return roundi(float(d["reduce"]) * ARMOR_PER_REDUCE)
+	return roundi(float(d["hp"]) * (1.0 + float(d["armor_reduce"]) * 4.0) * HORSE_BASE)
+
+
+static func sell_price(id: String, s: Dictionary) -> int:
+	return maxi(int(price(id) * float(SELL[s["kind"]])), 1)
+
+
+## 一個人身上有哪些東西
+static func kit(d: Dictionary) -> Array:
+	var out: Array = ["weapon:" + str(d["weapon_id"])]
+	if d["sidearm_id"] != "":
+		out.append("weapon:" + str(d["sidearm_id"]))
+	if d["shield_id"] != "none":
+		out.append("shield:" + str(d["shield_id"]))
+	for part in UnitDefs.ARMOR_PARTS:
+		if d["armor"][part] != "none":
+			out.append("armor:" + str(d["armor"][part]))
+	if int(d["unit"]) == 2 and str(d["horse"]) != "":
+		out.append("horse:" + _plain_horse(d["horse"]))
+	return out
+
+
+static var _horses := {}
+
+
+## 只差毛色的馬算同一種
+static func _plain_horse(id: String) -> String:
+	if not _horses.has(id):
+		for k in TroopDefs.HORSES:
+			if TroopDefs.HORSES[k]["name"] == TroopDefs.HORSES[id]["name"]:
+				_horses[id] = k
+				break
+	return _horses[id]
+
+
+## rows = 敵方戰果列；share = 玩家分到幾成。同一個 seed 結果相同
+static func roll(rows: Array, share: float, seed_value: int) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var out := {}
+	for e in rows:
+		var d := UnitDefs.get_def(UnitDefs.index_of(e["loadout"]))
+		var mix: PackedInt32Array = d["mix"]      # 每人隨機配武器的兵種
+		for i in int(e["dead"]):
+			for id in kit(d if mix.is_empty() else UnitDefs.get_def(mix[rng.randi() % mix.size()])):
+				if rng.randf() < float(CHANCE[id.get_slice(":", 0)]) * share:
+					out[id] = int(out.get(id, 0)) + 1
+	return out
+
+
+static func add(w: WorldState, items: Dictionary) -> void:
+	var goods: Dictionary = w.eco["goods"]
+	for id in items:
+		goods[id] = int(goods.get(id, 0)) + int(items[id])
+
+
+## 在城堡、城鎮全部賣掉值多少
+static func worth(items: Dictionary) -> int:
+	var sum := 0
+	for id in items:
+		sum += int(items[id]) * sell_price(id, {"kind": "city"})
+	return sum
+
+
+## 貴的在前
+static func sorted(items: Dictionary) -> Array:
+	var ids := items.keys()
+	ids.sort_custom(func(a, b): return price(a) > price(b) if price(a) != price(b) else a < b)
+	return ids
+
+
+## 賣 n 件，回傳拿到多少錢
+static func sell(w: WorldState, s: Dictionary, id: String, n: int) -> int:
+	var goods: Dictionary = w.eco["goods"]
+	n = mini(n, int(goods.get(id, 0)))
+	if n <= 0:
+		return 0
+	goods[id] -= n
+	if goods[id] == 0:
+		goods.erase(id)
+	var got := n * sell_price(id, s)
+	w.eco["gold"] += got
+	return got
+
+
+static func sell_all(w: WorldState, s: Dictionary) -> int:
+	var got := 0
+	for id in w.eco["goods"].keys():
+		got += sell(w, s, id, 1 << 30)
+	return got
+
+
+## 「戰馬 2、鎖子甲 5、單手劍 3 等 24 件」
+static func text(items: Dictionary) -> String:
+	var ids := sorted(items)
+	var n := 0
+	for id in ids:
+		n += int(items[id])
+	return "、".join(ids.slice(0, 4).map(func(id): return "%s %d" % [title(id), items[id]])) + (" 等 %d 件" % n if ids.size() > 4 else "")

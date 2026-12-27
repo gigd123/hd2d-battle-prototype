@@ -33,7 +33,7 @@ var fights: Array = []
 ## 這一步發生的事，畫面讀完自己清掉。不存檔：
 ##   {"kind": "arrive"｜"meet"｜"busy"｜"stop", "party": id, "id": 對象 id}；meet 的 party 不是玩家時 = 玩家被追上
 ##   {"kind": "news", "text": 發生什麼事}
-##   {"kind": "eco", "party": 玩家, "text"}：缺糧、發不出軍餉（WorldEco）；{"kind": "gone", "id"}：強盜走遠消失（WorldBandits）
+##   {"kind": "eco", "party": 玩家, "text"}：缺糧、發不出軍餉（WorldEco）；{"kind": "gone", "id"}：強盜被打散（WorldBandits）
 ##   {"kind": "call", "nation", "text", "target"}：國王召集領主
 ##   {"kind": "siege", "party": 玩家, "id": 據點}：玩家圍的城準備好了
 ##   {"kind": "besieged"｜"defend", "party": 玩家, "id": 據點}：玩家待的據點被圍、敵軍要攻城了
@@ -408,10 +408,9 @@ func _recover(p: Dictionary, steps: int) -> void:
 	var w: int = s["w"]
 	if w == 0 and p["heal"] == 0.0 and p["refill"] == 0.0 and (not town or s["n"] >= s["cap"]):
 		return                                 # 大多數時候都沒事做
-	if p["id"] == WorldDefs.PLAYER and WorldEco.hungry(self):
-		return                                 # 餓著肚子傷兵不會好
 	if w > 0:
-		p["heal"] += w * (WorldDefs.HEAL_TOWN if town else WorldDefs.HEAL_FIELD) * TICK * steps
+		p["heal"] += w * (WorldDefs.HEAL_TOWN if town else WorldDefs.HEAL_FIELD) * TICK * steps \
+			* (WorldEco.HUNGRY_HEAL if p["id"] == WorldDefs.PLAYER and WorldEco.hungry(self) else 1.0)
 		p["heal"] = snappedf(p["heal"], GRAIN)
 		while p["heal"] >= 1.0 and w > 0:
 			p["heal"] = snappedf(p["heal"] - 1.0, GRAIN)      # 減完再取一次，存檔讀回來才會一模一樣

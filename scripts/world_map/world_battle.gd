@@ -469,7 +469,7 @@ func _close(how: End, res: BattleResult) -> void:
 func _after() -> void:
 	if WorldEco.on():
 		if not _spoils.is_empty():
-			report.append(WorldEco.take_spoils(world, _spoils))
+			report.append_array(WorldEco.take_spoils(world, _spoils))
 		WorldEco.trim(world.player())
 	world.player()["safe"] = world.ticks + int(WorldDefs.SAFE_HOURS / WorldState.TICK)
 	if can_save:
