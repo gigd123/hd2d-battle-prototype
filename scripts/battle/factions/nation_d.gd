@@ -5,6 +5,8 @@ extends RefCounted
 ## 狂戰士武器每人隨機：雙手斧、雙手劍、長柄槌，或單手武器加盾（沒有狂暴）。投矛兵多一個重裝投矛兵。
 ## 狂戰士例外（Leo 2026-12-13 第三輪）：熟練度 90／110、體魄 7／9、強擊 6／8、投擲 6／7（狂戰士／精銳狂戰士），比同階的兵高；
 ## 盔甲中甲 44%／中重甲 55%（Leo 選的方案二）。每人帶 3 把投擲斧，衝鋒途中在中距離先丟。
+## 所有步兵（含盾女）都帶投擲斧（Leo 2026-12-27）：一袋 5 把，投擲技能照階級自動給（TIER_RULES 的 skill：1～4 階 0／2／4／6）；
+## 狂戰士、精銳狂戰士照上面的例外（6／7）。弓兵、投矛兵不是步兵線，不帶。
 ## 投矛兵吃「投擲」技能（不吃弓術）。
 ## 遠程兵近身副武器（Leo 2026-12-16）：每人在 雙手斧、單手斧＋盾、單手劍＋盾、雙手劍 之中分配（比重相同，依序交錯不用亂數）；
 ## 拿雙手武器的多帶一袋箭（投矛手多帶一份投矛，kit 欄位 bags_add）。投矛丟完也拿同一把副武器（雙手的不帶盾）。
@@ -26,9 +28,9 @@ const ELITE_BERSERKER := [
 
 ## 盾女（Leo 2026-12-25）：領主希格麗德私兵裡的三階重裝步兵，獨立一條線。三種外觀混著站，兩種拿斧、一種拿劍
 const SHIELDMAIDEN := [
-	{"weapon": "axe_hl", "shield": "maiden_shield", "look": "s_maiden_axe"},
-	{"weapon": "sword", "shield": "maiden_shield", "look": "s_maiden_sword"},
-	{"weapon": "axe_hl", "shield": "maiden_shield", "look": "s_maiden_mask"},
+	{"weapon": "axe_hl", "shield": "maiden_shield", "look": "s_maiden_axe", "throw": "throwing_axe"},
+	{"weapon": "sword", "shield": "maiden_shield", "look": "s_maiden_sword", "throw": "throwing_axe"},
+	{"weapon": "axe_hl", "shield": "maiden_shield", "look": "s_maiden_mask", "throw": "throwing_axe"},
 ]
 
 ## 遠程兵近身副武器四種（第一組 = 原本的單手斧＋盾，主配置 id 不變）
@@ -76,13 +78,13 @@ const FACTION := {
 	"terrain_speed": {"snow": {"foot": 0.85, "cav": 0.78}},
 	"add": [
 		# --- 步兵線（部族戰士起點）---
-		{"id": "d_tribal", "name": "斯卡德海姆部族戰士", "look": "d_tribal", "line": "infantry", "tier": 1, "kit": {"weapon": "sword", "shield": "small_shield"}, "armor": TroopTree.A_NONE,
+		{"id": "d_tribal", "name": "斯卡德海姆部族戰士", "look": "d_tribal", "line": "infantry", "tier": 1, "kit": {"weapon": "sword", "shield": "small_shield", "throw": "throwing_axe"}, "armor": TroopTree.A_NONE,
 			"upgrades": ["d_sword_warrior"]},
-		{"id": "d_sword_warrior", "name": "斯卡德海姆劍盾戰士", "look": "d_sword_warrior", "line": "infantry", "tier": 2, "kit": {"weapon": "sword", "shield": "inf_shield"}, "armor": TroopTree.A_MEDIUM,
+		{"id": "d_sword_warrior", "name": "斯卡德海姆劍盾戰士", "look": "d_sword_warrior", "line": "infantry", "tier": 2, "kit": {"weapon": "sword", "shield": "inf_shield", "throw": "throwing_axe"}, "armor": TroopTree.A_MEDIUM,
 			"upgrades": ["d_heavy_sword", "d_berserker"]},
-		{"id": "d_heavy_sword", "name": "斯卡德海姆重裝劍盾兵", "look": "d_heavy_sword", "line": "infantry", "tier": 3, "kit": {"weapon": "axe_hl", "shield": "large_shield"}, "armor": TroopTree.A_HEAVY,
+		{"id": "d_heavy_sword", "name": "斯卡德海姆重裝劍盾兵", "look": "d_heavy_sword", "line": "infantry", "tier": 3, "kit": {"weapon": "axe_hl", "shield": "large_shield", "throw": "throwing_axe"}, "armor": TroopTree.A_HEAVY,
 			"tags": ["shield_advance"], "upgrades": ["d_elite_heavy"]},
-		{"id": "d_elite_heavy", "name": "斯卡德海姆精銳重裝步兵", "look": "d_elite_heavy", "line": "infantry", "tier": 4, "kit": {"weapon": "axe_hl", "shield": "large_shield"}, "armor": TroopTree.A_PLATE,
+		{"id": "d_elite_heavy", "name": "斯卡德海姆精銳重裝步兵", "look": "d_elite_heavy", "line": "infantry", "tier": 4, "kit": {"weapon": "axe_hl", "shield": "large_shield", "throw": "throwing_axe"}, "armor": TroopTree.A_PLATE,
 			"tags": ["shield_advance"], "upgrades": []},
 		{"id": "d_berserker", "name": "狂戰士", "look": "d_berserker", "line": "infantry", "tier": 3, "mix": BERSERKER, "armor": TroopTree.A_LIGHT_MED,
 			"prof_level": 90, "physique": 7, "skills": {"power": 6, "throwing": 6}, "tags": ["assault"], "upgrades": ["d_elite_berserker"]},
