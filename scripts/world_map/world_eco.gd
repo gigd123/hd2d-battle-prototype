@@ -21,7 +21,7 @@ const START := {"infantry": 14, "archer": 6}      # 都是第 1 階
 const LIMIT := 50
 const RENOWN_MEN := 2
 # --- 聲望：打贏才有，看雙方強弱（Leo 2026-12-27）---
-# 點數 ＝（對方兵力抵幾個第 2 階兵 × RENOWN_FOE ＋ 據點或解圍的份）×（對方兵力 ÷ 我方兵力，含相剋、地形、城牆）的平方。
+# 點數 ＝（對方兵力抵幾個第 2 階兵 × RENOWN_FOE ＋ 據點或解圍的份）×（對方兵力 ÷ 我方兵力）的平方。兵力只算人數與兵階。
 # 勢均力敵 ×1；兩倍兵力打人 ×0.25；差 RENOWN_EASY 以下完全沒有，反覆欺負弱小的據點刷不到；以少勝多最多 × RENOWN_BEST。跟友軍一起打照兵力分
 const RENOWN_FOE := 2.0
 const RENOWN_EASY := 0.25
@@ -406,7 +406,7 @@ static func spoils(b: WorldBattle, res: BattleResult) -> Dictionary:
 		fame += RENOWN_TOWN[_size_of(WorldDefs.settlement(b.town))]
 	elif b.defend or b.them.any(func(p): return p.get("siege", "") != ""):
 		fame += RENOWN_RELIEF
-	fame *= renown_mult(foe / maxf(all * b._edge_at_start, 0.001))
+	fame *= renown_mult(foe / maxf(all, 0.001))
 	return {"renown": roundi(fame * share), "gold": roundi(gold * share), "food": roundi(men * LOOT_FOOD * share), "items": WorldLoot.roll(res.sides[1], share, WorldLoot.BANDIT if WorldBandits.is_one(b.them[0]) else 1.0, b.setup.seed_value + 3)}
 
 

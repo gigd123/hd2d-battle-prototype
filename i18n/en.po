@@ -2204,9 +2204,6 @@ msgstr "Your share for taking the settlement: {0} gold"
 msgid "暫管據點每天收 {0} 金"
 msgstr "Settlements you hold bring in {0} gold a day"
 
-msgid "（統率 {0}）"
-msgstr " (Command {0})"
-
 msgid "統率"
 msgstr "Command"
 

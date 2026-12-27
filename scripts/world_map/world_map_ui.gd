@@ -317,12 +317,6 @@ func _open_window(title: String) -> VBoxContainer:
 	return box
 
 
-## 領主名字後面的「（統率 8）」；強盜、守軍、玩家自己沒有
-func _command_text(id: String) -> String:
-	var n := WorldDefs.command(id)
-	return Lang.t("（統率 {0}）", [n]) if n > 0 else ""
-
-
 ## 遇上敵軍：開戰、自動結算、離開。caught = 對方追上你，要離開可能有代價
 func show_encounter(enemy: String, caught := false, friend := "") -> void:
 	var w: WorldState = view.world
@@ -345,7 +339,7 @@ func show_encounter(enemy: String, caught := false, friend := "") -> void:
 		if t.size() > 1:
 			_army_row(g, "我方 %d 支軍隊" % t.size() if t == us else "敵方 %d 支軍隊" % t.size(), t, 18)
 		for p in t:
-			_army_row(g, ("　" if t.size() > 1 else "") + p["name"] + _command_text(p["id"]), [p], 16 if t.size() > 1 else 18)
+			_army_row(g, ("　" if t.size() > 1 else "") + p["name"], [p], 16 if t.size() > 1 else 18)
 	var terrain := WorldDefs.terrain_at(me["pos"])
 	_label(box, 16).text = "地形：%s　兵力評估：%s" % [BattleTerrain.TYPE_NAMES[terrain], WorldBattle.odds_text(WorldFight.odds(us, them, terrain))]
 	if us.size() > 1:
@@ -448,7 +442,7 @@ func _siege_grid(box: Control, att: Array, def: Array) -> void:
 		if t.size() > 1:
 			_army_row(g, Lang.t("攻方 {0} 支軍隊" if t == att else "守方 {0} 支軍隊", [t.size()]), t, 18)
 		for p in t:
-			_army_row(g, ("　" if t.size() > 1 else "") + p["name"] + _command_text(p["id"]), [p], 16 if t.size() > 1 else 18)
+			_army_row(g, ("　" if t.size() > 1 else "") + p["name"], [p], 16 if t.size() > 1 else 18)
 
 
 ## 玩家待的據點要被攻打了：親自守、讓公式算、突圍。一定要選一個
