@@ -5,7 +5,7 @@ extends RefCounted
 ## 就是 WorldState.parties 裡的軍隊，多了 {"bandit": true, "slow": 速度倍率, "land": 在哪一國}。打輸就散了，過幾天別處再出現一股。
 
 const NATION := "bandit"
-const MANY := {"a": 8, "b": 8, "c": 6, "d": 7, "e": 3}      # 各國境內幾股
+const MANY := {"a": 18, "b": 18, "c": 13, "d": 15, "e": 8}      # 各國境內幾股
 const EVERY := 24.0                        # 每幾小時每國最多補一股
 const MEN := Vector2(6, 30)
 const FEW := 1.7                           # 越大，人少的越多：平均約 15 人

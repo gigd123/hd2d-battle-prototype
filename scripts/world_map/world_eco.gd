@@ -365,7 +365,7 @@ static func spoils(b: WorldBattle, res: BattleResult) -> Dictionary:
 	for e in res.sides[1]:
 		men += int(e["start"])
 	var gold: int = LOOT_TOWN[_size_of(WorldDefs.settlement(b.town))] if b.town != "" and not b.defend else 0
-	return {"gold": roundi(gold * share), "food": roundi(men * LOOT_FOOD * share), "items": WorldLoot.roll(res.sides[1], share, b.setup.seed_value + 3)}
+	return {"gold": roundi(gold * share), "food": roundi(men * LOOT_FOOD * share), "items": WorldLoot.roll(res.sides[1], share, WorldLoot.BANDIT if WorldBandits.is_one(b.them[0]) else 1.0, b.setup.seed_value + 3)}
 
 
 ## 收下戰利品，回傳戰報那幾行

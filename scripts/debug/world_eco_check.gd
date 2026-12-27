@@ -50,7 +50,7 @@ func _rules() -> void:
 	chk("開局 20 人、都是第 1 階、有錢有糧", WorldEco.heads(me) == 20 and me["troops"].all(func(r): return WorldEco.tier(r["loadout"]) == 1) and w.eco["gold"] == 300 and is_equal_approx(WorldEco.food_days(w), 10.0))
 	var gang := w.parties.filter(WorldBandits.is_one)
 	var men := gang.map(func(p): return WorldState.count(p, "n"))
-	chk("五國境內都有強盜，開局看不到、6～30 人、都是第 2 階", gang.size() == 32 and gang.all(func(p):
+	chk("五國境內都有強盜，開局看不到、6～30 人、都是第 2 階", gang.size() == 72 and gang.all(func(p):
 		return p["pos"].distance_to(me["pos"]) >= WorldState.sight(me) and WorldDefs.grid.nation_at(p["pos"]) == p["land"] and p["troops"].all(func(r): return WorldEco.tier(r["loadout"]) == 2))
 		and men.min() >= 6 and men.max() <= 30, "%d 股，%s" % [gang.size(), men])
 	var before_at := gang.map(func(p): return p["pos"])
@@ -61,7 +61,7 @@ func _rules() -> void:
 	var moved := 0
 	for i in gang.size():
 		moved += int(gang[i]["pos"].distance_to(before_at[i]) > 20.0)
-	chk("一天後多半走遠了，沒走到境外", moved > 24 and gang.all(func(p): return WorldDefs.grid.nation_at(p["pos"]) != ""), "%d 股，四倍速每秒計算 %.0f 毫秒" % [moved, slow / 480.0 * 0.08])
+	chk("一天後多半走遠了，沒走到境外", moved > 54 and gang.all(func(p): return WorldDefs.grid.nation_at(p["pos"]) != ""), "%d 股，四倍速每秒計算 %.0f 毫秒" % [moved, slow / 480.0 * 0.08])
 	w = WorldState.new_game()
 	me = w.player()
 	var k4 := WorldEco.wage("tt:a:a_heavy_knight")
@@ -204,6 +204,20 @@ func _fights() -> void:
 	b.us = [me]
 	var alone: int = WorldLoot.worth(WorldEco.spoils(b, res)["items"])
 	chk("跟友軍一起打，戰利品照兵力分", shared > 0 and shared < alone / 4, "20 人跟著 190 人的友軍分 %d 金，自己吃是 %d" % [shared, alone])
+	# 境外部落（WorldTribes）也掉得出裝備；打輸退出地圖
+	good = true
+	for id in WorldTribes.lords():
+		var q := WorldState.new_game()
+		var raider := WorldState._new_party(WorldTribes.lord(id))
+		raider["pos"] = q.player()["pos"]
+		q.parties.append(raider)
+		WorldEco._add(q.player(), "tt:a:a_heavy_knight", 300)
+		var fight := WorldBattle.create(q, id)
+		fight.can_save = false
+		fight.auto_resolve()
+		q.tick()
+		good = good and fight.won() and not q.eco["goods"].is_empty() and WorldLoot.text(q.eco["goods"]) != "" and q.party(id).is_empty()
+	chk("25 位部落領主打輸都掉裝備、離開地圖", good)
 	# 賣裝備、暫管收入、攻城獎金
 	good = true
 	for u in UnitDefs.count():

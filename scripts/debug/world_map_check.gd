@@ -1,7 +1,7 @@
 extends Node
 ## 大地圖檢查（不開畫面）：
 ##   godot --headless --path . res://scenes/world_map_check.tscn
-##   後面加 -- travel、-- battles、-- lords、-- five、-- five_lords、-- preload、-- sight、-- siege、-- campaign 可以只跑一部分（九個可同時跑）
+##   後面加 -- travel、-- battles、-- lords、-- five、-- five_lords、-- preload、-- sight、-- siege、-- campaign、-- raids 可以只跑一部分（可同時跑）
 ## 檢查：走遍四個據點與四個角落、地形速度、進城補兵、傷兵恢復、追上軍隊、存檔讀檔後狀態相同且接著跑也相同、
 ## 戰場接口的各種收場、領主自動跑 100 天、五國世界地圖（五個首都互相走得到、繞路不穿過山水、入口與谷口真的是唯一通道）。結尾 PASS／FAIL。
 
@@ -218,6 +218,9 @@ func _ready() -> void:
 		_defense()
 	if parts.is_empty() or "campaign" in parts:
 		_campaign()
+		WorldDefs.use(WorldDefs.AB)
+	if parts.is_empty() or "raids" in parts:
+		await _raids()
 		WorldDefs.use(WorldDefs.AB)
 	if parts.is_empty() or "sight" in parts:
 		await _sight()
@@ -752,6 +755,143 @@ func _campaign() -> void:
 		return WorldState.from_dict(d) != null).call())
 
 
+## 跑到某個情況成立為止；最多跑幾天。回傳有沒有成立
+func _until(w: WorldState, days: float, done: Callable) -> bool:
+	for i in int(days * 24.0 / WorldState.TICK):
+		if done.call():
+			return true
+		w.tick()
+	return done.call()
+
+
+## 境外部落入侵：警報 → 出現在長城外 → 攻下、佔據 → 國王召集收復 → 退回境外；沒打下來也會走；玩家可以打他們
+func _raids() -> void:
+	WorldDefs.use(WorldDefs.FIVE)
+	var g := WorldDefs.grid
+	var all := WorldTribes.lords().values()
+	var tribes := {}
+	for d in all:
+		tribes[d["tribe"]] = true
+	chk("25 位部落領主、18 個部落，外型與旗都找得到", all.size() == 25 and tribes.size() == 18 and all.all(func(d): return not LordDefs.by_id(d["look"]).is_empty() and TribeFlags.TRIBES.has(d["tribe"])))
+	chk("每座長城據點的紮營地在境外、走得到", WorldTribes.CAMPS.keys().all(func(id):
+		var at: Vector2 = WorldTribes.CAMPS[id]
+		return not g.blocked(at) and g.nation_at(at) == "" and not g.find_path(at, WorldState.gate(WorldDefs.settlement(id))).is_empty()))
+	chk("部落之間不打，跟五國都是敵人", not WorldDefs.hostile("n", "m") and WorldDefs.hostile("n", "b") and WorldDefs.hostile("a", "o"))
+	var spans := range(3000).map(func(k): return WorldTribes._rest_span(hash(k)))
+	var soon := spans.filter(func(d): return d <= WorldTribes.EVERY.y).size() / 3000.0
+	chk("結束後隔 30～40 天有三分之二機率再來", spans.min() >= WorldTribes.EVERY.x and absf(soon - WorldTribes.CHANCE) < 0.04, "%.2f，平均隔 %.0f 天" % [soon, spans.reduce(func(a, b): return a + b) / 3000.0])
+	# 警報與出現
+	var w := WorldState.new_game()
+	w.player()["safe"] = 1 << 40
+	var named := func(world: WorldState, what: String): return world.events.any(func(e): return e["kind"] == "raid" and e["text"].contains(what))
+	chk("開局第 %d 天左右有警報" % WorldTribes.FIRST_DAY, _until(w, WorldTribes.FIRST_DAY + 0.1, func(): return named.call(w, "警報")) and w.hours() / 24.0 >= WorldTribes.FIRST_DAY - 0.1)
+	var r: Dictionary = w.raids["now"]
+	var tribal := func(world: WorldState): return world.parties.filter(func(p): return WorldTribes.has(p["nation"]))
+	chk("警報時還沒出現在地圖上", tribal.call(w).is_empty() and not r["out"])
+	var seat := w.party("lord_" + r["target"])
+	chk("幾天後出現在長城外", _until(w, WorldTribes.WARN_DAYS + 0.1, func(): return r["out"]) and tribal.call(w).size() == r["who"].size() and tribal.call(w).all(func(p): return g.nation_at(p["pos"]) == ""))
+	chk("一次最多 %d 個部落、同一個文化群" % WorldTribes.MAX_TRIBES, r["tribes"].size() in range(1, WorldTribes.MAX_TRIBES + 1) and tribal.call(w).all(func(p): return p["nation"] == r["nation"]))
+	chk("被盯上的城主在駐地守著，或正趕回去", r["target"] in [seat["inside"], seat["go"]["id"]], "%s %s" % [seat["inside"], seat["plan"]])
+	# 攻下：先把那座的守軍與城主拿掉一大半，確定打得下來
+	var s := WorldDefs.settlement(r["target"])
+	w.guards[s["id"]] = 5.0
+	for row in seat["troops"]:
+		row["n"] = 0
+	WorldState.changed(seat)
+	w.calls["b"] = 1 << 40                     # 攻下之後才看國王多快召集
+	w.save_json(tmp_path)
+	var v := WorldState.load_json(tmp_path)
+	var t0 := w.ticks
+	chk("攻下長城據點，換部落佔據", _until(w, 8.0, func(): return WorldSiege.nation(w, s) == r["nation"]))
+	chk("攻下之後承胤帝國很快就能召集", int(w.calls["b"]) <= w.ticks + WorldTribes._days(WorldTribes.RECLAIM_DAYS))
+	chk("掛的是部落的旗", TribeFlags.TRIBES.has(WorldTribes.flag_of(w.owners[s["id"]]["by"], r["nation"])))
+	_until(w, 6.0, func(): return false)
+	while v.ticks < w.ticks:
+		v.tick()
+	chk("入侵途中存讀檔，結果相同", v.to_dict() == w.to_dict(), "%.1f 天" % ((w.ticks - t0) * WorldState.TICK / 24.0))
+	chk("佔到據點的領主以它為家", tribal.call(w).is_empty() or tribal.call(w).all(func(p): return WorldSiege.nation(w, WorldState.home(w, p)) == p["nation"]))
+	w.raids["next"] = 1 << 40                  # 不要再來，看承胤帝國收不收得回來
+	var back := _until(w, 120.0, func(): return not w.owners.values().any(func(o): return WorldTribes.has(o["nation"])))
+	chk("承胤帝國收復，部落沒有根據地就退回境外", back and _until(w, 12.0, func(): return tribal.call(w).is_empty()), "第 %.0f 天" % (w.hours() / 24.0))
+	chk("退走之後沒有人還在追他們、名單清乾淨", w.raids["now"].is_empty() and w.parties.all(func(p): return p["go"]["kind"] != "party" or not w.party(p["go"]["id"]).is_empty()) and w.campaigns.all(func(c): return not WorldTribes.has(c["nation"])))
+	# 沒打下來：城主與守軍很強
+	w = WorldState.new_game()
+	w.player()["safe"] = 1 << 40
+	var town := WorldTribes.test_now(w)
+	chk("測試按鈕：馬上出現", town != "" and tribal.call(w).size() > 0 and WorldTribes.test_now(w) == "")
+	var warmed := 0
+	while WorldLords.warm(w) and warmed < 200:      # 讀到部落正在入侵的存檔時，開場也要先算巡邏點
+		warmed += 1
+	chk("部落在場時開場預算照樣做完", warmed > 0 and warmed < 200)
+	for row in w.party("lord_" + town)["troops"]:
+		row["n"] = int(row["n"]) * 4
+		row["cap"] = int(row["cap"]) * 4
+	WorldState.changed(w.party("lord_" + town))
+	chk("打不下來就退回長城外、離開地圖", _until(w, WorldTribes.LIMIT_DAYS + 6.0, func(): return tribal.call(w).is_empty()) and WorldSiege.nation(w, WorldDefs.settlement(town)) == "b" and named.call(w, "沒有攻下"))
+	chk("休養的領主暫時不會再來", w.raids["rest"].size() > 0 and w.raids["rest"].values().all(func(t): return int(t) > w.ticks))
+	# 玩家在長城外打部落：總人數對得上，打輸的離開地圖
+	w = WorldState.new_game()
+	WorldTribes.test_now(w)
+	var foe: Dictionary = tribal.call(w)[0]
+	var me := w.player()
+	me["inside"] = ""
+	me["pos"] = foe["pos"]
+	for row in me["troops"]:
+		row["n"] = int(row["n"]) * 40
+		row["cap"] = int(row["cap"]) * 40
+	var b := WorldBattle.create(w, foe["id"])
+	b.can_save = false
+	chk("玩家對部落開戰：領主本人上場，附近的部落一起上", b.setup.nation[1] == foe["nation"] and b.setup.armies[1][0]["loadout"] == LordDefs.config_id(WorldTribes.lord(foe["id"])["look"]) and b.them.size() == tribal.call(w).size() and b.setup.side_total(1) == b.them.reduce(func(n, p): return n + WorldState.count(p, "n"), 0))
+	w.go_party("lord_b_wall_south", foe["id"])
+	b.auto_resolve()
+	w.tick()
+	chk("打贏之後部落離開地圖", b.won() and b.them.all(func(p): return w.party(p["id"]).is_empty()) and "\n".join(b.report).contains("長城外") and w.party("lord_b_wall_south")["go"]["kind"] != "party", b.report[-1])
+	# 玩家守長城、攻打部落佔的據點，兩種戰場都做得出設定
+	w = WorldState.new_game()
+	town = WorldTribes.test_now(w)
+	var st := WorldDefs.settlement(town)
+	me = w.player()
+	me["nation"] = "b"
+	me["pos"] = WorldState.gate(st)
+	me["inside"] = town
+	for p in tribal.call(w):
+		p["pos"] = WorldState.gate(st)
+		WorldSiege._camp(w, p, st)             # 直接圍上去，不管他們覺得打不打得過
+	b = WorldBattle.create_defense(w, town)
+	chk("玩家守城對部落", b.setup.nation[1] in WorldTribes.NATIONS and b.setup.side_total(1) > 0)
+	me["inside"] = ""
+	WorldSiege.won(w, st, tribal.call(w)[0])
+	b = WorldBattle.create_siege(w, town)
+	chk("玩家攻打部落佔的據點", WorldSiege.why_not(w, st) == "" and b.setup.nation[1] in WorldTribes.NATIONS and b.setup.side_total(1) > 0)
+	chk("沒有入侵欄位的舊存檔也能讀", (func():
+		var d := WorldState.new_game().to_dict()
+		d.erase("raids")
+		return WorldState.from_dict(d) != null).call())
+	# 畫面：出現、換旗、離開地圖時節點拿掉
+	var view: Node = load("res://scenes/world_map.tscn").instantiate()
+	add_child(view)
+	view.test_raid()
+	await get_tree().process_frame
+	w = view.world
+	foe = tribal.call(w)[0]
+	view._party_node(foe)
+	st = WorldDefs.settlement(w.raids["now"]["target"])
+	WorldSiege.won(w, st, foe)
+	view._show_owners()
+	chk("畫面：據點換上部落的旗、全圖開得起來", view._held[st["id"]][3] == WorldTribes.lord(foe["id"])["tribe"] and (func():
+		view.ui.toggle_overview()
+		view.ui.close_menu()
+		return true).call())
+	w.owners.clear()
+	w.fall_back(foe["id"], 0.0)
+	w.tick()
+	view._drop_gone()
+	view._draw_parties()
+	chk("畫面：離開地圖的部落不會留下小人", not view._nodes.has(foe["id"]))
+	view.queue_free()
+	await get_tree().process_frame
+
+
 ## 可見範圍：附近的看得到、遠的看不到但照樣活動，追丟了會停，試走用的開關有作用
 func _sight() -> void:
 	WorldDefs.use(WorldDefs.FIVE)
@@ -1030,7 +1170,7 @@ func _five_lords() -> void:
 			fought[w.party(f["b"])["nation"]] = true
 			big = maxi(big, WorldFight.side(f, 0).size() + WorldFight.side(f, 1).size())
 		for p in w.parties:
-			if p["id"] == WorldDefs.PLAYER:
+			if p["id"] == WorldDefs.PLAYER or WorldTribes.has(p["nation"]):      # 境外部落見 _raids
 				continue
 			var id: String = p["id"]
 			var gone: float = (p["pos"] as Vector2).distance_to(last.get(id, p["pos"]))
@@ -1059,7 +1199,7 @@ func _five_lords() -> void:
 	chk("每位有城的領主都有出門巡邏", walked.size() == 64 and walked.values().all(func(d): return d > 200.0), "走最少的 %.0f 單位" % walked.values().min())
 	chk("國王召集時小領主有出門", out.values().has(true), "%d 位" % out.values().count(true))
 	chk("一起行動的領主會一起打", big > 2, "最多 %d 支" % big)
-	chk("五國都有領主交戰過", fought.size() == 5, str(fought.keys()))
+	chk("五國都有領主交戰過", fought.has_all(["a", "b", "c", "d", "e"]), str(fought.keys()))
 	chk("沒有領主走進山裡、水裡", wet == 0, "%d 步" % wet)
 	chk("沒有領主卡在野外", worst <= 2.0 and wait <= 12.0 and camped <= WorldDefs.CALL_GATHER + 24.0, "最久停 %.1f 小時，解圍時最久等 %.1f 小時，跟著大軍最久等 %.1f 小時" % [worst, wait, camped])
 	chk("人數、據點、交戰對象沒有錯亂", good)

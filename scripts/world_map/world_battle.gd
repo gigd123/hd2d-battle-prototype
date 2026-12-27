@@ -280,7 +280,7 @@ static func edge(a: String, b: String, terrain: int) -> float:
 	if a > b:
 		return 1.0 / edge(b, a, terrain)
 	var row: Array = WorldDefs.MATCHUP.get(a + b, [])
-	return float(row[terrain]) if not row.is_empty() else 1.0
+	return float(row[terrain]) if not row.is_empty() else float(WorldTribes.EDGE.get(a + b, 1.0))
 
 
 ## a 對 b 的兵力比，已經算進相剋與 a 腳下的地形
