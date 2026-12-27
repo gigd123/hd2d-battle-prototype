@@ -50,7 +50,7 @@ const LORDS := [
 	# B 承胤帝國
 	{"id": "b_emperor", "fac": "b", "name": "陸承衍", "title": "皇帝", "troop": "b_elite_cav", "kit": 0, "horse": "heavy_horse_b_emperor"},
 	{"id": "b_heshuo", "fac": "b", "name": "賀朔", "title": "將軍", "troop": "b_elite_cav", "kit": 0},
-	{"id": "b_shenyue", "fac": "b", "name": "沈嶽", "title": "將軍", "troop": "b_hongyi_rider", "kit": 0},
+	{"id": "b_shenyue", "fac": "b", "name": "沈淵", "title": "將軍", "troop": "b_hongyi_rider", "kit": 0},
 	{"id": "b_cao", "fac": "b", "name": "曹令則", "title": "節度使", "troop": "b_heavy_dao", "kit": 0},
 	{"id": "b_wei", "fac": "b", "name": "衛長風", "title": "將軍", "troop": "b_modao", "kit": 0},
 	{"id": "b_shi", "fac": "b", "name": "石崇山", "title": "將軍", "troop": "b_heavy_spear", "kit": 0},

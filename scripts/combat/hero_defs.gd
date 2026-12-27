@@ -12,8 +12,9 @@ const COMBO_RESET := 0.6
 
 const HERO := {
 	"id": "guhong",
-	"name": "孤鴻",
-	"title": "孤鴻・孤鴻斬",
+	"name": "凌鎮嶽",
+	"epithet": "「孤鴻」",       # 稱號（Leo 2026-12-27 定名），全名寫成「孤鴻」凌鎮嶽，見 full_name()
+	"title": "「孤鴻」凌鎮嶽・孤鴻斬",
 	"art": "hero",              # 戰場（戴盔）的圖集 art/hd/hero；舊畫面 art/baked/hero
 	"art_bare": "hero_bare",    # 城鎮裡不戴盔的圖集，只有站、走、跑、騎馬
 	"style": "charger",         # 戰鬥風格（HeroStyles）：衝陣。之後孤鴻當電腦英雄時照這個行動；玩家操控時配點頁可套用建議配點
@@ -54,6 +55,11 @@ const HERO := {
 static var _weapon: Dictionary = {}
 static var _thrust: Dictionary = {}
 static var _bow: Dictionary = {}
+
+
+## 全名，含稱號：「孤鴻」凌鎮嶽
+static func full_name() -> String:
+	return HERO["epithet"] + HERO["name"]
 
 
 ## 英雄武器（橫掃招式，已補上 WeaponDefs.DEFAULT）

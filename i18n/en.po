@@ -1883,7 +1883,7 @@ msgstr "Player counts as one of the troops"
 msgid "陣亡後在後方重生（不勾 = 改成觀戰）"
 msgstr "Respawn at the rear after death (off = spectate)"
 
-msgid "以英雄「{0}」出戰（{1}；戰鬥中可在 Esc →「測試功能」切換）"
+msgid "以英雄{0}出戰（{1}；戰鬥中可在 Esc →「測試功能」切換）"
 msgstr "Play as {0} ({1}, also in Test Features)"
 
 msgid "攜帶武器（Q 循環切換，第一把是開場武器）"
@@ -2027,7 +2027,7 @@ msgstr "Siege engines: {0}"
 msgid "{0}（只打街道戰）：{1} {2} 人"
 msgstr "{0} (streets only), {1}: {2} troops"
 
-msgid "英雄「{0}」（{1}）：{2}"
+msgid "英雄{0}（{1}）：{2}"
 msgstr "Hero {0} ({1}): {2}"
 
 msgid "離開閱兵場"
