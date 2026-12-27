@@ -1130,6 +1130,7 @@ func _travels() -> void:
 		r["w"] = 0
 	WorldState.changed(prey)
 	prey["inside"] = ""
+	prey["plan"] = "patrol"                    # 不清掉的話，他可能還記著要進城補兵，又走回城裡
 	prey["rest"] = 0
 	prey["skip"] = w.ticks + int(200.0 / WorldState.TICK)
 	var from: Vector2 = prey["pos"]
