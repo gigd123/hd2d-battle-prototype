@@ -194,6 +194,7 @@ func _caught() -> void:
 
 func _ready() -> void:
 	var parts := OS.get_cmdline_user_args()
+	WorldEco.enabled = false                   # 這裡的檢查用 80 人、免費補兵的玩家；經濟與強盜在 world_eco_check
 	if parts.is_empty() or "travel" in parts:
 		_travels()
 	if parts.is_empty() or "battles" in parts:
@@ -546,7 +547,9 @@ func _storm() -> void:
 			GameConfig.end_world_battle()
 		ends[b.end] = int(ends.get(b.end, 0)) + 1
 		var won := b.won()
-		good = good and (WorldSiege.nation(w, s) == ("a" if won else owner)) and me["siege"] == ""
+		# 玩家打輸要休養或被關幾天，這段時間友軍可能自己打下來，那就不該算在玩家頭上
+		var by_friend: bool = b.end in [WorldBattle.End.LOSE, WorldBattle.End.CAPTURED] and str(w.owners.get(s["id"], {}).get("by", WorldDefs.PLAYER)) != WorldDefs.PLAYER
+		good = good and (WorldSiege.nation(w, s) == ("a" if won else owner) or by_friend) and me["siege"] == ""
 		var x: Array[int] = _nums(b.report[1])
 		if won or b.end == WorldBattle.End.RETREAT:
 			var left := WorldSiege.guard(w, s) if won and w.owners.get(s["id"], {}).get("by", "") == WorldDefs.PLAYER else 0
@@ -797,6 +800,11 @@ func _raids() -> void:
 	for row in seat["troops"]:
 		row["n"] = 0
 	WorldState.changed(seat)
+	for p: Dictionary in w.parties:            # 其他領主也只剩一小半：不然誰先趕來解圍，會決定打不打得下來
+		if p["nation"] == "b" and p != seat:
+			for row in p["troops"]:
+				row["n"] = ceili(int(row["n"]) * 0.3)
+			WorldState.changed(p)
 	w.calls["b"] = 1 << 40                     # 攻下之後才看國王多快召集
 	w.save_json(tmp_path)
 	var v := WorldState.load_json(tmp_path)

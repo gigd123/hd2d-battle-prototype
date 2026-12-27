@@ -80,6 +80,11 @@ func poll() -> void:
 		_end_plan()
 
 
+## 玩家徵了新兵種：下次重新算要讀哪些圖
+func roster_changed(id: String) -> void:
+	_lists.erase(id)
+
+
 ## 正在排圖：這時主執行緒不能碰圖的快取
 func planning() -> bool:
 	return _plan >= 0

@@ -41,6 +41,12 @@ const MIX_T4 := [
 	{"weapon": "cav_axe", "shield": "cav_fine", "w": 1},
 ]
 
+# 疾風騎士（Leo 2026-12-27）：騎槍、盾、單手劍，約三成的人改配雙手劍；武器就是第 4 階騎士那幾把
+const MIX_GALE := [
+	{"lance": "lance_fine", "weapon": "cav_sword", "shield": "cav_fine", "over": {"armor_reduce": 0.65}, "w": 7},
+	{"lance": "lance_fine", "weapon": "cav_greatsword", "over": {"armor_reduce": 0.65}, "w": 3},
+]
+
 const FACTION := {
 	"id": "a",
 	"name": "瓦爾德馬克王國",
@@ -79,6 +85,14 @@ const FACTION := {
 			"horse": "heavy_horse_a", "tags": ["avoid_spears"], "upgrades": ["a_heavy_knight"]},
 		{"id": "a_heavy_knight", "name": "瓦爾德馬克重裝騎士", "look": "a_heavy_knight", "line": "cavalry", "tier": 4, "mix": MIX_T4, "armor": TroopTree.A_ROYAL,
 			"horse": "royal_horse_a", "tags": ["avoid_spears"], "upgrades": []},
+		# --- 兩支領主私兵（Leo 2026-12-27）：獨立兵種線、直接就是第 4 階，不進國家預設軍團。減傷是 Leo 給的數字，直接寫在 over ---
+		# 疾風騎士：跑得快的重裝騎士，盔甲比重裝騎士（72%）薄一點
+		{"id": "a_gale", "name": "疾風騎士", "look": "k_a_gale", "line": "cavalry", "tier": 4, "start": true, "lord_only": "愛德華與葛蘭特",
+			"mix": MIX_GALE, "armor": TroopTree.A_PLATE, "horse": "gale_horse", "tags": ["avoid_spears"], "origin": "領主的私兵（不從民兵開始，沒有更高階）", "upgrades": []},
+		# 鐵岩騎士：慢而硬，沒有騎槍。馬上先射兩支弩再衝，下馬步戰時也先射弩再近戰；鐵岩錘專打重甲
+		{"id": "a_ironrock", "name": "鐵岩騎士", "look": "k_a_ironrock", "line": "cavalry", "tier": 4, "start": true, "lord_only": "克里斯與葛爾文",
+			"kit": {"weapon": "ironrock_mace", "shield": "cav_fine", "ranged": "cav_xbow", "volley": 2, "foot_ranged": "crossbow", "over": {"armor_reduce": 0.75}},
+			"armor": TroopTree.A_ROYAL, "horse": "ironrock_horse", "tags": ["avoid_spears"], "origin": "領主的私兵（不從民兵開始，沒有更高階）", "upgrades": []},
 	],
 	# 預設混合軍團（測試選單「套用」時依比例分人數；玩家之後可以自己改各列人數）
 	"army": [
@@ -87,10 +101,23 @@ const FACTION := {
 		["a_light_cav", 6], ["a_noble_cav", 16], ["a_knight", 12], ["a_heavy_knight", 6],
 	],
 	# 領主自己的編成（代號 "a:edward"）
+	# 兵階比例由 Leo 指定（2026-12-27，二階／三階／四階）：克里斯 25／45／30、愛德華 35／35／30、葛爾文 45／35／20、葛蘭特 50／28／22；
+	# 二階裡有 10 個百分點會自動換成一階（TroopTree.LORD_RECRUITS）
 	"lord_armies": [
-		# 愛德華（Leo 2026-12-25）：騎兵 50%，擅長快速行軍與進攻，步兵、弓弩都少
+		# 愛德華（Leo 2026-12-25）：騎兵 50%，擅長快速行軍與進攻，步兵、弓弩都少。2026-12-27 起其中 20% 是疾風騎士
 		{"id": "edward", "name": "愛德華的軍團", "army": [
-			["a_spearman", 14], ["a_swordsman", 14], ["a_heavy_inf", 6], ["a_archer", 9], ["a_crossbow", 7],
-			["a_light_cav", 12], ["a_noble_cav", 20], ["a_knight", 12], ["a_heavy_knight", 6]]},
+			["a_spearman", 9], ["a_swordsman", 8], ["a_heavy_inf", 18], ["a_archer", 8], ["a_crossbow", 7],
+			["a_gale", 20], ["a_light_cav", 3], ["a_knight", 17], ["a_heavy_knight", 10]]},
+		# 克里斯（Leo 2026-12-27）：混合型，鐵岩騎士 20%，步兵與弩兵都紮實
+		{"id": "chris", "name": "克里斯的軍團", "army": [
+			["a_ironrock", 20], ["a_knight", 8], ["a_heavy_knight", 10],
+			["a_spearman", 3], ["a_swordsman", 3], ["a_heavy_inf", 37], ["a_archer", 6], ["a_crossbow", 13]]},
+		# 葛蘭特（愛德華的舅舅）、葛爾文（克里斯的堂兄）：各帶 10% 私兵
+		{"id": "grant", "name": "葛蘭特的軍團", "army": [
+			["a_gale", 10], ["a_light_cav", 3], ["a_noble_cav", 5], ["a_knight", 10], ["a_heavy_knight", 12],
+			["a_spearman", 13], ["a_swordsman", 11], ["a_heavy_inf", 18], ["a_archer", 10], ["a_crossbow", 8]]},
+		{"id": "gerwin", "name": "葛爾文的軍團", "army": [
+			["a_ironrock", 10], ["a_light_cav", 3], ["a_noble_cav", 3], ["a_knight", 13], ["a_heavy_knight", 10],
+			["a_spearman", 11], ["a_swordsman", 10], ["a_heavy_inf", 22], ["a_archer", 9], ["a_crossbow", 9]]},
 	],
 }

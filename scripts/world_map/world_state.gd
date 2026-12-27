@@ -33,6 +33,7 @@ var fights: Array = []
 ## 這一步發生的事，畫面讀完自己清掉。不存檔：
 ##   {"kind": "arrive"｜"meet"｜"busy"｜"stop", "party": id, "id": 對象 id}；meet 的 party 不是玩家時 = 玩家被追上
 ##   {"kind": "news", "text": 發生什麼事}
+##   {"kind": "eco", "party": 玩家, "text"}：缺糧、發不出軍餉（WorldEco）；{"kind": "gone", "id"}：強盜被打散（WorldBandits）
 ##   {"kind": "raid", "text" 消息｜"", "toast" 跳出來的提示｜""}：境外部落入侵的消息
 ##   {"kind": "call", "nation", "text", "target"}：國王召集領主
 ##   {"kind": "siege", "party": 玩家, "id": 據點}：玩家圍的城準備好了
@@ -46,6 +47,8 @@ var sieges: Array = []
 ## 國王召集（WorldCampaign）
 var campaigns: Array = []
 var calls := {}
+## 玩家的錢、糧、徵兵紀錄（WorldEco，只有五國地圖）
+var eco := {}
 ## 境外部落入侵（WorldTribes）
 var raids := WorldTribes.fresh()
 
@@ -58,12 +61,16 @@ static func new_game() -> WorldState:
 	var w := WorldState.new()
 	for d in WorldDefs.parties:
 		w.parties.append(_new_party(d))
+	if WorldEco.on():
+		WorldEco.setup(w)
 	return w
 
 
 static func _new_party(d: Dictionary) -> Dictionary:
 	var troops: Array = []
-	for r in TroopTree.army_rows(d.get("army", d["nation"]), int(d["size"])):
+	# 五國領主帶一成左右的第 1 階兵；玩家與境外部落照原本的編成
+	var recruits := 0.0 if d["id"] == WorldDefs.PLAYER or WorldTribes.has(d["nation"]) else TroopTree.LORD_RECRUITS
+	for r in TroopTree.army_rows(d.get("army", d["nation"]), int(d["size"]), recruits):
 		troops.append({"loadout": r["loadout"], "unit": r["unit"], "cap": r["count"], "n": r["count"], "w": 0})
 	return {"id": d["id"], "name": d["name"], "nation": d["nation"], "pos": d["at"],
 		"go": _no_go(), "inside": d.get("inside", ""), "troops": troops, "refill": 0.0, "heal": 0.0, "rest": 0,
@@ -137,7 +144,7 @@ static func _flat_speed(p: Dictionary) -> float:
 	var n := count(p, "n") + count(p, "w")
 	var cav := float(by_unit(p)[2]) / maxf(n, 1)
 	return WorldDefs.BASE_SPEED * WorldDefs.pace * (1.0 - minf(n * WorldDefs.SIZE_SLOW, WorldDefs.SIZE_SLOW_MAX)) \
-		* (1.0 + WorldDefs.CAV_FAST * cav)
+		* (1.0 + WorldDefs.CAV_FAST * cav) * float(p.get("slow", 1.0))
 
 
 ## 看得到多遠：基本距離＋斥侯
@@ -221,6 +228,8 @@ func tick() -> void:
 		WorldSiege.tick(self)
 		WorldCampaign.tick(self)
 		WorldTribes.tick(self)
+	if WorldEco.on():
+		WorldEco.tick(self)
 
 
 # ---------------------------------------------------------------------------
@@ -302,6 +311,9 @@ static func home(w: WorldState, p: Dictionary) -> Dictionary:
 ## 戰敗：直接回到最近的己方據點，休整 h 小時。回傳那個據點。沒有根據地的境外部落離開地圖
 func fall_back(id: String, h: float) -> Dictionary:
 	var p := party(id)
+	if WorldBandits.is_one(p):                 # 強盜沒有據點：打輸就散了
+		WorldBandits.remove(self, p)
+		return {}
 	if WorldTribes.homeless(self, p):
 		return WorldTribes.leave(self, p)
 	var s := nearest_town(p)
@@ -407,10 +419,11 @@ func _recover(p: Dictionary, steps: int) -> void:
 	if w == 0 and p["heal"] == 0.0 and p["refill"] == 0.0 and (not town or s["n"] >= s["cap"]):
 		return                                 # 大多數時候都沒事做
 	if w > 0:
-		p["heal"] += w * (WorldDefs.HEAL_TOWN if town else WorldDefs.HEAL_FIELD) * TICK * steps
+		p["heal"] += w * (WorldDefs.HEAL_TOWN if town else WorldDefs.HEAL_FIELD) * TICK * steps \
+			* (WorldEco.HUNGRY_HEAL if p["id"] == WorldDefs.PLAYER and WorldEco.hungry(self) else 1.0)
 		p["heal"] = snappedf(p["heal"], GRAIN)
 		while p["heal"] >= 1.0 and w > 0:
-			p["heal"] -= 1.0
+			p["heal"] = snappedf(p["heal"] - 1.0, GRAIN)      # 減完再取一次，存檔讀回來才會一模一樣
 			w -= 1
 			var r := _most(p, func(e): return int(e["w"]))
 			r["w"] -= 1
@@ -422,7 +435,7 @@ func _recover(p: Dictionary, steps: int) -> void:
 		p["refill"] += WorldDefs.REFILL_PER_HOUR * TICK * steps
 		p["refill"] = snappedf(p["refill"], GRAIN)
 		while p["refill"] >= 1.0 and missing(p) > 0:
-			p["refill"] -= 1.0
+			p["refill"] = snappedf(p["refill"] - 1.0, GRAIN)      # 減完再取一次，存檔讀回來才會一模一樣
 			_most(p, func(e): return int(e["cap"]) - int(e["n"]) - int(e["w"]))["n"] += 1
 			changed(p)
 	else:
@@ -458,7 +471,7 @@ func to_dict() -> Dictionary:
 		out.append(d)
 	return {"version": VERSION, "map": WorldDefs.map, "size": [WorldDefs.size.x, WorldDefs.size.y], "ticks": ticks, "parties": out, "fights": fights.duplicate(true),
 		"owners": owners.duplicate(true), "guards": guards.duplicate(), "sieges": sieges.duplicate(true),
-		"campaigns": campaigns.duplicate(true), "calls": calls.duplicate(), "raids": raids.duplicate(true)}
+		"campaigns": campaigns.duplicate(true), "calls": calls.duplicate(), "raids": raids.duplicate(true), "eco": eco.duplicate(true)}
 
 
 ## 格式不對（壞檔、版本不同、別張地圖的、地圖大小變了、少了玩家）回傳 null
@@ -511,6 +524,7 @@ static func from_dict(d: Dictionary) -> WorldState:
 	w.raids = WorldTribes.read(d.get("raids", {}), w.ticks)
 	if w.player().is_empty():
 		return null
+	w.eco = WorldEco.load_eco(w, d.get("eco", {}))
 	for e in WorldDefs.parties:                # 存檔之後才加進地圖的領主
 		if w.party(e["id"]).is_empty():
 			w.parties.append(_new_party(e))

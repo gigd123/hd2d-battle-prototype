@@ -46,7 +46,7 @@ const HORSES := {
 	"light_horse_b": {"name": "輕馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_b_light"},
 	"warhorse_b": {"name": "戰馬", "hp": 150.0, "armor_reduce": 0.15, "art": "horse_b_armored"},
 	# B 鴻翼驍騎的馬（2026-12-24）：數值跟 royal_horse 一模一樣（要改一起改），只換暗鐵札甲馬鎧的圖
-	"royal_horse_b_hongyi": {"name": "優質重型戰馬", "hp": 180.0, "armor_reduce": 0.35, "speed": 1.0, "art": "horse_b_hongyi"},
+	"royal_horse_b_hongyi": {"name": "鴻翼戰馬", "hp": 185.0, "armor_reduce": 0.37, "speed": 1.0, "art": "horse_b_hongyi"},
 	"royal_horse": {"name": "優質重型戰馬", "hp": 180.0, "armor_reduce": 0.35, "speed": 1.0},
 	# A 輕騎線的馬（2026-12-23）：數值跟 light_horse 一模一樣（要改一起改），只換毛色與馬具的圖
 	"light_horse_a_militia": {"name": "輕馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_a_militia"},
@@ -57,6 +57,10 @@ const HORSES := {
 	"heavy_horse_a": {"name": "重型戰馬", "hp": 160.0, "armor_reduce": 0.3, "speed": 0.95, "art": "horse_a_knight"},
 	# A 重裝騎士的馬（2026-12-23）：數值跟 royal_horse 一模一樣（要改兩匹一起改），只換藍白馬衣與鐵甲的圖
 	"royal_horse_a": {"name": "優質重型戰馬", "hp": 180.0, "armor_reduce": 0.35, "speed": 1.0, "art": "horse_a_royal"},
+	# A 疾風騎士、鐵岩騎士的馬（Leo 2026-12-27 給的數字）：疾風略低於優質重型戰馬但快一成，鐵岩略低於鋼鐵披甲戰馬、慢一點
+	"gale_horse": {"name": "疾風戰馬", "hp": 180.0, "armor_reduce": 0.32, "speed": 1.1, "art": "horse_a_gale"},
+	"gale_horse_edward": {"name": "疾風戰馬", "hp": 180.0, "armor_reduce": 0.32, "speed": 1.1, "art": "horse_l_a_edward"},
+	"ironrock_horse": {"name": "鐵岩戰馬", "hp": 190.0, "armor_reduce": 0.38, "speed": 0.95, "art": "horse_a_ironrock"},
 	# C 騎兵線的馬（2026-12-23）：數值跟 light_horse、warhorse、barded_horse、heavy_horse 一模一樣（要改一起改），只換毛色與馬具的圖
 	"light_horse_c": {"name": "輕馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_c_light"},
 	"warhorse_c": {"name": "戰馬", "hp": 150.0, "armor_reduce": 0.15, "art": "horse_c_cav"},
@@ -114,8 +118,7 @@ const HORSES := {
 	"royal_horse_a_deane": {"name": "優質重型戰馬", "hp": 180.0, "armor_reduce": 0.35, "speed": 1.0, "art": "horse_l_a_deane"},
 	"royal_horse_a_hobart": {"name": "優質重型戰馬", "hp": 180.0, "armor_reduce": 0.35, "speed": 1.0, "art": "horse_l_a_hobart"},
 	"royal_horse_a_durand": {"name": "優質重型戰馬", "hp": 180.0, "armor_reduce": 0.35, "speed": 1.0, "art": "horse_l_a_durand"},
-	"royal_horse_a_edward": {"name": "優質重型戰馬", "hp": 180.0, "armor_reduce": 0.35, "speed": 1.0, "art": "horse_l_a_edward"},
-	"royal_horse_b_xiedong": {"name": "優質重型戰馬", "hp": 180.0, "armor_reduce": 0.35, "speed": 1.0, "art": "horse_l_b_xiedong"},
+	"royal_horse_b_xiedong": {"name": "鴻翼戰馬", "hp": 185.0, "armor_reduce": 0.37, "speed": 1.0, "art": "horse_l_b_xiedong"},
 	"royal_horse_f_moragh": {"name": "優質重型戰馬", "hp": 180.0, "armor_reduce": 0.35, "speed": 1.0, "art": "horse_l_f_moragh"},
 	"royal_horse_a_marshal": {"name": "優質重型戰馬", "hp": 180.0, "armor_reduce": 0.35, "speed": 1.0, "art": "horse_l_a_marshal"},
 	"royal_horse_a_hesser": {"name": "優質重型戰馬", "hp": 180.0, "armor_reduce": 0.35, "speed": 1.0, "art": "horse_l_a_hesser"},

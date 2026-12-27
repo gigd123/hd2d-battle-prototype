@@ -68,6 +68,8 @@ const KINDS := {
 	"horse_a_squire": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
 	"horse_a_noble": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
 	"horse_a_knight": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
+	"horse_a_gale": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
+	"horse_a_ironrock": {"scale": 1.12, "wide": 1.06, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},
 	"horse_a_royal": {"scale": 1.10, "neck": 33.0, "neck_len": 0.80, "head": 50.0, "head_s": 1.12, "w": 1.0, "h": 1.0, "leg": 1.0},    # 同上
 	"reindeer": {"scale": 0.95, "neck": 52.0, "neck_len": 0.62, "head": 34.0, "head_s": 1.02, "w": 1.05, "h": 1.0, "leg": 1.0},
 	"snow_deer": {"scale": 1.08, "neck": 30.0, "neck_len": 0.80, "head": 32.0, "head_s": 1.10, "w": 1.16, "h": 1.16, "leg": 1.32},
@@ -164,6 +166,12 @@ static func build(kind: String) -> Node3D:
 		"horse_a_knight":
 			_horse_body(root, B_COAT_D, C.DARK, B_COAT_D)
 			_a_knight_tack(root)
+		"horse_a_gale":
+			_horse_body(root, B_COAT, B_COAT_D, C.CREAM)
+			_a_gale_tack(root)
+		"horse_a_ironrock":
+			_horse_body(root, C.DARK.lightened(0.09), C.DARK, C.DARK)
+			_a_ironrock_tack(root)
 		"horse_a_royal":
 			_horse_body(root, A_COAT, A_COAT_D, A_COAT_D)
 			_a_royal_tack(root)
@@ -811,6 +819,66 @@ static func _a_knight_tack(root: Node3D) -> void:
 	C.box(head, "MetalChanfron", Vector3(0.14, 0.04, 0.40), Vector3(0, 0.130, 0.19), N.A_PLATE, Vector3(12, 0, 0))
 	C.ball(head, "TeamHeadPlume", Vector3(0.09, 0.23, 0.13), Vector3(0, 0.26, -0.02), C.TEAM, Vector3(-32, 0, 0))
 	tube(head, "Noseband", [[0.38, 0.080, 0.115, 0.0], [0.42, 0.078, 0.110, 0.0]], C.LEATHER_D)
+
+
+## 疾風戰馬：只護前半身的輕馬甲、象牙白短馬衣（後下襬往後收高），頸甲三排，額甲兩側往後掠的小翼
+static func _a_gale_tack(root: Node3D) -> void:
+	var N := NationRigs
+	var G := IronrockGaleParts
+	var body := j(root, "Body")
+	var cl := [[-0.80, 0.30, 0.40, 0.10], [-0.62, 0.345, 0.42, 0.02], [-0.36, 0.350, 0.41, -0.08], [-0.05, 0.345, 0.37, -0.16],
+		[0.25, 0.345, 0.39, -0.24], [0.50, 0.325, 0.42, -0.36], [0.72, 0.265, 0.38, -0.36], [0.84, 0.13, 0.24, -0.28], [0.87, 0.03, 0.12, -0.10]]
+	cloth(body, "Caparison", cl, G.IVORY)
+	cloth(body, "CapHem", cl.map(func(r): return [r[0] * 1.012, r[1] + 0.018, r[2], r[3] - 0.03]), G.AMBER, 0.0, 0.14)
+	var pt := [[0.40, 0.358, 0.40, 0.04], [0.60, 0.328, 0.40, -0.04], [0.74, 0.273, 0.36, -0.08], [0.86, 0.153, 0.26, -0.06], [0.895, 0.04, 0.14, 0.0]]
+	cloth(body, "MetalPeytral", pt, G.GALE_STEEL)
+	cloth(body, "MetalPeytralHem", pt.map(func(r): return [r[0] * 1.01, r[1] + 0.014, r[2], r[3] - 0.03]), N.A_PLATE_D, 0.0, 0.22)
+	_team_saddle_cloth(body, G.AMBER, -0.04, 0.366)
+	_saddle(body, C.LEATHER, G.AMBER, C.LEATHER_D)
+	var nl: float = KINDS["horse"]["neck_len"]
+	var neck := j(root, "Neck")
+	for i in 3:
+		var t := nl * (0.84 - 0.21 * i)
+		C.loft(neck, "MetalCrinet%d" % i, [[t, 0.128 + 0.018 * i, 0.190 + 0.032 * i, -0.025], [t - nl * 0.23, 0.154 + 0.020 * i, 0.232 + 0.034 * i, -0.03]], G.GALE_STEEL if i % 2 == 0 else N.A_PLATE_D).set_meta("pattern", 4)
+	C.loft(neck, "NeckHem", [[nl * 0.24, 0.192, 0.302, -0.03], [nl * 0.16, 0.202, 0.318, -0.03]], G.AMBER)
+	var head := j(root, "HeadJ")
+	C.box(head, "MetalChanfron", Vector3(0.14, 0.04, 0.42), Vector3(0, 0.130, 0.19), G.GALE_STEEL, Vector3(12, 0, 0))
+	for sx in [1.0, -1.0]:
+		for i in 2:
+			C.box(head, "MetalFin%d_%d" % [sx, i], Vector3(0.020, 0.050, 0.23 - 0.05 * i), Vector3((0.098 + 0.012 * i) * sx, 0.105 - 0.055 * i, 0.03), G.GALE_STEEL.lightened(0.1), Vector3(20, -14 * sx, 0))
+	C.ball(head, "TeamHeadPlume", Vector3(0.08, 0.20, 0.24), Vector3(0, 0.25, -0.08), C.TEAM, Vector3(-58, 0, 0))
+	tube(head, "Noseband", [[0.40, 0.080, 0.115, 0.0], [0.44, 0.078, 0.110, 0.0]], C.LEATHER_D)
+
+
+## 鐵岩戰馬：全身厚鐵甲，一排排方甲片到膝，深灰襯布，額甲中間一道岩稜
+static func _a_ironrock_tack(root: Node3D) -> void:
+	var G := IronrockGaleParts
+	var body := j(root, "Body")
+	var cl := [[-0.94, 0.06, 0.20, -0.10], [-0.90, 0.22, 0.32, -0.34], [-0.70, 0.345, 0.42, -0.46], [-0.40, 0.350, 0.41, -0.40], [-0.05, 0.345, 0.37, -0.22],
+		[0.25, 0.345, 0.39, -0.28], [0.50, 0.325, 0.42, -0.46], [0.72, 0.265, 0.38, -0.46], [0.84, 0.13, 0.24, -0.36], [0.87, 0.03, 0.12, -0.12]]
+	cloth(body, "Caparison", cl, G.SLATE)
+	for i in 5:
+		var nm := "MetalBard%d" % i
+		var out := 0.040 - 0.007 * i
+		cloth(body, nm, cl.map(func(r): return [r[0] * (1.0 + out * 0.5), r[1] + out, r[2], r[3]]), [G.ROCK, G.ROCK_D, G.ROCK_L][i % 3], 0.10 + 0.175 * i, 0.275 + 0.175 * i)
+		body.get_node(nm).set_meta("pattern", 8)
+	_team_saddle_cloth(body, G.ROCK_L, -0.04, 0.392)
+	_saddle(body, C.LEATHER_D, G.ROCK_L, C.LEATHER_D)
+	var nl: float = KINDS["horse"]["neck_len"]
+	var neck := j(root, "Neck")
+	var prof := [[nl * 0.88, 0.130, 0.192, -0.02], [nl * 0.66, 0.146, 0.222, -0.03], [nl * 0.44, 0.166, 0.260, -0.03], [nl * 0.22, 0.194, 0.308, -0.03], [-0.02, 0.240, 0.362, -0.02], [-0.16, 0.264, 0.378, 0.0]]
+	for i in prof.size() - 1:
+		var b: Array = prof[i + 1].duplicate()
+		b[1] += 0.016
+		b[2] += 0.016
+		C.loft(neck, "MetalCrinet%d" % i, [prof[i], b], G.ROCK if i % 2 == 0 else G.ROCK_D).set_meta("pattern", 4)
+	var head := j(root, "HeadJ")
+	C.box(head, "MetalChanfron", Vector3(0.17, 0.05, 0.44), Vector3(0, 0.130, 0.19), G.ROCK, Vector3(12, 0, 0))
+	C.box(head, "MetalChanfronRidge", Vector3(0.045, 0.045, 0.40), Vector3(0, 0.170, 0.18), G.ROCK_L, Vector3(12, 0, 0))
+	for sx in [1.0, -1.0]:
+		C.box(head, "MetalChanfronSide%d" % sx, Vector3(0.035, 0.17, 0.26), Vector3(0.102 * sx, -0.02, 0.25), G.ROCK_D, Vector3(0, -8 * sx, 0))
+	C.ball(head, "TeamHeadPlume", Vector3(0.10, 0.20, 0.13), Vector3(0, 0.26, -0.02), C.TEAM, Vector3(-28, 0, 0))
+	tube(head, "Noseband", [[0.40, 0.080, 0.115, 0.0], [0.44, 0.078, 0.110, 0.0]], C.LEATHER_D)
 
 
 ## A 國重裝騎士的馬具（2026-12-23）：藍白長馬衣、金邊，胸前、頸背與馬臉是磨亮的鐵甲。

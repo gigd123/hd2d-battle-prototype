@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dipynibbaebqw"
+path="res://.godot/imported/bow_n.png-478fc85ac25960fa4ba7b2d737a3f0e5.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_k_a_ironrock/bow_n.png"
+dest_files=["res://.godot/imported/bow_n.png-478fc85ac25960fa4ba7b2d737a3f0e5.ctex"]
+
+[params]
+

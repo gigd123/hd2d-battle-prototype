@@ -81,6 +81,9 @@ func _ready() -> void:
 
 func _fresh_world() -> WorldState:
 	var w := WorldState.new_game()
+	if WorldEco.on() and _can_save:            # 聲望在存檔裡，本來就從 0 開始；等級、技能、熟練度是另一份檔，一起歸零（Leo 2026-12-27）
+		GameConfig.char_stats["knight"].reset_growth()
+		GameConfig.save_progress()
 	WorldTribes.start(w, randi() if _can_save else 0)      # 截圖、檢查時固定，結果才會相同
 	return w
 
@@ -257,6 +260,15 @@ func _read_events() -> void:
 			if e["nation"] == world.player()["nation"]:      # 自己的國王：順便告訴你要打哪裡
 				ui.toast("%s\n目標：%s" % [e["text"], WorldDefs.settlement(e["target"])["name"]], 6.0)
 			continue
+		if e["kind"] == "eco":
+			ui.add_news(world.date_text().get_slice("　", 0) + "　" + e["text"])
+			ui.toast(e["text"], 5.0)
+			continue
+		if e["kind"] == "gone":
+			if _nodes.has(e["id"]):
+				_nodes[e["id"]].queue_free()
+				_nodes.erase(e["id"])
+			continue
 		if e["kind"] == "expelled":
 			waiting = false
 			ui.show_town(e["to"])
@@ -278,8 +290,10 @@ func _read_events() -> void:
 					save()
 				elif WorldSiege.nation(world, s) == world.player()["nation"] and s["kind"] != "village":
 					ui.toast("%s被圍，進不去；打跑圍城的敵軍就能解圍" % s["name"], 4.0)
+				elif s["kind"] == "village" and WorldEco.on() and WorldSiege.nation(world, s) == world.player()["nation"]:
+					WorldEcoUi.show(ui, s["id"])
 				elif s["kind"] == "village":
-					ui.toast("抵達%s（進村之後才做）" % s["name"])
+					ui.toast("抵達%s，別國的村莊不會賣東西給你" % s["name"] if WorldEco.on() else "抵達%s（進村之後才做）" % s["name"])
 				elif WorldDefs.grid:
 					ui.show_siege(e["id"])
 				else:
@@ -378,6 +392,15 @@ func _auto(b: WorldBattle) -> void:
 	b.auto_resolve()
 	_set_world(world)
 	ui.show_report(b.report)
+
+
+## 玩家的部隊變了（徵兵、遣散）：預讀的圖、地圖上的人跟著換
+func roster_changed(before: Array) -> void:
+	_preload.roster_changed(WorldDefs.PLAYER)
+	var me := world.player()
+	if WorldMapParty.men(me) != before:
+		_nodes[WorldDefs.PLAYER].queue_free()
+		_party_node(me)
 
 
 func leave_town() -> void:

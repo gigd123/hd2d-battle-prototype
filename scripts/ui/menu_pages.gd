@@ -163,7 +163,7 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 						parent.get_tree().change_scene_to_file("res://scenes/battlefield.tscn"))
 		return
 	if bf.player and not bf.spectator:
-		add.call(Lang.t("英雄「{0}」（{1}）：{2}", [HeroDefs.HERO["name"], HeroDefs.weapon()["name"], _on_off(bf.player.hero)]), run.bind("hero"))
+		add.call(Lang.t("英雄{0}（{1}）：{2}", [HeroDefs.full_name(), HeroDefs.weapon()["name"], _on_off(bf.player.hero)]), run.bind("hero"))
 	add.call("離開閱兵場" if bf.parade else "兵種閱兵場（各國所有兵種）", run.bind("parade"))
 	add.call(Lang.t("下一個場地（目前：{0}）", [bf.terrain.type_name()]), run.bind("next_terrain"))
 	add.call("隨機場地", run.bind("random_terrain"))

@@ -85,7 +85,7 @@ const VARY := {
 		"add_parts_list": [["furrug", 0, 3.4, 0, {"id": "hide", "s": 2.6}], ["pine", 5.2, -0.6, 0], ["pine", -5.2, -0.6, 0], ["weapons", 5.2, 5.8, 90, {"ln": 2.0, "n": 6}], ["rtable", -4.6, 5.8, 0, {"square": true, "n": 3, "set": "tea"}], ["flags", 3.6, 8.4, 0]], "add_people": [["guard", [Vector2(4.2, 4.2)], W], ["folk", [Vector2(-3.6, 5.0)], Vector2(-1, 0.6)]]},
 	# 周巨川：水軍都督
 	"b_water_isle": {"base": "b_water", "name": "江心寨・水軍議事廳", "theme": "river", "add_parts_list": [["ship", 5.7, -2.6, 90, {"s": 0.9}], ["ship", -5.7, -2.6, 90, {"s": 0.9}], ["drum", 5.6, 6.4, -90], ["drum", -5.6, 6.4, 90], ["weapons", 5.8, 4.0, 90, {"ln": 1.8, "n": 5}], ["crate", -5.8, 4.0, 6]], "add_people": [["swordsman", [Vector2(3.8, 1.3)], W], ["guard", [Vector2(5.8, 0.4)], W]]},
-	# 沈嶽：海防，漁網、海圖、貨箱
+	# 沈淵：海防，漁網、海圖、貨箱
 	"b_water_sea": {"base": "b_water", "name": "鎮海堡・海防廳", "theme": "sea", "drop": ["rug"], "add_on_wall": [["net", "s", 5.6, {"y": 4.0, "w": 3.0}], ["net", "s", -5.6, {"y": 4.0, "w": 3.0}]],
 		"add_parts_list": [["table", 0, 4.6, 0, {"ln": 3.0, "w": 1.4, "bench": true, "set": "map"}], ["ship", 5.6, 5.8, 90, {"s": 1.0}], ["barrel", -5.8, 5.2, 0], ["barrel", -5.8, 6.2, 0], ["crate", -5.7, 3.8, -6], ["flags", 5.8, -3.0, 90, {"c": Color(0.14, 0.28, 0.36)}], ["flags", -5.8, -3.0, 90, {"c": Color(0.14, 0.28, 0.36)}]], "add_people": [["archer", [Vector2(1.6, 6.2)], Vector2(-1, -1)], ["swordsman", [Vector2(-1.6, 6.2)], Vector2(1, -1)]], "add_places": [["海圖桌", 0, 6.4, ""]]},
 	# 裴玄度：皇家行宮的禁衛統領
