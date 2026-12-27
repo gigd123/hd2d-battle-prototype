@@ -10,7 +10,7 @@ const SHOP_NAMES := {"sword": "武器店", "shield": "防具店", "mug": "旅店
 
 const S := {
 	"a": {
-		"name": "騎士王國", "wall_h": {"城鎮": 6.0, "城堡": 7.0}, "t": 2.4, "wall": {}, "street": "pave", "fence": "rail", "retain": "terrace",
+		"name": "瓦爾德馬克", "wall_h": {"城鎮": 6.0, "城堡": 7.0}, "t": 2.4, "wall": {}, "street": "pave", "fence": "rail", "retain": "terrace",
 		"gate": {"城鎮": {"gap": 8.2, "r": 3.1, "h": 11.5, "top": "hip"}, "城堡": {"gap": 8.0, "r": 3.8, "h": 12.0}}, "gate_half": {"城鎮": 10.0, "城堡": 11.2},
 		"tower": {"城鎮": {"shape": "round", "r": 3.0, "h": 9.5}, "城堡": {"shape": "round", "r": 3.8, "h": 12.0, "roof_h": 8.5}},
 		"tower2": {"shape": "square", "r": 3.4, "h": 11.0},
@@ -30,7 +30,7 @@ const S := {
 			["house", {"w": 11.0, "d": 7.0, "floors": 2, "ridge": "x", "roof": "thatch", "chimney": -0.6, "door": 1.6}]],
 	},
 	"b": {
-		"name": "東方王朝", "wall_h": {"城鎮": 7.0, "城堡": 7.5}, "t": 2.8, "wall": {"skin": "grey"}, "wall_town": {"skin": "red"}, "street": "pave", "fence": "yard", "retain": "terrace",
+		"name": "承胤帝國", "wall_h": {"城鎮": 7.0, "城堡": 7.5}, "t": 2.8, "wall": {"skin": "grey"}, "wall_town": {"skin": "red"}, "street": "pave", "fence": "yard", "retain": "terrace",
 		"gate": {"城鎮": {"w": 17.0, "h": 8.4, "gap": 5.0, "r": 6.0}, "城堡": {"skin": "grey", "w": 13.0, "h": 8.8, "gap": 5.0, "r": 4.0}}, "gate_half": {"城鎮": 9.6, "城堡": 7.8},
 		"tower": {"城鎮": {"r": 3.4, "h": 9.0}, "城堡": {"skin": "grey", "r": 3.4, "h": 9.6}},
 		"tower2": {"城鎮": {"top": "flat", "h": 9.2, "r": 2.9}, "城堡": {"skin": "grey", "top": "flat", "h": 9.6, "r": 2.9}},
@@ -44,7 +44,7 @@ const S := {
 			["farm", {"w": 12.0, "d": 6.0}], ["farm", {"w": 9.0, "d": 5.4, "upper": "mud", "roof": "shake"}], ["farm", {"w": 11.0, "d": 5.8, "upper": "mud", "shed": "thatch"}]],
 	},
 	"c": {
-		"name": "北方雪國", "snow": true, "wall_h": {"城鎮": 6.4, "城堡": 7.0}, "t": 2.8, "wall": {}, "street": "dirt", "fence": "rail", "retain": "terrace",
+		"name": "伊斯卡爾", "snow": true, "wall_h": {"城鎮": 6.4, "城堡": 7.0}, "t": 2.8, "wall": {}, "street": "dirt", "fence": "rail", "retain": "terrace",
 		"gate": {"城鎮": {"gap": 7.0, "r": 3.0, "h": 9.2}, "城堡": {"gap": 7.0, "r": 3.0, "shape": "square", "h": 8.8}}, "gate_half": {"城鎮": 9.0, "城堡": 9.0},
 		"tower": {"城鎮": {"r": 3.6, "h": 8.8}, "城堡": {"r": 4.4, "h": 9.6}},
 		"tower2": {"shape": "square", "r": 3.0, "h": 8.8},
@@ -59,7 +59,7 @@ const S := {
 			["house", {"w": 9.5, "d": 7.0, "floors": 1, "wall": "wood", "chimney": 0.7, "door": 0.0}], ["house", {"w": 8.0, "d": 9.5, "floors": 1, "wall": "wood", "ridge": "z", "chimney": 0.4, "door": 0.0}]],
 	},
 	"d": {
-		"name": "部落王國", "wall_h": {"城鎮": 5.2, "城堡": 5.6}, "t": 2.7, "wall": {}, "street": "dirt", "fence": "wattle", "retain": "cliff",
+		"name": "斯卡德海姆", "wall_h": {"城鎮": 5.2, "城堡": 5.6}, "t": 2.7, "wall": {}, "street": "dirt", "fence": "wattle", "retain": "cliff",
 		"gate": {"城鎮": {"gap": 5.6, "r": 2.3, "h": 5.4}, "城堡": {"gap": 5.6, "r": 2.3, "h": 5.8}}, "gate_half": {"城鎮": 7.4, "城堡": 7.4},
 		"tower": {"城鎮": {"r": 2.1, "h": 7.4, "roof": "thatch"}, "城堡": {"r": 2.3, "h": 8.0}},
 		"tower2": {"r": 2.0, "h": 7.4, "top": "open"},
@@ -74,7 +74,7 @@ const S := {
 	},
 	"e": {
 		# 城牆約是其他四國平均的 1.2 倍（城鎮 6.1、城堡 7.1），比每一國都高（Leo 2026-12-25）
-		"name": "鋼鐵王國", "wall_h": {"城鎮": 7.4, "城堡": 8.5}, "t": 3.2, "wall": {}, "street": "pave", "fence": "pale", "retain": "terrace",
+		"name": "艾森哈特", "wall_h": {"城鎮": 7.4, "城堡": 8.5}, "t": 3.2, "wall": {}, "street": "pave", "fence": "pale", "retain": "terrace",
 		"dirt_tint": Color(0.52, 0.50, 0.50), "grass_tint": Color(0.86, 0.90, 0.80),
 		"gate_hp": 6400.0,          # 攻城時城門的耐久，其他國家 3200（Leo 2026-12-25 選 2 倍）
 		"gate": {"城鎮": {"gap": 6.0, "r": 2.4, "h": 10.0}, "城堡": {"gap": 6.0, "r": 2.8, "h": 11.1}}, "gate_half": {"城鎮": 7.4, "城堡": 8.2},

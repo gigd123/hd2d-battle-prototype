@@ -1,6 +1,6 @@
 class_name RoomsE
 extends RefCounted
-## E 鋼鐵王國：國王與領主同一個家族、團結尚武。深灰石牆、鐵箍木樑、克制的木雕、同一款鐵砧家徽；領主座與家族座幾乎同高。
+## E 艾森哈特王國：國王與領主同一個家族、團結尚武。深灰石牆、鐵箍木樑、克制的木雕、同一款鐵砧家徽；領主座與家族座幾乎同高。
 ## 室內格局，欄位說明在 room_layouts.gd 檔頭。外殼與專屬零件在 room_parts_e.gd（壁柱對齊 col_z，窗戶與靠牆的東西要避開）。
 ## 依據：Leo 2026-12-25 的提案與概念圖（只當參考）；城鎮大廳每座不同、城堡 2 個模板共用、旅店只在城鎮。人物台詞、擺設是暫定。
 
@@ -23,7 +23,7 @@ const USE := {
 const ROOMS := {
 	# 原版城鎮：中央長桌、右邊大壁爐與兩張小桌、左邊一排盔甲與兵器架
 	"e_hall": {
-		"name": "鋼鐵王國・領主大廳", "nation": "e", "kind": "hall", "style": "stone_hall", "w": 17.0, "d": 22.0, "h": 7.4, "bright": 1.35,
+		"name": "艾森哈特・領主大廳", "nation": "e", "kind": "hall", "style": "stone_hall", "w": 17.0, "d": 22.0, "h": 7.4, "bright": 1.35,
 		"floor": FLAG, "dais_floor": STEP, "dais": [[-5.6, 5.6, -11.0, -7.2, 0.4, -5.0, 5.0, 0.9]], "col_z": [-7.6, -2.6, 2.6, 7.6], "posts_n": [-5.2, 5.2],
 		"windows": {"e": [["tall_window", -5.1, 5.2, 1.8], ["tall_window", 5.1, 5.2, 1.8]], "w": [["tall_window", -5.1, 5.2, 1.8], ["tall_window", 0.0, 5.2, 1.8], ["tall_window", 5.1, 5.2, 1.8]], "n": [["tall_window", -6.8, 5.2, 1.7], ["tall_window", 6.8, 5.2, 1.7]]},
 		"on_wall": [["banner", "n", -3.7, {"y": 6.3, "w": 1.3, "ln": 2.9}], ["banner", "n", 3.7, {"y": 6.3, "w": 1.3, "ln": 2.9}],
@@ -39,9 +39,9 @@ const ROOMS := {
 		"lord_at": Vector2(0, -8.2), "steward_at": Vector2(-3.4, -5.6),
 		"people": [["guard", [Vector2(-5.9, -6.6)], S], ["guard", [Vector2(5.9, -6.6)], S], ["guard", [Vector2(-1.9, 10.0)], N], ["guard", [Vector2(1.9, 10.0)], N], ["swordsman", [Vector2(2.5, 1.6)], Vector2(-1, -0.4)], ["folk", [Vector2(3.0, 6.0)], Vector2(1, -0.6)], ["folk", [Vector2(-4.6, 7.0), Vector2(-4.6, -4.4)]], ["folk", [Vector2(6.2, -2.4)], E]],
 	},
-	# 鋼鐵王都：最大。兩排石柱、兩座相對的壁爐、五張幾乎同高的座位、祖傳鐵砧；兩側分成議事、書房、武備、會客四角
+	# 艾森哈特王都：最大。兩排石柱、兩座相對的壁爐、五張幾乎同高的座位、祖傳鐵砧；兩側分成議事、書房、武備、會客四角
 	"e_hall_royal": {
-		"name": "鋼鐵王國・王室大廳", "nation": "e", "kind": "hall", "style": "stone_hall", "w": 23.0, "d": 30.0, "h": 8.8, "band": 3.9, "bright": 1.35,
+		"name": "艾森哈特・王室大廳", "nation": "e", "kind": "hall", "style": "stone_hall", "w": 23.0, "d": 30.0, "h": 8.8, "band": 3.9, "bright": 1.35,
 		"floor": FLAG, "dais_floor": STEP, "dais": [[-7.4, 7.4, -15.0, -10.0, 0.4, -7.0, 7.0, 0.9]], "col_x": 6.6, "col_z": [-9.0, -3.0, 3.0, 9.0], "posts_n": [-6.6, 6.6], "posts_s": [-6.6, 6.6],
 		"windows": {"e": [["tall_window", -12.0, 6.1, 2.1], ["tall_window", -6.0, 6.1, 2.1], ["tall_window", 6.0, 6.1, 2.1], ["tall_window", 12.0, 6.1, 2.1]], "w": [["tall_window", -12.0, 6.1, 2.1], ["tall_window", -6.0, 6.1, 2.1], ["tall_window", 6.0, 6.1, 2.1], ["tall_window", 12.0, 6.1, 2.1]], "n": [["tall_window", -9.0, 6.1, 2.1], ["tall_window", 9.0, 6.1, 2.1]]},
 		"on_wall": [["banner", "n", -4.9, {"y": 7.6, "w": 1.7, "ln": 3.9}], ["banner", "n", 4.9, {"y": 7.6, "w": 1.7, "ln": 3.9}], ["hang", "n", -2.6, {"id": "portrait1", "y": 5.5, "s": 2.7}], ["hang", "n", 2.6, {"id": "portrait2", "y": 5.5, "s": 2.7}], ["hang", "n", 0.0, {"id": "portrait3", "y": 6.3, "s": 3.2}],
@@ -65,7 +65,7 @@ const ROOMS := {
 	},
 	# 谷口鎮：領主跟鎮民、礦工一起開會的議事廳。寬而淺，中間是民眾長凳，旁邊是守谷口的地圖桌
 	"e_hall_valley": {
-		"name": "鋼鐵王國・谷口議事廳", "nation": "e", "kind": "hall", "style": "stone_hall", "w": 20.0, "d": 17.0, "h": 6.4, "band": 3.3, "bright": 1.4,
+		"name": "艾森哈特・谷口議事廳", "nation": "e", "kind": "hall", "style": "stone_hall", "w": 20.0, "d": 17.0, "h": 6.4, "band": 3.3, "bright": 1.4,
 		"floor": FLAG, "dais_floor": STEP, "dais": [[-5.4, 5.4, -8.5, -5.2, 0.4, -4.8, 4.8, 0.9]], "col_z": [-5.2, 0.2, 5.6], "posts_n": [-5.0, 5.0], "posts_s": [-5.0, 5.0],
 		"windows": {"e": [["tall_window", -2.5, 4.7, 1.6], ["tall_window", 2.9, 4.7, 1.6]], "w": [["tall_window", 2.5, 4.7, 1.6]], "n": [["tall_window", -7.4, 4.7, 1.6], ["tall_window", 7.4, 4.7, 1.6]], "s": [["tall_window", -7.4, 4.7, 1.6], ["tall_window", 7.4, 4.7, 1.6]]},
 		"on_wall": [["banner", "n", -3.5, {"y": 5.6, "w": 1.3, "ln": 2.5}], ["banner", "n", 3.5, {"y": 5.6, "w": 1.3, "ln": 2.5}], ["hang", "n", 0.0, {"id": "crest_e", "y": 4.6, "s": 3.2, "c": Color(0.36, 0.38, 0.44)}],
@@ -83,7 +83,7 @@ const ROOMS := {
 	},
 	# 城堡模板一（守谷口的軍堡）：低矮、沙盤在正中，兵器、弩架、伙食桌；駐軍隨時能集合
 	"e_keep_war": {
-		"name": "鋼鐵王國・軍堡大廳", "nation": "e", "kind": "hall", "style": "stone_hall", "w": 15.0, "d": 18.0, "h": 5.8, "band": 3.1, "bright": 1.35,
+		"name": "艾森哈特・軍堡大廳", "nation": "e", "kind": "hall", "style": "stone_hall", "w": 15.0, "d": 18.0, "h": 5.8, "band": 3.1, "bright": 1.35,
 		"floor": FLAG, "dais_floor": STEP, "dais": [[-4.6, 4.6, -9.0, -6.2, 0.2, -4.2, 4.2, 0.45]], "col_z": [-5.0, 0.2, 5.4], "posts_n": [-4.4, 4.4],
 		"windows": {"e": [["tall_window", 2.8, 4.3, 1.3]], "w": [["tall_window", 2.4, 4.3, 1.3], ["tall_window", -2.8, 4.3, 1.3]], "n": [["tall_window", -6.0, 4.3, 1.3], ["tall_window", 6.0, 4.3, 1.3]]},
 		"on_wall": [["banner", "n", -3.0, {"y": 5.0, "w": 1.2, "ln": 2.2}], ["banner", "n", 3.0, {"y": 5.0, "w": 1.2, "ln": 2.2}], ["hang", "n", 0.0, {"id": "map", "y": 3.8, "s": 2.3}],
@@ -98,7 +98,7 @@ const ROOMS := {
 	},
 	# 城堡模板二（家族老堡）：先祖像、家族名牌牆、肖像、藏書，像一座家廟兼客廳
 	"e_keep_kin": {
-		"name": "鋼鐵王國・家族大廳", "nation": "e", "kind": "hall", "style": "stone_hall", "w": 16.0, "d": 20.0, "h": 6.6, "band": 3.5, "bright": 1.35,
+		"name": "艾森哈特・家族大廳", "nation": "e", "kind": "hall", "style": "stone_hall", "w": 16.0, "d": 20.0, "h": 6.6, "band": 3.5, "bright": 1.35,
 		"floor": FLAG, "dais_floor": STEP, "dais": [[-5.0, 5.0, -10.0, -6.8, 0.4, -4.4, 4.4, 0.9]], "col_z": [-5.8, 0.0, 5.8], "posts_n": [-4.9, 4.9],
 		"windows": {"e": [["tall_window", 2.9, 5.0, 1.5]], "w": [["tall_window", 2.9, 5.0, 1.5], ["tall_window", -2.9, 5.0, 1.5]], "n": [["tall_window", -6.4, 5.0, 1.5], ["tall_window", 6.4, 5.0, 1.5]]},
 		"on_wall": [["kinwall", "n", 0.0, {"y": 4.6, "n": 9}], ["banner", "n", -3.7, {"y": 5.7, "w": 1.1, "ln": 2.4}], ["banner", "n", 3.7, {"y": 5.7, "w": 1.1, "ln": 2.4}],
@@ -115,7 +115,7 @@ const ROOMS := {
 	},
 	# 原版城鎮的旅店：左邊大壁爐與工具牆、北邊吧檯與酒桶、右邊三間包廂
 	"e_inn": {
-		"name": "鋼鐵王國・旅店", "nation": "e", "kind": "inn", "style": "stone_inn", "w": 18.0, "d": 14.5, "h": 4.9, "door": "door", "door_scale": 1.1, "bright": 1.45,
+		"name": "艾森哈特・旅店", "nation": "e", "kind": "inn", "style": "stone_inn", "w": 18.0, "d": 14.5, "h": 4.9, "door": "door", "door_scale": 1.1, "bright": 1.45,
 		"floor": [L.SLAB, Color(0.62, 0.62, 0.68)], "col_z": [-4.4, 0.6, 5.0], "posts_n": [-4.4, 6.0],
 		"windows": {"w": [["stone_window", 5.8, 2.9, 1.5]], "n": [["stone_window", -5.8, 2.9, 1.5], ["stone_window", -3.0, 2.9, 1.5]], "s": [["stone_window", 5.6, 2.9, 1.5]]},
 		"on_wall": [["fireplace", "w", -1.9, {"w": 2.4, "h": 1.5, "top": 4.9, "e": 5.4, "range": 11.0}], ["toolwall", "w", 2.8, {}], ["kegs", "n", 0.6, {"n": 3, "rows": 2}], ["kegs", "n", 3.8, {"n": 3, "rows": 2}], ["shelf", "n", 7.4, {"id": "jars", "s": 1.2}], ["hang", "s", 4.7, {"id": "notices", "y": 1.9, "s": 1.9}],
@@ -130,9 +130,9 @@ const ROOMS := {
 		"npcs": [["folk", "旅店老闆", 2.2, -5.1, S, "礦上剛下工，位子不多，自己找地方坐。"], ["swordsman", "傭兵隊長", 0.8, 0.6, E, "按月算，不賒帳。等我把人湊齊再說。"], ["folk", "老鐵匠", -2.2, -2.6, Vector2(-1, 0.6), "好鋼要慢慢打，急不得。"]],
 		"people": [["folk", [Vector2(-5.2, 4.7)], N], ["folk", [Vector2(-3.4, 1.9)], S], ["folk", [Vector2(5.2, 5.2)], E], ["folk", [Vector2(5.3, -0.2)], E], ["archer", [Vector2(4.0, 2.4)], W], ["folk", [Vector2(-1.2, 4.6), Vector2(-1.4, -2.2)]], ["folk", [Vector2(-3.4, -5.4)], W]],
 	},
-	# 鋼鐵王都的旅店：最大，商隊與工坊代表談生意的地方。兩排木柱、兩條長桌、五間包廂、帳桌與天平
+	# 艾森哈特王都的旅店：最大，商隊與工坊代表談生意的地方。兩排木柱、兩條長桌、五間包廂、帳桌與天平
 	"e_inn_royal": {
-		"name": "鋼鐵王國・旅店", "nation": "e", "kind": "inn", "style": "stone_inn", "w": 23.0, "d": 17.0, "h": 5.4, "door": "door", "door_scale": 1.2, "bright": 1.45,
+		"name": "艾森哈特・旅店", "nation": "e", "kind": "inn", "style": "stone_inn", "w": 23.0, "d": 17.0, "h": 5.4, "door": "door", "door_scale": 1.2, "bright": 1.45,
 		"floor": [L.PLANK, Color(0.62, 0.53, 0.48)], "col_x": 5.6, "col_z": [-4.8, 0.4, 5.6], "posts_n": [-5.6, 5.6], "posts_s": [-5.6, 5.6],
 		"windows": {"e": [["stone_window", 7.2, 3.2, 1.6]], "n": [["stone_window", -8.6, 3.2, 1.6], ["stone_window", 8.6, 3.2, 1.6]], "s": [["stone_window", -8.6, 3.2, 1.6], ["stone_window", 8.6, 3.2, 1.6], ["stone_window", -3.6, 3.2, 1.6], ["stone_window", 3.6, 3.2, 1.6]]},
 		"on_wall": [["fireplace", "w", -2.2, {"w": 2.8, "h": 1.6, "top": 5.4, "e": 5.8, "range": 12.0, "crest": true}], ["kegs", "n", -2.9, {"n": 4, "rows": 2}], ["kegs", "n", 2.9, {"n": 4, "rows": 2}], ["shelf", "n", 0.0, {"id": "cups", "s": 1.5, "y": 1.3}], ["hang", "n", 0.0, {"id": "crest_e", "y": 4.2, "s": 2.4, "c": Color(0.34, 0.36, 0.42)}],
@@ -150,7 +150,7 @@ const ROOMS := {
 	},
 	# 谷口鎮的旅店：小而擠，過谷口的商隊、礦工、農家。吧檯在西側，中間一座鑄鐵爐
 	"e_inn_valley": {
-		"name": "鋼鐵王國・旅店", "nation": "e", "kind": "inn", "style": "stone_inn", "w": 15.5, "d": 13.0, "h": 4.6, "door": "door", "door_scale": 1.1, "bright": 1.45,
+		"name": "艾森哈特・旅店", "nation": "e", "kind": "inn", "style": "stone_inn", "w": 15.5, "d": 13.0, "h": 4.6, "door": "door", "door_scale": 1.1, "bright": 1.45,
 		"floor": [L.PLANK, Color(0.66, 0.57, 0.50)], "col_z": [-3.6, 0.8, 4.8], "posts_n": [-2.6, 2.6],
 		"windows": {"e": [["stone_window", -5.0, 2.7, 1.4], ["stone_window", 2.8, 2.7, 1.4]], "n": [["stone_window", 0.0, 2.7, 1.4], ["stone_window", 5.2, 2.7, 1.4]], "w": [["stone_window", -5.6, 2.7, 0.9]]},
 		"on_wall": [["kegs", "w", -1.4, {"n": 4, "rows": 2}], ["shelf", "w", 2.8, {"id": "cups", "s": 1.4, "y": 1.2}], ["stove", "e", -1.4, {"top": 4.6, "e": 5.0}], ["toolwall", "n", -5.2, {}], ["hang", "s", 2.2, {"id": "notices", "y": 1.9, "s": 1.8}], ["hang", "e", 2.8, {"id": "crest_e", "y": 1.6, "s": 1.6, "c": Color(0.34, 0.36, 0.42)}]],

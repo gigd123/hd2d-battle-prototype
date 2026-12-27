@@ -3,7 +3,7 @@ extends RefCounted
 ## 南門是進出口；西北的內門樓放下鐵柵、關著。北牆東段有樓梯可以上到城牆走道，俯瞰訓練場。
 
 const LAYOUT := {
-	"id": "a_castle", "name": "騎士王國城堡", "kind": "城堡", "nation": "a", "parts": "a",
+	"id": "a_castle", "name": "瓦爾德馬克城堡", "kind": "城堡", "nation": "a", "parts": "a",
 	"scale": 0.118, "center": Vector2(664, 385), "map": 240, "sun": -52.0,
 	"spawn": Vector2(664, 730), "face": Vector2(0, -1), "horse": Vector2(700, 745),
 	"wall_h": 7.0, "mound": 3.0,

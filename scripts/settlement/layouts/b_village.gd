@@ -3,7 +3,7 @@ extends RefCounted
 ## 農舍不用概念圖的白牆：下半舊灰磚、上半木板或土牆，屋頂灰瓦、木板、茅草混著用（Leo 同日指定）。
 
 const LAYOUT := {
-	"id": "b_village", "name": "東方王朝村莊", "kind": "村莊", "nation": "b", "parts": "b",
+	"id": "b_village", "name": "承胤帝國村莊", "kind": "村莊", "nation": "b", "parts": "b",
 	"scale": 0.125, "center": Vector2(660, 410), "map": 260, "sun": 25.0, "bumps": 0.7,
 	"spawn": Vector2(95, 640), "face": Vector2(1, -0.4), "horse": Vector2(80, 615),
 	"stream": {"w": 5.0, "pts": [Vector2(1720, -700), Vector2(1300, -200), Vector2(1090, 30), Vector2(940, 120), Vector2(880, 180), Vector2(740, 240), Vector2(570, 300), Vector2(505, 380), Vector2(518, 480), Vector2(500, 560), Vector2(420, 625), Vector2(300, 695), Vector2(160, 790), Vector2(-100, 1050), Vector2(-500, 1500)]},

@@ -1,6 +1,6 @@
 class_name RoomsC
 extends RefCounted
-## C 北方雪國的室內：灰色野石厚牆、低矮、粗原木、獸皮鹿角。欄位說明在 room_layouts.gd 檔頭。
+## C 伊斯卡爾王國的室內：灰色野石厚牆、低矮、粗原木、獸皮鹿角。欄位說明在 room_layouts.gd 檔頭。
 ## 內容分三個檔：rooms_c_town.gd 城鎮大廳（每座不同）、rooms_c_castle.gd 城堡大廳（模板＋每座的領主擺設）、rooms_c_inn.gd 旅店。
 
 const TOWN := preload("rooms_c_town.gd")

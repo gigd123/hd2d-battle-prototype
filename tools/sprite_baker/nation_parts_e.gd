@@ -1,6 +1,6 @@
 class_name NationPartsE
 extends NationRigs
-## E 鋼鐵王國的裝備零件（用法同 nation_parts_a.gd）：一個函式 = 一件裝備，SETS = 每個兵種穿哪幾件。只管外觀。
+## E 艾森哈特王國的裝備零件（用法同 nation_parts_a.gd）：一個函式 = 一件裝備，SETS = 每個兵種穿哪幾件。只管外觀。
 ## 全國只用黑灰、鐵灰、冷銀，不用紫色也不用藍色（Leo 2026-12-23）。分階靠輪廓：棉甲 → 胸甲 → 肩甲加面甲 → 整身厚板甲，
 ## 冷銀鑲邊也是越高階越多。名字帶 Team 的零件可換色。
 
@@ -101,7 +101,7 @@ static func _plume(head: Node3D, y: float, count: int, s: float) -> void:
 # ---------------------------------------------------------------------------
 # 步兵線
 # ---------------------------------------------------------------------------
-## 灰棉甲、直向車縫，胸口綁一小塊鐵片（鋼鐵徵召兵）
+## 灰棉甲、直向車縫，胸口綁一小塊鐵片（艾森哈特徵召兵）
 static func armor_quilted(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -118,7 +118,7 @@ static func armor_quilted(root: Node3D) -> void:
 	_sash(root, 0.205)
 
 
-## 鎖子甲外面一件鐵灰胸甲、鐵護腕與護膝，沒有肩甲（鋼鐵步兵）
+## 鎖子甲外面一件鐵灰胸甲、鐵護腕與護膝，沒有肩甲（艾森哈特步兵）
 static func armor_breast_mail(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -134,7 +134,7 @@ static func armor_breast_mail(root: Node3D) -> void:
 	_sash(root, 0.215)
 
 
-## 上半身板甲、三片肩甲、兩大片護腿甲，腿後露鎖子甲（鋼鐵重步兵）
+## 上半身板甲、三片肩甲、兩大片護腿甲，腿後露鎖子甲（艾森哈特重步兵）
 static func armor_half_plate(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -151,7 +151,7 @@ static func armor_half_plate(root: Node3D) -> void:
 	_sash(root, 0.24)
 
 
-## 黑灰厚板甲、超大肩甲加立領（皇家鋼鐵衛士）
+## 黑灰厚板甲、超大肩甲加立領（艾森哈特王室衛士）
 static func armor_guard_plate(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -176,7 +176,7 @@ static func armor_guard_plate(root: Node3D) -> void:
 	_sash(root, 0.27)
 
 
-## 圓鐵帽、灰布頭巾，帽圈是陣營色（鋼鐵徵召兵、精銳弩兵、鋼鐵輕騎兵）
+## 圓鐵帽、灰布頭巾，帽圈是陣營色（艾森哈特徵召兵、精銳弩兵、輕騎兵）
 static func helm_iron_cap(root: Node3D) -> void:
 	var head := _head_face(root)
 	_loft(head, "Scarf", [[0.20, 0.146, 0.152], [0.03, 0.152, 0.156, -0.01], [-0.07, 0.205, 0.175]], E_PAD_D, Vector2(0.65, TAU - 0.65))
@@ -185,7 +185,7 @@ static func helm_iron_cap(root: Node3D) -> void:
 	_team_tail(head, 0.17, -0.19)
 
 
-## 寬沿鋼盔：帽頂起稜、帽沿往下斜，露出半張臉，鎖甲護頸（鋼鐵步兵）
+## 寬沿鋼盔：帽頂起稜、帽沿往下斜，露出半張臉，鎖甲護頸（艾森哈特步兵）
 static func helm_steel_hat(root: Node3D) -> void:
 	var head := _head_face(root)
 	_loft(head, "Mail", [[0.20, 0.146, 0.152], [0.04, 0.155, 0.158, -0.01], [-0.08, 0.215, 0.18]], E_MAIL, Vector2(0.60, TAU - 0.60))
@@ -196,7 +196,7 @@ static func helm_steel_hat(root: Node3D) -> void:
 	_loft(head, "TeamBand", [[0.285, 0.148, 0.156], [0.232, 0.158, 0.166]], TEAM)
 
 
-## 沙勒盔：後腦拖一片長尾，前面整塊面罩只有一條窺縫，短盔纓（鋼鐵重步兵）
+## 沙勒盔：後腦拖一片長尾，前面整塊面罩只有一條窺縫，短盔纓（艾森哈特重步兵）
 static func helm_sallet(root: Node3D) -> void:
 	var head := _j(root, "Head")
 	_dome(head, 0.12, 0.405, 0.164, 0.174, E_STEEL, 0.02)
@@ -208,7 +208,7 @@ static func helm_sallet(root: Node3D) -> void:
 	_plume(head, 0.42, 4, 0.75)
 
 
-## 桶狀大盔：平頂、十字鐵條、矮鬃（皇家鋼鐵衛士）
+## 桶狀大盔：平頂、十字鐵條、矮鬃（艾森哈特王室衛士）
 static func helm_bucket(root: Node3D) -> void:
 	var head := _j(root, "Head")
 	_loft(head, "MetalHelm", [[0.40, 0.02, 0.02], [0.395, 0.15, 0.155], [0.20, 0.172, 0.182], [-0.05, 0.165, 0.18]], E_IRON_L)
@@ -222,7 +222,7 @@ static func helm_bucket(root: Node3D) -> void:
 		_box(head, "TeamCrest", Vector3(0.07, 0.10, 0.09), Vector3(0, 0.44 - 0.022 * k * k * 0.5, 0.09 - 0.085 * k), TEAM)
 
 
-## 素灰小盾：木底、鐵邊、一條鐵橫帶（鋼鐵徵召兵）
+## 素灰小盾：木底、鐵邊、一條鐵橫帶（艾森哈特徵召兵）
 static func shield_grey_heater(root: Node3D) -> void:
 	var mt := _j(root, "ShieldMount")
 	var o := [[-0.24, 0.30], [0.24, 0.30], [0.25, 0.05], [0.17, -0.22], [0.0, -0.42], [-0.17, -0.22], [-0.25, 0.05]]
@@ -233,7 +233,7 @@ static func shield_grey_heater(root: Node3D) -> void:
 	_box(mt, "TeamChief", Vector3(0.025, 0.41, 0.10), Vector3(0.078, 0, 0.215), TEAM)
 
 
-## 長方鋼盾：上下切角、中間一道直稜（鋼鐵步兵）
+## 長方鋼盾：上下切角、中間一道直稜（艾森哈特步兵）
 static func shield_steel_oblong(root: Node3D) -> void:
 	var mt := _j(root, "ShieldMount")
 	var o := [[-0.16, 0.38], [0.16, 0.38], [0.25, 0.29], [0.25, -0.34], [0.14, -0.46], [-0.14, -0.46], [-0.25, -0.34], [-0.25, 0.29]]
@@ -244,7 +244,7 @@ static func shield_steel_oblong(root: Node3D) -> void:
 	_box(mt, "TeamBand", Vector3(0.025, 0.42, 0.10), Vector3(0.100, 0, 0.21), TEAM)
 
 
-## 高大鋼盾：頂端圓弧、兩道斜槓、四顆大鉚釘（鋼鐵重步兵）
+## 高大鋼盾：頂端圓弧、兩道斜槓、四顆大鉚釘（艾森哈特重步兵）
 static func shield_steel_wall(root: Node3D) -> void:
 	var mt := _j(root, "ShieldMount")
 	var o := [[-0.27, 0.34], [-0.16, 0.44], [0.0, 0.48], [0.16, 0.44], [0.27, 0.34], [0.28, -0.46], [0.0, -0.58], [-0.28, -0.46]]
@@ -258,7 +258,7 @@ static func shield_steel_wall(root: Node3D) -> void:
 	_box(mt, "TeamBand", Vector3(0.025, 0.46, 0.11), Vector3(0.090, 0, 0.27), TEAM)
 
 
-## 方形重盾：黑鐵、斜角、冷銀鉚邊、鐵灰山形（皇家鋼鐵衛士）
+## 方形重盾：黑鐵、斜角、冷銀鉚邊、鐵灰山形（艾森哈特王室衛士）
 static func shield_tower(root: Node3D) -> void:
 	var mt := _j(root, "ShieldMount")
 	var tower := [[-0.20, 0.46], [0.20, 0.46], [0.30, 0.36], [0.30, -0.50], [0.20, -0.60], [-0.20, -0.60], [-0.30, -0.50], [-0.30, 0.36]]
@@ -302,7 +302,7 @@ static func weapon_steel_axe(root: Node3D) -> void:
 	_slab(w, "AxeHL__MetalTip", [[-0.022, 0.80], [0.022, 0.80], [0.0, 0.93]], E_SILVER, "blade", 0.0, 0.014)
 
 
-## 厚重闊劍（皇家鋼鐵衛士）
+## 厚重闊劍（艾森哈特王室衛士）
 static func weapon_broadsword(root: Node3D) -> void:
 	var w := _j(root, "WeaponMount")
 	_cyl(w, "Grip", 0.022, 0.022, 0.17, Vector3(0, -0.02, 0), E_CLOTH)
@@ -314,7 +314,7 @@ static func weapon_broadsword(root: Node3D) -> void:
 # ---------------------------------------------------------------------------
 # 弩兵線
 # ---------------------------------------------------------------------------
-## 灰布長衣外面一件黑棉背心，沒有鐵甲（鋼鐵弩兵）
+## 灰布長衣外面一件黑棉背心，沒有鐵甲（弩兵）
 static func armor_quilted_vest(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -359,7 +359,7 @@ static func armor_xbow_plate(root: Node3D) -> void:
 	_sash(root, 0.24)
 
 
-## 整身黑板甲、四片下垂的寬肩甲、冷銀鑲邊、短破披風（皇家重弩兵）
+## 整身黑板甲、四片下垂的寬肩甲、冷銀鑲邊、短破披風（艾森哈特王室重弩兵）
 static func armor_xbow_royal(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -377,7 +377,7 @@ static func armor_xbow_royal(root: Node3D) -> void:
 	_box(spine, "TeamSash", Vector3(0.13, 0.30, 0.03), Vector3(0, 0.16, -0.31), TEAM, Vector3(9, 0, 0))
 
 
-## 鎖甲頭巾，額頭一圈陣營色布帶（鋼鐵弩兵）
+## 鎖甲頭巾，額頭一圈陣營色布帶（弩兵）
 static func helm_grey_coif(root: Node3D) -> void:
 	var head := _head_face(root)
 	_loft(head, "Mail", [[0.335, 0.02, 0.02, -0.01], [0.31, 0.09, 0.10, -0.01], [0.235, 0.137, 0.145], [0.18, 0.143, 0.150]], E_MAIL)
@@ -395,7 +395,7 @@ static func helm_gorget_hat(root: Node3D) -> void:
 	_loft(head, "MetalGorgetRim", [[0.095, 0.160, 0.174], [0.070, 0.163, 0.177]], E_SILVER)
 
 
-## 尖頭全罩盔：前面起稜、一條橫窺縫、冷銀邊（皇家重弩兵）
+## 尖頭全罩盔：前面起稜、一條橫窺縫、冷銀邊（艾森哈特王室重弩兵）
 static func helm_beak_sallet(root: Node3D) -> void:
 	var head := _j(root, "Head")
 	_dome(head, 0.16, 0.42, 0.162, 0.170, E_IRON_L, 0.03)
@@ -439,7 +439,7 @@ static func weapon_xbow_steel(root: Node3D) -> void:
 		_box(w, "Xbow__MetalBand", Vector3(0.080, 0.05, 0.090), Vector3(0, y, 0), E_STEEL_D)
 
 
-## 頂級鋼鐵重弩：整把鋼的，弩臂又寬又亮，後面有絞盤（皇家重弩兵）
+## 頂級鋼鐵重弩：整把鋼的，弩臂又寬又亮，後面有絞盤（艾森哈特王室重弩兵）
 static func weapon_xbow_royal(root: Node3D) -> void:
 	var w := _xbow(root, E_IRON_L, E_SILVER, 0.47, 0.070)
 	for y in [0.08, 0.36]:
@@ -450,7 +450,7 @@ static func weapon_xbow_royal(root: Node3D) -> void:
 # ---------------------------------------------------------------------------
 # 騎兵線：下襬都只到大腿，騎馬時不會插進馬背
 # ---------------------------------------------------------------------------
-## 鎖子甲外面一件灰布短罩衫（鋼鐵輕騎兵）
+## 鎖子甲外面一件灰布短罩衫（輕騎兵）
 static func armor_rider_mail(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -463,7 +463,7 @@ static func armor_rider_mail(root: Node3D) -> void:
 	_sash(root, 0.20)
 
 
-## 鎖子甲、胸甲、小肩甲，黑布下襬（鋼鐵騎兵）
+## 鎖子甲、胸甲、小肩甲，黑布下襬（艾森哈特騎兵）
 static func armor_rider_breast(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -477,7 +477,7 @@ static func armor_rider_breast(root: Node3D) -> void:
 	_sash(root, 0.215)
 
 
-## 鐵灰全身板甲、三排裙甲、高領（鋼鐵騎士）
+## 鐵灰全身板甲、三排裙甲、高領（艾森哈特騎士）
 static func armor_knight_plate(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -492,7 +492,7 @@ static func armor_knight_plate(root: Node3D) -> void:
 	_sash(root, 0.235)
 
 
-## 黑板甲鑲冷銀邊、大肩甲、深灰短披風（皇家鋼鐵騎士）
+## 黑板甲鑲冷銀邊、大肩甲、深灰短披風（艾森哈特重裝騎士）
 static func armor_royal_plate(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -512,7 +512,7 @@ static func armor_royal_plate(root: Node3D) -> void:
 	_box(spine, "TeamSash", Vector3(0.14, 0.32, 0.03), Vector3(0, 0.12, -0.315), TEAM, Vector3(9, 0, 0))
 
 
-## 層層疊起的純黑厚板甲、尖角巨肩甲、又長又破的黑披風（鋼鐵大騎士）
+## 層層疊起的純黑厚板甲、尖角巨肩甲、又長又破的黑披風（艾森哈特禁衛騎士）
 static func armor_grand_plate(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -543,7 +543,7 @@ static func armor_grand_plate(root: Node3D) -> void:
 	_box(spine, "TeamSash", Vector3(0.15, 0.32, 0.03), Vector3(0, 0.12, -0.33), TEAM, Vector3(9, 0, 0))
 
 
-## 只在臉中間開一道 T 字口的鋼盔（鋼鐵騎兵）
+## 只在臉中間開一道 T 字口的鋼盔（艾森哈特騎兵）
 static func helm_barbute(root: Node3D) -> void:
 	var head := _j(root, "Head")
 	_ball(head, "Face", Vector3(0.23, 0.28, 0.24), Vector3(0, 0.13, 0.01), SKIN.darkened(0.12))
@@ -558,7 +558,7 @@ static func helm_barbute(root: Node3D) -> void:
 	_team_tail(head, 0.22, -0.18)
 
 
-## 圓頂全罩盔、面罩一排直縫，中等盔纓（鋼鐵騎士）
+## 圓頂全罩盔、面罩一排直縫，中等盔纓（艾森哈特騎士）
 static func helm_knight(root: Node3D) -> void:
 	var head := _j(root, "Head")
 	_loft(head, "MetalHelm", [[0.24, 0.158, 0.166], [0.05, 0.158, 0.166], [-0.06, 0.140, 0.145]], E_STEEL)
@@ -571,7 +571,7 @@ static func helm_knight(root: Node3D) -> void:
 	_plume(head, 0.45, 5, 0.9)
 
 
-## 平頂大盔：冷銀十字窺縫、直立的大盔纓（皇家鋼鐵騎士）
+## 平頂大盔：冷銀十字窺縫、直立的大盔纓（艾森哈特重裝騎士）
 static func helm_royal_crest(root: Node3D) -> void:
 	var head := _j(root, "Head")
 	_loft(head, "MetalHelm", [[0.41, 0.03, 0.03], [0.395, 0.125, 0.135], [0.26, 0.160, 0.170], [0.05, 0.162, 0.176], [-0.07, 0.150, 0.165]], E_IRON_L)
@@ -585,7 +585,7 @@ static func helm_royal_crest(root: Node3D) -> void:
 	_plume(head, 0.52, 7, 1.1)
 
 
-## 尖頂全罩盔：額前一圈鐵刺冠、往前凸的尖嘴面罩、長盔纓（鋼鐵大騎士）
+## 尖頂全罩盔：額前一圈鐵刺冠、往前凸的尖嘴面罩、長盔纓（艾森哈特禁衛騎士）
 static func helm_grand(root: Node3D) -> void:
 	var head := _j(root, "Head")
 	_loft(head, "MetalHelm", [[0.28, 0.164, 0.176], [0.05, 0.165, 0.176], [-0.07, 0.150, 0.158]], E_IRON_L)
@@ -600,7 +600,7 @@ static func helm_grand(root: Node3D) -> void:
 	_plume(head, 0.53, 8, 1.2)
 
 
-## 小圓鐵盾（鋼鐵輕騎兵）
+## 小圓鐵盾（輕騎兵）
 static func shield_cav_round(root: Node3D) -> void:
 	var mt := _j(root, "ShieldMount")
 	var o := _oval(0.26, 0.26)
@@ -620,14 +620,14 @@ static func _cav_shield(root: Node3D, face: Color, rim: Color, s := 1.0) -> Node
 	return mt
 
 
-## 騎士盾：黑灰對半（鋼鐵騎兵）
+## 騎士盾：黑灰對半（艾森哈特騎兵）
 static func shield_cav_heater(root: Node3D) -> void:
 	var mt := _cav_shield(root, E_STEEL, E_STEEL_D, 0.96)
 	_slab(mt, "MetalHalf", [[0.0, 0.26], [-0.225, 0.26], [-0.23, 0.05], [-0.155, -0.20], [0.0, -0.39]], E_IRON, "shield", 0.080, 0.01)
 	_box(mt, "TeamChief", Vector3(0.025, 0.45, 0.11), Vector3(0.090, 0, 0.225), TEAM)
 
 
-## 騎士盾：鐵灰、中間直稜與兩道人字鐵條（鋼鐵騎士）
+## 騎士盾：鐵灰、中間直稜與兩道人字鐵條（艾森哈特騎士）
 static func shield_cav_ridge(root: Node3D) -> void:
 	var mt := _cav_shield(root, E_STEEL_D, E_STEEL, 1.04)
 	_box(mt, "MetalPale", Vector3(0.03, 0.055, 0.62), Vector3(0.088, 0, -0.08), E_STEEL)
@@ -636,7 +636,7 @@ static func shield_cav_ridge(root: Node3D) -> void:
 	_box(mt, "TeamChief", Vector3(0.025, 0.48, 0.11), Vector3(0.090, 0, 0.25), TEAM)
 
 
-## 騎士盾：黑鐵、冷銀寬邊與銀十字（皇家鋼鐵騎士）
+## 騎士盾：黑鐵、冷銀寬邊與銀十字（艾森哈特重裝騎士）
 static func shield_cav_silver(root: Node3D) -> void:
 	var mt := _cav_shield(root, E_IRON, E_SILVER, 1.06)
 	_box(mt, "MetalPale", Vector3(0.025, 0.075, 0.66), Vector3(0.088, 0, -0.08), E_SILVER)
@@ -644,7 +644,7 @@ static func shield_cav_silver(root: Node3D) -> void:
 	_box(mt, "TeamChief", Vector3(0.025, 0.49, 0.11), Vector3(0.090, 0, 0.255), TEAM)
 
 
-## 大騎士盾：疊三層的黑鐵板、銀邊、中央鐵刺（鋼鐵大騎士）
+## 大騎士盾：疊三層的黑鐵板、銀邊、中央鐵刺（艾森哈特禁衛騎士）
 static func shield_grand(root: Node3D) -> void:
 	var mt := _cav_shield(root, E_IRON_D, E_SILVER, 1.18)
 	var o := [[-0.27, 0.32], [0.27, 0.32], [0.28, 0.06], [0.19, -0.24], [0.0, -0.48], [-0.19, -0.24], [-0.28, 0.06]]
@@ -656,7 +656,7 @@ static func shield_grand(root: Node3D) -> void:
 	_box(mt, "TeamChief", Vector3(0.025, 0.53, 0.11), Vector3(0.105, 0, 0.29), TEAM)
 
 
-## 頂級鋼鐵長劍：又寬又長、尖齒護手（鋼鐵大騎士）
+## 頂級鋼鐵長劍：又寬又長、尖齒護手（艾森哈特禁衛騎士）
 static func weapon_master_sword(root: Node3D) -> void:
 	var w := _j(root, "WeaponMount")
 	_cyl(w, "Grip", 0.023, 0.023, 0.19, Vector3(0, -0.03, 0), E_IRON_D)
@@ -674,25 +674,25 @@ static func _lance(root: Node3D, shaft: Color, r: float) -> Node3D:
 	return w
 
 
-## 灰木騎槍（鋼鐵輕騎兵）
+## 灰木騎槍（輕騎兵）
 static func lance_ash(root: Node3D) -> void:
 	_lance(root, WOOD.darkened(0.25), 0.030)
 
 
-## 灰漆騎槍、灰燕尾小槍旗（鋼鐵騎兵）
+## 灰漆騎槍、灰燕尾小槍旗（艾森哈特騎兵）
 static func lance_grey(root: Node3D) -> void:
 	var w := _lance(root, E_PAD, 0.032)
 	_box(w, "Lance__PennonCloth", Vector3(0.24, 0.10, 0.014), Vector3(0.14, 1.50, 0), E_CLOTH)
 	_box(w, "Lance__PennonCloth", Vector3(0.17, 0.08, 0.014), Vector3(0.105, 1.41, 0), E_PAD)
 
 
-## 黑桿騎槍、鐵護手盤（鋼鐵騎士）
+## 黑桿騎槍、鐵護手盤（艾森哈特騎士）
 static func lance_iron(root: Node3D) -> void:
 	var w := _lance(root, E_IRON_L, 0.036)
 	_cyl(w, "Lance__MetalVamplate", 0.035, 0.105, 0.11, Vector3(0, 0.16, 0), E_STEEL)
 
 
-## 黑桿銀箍騎槍（皇家鋼鐵騎士）
+## 黑桿銀箍騎槍（艾森哈特重裝騎士）
 static func lance_banded(root: Node3D) -> void:
 	var w := _lance(root, E_IRON, 0.038)
 	_cyl(w, "Lance__MetalVamplate", 0.035, 0.115, 0.13, Vector3(0, 0.16, 0), E_SILVER)
@@ -700,7 +700,7 @@ static func lance_banded(root: Node3D) -> void:
 		_cyl(w, "Lance__MetalRing", 0.040, 0.042, 0.06, Vector3(0, y, 0), E_SILVER)
 
 
-## 重騎槍：越往後越粗的錐形黑鐵槍、大護手盤（鋼鐵大騎士）。長度跟通用騎槍一樣
+## 重騎槍：越往後越粗的錐形黑鐵槍、大護手盤（艾森哈特禁衛騎士）。長度跟通用騎槍一樣
 static func lance_grand(root: Node3D) -> void:
 	var w := _j(root, "WeaponMount")
 	for k in 6:

@@ -7,7 +7,7 @@ extends NationRigs
 const P := preload("res://tools/sprite_baker/lord_parts.gd")
 
 const SETS := {
-	# A 騎士王國
+	# A 瓦爾德馬克王國
 	"v_a_marcel": ["armor_a_marcel", "head_a_marcel", "a_:quiver_bolts", "a_:weapon_sword"],
 	"v_a_gerwin": ["armor_a_gerwin", "head_a_gerwin", "shield_a_gerwin", "weapon_a_gerwin", "a_:lance_plain"],
 	"v_a_rupert": ["armor_a_rupert", "helm_a_rupert", "shield_a_rupert", "a_:weapon_sword"],
@@ -15,7 +15,7 @@ const SETS := {
 	"v_a_deane": ["armor_a_deane", "helm_a_deane", "shield_a_deane", "a_:weapon_sword", "a_:lance_pennon"],
 	"v_a_ashlin": ["armor_a_ashlin", "head_a_ashlin", "quiver_a_ashlin", "a_:weapon_sword"],
 	"v_a_oswin": ["armor_a_oswin", "head_a_oswin", "shield_a_oswin", "weapon_a_oswin"],
-	# B 東方帝國
+	# B 承胤帝國
 	"v_b_suheng": ["armor_b_suheng", "head_b_suheng", "b_:quiver_hip", "b_:shield_lacquer", "b_:weapon_hengdao"],
 	"v_b_fang": ["armor_b_fang", "head_b_fang", "b_:quiver_bolts", "b_:shield_lacquer", "b_:weapon_hengdao"],
 	"v_b_hanlie": ["armor_b_hanlie", "helm_b_hanlie", "shield_b_hanlie", "weapon_b_hanlie"],
@@ -23,13 +23,13 @@ const SETS := {
 	"v_b_huoyuan": ["armor_b_huoyuan", "head_b_huoyuan", "b_:shield_lacquer", "b_:weapon_hengdao_cav"],
 	"v_b_pei": ["armor_b_pei", "helm_b_pei", "shield_b_pei", "b_:weapon_hengdao_cav", "b_:lance_shuo"],
 	"v_b_xue": ["armor_b_xue", "helm_b_xue"],
-	# C 雪國
+	# C 伊斯卡爾王國
 	"v_c_usha": ["body_female", "armor_c_usha", "head_c_usha", "c_:quiver_hide"],
 	"v_c_adalbert": ["armor_c_adalbert", "helm_c_adalbert", "shield_c_adalbert", "c_:weapon_silver_sword", "c_:lance_ice"],
 	"v_c_torben": ["armor_c_torben", "head_c_torben", "shield_c_torben", "c_:weapon_silver_sword"],
 	"v_c_naima": ["body_female", "armor_c_naima", "head_c_naima", "shield_c_naima", "weapon_c_naima"],
 	"v_c_jorg": ["armor_c_jorg", "head_c_jorg", "shield_c_jorg", "c_:weapon_silver_sword", "c_:lance_fur"],
-	# D 重步兵王國
+	# D 斯卡德海姆王國
 	"v_d_halstein": ["armor_d_halstein", "head_d_halstein", "shield_d_halstein", "d_:weapon_bearded_axe"],
 	"v_d_ingvi": ["body_female", "armor_d_ingvi", "head_d_ingvi", "shield_d_ingvi", "d_:weapon_viking_sword"],
 	"v_d_eskil": ["armor_d_eskil", "helm_d_eskil", "weapon_d_eskil"],
@@ -93,7 +93,7 @@ static func _dome(head: Node3D, c: Color, y := 0.0) -> void:
 
 
 # ---------------------------------------------------------------------------
-# A 騎士王國
+# A 瓦爾德馬克王國
 # ---------------------------------------------------------------------------
 ## 馬塞爾男爵（白帆港，靠船隊起家）：海軍藍長外衣、象牙白斜背帶，一側搭著短披肩，胸前一串銅幣
 static func armor_a_marcel(root: Node3D) -> void:
@@ -354,7 +354,7 @@ static func weapon_a_oswin(root: Node3D) -> void:
 
 
 # ---------------------------------------------------------------------------
-# B 東方帝國
+# B 承胤帝國
 # ---------------------------------------------------------------------------
 ## 蘇衡（雲階城太守，管梯田與水渠）：稻綠官袍外罩輕皮甲，挽起的麻布袖口，斗笠背在身後
 static func armor_b_suheng(root: Node3D) -> void:
@@ -612,7 +612,7 @@ static func helm_b_xue(root: Node3D) -> void:
 
 
 # ---------------------------------------------------------------------------
-# C 雪國
+# C 伊斯卡爾王國
 # ---------------------------------------------------------------------------
 ## 烏莎（暖泉鎮的雪境部落女領主，藥師與獵手）：厚麂皮長襖、赭紅圍巾，白兔毛披肩，腰間掛藥草束與小陶罐
 static func armor_c_usha(root: Node3D) -> void:
@@ -817,7 +817,7 @@ static func shield_c_jorg(root: Node3D) -> void:
 
 
 # ---------------------------------------------------------------------------
-# D 重步兵王國
+# D 斯卡德海姆王國
 # ---------------------------------------------------------------------------
 ## 哈爾斯坦（圓環寨酋長，主持集會、裁決糾紛）：鐵片甲外罩麻灰長袍，胸前大銅環，炭灰長披風
 static func armor_d_halstein(root: Node3D) -> void:

@@ -1,5 +1,5 @@
 extends RefCounted
-## D 重步兵王國（世界文明與軍事勢力設定 V0.2，2026-12-13；國名與兵種名都是佔位）。
+## D 斯卡德海姆王國（世界文明與軍事勢力設定 V0.2，2026-12-13；國名 2026-12-26 Leo 定案，兵種名暫定）。
 ## 文化參考日耳曼與凱爾特部族：部族戰士、盾牆、狂戰士。騎兵 C、步兵 S、遠程 B+。國力約大國的 80%。
 ## 第二輪（Leo 2026-12-13）：雙手斧兵、雙手劍兵、原本的狂戰士線拿掉；劍盾戰士分成重裝劍盾兵、狂戰士兩條線。
 ## 狂戰士武器每人隨機：雙手斧、雙手劍、長柄槌，或單手武器加盾（沒有狂暴）。投矛兵多一個重裝投矛兵。
@@ -66,7 +66,8 @@ const HEAVY_JAVELIN_MIX := [
 
 const FACTION := {
 	"id": "d",
-	"name": "D 重步兵王國",
+	"name": "斯卡德海姆王國",
+	"short": "斯卡德海姆",
 	"desc": "步兵是全軍核心（步兵 S）：盾牆重步兵正面極硬，狂戰士負責突擊。弓與投矛不錯（遠程 B+），騎兵只有少量貴族（騎兵 C）。",
 	"own_tree": true,
 	"flag": {"base": Color(0.72, 0.52, 0.22), "ink": Color(0.30, 0.06, 0.06)},      # 旗面底色、家徽顏色（只管畫面）
@@ -75,13 +76,13 @@ const FACTION := {
 	"terrain_speed": {"snow": {"foot": 0.85, "cav": 0.78}},
 	"add": [
 		# --- 步兵線（部族戰士起點）---
-		{"id": "d_tribal", "name": "部族戰士", "look": "d_tribal", "line": "infantry", "tier": 1, "kit": {"weapon": "sword", "shield": "small_shield"}, "armor": TroopTree.A_NONE,
+		{"id": "d_tribal", "name": "斯卡德海姆部族戰士", "look": "d_tribal", "line": "infantry", "tier": 1, "kit": {"weapon": "sword", "shield": "small_shield"}, "armor": TroopTree.A_NONE,
 			"upgrades": ["d_sword_warrior"]},
-		{"id": "d_sword_warrior", "name": "劍盾戰士", "look": "d_sword_warrior", "line": "infantry", "tier": 2, "kit": {"weapon": "sword", "shield": "inf_shield"}, "armor": TroopTree.A_MEDIUM,
+		{"id": "d_sword_warrior", "name": "斯卡德海姆劍盾戰士", "look": "d_sword_warrior", "line": "infantry", "tier": 2, "kit": {"weapon": "sword", "shield": "inf_shield"}, "armor": TroopTree.A_MEDIUM,
 			"upgrades": ["d_heavy_sword", "d_berserker"]},
-		{"id": "d_heavy_sword", "name": "重裝劍盾兵", "look": "d_heavy_sword", "line": "infantry", "tier": 3, "kit": {"weapon": "axe_hl", "shield": "large_shield"}, "armor": TroopTree.A_HEAVY,
+		{"id": "d_heavy_sword", "name": "斯卡德海姆重裝劍盾兵", "look": "d_heavy_sword", "line": "infantry", "tier": 3, "kit": {"weapon": "axe_hl", "shield": "large_shield"}, "armor": TroopTree.A_HEAVY,
 			"tags": ["shield_advance"], "upgrades": ["d_elite_heavy"]},
-		{"id": "d_elite_heavy", "name": "精銳重裝步兵", "look": "d_elite_heavy", "line": "infantry", "tier": 4, "kit": {"weapon": "axe_hl", "shield": "large_shield"}, "armor": TroopTree.A_PLATE,
+		{"id": "d_elite_heavy", "name": "斯卡德海姆精銳重裝步兵", "look": "d_elite_heavy", "line": "infantry", "tier": 4, "kit": {"weapon": "axe_hl", "shield": "large_shield"}, "armor": TroopTree.A_PLATE,
 			"tags": ["shield_advance"], "upgrades": []},
 		{"id": "d_berserker", "name": "狂戰士", "look": "d_berserker", "line": "infantry", "tier": 3, "mix": BERSERKER, "armor": TroopTree.A_LIGHT_MED,
 			"prof_level": 90, "physique": 7, "skills": {"power": 6, "throwing": 6}, "tags": ["assault"], "upgrades": ["d_elite_berserker"]},
@@ -92,22 +93,22 @@ const FACTION := {
 			"mix": SHIELDMAIDEN, "armor": TroopTree.A_HEAVY, "skills": {"shield": 6}, "tags": ["shield_advance"],
 			"origin": "希格麗德的私兵（不從民兵開始，沒有更高階）", "upgrades": []},
 		# --- 遠程線（部族投射兵起點）：近身副武器四種（見檔頭）---
-		{"id": "d_skirmisher", "name": "部族投射兵", "look": "d_skirmisher", "line": "archer", "tier": 1, "armor": TroopTree.A_NONE,
+		{"id": "d_skirmisher", "name": "斯卡德海姆部族投射兵", "look": "d_skirmisher", "line": "archer", "tier": 1, "armor": TroopTree.A_NONE,
 			"mix": SKIRMISHER_MIX,
 			"upgrades": ["d_javelin", "d_archer"]},
-		{"id": "d_javelin", "name": "投矛兵", "look": "d_javelin", "line": "archer", "tier": 2, "armor": TroopTree.A_LIGHT,
+		{"id": "d_javelin", "name": "斯卡德海姆投矛兵", "look": "d_javelin", "line": "archer", "tier": 2, "armor": TroopTree.A_LIGHT,
 			"mix": JAVELIN_MIX,
 			"upgrades": ["d_heavy_javelin"]},
-		{"id": "d_heavy_javelin", "name": "重裝投矛兵", "look": "d_heavy_javelin", "line": "archer", "tier": 3, "armor": TroopTree.A_MEDIUM,
+		{"id": "d_heavy_javelin", "name": "斯卡德海姆重裝投矛兵", "look": "d_heavy_javelin", "line": "archer", "tier": 3, "armor": TroopTree.A_MEDIUM,
 			"mix": HEAVY_JAVELIN_MIX,
 			"upgrades": []},
-		{"id": "d_archer", "name": "弓箭手", "look": "d_archer", "line": "archer", "tier": 2, "mix": ARCHER_MIX, "armor": TroopTree.A_LIGHT,
+		{"id": "d_archer", "name": "斯卡德海姆弓箭手", "look": "d_archer", "line": "archer", "tier": 2, "mix": ARCHER_MIX, "armor": TroopTree.A_LIGHT,
 			"upgrades": ["d_elite_archer"]},
-		{"id": "d_elite_archer", "name": "精銳弓箭手", "look": "d_elite_archer", "line": "archer", "tier": 3, "mix": ELITE_ARCHER_MIX,
+		{"id": "d_elite_archer", "name": "斯卡德海姆精銳弓箭手", "look": "d_elite_archer", "line": "archer", "tier": 3, "mix": ELITE_ARCHER_MIX,
 			"armor": TroopTree.A_LIGHT_MED, "upgrades": []},
 		# --- 騎兵線：只有一階（Leo 2026-12-24），少量貴族，直接從第 2 階起；中甲、騎兵劍＋盾、不拿騎槍 ---
 		# 招募金錢還沒做；之後費用訂得比其他國家的第 2 階騎兵略低
-		{"id": "d_clan_rider", "name": "氏族親騎", "look": "d_light_cav", "line": "cavalry", "tier": 2, "start": true, "kit": {"weapon": "cav_sword", "shield": "cav_shield"},
+		{"id": "d_clan_rider", "name": "斯卡德海姆輕騎兵", "look": "d_light_cav", "line": "cavalry", "tier": 2, "start": true, "kit": {"weapon": "cav_sword", "shield": "cav_shield"},
 			"armor": TroopTree.A_MEDIUM, "horse": "warhorse_d", "tags": ["avoid_spears"], "origin": "貴族（不從民兵開始，沒有更高階）", "upgrades": []},
 	],
 	"army": [

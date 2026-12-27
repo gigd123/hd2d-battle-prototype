@@ -8,7 +8,7 @@ extends RefCounted
 
 const COAT := Color(0.45, 0.27, 0.16)
 const COAT_D := Color(0.27, 0.16, 0.11)
-const B_COAT := Color(0.20, 0.13, 0.10)      # 帝國精銳重騎兵的馬：深棗色
+const B_COAT := Color(0.20, 0.13, 0.10)      # 承胤重騎兵的馬：深棗色
 const B_COAT_D := Color(0.12, 0.085, 0.075)
 const DUN := Color(0.52, 0.41, 0.27)         # A 國民兵騎手的馬：土黃
 const DUN_D := Color(0.24, 0.17, 0.11)
@@ -310,7 +310,7 @@ static func _horse_tack(root: Node3D) -> void:
 	tube(head, "Noseband", [[0.36, 0.080, 0.115, 0.0], [0.40, 0.078, 0.110, 0.0]], C.LEATHER_D)
 
 
-## 帝國精銳重騎兵的馬具（Leo 2026-12-23）：一排排紅黑甲片的具裝、朱紅滾邊、青銅面甲。
+## 承胤重騎兵的馬具（Leo 2026-12-23）：一排排紅黑甲片的具裝、朱紅滾邊、青銅面甲。
 ## 陣營色只有頭頂的纓與馬鞍底下的鞍布
 static func _b_elite_tack(root: Node3D) -> void:
 	var N := NationRigs
@@ -598,7 +598,7 @@ static func _ring_at(cl: Array, z: float) -> Array:
 	return cl[-1]
 
 
-## 一塊一塊的方形厚板，上下排錯開、上排壓住下排，板縫透出底下的黑色（鋼鐵大騎士的馬，照概念圖的層疊板甲）
+## 一塊一塊的方形厚板，上下排錯開、上排壓住下排，板縫透出底下的黑色（艾森哈特禁衛騎士的馬，照概念圖的層疊板甲）
 static func _e_plates(root: Node3D, c1: Color, c2: Color, under: Color, rows: int, low: float, hem: Color) -> void:
 	var body := j(root, "Body")
 	var cl := _e_bard_rings(low)
@@ -677,7 +677,7 @@ static func _e_royal_tack(root: Node3D) -> void:
 	C.ball(head, "TeamHeadPlume", Vector3(0.09, 0.24, 0.14), Vector3(0, 0.27, -0.02), C.TEAM, Vector3(-32, 0, 0))
 
 
-## E 國鋼鐵大騎士的馬具：一塊塊厚板錯開層疊、最下排鑲銀邊，下緣垂到膝蓋，底下露出破黑布，面甲額頭一根尖角（鋼鐵披甲戰馬）
+## E 國艾森哈特禁衛騎士的馬具：一塊塊厚板錯開層疊、最下排鑲銀邊，下緣垂到膝蓋，底下露出破黑布，面甲額頭一根尖角（鋼鐵披甲戰馬）
 static func _e_grand_tack(root: Node3D) -> void:
 	var N := NationRigs
 	var body := j(root, "Body")

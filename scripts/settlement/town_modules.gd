@@ -204,7 +204,7 @@ static func farmstead(c: TownCompose, o: Dictionary) -> void:
 # ---------------------------------------------------------------------------
 # 空地
 # ---------------------------------------------------------------------------
-## 市集廣場：w × d；mid 中央放什麼："well" 水井、"fire" 營火（雪國預設）、"none"；stalls 攤位數
+## 市集廣場：w × d；mid 中央放什麼："well" 水井、"fire" 營火（伊斯卡爾王國預設）、"none"；stalls 攤位數
 static func market(c: TownCompose, o: Dictionary) -> void:
 	var w: float = o.get("w", 24.0)
 	var d: float = o.get("d", 18.0)
@@ -270,7 +270,7 @@ static func supply(c: TownCompose, _o: Dictionary) -> void:
 	c.place("補給場", 0, 0.4, "")
 
 
-## 田：w × d；crop 0 菜、1 麥、2 豆架（B 國 paddy = true 是水田）；雪國只有積雪的犁溝
+## 田：w × d；crop 0 菜、1 麥、2 豆架（B 國 paddy = true 是水田）；伊斯卡爾王國只有積雪的犁溝
 static func field(c: TownCompose, o: Dictionary) -> void:
 	var w: float = o.get("w", 16.0)
 	var d: float = o.get("d", 9.0)
@@ -321,7 +321,7 @@ static func green(c: TownCompose, _o: Dictionary) -> void:
 	c.person("folk", [Vector2(4.4, 3.0)], Vector2(0, -1))
 
 
-## 池塘（只有雪國有結冰的）
+## 池塘（只有伊斯卡爾王國有結冰的）
 static func pond(c: TownCompose, o: Dictionary) -> void:
 	c.part("pond", 0, 0, 0, {"rx": o.get("rx", 9.0), "rz": o.get("rz", 6.0)})
 	c.place("冰池", 0, float(o.get("rz", 6.0)) + 1.6, "")

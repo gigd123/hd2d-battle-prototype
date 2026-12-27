@@ -3,7 +3,7 @@ extends RefCounted
 ## 比例縮成約 150 × 80 公尺（圖上比例尺是 770 公尺寬，走路太遠）。欄位說明在 town_layouts.gd。
 
 const LAYOUT := {
-	"id": "b_town", "name": "東方王朝城鎮", "kind": "城鎮", "nation": "b", "parts": "b",
+	"id": "b_town", "name": "承胤帝國城鎮", "kind": "城鎮", "nation": "b", "parts": "b",
 	"scale": 0.17, "center": Vector2(672, 420), "map": 280, "sun": -30.0,
 	"spawn": Vector2(672, 712), "face": Vector2(0, -1), "horse": Vector2(696, 722),
 	"wall_h": 6.6, "wall_opt": {"skin": "red"},

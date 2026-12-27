@@ -73,7 +73,7 @@ const BASE := {
 
 const CASTLES := {
 	# 原版城堡：城主未定，先照外來貴族騎士擺
-	"c_castle": {"base": "noble", "name": "北方雪國城堡",
+	"c_castle": {"base": "noble", "name": "伊斯卡爾城堡",
 		"on_wall": [["hang", "w", 4.8, {"id": "swords", "y": 2.4, "s": 1.6, "z": 0.3}], ["hang", "e", 2.0, {"id": "portrait3", "y": 2.6, "s": 1.7, "z": 0.3}], ["shelf", "e", 5.9, {"id": "books", "s": 1.4}]],
 		"parts_list": [["armor", -6.6, -5.0, 60], ["armor", 6.6, -5.0, -60], ["table", 5.6, 7.4, 0, {"ln": 1.8, "w": 1.0, "set": "map", "bench": false}], ["rack", -6.6, 7.2, 90, {"w": 2.6}]], "people": [["swordsman", [Vector2(5.4, 6.2)], S]]},
 	# 霜門堡：部落領袖赫洛德，守隘口的老戰士 → 斧、矛、戰圖

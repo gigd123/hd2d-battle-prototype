@@ -55,7 +55,7 @@ var _uv2 := PackedVector2Array()
 var _cols: Array = []                        # [形狀, 位置, 碰撞層]
 var rng := RandomNumberGenerator.new()
 var extra: Array[Node3D] = []                # 會動的附件（水車輪子、煙、火），commit 時掛上去
-# 整棟換材質：雪國沿用 A 國零件時用（TownPartsC）
+# 整棟換材質：伊斯卡爾王國沿用 A 國零件時用（TownPartsC）
 var stone := Color.WHITE                     # 石牆（ASHLAR、RUBBLE）再乘這個色調
 var remap := {}                              # 材質編號 → 換成哪一種
 var tints := {}                              # 材質編號（換過之後）→ 整棟再乘的色調

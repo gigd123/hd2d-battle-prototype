@@ -3,7 +3,7 @@ extends RefCounted
 ## 河的走向照實景概念圖（北邊繞過去、從東南流走），寬 12 公尺，可以涉水。
 
 const LAYOUT := {
-	"id": "d_village", "name": "部落王國村莊", "kind": "村莊", "nation": "d", "parts": "d",
+	"id": "d_village", "name": "斯卡德海姆村莊", "kind": "村莊", "nation": "d", "parts": "d",
 	"scale": 0.115, "center": Vector2(600, 390), "map": 260, "sun": 20.0, "bumps": 0.4,
 	"spawn": Vector2(190, 680), "face": Vector2(1, -0.6), "horse": Vector2(225, 640),
 	"stream": {"w": 12.0, "depth": 1.15, "pts": [Vector2(-900, 520), Vector2(-300, 330), Vector2(0, 255), Vector2(170, 205), Vector2(300, 130), Vector2(480, 82), Vector2(700, 75), Vector2(880, 105), Vector2(1010, 175), Vector2(1130, 265), Vector2(1165, 360), Vector2(1110, 455), Vector2(1000, 545), Vector2(880, 625), Vector2(760, 700), Vector2(660, 800), Vector2(560, 1000), Vector2(500, 1500)]},

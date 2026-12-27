@@ -9,7 +9,7 @@ uniform sampler2DArray tex : source_color, filter_nearest_mipmap, repeat_enable;
 uniform int roof_from = 100;         // 這個編號以後的材質是屋頂（長苔）
 uniform int roof_to = 100;
 uniform int snow_layer = 100;         // 屋頂上那層雪
-uniform float snow = 0.0;             // 1 = 雪國：朝上的面積雪（頂點色 alpha < 0.4 的不積，火堆旁用）
+uniform float snow = 0.0;             // 1 = 伊斯卡爾王國：朝上的面積雪（頂點色 alpha < 0.4 的不積，火堆旁用）
 // 室內（RoomScene）：頂點色 alpha < 0.05 = 自己發光（燭火、燈籠）；0.05～0.12 = 玻璃窗（藍色的玻璃透光）；0.12～0.2 = 紙窗（整片透光）
 uniform float indoor = 0.0;
 uniform vec3 window_glow = vec3(1.0);

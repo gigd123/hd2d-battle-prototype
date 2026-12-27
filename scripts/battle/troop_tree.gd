@@ -31,7 +31,7 @@ extends RefCounted
 ##   tags      AI 行為標籤（TAGS 的 id 陣列），例如 ["avoid_spears"]；行為寫在 BattleManager，不寫死在國家裡
 ##   special   true = 特色兵，可以跳階升級（蠻族：第 3 階直接升第 5 階）
 ##   rare      true = 不能從一般兵升級、也沒有下一階（赤日的戰象）；不檢查從第 1 階走不走得到
-##   start     true = 起點兵種，可以直接從第 2 階以上開始（D 國氏族親騎）；沒寫 = 只有第 1 階是起點
+##   start     true = 起點兵種，可以直接從第 2 階以上開始（D 國斯卡德海姆輕騎兵）；沒寫 = 只有第 1 階是起點
 ##   lord_only 只有某些領主才有（文字，給選單看），例如 B 國鴻翼背嵬。不進國家預設軍團，寫在國家檔的 lord_armies
 ##   origin    起點說明（只給選單看），例如 A 國騎士線的 "貴族"
 ##   snow      雪地適應（2026-12-16 C 國）：{"move": 移動倍率, "atk": 近戰出手間隔倍率, "shot": 放箭間隔倍率}。
@@ -54,7 +54,7 @@ const TIER_RULES := {
 	2: {"name": "正規", "prof": 30, "prof_low": 10, "physique": 2, "skill": 2},     # 出手快 4.5%、生命 +8%、強擊 +6%
 	3: {"name": "精銳", "prof": 60, "prof_low": 20, "physique": 5, "skill": 4},     # 出手快 9%、生命 +20%、強擊 +12%
 	4: {"name": "頂尖", "prof": 80, "prof_low": 20, "physique": 7, "skill": 6},     # 2026-12-13 加：出手快 12%、生命 +28%、強擊 +18%
-	5: {"name": "傳奇", "prof": 100, "prof_low": 30, "physique": 8, "skill": 7},    # 2026-12-16 加（只有 E 國鋼鐵大騎士）：出手快 15%、生命 +32%、強擊 +21%
+	5: {"name": "傳奇", "prof": 100, "prof_low": 30, "physique": 8, "skill": 7},    # 2026-12-16 加（只有 E 國艾森哈特禁衛騎士）：出手快 15%、生命 +32%、強擊 +21%
 }
 
 ## 彈藥（Leo 2026-12-14）：第幾階起的遠程兵算「高階」，帶兩袋箭或弩矢（投擲武器不管幾階都最多一袋）
@@ -84,13 +84,13 @@ const A_MAIL_LIGHT := {"head": "helmet", "body": "mail", "hands": "gloves", "leg
 const A_MED_HEAVY := {"head": "helmet", "body": "brigandine", "hands": "gauntlets", "legs": "boots"} # 55%
 const A_PLATE := {"head": "helmet", "body": "plate", "hands": "gauntlets", "legs": "greaves"}         # 69%（極重型）
 const A_ROYAL := {"head": "great_helm", "body": "plate", "hands": "gauntlets", "legs": "greaves"}     # 72%（頂級重型）
-# 2026-12-16 C 雪國、E 鋼鐵王國（Leo：E 的盔甲比其他國家多一些；C 精銳步兵不超過 D 精銳重裝 69%）
-const A_C_ELITE := {"head": "great_helm", "body": "brigandine", "hands": "gauntlets", "legs": "greaves"}  # 64%（C 雪國精銳衛士、貴族騎士）
+# 2026-12-16 C 伊斯卡爾王國、E 艾森哈特王國（Leo：E 的盔甲比其他國家多一些；C 精銳步兵不超過 D 精銳重裝 69%）
+const A_C_ELITE := {"head": "great_helm", "body": "brigandine", "hands": "gauntlets", "legs": "greaves"}  # 64%（C 伊斯卡爾精銳衛士、貴族騎士）
 const A_E1 := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "boots"}             # 29%（E 金屬輕甲）
 const A_E2 := {"head": "helmet", "body": "steel_mail", "hands": "gloves", "legs": "boots"}           # 49%（E 中重甲）
 const A_E3 := {"head": "helmet", "body": "steel_mail", "hands": "gauntlets", "legs": "greaves"}      # 59%（E 重甲）
-const A_E3_KNIGHT := {"head": "steel_great_helm", "body": "steel_mail", "hands": "steel_gauntlets", "legs": "steel_greaves"}  # 66%（E 鋼鐵騎士）
-const A_E4 := {"head": "helmet", "body": "plate", "hands": "steel_gauntlets", "legs": "greaves"}      # 70%（E 皇家鋼鐵衛士，比 D 精銳重裝 69% 多一點）
+const A_E3_KNIGHT := {"head": "steel_great_helm", "body": "steel_mail", "hands": "steel_gauntlets", "legs": "steel_greaves"}  # 66%（E 艾森哈特騎士）
+const A_E4 := {"head": "helmet", "body": "plate", "hands": "steel_gauntlets", "legs": "greaves"}      # 70%（E 艾森哈特王室衛士，比 D 精銳重裝 69% 多一點）
 const A_E5 := {"head": "steel_great_helm", "body": "steel_plate", "hands": "steel_gauntlets", "legs": "steel_greaves"}  # 79%（E 超重甲，上限 80%）
 
 ## 通用樹
@@ -219,7 +219,7 @@ static func _build(id: String, fname: String, f: Dictionary) -> Dictionary:
 			kept.append(tid)
 		else:
 			troops.erase(tid)
-	return {"id": id, "name": fname, "tier_rules": rules, "troops": troops, "order": kept,
+	return {"id": id, "name": fname, "short": str(f.get("short", "")), "tier_rules": rules, "troops": troops, "order": kept,
 		"desc": str(f.get("desc", "")), "army": f.get("army", []), "lord_armies": f.get("lord_armies", []), "terrain_speed": f.get("terrain_speed", {}),
 		"weapon_art": f.get("weapon_art", {}), "flag": f.get("flag", {}), "lines": f.get("lines", LINES.keys())}
 
@@ -369,7 +369,8 @@ static func build_configs(base_all: Array) -> Array:
 		var lord: Dictionary = job[4]
 		var st := stats_of(fac, fac["troops"][job[2]])      # 領主只留一組裝備，熟練度仍照整個兵種算
 		var label := "T%d %s" % [int(t["tier"]), t["name"]]
-		if fac["id"] != GENERIC_ID:
+		# 兵種名稱已經帶國名（艾森哈特騎士）就不再加一次；沒帶國名的特殊單位（雪熊戰士）、蠻族照舊加在前面
+		if fac["id"] != GENERIC_ID and (fac["short"] == "" or not str(t["name"]).begins_with(fac["short"])):
 			label = "%s %s" % [fac["name"], label]
 		if not lord.is_empty():
 			label = "%s %s" % [fac["name"], LordDefs.full_name(lord)]
@@ -744,6 +745,11 @@ static func lord_armies(fac_id: String) -> Array:
 	var fac := faction(fac_id)
 	return fac.get("lord_armies", []).map(func(a: Dictionary) -> Dictionary:
 		return {"id": "%s:%s" % [fac_id, a["id"]], "name": "%s：%s" % [fac["name"], a["name"]], "desc": fac["desc"], "size": int(a.get("size", 100))})
+
+
+## 兵種配置的名稱去掉前面的國名（已經知道是哪一國的地方用，欄位才放得下）
+static func plain_name(d: Dictionary) -> String:
+	return str(d["name"]).trim_prefix(str(faction(str(d.get("faction", ""))).get("name", "")) + " ")
 
 
 ## 編成預設帶幾人：國家與大部分領主 100，領主編成可以自己寫 size（孤鴻 85）

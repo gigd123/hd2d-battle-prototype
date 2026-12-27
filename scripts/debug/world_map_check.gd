@@ -932,23 +932,23 @@ func _five() -> void:
 	for p in g.info["places"]:
 		spot[p["name"]] = WorldGrid.vec(p["at"])
 	var at := func(id: String) -> Vector2: return WorldState.gate(WorldDefs.settlement(id))
-	var north: Vector2 = spot["C 國西南入口"] + Vector2(-6, 20)
-	chk("B 國北境 → C 走西南入口", g.nation_at(north) == "b" and _through(north, g.find_path(north, at.call("c_capital")), spot["C 國西南入口"]))
+	var north: Vector2 = spot["伊斯卡爾西南入口"] + Vector2(-6, 20)
+	chk("B 國北境 → C 走西南入口", g.nation_at(north) == "b" and _through(north, g.find_path(north, at.call("c_capital")), spot["伊斯卡爾西南入口"]))
 	# 東南寬口：C 國從首都南邊的山到東邊海岸，跟 A、E、D 交界一路排開的點
 	var east := [Vector2(1368, 278), Vector2(1395, 292), Vector2(1425, 306), Vector2(1450, 335), Vector2(1550, 330), Vector2(1572, 290), Vector2(1590, 255)] \
 		.map(func(p): return Vector2((p.x - 204.0) / 2.0 - 424.0, (p.y + 10.0) / 2.0 - 250.0) * 1.5)
 	var home: Vector2 = at.call("b_capital")
 	var goal: Vector2 = at.call("c_capital")
-	var pass_at: Vector2 = spot["C 國西南入口"]
+	var pass_at: Vector2 = spot["伊斯卡爾西南入口"]
 	var best := g.path_cost(home, g.find_path(home, goal))
 	var own := g.path_cost(home, g.find_path(home, pass_at)) + g.path_cost(pass_at, g.find_path(pass_at, goal))
 	chk("B 國首都 → C 國首都走自己的西南山口不會吃虧", own < best * 1.03, "山口／最快 = %.3f" % (own / best))
 	for id in ["a_capital", "d_capital"]:
 		var way := g.find_path(at.call(id), at.call("c_capital"))
-		chk("%s → C 直接走東南寬口，不經過 B" % id, east.any(func(q): return _through(at.call(id), way, q)) and not _through(at.call(id), way, spot["C 國西南入口"]))
+		chk("%s → C 直接走東南寬口，不經過 B" % id, east.any(func(q): return _through(at.call(id), way, q)) and not _through(at.call(id), way, spot["伊斯卡爾西南入口"]))
 	chk("森林地形有出現", range(0, 40000, 7).any(func(i): return g.type_at(Vector2(i % 1200 - 600, i / 1200 * 20 - 330)) == BattleTerrain.Type.FOREST))
-	chk("A → E 走西谷口", _through(at.call("a_capital"), g.find_path(at.call("a_capital"), at.call("e_capital")), spot["E 國西谷口"]))
-	chk("D → E 走東北谷口", _through(at.call("d_capital"), g.find_path(at.call("d_capital"), at.call("e_capital")), spot["E 國東北谷口"]))
+	chk("A → E 走西谷口", _through(at.call("a_capital"), g.find_path(at.call("a_capital"), at.call("e_capital")), spot["艾森哈特西谷口"]))
+	chk("D → E 走東北谷口", _through(at.call("d_capital"), g.find_path(at.call("d_capital"), at.call("e_capital")), spot["艾森哈特東北谷口"]))
 	var west := Vector2(-450, 0)
 	var gates: Array = []
 	for e in g.info["walls"]:
@@ -956,10 +956,10 @@ func _five() -> void:
 	chk("長城北段兩個關口、南段一個", gates.size() == 3)
 	chk("境外 → B 走關口", gates.any(func(q): return _through(west, g.find_path(west, at.call("b_capital")), q)))
 	var bridges: Array = g.info["bridges"].filter(func(b): return b["big"]).map(func(b): return WorldGrid.vec(b["at"]))
-	_shut([spot["C 國西南入口"]] + east, "C 國", at.call("c_capital"), at.call("a_capital"))
-	_shut([spot["E 國西谷口"], spot["E 國東北谷口"]], "E 國", at.call("e_capital"), at.call("a_capital"))
+	_shut([spot["伊斯卡爾西南入口"]] + east, "C 國", at.call("c_capital"), at.call("a_capital"))
+	_shut([spot["艾森哈特西谷口"], spot["艾森哈特東北谷口"]], "E 國", at.call("e_capital"), at.call("a_capital"))
 	_shut(gates, "長城", west, at.call("b_capital"))
-	_shut(bridges + [spot["C 國西南入口"]], "大河與湖", at.call("b_capital"), at.call("a_capital"))
+	_shut(bridges + [spot["伊斯卡爾西南入口"]], "大河與湖", at.call("b_capital"), at.call("a_capital"))
 	# 點在海裡、山裡、湖裡
 	me["pos"] = at.call("a_capital")
 	chk("點大海走不到、軍隊不動", not w.go_point(WorldDefs.PLAYER, Vector2(570, 345)) and me["go"]["kind"] == "")
