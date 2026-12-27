@@ -155,8 +155,13 @@ static func is_lord(loadout_id: String) -> bool:
 	return loadout_id.begins_with("ld:")
 
 
+## 頭銜接在名字後面的（Leo 2026-12-27：中文的雅爾放後面，跟世界地圖的「葛蘭特伯爵」同一種寫法）；其他的（國王、將軍……）照舊放前面
+const TITLE_AFTER := ["雅爾", "頭人", "伯爵", "女伯爵", "子爵", "男爵", "騎士"]
+
+
 static func full_name(l: Dictionary) -> String:
-	return "%s %s%s" % [l["title"], l.get("epithet", ""), l["name"]]
+	var who: String = l.get("epithet", "") + l["name"]
+	return who + l["title"] if l["title"] in TITLE_AFTER else "%s %s" % [l["title"], who]
 
 
 ## 這位領主當成一個兵種時的資料：底子兵種複製一份，只留一組裝備，換外型與馬的外觀

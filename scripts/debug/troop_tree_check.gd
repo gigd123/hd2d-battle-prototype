@@ -289,7 +289,7 @@ func _check_lynx() -> void:
 	var five := WorldDefs.FIVE_LORDS.filter(func(l: Dictionary) -> bool: return str(l.get("army", "")).begins_with("d:lynx"))
 	chk("世界地圖有貓爪團的五位；讓位的領主不在地圖上、資料還在", five.size() == 5 and LordDefs.LORDS.filter(func(l: Dictionary) -> bool: return l.get("reserve", false)).size() == 5
 		and not WorldDefs.FIVE_LORDS.any(func(l: Dictionary) -> bool: return LordDefs.by_id(l.get("look", "")).get("reserve", false)))
-	chk("稱號寫法", LordDefs.full_name(LordDefs.by_id("d_bengt")) == "雅爾 「山貓」本特")
+	chk("稱號寫法", LordDefs.full_name(LordDefs.by_id("d_bengt")) == "「山貓」本特雅爾")
 
 
 ## 國王與領主（LordDefs，2026-12-24）：只換外觀，數值跟底子兵種那一組裝備逐欄位相同（自己拼裝備的國王只比盔甲、生命、熟練度、馬）；圖都有烘；不在兵種選單

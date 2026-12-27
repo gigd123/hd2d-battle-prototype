@@ -98,7 +98,7 @@ func build_labels(terrain: BattleTerrain) -> void:
 		if g["big"]:
 			up = 5.6
 		if not (g["lord"] as Dictionary).is_empty():
-			_label("%s\n%s%s" % [g["lord"]["title"], g["lord"].get("epithet", ""), g["lord"]["name"]], g["anchor"], up + 0.3, 36, Color(1.0, 0.84, 0.45), terrain)
+			_label(LordDefs.full_name(g["lord"]).replace(" ", "\n"), g["anchor"], up + 0.3, 36, Color(1.0, 0.84, 0.45), terrain)
 			continue
 		_label("%s\n%d 階" % [t["name"], int(t["tier"])], g["anchor"], up, 36, Color(1.0, 0.97, 0.88), terrain)
 	for r in rows:
