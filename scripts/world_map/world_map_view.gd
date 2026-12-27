@@ -72,11 +72,17 @@ func _ready() -> void:
 		ui.show_report(b.report)
 	else:
 		var saved := WorldState.load_json(WorldState.save_path()) if _can_save else null
-		_set_world(saved if saved else WorldState.new_game())
+		_set_world(saved if saved else _fresh_world())
 		ui.toast("讀取上次的進度" if saved else "地圖換成新版，舊進度不能用，重新開局" if _can_save and FileAccess.file_exists(WorldState.save_path()) else ("點地面移動，會自己繞路；M 看全圖，Esc 可以換出發的首都" if WorldDefs.grid else "點地面移動，點據點進城，點敵軍追上去開戰"), 4.0)
 	for a in args:
 		if a.begins_with("--world-shot="):
 			_shot(a.get_slice("=", 1), args)
+
+
+func _fresh_world() -> WorldState:
+	var w := WorldState.new_game()
+	WorldTribes.start(w, randi() if _can_save else 0)      # 截圖、檢查時固定，結果才會相同
+	return w
 
 
 func _set_world(w: WorldState) -> void:
@@ -114,17 +120,25 @@ func _show_owners() -> void:
 	for s in WorldDefs.settlements + WorldDefs.villages:
 		var who := WorldSiege.nation(world, s)
 		var g := WorldSiege.at(world, s["id"])
-		var now := [who, not g.is_empty(), g.get("storm", false)]
-		var was: Array = _held.get(s["id"], [s["nation"], false, false])
+		var now := [who, not g.is_empty(), g.get("storm", false), WorldTribes.flag_of(world.owners.get(s.get("town", s["id"]), {}).get("by", ""), who)]
+		var was: Array = _held.get(s["id"], [s["nation"], false, false, s["nation"]])
 		if now == was:
 			continue
 		_held[s["id"]] = now
 		var n: Node3D = _towns[s["id"]]
 		var tag := n.get_node("Label") as Label3D
-		if who != was[0]:
-			SettlementKit.set_owner_flag(n, who)
+		if who != was[0] or now[3] != was[3]:
+			SettlementKit.set_owner_flag(n, now[3])
 			tag.modulate = WorldMapArt.name_color(who)
 		tag.text = ("正在攻城\n" if now[2] else "被圍攻\n" if now[1] else "") + s["name"]
+
+
+## 離開地圖的軍隊（退回境外的部落）：節點也拿掉
+func _drop_gone() -> void:
+	for id in _nodes.keys():
+		if world.party(id).is_empty():
+			_nodes[id].queue_free()
+			_nodes.erase(id)
 
 
 ## 玩家看得到多遠
@@ -216,6 +230,7 @@ func _process(delta: float) -> void:
 			world.tick()
 			_read_events()
 		_show_owners()
+		_drop_gone()
 	_look_around()
 	_preload.poll()
 	_draw_parties()
@@ -230,6 +245,12 @@ func _read_events() -> void:
 	for e in evs:
 		if e["kind"] == "news":
 			ui.add_news(world.date_text().get_slice("　", 0) + "　" + e["text"])
+			continue
+		if e["kind"] == "raid":
+			if e["text"] != "":
+				ui.add_news(world.date_text().get_slice("　", 0) + "　" + e["text"])
+			if e["toast"] != "":
+				ui.toast(e["toast"], 6.0)
 			continue
 		if e["kind"] == "call":
 			ui.add_news(world.date_text().get_slice("　", 0) + "　" + e["text"])
@@ -366,7 +387,7 @@ func leave_town() -> void:
 
 
 func new_game() -> void:
-	_set_world(WorldState.new_game())
+	_set_world(_fresh_world())
 	ui.toast("重新開局")
 
 
@@ -388,6 +409,16 @@ func start_from(town: String) -> void:
 	p["inside"] = ""
 	p["pos"] = WorldState.gate(WorldDefs.settlement(town))
 	_set_world(world)
+
+
+## 測試用：部落馬上出現在長城外，玩家搬到要被打的那座據點門口看
+func test_raid() -> void:
+	var town := WorldTribes.test_now(world)
+	if town == "":
+		ui.toast("現在已經有部落入侵，等這一次結束")
+		return
+	start_from(town)
+	_read_events()
 
 
 ## 測試用：隨便少掉一些人，好試補兵與傷兵恢復（倒下的 7 成陣亡、3 成受傷）
@@ -541,10 +572,11 @@ func _draw_parties() -> void:
 				_nodes.erase(p["id"])          # 離得很遠了：連同圖一起放掉，再遇到時背景重讀
 				n.queue_free()
 			continue
-		n.position = WorldMapArt.at3((_prev[p["id"]] as Vector2).lerp(p["pos"], k))
+		var from: Vector2 = _prev.get(p["id"], p["pos"])      # 剛出現在地圖上的還沒有上一步
+		n.position = WorldMapArt.at3(from.lerp(p["pos"], k))
 		if p["fight"] != "":
 			n.face_foe(p["pos"], world.party(p["fight"])["pos"])
-		n.animate(p, _prev[p["id"]], running(), _cam.global_basis, _clock)
+		n.animate(p, from, running(), _cam.global_basis, _clock)
 		var tag := n.get_node("Label") as Label3D
 		if not tag.has_meta("y"):
 			tag.set_meta("y", tag.position.y)

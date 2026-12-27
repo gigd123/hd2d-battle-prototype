@@ -75,11 +75,12 @@ static func defenders(w: WorldState, town: String) -> Array:
 
 
 static func _edge(who: String, s: Dictionary, owner: String) -> float:
-	return WorldBattle.edge(who, owner, WorldDefs.terrain_at(WorldState.gate(s))) / float(WorldDefs.WALL[s["nation"]])
+	return WorldBattle.edge(who, owner, WorldDefs.terrain_at(WorldState.gate(s))) / float(WorldDefs.WALL[s["nation"]]) \
+		* float(WorldTribes.STORM.get(who, 1.0)) / float(WorldTribes.HOLD.get(owner, 1.0))
 
 
-## 這些軍隊攻這座據點的兵力比，已算進城牆與裡面的領主
-static func odds(w: WorldState, attackers: Array, s: Dictionary) -> float:
+## 這些軍隊攻這座據點的兵力比，已算進城牆與裡面的領主。more = 還會趕回來守的
+static func odds(w: WorldState, attackers: Array, s: Dictionary, more := []) -> float:
 	if attackers.is_empty():
 		return 0.0
 	var owner := nation(w, s)
@@ -87,7 +88,7 @@ static func odds(w: WorldState, attackers: Array, s: Dictionary) -> float:
 	for p in attackers:
 		a += WorldState.sums(p)["str"]
 	var d := _guard_strength(owner, guard(w, s))
-	for p in defenders(w, s["id"]):
+	for p in defenders(w, s["id"]) + more:
 		d += WorldState.sums(p)["str"]
 	if w.player()["inside"] == s["id"]:        # 玩家可能會親自守
 		d += WorldState.sums(w.player())["str"]
@@ -158,8 +159,10 @@ static func _total(list: Array) -> float:
 	return sum
 
 
-## 這個國家只剩一座據點
+## 這個國家只剩一座據點。部落不算：全丟了就退回境外
 static func _last(w: WorldState, who: String) -> bool:
+	if WorldTribes.has(who):
+		return false
 	var n := 0
 	for s in WorldDefs.settlements:
 		if nation(w, s) == who:
@@ -359,6 +362,7 @@ static func _take(w: WorldState, g: Dictionary, s: Dictionary, owner: String, le
 	else:
 		w.owners[s["id"]] = {"nation": g["nation"], "by": lead["id"]}
 	w.events.append({"kind": "news", "text": "%s %s%s（原屬%s）" % [WorldState._who(lead), "收復" if s["nation"] == g["nation"] else "攻下", s["name"], TroopTree.faction(owner)["name"]]})
+	WorldTribes.taken(w, s, owner, lead)
 	# 留一部分人守城，不會憑空多出守軍
 	var left := 0
 	var carry := [0.5]
