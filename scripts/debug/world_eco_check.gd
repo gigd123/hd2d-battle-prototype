@@ -161,8 +161,55 @@ func _rules() -> void:
 	w.eco["gold"] = 0
 	_hours(w, 24.0)
 	chk("發不出軍餉：最貴的先走", WorldEco.heads(me) == 28 and me["troops"][-1]["n"] == 8, str(me["troops"][-1]["n"]))
+	_upgrades()
 	# 戰鬥
 	_fights()
+
+
+## 士兵升級（WorldUpgrade）
+func _upgrades() -> void:
+	# 每個徵得到的兵種一路升上去都走得通、價錢與經驗大於 0、不會升成領主私兵；最高升得到第幾階
+	var good := true
+	var top := {}
+	for nation in ["a", "b", "c", "d", "e"]:
+		var todo: Array = []
+		for line in WorldEco.LINE_SHARE:
+			for t in [1, 2]:
+				todo.append_array(WorldEco._picks(nation, line, t).map(func(id): return TroopTree.config_id(nation, id)))
+		top[nation] = 0
+		while not todo.is_empty():
+			var from: String = todo.pop_back()
+			top[nation] = maxi(top[nation], WorldEco.tier(from))
+			for to in WorldUpgrade.options(from):
+				good = good and WorldEco.tier(to) > WorldEco.tier(from) and WorldUpgrade.price(from, to) > 0 and WorldUpgrade.need(from) > 0 \
+					and not TroopTree.faction(nation)["troops"][to.get_slice(":", 2)].has("lord_only") and WorldUpgradeUi._gear(to) != ""
+				todo.append(to)
+	chk("五國的兵都能升到第 3 階以上，路線照兵種樹", good and top.values().min() >= 3, str(top))
+	var w := _quiet()
+	var me := w.player()
+	var r: Dictionary = me["troops"][0]
+	var from: String = r["loadout"]
+	var to: String = WorldUpgrade.options(from)[0]
+	chk("沒經驗不能升", WorldUpgrade.upgrade(w, from, to, 1) == 0 and WorldUpgrade.ready_all(me) == 0)
+	r["xp"] = 5 * WorldUpgrade.need(from) + 3
+	var cost := WorldUpgrade.price(from, to)
+	w.eco["gold"] = cost * 3 + 1
+	chk("錢只夠三個就升三個，人數不變、剩下的經驗還在", WorldUpgrade.upgrade(w, from, to, 99) == 3 and w.eco["gold"] == 1 and WorldEco.heads(me) == 20
+		and r["n"] == 11 and r["xp"] == 2 * WorldUpgrade.need(from) + 3 and me["troops"][-1]["loadout"] == to and me["troops"][-1]["n"] == 3)
+	w.eco["gold"] = 100000
+	r["w"] = r["n"] - 1
+	r["n"] = 1
+	chk("傷兵不能升；不在樹上的不能升", WorldUpgrade.ready(r) == 1 and WorldUpgrade.upgrade(w, from, from, 1) == 0 and WorldUpgrade.upgrade(w, from, to, 99) == 1)
+	r["xp"] = 100
+	WorldEco.dismiss(w, from, 5)
+	chk("走了一半的人，經驗少一半", r["cap"] == 5 and r["xp"] == 50)
+	WorldUpgrade.drill(me, 100000.0)
+	chk("經驗最多存到每個人都能升一階", r["xp"] == 5 * WorldUpgrade.need(from))
+	WorldEco._add(me, from, 5)
+	chk("新兵進來，合計的經驗不變", r["xp"] == 5 * WorldUpgrade.need(from) and r["cap"] == 10)
+	var res := BattleResult.new()
+	res.sides = [[{"loadout": from, "start": 20, "dead": 5, "fled": 0, "alive": 15}], [{"loadout": to, "start": 20, "dead": 8, "fled": 12, "alive": 0}]]
+	chk("20 人打倒 8 個第 2 階：每人 6", is_equal_approx(WorldUpgrade.per_head(res), 6.0))
 
 
 ## 兩份世界哪裡不同，給人看的
@@ -201,7 +248,8 @@ func _fights() -> void:
 			good = good and (w.party(foe["id"]).is_empty() if bandit else WorldSiege.nation(w, WorldDefs.settlement(foe["inside"])) == "b")
 			if i < 6:
 				print("[world_eco]     %s" % "　".join(b.report))
-		good = good and me["troops"].all(func(r): return r["cap"] == r["n"] + r["w"] and r["cap"] > 0)
+		good = good and me["troops"].all(func(r): return r["cap"] == r["n"] + r["w"] and r["cap"] > 0 and r["xp"] <= r["cap"] * WorldUpgrade.need(r["loadout"]))
+		good = good and (b.end != WorldBattle.End.WIN or b.report.any(func(t): return t.begins_with("士兵經驗")))
 	chk("60 場：打贏有錢、強盜打輸就消失、名冊對得起來", good, str(ends))
 	# 跟友軍一起打：照兵力分
 	var w := _quiet()
@@ -266,6 +314,8 @@ func _fights() -> void:
 	w.go_town(WorldDefs.PLAYER, "a_village_mill")
 	for i in 700:
 		w.tick()
+	WorldUpgrade.drill(w.player(), 25.0)
+	WorldUpgrade.upgrade(w, w.player()["troops"][0]["loadout"], WorldUpgrade.options(w.player()["troops"][0]["loadout"])[0], 4)
 	WorldEco.hire(w, WorldDefs.settlement("a_village_mill"), WorldEco.offers(w, WorldDefs.settlement("a_village_mill"))[0]["loadout"], 2)
 	var v := WorldState.from_dict(JSON.parse_string(JSON.stringify(w.to_dict(), "", true, true)))
 	good = v.to_dict() == w.to_dict()
@@ -314,7 +364,7 @@ func _life(k: int) -> Dictionary:
 	w.ticks = k * 7
 	WorldBandits.fill(w)
 	var me := w.player()
-	var log := {"win": 0, "lose": 0, "loot": 0, "wage": 0, "left": 0, "lord": 0}
+	var log := {"win": 0, "lose": 0, "loot": 0, "wage": 0, "left": 0, "lord": 0, "ups": 0, "up_gold": 0}
 	var line := ""
 	var visit := 0
 	for t in int(60 * 24 / WorldState.TICK):
@@ -339,10 +389,12 @@ func _life(k: int) -> Dictionary:
 				while st.spend_point("command"):
 					pass
 				log["win" if b.won() else "lose"] += 1
+				_train(w, log)
 				log["loot"] += maxi(WorldLoot.worth(w.eco["goods"]) - g, 0)
 				break
 			if e["kind"] == "arrive" and e["party"] == WorldDefs.PLAYER:
 				_shop(w, WorldDefs.settlement(e["id"]))
+				_train(w, log)
 				visit = w.ticks
 		w.events.clear()
 		if t % 480 == 0 and t % (480 * 10) == 0:
@@ -369,7 +421,27 @@ func _life(k: int) -> Dictionary:
 	for r in me["troops"]:
 		log["worth"] += int(r["cap"]) * WorldEco.hire_price(r["loadout"])
 	print("[world_eco]     第 %d 次（%s）每 10 天：%s → %d 人、%d 金、日餉 %d；勝 %d 敗 %d、戰利品 %d 金、缺糧缺餉 %d 次、遇到領主 %d 次、聲望 %d、統率 %d、上限 %d" % [k, home["name"], line, log["men"], w.eco["gold"], WorldEco.wages(me), log["win"], log["lose"], log["loot"], log["left"], log["lord"], w.eco["renown"], st.skill("command"), WorldEco.limit(w)])
+	var by := [0, 0, 0, 0, 0]
+	for r in me["troops"]:
+		by[WorldEco.tier(r["loadout"]) - 1] += int(r["cap"])
+	print("[world_eco]         第 1～5 階 %s；升級 %d 人次、花 %d 金；第一次有第 3 階：第 %s 天、第 4 階：第 %s 天" % [by, log["ups"], log["up_gold"], log.get(3, "—"), log.get(4, "—")])
 	return log
+
+
+## 升得起的都升（留幾天軍餉），貴的兵先；分支輪流選
+func _train(w: WorldState, log: Dictionary) -> void:
+	var me := w.player()
+	for r in me["troops"].duplicate():
+		var ups := WorldUpgrade.options(r["loadout"])
+		while WorldUpgrade.ready(r) > 0:
+			var to: String = ups[int(log["ups"]) % ups.size()]
+			var cost := WorldUpgrade.price(r["loadout"], to)
+			if int(w.eco["gold"]) - cost < WorldEco.wages(me) * 8 or WorldUpgrade.upgrade(w, r["loadout"], to, 1) == 0:
+				break
+			log["ups"] += 1
+			log["up_gold"] += cost
+			if not log.has(WorldEco.tier(to)):
+				log[WorldEco.tier(to)] = w.ticks / 480
 
 
 ## 先留 5 天軍餉，剩下的錢徵兵；糧補到 10 天
@@ -409,6 +481,20 @@ func _view() -> void:
 		view.ui._menu.find_children("*", "Button", true, false).filter(func(b): return b.text == "買滿")[0].pressed.emit()
 		chk("%s：遣散、買糧有用" % id, WorldEco.heads(w.player()) == had - 1 and w.eco["food"] > food)
 		view.ui.close_menu()
+	var from: String = w.player()["troops"][0]["loadout"]
+	WorldUpgrade.drill(w.player(), 1000.0)
+	view.ui.refresh()
+	chk("右下的部隊按鈕寫有幾人可以升級", "可升級" in view.ui._troops_btn.text, view.ui._troops_btn.text)
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_U
+	key.pressed = true
+	view._unhandled_input(key)
+	await get_tree().process_frame
+	var all: Array = view.ui._menu.find_children("*", "Button", true, false).filter(func(b): return b.text.begins_with("全升") and not b.disabled)
+	all[0].pressed.emit()
+	await get_tree().process_frame
+	chk("按 U 打開部隊視窗，按全升有用", view.ui.menu_open() and not w.player()["troops"].any(func(r): return r["loadout"] == from))
+	view.ui.close_menu()
 	w.eco["goods"] = {"weapon:sword": 3, "horse:warhorse": 1}
 	var gold: int = w.eco["gold"]
 	WorldEcoUi.show_goods(view.ui, "a_capital")

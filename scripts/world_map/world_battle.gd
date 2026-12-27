@@ -20,6 +20,7 @@ var can_save := true
 var end := -1                              # 怎麼收場（End），-1 = 還沒
 var done := false                          # 已經寫回名冊（同一場不會寫兩次）
 var _spoils := {}                          # 打贏時的戰利品（WorldEco.spoils）
+var _drill := 0.0                          # 這一場每個士兵分到的經驗（WorldUpgrade.per_head）
 var report: Array[String] = []             # 戰報（第一行是標題）
 ## 兩方主將的能力：第一版領主不成長，每場都用全新的一份，不動測試平台藍、紅主將的成長存檔
 var lord_stats: Array[CharacterStats] = [CharacterStats.from_profile("lord"), CharacterStats.from_profile("lord")]
@@ -433,6 +434,8 @@ func _close(how: End, res: BattleResult) -> void:
 	end = how
 	if how == End.WIN and WorldEco.on():
 		_spoils = WorldEco.spoils(self, res)
+	if WorldEco.on():
+		_drill = WorldUpgrade.per_head(res)
 	if defend:
 		_close_defense(res)
 		return
@@ -474,6 +477,9 @@ func _after() -> void:
 		if not _spoils.is_empty():
 			report.append_array(WorldEco.take_spoils(world, _spoils))
 		WorldEco.trim(world.player())
+		var line := WorldUpgrade.drill(world.player(), _drill)
+		if line != "":
+			report.append(line)
 	world.player()["safe"] = world.ticks + int(WorldDefs.SAFE_HOURS / WorldState.TICK)
 	if can_save:
 		world.save_json(WorldState.save_path())
@@ -599,6 +605,9 @@ static func _settle(p: Dictionary, rows: Array, fled_back: float, alive_back: fl
 			hurt += w
 			lost += int(e["fled"]) - f + int(e["alive"]) - a
 			break
+	if p["id"] == WorldDefs.PLAYER and WorldEco.on():
+		for r in p["troops"]:                  # 陣亡、走散的人不帶走經驗：留給活下來的同袍（WorldEco.trim 看 cap 有沒有變少）
+			r["cap"] = int(r["n"]) + int(r["w"])
 	WorldState.changed(p)
 	return "%s：陣亡 %d、受傷 %d%s，剩 %d 人" % [p["name"], dead, hurt, "、走散 %d" % lost if lost > 0 else "", WorldState.count(p, "n")]
 

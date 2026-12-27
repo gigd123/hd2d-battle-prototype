@@ -36,7 +36,7 @@ const WAGE_CAV := 2.5                      # 4 階騎兵 18 = 3 階步兵的 4.5
 # --- 徵兵 ---
 const RESTOCK_DAYS := 5.0                  # 幾天換一批
 const SLOTS := {"village": Vector2i(6, 10), "castle": Vector2i(5, 8), "city": Vector2i(10, 16), "capital": Vector2i(10, 16)}
-const TIERS := {"village": [1.0], "castle": [0.5, 0.5], "city": [0.5, 0.5], "capital": [0.5, 0.5]}      # 第 1、2 階各佔多少；更高階之後靠升級（Leo 2026-12-27）
+const TIERS := {"village": [1.0], "castle": [0.5, 0.5], "city": [0.5, 0.5], "capital": [0.5, 0.5]}      # 第 1、2 階各佔多少；更高階靠升級，見 WorldUpgrade（Leo 2026-12-27）
 const LINE_SHARE := {"infantry": 0.55, "archer": 0.30, "cavalry": 0.15}
 # --- 糧食 ---
 const FOOD_PRICE := {"village": 0.4, "city": 0.5, "castle": 0.7}      # 一份幾金
@@ -172,7 +172,10 @@ static func tick(w: WorldState) -> void:
 ## 玩家的部隊沒有固定編成：上限就是現有的人（所以據點不會免費補兵），走光的兵種拿掉
 static func trim(p: Dictionary) -> void:
 	for r in p["troops"]:
-		r["cap"] = int(r["n"]) + int(r["w"])
+		var men := int(r["n"]) + int(r["w"])
+		if r.has("xp") and men < int(r["cap"]):      # 少掉的人把自己那份經驗帶走
+			r["xp"] = int(r["xp"]) * men / int(r["cap"])
+		r["cap"] = men
 	p["troops"] = p["troops"].filter(func(r): return r["cap"] > 0)
 
 

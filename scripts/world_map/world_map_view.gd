@@ -487,6 +487,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_SPACE: toggle_wait()
 			KEY_1, KEY_2, KEY_3: speed_i = event.physical_keycode - KEY_1
 			KEY_F: _follow = true
+			KEY_U: ui.show_troops()
 
 
 func _click(at: Vector2) -> void:

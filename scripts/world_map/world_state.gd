@@ -8,7 +8,8 @@ extends RefCounted
 ##           有烘焙地圖時多一個 "path"：繞路的轉折點，最後一點是終點
 ##   inside  所在據點 id（"" = 在野外）
 ##   troops  名冊，固定順序的列 [{"loadout", "unit", "cap" 編成人數, "n" 健康, "w" 傷兵}]。
-##           loadout 跟 BattleSetup.armies、BattleResult 用同一個 id；順序固定，因為開戰名單的順序會影響勝負
+##           loadout 跟 BattleSetup.armies、BattleResult 用同一個 id；順序固定，因為開戰名單的順序會影響勝負。
+##           玩家的列多一個 "xp" 士兵經驗，見 WorldUpgrade
 ##   rest    休整到第幾個 tick 為止（戰敗後；這之前不補兵、領主不出城）
 ##   fight   正在跟哪支軍隊交戰（"" = 沒有；只有領主對領主，玩家的戰鬥在戰場打）
 ##   safe    到第幾個 tick 為止不會被追（玩家打完、撤離之後）
@@ -499,6 +500,8 @@ static func from_dict(d: Dictionary) -> WorldState:
 		for r in p["troops"]:
 			for k in ["unit", "cap", "n", "w"]:
 				r[k] = int(r[k])          # JSON 的數字讀回來都是小數
+			if r.has("xp"):
+				r["xp"] = int(r["xp"])
 		p["troops"] = _merge_replaced(p["troops"])
 		w.parties.append(p)
 	for f in d["fights"]:
@@ -545,6 +548,8 @@ static func _merge_replaced(rows: Array) -> Array:
 		if at.has(id):
 			for k in ["cap", "n", "w"]:
 				out[at[id]][k] += r[k]
+			if r.has("xp"):
+				out[at[id]]["xp"] = int(out[at[id]].get("xp", 0)) + int(r["xp"])
 			continue
 		r["loadout"] = id
 		at[id] = out.size()
