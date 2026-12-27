@@ -3830,6 +3830,10 @@ func _nearest_by_squads(i: int, p: Vector3, my_team: int, max_d: float) -> int:
 			and absf(pos[i].z - siege.ram_pos.z) > SIEGE_ARC_RAM_Z
 	if lpref:
 		prune = SIEGE_ARC_LADDER_PREF
+	# 雙方弓弩的任務（2026-12-27，C++ 同一套）：守方城門上方、塔頂那幾隊先射推槌兵；攻方弓弩先壓制牆頂的弓弩手
+	var focus := i >= 0 and siege != null and GameConfig.siege_arc_focus and not lpref and utype[i] == UnitType.ARCHER
+	if focus:
+		prune = SIEGE_ARC_FOCUS
 	while true:
 		var ns := -1
 		var nd := INF
@@ -3849,6 +3853,8 @@ func _nearest_by_squads(i: int, p: Vector3, my_team: int, max_d: float) -> int:
 				d *= ARMOR_PREF_BASE + (1.0 - ARMOR_PREF_BASE) * _l_armor[lo[j]]
 			if lpref and _siege_ladder_target(j):
 				d *= SIEGE_ARC_LADDER_PREF
+			if focus:
+				d *= _siege_focus_mult(j, my_team)
 			if d < best_d and (siege == null or i < 0 or _siege_can_target(i, j)):
 				best_d = d
 				best = j
@@ -4362,7 +4368,8 @@ func _siege_params(sd: float) -> PackedFloat64Array:
 		SiegeMap.LADDER_CARRY_R, SiegeMap.LADDER_CARRY_SPEED, QUEUE_STOP, QUEUE_SLOW])
 	for f in siege.moat_fill:
 		a.append(1.0 if f >= 1.0 else 0.0)
-	a.append_array([1.0 if siege_stall else 0.0, STALL_REACH, STALL_LADDER_DY])
+	a.append_array([1.0 if siege_stall else 0.0, STALL_REACH, STALL_LADDER_DY, SIEGE_ARC_FOCUS if GameConfig.siege_arc_focus else 0.0,
+		SIEGE_ARC_COUNTER, LADDER_MOUTH])
 	return a
 
 
@@ -4387,6 +4394,9 @@ func _field_arrows(delta: float) -> void:
 		params.append_array([siege.ram_pos.x, siege.ram_pos.y, siege.ram_pos.z])
 		for lp in siege.ladder_pos:
 			params.append(lp.x)             # 攻城塔擋箭要知道塔在哪裡
+		for up in siege.ladder_up:
+			params.append(1.0 if up else 0.0)       # 梯口的守軍沒有城垛掩護（_at_ladder_mouth）
+		params.append_array([siege_attacker, SIEGE_ARC_FOCUS if GameConfig.siege_arc_focus else 0.0, LADDER_MOUTH])
 	var out: Array = native.arrow_pass(_decide_soa(), squad_alive, _arrow_arrays(), params, rng.state)
 	if chk:
 		var dbg0 := [dbg_arrow_hits.duplicate(), dbg_arrow_kills.duplicate(), dbg_wall_block.duplicate(), n_shield_blocks.duplicate(), n_crits.duplicate()]
@@ -5773,7 +5783,7 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 		# 盾擋箭（士兵和玩家射的箭同一套）：攻城牆頭掩護、舉盾方向射來的箭大多擋掉、正面中箭盾擋掉一部分
 		var cover := 1.0
 		if siege != null and lvl[hit] == 1 and pos[hit].x < siege.lay.wall_x1:
-			cover = SIEGE_WALL_ARROW_MULT
+			cover = 1.0 if _at_ladder_mouth(hit) else SIEGE_WALL_ARROW_MULT
 		var gh := guard[hit]
 		var sm := 1.0           # 盾的箭傷倍率（1 = 沒擋到）
 		if gh.y > 0.0 and atk_anim[hit] <= 0.0 and _l_g_arrow[lo[hit]] < 1.0 and shield_hp[hit] != 0.0 and Vector3(gh.x, 0, gh.z).dot(-flat) > GUARD_COS:
@@ -6843,6 +6853,9 @@ func _target_zone(tg: int) -> int:
 
 ## 守方遠程優先射的攻方：雲梯上、梯腳前、正在扛梯（還沒架好的梯子旁）的人
 const SIEGE_ARC_LADDER_PREF := 0.25    # 距離平方的折數（＝距離打五折）
+const SIEGE_ARC_FOCUS := 0.25          # 雙方弓弩優先目標的距離平方折數（_siege_focus_mult）
+const SIEGE_ARC_COUNTER := 0.4         # 攻方弓弩壓制牆頂弓弩手的折數
+const LADDER_MOUTH := 2.5              # 離雲梯（z）這麼近的牆頂守軍算站在梯口
 const SIEGE_ARC_RAM_Z := 9.0           # 離攻城槌（z）這麼近的守方遠程照舊射最近的（城門上方、塔頂那幾隊專射推槌兵）
 
 
@@ -6877,6 +6890,23 @@ func _siege_ladder_target(j: int) -> bool:
 		var dz := pos[j].z - lp.z
 		return dx * dx + dz * dz < SiegeMap.LADDER_CARRY_R * SiegeMap.LADDER_CARRY_R
 	return false
+
+
+## 弓弩優先射誰（距離平方的折數，1 = 照舊）（C++ 同一套）：守方射推槌兵；攻方先射梯口的守軍（掩護爬梯），再射牆頂的弓弩手
+func _siege_focus_mult(j: int, my_team: int) -> float:
+	if my_team == siege_attacker:
+		if _at_ladder_mouth(j):
+			return SIEGE_ARC_FOCUS
+		return SIEGE_ARC_COUNTER if utype[j] == UnitType.ARCHER and lvl[j] == 1 else 1.0
+	return SIEGE_ARC_FOCUS if squad_role[squad[j]] == Role.RAM and not siege.gate_broken else 1.0
+
+
+## 守軍站在架好的雲梯梯口（女兒牆的缺口）：要探出去打爬梯的人，沒有城垛掩護（C++ 同一套）
+func _at_ladder_mouth(j: int) -> bool:
+	if lvl[j] != 1 or team[j] == siege_attacker or pos[j].x >= siege.lay.wall_x1 or not GameConfig.siege_arc_focus:
+		return false
+	var lk := siege.nearest_ladder(pos[j].z)
+	return siege.ladder_up[lk] and absf(pos[j].z - siege.lay.ladder_z[lk]) < LADDER_MOUTH
 
 
 func _ladder_pref(i: int) -> int:
@@ -7476,6 +7506,45 @@ func _siege_ram_fill(att: int) -> void:
 			slot[i] = free
 
 
+## 這一方是不是由玩家帶（在場、沒倒下）。攻城測試場選觀戰時場上仍有一個站著不動的玩家角色，不算
+func _player_leads(t: int) -> bool:
+	return player != null and not player.dead and player.team == t and (GameConfig.setup == null or GameConfig.setup.player_side >= 0)
+
+
+## 城門還沒破，騎兵在城外幫不上忙：開始攻城時一部分騎兵下馬爬梯（2026-12-27 Leo），其他的騎著馬等城門破了衝進城。
+## 護甲重的先下馬（下馬後護甲還在，沒有衝撞與騎槍）；騎射手不下馬
+func _siege_cav_dismount(att: int) -> void:
+	var cav: Array[int] = []
+	for s in squad_count:
+		if squad_team[s] == att and squad_type[s] == UnitType.CAVALRY and squad_role[s] == Role.RESERVE and squad_alive[s] > 0 \
+				and _ai_mount(s) and (_l_tags[squad_lo[s]] & Tag.HORSE_ARCHER) == 0:
+			cav.append(s)
+	cav.sort_custom(func(a: int, b: int) -> bool:
+		var aa := _l_armor[squad_lo[a]]
+		var ab := _l_armor[squad_lo[b]]
+		return a < b if aa == ab else aa < ab)
+	var men := PackedInt32Array()          # 每道雲梯已經派了幾人
+	men.resize(siege.lay.ladder_z.size())
+	var total := 0
+	for s in squad_count:
+		if squad_team[s] == att and squad_role[s] == Role.NORMAL and squad_ladder[s] >= 0:
+			men[squad_ladder[s]] += squad_alive[s]
+	for s in cav:
+		total += squad_alive[s]
+	var done := 0
+	for s in cav:
+		if done + squad_alive[s] * 0.5 > total * GameConfig.siege_cav_dismount:
+			break
+		done += squad_dismount(s, false)
+		var lk := men.find(Array(men).min())
+		men[lk] += squad_alive[s]
+		squad_role[s] = Role.NORMAL
+		squad_order[s] = Order.CHARGE
+		squad_ladder[s] = lk
+	if done > 0:
+		siege_event.emit("攻方一部分騎兵下馬爬梯")
+
+
 ## 這一隊下不下馬由電腦決定：攻城 AI 本來就指揮雙方所有小隊；玩家對這隊按過下馬／上馬鍵，之後就照玩家的，電腦不再動它
 func _ai_mount(s: int) -> bool:
 	return not _mount_by_player.has(s)
@@ -7563,6 +7632,8 @@ func _siege_army_tick(delta: float) -> void:
 			if squad_team[s] == att and squad_type[s] == UnitType.INFANTRY:
 				squad_order[s] = Order.CHARGE
 		siege_event.emit("攻城開始！")
+		if not _player_leads(att):
+			_siege_cav_dismount(att)          # 玩家帶的攻方由玩家自己按 M 決定
 	if siege.gate_broken:
 		_on_gate_broken()
 	_siege_yard_check(att)
@@ -7713,7 +7784,7 @@ func _siege_stats_text() -> String:
 		ram = "攻城槌距城門 %.0f m（推槌 %d 人）" % [siege.ram_stop_x() - siege.ram_pos.x, siege.ram_crew]
 	var s := "攻城戰（你是%s）　攻方 %d/%d　守方 %d/%d　城門 %d/%d　%s　剩餘 %d:%02d" % [
 		you, alive_count[att], _siege_start_counts[att], alive_count[dfd], _siege_start_counts[dfd],
-		int(siege.gate_hp), int(siege.lay.gate_hp), ram, int(left) / 60, int(left) % 60]
+		int(siege.gate_hp), int(siege.lay.gate_hp * GameConfig.gate_hp_mult), ram, int(left) / 60, int(left) % 60]
 	s += "\n戰場邏輯 %.2f ms（網格 %.2f／決策 %.2f［%d 次］／移動戰鬥 %.2f／箭矢 %.2f［%d 支］）　士兵畫面 %.2f ms" % [
 		t_total / 1000.0, t_grid / 1000.0, t_think / 1000.0, think_calls, t_move / 1000.0, t_arrows / 1000.0, arrows_in_flight, t_render / 1000.0]
 	if winner != -1:

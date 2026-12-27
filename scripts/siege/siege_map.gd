@@ -173,7 +173,7 @@ func set_hd_look(on: bool) -> void:
 
 
 func reset() -> void:
-	gate_hp = lay.gate_hp
+	gate_hp = lay.gate_hp * GameConfig.gate_hp_mult
 	gate_broken = false
 	ram_pos = Vector3(lay.ram_x, terrain.get_height(lay.ram_x, lay.gate_z), lay.gate_z)
 	ram_hit_t = RAM_HIT_INTERVAL
