@@ -23,6 +23,11 @@
    },
    {
     "unit": 0,
+    "loadout": "tt:b:b_elite_spear",
+    "count": 10
+   },
+   {
+    "unit": 0,
     "loadout": "tt:b:b_dao_shield",
     "count": 10
    },
@@ -33,7 +38,17 @@
    },
    {
     "unit": 0,
+    "loadout": "tt:b:b_elite_dao",
+    "count": 10
+   },
+   {
+    "unit": 0,
     "loadout": "tt:b:b_modao",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:b:b_elite_modao",
     "count": 10
    },
    {
@@ -54,6 +69,11 @@
    {
     "unit": 1,
     "loadout": "tt:b:b_heavy_xbow",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:b:b_elite_xbow",
     "count": 10
    },
    {
@@ -95,6 +115,11 @@
    },
    {
     "unit": 0,
+    "loadout": "tt:b:b_elite_spear",
+    "count": 10
+   },
+   {
+    "unit": 0,
     "loadout": "tt:b:b_dao_shield",
     "count": 10
    },
@@ -105,7 +130,17 @@
    },
    {
     "unit": 0,
+    "loadout": "tt:b:b_elite_dao",
+    "count": 10
+   },
+   {
+    "unit": 0,
     "loadout": "tt:b:b_modao",
+    "count": 10
+   },
+   {
+    "unit": 0,
+    "loadout": "tt:b:b_elite_modao",
     "count": 10
    },
    {
@@ -126,6 +161,11 @@
    {
     "unit": 1,
     "loadout": "tt:b:b_heavy_xbow",
+    "count": 10
+   },
+   {
+    "unit": 1,
+    "loadout": "tt:b:b_elite_xbow",
     "count": 10
    },
    {

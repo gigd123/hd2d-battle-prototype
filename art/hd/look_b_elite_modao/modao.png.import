@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://lt3uoos7de3n"
+path="res://.godot/imported/modao.png-247c1039d0975b0f528ffe3fd4e95b5c.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_b_elite_modao/modao.png"
+dest_files=["res://.godot/imported/modao.png-247c1039d0975b0f528ffe3fd4e95b5c.ctex"]
+
+[params]
+
