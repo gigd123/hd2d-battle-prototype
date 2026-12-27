@@ -35,8 +35,8 @@ const NATURE := {
 	"c_king": ["wary", "pragmatic"], "c_elin": ["kind"], "c_haakon": ["warlike"], "c_usha": ["wary"], "c_herold": ["kind", "pragmatic"], "c_signe": ["loyal"],
 	"c_rodmar": ["proud"], "c_ulfar": ["warlike"], "c_adalbert": ["upright"], "c_torben": ["pragmatic"], "c_naima": ["kind"], "c_jorg": ["greedy"],
 	"c_anselm": ["upright"], "c_tibor": ["loyal"], "c_herbert": ["pragmatic"],
-	"d_chief": ["warlike", "proud"], "d_harvar": ["pragmatic"], "d_bengt": ["pragmatic", "loyal"], "d_sigrid": ["upright", "warlike"], "d_branka": ["warlike"], "d_gorm": ["proud"],
-	"d_magnus": ["warlike"], "d_jorn": ["kind"], "d_halstein": ["loyal"], "d_ingvi": ["upright"], "d_folke": ["warlike", "loyal"], "d_runa": ["wary"], "d_torvald": ["kind"], "d_oddny": ["greedy"],
+	"d_chief": ["warlike", "proud"], "d_harvar": ["pragmatic"], "d_bengt": ["upright", "pragmatic"], "d_sigrid": ["upright", "warlike"], "d_branka": ["warlike"], "d_gorm": ["proud"],
+	"d_magnus": ["upright"], "d_jorn": ["kind"], "d_halstein": ["loyal"], "d_ingvi": ["upright"], "d_folke": ["warlike", "loyal"], "d_runa": ["wary"], "d_torvald": ["kind"], "d_oddny": ["greedy"],
 	"e_king": ["kind", "upright"], "e_matilda": ["upright", "loyal"], "e_konrad": ["warlike", "loyal"], "e_rudolf": ["kind"], "e_greta": ["upright"],
 }
 # --- 領主之間的底 ---
