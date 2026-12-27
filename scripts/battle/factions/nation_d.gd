@@ -114,7 +114,7 @@ const FACTION := {
 		# 裝甲 60%、馬甲 25% 是 Leo 給的數字，直接寫在 over。落馬後沒丟完的斧頭照樣能丟
 		{"id": "d_lynx", "name": "山貓騎士", "look": "y_d_lynx", "line": "cavalry", "tier": 3, "start": true, "lord_only": "貓爪團的領主",
 			"kit": {"weapon": "lynx_axe", "shield": "cav_large", "throw": "throwing_axe", "bags_add": 1, "over": {"armor_reduce": 0.60}},
-			"armor": TroopTree.A_PLATE, "horse": "heavy_horse_d", "tags": ["avoid_spears"], "origin": "貓爪團領主的私兵（不從民兵開始，沒有更高階）", "upgrades": []},
+			"armor": TroopTree.A_PLATE, "horse": "barded_horse_d", "tags": ["avoid_spears"], "origin": "貓爪團領主的私兵（不從民兵開始，沒有更高階）", "upgrades": []},
 	],
 	"army": [
 		["d_sword_warrior", 16], ["d_heavy_sword", 16], ["d_elite_heavy", 8], ["d_berserker", 16], ["d_elite_berserker", 6],
