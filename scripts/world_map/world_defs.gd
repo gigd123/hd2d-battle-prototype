@@ -251,7 +251,7 @@ const FIVE_LORDS := [
 	{"name": "裴玄度", "look": "b_pei", "nation": "b", "size": 130, "seat": "b_castle_palace"},
 	{"name": "薛鎮", "look": "b_xue", "nation": "b", "size": 120, "seat": "b_castle_lock"},
 	{"name": "秦牧野", "look": "b_qin", "nation": "b", "size": 130, "seat": "b_castle_eight"},
-	{"name": "沈淵", "look": "b_shenyue", "nation": "b", "size": 125, "seat": "b_castle_sea"},
+	{"name": "沈淵", "look": "b_shenyue", "nation": "b", "size": 125, "seat": "b_castle_sea", "army": "b:shenyuan"},
 	{"name": "韓烈", "look": "b_hanlie", "nation": "b", "size": 120, "seat": "b_castle_karst"},
 	{"name": "田大成", "look": "b_tian", "nation": "b", "size": 75, "seat": "b_village_terrace", "village": true},
 	{"name": "杜九", "look": "b_du", "nation": "b", "size": 80, "seat": "b_village_road", "village": true},
