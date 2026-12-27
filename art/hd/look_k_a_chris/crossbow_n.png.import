@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://p36he3w4o8yt"
+path="res://.godot/imported/crossbow_n.png-fe43c22632813fbd4e52c24a5801c9ec.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_k_a_chris/crossbow_n.png"
+dest_files=["res://.godot/imported/crossbow_n.png-fe43c22632813fbd4e52c24a5801c9ec.ctex"]
+
+[params]
+

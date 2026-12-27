@@ -56,6 +56,11 @@ const HORSES := {
 	"heavy_horse_a": {"name": "重型戰馬", "hp": 110.0, "armor_reduce": 0.25, "speed": 0.95, "art": "horse_a_knight"},
 	# A 重裝騎士的馬（2026-12-23）：數值跟 royal_horse 一模一樣（要改兩匹一起改），只換藍白馬衣與鐵甲的圖
 	"royal_horse_a": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_a_royal"},
+	# A 疾風騎士、鐵岩騎士的馬（Leo 2026-12-27）。Leo 給的目標是疾風戰馬 180 血／32%／1.1、鐵岩戰馬 190 血／38%／0.95，那是配合全部戰馬調整後的新數值；
+	# 新數值還沒套用前，血量先照現在的表等比例縮（疾風略低於優質重型戰馬、鐵岩略低於鋼鐵披甲戰馬），減傷與速度已經是 Leo 的數字
+	"gale_horse": {"name": "疾風戰馬", "hp": 115.0, "armor_reduce": 0.32, "speed": 1.1, "art": "horse_a_gale"},
+	"gale_horse_edward": {"name": "疾風戰馬", "hp": 115.0, "armor_reduce": 0.32, "speed": 1.1, "art": "horse_l_a_edward"},
+	"ironrock_horse": {"name": "鐵岩戰馬", "hp": 135.0, "armor_reduce": 0.38, "speed": 0.95, "art": "horse_a_ironrock"},
 	# C 騎兵線的馬（2026-12-23）：數值跟 light_horse、warhorse、barded_horse、heavy_horse 一模一樣（要改一起改），只換毛色與馬具的圖
 	"light_horse_c": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12, "art": "horse_c_light"},
 	"warhorse_c": {"name": "戰馬", "hp": 90.0, "armor_reduce": 0.0, "art": "horse_c_cav"},
@@ -113,7 +118,6 @@ const HORSES := {
 	"royal_horse_a_deane": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_l_a_deane"},
 	"royal_horse_a_hobart": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_l_a_hobart"},
 	"royal_horse_a_durand": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_l_a_durand"},
-	"royal_horse_a_edward": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_l_a_edward"},
 	"royal_horse_b_xiedong": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_l_b_xiedong"},
 	"royal_horse_f_moragh": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_l_f_moragh"},
 	"royal_horse_a_marshal": {"name": "優質重型戰馬", "hp": 125.0, "armor_reduce": 0.3, "speed": 1.0, "art": "horse_l_a_marshal"},

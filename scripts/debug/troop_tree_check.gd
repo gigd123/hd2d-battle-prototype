@@ -259,6 +259,7 @@ func _ready() -> void:
 	chk("希格麗德的私兵：盾女 33 人；不在 D 國預設軍團", sig.size() == 1 and int(sig[0]["count"]) == 33
 		and not TroopTree.army_rows("d", 100).any(func(r: Dictionary) -> bool: return r["loadout"] == "tt:d:d_shieldmaiden"))
 	_check_lynx()
+	_check_gale_ironrock()
 	for nid in ["a", "b", "d", "c", "e"]:
 		print(TroopTree.dump(nid))
 
@@ -269,6 +270,33 @@ func _ready() -> void:
 	print(TroopTree.dump("example"))
 	print("[troop_tree] %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)
+
+
+## 疾風騎士、鐵岩騎士（Leo 2026-12-27）：減傷 65%／75%、馬的減傷與速度、鐵岩步戰也有弩；四份編成的私兵比例；霍巴特讓位給克里斯
+func _check_gale_ironrock() -> void:
+	var g := UnitDefs.get_def(UnitDefs.index_of("tt:a:a_gale"))
+	var gh: Dictionary = TroopDefs.HORSES[g["horse"]]
+	chk("疾風騎士：第 4 階、裝甲 65%、馬甲 32%、馬速 1.1、約三成拿雙手劍", int(g["tier"]) == 4 and is_equal_approx(g["armor_reduce"], 0.65) and gh["armor_reduce"] == 0.32 and gh["speed"] == 1.1
+		and TroopTree.faction("a")["troops"]["a_gale"]["mix"].map(func(k: Dictionary) -> int: return k["w"]) == [7, 3], "%.2f %s" % [g["armor_reduce"], gh])
+	var r := UnitDefs.get_def(UnitDefs.index_of("tt:a:a_ironrock"))
+	var rh: Dictionary = TroopDefs.HORSES[r["horse"]]
+	chk("鐵岩騎士：裝甲 75%、馬甲 38%、馬速 0.95、鐵岩錘加盾、沒有騎槍", is_equal_approx(r["armor_reduce"], 0.75) and rh["armor_reduce"] == 0.38 and rh["speed"] == 0.95
+		and r["weapon_id"] == "ironrock_mace" and r["shield"] and int(r["alt"]) < 0, "%.2f %s" % [r["armor_reduce"], rh])
+	var foot := UnitDefs.get_def(int(r["dismount"]))
+	var fb := UnitDefs.get_def(int(foot["ws_bow"]))
+	chk("鐵岩騎士：馬上一次射 2 支騎弩；下馬後先射弩再拿同一把錘", UnitDefs.get_def(int(r["ws_bow"]))["weapon_id"] == "cav_xbow" and int(r["ws_volley"]) == 2
+		and foot["weapon_id"] == "ironrock_mace_foot" and foot["shield"] and fb["weapon_id"] == "crossbow" and fb["ws_role"] == "bow" and int(fb["ws_main"]) == int(r["dismount"]), str(fb["weapon_id"]))
+	for id in ["a_gale", "a_ironrock"]:
+		chk("%s 不在 A 國預設軍團" % id, not TroopTree.army_rows("a", 100).any(func(q: Dictionary) -> bool: return q["loadout"] == "tt:a:" + id))
+	for q in [["a:edward", "a_gale", 20], ["a:grant", "a_gale", 10], ["a:chris", "a_ironrock", 20], ["a:gerwin", "a_ironrock", 10]]:
+		var n := 0
+		var all := 0
+		for row: Dictionary in TroopTree.army_rows(q[0], 100):
+			all += int(row["count"])
+			n += int(row["count"]) if row["loadout"] == "tt:a:" + q[1] else 0
+		chk("領主編成 %s：100 人裡 %s %d 人" % q, all == 100 and n == q[2], "%d／%d" % [n, all])
+		chk("世界地圖有一位領主帶 %s" % q[0], WorldDefs.FIVE_LORDS.filter(func(l: Dictionary) -> bool: return str(l.get("army", "")) == q[0]).size() == 1)
+	chk("稱號寫法：「鐵岩」克里斯男爵", LordDefs.full_name(LordDefs.by_id("a_chris")) == "「鐵岩」克里斯男爵", LordDefs.full_name(LordDefs.by_id("a_chris")))
 
 
 ## 山貓騎士與貓爪團（Leo 2026-12-27）：裝甲 60%、馬甲 25%、兩袋投擲斧（落馬後也在）；三份編成的騎兵比例
@@ -287,7 +315,7 @@ func _check_lynx() -> void:
 			n[2] += int(r["count"]) if r["loadout"] == "tt:d:d_lynx" else 0
 		chk("領主編成 %s：100 人裡騎兵 %d 人、山貓騎士 %d 人" % q, n == [100, q[1], q[2]], str(n))
 	var five := WorldDefs.FIVE_LORDS.filter(func(l: Dictionary) -> bool: return str(l.get("army", "")).begins_with("d:lynx"))
-	chk("世界地圖有貓爪團的五位；讓位的領主不在地圖上、資料還在", five.size() == 5 and LordDefs.LORDS.filter(func(l: Dictionary) -> bool: return l.get("reserve", false)).size() == 5
+	chk("世界地圖有貓爪團的五位；讓位的領主不在地圖上、資料還在", five.size() == 5 and LordDefs.LORDS.filter(func(l: Dictionary) -> bool: return l.get("reserve", false) and l["fac"] == "d").size() == 5
 		and not WorldDefs.FIVE_LORDS.any(func(l: Dictionary) -> bool: return LordDefs.by_id(l.get("look", "")).get("reserve", false)))
 	chk("稱號寫法", LordDefs.full_name(LordDefs.by_id("d_bengt")) == "「山貓」本特雅爾")
 

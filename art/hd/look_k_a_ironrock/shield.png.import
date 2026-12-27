@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://40f17ch35k1"
+path="res://.godot/imported/shield.png-d3f4fc4162b11bc9e40ccfa000d45432.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_k_a_ironrock/shield.png"
+dest_files=["res://.godot/imported/shield.png-d3f4fc4162b11bc9e40ccfa000d45432.ctex"]
+
+[params]
+
