@@ -5,20 +5,22 @@ extends RefCounted
 ## 行軍、圍城、攻打、結算都沿用 WorldCampaign 與 WorldSiege；佔到據點之後照一般領主行動（WorldLords），據點全丟了就撤回境外。
 ## 四個文化群各當成一國（"n" 蒼原、"o" 赤日、"f" 黑林、"m" 裂海），彼此不打（部落聯盟）；一次入侵是同一個文化群裡的 1～3 個部落。
 ## 領主是 LordDefs 裡有 tribe 的 25 位，id = "tribe_" + LordDefs 的 id。資料在 WorldState.raids：
-##   {"next" 下一次警報的 tick, "last" 上次來的文化群, "rest" {領主 id: 何時可以再來},
+##   {"seed" 這一局的亂數種子（每次重新開局，來的部落與時間都不同）, "next" 下一次警報的 tick, "last" 上次來的文化群, "rest" {領主 id: 何時可以再來},
 ##    "now" 進行中的入侵 {"nation", "tribes" [部落 id], "who" [領主 id], "target" 要打的據點, "at" 何時出現, "out" 已經出現}，沒有就是空的}
 
 const NATIONS := ["n", "o", "f", "m"]
 
 # --- 頻率與規模（暫定，改這裡就好）---
-const FIRST_DAY := 10.0                    # 開局第幾天第一次警報
-const EVERY := Vector2(16.0, 28.0)         # 上一次入侵結束後，隔幾天才有下一次警報
+const FIRST_DAY := 30.0                    # 開局第幾天左右第一次警報（Leo 2026-12-27）
+const FIRST_SWING := 3.0                   # 前後差幾天
+const EVERY := Vector2(30.0, 40.0)         # 上一次入侵結束後，隔幾天看一次部落要不要來（Leo 2026-12-27）
+const CHANCE := 2.0 / 3.0                  # 每次有多少機率會來；沒來就再隔 EVERY 天
 const WARN_DAYS := 4.0                     # 警報後幾天出現在長城外
 const CAMP_HOURS := 24.0                   # 在長城外紮營多久才進攻
 const CAMP_GAP := Vector2(15, 10)          # 紮營時左右、前後隔多遠
 const MAX_TRIBES := 3                      # 一次最多來幾個部落（最少一個）
 const MAX_LORDS := 8                       # 地圖上最多同時幾位部落領主（含已經佔據據點的）
-const DARE := Vector2(0.6, 1.0)            # 每次隨機一個數字：兵力比（已算城牆、守軍、城主）不到就再找一個部落一起來。數字越大越常攻下
+const DARE := Vector2(0.35, 0.85)          # 每次隨機一個數字：兵力比（已算城牆、守軍、城主）不到就再找一個部落一起來。數字越大越常攻下
 const LIMIT_DAYS := 8.0                    # 出現後幾天還沒攻下就撤
 const REST_DAYS := 25.0                    # 撤回境外的領主隔幾天才會再來，兵也補滿了
 const SIZE := {"盟主": 170, "首領": 130}   # 帶兵數，照頭銜；其他人 SIZE_OTHER
@@ -157,7 +159,15 @@ static func post(w: WorldState, p: Dictionary) -> String:
 # 入侵
 # ---------------------------------------------------------------------------
 static func fresh() -> Dictionary:
-	return {"next": _days(FIRST_DAY), "last": "", "rest": {}, "now": {}}
+	return {"seed": 0, "next": _days(FIRST_DAY), "last": "", "rest": {}, "now": {}}
+
+
+## 真的開新局時（畫面）給一個隨機種子；檢查與模擬不呼叫，每次結果才會相同
+static func start(w: WorldState, seed_value: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	w.raids["seed"] = seed_value
+	w.raids["next"] = _days(FIRST_DAY + rng.randf_range(-FIRST_SWING, FIRST_SWING))
 
 
 ## 讀存檔：JSON 的數字讀回來是小數；沒有這一段的舊存檔，從讀檔時起算第一次
@@ -166,6 +176,7 @@ static func read(d: Dictionary, ticks: int) -> Dictionary:
 	if d.is_empty():
 		out["next"] += ticks
 		return out
+	out["seed"] = int(d.get("seed", 0))
 	out["next"] = int(d["next"])
 	out["last"] = d["last"]
 	for id in d["rest"]:
@@ -217,7 +228,7 @@ static func title(r: Dictionary) -> String:
 static func _plan(w: WorldState) -> Dictionary:
 	var here := w.parties.filter(func(p): return has(p["nation"])).size()
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([w.ticks, "raid"])
+	rng.seed = hash([w.raids["seed"], w.ticks, "raid"])
 	var dare := rng.randf_range(DARE.x, DARE.y)
 	var best := {}
 	var most := 0.0
@@ -297,8 +308,17 @@ static func _over(w: WorldState, r: Dictionary) -> void:
 	if WorldSiege.nation(w, s) != r["nation"]:
 		_say(w, "", "%s沒有攻下%s，退回長城外" % [title(r), s["name"]])
 	w.raids["now"] = {}
-	var span := EVERY.x + (EVERY.y - EVERY.x) * (absi(hash([w.ticks, r["target"]])) % 1000) / 1000.0
-	w.raids["next"] = w.ticks + _days(span)
+	w.raids["next"] = w.ticks + _days(_rest_span(hash([w.raids["seed"], w.ticks, r["target"]])))
+
+
+## 這次結束到下一次警報隔幾天：每隔 EVERY 天擲一次，沒擲中就再隔 EVERY 天
+static func _rest_span(seed_value: int) -> float:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var days := rng.randf_range(EVERY.x, EVERY.y)
+	while rng.randf() >= CHANCE:
+		days += rng.randf_range(EVERY.x, EVERY.y)
+	return days
 
 
 ## 據點換主人時（WorldSiege._take）：部落打下的，通知玩家，也讓原本的國王早點召集收復

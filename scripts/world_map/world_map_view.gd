@@ -72,11 +72,17 @@ func _ready() -> void:
 		ui.show_report(b.report)
 	else:
 		var saved := WorldState.load_json(WorldState.save_path()) if _can_save else null
-		_set_world(saved if saved else WorldState.new_game())
+		_set_world(saved if saved else _fresh_world())
 		ui.toast("讀取上次的進度" if saved else "地圖換成新版，舊進度不能用，重新開局" if _can_save and FileAccess.file_exists(WorldState.save_path()) else ("點地面移動，會自己繞路；M 看全圖，Esc 可以換出發的首都" if WorldDefs.grid else "點地面移動，點據點進城，點敵軍追上去開戰"), 4.0)
 	for a in args:
 		if a.begins_with("--world-shot="):
 			_shot(a.get_slice("=", 1), args)
+
+
+func _fresh_world() -> WorldState:
+	var w := WorldState.new_game()
+	WorldTribes.start(w, randi() if _can_save else 0)      # 截圖、檢查時固定，結果才會相同
+	return w
 
 
 func _set_world(w: WorldState) -> void:
@@ -381,7 +387,7 @@ func leave_town() -> void:
 
 
 func new_game() -> void:
-	_set_world(WorldState.new_game())
+	_set_world(_fresh_world())
 	ui.toast("重新開局")
 
 

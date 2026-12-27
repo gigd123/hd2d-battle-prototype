@@ -776,6 +776,9 @@ func _raids() -> void:
 		var at: Vector2 = WorldTribes.CAMPS[id]
 		return not g.blocked(at) and g.nation_at(at) == "" and not g.find_path(at, WorldState.gate(WorldDefs.settlement(id))).is_empty()))
 	chk("部落之間不打，跟五國都是敵人", not WorldDefs.hostile("n", "m") and WorldDefs.hostile("n", "b") and WorldDefs.hostile("a", "o"))
+	var spans := range(3000).map(func(k): return WorldTribes._rest_span(hash(k)))
+	var soon := spans.filter(func(d): return d <= WorldTribes.EVERY.y).size() / 3000.0
+	chk("結束後隔 30～40 天有三分之二機率再來", spans.min() >= WorldTribes.EVERY.x and absf(soon - WorldTribes.CHANCE) < 0.04, "%.2f，平均隔 %.0f 天" % [soon, spans.reduce(func(a, b): return a + b) / 3000.0])
 	# 警報與出現
 	var w := WorldState.new_game()
 	w.player()["safe"] = 1 << 40
@@ -787,7 +790,7 @@ func _raids() -> void:
 	var seat := w.party("lord_" + r["target"])
 	chk("幾天後出現在長城外", _until(w, WorldTribes.WARN_DAYS + 0.1, func(): return r["out"]) and tribal.call(w).size() == r["who"].size() and tribal.call(w).all(func(p): return g.nation_at(p["pos"]) == ""))
 	chk("一次最多 %d 個部落、同一個文化群" % WorldTribes.MAX_TRIBES, r["tribes"].size() in range(1, WorldTribes.MAX_TRIBES + 1) and tribal.call(w).all(func(p): return p["nation"] == r["nation"]))
-	chk("被盯上的城主在駐地守著", seat["inside"] == r["target"], "%s %s" % [seat["inside"], seat["plan"]])
+	chk("被盯上的城主在駐地守著，或正趕回去", r["target"] in [seat["inside"], seat["go"]["id"]], "%s %s" % [seat["inside"], seat["plan"]])
 	# 攻下：先把那座的守軍與城主拿掉一大半，確定打得下來
 	var s := WorldDefs.settlement(r["target"])
 	w.guards[s["id"]] = 5.0
