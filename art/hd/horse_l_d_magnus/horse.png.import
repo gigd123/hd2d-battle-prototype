@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b23jkx8ld4oty"
+path="res://.godot/imported/horse.png-be22aedb04cef217df633271d05d387a.ctex"
+
+[deps]
+
+source_file="res://art/hd/horse_l_d_magnus/horse.png"
+dest_files=["res://.godot/imported/horse.png-be22aedb04cef217df633271d05d387a.ctex"]
+
+[params]
+

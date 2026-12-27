@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dtyhd83lj3g62"
+path="res://.godot/imported/javelin.png-79c9659024617dd6cb98a5f12839658b.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_y_d_jorn/javelin.png"
+dest_files=["res://.godot/imported/javelin.png-79c9659024617dd6cb98a5f12839658b.ctex"]
+
+[params]
+

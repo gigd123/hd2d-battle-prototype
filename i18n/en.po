@@ -805,6 +805,9 @@ msgstr "Cavalry greatsword"
 msgid "騎兵戰斧"
 msgstr "Cavalry battle axe"
 
+msgid "山貓爪斧"
+msgstr "Lynx claw axe"
+
 msgid "騎兵錘"
 msgstr "Cavalry mace"
 

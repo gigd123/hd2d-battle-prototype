@@ -464,7 +464,7 @@ static func _finish_extra(c: Dictionary) -> void:
 
 
 ## 騎兵武器落馬後換成的步兵武器
-const FOOT_OF := {"cav_sword": "sword", "cav_greatsword": "greatsword", "cav_axe": "axe_hl", "cav_great_axe": "axe_ts_fine", "cav_mace": "mace_hs"}
+const FOOT_OF := {"cav_sword": "sword", "cav_greatsword": "greatsword", "cav_axe": "axe_hl", "lynx_axe": "axe_hl", "cav_great_axe": "axe_ts_fine", "cav_mace": "mace_hs"}
 
 
 ## 一組裝備（kit）生成這組要用的所有配置，回傳主配置。kit 欄位：
@@ -690,8 +690,8 @@ static func validate() -> Array:
 					var thw := str(k["throw"])
 					if WeaponDefs.index_of(thw) < 0 or not is_thrown(WeaponDefs.by_id(thw)):
 						errs.append("%s：投擲武器 %s 不對" % [tag, thw])
-					elif t["line"] != "infantry":
-						errs.append("%s：只有步兵帶投擲武器" % tag)
+					elif t["line"] == "archer":
+						errs.append("%s：遠程兵不另外帶投擲武器" % tag)
 			for part in t.get("armor", {}):
 				var a: Dictionary = UnitDefs.ARMORS.get(t["armor"][part], {})
 				if a.is_empty() or (a["part"] != "" and a["part"] != part):
@@ -830,7 +830,7 @@ static func equip_text(t: Dictionary) -> String:
 			n += "（近身：%s）" % WeaponDefs.by_id(str(k["sidearm"]))["name"]
 		if str(k.get("throw", "")) != "":
 			var tw := WeaponDefs.by_id(str(k["throw"]))
-			n += "＋%s×%d" % [tw["name"], int(tw["troop"]["ammo"])]
+			n += "＋%s×%d" % [tw["name"], int(tw["troop"]["ammo"]) * (1 + int(k.get("bags_add", 0)))]
 		var mw := WeaponDefs.by_id(str(k["weapon"]))
 		if mw.get("kind", "") == "bow" and int(mw.get("troop", {}).get("ammo", 0)) > 0:
 			var bags := AMMO_BAGS_HIGH if (str(t["line"]) == "archer" and int(t["tier"]) >= AMMO_BAGS_TIER and not is_thrown(mw)) else 1

@@ -33,7 +33,9 @@ const PARTS := {"a_": "res://tools/sprite_baker/nation_parts_a.gd", "b_": "res:/
 	# 五國平民
 	"p_": "res://tools/sprite_baker/civil_parts.gd",
 	# D 國盾女
-	"s_": "res://tools/sprite_baker/shieldmaiden_parts.gd"}
+	"s_": "res://tools/sprite_baker/shieldmaiden_parts.gd",
+	# D 國貓爪團：五位領主與山貓騎士
+	"y_": "res://tools/sprite_baker/lynx_parts.gd"}
 
 const TEAM := Color(0.92, 0.92, 0.92)
 const SKIN := Color(0.90, 0.68, 0.52)

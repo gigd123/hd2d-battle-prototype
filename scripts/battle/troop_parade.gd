@@ -98,7 +98,7 @@ func build_labels(terrain: BattleTerrain) -> void:
 		if g["big"]:
 			up = 5.6
 		if not (g["lord"] as Dictionary).is_empty():
-			_label("%s\n%s" % [g["lord"]["title"], g["lord"]["name"]], g["anchor"], up + 0.3, 36, Color(1.0, 0.84, 0.45), terrain)
+			_label("%s\n%s%s" % [g["lord"]["title"], g["lord"].get("epithet", ""), g["lord"]["name"]], g["anchor"], up + 0.3, 36, Color(1.0, 0.84, 0.45), terrain)
 			continue
 		_label("%s\n%d 階" % [t["name"], int(t["tier"])], g["anchor"], up, 36, Color(1.0, 0.97, 0.88), terrain)
 	for r in rows:
@@ -137,7 +137,7 @@ func info_at(p: Vector3) -> String:
 	if not lord.is_empty():
 		t = LordDefs.troop_of(fac, lord)
 	var from: String = fac["name"] + ("・" + TribeFlags.TRIBES[lord["tribe"]]["name"] if lord.has("tribe") else "")
-	var lines: Array[String] = [from, "%s　%s線第 %d 階" % [t["name"], TroopTree.LINE_NAMES[t["line"]], int(t["tier"])] if lord.is_empty() else "%s（名字與外型暫定，數值同%s）" % [LordDefs.full_name(lord), t["name"]],
+	var lines: Array[String] = [from, "%s　%s線第 %d 階" % [t["name"], TroopTree.LINE_NAMES[t["line"]], int(t["tier"])] if lord.is_empty() else "%s（名字與外型暫定，數值%s%s）" % [LordDefs.full_name(lord), "以底子兵種為準、另有加強：" if lord.has("own") else "同", t["name"]],
 		"盔甲減傷 %d%%" % roundi(float(UnitDefs.get_def(best["loadout"])["armor_reduce"]) * 100.0)]
 	if t.has("horse"):
 		lines.append("馬：%s" % TroopDefs.HORSES[t["horse"]]["name"])

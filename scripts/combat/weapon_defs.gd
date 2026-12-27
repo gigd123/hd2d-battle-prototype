@@ -255,6 +255,9 @@ const ALL := [
 		"troop": {"reach": 2.3, "dmg_min": 15.0, "dmg_max": 21.0, "cd_min": 1.6, "cd_max": 2.2, "arc_deg": 160.0, "max_targets": 2, "knock": 1.3}},
 	{"id": "cav_axe", "name": "騎兵戰斧", "shield_dmg": 1.6, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_hl", "player": false,
 		"troop": {"reach": 1.95, "dmg_min": 12.0, "dmg_max": 17.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 100.0, "max_targets": 2, "knock": 1.2}},
+	# 2026-12-27 D 斯卡德海姆山貓騎士：騎兵戰斧的長柄版，只長 15 公分
+	{"id": "lynx_axe", "name": "山貓爪斧", "shield_dmg": 1.6, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_hl", "player": false,
+		"troop": {"reach": 2.1, "dmg_min": 12.0, "dmg_max": 17.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 100.0, "max_targets": 2, "knock": 1.2}},
 	{"id": "cav_mace", "name": "騎兵錘", "shield_dmg": 1.2, "armor_pierce": 0.18, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hl", "player": false,
 		"troop": {"reach": 1.9, "dmg_min": 11.0, "dmg_max": 15.0, "cd_min": 0.9, "cd_max": 1.3, "arc_deg": 100.0, "max_targets": 2, "knock": 2.0}},
 	# ===== 2026-12-16 C 伊斯卡爾王國、E 艾森哈特王國（品質用新的裝備條目表現，不用倍率；畫面沿用同類武器的圖層；示意數值，待量測）=====

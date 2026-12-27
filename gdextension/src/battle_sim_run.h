@@ -1014,7 +1014,9 @@ struct DecideRun {
 		a_dmg[k] = 0.0f;
 		counters[2 + team[i]] += 1;
 		// 有彈藥數的（投矛）：丟了幾支記在 engage_t；丟完 → GDScript 段末換配置（事件 12）
-		if (b.lr_ammo(l) > 0) {
+		if (b.lr_ammo(l) > 0 && utype[i] == b.ut_cav && b.tag_throw != 0 && (b.lr_tags(l) & b.tag_throw) != 0) {
+			engage_t[i] = (float)((double)engage_t[i] + b.K_CAV_THROW);   // 騎兵的投擲斧（GDScript CAV_THROW_UNIT）
+		} else if (b.lr_ammo(l) > 0) {
 			engage_t[i] = (float)((double)engage_t[i] + 1.0);
 			if ((double)engage_t[i] >= (double)b.lr_ammo(l) && b.lr_spent(l) >= 0) {
 				ev(12, i, 0, p);
@@ -1231,7 +1233,7 @@ struct DecideRun {
 				// 近戰兵帶投擲武器（狂戰士投擲斧）：GDScript 同一段
 				const int tl = lo[i];
 				if (b.tag_throw != 0 && (b.lr_tags(tl) & b.tag_throw) != 0 && !siege && !drawn && d >= b.k_throw_min &&
-						d <= b.lr_range(tl) && (double)engage_t[i] < (double)b.lr_ammo(tl) && atk_cooldown[i] <= 0.0f && atk_hit_at[i] <= 0.0f) {
+						d <= b.lr_range(tl) && (ut == b.ut_cav ? std::floor((double)engage_t[i] / b.K_CAV_THROW) : (double)engage_t[i]) < (double)b.lr_ammo(tl) && atk_cooldown[i] <= 0.0f && atk_hit_at[i] <= 0.0f) {
 					atk_anim[i] = (float)b.lr_shot_anim(tl);
 					atk_cooldown[i] = b._g_range(b.lr_shot_min(tl), b.lr_shot_max(tl));
 					fire_arrow(i, p, tg, d, false);
@@ -1244,8 +1246,8 @@ struct DecideRun {
 				}
 				if (ut == b.ut_cav && !b.is_ha(lo[i])) {
 					engage_t[i] = (float)((double)engage_t[i] + delta);
-					if ((double)engage_t[i] > b.k_cav_melee_time) {
-						engage_t[i] = 0.0f;
+					if (std::fmod((double)engage_t[i], b.K_CAV_THROW) > b.k_cav_melee_time) {
+						engage_t[i] = (float)(std::floor((double)engage_t[i] / b.K_CAV_THROW) * b.K_CAV_THROW);
 						disengage_t[i] = (float)b.k_cav_disengage;
 						face = (-face).rotated(Vector3(0, 1, 0), b._g_range(-0.7, 0.7));
 					}

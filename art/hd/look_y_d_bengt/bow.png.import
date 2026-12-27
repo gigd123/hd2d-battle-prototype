@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://c507b55wkd6ae"
+path="res://.godot/imported/bow.png-7d41247473a448d9364f41c1fb015956.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_y_d_bengt/bow.png"
+dest_files=["res://.godot/imported/bow.png-7d41247473a448d9364f41c1fb015956.ctex"]
+
+[params]
+

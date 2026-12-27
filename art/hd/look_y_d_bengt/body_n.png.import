@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://6k8x1ouvaa4o"
+path="res://.godot/imported/body_n.png-c898ae476ea2f6462a14a785e86f2353.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_y_d_bengt/body_n.png"
+dest_files=["res://.godot/imported/body_n.png-c898ae476ea2f6462a14a785e86f2353.ctex"]
+
+[params]
+

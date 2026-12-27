@@ -158,7 +158,7 @@ VILLAGES = [
     ("d_village_wood", "黑松村", "d_castle_ring", (1638, 370)),
     ("d_village_hill", "灰石村", "d_castle_bog", (1672, 394)),
     ("d_village_lake", "霧湖村", "d_castle_wood", (1714, 438)),
-    ("d_village_farm", "燕麥村", "d_castle_ship", (1644, 324)),
+    ("d_village_farm", "雞鳴村", "d_castle_ship", (1644, 324)),
     ("d_village_fire_river", "鮭河村", "d_castle_isle", (1786, 480)),
     ("d_village_mere", "鴉丘村", "d_town_bay", (1774, 532)),
     ("d_village_fire_hill", "狼岩村", "d_castle_west", (1692, 514)),
