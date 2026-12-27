@@ -181,7 +181,7 @@ func _held_by(s: Dictionary) -> String:
 	var out := ""
 	var who := WorldSiege.keeper(w, s)
 	if not who.is_empty():
-		out += "\n原屬%s，由 %s 暫管" % [_nation(s["nation"]), who["name"]]
+		out += ("\n原屬%s，被 %s 佔據" if WorldTribes.has(who["nation"]) else "\n原屬%s，由 %s 暫管") % [_nation(s["nation"]), who["name"]]
 	if s["kind"] == "village":
 		return out
 	if view.sees({"id": s["id"], "pos": s["at"]}):      # 遠處的守軍有多少，玩家不會知道
@@ -518,6 +518,9 @@ func toggle_overview() -> void:
 	for w in WorldDefs.grid.info["walls"]:
 		for e in w["gates"]:
 			_mark(pic, pos.call(WorldGrid.vec(e["at"])), "◆", e["name"] if e["show"] else "", Color(1.0, 0.85, 0.65))
+	var raid: Dictionary = view.world.raids["now"]      # 警報說的地方：守軍都知道，不受可見範圍限制
+	if not raid.is_empty() and WorldSiege.nation(view.world, WorldDefs.settlement(raid["target"])) != raid["nation"]:
+		_mark(pic, pos.call(WorldTribes.CAMPS[raid["target"]]) - Vector2(0.0, 40.0), "▼", "%s%s" % [_nation(raid["nation"]), "入侵" if raid["out"] else "集結中"], Color(1.0, 0.45, 0.25))
 	for b in WorldDefs.grid.info["bridges"]:
 		if b["big"]:
 			_mark(pic, pos.call(WorldGrid.vec(b["at"])), "", b["name"], Color(0.85, 0.95, 1.0))
@@ -529,7 +532,7 @@ func toggle_overview() -> void:
 				names[key] = names.get(key, []) + [p]
 		for key in names:
 			var p: Dictionary = names[key][0]
-			_mark(pic, pos.call(p["pos"]), "●" if p["inside"] == "" else "", "\n".join(names[key].map(func(q): return "%s %d" % [q["name"], WorldState.count(q, "n")])),
+			_mark(pic, pos.call(p["pos"]), "●" if p["inside"] == "" else "", "" if p["id"] in raid.get("who", []) and p["inside"] == "" else "\n".join(names[key].map(func(q): return "%s %d" % [q["name"], WorldState.count(q, "n")])),
 				(WorldDefs.NATION_COLOR[p["nation"]] as Color).lightened(0.55))
 	_mark(pic, pos.call(view.world.player()["pos"]), "★", "", Color(1.0, 0.8, 0.2))
 	pic.gui_input.connect(func(e: InputEvent):
@@ -541,7 +544,7 @@ func toggle_overview() -> void:
 			show_lords = not show_lords
 			close_menu()
 			toggle_overview(), 260)
-	_label(box, 16).text = ("" if all else "只標出你看得到的部隊。") + "點地圖：鏡頭移過去（F 回到自己）　★ 你　◉ 首都　■ 城鎮　▲ 城堡　• 村莊　◆ 長城關口　✕ 被圍攻　M 或 Esc 關閉"
+	_label(box, 16).text = ("" if all else "只標出你看得到的部隊。") + "點地圖：鏡頭移過去（F 回到自己）　★ 你　◉ 首都　■ 城鎮　▲ 城堡　• 村莊　◆ 長城關口　▼ 部落入侵　✕ 被圍攻　M 或 Esc 關閉"
 
 
 ## 易主的據點圖示用占領國的顏色
@@ -628,6 +631,9 @@ func toggle_menu() -> void:
 		view.test_losses()
 		toggle_menu(), 340)
 	if WorldDefs.grid:
+		_button(box, "測試：部落現在就入侵（把我搬過去看）", func():
+			toggle_menu()
+			view.test_raid(), 340)
 		_label(box, 16).text = "測試：看得到多遠的部隊（全部 = 跟以前一樣，遠處也不省算）"
 		var sr := HBoxContainer.new()
 		box.add_child(sr)
