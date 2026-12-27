@@ -84,9 +84,9 @@ const FACTION := {
 		{"id": "d_elite_heavy", "name": "精銳重裝步兵", "look": "d_elite_heavy", "line": "infantry", "tier": 4, "kit": {"weapon": "axe_hl", "shield": "large_shield"}, "armor": TroopTree.A_PLATE,
 			"tags": ["shield_advance"], "upgrades": []},
 		{"id": "d_berserker", "name": "狂戰士", "look": "d_berserker", "line": "infantry", "tier": 3, "mix": BERSERKER, "armor": TroopTree.A_LIGHT_MED,
-			"prof_level": 90, "physique": 7, "skills": {"power": 6, "throwing": 6}, "tags": ["aggressive"], "upgrades": ["d_elite_berserker"]},
+			"prof_level": 90, "physique": 7, "skills": {"power": 6, "throwing": 6}, "tags": ["assault"], "upgrades": ["d_elite_berserker"]},
 		{"id": "d_elite_berserker", "name": "精銳狂戰士", "look": "d_elite_berserker", "line": "infantry", "tier": 4, "mix": ELITE_BERSERKER, "armor": TroopTree.A_MAIL_LIGHT,
-			"prof_level": 110, "physique": 9, "skills": {"power": 8, "throwing": 7}, "tags": ["aggressive"], "upgrades": []},
+			"prof_level": 110, "physique": 9, "skills": {"power": 8, "throwing": 7}, "tags": ["assault"], "upgrades": []},
 		# --- 盾女：獨立線，只有希格麗德的私兵有；不進國家預設軍團 ---
 		{"id": "d_shieldmaiden", "name": "盾女", "look": "s_maiden_axe", "line": "infantry", "tier": 3, "start": true, "lord_only": "希格麗德",
 			"mix": SHIELDMAIDEN, "armor": TroopTree.A_HEAVY, "skills": {"shield": 6}, "tags": ["shield_advance"],
