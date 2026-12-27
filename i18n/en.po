@@ -868,6 +868,9 @@ msgstr "Stiff bow"
 msgid "開山斧"
 msgstr "Mountain-cleaver axe"
 
+msgid "巨錘"
+msgstr "Great hammer"
+
 msgid "騎弩"
 msgstr "Cavalry crossbow"
 

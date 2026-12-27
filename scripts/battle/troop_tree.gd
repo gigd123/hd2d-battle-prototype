@@ -465,7 +465,7 @@ static func _finish_extra(c: Dictionary) -> void:
 
 
 ## 騎兵武器落馬後換成的步兵武器
-const FOOT_OF := {"cav_sword": "sword", "cav_greatsword": "greatsword", "cav_axe": "axe_hl", "lynx_axe": "axe_hl", "ironrock_mace": "ironrock_mace_foot", "cav_great_axe": "axe_ts_fine", "cav_mace": "mace_hs"}
+const FOOT_OF := {"cav_sword": "sword", "cav_greatsword": "greatsword", "cav_axe": "axe_hl", "lynx_axe": "axe_hl", "ironrock_mace": "ironrock_mace_foot", "cav_great_axe": "axe_ts_fine", "cav_mace": "mace_hs", "cav_great_hammer": "great_hammer"}
 
 
 ## 一組裝備（kit）生成這組要用的所有配置，回傳主配置。kit 欄位：
@@ -480,6 +480,7 @@ const FOOT_OF := {"cav_sword": "sword", "cav_greatsword": "greatsword", "cav_axe
 ##   volley   騎兵每次拿出 ranged 射幾支就收起來（沒寫 = BattleWeaponSets.CAV_VOLLEY）
 ##   foot_ranged 騎兵下馬、落馬後步戰用的弓弩（2026-12-27 鐵岩騎士）：規則同步兵的 ranged。沒寫 = 落馬後不帶弓弩
 ##   close    步兵線：被貼身、在雲梯與城牆上換成的 {weapon, shield}。見 BattleWeaponSets
+##   cover    騎兵線：主武器沒有盾時，遇到弓弩改拿的 {weapon, shield}，近身再換回主武器；下馬後照樣換（韓書）。見 BattleWeaponSets
 ##   look     這一組專屬的外型（蓋過兵種的 look）：同一個兵種混著幾種外觀，例如 D 國盾女
 ##   w        mix 裡的比重
 ## 自動生成：盾破了（沒有盾）、落馬（步兵版武器）、盾破了又落馬
@@ -520,6 +521,8 @@ static func _gen_kit(cid: String, line: String, kit: Dictionary, extra: Dictiona
 			m["broken"] = mb["id"]
 			md["broken"] = mbd["id"]
 			mb["dismount"] = mbd["id"]
+		if kit.has("cover"):
+			_add_cover(cid, kit["cover"], m, md, mk)
 		if str(kit.get("foot_ranged", "")) != "":
 			_add_foot_bow(cid, str(kit["foot_ranged"]), sh, md, mbd, mk)
 		if lance == "":
@@ -581,6 +584,27 @@ static func _gen_kit(cid: String, line: String, kit: Dictionary, extra: Dictiona
 				k2["ws"] = ws.merged({"role": "close"})
 		c["ws"] = ws.merged({"role": "main"})
 	return c
+
+
+## 擋箭用的單手武器加盾（kit 的 cover）：馬上、步戰各一個，盾破了再各一個。角色是 close，cover = 照「遇到弓弩」的規則換
+static func _add_cover(cid: String, cover: Dictionary, mounted: Dictionary, foot: Dictionary, mk: Callable) -> void:
+	var w := str(cover["weapon"])
+	var fw: String = FOOT_OF.get(w, w)
+	var sh := str(cover["shield"])
+	var on_foot := []
+	for q in [["@dis_", 0, fw, foot], ["@", 2, w, mounted]]:
+		var good: Dictionary = mk.call(cid + q[0] + "cover", q[1], q[2], sh, "")
+		var bare: Dictionary = mk.call(cid + q[0] + "cover_br", q[1], q[2], "none", "")
+		good["broken"] = bare["id"]
+		var ws := {"main": q[3]["id"], "close": good["id"], "cover": true}
+		for c in [good, bare]:
+			c["ws"] = ws.merged({"role": "close"})
+		q[3]["ws"] = ws.merged({"role": "main"})
+		if on_foot.is_empty():
+			on_foot = [good, bare]
+		else:
+			good["dismount"] = on_foot[0]["id"]
+			bare["dismount"] = on_foot[1]["id"]
 
 
 ## 騎兵下馬後步戰用的弓弩（kit 的 foot_ranged）：好盾、破盾各一個。盾背著，換回近戰武器時耐久照舊

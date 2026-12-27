@@ -19,7 +19,7 @@ const SETS := {
 	# B 承胤帝國
 	"l_b_emperor": ["armor_b_emperor", "helm_b_emperor", "shield_b_emperor", "weapon_b_emperor", "b_:lance_shuo"],
 	"l_b_heshuo": ["armor_b_heshuo", "helm_b_heshuo", "b_:shield_oval_black", "b_:weapon_hengdao_cav", "b_:lance_shuo"],
-	"l_b_shenyue": ["armor_b_shenyue", "helm_b_shenyue", "b_:shield_hongyi_cav", "b_:weapon_dao_hongyi_cav", "b_:lance_hongyi", "b_:bow_hongyi"],
+	"l_b_shenyue": ["armor_b_shenyue", "helm_b_shenyue", "b_:shield_hongyi_cav", "weapon_b_shenyue"],
 	"l_b_cao": ["armor_b_cao", "head_b_cao", "shield_b_cao", "weapon_b_emperor"],
 	"l_b_shi": ["armor_b_shi", "head_b_shi", "shield_b_shi", "weapon_b_shi"],
 	"l_b_wei": ["armor_b_wei", "head_b_wei", "weapon_b_wei"],
@@ -47,7 +47,7 @@ const SETS := {
 	"l_a_isabel": ["body_female", "armor_a_isabel", "head_a_isabel", "shield_a_river", "a_:weapon_sword", "a_:lance_plain"],
 	"l_b_shenlan": ["body_female", "armor_b_shenlan", "head_b_shenlan", "b_:shield_hongyi_cav", "b_:weapon_dao_hongyi_cav", "b_:lance_hongyi", "b_:bow_hongyi"],
 }
-const KEEP_PARTS := {"l_b_shenyue": ["Bow_"], "l_b_shenlan": ["Bow_"], "l_c_king": ["Bow_"], "l_c_elin": ["Bow_"], "l_d_harvar": ["Bow_"], "l_d_torkel": ["Jav_"]}
+const KEEP_PARTS := {"l_b_shenyue": ["MaceTS_", "MaceHS_"], "l_b_shenlan": ["Bow_"], "l_c_king": ["Bow_"], "l_c_elin": ["Bow_"], "l_d_harvar": ["Bow_"], "l_d_torkel": ["Jav_"]}
 
 const FACE := Color(0.72, 0.52, 0.39)        # 沒戴盔的臉整片受光，用一般膚色會發白
 const FACE_F := Color(0.76, 0.57, 0.45)
@@ -75,7 +75,8 @@ const MARSHAL_RED := Color(0.30, 0.07, 0.08)   # 大元帥罩袍的深紅
 const RAVEN := Color(0.085, 0.09, 0.12)       # 柯文、拉格恩
 const IMPERIAL := Color(0.30, 0.045, 0.055)   # 皇帝的暗紅
 const LEOPARD := Color(0.56, 0.39, 0.17)      # 賀朔
-const MOON := Color(0.50, 0.53, 0.58)         # 沈淵的月白
+const MOON := Color(0.50, 0.53, 0.58)         # 沈嵐的月白
+const EARTH := Color(0.33, 0.25, 0.16)         # 韓書的土褐
 const PLUM := Color(0.25, 0.09, 0.24)         # 曹令則
 const JADE := Color(0.07, 0.33, 0.31)         # 皇帝與曹令則的劍穗
 
@@ -720,9 +721,17 @@ static func helm_b_heshuo(root: Node3D) -> void:
 		_ball(head, "Horsetail", Vector3(0.095, 0.13, 0.10), Vector3(0, 0.52 + 0.02 * k - 0.016 * k * k, -0.02 - 0.040 * k), WHITE_FUR)
 
 
-## 沈淵（長城派系）：黑鐵札甲、暗紅戰裙，月白長披風
+## 韓書（長城派系，務實的衝鋒型領主）：厚重黑鐵札甲、暗紅戰裙、兩層大肩甲，土褐短披風方便掄錘，沒有多餘的裝飾
 static func armor_b_shenyue(root: Node3D) -> void:
-	_wall_lamellar(root, 1.09, 1.10)
+	var iron := Color(0.185, 0.19, 0.215)
+	var red := Color(0.30, 0.05, 0.06)
+	_lamellar(root, {"c": iron.lightened(0.08), "cd": iron, "trim": EARTH.lightened(0.15), "robe": red, "belt": LEATHER_D, "w": 1.15})
+	_long_cape(root, EARTH, EARTH.darkened(0.35), 1.02, 0.24, EARTH)
+	for q in [["ShoulderL", 1.0], ["ShoulderR", -1.0]]:
+		var sh := _j(root, q[0])
+		_loft(sh, "MetalPauldron", [[0.13, 0.060, 0.070], [0.07, 0.150, 0.165], [-0.02, 0.172, 0.188], [-0.05, 0.165, 0.182]], iron.lightened(0.13))
+		_loft(sh, "MetalPauldron", [[-0.02, 0.150, 0.168], [-0.13, 0.160, 0.176], [-0.16, 0.152, 0.168]], iron.lightened(0.02))
+	_marks(root, 0.215)
 
 
 static func armor_b_shenlan(root: Node3D) -> void:
@@ -736,19 +745,40 @@ static func _wall_lamellar(root: Node3D, w: float, cape: float) -> void:
 	_marks(root, 0.215)
 
 
-## 黑鐵尖頂盔、月白護頸、頂上短紅纓，黑色長鬚
+## 圓頂黑鐵盔：寬眉簷、鼻樑護條、皮護頸，盔頂只有一個鐵鈕；短鬚
 static func helm_b_shenyue(root: Node3D) -> void:
 	var iron := Color(0.20, 0.205, 0.23)
 	var head := _face_m(root, HAIR_BLACK, 1)
-	for k in 3:
-		_ball(head, "Beard", Vector3(0.12 - 0.028 * k, 0.12, 0.075), Vector3(0, 0.005 - 0.062 * k, 0.105 + 0.006 * k), HAIR_BLACK)
-	_loft(head, "MetalDome", [[0.47, 0.018, 0.018], [0.40, 0.062, 0.066], [0.31, 0.138, 0.144], [0.215, 0.157, 0.162]], iron.lightened(0.10))
-	_loft(head, "MetalBand", [[0.245, 0.160, 0.166], [0.205, 0.164, 0.170]], STEEL)
-	_box(head, "MetalPlate", Vector3(0.075, 0.095, 0.022), Vector3(0, 0.270, 0.158), STEEL, Vector3(-14, 0, 0))
-	_loft(head, "Lappet", [[0.215, 0.158, 0.162], [0.06, 0.182, 0.180], [-0.05, 0.200, 0.190]], MOON, Vector2(0.95, TAU - 0.95))
-	_loft(head, "LappetHem", [[-0.03, 0.200, 0.191], [-0.06, 0.206, 0.196]], Color(0.30, 0.05, 0.06), Vector2(0.95, TAU - 0.95))
-	for k in 3:
-		_ball(head, "Tassel", Vector3(0.10 - 0.018 * k, 0.09, 0.10 - 0.018 * k), Vector3(0, 0.475 + 0.050 * k, 0), B_RED)
+	_loft(head, "MetalDome", [[0.405, 0.030, 0.030], [0.375, 0.085, 0.090], [0.31, 0.140, 0.146], [0.215, 0.160, 0.165]], iron.lightened(0.10))
+	_loft(head, "MetalBand", [[0.250, 0.163, 0.169], [0.205, 0.172, 0.184]], STEEL_D)
+	for k in 4:
+		var a := PI * 0.25 + PI * 0.5 * k
+		_box(head, "MetalRib", Vector3(0.022, 0.20, 0.022), Vector3(sin(a) * 0.112, 0.325, cos(a) * 0.116), STEEL_D, Vector3(-38.0 * cos(a), 0, 38.0 * sin(a)))
+	_ball(head, "MetalKnob", Vector3(0.060, 0.055, 0.060), Vector3(0, 0.415, 0), STEEL)
+	_box(head, "MetalNasal", Vector3(0.030, 0.105, 0.022), Vector3(0, 0.175, 0.176), STEEL)
+	_loft(head, "Lappet", [[0.215, 0.160, 0.164], [0.06, 0.180, 0.178], [-0.05, 0.196, 0.186]], LEATHER_D, Vector2(1.0, TAU - 1.0))
+	_loft(head, "MetalLappetHem", [[-0.02, 0.194, 0.185], [-0.055, 0.200, 0.190]], iron.lightened(0.10), Vector2(1.0, TAU - 1.0))
+
+
+## 巨錘：長柄、八角生鐵大錘頭，兩面加厚，三道鐵箍；另一把是同款的單手小錘
+static func weapon_b_shenyue(root: Node3D) -> void:
+	var w := _j(root, "WeaponMount")
+	var iron := Color(0.27, 0.275, 0.30)
+	_cyl(w, "MaceTS__Haft", 0.031, 0.035, 1.30, Vector3(0, 0.24, 0), WOOD.darkened(0.4))
+	for y in [-0.24, 0.06]:
+		_cyl(w, "MaceTS__Wrap", 0.041, 0.041, 0.17, Vector3(0, y, 0), LEATHER_D)
+	_ball(w, "MaceTS__MetalButt", Vector3(0.095, 0.085, 0.095), Vector3(0, -0.42, 0), iron)
+	_cyl(w, "MaceTS__MetalSocket", 0.052, 0.060, 0.26, Vector3(0, 0.70, 0), STEEL_D)
+	_cyl(w, "MaceTS__MetalHead", 0.150, 0.150, 0.34, Vector3(0, 0.92, 0), iron, Vector3(0, 0, 90))
+	for x in [-0.19, 0.19]:
+		_cyl(w, "MaceTS__MetalFace", 0.172, 0.172, 0.060, Vector3(x, 0.92, 0), iron.lightened(0.16), Vector3(0, 0, 90))
+	_cyl(w, "MaceTS__MetalBand", 0.160, 0.160, 0.045, Vector3(0, 0.92, 0), OLD_GOLD.darkened(0.3), Vector3(0, 0, 90))
+	_cyl(w, "MaceTS__MetalTop", 0.020, 0.045, 0.09, Vector3(0, 1.11, 0), STEEL_D)
+	_cyl(w, "MaceHS__Haft", 0.023, 0.026, 0.80, Vector3(0, 0.27, 0), WOOD.darkened(0.4))
+	_ball(w, "MaceHS__MetalPommel", Vector3(0.065, 0.055, 0.065), Vector3(0, -0.14, 0), iron)
+	_cyl(w, "MaceHS__MetalHead", 0.078, 0.078, 0.18, Vector3(0, 0.68, 0), iron, Vector3(0, 0, 90))
+	for x in [-0.10, 0.10]:
+		_cyl(w, "MaceHS__MetalFace", 0.092, 0.092, 0.036, Vector3(x, 0.68, 0), iron.lightened(0.16), Vector3(0, 0, 90))
 
 
 ## 高馬尾、銀髮冠、暗紅額帶
