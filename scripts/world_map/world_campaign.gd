@@ -201,7 +201,7 @@ static func _able(w: WorldState, nation: String, town: Dictionary, rally: Dictio
 	for p in w.parties:
 		if p["id"] == WorldDefs.PLAYER or p["nation"] != nation or p["fight"] != "" or p["siege"] != "" or w.ticks < int(p["rest"]):
 			continue
-		if WorldState.sums(p)["n"] < WorldState.sums(p)["cap"] * WorldDefs.CALL_READY or not WorldSiege._may_go(WorldDefs.party_def(p["id"]), town):
+		if WorldState.sums(p)["n"] < WorldState.sums(p)["cap"] * WorldDefs.CALL_READY or not WorldSiege._may_go(WorldLords.def_of(p), town):
 			continue
 		if p["inside"] != "" and not WorldSiege.at(w, WorldDefs.settlement(p["inside"]).get("town", p["inside"])).is_empty():
 			continue

@@ -12,3 +12,6 @@ gdextension/src/*.os
 gdextension/src/*.o
 gdextension/src/*.obj
 gdextension/.sconsign*.dblite
+
+# 劇情設定（好感與招降的特別條件），不公開
+/private/

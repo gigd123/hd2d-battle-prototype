@@ -102,7 +102,7 @@ static func odds(w: WorldState, attackers: Array, s: Dictionary, more := []) -> 
 static func idea(w: WorldState, p: Dictionary, raid_leg: bool) -> Dictionary:
 	if not on():
 		return {}
-	var d := WorldDefs.party_def(p["id"])
+	var d := WorldLords.def_of(p)
 	var home := WorldState.home(w, p)
 	var near: Array = WorldDefs.grid.roads(home["id"])
 	var me: String = p["nation"]
@@ -345,6 +345,7 @@ static func _settle(w: WorldState, g: Dictionary, by: Array, s: Dictionary) -> v
 	for p in by:
 		p["siege"] = ""
 	if won:
+		WorldBonds.bump_all(w, by, WorldBonds.LORDS_WON)
 		_take(w, g, s, owner, lead, inside)
 		return
 	var alive := 0.0

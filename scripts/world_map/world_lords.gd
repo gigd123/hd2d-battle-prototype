@@ -12,6 +12,15 @@ extends RefCounted
 const PLAN_NAMES := {"patrol": "巡邏", "refill": "回據點補兵", "flee": "撤往據點", "chase": "追擊", "siege": "攻城", "relief": "解圍", "rally": "集結", "home": "撤回境外"}
 
 
+## 這位領主的固定資料，國籍照現在的（投向別國之後，駐地、作風跟著新的國家）
+static func def_of(p: Dictionary) -> Dictionary:
+	var d := WorldDefs.party_def(p["id"])
+	if d.get("nation", p["nation"]) != p["nation"]:
+		d = d.duplicate()
+		d["nation"] = p["nation"]
+	return d
+
+
 static func think(w: WorldState, p: Dictionary) -> void:
 	if p["fight"] != "":
 		return
@@ -182,7 +191,7 @@ static var _beats := {}                    # [領主 id, 現在的駐地] → �
 static func _beat(w: WorldState, p: Dictionary) -> Array:
 	if WorldDefs.grid == null:
 		return WorldDefs.PATROL[p["nation"]]
-	var d := WorldDefs.party_def(p["id"])
+	var d := def_of(p)
 	if d.get("field", false):
 		return _own_border(w, d) + _raid(w, p)
 	var home := WorldState.home(w, p)
@@ -215,7 +224,7 @@ static func warm(w: WorldState) -> bool:
 
 ## 走過去最近的幾座敵國據點外面：幾座看國王的作風（STANCE），keep 的不去
 static func _raid(w: WorldState, p: Dictionary) -> Array:
-	var d := WorldDefs.party_def(p["id"])
+	var d := def_of(p)
 	var n := 0 if d.get("keep", false) else int(WorldDefs.STANCE[d["nation"]]["field" if d.get("field", false) else "guard"])
 	var out: Array = []
 	for r in WorldDefs.grid.roads(WorldState.home(w, p)["id"]):

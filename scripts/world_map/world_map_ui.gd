@@ -156,7 +156,7 @@ func _refresh_tip() -> void:
 		_tip_text.text = "%s（%s・%s）%s" % [s["name"], _nation(WorldSiege.nation(view.world, s)), {"city": "城", "castle": "堡", "village": "村莊，屬於" + WorldDefs.settlement(s.get("town", s["id"]))["name"]}[s["kind"]],
 			"\n駐留：" + "、".join(inside) if not inside.is_empty() else ""]
 		_tip_text.text += _held_by(s)
-		for l in WorldDefs.lords_at(s["id"]) if WorldSiege.nation(view.world, s) == s["nation"] else []:
+		for l in WorldDefs.lords_at(s["id"]).filter(func(q): return WorldBonds.serves(view.world, q)) if WorldSiege.nation(view.world, s) == s["nation"] else []:
 			_tip_text.text += "\n%s：%s（編成 %d 人）" % ["機動" if l.get("field", false) else ("領主" if s["kind"] == "village" else "鎮守"), l["name"], l["size"]]
 		if WorldDefs.grid and not view.running():
 			_tip_text.text += _walk_to(s)
@@ -170,6 +170,8 @@ func _refresh_tip() -> void:
 		_tip_text.text = "%s（%s）\n%d 人%s：%s\n速度 %.1f%s" % [p["name"], _nation(p["nation"]), WorldState.count(p, "n"),
 			"＋傷兵 %d" % wd if wd > 0 else "", "、".join(parts), WorldState.speed(p),
 			"　交戰中，走過去可以參戰" if p["fight"] != "" else ("　" + WorldLords.PLAN_NAMES[p["plan"]] if p["plan"] != "" else "")]
+		if WorldBonds.is_lord(p["id"]):
+			_tip_text.text += "\n" + Lang.t("好感 {0}　{1}", [WorldBonds.of(view.world, p["id"]), WorldBonds.nature_text(p["id"])])
 	_tip.reset_size()
 	var lim := get_viewport().get_visible_rect().size - _tip.size
 	_tip.position = (at + Vector2(18, 18)).clamp(Vector2.ZERO, lim)
@@ -236,6 +238,8 @@ func _build_town() -> void:
 	box.add_child(row)
 	if WorldEco.on():
 		_button(row, "徵兵與糧食", func(): WorldEcoUi.show(self, _town_id), 160)
+	if WorldBonds.on():
+		_button(row, "與領主交談", func(): WorldBondsUi.in_town(self, _town_id), 130)
 	_town_wait = _button(row, "", func(): view.toggle_wait(), 200)
 	_button(row, "出城", func(): view.leave_town(), 100)
 	_town.visible = false
@@ -351,6 +355,8 @@ func show_encounter(enemy: String, caught := false, friend := "") -> void:
 			view.auto_fight(enemy, friend), 420)
 	else:
 		_label(box, 16).text = "沒有能上場的士兵"
+	if not caught and friend == "" and WorldBonds.is_lord(enemy):
+		_button(box, "交談", func(): WorldBondsUi.talk(self, enemy, func(): show_encounter(enemy)), 420)
 	var leave := func():
 		close_menu()
 		view.withdraw(enemy, caught)
@@ -620,6 +626,8 @@ func toggle_menu() -> void:
 	_confirm_new = false
 	var box := _open_window("五國世界地圖（試走）" if WorldDefs.grid else "大地圖（試作）")
 	_button(box, "繼續（Esc）", toggle_menu, 340)
+	if WorldBonds.on():
+		_button(box, "領主一覽", func(): WorldBondsUi.roster(self), 340)
 	_button(box, "存檔", func():
 		toast("已存檔" if view.save() else "存檔失敗")
 		toggle_menu(), 340)
