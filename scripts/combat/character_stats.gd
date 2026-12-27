@@ -21,7 +21,8 @@ extends RefCounted
 ##   shield   盾防   盾牌耐久 +SHIELD_HP_PER／點、舉盾可擋的角度每點 +SHIELD_ANGLE_PER 度（武器格擋不算）
 ##   power    強擊   所有近戰武器傷害 +POWER_PER／點（猛擊技能不算）。跟指揮官戰士型的傷害倍率共用上限 MELEE_BONUS_CAP
 ##
-##   command  統率   只管大地圖：部隊上限每點 +COMMAND_PER 人（Leo 2026-12-27）；戰場上沒有作用
+## 隊伍技能（PARTY_SKILLS，2026-12-28）：統率（部隊上限每點 +COMMAND_PER 人，Leo 2026-12-27）、行軍、斥侯、醫術、後勤、工程。
+##   只管大地圖，戰場上沒有作用；效果與數值在 WorldSkills。點數跟人物技能分開：每升一級另外得 PARTY_PER_LEVEL 點
 ##
 ## 武器熟練度（每類 0～PROF_MAX）：動作時間 × (1 − PROF_SPEED_PER × 熟練度)
 ##   one_hand 單手｜two_hand 雙手｜polearm 長桿｜bow 弓｜crossbow 弩（目前還沒有弩，先留欄位）
@@ -99,6 +100,7 @@ const XP_BASE := 60.0           # L 級升 L+1 要 XP_BASE × L^XP_EXP：1→2 �
 const XP_EXP := 1.5             # 累積：5 級 1021、10 級 6663、20 級 40281
 const XP_STEP := 0.0            # 舊版線性用，第四版不用
 const POINTS_PER_LEVEL := 1
+const PARTY_PER_LEVEL := 1      # 隊伍技能點
 
 const SKILLS := [
 	{"id": "run", "name": "跑速"},
@@ -109,7 +111,14 @@ const SKILLS := [
 	{"id": "physique", "name": "體魄"},
 	{"id": "shield", "name": "盾防"},
 	{"id": "power", "name": "強擊"},
+]
+const PARTY_SKILLS := [
 	{"id": "command", "name": "統率"},
+	{"id": "march", "name": "行軍"},
+	{"id": "scouting", "name": "斥侯"},
+	{"id": "medicine", "name": "醫術"},
+	{"id": "supply", "name": "後勤"},
+	{"id": "engineering", "name": "工程"},
 ]
 const PROFS := [
 	{"id": "one_hand", "name": "單手"},
@@ -416,6 +425,21 @@ func spend_point(id: String) -> bool:
 	return true
 
 
+## 還沒用的隊伍技能點：等級給的減掉已經加的
+func party_points() -> int:
+	var n := (level - 1) * PARTY_PER_LEVEL
+	for d in PARTY_SKILLS:
+		n -= skill(d["id"])
+	return maxi(n, 0)
+
+
+func spend_party(id: String) -> bool:
+	if party_points() <= 0 or skill(id) >= SKILL_MAX:
+		return false
+	set_skill(id, skill(id) + 1)
+	return true
+
+
 func refund_point(id: String) -> bool:
 	if skill(id) <= 0:
 		return false
@@ -471,7 +495,7 @@ func reset_growth() -> void:
 	xp = 0.0
 	points = 0
 	prof_prog = {}
-	for d in SKILLS:
+	for d in SKILLS + PARTY_SKILLS:
 		skills[d["id"]] = 0
 	for d in PROFS:
 		prof[d["id"]] = 0
@@ -510,15 +534,17 @@ func battle_summary() -> String:
 
 
 func to_dict() -> Dictionary:
-	return {"level": level, "xp": xp, "points": points, "skills": skills.duplicate(), "prof": prof.duplicate(), "prof_prog": prof_prog.duplicate()}
+	return {"party": true, "level": level, "xp": xp, "points": points, "skills": skills.duplicate(), "prof": prof.duplicate(), "prof_prog": prof_prog.duplicate()}
 
 
 func load_dict(d: Dictionary) -> void:
 	level = maxi(int(d.get("level", 1)), 1)
 	xp = maxf(float(d.get("xp", 0.0)), 0.0)
 	points = maxi(int(d.get("points", 0)), 0)
-	for k in SKILLS:
+	for k in SKILLS + PARTY_SKILLS:
 		set_skill(k["id"], int(d.get("skills", {}).get(k["id"], 0)))
+	if not d.has("party"):                    # 隊伍技能分開之前的存檔：統率是用人物技能點加的，還給人物技能
+		points += mini(skill("command"), earned_points())
 	for k in PROFS:
 		set_prof(k["id"], int(d.get("prof", {}).get(k["id"], 0)))
 		prof_prog[k["id"]] = clampf(float(d.get("prof_prog", {}).get(k["id"], 0.0)), 0.0, 0.999)
@@ -536,8 +562,6 @@ func skill_effect(id: String) -> String:
 			return Lang.t("弓箭傷害 +{0}%、準心 {1} 秒收緊、穩住 {2} 秒{3}", [roundi(BOW_DMG_PER * v * 100), "%.2f" % aim_time(), "%.1f" % aim_hold(), Lang.t("、箭飛行 +{0}%", [roundi(BOW_SPEED_PER * v * 100)]) if archery_arrow_speed else ""])
 		"horse_archery":
 			return Lang.t("騎馬射弓：傷害 +{0}%、準心 {1} 秒收緊、穩住 {2} 秒{3}、全速散布 ×{4}", [roundi(HA_DMG_PER * v * 100), "%.2f" % aim_time(true), "%.1f" % aim_hold(true), Lang.t("、箭飛行 +{0}%", [roundi(HA_SPEED_PER * v * 100)]) if archery_arrow_speed else "", "%.2f" % move_spread_mult(1.0)])
-		"command":
-			return Lang.t("大地圖部隊上限 +{0} 人", [COMMAND_PER * v])
 		"physique":
 			return Lang.t("最大生命 +{0}%", [roundi(HP_PER * v * 100)])
 		"shield":

@@ -22,6 +22,7 @@ var _town_key := ""                        # 名冊有變才重畫
 var _menu: Control = null
 var _confirm_new := false
 var _troops_btn: Button = null             # 部隊與升級；只有有經濟的地圖有
+var _skills_btn: Button = null            # 隊伍技能，同上
 var _locked := false                       # 開著的視窗一定要選一個，不能按 Esc 關掉
 var foe := ""                              # 遭遇視窗正開著的對手（"" = 沒有），背景先讀這一場的圖
 var others: Array = []                     # 那一場一起上的其他軍隊（兩邊的友軍）
@@ -44,9 +45,10 @@ func _ready() -> void:
 		_speed_btns.append(_button(row, "×%d" % view.SPEEDS[k], func(): view.speed_i = k, 52))
 	if WorldEco.on():
 		_troops_btn = _button(row, "部隊（U）", show_troops, 120)
+		_skills_btn = _button(row, "隊伍技能（K）", show_skills, 130)
 	_button(row, "選單", toggle_menu, 80)
 	var hint := _label(self, 14)
-	hint.text = "左鍵：移動／進城／追軍隊　空白鍵：等待或停下　1 2 3：速度　WASD：看別處　F：回到自己　滾輪：遠近" + ("　M：全圖" if WorldDefs.grid else "") + ("　U：部隊與升級" if WorldEco.on() else "")
+	hint.text = "左鍵：移動／進城／追軍隊　空白鍵：等待或停下　1 2 3：速度　WASD：看別處　F：回到自己　滾輪：遠近" + ("　M：全圖" if WorldDefs.grid else "")
 	hint.modulate = Color(1, 1, 1, 0.7)
 	hint.add_theme_constant_override("outline_size", 5)
 	hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
@@ -139,6 +141,10 @@ func refresh() -> void:
 		var ready := WorldUpgrade.ready_all(me)
 		_troops_btn.text = Lang.t("部隊（U）　{0} 人可升級", [ready]) if ready > 0 else "部隊（U）"
 		_troops_btn.modulate = Color(0.6, 1.0, 0.6) if ready > 0 else Color.WHITE
+	if _skills_btn:
+		var left: int = GameConfig.char_stats["knight"].party_points()
+		_skills_btn.text = Lang.t("隊伍技能（K）　{0} 點", [left]) if left > 0 else "隊伍技能（K）"
+		_skills_btn.modulate = Color(0.6, 1.0, 0.6) if left > 0 else Color.WHITE
 	_toast_t -= get_process_delta_time()
 	_toast.visible = _toast_t > 0.0
 	_refresh_tip()
@@ -306,6 +312,12 @@ func close_menu() -> void:
 func show_troops() -> void:
 	if WorldEco.on() and _menu == null:
 		WorldUpgradeUi.show(self)
+
+
+## 隊伍技能的視窗
+func show_skills() -> void:
+	if WorldEco.on() and _menu == null:
+		WorldSkillsUi.show(self)
 
 
 ## 蓋住畫面的視窗（選單、遭遇、戰報共用，開著時時間停住）。Esc 關掉
@@ -658,6 +670,10 @@ func toggle_menu() -> void:
 	_button(box, "測試：損失一半兵力", func():
 		view.test_losses()
 		toggle_menu(), 340)
+	if WorldEco.on():
+		_button(box, "測試：升 5 級", func():
+			view.test_level()
+			toggle_menu(), 340)
 	if WorldDefs.grid:
 		_button(box, "測試：部落現在就入侵（把我搬過去看）", func():
 			toggle_menu()

@@ -219,15 +219,26 @@ static func why_not(w: WorldState, s: Dictionary) -> String:
 static func player_camp(w: WorldState, s: Dictionary) -> void:
 	var me := w.player()
 	if at(w, s["id"]).is_empty():
-		w.sieges.append({"town": s["id"], "nation": me["nation"], "since": w.ticks, "until": w.ticks + int(prep(s) / WorldState.TICK), "storm": false})
+		w.sieges.append({"town": s["id"], "nation": me["nation"], "since": w.ticks, "until": w.ticks + int(my_prep(s) / WorldState.TICK), "storm": false})
 	me["go"] = WorldState._no_go()
 	_camp(w, me, s)
+	hurry(w)
 
 
-## 圍城準備還要幾小時（0 = 可以進攻）
+## 玩家在圍的城照他的工程技能提早準備好（加入友軍的圍城、圍到一半加點）
+static func hurry(w: WorldState) -> void:
+	var g := at(w, w.player()["siege"])
+	if not g.is_empty() and not g["storm"]:
+		var done := int(g["since"]) + int(my_prep(WorldDefs.settlement(g["town"])) / WorldState.TICK)
+		g["until"] = mini(int(g["until"]), maxi(done, w.ticks))
+
+
+## 圍城準備還要幾小時（0 = 可以進攻）。玩家自己國家圍的、或還沒人圍的，照玩家在場時算
 static func prep_left(w: WorldState, s: Dictionary) -> float:
 	var g := at(w, s["id"])
-	return prep(s) if g.is_empty() else maxf(prep(s) - (w.ticks - int(g["since"])) * WorldState.TICK, 0.0)
+	if g.is_empty():
+		return my_prep(s)
+	return maxf((my_prep(s) if g["nation"] == w.player()["nation"] else prep(s)) - (w.ticks - int(g["since"])) * WorldState.TICK, 0.0)
 
 
 ## 玩家撤圍；友軍還在的話會自己決定要不要攻
@@ -265,6 +276,10 @@ static func _with(w: WorldState, by: Array, s: Dictionary) -> Array:
 
 static func prep(s: Dictionary) -> float:
 	return WorldDefs.SIEGE_PREP["capital" if s["capital"] else s["kind"]]
+
+
+static func my_prep(s: Dictionary) -> float:
+	return prep(s) * WorldSkills.prep_mult()
 
 
 ## 圍城中的領主每次判斷：還要不要圍。回傳 true = 繼續圍（其他打算都不看）

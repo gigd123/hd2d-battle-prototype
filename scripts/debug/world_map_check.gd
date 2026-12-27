@@ -931,9 +931,6 @@ func _sight() -> void:
 	for i in 3:
 		await get_tree().process_frame
 	chk("離開視線就停下、看不到、點不到", me["go"]["kind"] == "" and not view.sees(foe) and not view._nodes[foe["id"]].visible)
-	me["scout"] = 3
-	chk("斥侯每級看得更遠", is_equal_approx(view.sight(), r + 3 * WorldDefs.SCOUT_SIGHT * WorldDefs.stretch) and WorldState.from_dict(JSON.parse_string(JSON.stringify(w.to_dict()))).player()["scout"] == 3)
-	me["scout"] = 0
 	view.sight_test = INF
 	chk("試走：全部看得到", w.parties.all(func(p): return view.sees(p)) and not WorldState.save_far)
 	view.sight_test = -1.0

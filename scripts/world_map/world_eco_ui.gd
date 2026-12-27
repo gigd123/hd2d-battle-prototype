@@ -29,16 +29,15 @@ static func show(ui: WorldMapUi, id: String) -> void:
 	var box := ui._open_window(Lang.t("{0}　徵兵與糧食", [s["name"]]))
 	var again := func(): show(ui, id)
 	var info := ui._label(box, 18)
-	info.text = Lang.t("金幣 {0}　｜　部隊 {1}／{2} 人　｜　每天軍餉 {3} 金、吃 {4} 份糧", [w.eco["gold"], WorldEco.heads(me), WorldEco.limit(w), WorldEco.wages(me), WorldEco.eaters(me)])
+	info.text = Lang.t("金幣 {0}　｜　部隊 {1}／{2} 人　｜　每天軍餉 {3} 金、吃 {4} 份糧", [w.eco["gold"], WorldEco.heads(me), WorldEco.limit(w), WorldEco.wages(me), roundi(WorldEco.need(w))])
 	var lead := HBoxContainer.new()
 	lead.add_theme_constant_override("separation", 12)
 	box.add_child(lead)
 	var st: CharacterStats = GameConfig.char_stats["knight"]
-	ui._label(lead, 16).text = Lang.t("部隊上限 {0} ＝ 基本 {1}＋統率 {2} 點 {3}＋聲望 {4} 點 {5}　｜　等級 {6}，未分配技能點 {7}",
-		[WorldEco.limit(w), WorldEco.LIMIT, st.skill("command"), WorldEco.command(), w.eco["renown"], WorldEco.renown_men(w), st.level, st.points])
-	_small(ui, lead, "統率 ＋1", st.points <= 0 or st.skill("command") >= CharacterStats.SKILL_MAX, func():
-		st.spend_point("command")
-		GameConfig.save_progress()
+	ui._label(lead, 16).text = Lang.t("部隊上限 {0} ＝ 基本 {1}＋統率 {2} 點 {3}＋聲望 {4} 點 {5}　｜　等級 {6}，隊伍技能點 {7}",
+		[WorldEco.limit(w), WorldEco.LIMIT, st.skill("command"), WorldSkills.command_men(), w.eco["renown"], WorldEco.renown_men(w), st.level, st.party_points()])
+	_small(ui, lead, "統率 ＋1", st.party_points() <= 0 or st.skill("command") >= CharacterStats.SKILL_MAX, func():
+		WorldSkills.spend(w, "command")
 		again.call(), 100.0)
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 48)
@@ -83,9 +82,9 @@ static func show(ui: WorldMapUi, id: String) -> void:
 	var food := HBoxContainer.new()
 	food.add_theme_constant_override("separation", 12)
 	box.add_child(food)
-	ui._label(food, 18).text = Lang.t("糧食 {0} 份，夠吃 {1} 天（最多帶 {2} 天）　每 10 份 {3} 金", [int(w.eco["food"]), "%.1f" % WorldEco.food_days(w), int(WorldEco.CARRY_DAYS), "%.1f" % (WorldEco.food_price(s) * 10.0)])
+	ui._label(food, 18).text = Lang.t("糧食 {0} 份，夠吃 {1} 天（最多帶 {2} 天）　每 10 份 {3} 金", [int(w.eco["food"]), "%.1f" % WorldEco.food_days(w), int(WorldEco.CARRY_DAYS / WorldSkills.food_mult()), "%.1f" % (WorldEco.food_price(s) * 10.0)])
 	for d in [1, 5, 20]:
-		var n: int = mini(WorldEco.eaters(me) * d, WorldEco.food_room(w))
+		var n: int = mini(ceili(WorldEco.need(w) * d), WorldEco.food_room(w)) if d < 20 else WorldEco.food_room(w)
 		_small(ui, food, Lang.t("買 {0} 天份", [d]) if d < 20 else "買滿", n <= 0 or w.eco["gold"] <= 0, func():
 			WorldEco.buy_food(w, s, n)
 			again.call(), 100.0)

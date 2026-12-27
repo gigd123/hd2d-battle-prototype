@@ -14,7 +14,6 @@ extends RefCounted
 ##   fight   正在跟哪支軍隊交戰（"" = 沒有；只有領主對領主，玩家的戰鬥在戰場打）
 ##   safe    到第幾個 tick 為止不會被追（玩家打完、撤離之後）
 ##   plan／since／skip／leg／stay  領主行動用：在做什麼、從何時開始追、到何時不追人、巡邏第幾段、在駐地待到何時
-##   scout   隊伍技能「斥侯」的等級，影響玩家看得到多遠（技能還沒做，都是 0）
 ##   siege   正在圍哪座據點（"" = 沒有），見 WorldSiege
 ##   march   跟著大軍行軍時整隊的速度（0 = 照自己的速度）
 ##   sum     人數與速度的暫存，見 sums()；不存檔
@@ -77,7 +76,7 @@ static func _new_party(d: Dictionary) -> Dictionary:
 		troops.append({"loadout": r["loadout"], "unit": r["unit"], "cap": r["count"], "n": r["count"], "w": 0})
 	return {"id": d["id"], "name": d["name"], "nation": d["nation"], "pos": d["at"],
 		"go": _no_go(), "inside": d.get("inside", ""), "troops": troops, "refill": 0.0, "heal": 0.0, "rest": 0,
-		"fight": "", "safe": 0, "plan": "", "since": 0, "skip": 0, "leg": 0, "stay": 0, "scout": 0, "siege": "", "march": 0.0, "village": d.get("village", false)}
+		"fight": "", "safe": 0, "plan": "", "since": 0, "skip": 0, "leg": 0, "stay": 0, "siege": "", "march": 0.0, "village": d.get("village", false)}
 
 
 static func _no_go() -> Dictionary:
@@ -147,12 +146,12 @@ static func _flat_speed(p: Dictionary) -> float:
 	var n := count(p, "n") + count(p, "w")
 	var cav := float(by_unit(p)[2]) / maxf(n, 1)
 	return WorldDefs.BASE_SPEED * WorldDefs.pace * (1.0 - minf(n * WorldDefs.SIZE_SLOW, WorldDefs.SIZE_SLOW_MAX)) \
-		* (1.0 + WorldDefs.CAV_FAST * cav) * float(p.get("slow", 1.0))
+		* (1.0 + WorldDefs.CAV_FAST * cav) * float(p.get("slow", 1.0)) * (WorldSkills.speed_mult() if p["id"] == WorldDefs.PLAYER else 1.0)
 
 
-## 看得到多遠：基本距離＋斥侯
+## 看得到多遠：基本距離，玩家再乘斥侯
 static func sight(p: Dictionary) -> float:
-	return (WorldDefs.SIGHT + WorldDefs.SCOUT_SIGHT * int(p.get("scout", 0))) * WorldDefs.stretch
+	return WorldDefs.SIGHT * WorldDefs.stretch * (WorldSkills.sight_mult() if p["id"] == WorldDefs.PLAYER else 1.0)
 
 
 # ---------------------------------------------------------------------------
@@ -430,7 +429,8 @@ func _recover(p: Dictionary, steps: int) -> void:
 		return                                 # 大多數時候都沒事做
 	if w > 0:
 		p["heal"] += w * (WorldDefs.HEAL_TOWN if town else WorldDefs.HEAL_FIELD) * TICK * steps \
-			* (WorldEco.HUNGRY_HEAL if p["id"] == WorldDefs.PLAYER and WorldEco.hungry(self) else 1.0)
+			* (WorldEco.HUNGRY_HEAL if p["id"] == WorldDefs.PLAYER and WorldEco.hungry(self) else 1.0) \
+			* (WorldSkills.heal_mult() if p["id"] == WorldDefs.PLAYER else 1.0)
 		p["heal"] = snappedf(p["heal"], GRAIN)
 		while p["heal"] >= 1.0 and w > 0:
 			p["heal"] = snappedf(p["heal"] - 1.0, GRAIN)      # 減完再取一次，存檔讀回來才會一模一樣
@@ -499,7 +499,7 @@ static func from_dict(d: Dictionary) -> WorldState:
 		p["go"]["at"] = Vector2(s["go"]["at"][0], s["go"]["at"][1])
 		if p["go"].has("path"):
 			p["go"]["path"] = PackedVector2Array(s["go"]["path"].map(WorldGrid.vec))
-		for k in ["rest", "safe", "since", "skip", "leg", "stay", "scout"]:
+		for k in ["rest", "safe", "since", "skip", "leg", "stay"]:
 			p[k] = int(p.get(k, 0))
 		p["village"] = bool(p.get("village", false))
 		p["siege"] = str(p.get("siege", ""))

@@ -463,6 +463,14 @@ func test_losses() -> void:
 		r["w"] += roundi(down * 0.3)
 
 
+## 試隊伍技能用：升 5 級，人物技能點也照給
+func test_level() -> void:
+	var st: CharacterStats = GameConfig.char_stats["knight"]
+	st.level += 5
+	st.points += 5 * CharacterStats.POINTS_PER_LEVEL
+	GameConfig.save_progress()
+
+
 func to_menu() -> void:
 	save()
 	_preload.clear()
@@ -499,6 +507,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_1, KEY_2, KEY_3: speed_i = event.physical_keycode - KEY_1
 			KEY_F: _follow = true
 			KEY_U: ui.show_troops()
+			KEY_K: ui.show_skills()
 
 
 func _click(at: Vector2) -> void:
