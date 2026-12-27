@@ -16,6 +16,9 @@ extends RefCounted
 ##   騎槍或刀 → 弓  附近（收弓距離再遠一點）沒有敵人、有敵隊進到射程、還有箭，離上次收弓超過 CAV_REST 秒
 ##   弓 → 騎槍      射了 CAV_VOLLEY 箭、步行的敵人進到 CAV_STOW、騎兵進到 CAV_STOW_CAV（留衝刺距離）、玩家的行進命令、射完
 ## 騎兵下馬、落馬後（kit 的 foot_ranged，2026-12-27 鐵岩騎士）：照步兵的規則先射再近戰；沒寫的只剩近戰武器
+## 遇到弓弩舉盾（kit 的 cover，馬上、步戰、攻守城都一樣）：
+##   主武器 → 單手武器加盾  進到敵方弓弩隊的射程（COVER_RANGE）、附近沒有敵人；盾還沒破
+##   單手武器加盾 → 主武器  敵人進到 COVER_FOOT（騎馬 COVER_CAV）、盾破了，或已經離開弓弩隊的射程
 ## 換武器要 SWITCH 秒，這段時間不能出手。射掉的箭、弩上弦的進度、盾的耐久都記在這裡，換來換去不會補滿。
 ## 不用亂數。
 
@@ -35,6 +38,11 @@ const CAV_STOW := 22.0           # 步行的敵人
 const CAV_STOW_CAV := 60.0       # 敵方騎兵在這個距離內就不射箭：停下來射會被對方先平舉騎槍撞上（試過 24、30、36 都慘輸）
 const CAV_MARGIN := 4.0
 const CAV_REST := 20.0
+const COVER_RANGE := 50.0
+const COVER_FOOT := 5.0
+const COVER_CAV := 10.0          # 馬快，要早一點換回來
+const COVER_MARGIN := 3.0
+const COVER_T := 1.0            # 附近沒有敵人要連續這麼久才拿盾（人群裡一進一退不要一直換）
 
 enum Role { NONE, MAIN, BOW, CLOSE }
 const ROLE_IDS := {"main": Role.MAIN, "bow": Role.BOW, "close": Role.CLOSE}
@@ -45,6 +53,7 @@ var _main := PackedInt32Array()
 var _bow := PackedInt32Array()
 var _close := PackedInt32Array()
 var _volley := PackedInt32Array()     # 騎兵一次射幾支就收弓
+var _cover := PackedByteArray()       # 1 = 遇到弓弩改拿盾的那一種（主武器與拿盾的配置都是 1）
 var _men := PackedInt32Array()        # 帶好幾種武器的士兵
 var _foot_ut := {}                    # 步兵 → 原本的類型（守城的步兵是 SWORDSMAN），拿弩時暫時換成弓兵
 var _seen := 0                        # 看過幾個士兵（援軍加進來時接著看）
@@ -80,6 +89,7 @@ func _init(m: BattleManager) -> void:
 		_main.append(int(d["ws_main"]))
 		_bow.append(int(d["ws_bow"]))
 		_close.append(int(d["ws_close"]))
+		_cover.append(int(d["ws_cover"]))
 		_volley.append(int(d["ws_volley"]) if int(d["ws_volley"]) > 0 else CAV_VOLLEY)
 
 
@@ -112,7 +122,9 @@ func tick() -> void:
 			_shots[i] = int(bm.engage_t[i])
 		if bm.stun[i] > 0.0 or bm.atk_hit_at[i] > 0.0:
 			continue
-		if bm.utype[i] == BattleManager.UnitType.CAVALRY:
+		if _cover[bm.lo[i]] == 1:
+			_guard_or_strike(i, r)
+		elif bm.utype[i] == BattleManager.UnitType.CAVALRY:
 			_cavalry(i, r)
 		else:
 			_foot(i, r)
@@ -171,6 +183,30 @@ func _cavalry(i: int, r: int) -> void:
 		return
 	if _can_shoot(i) and not _cav_near(i, CAV_STOW_CAV + CAV_MARGIN) and not _enemy_near(i, CAV_STOW + BOW_MARGIN, 0.0):
 		_take_bow(i)
+
+
+## 遇到弓弩舉盾，近身換回主武器
+func _guard_or_strike(i: int, r: int) -> void:
+	var near := COVER_CAV if bm.utype[i] == BattleManager.UnitType.CAVALRY else COVER_FOOT
+	if r == Role.MAIN:
+		var sh := float(_shield.get(i, 1.0))      # 還沒拿出來過 = 好盾
+		var clear := sh != 0.0 and not _enemy_near(i, near + COVER_MARGIN, near + COVER_MARGIN) and _under_fire(i)
+		_hold[i] = float(_hold.get(i, 0.0)) + PERIOD if clear else 0.0
+		if float(_hold[i]) >= COVER_T:
+			_to_close(i)
+	elif bm.shield_hp[i] == 0.0 or _enemy_near(i, near, near) or not _under_fire(i):
+		_from_close(i)
+
+
+## 在哪一隊敵方弓弩（騎射也算）的射程裡
+func _under_fire(i: int) -> bool:
+	var p := bm.pos[i]
+	for s in bm.squad_count:
+		if bm.squad_team[s] != bm.team[i] and bm.squad_alive[s] > 0 \
+				and (bm.squad_type[s] == BattleManager.UnitType.ARCHER or (bm._l_tags[bm.squad_lo[s]] & BattleManager.Tag.HORSE_ARCHER) != 0) \
+				and Vector2(bm.squad_center[s].x - p.x, bm.squad_center[s].z - p.z).length() - bm.squad_spread[s] <= COVER_RANGE:
+			return true
+	return false
 
 
 ## 還有箭、有敵隊（或玩家）在射程內

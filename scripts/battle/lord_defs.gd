@@ -52,7 +52,10 @@ const LORDS := [
 	# B 承胤帝國
 	{"id": "b_emperor", "fac": "b", "name": "陸承衍", "title": "皇帝", "troop": "b_elite_cav", "kit": 0, "horse": "heavy_horse_b_emperor"},
 	{"id": "b_heshuo", "fac": "b", "name": "賀朔", "title": "將軍", "troop": "b_elite_cav", "kit": 0},
-	{"id": "b_shenyue", "fac": "b", "name": "沈淵", "title": "將軍", "troop": "b_hongyi_rider", "kit": 0},
+	# 韓書（Leo 2026-12-27；原本叫沈淵，代號不改）：務實，會為國家著想但不死忠；主和、主戰兩派都不受重用，到長城才成為凌鎮嶽的親信。
+	# 衝鋒型：馬上、步戰都用雙手巨錘，遇到弓弩改拿單手錘加盾
+	{"id": "b_shenyue", "fac": "b", "name": "韓書", "title": "將軍", "troop": "b_hongyi_rider",
+		"kit": {"weapon": "cav_great_hammer", "cover": {"weapon": "cav_mace", "shield": "cav_fine"}, "over": {"armor_reduce": 0.72}}},
 	{"id": "b_cao", "fac": "b", "name": "曹令則", "title": "節度使", "troop": "b_heavy_dao", "kit": 0},
 	{"id": "b_wei", "fac": "b", "name": "衛長風", "title": "將軍", "troop": "b_modao", "kit": 0},
 	{"id": "b_shi", "fac": "b", "name": "石崇山", "title": "將軍", "troop": "b_heavy_spear", "kit": 0},

@@ -313,6 +313,7 @@ static func _flatten(c: Dictionary) -> Dictionary:
 	for k in ["main", "bow", "close"]:
 		r["ws_" + k] = index_of(ws[k]) if ws.has(k) else -1
 	r["ws_volley"] = int(ws.get("volley", 0))
+	r["ws_cover"] = bool(ws.get("cover", false))
 	# 同一個兵種每人隨機配不同武器（2026-12-13 第二輪）：[[配置 id, 比重], ...]，攤平成依比重交錯排好的配置編號表
 	r["mix"] = _mix_pattern(c.get("mix", []))
 	# 一般兵種的技能點數（2026-12-13 第二輪，TroopTree 依階級算好的倍率；手寫配置全 1 ＝ 不變）

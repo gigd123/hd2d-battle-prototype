@@ -145,7 +145,7 @@ LORDS = [
     ('l_a_edwin', KN, 'block', 'horse_l_a_edwin', 1.07),
     ('l_b_emperor', KN, 'block', 'horse_l_b_emperor', 1.03),
     ('l_b_heshuo', KN, 'block', 'horse_b_elite', 1.04),
-    ('l_b_shenyue', ['bow'] + KN, 'block', 'horse_b_hongyi', 1.07),
+    ('l_b_shenyue', ['mace_ts', 'mace_cav', 'mace_hs'], 'block', 'horse_b_hongyi', 1.07),
     ('l_b_cao', ['sword'], 'block', None, 1.04),
     ('l_b_wei', ['modao'], None, None, 1.05),
     ('l_b_shi', ['spear'], 'block', None, 1.04),

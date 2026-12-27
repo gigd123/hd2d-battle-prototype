@@ -231,7 +231,7 @@ func _ready() -> void:
 				n += int(r["count"])
 		chk("領主編成 %s：100 人裡背嵬 %d 人" % q, all == 100 and n == q[1], "%d／%d" % [n, all])
 	# Leo 2026-12-25 指定的三位：騎兵比例（謝冬 35%、許忠 25%、愛德華 50%）與背嵬
-	for q in [["b:xiedong", 35, 20], ["b:xuzhong", 25, 20], ["b:shenyuan", 24, 20], ["a:edward", 50, 0]]:
+	for q in [["b:xiedong", 35, 20], ["b:xuzhong", 25, 20], ["b:hanshu", 30, 20], ["a:edward", 50, 0]]:
 		var sum := 0
 		var cav := 0
 		var elite := 0
@@ -268,6 +268,7 @@ func _ready() -> void:
 		and not TroopTree.army_rows("d", 100).any(func(r: Dictionary) -> bool: return r["loadout"] == "tt:d:d_shieldmaiden"))
 	_check_lynx()
 	_check_gale_ironrock()
+	_check_hanshu()
 	for nid in ["a", "b", "d", "c", "e"]:
 		print(TroopTree.dump(nid))
 
@@ -278,6 +279,17 @@ func _ready() -> void:
 	print(TroopTree.dump("example"))
 	print("[troop_tree] %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)
+
+
+## 韓書（Leo 2026-12-27）：馬上、步戰都是雙手巨錘，遇到弓弩換單手錘加盾，盾破了不再換；騎鴻翼戰馬
+func _check_hanshu() -> void:
+	var m := UnitDefs.get_def(UnitDefs.index_of("ld:b_shenyue"))
+	var c := UnitDefs.get_def(int(m["ws_close"]))
+	var f := UnitDefs.get_def(int(m["dismount"]))
+	var fc := UnitDefs.get_def(int(f["ws_close"]))
+	chk("韓書：騎馬拿巨錘、換單手錘加盾，騎鴻翼戰馬", m["weapon_id"] == "cav_great_hammer" and not m["shield"] and c["weapon_id"] == "cav_mace" and c["shield"] and c["horse"] == "royal_horse_b_hongyi"
+		and m["ws_cover"] and c["ws_cover"] and int(c["ws_main"]) == UnitDefs.index_of("ld:b_shenyue"), "%s %s" % [m["weapon_id"], c["weapon_id"]])
+	chk("韓書：落馬後同一套，兩種拿法落馬都接得上", f["weapon_id"] == "great_hammer" and fc["weapon_id"] == "mace_hs" and fc["shield"] and int(c["dismount"]) == int(f["ws_close"]) and int(fc["ws_main"]) == int(m["dismount"]), str(fc["weapon_id"]))
 
 
 ## 疾風騎士、鐵岩騎士（Leo 2026-12-27）：減傷 65%／75%、馬的減傷與速度、鐵岩步戰也有弩；四份編成的私兵比例；霍巴特讓位給克里斯
