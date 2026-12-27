@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://c3i82oqhp246y"
+path="res://.godot/imported/body_n.png-30523cc6006536de0072b3c48dfcd34b.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_y_d_folke/body_n.png"
+dest_files=["res://.godot/imported/body_n.png-30523cc6006536de0072b3c48dfcd34b.ctex"]
+
+[params]
+

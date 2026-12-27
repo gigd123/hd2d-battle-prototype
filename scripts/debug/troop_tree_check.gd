@@ -98,7 +98,7 @@ func _ready() -> void:
 	var tb: Dictionary = TroopTree.faction("b")["troops"]
 	var td: Dictionary = TroopTree.faction("d")["troops"]
 	var d_cav: Array = td.keys().filter(func(k): return td[k]["line"] == "cavalry")
-	chk("B 沒有長戟兵、D 騎兵只有斯卡德海姆輕騎兵（第 2 階起點）", not tb.has("b_halberd") and d_cav == ["d_clan_rider"]
+	chk("B 沒有長戟兵、D 騎兵只有斯卡德海姆輕騎兵（第 2 階起點）與貓爪團的山貓騎士", not tb.has("b_halberd") and d_cav == ["d_clan_rider", "d_lynx"]
 		and int(td["d_clan_rider"]["tier"]) == 2, str(d_cav))
 	var hs := UnitDefs.get_def(UnitDefs.index_of("tt:b:b_heavy_spear"))
 	var hsb := UnitDefs.get_def(int(hs["broken"]))
@@ -258,6 +258,7 @@ func _ready() -> void:
 	var sig := TroopTree.army_rows("d:sigrid", 100).filter(func(r: Dictionary) -> bool: return r["loadout"] == "tt:d:d_shieldmaiden")
 	chk("希格麗德的私兵：盾女 33 人；不在 D 國預設軍團", sig.size() == 1 and int(sig[0]["count"]) == 33
 		and not TroopTree.army_rows("d", 100).any(func(r: Dictionary) -> bool: return r["loadout"] == "tt:d:d_shieldmaiden"))
+	_check_lynx()
 	for nid in ["a", "b", "d", "c", "e"]:
 		print(TroopTree.dump(nid))
 
@@ -268,6 +269,27 @@ func _ready() -> void:
 	print(TroopTree.dump("example"))
 	print("[troop_tree] %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)
+
+
+## 山貓騎士與貓爪團（Leo 2026-12-27）：裝甲 60%、馬甲 25%、兩袋投擲斧（落馬後也在）；三份編成的騎兵比例
+func _check_lynx() -> void:
+	var m := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_lynx"))
+	var foot := UnitDefs.get_def(int(m["dismount"]))
+	var h: Dictionary = TroopDefs.HORSES[m["horse"]]
+	chk("山貓騎士：裝甲 60%、馬 110 血 25% 減傷、大盾、投擲斧 10 把（落馬後照帶）", is_equal_approx(m["armor_reduce"], 0.60) and m["shield"] and float(h["hp"]) == 110.0
+		and is_equal_approx(h["armor_reduce"], 0.25) and int(m["ammo"]) == 10 and int(foot["ammo"]) == 10 and int(foot["unit"]) == 0, "%s %s" % [m["ammo"], foot["ammo"]])
+	chk("山貓騎士不在 D 國預設軍團", not TroopTree.army_rows("d", 100).any(func(r: Dictionary) -> bool: return r["loadout"] == "tt:d:d_lynx"))
+	for q in [["d:lynx35", 35, 30], ["d:lynx25", 25, 21], ["d:lynx20", 20, 17]]:
+		var n := [0, 0, 0]
+		for r: Dictionary in TroopTree.army_rows(q[0], 100):
+			n[0] += int(r["count"])
+			n[1] += int(r["count"]) if int(r["unit"]) == 2 else 0
+			n[2] += int(r["count"]) if r["loadout"] == "tt:d:d_lynx" else 0
+		chk("領主編成 %s：100 人裡騎兵 %d 人、山貓騎士 %d 人" % q, n == [100, q[1], q[2]], str(n))
+	var five := WorldDefs.FIVE_LORDS.filter(func(l: Dictionary) -> bool: return str(l.get("army", "")).begins_with("d:lynx"))
+	chk("世界地圖有貓爪團的五位；讓位的領主不在地圖上、資料還在", five.size() == 5 and LordDefs.LORDS.filter(func(l: Dictionary) -> bool: return l.get("reserve", false)).size() == 5
+		and not WorldDefs.FIVE_LORDS.any(func(l: Dictionary) -> bool: return LordDefs.by_id(l.get("look", "")).get("reserve", false)))
+	chk("稱號寫法", LordDefs.full_name(LordDefs.by_id("d_bengt")) == "「山貓」本特雅爾")
 
 
 ## 國王與領主（LordDefs，2026-12-24）：只換外觀，數值跟底子兵種那一組裝備逐欄位相同（自己拼裝備的國王只比盔甲、生命、熟練度、馬）；圖都有烘；不在兵種選單
@@ -291,7 +313,7 @@ func _check_lords() -> void:
 				bad.append("%s 找不到對應的 %s" % p)
 				continue
 			for k: String in a:
-				if skip.has(k) or (own_kit and not k in ["armor_reduce", "hp_mult", "prof", "horse", "skills", "tier"]):
+				if skip.has(k) or (l.get("own", []) as Array).has(k) or (own_kit and not k in ["armor_reduce", "hp_mult", "prof", "horse", "skills", "tier"]):
 					continue
 				if k == "horse":
 					var ha: Dictionary = TroopDefs.HORSES.get(a[k], {}).duplicate()

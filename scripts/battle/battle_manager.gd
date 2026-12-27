@@ -121,6 +121,9 @@ const ARCHER_MIN_RANGE := 6.0
 ## 近戰兵帶投擲武器（狂戰士的投擲斧，2026-12-13）：接近敵人途中，距離在 THROW_MIN_RANGE～射程之間、出手冷卻好了就邊跑邊丟，
 ## 丟完彈藥（engage_t 記數，步兵不用那個欄位）就只衝。只在野戰（攻城戰不丟）
 const THROW_MIN_RANGE := 6.0
+## 騎兵也能帶投擲武器（2026-12-27 山貓騎士）：衝向敵人途中丟，近戰、脫離、再衝照原本的騎兵。
+## 騎兵的 engage_t 本來就在記纏鬥秒數（最多 CAV_MELEE_TIME），所以丟出的把數記在百位以上：engage_t = 把數 × 這個 + 纏鬥秒數（C++ 的 K_CAV_THROW 同）
+const CAV_THROW_UNIT := 100.0
 ## 投矛兵等敵人進到這個距離內才投（2026-12-15 Leo：要到合理射程再丟）。投矛射程 24 m 是極限距離，
 ## 以前在牆上還加高地射程（最多 +12 m），量測守城時 85% 的投矛在 20 m 外丟出、重裝投矛兵命中只有 19%。
 ## 不吃高地射程加成，往下丟也一樣最遠 18 m
@@ -3947,7 +3950,7 @@ func _move_and_fight(delta: float) -> void:
 					desired = face * (run if (d > 6.0 or ut == UnitType.CAVALRY) else walk)
 					var tl := lo[i]
 					if (_l_tags[tl] & Tag.THROW) != 0 and siege == null and not drawn and d >= THROW_MIN_RANGE and d <= _l_range[tl] \
-							and engage_t[i] < float(_l_ammo[tl]) and atk_cooldown[i] <= 0.0 and atk_hit_at[i] <= 0.0:
+							and (floorf(engage_t[i] / CAV_THROW_UNIT) if ut == UnitType.CAVALRY else engage_t[i]) < float(_l_ammo[tl]) and atk_cooldown[i] <= 0.0 and atk_hit_at[i] <= 0.0:
 						atk_anim[i] = _l_shot_anim[tl]
 						atk_cooldown[i] = rng.randf_range(_l_shot_min[tl], _l_shot_max[tl])
 						_fire_arrow(i, p, tg, d)
@@ -3958,8 +3961,8 @@ func _move_and_fight(delta: float) -> void:
 						desired = face * walk * 0.7     # 短刀對長槍：繼續往內側貼
 					if ut == UnitType.CAVALRY and (_l_tags[lo[i]] & Tag.HORSE_ARCHER) == 0:    # 騎射手的 engage_t 記射了幾支箭
 						engage_t[i] += delta
-						if engage_t[i] > CAV_MELEE_TIME:
-							engage_t[i] = 0.0
+						if fmod(engage_t[i], CAV_THROW_UNIT) > CAV_MELEE_TIME:
+							engage_t[i] = floorf(engage_t[i] / CAV_THROW_UNIT) * CAV_THROW_UNIT
 							disengage_t[i] = CAV_DISENGAGE_TIME
 							face = (-face).rotated(Vector3.UP, rng.randf_range(-0.7, 0.7))
 					elif ut == UnitType.CAVALRY and not drawn:
@@ -5526,7 +5529,9 @@ func _fire_arrow(i: int, p: Vector3, tg: int, d: float, close := false) -> void:
 		_ds_last_shot[i] = battle_time
 		_ds_proj_add(k, 0, 0, 0.0, true, d)
 	# 有彈藥數的（箭、弩矢、投矛）：射了幾支記在 engage_t（遠程兵不用那個欄位）；丟完 → 段末換成拿副武器的步兵配置（C++ 同一套）
-	if _l_ammo[l] > 0:
+	if _l_ammo[l] > 0 and utype[i] == UnitType.CAVALRY and (_l_tags[l] & Tag.THROW) != 0:
+		engage_t[i] += CAV_THROW_UNIT          # 騎兵的投擲斧
+	elif _l_ammo[l] > 0:
 		engage_t[i] += 1.0
 		if engage_t[i] >= float(_l_ammo[l]) and _l_spent[l] >= 0:
 			_ev(12, i, 0.0, p)
@@ -5931,7 +5936,7 @@ func _dismount(i: int) -> void:
 	play_skill_anim(i, &"fall")      # 只有畫面：摔倒在地、再爬起來（長度同 HORSE_KNOCKDOWN）
 	atk_anim[i] = 0.0
 	atk_hit_at[i] = 0.0
-	engage_t[i] = 0.0
+	engage_t[i] = _throws_on_foot(i)
 	disengage_t[i] = 0.0
 	vel[i] = vel[i] * 0.3            # 摔下來：衝鋒的速度大半沒了（剩下的在倒地硬直裡滑停）
 	_dismounted_dirty = true
@@ -5940,6 +5945,11 @@ func _dismount(i: int) -> void:
 	if elephants != null:
 		elephants.on_down(i)
 	_squad_check_dismounted(squad[i], nl)
+
+
+## 剛下馬、落馬的人：身上的投擲武器已經丟了幾把（騎兵記在 engage_t 的百位以上，步兵直接記把數）；沒帶的是 0
+func _throws_on_foot(i: int) -> float:
+	return floorf(engage_t[i] / CAV_THROW_UNIT) if (_l_tags[lo[i]] & Tag.THROW) != 0 else 0.0
 
 
 ## 整隊都沒有騎著馬的人了：小隊改當步兵隊（指令、陣型、電腦指揮官都照步兵處理）
@@ -6074,7 +6084,7 @@ func _do_remount(i: int, h: float) -> void:
 	stun[i] = REMOUNT_TIME
 	atk_anim[i] = 0.0
 	atk_hit_at[i] = 0.0
-	engage_t[i] = 0.0
+	engage_t[i] = engage_t[i] * CAV_THROW_UNIT if (_l_tags[lo[i]] & Tag.THROW) != 0 else 0.0     # 步行時丟掉的也算
 	disengage_t[i] = 0.0
 	vel[i] = Vector3.ZERO
 	skill_anim.erase(i)
@@ -6109,7 +6119,7 @@ func voluntary_dismount(i: int) -> bool:
 	stun[i] = maxf(stun[i], VOL_DISMOUNT_TIME)
 	atk_anim[i] = 0.0
 	atk_hit_at[i] = 0.0
-	engage_t[i] = 0.0
+	engage_t[i] = _throws_on_foot(i)
 	disengage_t[i] = 0.0
 	vel[i] = Vector3.ZERO
 	skill_anim.erase(i)

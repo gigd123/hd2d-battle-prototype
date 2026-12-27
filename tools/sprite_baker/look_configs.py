@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """產生蠻族兵種的烘圖設定（configs/look_*.json、hd_horse_*.json），並印出要烘的工作：一行一個「設定檔 圖層」。
 
-用法：python3 tools/sprite_baker/look_configs.py n > jobs.txt（n、o、f、m 蠻族四群，hy 鴻翼背嵬，sm D 國盾女，l 國王與領主，p 平民、pt 只有蠻族平民）
+用法：python3 tools/sprite_baker/look_configs.py n > jobs.txt（n、o、f、m 蠻族四群，hy 鴻翼背嵬，sm D 國盾女，ly D 國貓爪團，l 國王與領主，p 平民、pt 只有蠻族平民）
       xargs -a jobs.txt -P4 -L1 sh -c 'xvfb-run -a godot --path . res://tools/sprite_baker/hd_baker.tscn -- --config=res://tools/sprite_baker/configs/$0.json --layers=$1'
       全部烘完再 godot --headless --import --path .
 烘圖途中不要改 tools/sprite_baker 的程式：每個工作各開一次 Godot，改到一半會讀到錯的。
@@ -64,6 +64,14 @@ T = {
         ('s_maiden_axe', ['axe_hl'], 'block'),
         ('s_maiden_sword', ['sword'], 'block'),
         ('s_maiden_mask', ['axe_hl'], 'block'),
+    ],
+    'ly': [  # D 國貓爪團：山貓騎士與五位領主（外型在 lynx_parts.gd）
+        ('y_d_lynx', ['axe_hl'], 'block', 'horse_d_lynx'),
+        ('y_d_bengt', ['bow', 'sword'], 'block', 'horse_d_lynx', (), 1.04),
+        ('y_d_jorn', ['javelin', 'axe_hl'], 'block', None, (), 1.06),
+        ('y_d_magnus', ['bow', 'greatsword'], None, 'horse_l_d_magnus', (), 1.06),
+        ('y_d_folke', ['axe_ts'], None, None, ['throw'], 1.07),
+        ('y_d_torvald', ['axe_hl'], 'block', 'horse_d_lynx', (), 1.05),
     ],
     'n': [  # 蒼原遊牧
         ('n_herder', ['bow', 'sword'], None, 'horse_n_herder'),
@@ -245,9 +253,9 @@ if __name__ == '__main__':
         print('\n'.join(jobs))
         sys.exit()
     jobs = []
-    for t in T[sys.argv[1]]:
+    for t in T[sys.argv[1]]:         # 同一匹馬有好幾個人騎時只烘一次（dict.fromkeys）
         jobs += look(*t)
         if len(t) > 3 and t[3]:
             jobs.append('hd_%s horse,front' % t[3])
     jobs.sort(key=lambda s: (not s.startswith('hd_'), ' body' not in s))
-    print('\n'.join(jobs))
+    print('\n'.join(dict.fromkeys(jobs)))

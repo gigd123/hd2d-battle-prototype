@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://by4jkmjweaa7c"
+path="res://.godot/imported/body.png-0f78fb8660655ae5b2b581dfdcd993b7.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_y_d_magnus/body.png"
+dest_files=["res://.godot/imported/body.png-0f78fb8660655ae5b2b581dfdcd993b7.ctex"]
+
+[params]
+

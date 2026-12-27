@@ -85,6 +85,9 @@ static func dress(root: Node3D, kind: String) -> void:
 		"horse_l_c_king":
 			M._horse_body(root, SNOW_DUN, M.C_PONY_D, M.C_PONY_D)
 			_snow_king(root)
+		"horse_l_d_magnus":
+			M._horse_body(root, C.DARK.lightened(0.05), C.DARK, C.CREAM)
+			_folke(root)
 		"horse_l_e_king":
 			M._horse_body(root, M.E_BLACK, C.DARK, C.DARK)
 			_steel_king(root)
@@ -182,6 +185,42 @@ static func _steel_king(root: Node3D) -> void:
 	for k in 3:
 		C.box(head, "MetalChanfronMerlon%d" % k, Vector3(0.062, 0.12, 0.03), Vector3(-0.085 + 0.085 * k, 0.225, 0.06), silver, Vector3(-10, 0, 0))
 	C.ball(head, "TeamHeadPlume", Vector3(0.11, 0.30, 0.16), Vector3(0, 0.29, -0.06), C.TEAM, Vector3(-32, 0, 0))
+
+
+## 福爾克（馬格努斯的馬，體型在 MountRigs.KINDS）：重挽馬的樣子，厚鬃、四蹄一大叢白毛；整身鐵片馬甲、深藍厚呢
+static func _folke(root: Node3D) -> void:
+	var Y := LynxParts
+	var body := M.j(root, "Body")
+	var bone := N.D_BONE.darkened(0.30)
+	var cl := [[-0.94, 0.06, 0.20, -0.06], [-0.90, 0.22, 0.32, -0.26], [-0.70, 0.340, 0.42, -0.36], [-0.40, 0.350, 0.41, -0.32], [-0.05, 0.345, 0.37, -0.20],
+		[0.25, 0.345, 0.39, -0.24], [0.50, 0.325, 0.42, -0.38], [0.72, 0.265, 0.38, -0.38], [0.84, 0.13, 0.24, -0.28], [0.87, 0.03, 0.12, -0.08]]
+	M.cloth(body, "Caparison", cl, Y.FJORD.lightened(0.03))
+	for i in 4:
+		var out := 0.034 - 0.007 * i
+		var nm := "MetalBard%d" % i
+		M.cloth(body, nm, cl.map(func(r): return [r[0] * (1.0 + out * 0.5), r[1] + out, r[2], r[3]]), N.D_IRON if i % 2 == 0 else N.D_IRON.darkened(0.28), 0.16 + 0.20 * i, 0.36 + 0.20 * i)
+		body.get_node(nm).set_meta("pattern", 8)
+	M.cloth(body, "CapHem", cl.map(func(r): return [r[0] * 1.012, r[1] + 0.018, r[2], r[3] - 0.03]), bone, 0.0, 0.10)
+	M._team_saddle_cloth(body, bone, -0.04, 0.388)
+	M._saddle(body, C.LEATHER, bone, C.LEATHER_D)
+	var nl: float = M.KINDS["horse"]["neck_len"]
+	var neck := M.j(root, "Neck")
+	var prof := [[nl * 0.72, 0.140, 0.212, -0.03], [nl * 0.50, 0.160, 0.248, -0.03], [nl * 0.28, 0.186, 0.294, -0.03], [nl * 0.06, 0.225, 0.345, -0.02], [-0.16, 0.262, 0.376, 0.0]]
+	for i in prof.size() - 1:
+		var b: Array = prof[i + 1].duplicate()
+		b[1] += 0.014
+		b[2] += 0.014
+		C.loft(neck, "MetalCrinet%d" % i, [prof[i], b], N.D_IRON if i % 2 == 0 else N.D_IRON.darkened(0.28)).set_meta("pattern", 4)
+	for m in 8:                        # 又長又厚的鬃毛，往一邊垂
+		var t := m / 7.0
+		C.ball(neck, "ManeLong%d" % m, Vector3(0.10, 0.27, 0.15), Vector3(0.085 + 0.050 * (1.0 - t), lerpf(0.10, nl - 0.02, t) - 0.05, -0.02 - lerpf(0.24, 0.09, t)), C.DARK.lightened(0.05) if m % 2 == 0 else C.DARK, Vector3(0, 0, 24))
+	for leg in ["FL", "FR", "HL", "HR"]:      # 蹄上的長毛
+		var knee := M.j(root, "Knee" + leg)
+		for k in 6:
+			var a := TAU * k / 6.0
+			C.ball(knee, "Feather%d" % k, Vector3(0.105, 0.21, 0.105), Vector3(sin(a) * 0.060, -M.L_LO + 0.135, cos(a) * 0.060), C.CREAM.darkened(0.20 if k % 2 == 0 else 0.32))
+	var head := _chanfron(root, N.D_IRON, N.D_IRON.darkened(0.28), bone)
+	C.ball(head, "Forelock", Vector3(0.09, 0.05, 0.20), Vector3(0, 0.165, 0.02), C.DARK.lightened(0.05), Vector3(14, 0, 0))
 
 
 ## C 國王的馬：粗壯的雪地馬，灰白毛氈鞍毯鑲厚毛、銀胸甲，鬃毛編辮

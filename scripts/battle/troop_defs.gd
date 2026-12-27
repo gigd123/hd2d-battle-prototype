@@ -63,6 +63,8 @@ const HORSES := {
 	"heavy_horse_c": {"name": "重型戰馬", "hp": 110.0, "armor_reduce": 0.25, "speed": 0.95, "art": "horse_c_noble"},
 	# D 斯卡德海姆輕騎兵的馬（2026-12-24）：數值跟 warhorse 一模一樣（要改一起改），只換毛色與馬具的圖
 	"warhorse_d": {"name": "戰馬", "hp": 90.0, "armor_reduce": 0.0, "art": "horse_d_light"},
+	# D 山貓騎士的馬（2026-12-27）：數值跟 heavy_horse 一模一樣（要改一起改），只換圖
+	"heavy_horse_d": {"name": "重型戰馬", "hp": 110.0, "armor_reduce": 0.25, "speed": 0.95, "art": "horse_d_lynx"},
 	# E 騎兵線前四階的馬（2026-12-23）：數值跟 light_horse、warhorse、heavy_horse、royal_horse 一模一樣（要改一起改），只換毛色與馬具的圖
 	"light_horse_e": {"name": "輕馬", "hp": 75.0, "armor_reduce": 0.0, "speed": 1.12, "art": "horse_e_light"},
 	"warhorse_e": {"name": "戰馬", "hp": 90.0, "armor_reduce": 0.0, "art": "horse_e_cav"},
@@ -121,6 +123,8 @@ const HORSES := {
 	"heavy_horse_b_emperor": {"name": "重型戰馬", "hp": 110.0, "armor_reduce": 0.25, "speed": 0.95, "art": "horse_l_b_emperor"},
 	"steel_horse_king": {"name": "鋼鐵披甲戰馬", "hp": 140.0, "armor_reduce": 0.38, "speed": 1.0, "art": "horse_l_e_king"},
 	"heavy_horse_c_king": {"name": "重型戰馬", "hp": 110.0, "armor_reduce": 0.25, "speed": 0.95, "art": "horse_l_c_king"},
+	# 福爾克（Leo 2026-12-27）：「小馬」馬格努斯的馬，又高又壯、很耐打，跑得不特別快。全遊戲只有這一匹
+	"folke_horse": {"name": "福爾克", "hp": 170.0, "armor_reduce": 0.3, "speed": 0.95, "art": "horse_l_d_magnus"},
 }
 
 const ALL := [

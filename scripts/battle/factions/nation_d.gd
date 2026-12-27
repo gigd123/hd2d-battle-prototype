@@ -110,6 +110,11 @@ const FACTION := {
 		# 招募金錢還沒做；之後費用訂得比其他國家的第 2 階騎兵略低
 		{"id": "d_clan_rider", "name": "斯卡德海姆輕騎兵", "look": "d_light_cav", "line": "cavalry", "tier": 2, "start": true, "kit": {"weapon": "cav_sword", "shield": "cav_shield"},
 			"armor": TroopTree.A_MEDIUM, "horse": "warhorse_d", "tags": ["avoid_spears"], "origin": "貴族（不從民兵開始，沒有更高階）", "upgrades": []},
+		# 山貓騎士（Leo 2026-12-27）：貓爪團五位領主的私兵，D 國唯一的重騎兵。長柄單手斧＋大盾，不拿騎槍，衝近時先丟斧（兩袋 10 把，馬上丟、攻城不丟）。
+		# 裝甲 60%、馬甲 25% 是 Leo 給的數字，直接寫在 over。落馬後沒丟完的斧頭照樣能丟
+		{"id": "d_lynx", "name": "山貓騎士", "look": "y_d_lynx", "line": "cavalry", "tier": 3, "start": true, "lord_only": "貓爪團的領主",
+			"kit": {"weapon": "lynx_axe", "shield": "cav_large", "throw": "throwing_axe", "bags_add": 1, "over": {"armor_reduce": 0.60}},
+			"armor": TroopTree.A_PLATE, "horse": "heavy_horse_d", "tags": ["avoid_spears"], "origin": "貓爪團領主的私兵（不從民兵開始，沒有更高階）", "upgrades": []},
 	],
 	"army": [
 		["d_sword_warrior", 16], ["d_heavy_sword", 16], ["d_elite_heavy", 8], ["d_berserker", 16], ["d_elite_berserker", 6],
@@ -123,5 +128,18 @@ const FACTION := {
 			["d_sword_warrior", 11], ["d_heavy_sword", 11], ["d_elite_heavy", 5], ["d_berserker", 11], ["d_elite_berserker", 4],
 			["d_javelin", 8], ["d_heavy_javelin", 4], ["d_archer", 8], ["d_elite_archer", 2],
 			["d_clan_rider", 3]]},
+		# 貓爪團（Leo 2026-12-27）：五位領主各帶兩成到三成五騎兵，其中大多是山貓騎士，其餘照國家預設軍團的比例
+		{"id": "lynx35", "name": "貓爪團（騎兵 35%）", "army": [
+			["d_lynx", 30], ["d_clan_rider", 5],
+			["d_sword_warrior", 11], ["d_heavy_sword", 11], ["d_elite_heavy", 5], ["d_berserker", 11], ["d_elite_berserker", 4],
+			["d_javelin", 8], ["d_heavy_javelin", 4], ["d_archer", 8], ["d_elite_archer", 3]]},
+		{"id": "lynx25", "name": "貓爪團（騎兵 25%）", "army": [
+			["d_lynx", 21], ["d_clan_rider", 4],
+			["d_sword_warrior", 13], ["d_heavy_sword", 12], ["d_elite_heavy", 6], ["d_berserker", 13], ["d_elite_berserker", 5],
+			["d_javelin", 9], ["d_heavy_javelin", 5], ["d_archer", 9], ["d_elite_archer", 3]]},
+		{"id": "lynx20", "name": "貓爪團（騎兵 20%）", "army": [
+			["d_lynx", 17], ["d_clan_rider", 3],
+			["d_sword_warrior", 13], ["d_heavy_sword", 13], ["d_elite_heavy", 7], ["d_berserker", 14], ["d_elite_berserker", 5],
+			["d_javelin", 10], ["d_heavy_javelin", 5], ["d_archer", 10], ["d_elite_archer", 3]]},
 	],
 }

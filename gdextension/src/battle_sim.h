@@ -183,6 +183,7 @@ private:
 	double k_ha_orbit_dist = 0.75, k_ha_orbit_speed = 0.8, k_ha_orbit_pull = 10.0, k_ha_orbit_turn = 0.7,
 			k_ha_shielded_pen = 4.0, k_ha_full_hp = 100.0, k_ha_wounded_min = 0.3;
 	inline bool is_ha(int l) const { return tag_horse_archer != 0 && (lr_tags(l) & tag_horse_archer) != 0; }
+	static constexpr double K_CAV_THROW = 100.0;   // 騎兵丟出的把數記在 engage_t 的百位以上（GDScript CAV_THROW_UNIT，兩邊要一起改）
 	int tag_throw = 0;                 // 配置帶投擲武器的標籤位元（常數 [82]）；0 = 舊版沒傳 → 不丟
 	inline double lr_range(int l) const { return l_range.empty() ? k_archer_range : l_range[l]; }
 	inline double lr_shot_min(int l) const { return l_shot_min.empty() ? 2.4 : l_shot_min[l]; }
