@@ -2822,3 +2822,29 @@ msgstr "Carrying {0}/{1}"
 
 msgid "放下{0}"
 msgstr "Put away {0}"
+
+# --- 從大地圖走進大廳與旅店（scripts/world_map/world_visit_ui.gd） ---
+
+msgid "走進大廳"
+msgstr "Enter the hall"
+
+msgid "走進旅店"
+msgstr "Enter the inn"
+
+msgid "「現在有哪些領主在這裡？」"
+msgstr "\"Which lords are here now?\""
+
+msgid "「這裡現在沒有領主坐鎮，大小事都由我先看著。」"
+msgstr "\"No lord sits here at the moment, so I am looking after everything.\""
+
+msgid "「這裡歸您暫管，有事儘管吩咐。」"
+msgstr "\"This place is in your keeping. Just say the word.\""
+
+msgid "「{0}就在上座，請直接過去。」"
+msgstr "\"{0} is in the high seat. Please go right up.\""
+
+msgid "「這裡歸{0}管，對方現在人在{1}。」"
+msgstr "\"This place belongs to {0}, who is at {1} now.\""
+
+msgid "「{0}帶兵出門了，現在不在這裡。」"
+msgstr "\"{0} is out with the troops and not here now.\""

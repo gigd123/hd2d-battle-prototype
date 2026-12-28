@@ -41,8 +41,8 @@ static func enter(tree: SceneTree, id: String) -> void:
 	await _cover(tree, TownLayouts.layout(id)["name"], SCENE)
 
 
-## 場景要現場蓋，先蓋一張「讀取中」再換場景
-static func _cover(tree: SceneTree, title: String, scene: String) -> void:
+## 場景要現場蓋，先蓋一張「讀取中」再換場景。keep = 只從場景樹拿下來、不刪掉的舊場景（大地圖，見 WorldVisit）
+static func _cover(tree: SceneTree, title: String, scene: String, keep: Node = null) -> void:
 	var cover := CanvasLayer.new()
 	cover.layer = 100
 	var bg := ColorRect.new()
@@ -60,6 +60,8 @@ static func _cover(tree: SceneTree, title: String, scene: String) -> void:
 	for i in 2:
 		await tree.process_frame
 	tree.paused = false
+	if keep:
+		keep.get_parent().remove_child(keep)
 	tree.change_scene_to_file(scene)
 	for i in 3:
 		await tree.process_frame
@@ -345,6 +347,11 @@ func close_menu() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
+func to_menu() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+
+
 ## Esc 選單中間那幾列：換一座據點、換部落旗。室內改成「離開」
 func _menu_rows(menu: TownMenu, box: VBoxContainer) -> void:
 	TownScene.pick_rows(box, 20, func(id: String): TownScene.enter(get_tree(), id), lay["id"])
@@ -459,9 +466,7 @@ class TownMenu extends Control:
 		add_button("光影畫質：%s" % GameConfig.LIGHT_NAMES[GameConfig.light_quality], func():
 			GameConfig.cycle_light_quality()
 			_fill())
-		add_button("回初始選單", func():
-			get_tree().paused = false
-			get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
+		add_button("回初始選單", town.to_menu)
 
 	func add_button(text: String, cb: Callable) -> void:
 		var b := Button.new()

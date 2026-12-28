@@ -2,6 +2,7 @@ class_name RoomScene
 extends TownScene
 ## 據點的室內：領主大廳、旅店。從城鎮、城堡的門口按互動鍵進來，走到門口按互動鍵出去，回到原來的位置。
 ## 鏡頭、人物、畫面文字、Esc 選單沿用 TownScene；沒有馬。格局在 RoomLayouts，零件在 RoomShell、RoomParts。
+## 從大地圖走進來時（visit），裡面的人與能做的事由 WorldVisit 換成世界現在的狀態，離開就回大地圖。
 ## 進場：RoomScene.enter_room(tree, 格局 id, 從哪座據點來)。開發用：res://scenes/room.tscn，參數 --room=a_hall，其他同 TownScene。
 ##
 ## 剖面：鏡頭在牆外的那幾面牆收起來（_cutaway），鏡頭高過屋簷時屋頂收起來，所以在小房間裡也能維持平常的斜俯視角。
@@ -16,15 +17,25 @@ const LIGHT := {
 
 static var room_id := "a_hall"
 static var from_town := ""             # 從哪座據點進來的（空的 = 從選單直接進來）
+static var visit: WorldVisit = null    # 從大地圖走進來的那一趟（null = 從實景或選單進來）
 var _walls := {}                       # "n" → 這面牆的網格
 var _roof: Array[MeshInstance3D] = []
 
 
 static func enter_room(tree: SceneTree, id: String, town := "") -> void:
+	visit = null
 	room_id = id
 	from_town = town
 	GameConfig.parade = false
 	await _cover(tree, RoomLayouts.title(id, town), ROOM)
+
+
+static func visit_room(tree: SceneTree, id: String, v: WorldVisit) -> void:
+	visit = v
+	room_id = id
+	from_town = ""
+	GameConfig.parade = false
+	await _cover(tree, WorldDefs.settlement(v.town)["name"], ROOM, v.map)
 
 
 func _ready() -> void:
@@ -34,6 +45,9 @@ func _ready() -> void:
 		elif a.begins_with("--room-from="):
 			from_town = a.get_slice("=", 1)
 	lay = RoomLayouts.room(room_id, from_town)
+	if visit:
+		visit.furnish(lay)
+		HdField.time_of_day = visit.part_of_day()
 	place_range = 2.6
 	GameConfig.siege_mode = false
 	GameConfig.hd_scene = true
@@ -57,11 +71,14 @@ func _ready() -> void:
 	_build_actors()
 	_build_people()
 	_build_ui()
+	if visit:
+		visit.ui = WorldRoomUi.new(visit)
+		add_child(visit.ui)
 	apply_light()
 	GameConfig.light_quality_changed.connect(apply_light)
 	add_child(RoomDoor.make("離開", Vector3(0, 0, float(lay["d"]) * 0.5 - 0.4), 2.4, leave))
 	for e: Array in lay.get("npcs", []):
-		# [外觀, 稱呼, x, z, 面向, 說的話]
+		# [外觀, 稱呼, x, z, 面向, 說的話, 搭話時做什麼（不寫就只說那句話）]
 		var f := TownFolk.new()
 		f.terrain = terrain
 		var path: Array[Vector3] = [at(Vector2(e[2], e[3]))]
@@ -69,7 +86,7 @@ func _ready() -> void:
 			add_child(f)
 		else:
 			f.free()
-		add_child(RoomDoor.make("與%s交談" % e[1], path[0], 2.2, toast.bind("%s：「%s」" % [e[1], e[5]], 5.0)))
+		add_child(RoomDoor.make("與%s交談" % e[1], path[0], 2.2, e[6] if e.size() > 6 else toast.bind("%s：「%s」" % [e[1], e[5]], 5.0)))
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if not " ".join(OS.get_cmdline_user_args()).contains("--town-shot="):
 		toast("%s　走到門口按 %s 離開、Esc 選單" % [lay["name"], InputBindings.key_text("interact")], 5.0)
@@ -81,7 +98,9 @@ func _exit_tree() -> void:
 
 
 func leave() -> void:
-	if from_town == "":
+	if visit:
+		visit.leave()
+	elif from_town == "":
 		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 	else:
 		TownScene.enter(get_tree(), from_town)
@@ -172,6 +191,14 @@ func _cutaway() -> void:
 		m.visible = c.y < eave
 
 
+func to_menu() -> void:
+	if visit:
+		visit.drop()
+	super()
+
+
 func _menu_rows(menu: TownMenu, _box: VBoxContainer) -> void:
-	if from_town != "":
+	if visit:
+		menu.add_button("離開，回到大地圖", leave)
+	elif from_town != "":
 		menu.add_button("離開，回到%s" % TownLayouts.card(from_town)["name"], leave)

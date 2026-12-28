@@ -62,16 +62,16 @@ static func _ask(ui: WorldMapUi, box: Control, id: String, refuse: Callable) -> 
 		ui.toast(Lang.t("{0} 帶著部隊投向你這一邊", [name]), 5.0), 420)
 
 
-## 這座據點裡的領主
-static func in_town(ui: WorldMapUi, town: String) -> void:
+## 這座據點裡的領主。back = 離開時回到哪個視窗（不寫就關掉）
+static func in_town(ui: WorldMapUi, town: String, back := Callable()) -> void:
 	var w: WorldState = ui.view.world
 	var box := ui._open_window(Lang.t("{0}　城裡的領主", [WorldDefs.settlement(town)["name"]]))
 	var here := w.parties.filter(func(p): return p["inside"] == town and WorldBonds.is_lord(p["id"]))
 	if here.is_empty():
 		ui._label(box, 16).text = "現在沒有領主在城裡"
 	for p in here:
-		ui._button(box, Lang.t("{0}（好感 {1}）", [p["name"], WorldBonds.of(w, p["id"])]), func(): talk(ui, p["id"], func(): in_town(ui, town)), 420)
-	ui._button(box, "離開（Esc）", ui.close_menu, 420)
+		ui._button(box, Lang.t("{0}（好感 {1}）", [p["name"], WorldBonds.of(w, p["id"])]), func(): talk(ui, p["id"], func(): in_town(ui, town, back)), 420)
+	ui._button(box, "離開（Esc）", back if back.is_valid() else ui.close_menu, 420)
 
 
 ## 處置俘虜，一次一位，一定要選一個

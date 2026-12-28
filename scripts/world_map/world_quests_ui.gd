@@ -8,19 +8,22 @@ const WIDE := 820.0
 # ---------------------------------------------------------------------------
 # 入口
 # ---------------------------------------------------------------------------
-## 據點面板多一排按鈕：旅店、鎮長或管家。換據點時用 town_changed 更新
+## 據點面板多一排按鈕：旅店、鎮長或管家，還有走進大廳、旅店的室內（WorldVisit）。換據點時用 town_changed 更新
 static func town_row(ui: WorldMapUi, box: Control) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	box.add_child(row)
 	ui._button(row, "", func(): giver(ui, "office:" + ui._town_id), 160)
 	ui._button(row, "旅店：傭兵與工作", func(): inn(ui, ui._town_id), 200)
+	ui._button(row, "走進大廳", func(): WorldVisit.enter(ui.view, ui._town_id, "hall"), 100)
+	ui._button(row, "走進旅店", func(): WorldVisit.enter(ui.view, ui._town_id, "inn"), 100)
 	return row
 
 
 static func town_changed(row: HBoxContainer, town: String) -> void:
 	if town != "":
 		(row.get_child(0) as Button).text = Lang.t("找{0}", [WorldQuests.office_name(town)])
-		(row.get_child(1) as Button).visible = WorldInn.has(WorldDefs.settlement(town))
+		for i in [1, 3]:
+			(row.get_child(i) as Button).visible = WorldInn.has(WorldDefs.settlement(town))
 
 
 ## 跟領主交談的視窗裡：有沒有事要託你
@@ -43,7 +46,8 @@ static func giver(ui: WorldMapUi, key: String, back := Callable(), said := "") -
 	ui._button(box, "離開", back if back.is_valid() else ui.close_menu, 420)
 
 
-static func inn(ui: WorldMapUi, town: String, said := "") -> void:
+## 旅店。part = "men" 只談傭兵、"work" 只談工作（在室內分別找傭兵、老闆），不寫就都有
+static func inn(ui: WorldMapUi, town: String, said := "", part := "") -> void:
 	var w: WorldState = ui.view.world
 	var s := WorldDefs.settlement(town)
 	var me := w.player()
@@ -51,7 +55,20 @@ static func inn(ui: WorldMapUi, town: String, said := "") -> void:
 	ui._label(box, 18).text = Lang.t("金幣 {0}　｜　部隊 {1}／{2} 人　｜　每天軍餉 {3} 金", [w.eco["gold"], WorldEco.heads(me), WorldEco.limit(w), WorldEco.wages(me)])
 	if said != "":
 		_text(ui, box, said, 18, Color(0.6, 1.0, 0.6))
-	var again := func(t := ""): inn(ui, town, t)
+	var again := func(t := ""): inn(ui, town, t, part)
+	if part != "work":
+		_mercs(ui, box, town, again)
+	if part != "men":
+		_head(ui, box, "工作")
+		_jobs(ui, box, "inn:" + town, again)
+	ui._button(box, "離開（Esc）", ui.close_menu, 420)
+
+
+## 找工作的傭兵
+static func _mercs(ui: WorldMapUi, box: Control, town: String, again: Callable) -> void:
+	var w: WorldState = ui.view.world
+	var s := WorldDefs.settlement(town)
+	var me := w.player()
 	_head(ui, box, Lang.t("傭兵（{0} 天後換一批）", [ceili(WorldEco.restock_hours(w, s) / 24.0)]))
 	var bands := WorldInn.bands(w, s)
 	if bands.is_empty():
@@ -74,9 +91,6 @@ static func inn(ui: WorldMapUi, town: String, said := "") -> void:
 			WorldEcoUi._small(ui, row, "全部", room < int(b["left"]) or room < 1, func():
 				WorldEcoUi._change(ui, func(): WorldInn.hire(w, s, b["i"], b["left"]))
 				again.call(), 64.0)
-	_head(ui, box, "工作")
-	_jobs(ui, box, "inn:" + town, again)
-	ui._button(box, "離開（Esc）", ui.close_menu, 420)
 
 
 ## 這位託你的事：手上的、還可以接的。again(要顯示的話) = 做完動作後重開視窗
@@ -128,7 +142,7 @@ static func journal(ui: WorldMapUi, asked := -1) -> void:
 		if not at.is_empty():
 			WorldEcoUi._small(ui, row, "看在哪裡", false, func():
 				ui.close_menu()
-				ui.view.look(at[0]), 100.0)
+				ui.look(at[0]), 100.0)
 		WorldEcoUi._small(ui, row, "確定放棄？" if asked == q["id"] else "放棄", false, func():
 			if asked != q["id"]:
 				journal(ui, q["id"])
