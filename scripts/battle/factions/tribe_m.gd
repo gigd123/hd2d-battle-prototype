@@ -14,7 +14,7 @@ const FACTION := {
 			"upgrades": ["m_light_inf", "m_spearman"]},
 		{"id": "m_light_inf", "name": "山地輕步兵", "look": "m_light_inf", "line": "infantry", "tier": 2, "kit": {"weapon": "axe_hs", "shield": "small_shield"}, "armor": TroopTree.A_LIGHT_MED,
 			"skills": {"run": 5}, "upgrades": ["m_assault"]},
-		{"id": "m_assault", "name": "山嶺突擊兵", "look": "m_assault", "line": "infantry", "tier": 3, "kit": {"weapon": "sword", "shield": "small_shield", "throw": "javelin"}, "armor": TroopTree.A_LIGHT_MED,
+		{"id": "m_assault", "name": "山嶺突擊兵", "look": "m_assault", "line": "infantry", "tier": 3, "kit": {"weapon": "sword", "shield": "small_shield", "throw": "javelin_fine"}, "armor": TroopTree.A_LIGHT_MED,
 			"skills": {"run": 7}, "upgrades": ["m_serpent"]},
 		{"id": "m_spearman", "name": "山地槍兵", "look": "m_spearman", "line": "infantry", "tier": 2, "kit": {"weapon": "spear", "shield": "inf_shield"}, "armor": TroopTree.A_LIGHT_MED,
 			"upgrades": ["m_pass_guard"]},

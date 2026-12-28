@@ -546,6 +546,8 @@ const TAG_IDS := {"anti_armor": Tag.ANTI_ARMOR, "avoid_spears": Tag.AVOID_SPEARS
 ## 弩兵挑目標偏好重甲：距離平方 × (ARMOR_PREF_BASE + (1 − ARMOR_PREF_BASE) × 受傷倍率)，盔甲越重看起來越近
 const ARMOR_PREF_BASE := 0.35
 var _range_max := 42.0                      # 所有遠程配置裡最遠的射程（找目標半徑）
+var _l_axe := PackedByteArray()             # 畫面：投擲斧的外型（ThrowingAxeRenderer；0 = 不是投擲斧）
+var _axe_any := false                       # 這場有沒有人帶投擲斧
 var _proj_any := false                      # 這場有沒有弩矢、投矛（畫面要不要算投射物大小）
 var n_ammo_out := PackedInt32Array([0, 0])  # 統計：[陣營] 彈藥用完換近戰的人數
 var _couch_on := false                        # 這場有沒有平舉騎槍衝刺（野戰、沒加 --no-couch）
@@ -771,7 +773,7 @@ func _build_loadout_tables() -> void:
 	_l_range.resize(n); _l_shot_min.resize(n); _l_shot_max.resize(n); _l_shot_anim.resize(n); _l_pdmg.resize(n)
 	_l_mpierce.resize(n); _l_vs_charge.resize(n); _l_charge_stop.resize(n); _l_cav_pierce.resize(n); _l_move_spread.resize(n)
 	_l_crit.resize(n); _l_pcrit.resize(n)
-	_l_pierce.resize(n); _l_spread.resize(n); _l_ammo.resize(n); _l_spent.resize(n); _l_pshield.resize(n); _l_proj.resize(n)
+	_l_pierce.resize(n); _l_spread.resize(n); _l_ammo.resize(n); _l_spent.resize(n); _l_pshield.resize(n); _l_proj.resize(n); _l_axe.resize(n)
 	_l_spd.resize(n); _l_tags.resize(n); _l_alt.resize(n)
 	_range_max = ARCHER_RANGE
 	_couch_any = false
@@ -852,6 +854,7 @@ func _build_loadout_tables() -> void:
 		_l_spent[k] = int(d["spent"])
 		_l_pshield[k] = float(d["proj_shield"]) if float(d["proj_shield"]) >= 0.0 else ARROW_SHIELD_DMG
 		_l_proj[k] = {"arrow": 0, "bolt": 1, "javelin": 2, "axe": 3}.get(str(d["proj"]), 0)
+		_l_axe[k] = int(d["axe_art"])
 		_l_spd[k] = float(TroopDefs.HORSES.get(d["horse"], {}).get("speed", 1.0)) if int(d["unit"]) == UnitType.CAVALRY else 1.0
 		# 跑速（步行）、騎術（騎馬）技能：手寫配置 1.0（值不變）
 		if float(d["spd_mult"]) != 1.0:
@@ -1353,6 +1356,7 @@ func _clear() -> void:
 	_cav_t0 = PackedFloat32Array()
 	_cav_avoid = {}
 	_proj_any = false
+	_axe_any = false
 	_strike_n0 = {}
 	n_ammo_out = PackedInt32Array([0, 0])
 	_ai_stand_t = [-1.0, -1.0]
@@ -1464,6 +1468,7 @@ func _add_soldier(t: int, sq: int, k: int) -> void:
 	lo_spawn.append(l0)
 	if _l_proj.size() > l0 and _l_proj[l0] != 0:
 		_proj_any = true
+		_axe_any = _axe_any or _l_axe[l0] != 0
 	stat_start[t * 4 + ut] += 1
 	ut0.append(ut)
 	rad.append(_body_radius(ut, l0))
@@ -5994,7 +5999,7 @@ func archer_range_l(l: int, dh: float) -> float:
 
 
 ## 投射物的畫面大小 [長度倍率, 粗細倍率]（依 _l_proj：箭、弩矢、投矛）
-const PROJ_SCALE := [[1.0, 1.0], [0.7, 1.4], [2.4, 1.7], [0.5, 3.0]]   # 投擲斧：短而粗（佔位，沒有斧頭模型）
+const PROJ_SCALE := [[1.0, 1.0], [0.7, 1.4], [2.4, 1.7], [0.0, 0.0]]   # 投擲斧不畫木棍，由 ThrowingAxeRenderer 畫斧頭
 
 
 ## 給畫面：每支箭 [長度倍率, 粗細倍率]；這場沒有弩、投矛時回傳空陣列（全部畫成箭，跟以前一樣）
@@ -6009,6 +6014,17 @@ func arrow_scale() -> PackedFloat32Array:
 		out[k * 2] = s[0]
 		out[k * 2 + 1] = s[1]
 	return out
+
+
+## 這場有沒有投擲斧要畫
+func has_axes() -> bool:
+	return _axe_any
+
+
+## 箭 k 是哪一種投擲斧（1～3；0 = 不是斧頭）
+func arrow_axe(k: int) -> int:
+	var l := _proj_lo(k) if arrow_dmg[k] <= 0.0 else -1
+	return _l_axe[l] if l >= 0 else 0
 
 
 ## 士兵射出的投射物（箭 k）是哪個配置射的：看射手現在的配置（遠程兵不會換成別的遠程配置；破盾、丟完投矛換的配置投射物欄位相同或已經射出）

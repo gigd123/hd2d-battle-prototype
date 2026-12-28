@@ -222,6 +222,8 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 	_native.call("render_frame", bm.pos, bm.prev_pos, bm.facing, bm.vel, bm.state, bm.utype, bm.atk_anim,
 		bm.hit_flash, bm.dead_time, bm.guard, params, not check)
 	_native.call("render_arrows", bm.arrow_pos, bm.arrow_vel, bm.arrow_state, not check, bm.arrow_scale())
+	if not check:
+		_axes.render(bm)
 	if check:
 		_compare_native()
 		return

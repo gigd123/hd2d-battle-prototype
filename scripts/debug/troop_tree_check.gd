@@ -129,7 +129,7 @@ func _ready() -> void:
 	chk("D 國精銳狂戰士：雙手斧、突擊標籤、沒有狂暴", eb["weapon_id"] == "axe_ts_fine" and (eb["tags"] as Array).has("assault"), "%s %s" % [eb["weapon_id"], eb["tags"]])
 	# 第二輪：每人隨機武器、騎槍 ⇄ 近戰武器、技能點數
 	var mx: PackedInt32Array = royal["mix"]
-	chk("重裝騎士每人隨機武器：12 人一輪、帶騎槍的 7 人", mx.size() == 12 and _count_lance(mx) == 7, "%d %d" % [mx.size(), _count_lance(mx)])
+	chk("重裝騎士每人隨機武器：20 人一輪、帶騎槍的 13 人", mx.size() == 20 and _count_lance(mx) == 13, "%d %d" % [mx.size(), _count_lance(mx)])
 	var alt := int(royal["alt"])
 	chk("重裝騎士拿騎槍、另外帶劍（換過去再換回來是同一人）", float(royal["couch_dmg"]) > 0.0 and alt >= 0 and float(UnitDefs.get_def(alt)["couch_dmg"]) == 0.0
 		and int(UnitDefs.get_def(alt)["alt"]) == UnitDefs.index_of("tt:a:a_heavy_knight"), UnitDefs.get_def(maxi(alt, 0))["name"])
@@ -152,21 +152,27 @@ func _ready() -> void:
 		and int(bz["skills"]["throwing"]) == 6 and int(ebz["skills"]["throwing"]) == 7
 		and is_equal_approx(bz["armor_reduce"], 0.25) and is_equal_approx(ebz["armor_reduce"], 0.42) and _all_armor(ebz["mix"], 0.42),
 		"%s %s" % [bz["skills"], ebz["skills"]])
-	chk("狂戰士帶 5 把投擲斧（一袋；射程 18、傷害 ×2.0×1.18）、近戰照主武器、丟完不換配置", bz["throw_id"] == "throwing_axe" and int(bz["ammo"]) == 5
-		and is_equal_approx(float(bz["range"]), 18.0) and is_equal_approx(float(bz["proj_dmg"]), 2.0 * 1.18) and int(bz["spent"]) == -1
+	chk("狂戰士帶 5 把精製投擲斧（一袋；射程 18、傷害 ×1.6×1.18）、近戰照主武器、丟完不換配置", bz["throw_id"] == "throwing_axe_fine" and int(bz["ammo"]) == 5
+		and is_equal_approx(float(bz["range"]), 18.0) and is_equal_approx(float(bz["proj_dmg"]), 1.6 * 1.18) and int(bz["spent"]) == -1
 		and bz["weapon_id"] == "axe_ts", "%s %s %s" % [bz["throw_id"], bz["proj_dmg"], bz["weapon_id"]])
 	# D 國所有步兵（含盾女）都帶投擲斧，投擲技能照階級 0／2／4／6（Leo 2026-12-27）；狂戰士 6／7 是例外，上面查過
+	# 投擲斧三種：1～2 階、3 階、4 階（Leo 2026-12-28），越高階越痛、外型不同
+	var axes := ["throwing_axe", "throwing_axe", "throwing_axe_fine", "throwing_axe_master"]
+	var axe_dmg := axes.map(func(a): return float(WeaponDefs.by_id(a)["troop"]["proj_dmg"]))
+	chk("投擲斧三種的傷害一種比一種高、外型不同", range(2, 4).all(func(i): return axe_dmg[i] > axe_dmg[i - 1])
+		and axes.map(func(a): return int(WeaponDefs.by_id(a)["troop"]["axe_art"])) == [1, 1, 2, 3], str(axe_dmg))
 	for tid in td:
 		if td[tid]["line"] != "infantry":
 			continue
+		var axe: String = axes[int(td[tid]["tier"]) - 1]
 		var dd := UnitDefs.get_def(UnitDefs.index_of("tt:d:" + tid))
 		var kits: Array = Array(dd["mix"]) if not (dd["mix"] as PackedInt32Array).is_empty() else [UnitDefs.index_of("tt:d:" + tid)]
 		var all_axe := kits.all(func(ci: int) -> bool:
 			var kd := UnitDefs.get_def(ci)
 			var kb := UnitDefs.get_def(int(kd["broken"])) if int(kd["broken"]) >= 0 else kd      # 盾破了照樣有
-			return kd["throw_id"] == "throwing_axe" and int(kd["ammo"]) == 5 and kb["throw_id"] == "throwing_axe")
+			return kd["throw_id"] == axe and int(kd["ammo"]) == 5 and kb["throw_id"] == axe)
 		var want: int = {"d_berserker": 6, "d_elite_berserker": 7}.get(tid, [0, 2, 4, 6][int(td[tid]["tier"]) - 1])
-		chk("D 國步兵 %s：每種裝備都帶 5 把投擲斧、投擲 %d" % [td[tid]["name"], want], all_axe and int(dd["skills"].get("throwing", 0)) == want, str(dd["skills"]))
+		chk("D 國步兵 %s：每種裝備都帶 5 把%s、投擲 %d" % [td[tid]["name"], WeaponDefs.by_id(axe)["name"], want], all_axe and int(dd["skills"].get("throwing", 0)) == want, str(dd["skills"]))
 	# 彈藥上限（2026-12-14）：一袋箭 25、弩矢 30、投擲 5；第 3 階以上遠程兵兩袋箭或弩矢，投擲最多一袋；用完拿副武器變步兵
 	var am := {}
 	for id in ["bow", "tt:a:a_archer", "tt:a:a_crossbow", "tt:b:b_heavy_xbow", "tt:d:d_archer", "tt:d:d_elite_archer", "tt:d:d_heavy_javelin", "tt:generic:arc_marksman"]:
@@ -182,8 +188,8 @@ func _ready() -> void:
 	var dsp := UnitDefs.get_def(int(dab["spent"]))
 	chk("D 精銳弓箭手箭用完：斧＋小盾", dsp["weapon_id"] == "axe_hs" and dsp["shield_id"] == "small_shield", "%s %s" % [dsp["weapon_id"], dsp["shield_id"]])
 	var hj := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_heavy_javelin"))
-	chk("重裝投矛兵吃投擲 4 點、不吃弓術（投射傷害 ×2.2×1.12）", int(hj["skills"].get("throwing", 0)) == 4 and not hj["skills"].has("archery")
-		and is_equal_approx(float(hj["proj_dmg"]), 2.2 * 1.12), "%s %.3f" % [hj["skills"], hj["proj_dmg"]])
+	chk("重裝投矛兵吃投擲 4 點、不吃弓術（投射傷害 ×2.5×1.12）", int(hj["skills"].get("throwing", 0)) == 4 and not hj["skills"].has("archery")
+		and is_equal_approx(float(hj["proj_dmg"]), 2.5 * 1.12), "%s %.3f" % [hj["skills"], hj["proj_dmg"]])
 	# 遠程兵近身副武器（Leo 2026-12-16）：A 單手劍、B 刀；D 四種平均分、雙手的多一袋箭／一份投矛、不帶盾
 	for id in ["tt:a:a_militia_archer", "tt:a:a_archer", "tt:a:a_crossbow"]:
 		chk("%s 近身單手劍" % id, UnitDefs.get_def(UnitDefs.index_of(id))["sidearm_id"] == "sword")

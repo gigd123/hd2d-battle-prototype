@@ -77,7 +77,8 @@ const FACTION := {
 			"upgrades": ["c_knight"]},
 		{"id": "c_knight", "name": "伊斯卡爾騎士", "look": "c_knight", "line": "cavalry", "tier": 3, "kit": {"lance": "lance", "weapon": "cav_sword", "shield": "cav_large"}, "armor": TroopTree.A_HEAVY,
 			"horse": "barded_horse_c", "tags": ["avoid_spears"], "upgrades": ["c_noble_knight"]},
-		{"id": "c_noble_knight", "name": "伊斯卡爾貴族騎士", "look": "c_noble_knight", "line": "cavalry", "tier": 4, "kit": {"lance": "lance_heavy", "weapon": "cav_sword", "shield": "cav_fine"}, "armor": TroopTree.A_C_ELITE,
+		# 盔甲減傷 64% → 67%（2026-12-28，直接寫在 over、外觀不變）：Leo 要它可以輸給瓦爾德馬克重裝騎士，但換掉的人要在 2 換 1 到 3 換 1
+		{"id": "c_noble_knight", "name": "伊斯卡爾貴族騎士", "look": "c_noble_knight", "line": "cavalry", "tier": 4, "kit": {"lance": "lance_heavy", "weapon": "cav_sword", "shield": "cav_fine", "over": {"armor_reduce": 0.67}}, "armor": TroopTree.A_C_ELITE,
 			"horse": "heavy_horse_c", "tags": ["avoid_spears"], "upgrades": []},
 		# 2026-12-18 Leo：盔甲減傷直接覆寫（偵查兵 20%、雪鹿 30%，畫面照原本的輕甲），熟練度、技能照 Leo 給的
 		# 特殊：馴鹿偵查兵（輕騎兵升一次；騎射、輕甲、馴鹿）→ 雪鹿游騎兵（第 3 階；優質騎弓、兩袋箭、雪鹿）

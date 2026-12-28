@@ -7,7 +7,7 @@ extends RefCounted
 ## 錘、斧少見；長桿武器只用騎槍，帶騎槍的一定另外帶單手或雙手武器（衝鋒用騎槍，撞上後換武器砍），也可以不帶騎槍。
 ## 遠程兵近身一律用單手劍（Leo 2026-12-16，原本民兵短刀、其他短劍）。
 
-## 騎士線的隨機武器組（每一階換成那一階的騎兵盾與騎槍）。比重：帶騎槍的 7、只拿近戰的 5；錘、斧各 1
+## 騎士線的隨機武器組（每一階換成那一階的騎兵盾與騎槍）。比重：帶騎槍的 7、只拿近戰的 5（重裝騎士 13 比 7）；錘、斧各 1
 const MIX_T1 := [
 	{"lance": "lance", "weapon": "cav_sword", "shield": "cav_shield", "w": 4},
 	{"lance": "lance", "weapon": "cav_greatsword", "w": 2},
@@ -32,10 +32,11 @@ const MIX_T3 := [
 	{"lance": "lance_heavy", "weapon": "cav_mace", "shield": "cav_large", "w": 1},
 	{"weapon": "cav_axe", "shield": "cav_large", "w": 1},
 ]
+# 重裝騎士多數帶騎槍（Leo 2026-12-28）：20 人一輪，騎槍 13（65%，原 58%）、雙手劍 6（30%，原 33%）。前三階照舊
 const MIX_T4 := [
-	{"lance": "lance_fine", "weapon": "cav_sword", "shield": "cav_fine", "w": 4},
-	{"lance": "lance_fine", "weapon": "cav_greatsword", "w": 2},
-	{"weapon": "cav_sword", "shield": "cav_fine", "w": 2},
+	{"lance": "lance_fine", "weapon": "cav_sword", "shield": "cav_fine", "w": 8},
+	{"lance": "lance_fine", "weapon": "cav_greatsword", "w": 4},
+	{"weapon": "cav_sword", "shield": "cav_fine", "w": 4},
 	{"weapon": "cav_greatsword", "w": 2},
 	{"lance": "lance_fine", "weapon": "cav_mace", "shield": "cav_fine", "w": 1},
 	{"weapon": "cav_axe", "shield": "cav_fine", "w": 1},

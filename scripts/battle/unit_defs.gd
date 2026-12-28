@@ -58,13 +58,13 @@ const DEFAULT := {
 	"couch_dmg": 0.0, "couch_per_speed": 0.0, "couch_shield": 1.0, "couch_break": 0.3, "shield_layer": "shield",
 	# 遠程（2026-12-13，弩、投矛；欄位說明見 WeaponDefs 的「遠程武器的士兵欄位」）。預設 = 原本的弓
 	"range": 42.0, "shot_cd_min": 2.4, "shot_cd_max": 3.2, "shot_anim": 0.6, "proj_dmg": 1.0, "pierce": 0.0,
-	"spread": 0.035, "ammo": 0, "proj_shield": -1.0, "proj": "arrow", "reload": false,
+	"spread": 0.035, "ammo": 0, "proj_shield": -1.0, "proj": "arrow", "axe_art": 0, "reload": false,
 	# 雙手武器重新定位（2026-12-14；欄位說明見 WeaponDefs）。預設 = 沒有效果
 	"armor_pierce": 0.0, "crit": 0.0, "pcrit": 0.0, "vs_charge": 1.0, "charge_stop": 1.0, "cav_pierce": 0.0,
 }
 
 ## 配置的 "throw"（近戰兵帶的投擲武器）從那把武器拿的欄位
-const THROW_KEYS := ["range", "shot_cd_min", "shot_cd_max", "shot_anim", "proj_dmg", "pierce", "pcrit", "spread", "ammo", "proj_shield", "proj"]
+const THROW_KEYS := ["range", "shot_cd_min", "shot_cd_max", "shot_anim", "proj_dmg", "pierce", "pcrit", "spread", "ammo", "proj_shield", "proj", "axe_art"]
 
 ## 盾。同一面盾配什麼武器都擋得一樣（2026-12-03 Leo 決定）；數值沿用原本預設配置（長槍＋盾、騎槍＋盾）的盾
 ## 盾牌耐久（2026-12-08，第一版數值待試玩）：
