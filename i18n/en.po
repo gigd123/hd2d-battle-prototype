@@ -326,6 +326,9 @@ msgstr "Ladder {n} is up"
 msgid "城門被攻破！"
 msgstr "The gate has fallen!"
 
+msgid "攻方一部分騎兵下馬爬梯"
+msgstr "Some attacking cavalry dismount to climb the ladders"
+
 msgid "攻方騎兵下馬推攻城槌"
 msgstr "Attacking cavalry dismount to push the ram"
 
@@ -2231,19 +2234,7 @@ msgstr ", reached level {0}, skill points +{1}"
 msgid "部隊上限 {0} ＝ 基本 {1}＋統率 {2} 點 {3}＋聲望 {4} 點 {5}　｜　等級 {6}，未分配技能點 {7}"
 msgstr "Party limit {0} = base {1} + Command {2} pts {3} + renown {4} pts {5}  |  Level {6}, unspent skill points {7}"
 
-msgid "賣裝備（{0} 件）"
-msgstr "Sell gear ({0} items)"
-
-msgid "{0}　賣裝備"
-msgstr "{0}: sell gear"
-
-msgid "金幣 {0}"
-msgstr "Gold {0}"
-
-msgid "全部賣掉（{0} 金）"
-msgstr "Sell everything ({0} gold)"
-
-msgid "被搜走 {0} 金，糧食和撿來的裝備全部丟了"
+msgid "被搜走 {0} 金，糧食和行李裡的裝備全部丟了"
 msgstr "Your captors took {0} gold, all your food and all your loot"
 
 msgid "金幣 {0}（每天軍餉 {1}）　｜　糧食 {2} 份，夠吃 {3} 天"
@@ -2517,3 +2508,48 @@ msgstr "  → {0}  {1} gold each  Wage {2} → {3}  Armor {4}% → {5}%"
 
 msgid "全升 {0}"
 msgstr "All {0}"
+
+msgid "雙手　傷害 {0}～{1}"
+msgstr "Two-handed  Damage {0}-{1}"
+
+msgid "{0}　傷害 {1}　距離 {2}"
+msgstr "{0}  Damage {1}  Reach {2}"
+
+msgid "耐久 {0}　擋左右各 {1} 度"
+msgstr "Durability {0}  Covers {1}° each side"
+
+msgid "{0}　減傷 {1}%"
+msgstr "{0}  Damage reduction {1}%"
+
+msgid "血 {0}　馬鎧 {1}%　速度 {2}%"
+msgstr "Health {0}  Barding {1}%  Speed {2}%"
+
+msgid "{0}　商店"
+msgstr "{0}: shop"
+
+msgid "金幣 {0}　｜　{1} 天後換一批貨"
+msgstr "Gold {0}  |  Days until new stock: {1}"
+
+msgid "金幣 {0}　｜　村莊只收東西、賣糧食，收購價比城裡低"
+msgstr "Gold {0}  |  Villages buy goods and sell food, and pay less than towns"
+
+msgid "行李全部賣掉（{0} 件、{1} 金）"
+msgstr "Sell everything in the baggage (items: {0}, {1} gold)"
+
+msgid "賣糧：每 10 份 {0} 金"
+msgstr "Selling food: {0} gold per 10"
+
+msgid "賣 {0} 天份"
+msgstr "Sell days: {0}"
+
+msgid "盔甲總減傷 {0}%（最多 {1}%）　｜　武器最多帶 {2} 把，戰場上按 Q 換"
+msgstr "Total armor {0}% (max {1}%)  |  Carry up to {2} weapons; press Q in battle to switch"
+
+msgid "身上：{0}　盔甲總減傷 {1}%"
+msgstr "Worn: {0}  Total armor {1}%"
+
+msgid "帶著 {0}／{1} 把"
+msgstr "Carrying {0}/{1}"
+
+msgid "放下{0}"
+msgstr "Put away {0}"

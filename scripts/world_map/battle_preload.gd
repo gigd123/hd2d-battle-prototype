@@ -31,6 +31,7 @@ var _lists := {}                           # 軍隊 id → 開戰時會用到的
 var _since_release := 0.0
 var _hero := false                         # 玩家開戰時是不是英雄、帶哪些武器（沿用「戰鬥設定」上次的選擇）
 var _weapons: Array = []
+var _mount := ""                          # 玩家的馬的圖
 
 
 func _init() -> void:
@@ -40,7 +41,13 @@ func _init() -> void:
 		_held_for = now
 	var s := WorldBattle.base_setup()
 	_hero = s.player_hero
-	_weapons = s.player_weapons.map(func(id): return WeaponDefs.get_def(WeaponDefs.index_of(str(id)))["layer"])
+	set_gear(s.player_weapons, "warhorse")
+
+
+## 玩家開戰會帶的武器（WeaponDefs 的 id）與馬；五國地圖換裝備時重設（WorldMapView.gear_changed）
+func set_gear(ids: Array, horse: String) -> void:
+	_mount = TroopDefs.mount_art(horse)
+	_weapons = ids.map(func(id): return WeaponDefs.get_def(WeaponDefs.index_of(str(id)))["layer"])
 
 
 ## 舊美術、佔位圖不預讀，照原本的方式用到才做
@@ -275,7 +282,7 @@ func _mark_loaded() -> void:
 ## 通用騎士也要：馬剛放進戰場、還沒有主人時先用它（Horse._build_visual）
 func _player_art() -> Array:
 	var out: Array = []
-	for name: String in ["player", "knight", TroopDefs.mount_art("warhorse")] + ([HeroDefs.HERO["art"]] if _hero else []):
+	for name: String in ["player", "knight", _mount] + ([HeroDefs.HERO["art"]] if _hero else []):
 		var bs := GameConfig.baked_set(name)
 		if bs == null or not bs.hd:
 			continue
