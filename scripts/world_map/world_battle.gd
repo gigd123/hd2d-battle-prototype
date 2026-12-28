@@ -598,8 +598,9 @@ static func _settle_all(team: Array, rows: Array, fled_back: float, alive_back: 
 
 
 ## 把一支軍隊的戰果寫回名冊。fled_back／alive_back：逃離的、還站著的有多少比例歸隊。
-## 倒下的 WOUNDED_SHARE 變傷兵，其餘陣亡
+## 倒下的 WOUNDED_SHARE 變傷兵（玩家的部隊再看醫術），其餘陣亡
 static func _settle(p: Dictionary, rows: Array, fled_back: float, alive_back: float) -> String:
+	var saved := WorldSkills.wounded_share() if p["id"] == WorldDefs.PLAYER else WorldDefs.WOUNDED_SHARE
 	var cw := [0.5]
 	var cf := [0.5]
 	var ca := [0.5]
@@ -610,7 +611,7 @@ static func _settle(p: Dictionary, rows: Array, fled_back: float, alive_back: fl
 		for r in p["troops"]:
 			if r["loadout"] != e["loadout"]:
 				continue
-			var w := _part(e["dead"], WorldDefs.WOUNDED_SHARE, cw)
+			var w := _part(e["dead"], saved, cw)
 			var f := _part(e["fled"], fled_back, cf)
 			var a := _part(e["alive"], alive_back, ca)
 			r["n"] = int(r["n"]) - int(e["start"]) + f + a

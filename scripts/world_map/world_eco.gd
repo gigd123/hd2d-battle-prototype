@@ -131,9 +131,9 @@ static func eaters(p: Dictionary) -> int:
 	return sum
 
 
-## 玩家在大地圖上用騎士那一份成長
-static func command() -> int:
-	return GameConfig.char_stats["knight"].skill("command") * CharacterStats.COMMAND_PER
+## 玩家的部隊一天實際要吃幾份：後勤技能會少吃
+static func need(w: WorldState) -> float:
+	return eaters(w.player()) * WorldSkills.food_mult()
 
 
 static func renown_men(w: WorldState) -> int:
@@ -147,7 +147,7 @@ static func renown_mult(k: float) -> float:
 
 ## 現在最多能帶幾人。人數已經超過時不會趕人，只是不能再徵
 static func limit(w: WorldState) -> int:
-	return LIMIT + command() + renown_men(w)
+	return LIMIT + WorldSkills.command_men() + renown_men(w)
 
 
 static func heads(p: Dictionary) -> int:
@@ -155,7 +155,7 @@ static func heads(p: Dictionary) -> int:
 
 
 static func food_days(w: WorldState) -> float:
-	return float(w.eco["food"]) / maxf(eaters(w.player()), 1.0)
+	return float(w.eco["food"]) / maxf(need(w), 1.0)
 
 
 static func food_price(s: Dictionary) -> float:
@@ -189,15 +189,15 @@ static func trim(p: Dictionary) -> void:
 static func _eat(w: WorldState) -> void:
 	var e := w.eco
 	var me := w.player()
-	var need := eaters(me) / 24.0
+	var eat := need(w) / 24.0
 	if me["inside"] != "":
-		var cost := float(e["tab"]) + need * food_price(WorldDefs.settlement(me["inside"]))
+		var cost := float(e["tab"]) + eat * food_price(WorldDefs.settlement(me["inside"]))
 		if int(e["gold"]) >= int(cost):
 			e["gold"] -= int(cost)
 			e["tab"] = snappedf(cost - int(cost), WorldState.GRAIN)
 			e["hungry"] = 0
 			return
-	var left := snappedf(float(e["food"]) - need, WorldState.GRAIN)
+	var left := snappedf(float(e["food"]) - eat, WorldState.GRAIN)
 	e["food"] = maxf(left, 0.0)
 	if left >= 0.0:
 		e["hungry"] = 0
@@ -376,7 +376,7 @@ static func dismiss(w: WorldState, loadout: String, n: int) -> void:
 	trim(w.player())
 
 
-## 還能再帶幾份糧
+## 還能再帶幾份糧：載重看人數，不看後勤
 static func food_room(w: WorldState) -> int:
 	return maxi(int(eaters(w.player()) * CARRY_DAYS - float(w.eco["food"])), 0)
 
