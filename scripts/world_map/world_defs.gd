@@ -62,7 +62,6 @@ const FAR_THINK := 2.0                     # 遠處的領主每幾小時判斷�
 const FAR_STEP := 5                        # 遠處幾步併成一步走（5 步 = 15 分鐘）
 # --- 玩家看得到多遠（只影響畫面，看不到的軍隊照樣活動）---
 const SIGHT := 45.0                        # 離玩家幾單位以內的軍隊才看得到，約半天的路程。暫定，改這裡就好；要大於 LORD_SIGHT，才來得及看到追過來的敵軍
-const SCOUT_SIGHT := 10.0                  # 隊伍技能「斥侯」每一級多看幾單位（技能還沒做，party 的 scout 都是 0）
 const SIGHT_KEEP := 1.1                    # 看到之後要再遠幾倍才消失，在邊緣才不會閃
 const FIGHT_HOURS := 4.0                   # 領主對領主在地圖上打幾小時
 const JOIN_RANGE := 10.0                   # 開打時友軍多近會一起上（五國地圖再乘 stretch；同一支大軍用 CALL_NEAR）
