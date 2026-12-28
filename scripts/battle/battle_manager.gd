@@ -123,7 +123,7 @@ const HIGH_GROUND_RANGE_MAX := 12.0
 const HIGH_GROUND_DMG_PER_M := 0.04
 const ARCHER_MIN_RANGE := 6.0
 ## 近戰兵帶投擲武器（狂戰士的投擲斧，2026-12-13）：接近敵人途中，距離在 THROW_MIN_RANGE～射程之間、出手冷卻好了就邊跑邊丟，
-## 丟完彈藥（engage_t 記數，步兵不用那個欄位）就只衝。只在野戰；攻城戰只有守方步兵從牆頂往下丟（battle_wall_throw.gd）
+## 丟完彈藥（engage_t 記數，步兵不用那個欄位）就只衝。只在野戰；攻城戰看 battle_siege_throw.gd
 const THROW_MIN_RANGE := 6.0
 ## 騎兵也能帶投擲武器（2026-12-27 山貓騎士）：衝向敵人途中丟，近戰、脫離、再衝照原本的騎兵。
 ## 騎兵的 engage_t 本來就在記纏鬥秒數（最多 CAV_MELEE_TIME），所以丟出的把數記在百位以上：engage_t = 把數 × 這個 + 纏鬥秒數（C++ 的 K_CAV_THROW 同）
@@ -626,8 +626,8 @@ var hero_ai: BattleHeroAI = null
 var elephants: BattleElephants = null
 ## 帶好幾種武器、依戰況自己換的兵種（battle_weapon_sets.gd）：場上有才建立
 var weapon_sets: BattleWeaponSets = null
-## 守城時從牆頂往下丟投擲武器（battle_wall_throw.gd）：攻城戰、守方有帶投擲武器的步兵才建立
-var wall_throw: BattleWallThrow = null
+## 攻城戰的投擲斧（battle_siege_throw.gd）：有帶投擲武器的步兵才建立
+var siege_throw: BattleSiegeThrow = null
 var ai_mode := [BattleSetup.AiMode.HOLD, BattleSetup.AiMode.NORMAL]
 var _ai_charged := [false, false]
 var _ai_stood := [false, false]       # 堅守模式：已經下過堅守命令
@@ -1218,7 +1218,7 @@ func _clear() -> void:
 	hero_ai = null
 	elephants = null
 	weapon_sets = null
-	wall_throw = null
+	siege_throw = null
 	lord_growth = null
 	_track = PackedInt32Array([-1, -1])
 	_tr_cd = PackedFloat64Array([1.0, 1.0])
@@ -2032,8 +2032,8 @@ func _physics_process(delta: float) -> void:
 		_siege_soldiers(sd)
 	if weapon_sets != null:
 		weapon_sets.tick()
-	if wall_throw != null:
-		wall_throw.tick(delta)
+	if siege_throw != null:
+		siege_throw.tick(delta)
 	var t3 := Time.get_ticks_usec()
 	_field_arrows(delta)
 	if loose != null:
@@ -7850,8 +7850,8 @@ func elephant_line() -> String:
 
 ## 戰後結算：換武器的兵種（沒有是空字串）
 func _start_weapon_sets() -> void:
-	if BattleWallThrow.any(self):
-		wall_throw = BattleWallThrow.new(self)
+	if BattleSiegeThrow.any(self):
+		siege_throw = BattleSiegeThrow.new(self)
 	if BattleWeaponSets.any(self):
 		weapon_sets = BattleWeaponSets.new(self)
 

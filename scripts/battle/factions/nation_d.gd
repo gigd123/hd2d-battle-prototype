@@ -3,7 +3,7 @@ extends RefCounted
 ## 文化參考日耳曼與凱爾特部族：部族戰士、盾牆、狂戰士。騎兵 C、步兵 S、遠程 B+。國力約大國的 80%。
 ## 第二輪（Leo 2026-12-13）：雙手斧兵、雙手劍兵、原本的狂戰士線拿掉；劍盾戰士分成重裝劍盾兵、狂戰士兩條線。
 ## 狂戰士武器每人隨機：雙手斧、雙手劍、長柄槌，或單手武器加盾（沒有狂暴）。投矛兵多一個重裝投矛兵。
-## 狂戰士例外（Leo 2026-12-13 第三輪）：熟練度 90／110、體魄 7／9、強擊 6／8、投擲 6／7（狂戰士／精銳狂戰士），比同階的兵高；
+## 狂戰士例外（Leo 2026-12-13 第三輪）：熟練度 110／130、體魄 8／10（生命 132／140）、強擊 7／8、投擲 6／7（狂戰士／精銳狂戰士；Leo 2026-12-28 調高、人數減少），比同階的兵高；
 ## 盔甲中甲 44%／中重甲 55%（Leo 選的方案二）。每人帶 3 把投擲斧，衝鋒途中在中距離先丟。
 ## 所有步兵（含盾女）都帶投擲斧（Leo 2026-12-27）：一袋 5 把，投擲技能照階級自動給（TIER_RULES 的 skill：1～4 階 0／2／4／6）；
 ## 狂戰士、精銳狂戰士照上面的例外（6／7）。弓兵、投矛兵不是步兵線，不帶。
@@ -87,9 +87,9 @@ const FACTION := {
 		{"id": "d_elite_heavy", "name": "斯卡德海姆精銳重裝步兵", "look": "d_elite_heavy", "line": "infantry", "tier": 4, "kit": {"weapon": "axe_hl", "shield": "large_shield", "throw": "throwing_axe"}, "armor": TroopTree.A_PLATE,
 			"tags": ["shield_advance"], "upgrades": []},
 		{"id": "d_berserker", "name": "狂戰士", "look": "d_berserker", "line": "infantry", "tier": 3, "mix": BERSERKER, "armor": TroopTree.A_LIGHT_MED,
-			"prof_level": 90, "physique": 7, "skills": {"power": 6, "throwing": 6}, "tags": ["assault"], "upgrades": ["d_elite_berserker"]},
+			"prof_level": 110, "physique": 8, "skills": {"power": 7, "throwing": 6}, "tags": ["assault"], "upgrades": ["d_elite_berserker"]},
 		{"id": "d_elite_berserker", "name": "精銳狂戰士", "look": "d_elite_berserker", "line": "infantry", "tier": 4, "mix": ELITE_BERSERKER, "armor": TroopTree.A_MAIL_LIGHT,
-			"prof_level": 110, "physique": 9, "skills": {"power": 8, "throwing": 7}, "tags": ["assault"], "upgrades": []},
+			"prof_level": 130, "physique": 10, "skills": {"power": 8, "throwing": 7}, "tags": ["assault"], "upgrades": []},
 		# --- 盾女：獨立線，只有希格麗德的私兵有；不進國家預設軍團 ---
 		{"id": "d_shieldmaiden", "name": "盾女", "look": "s_maiden_axe", "line": "infantry", "tier": 3, "start": true, "lord_only": "希格麗德",
 			"mix": SHIELDMAIDEN, "armor": TroopTree.A_HEAVY, "skills": {"shield": 6}, "tags": ["shield_advance"],
@@ -120,7 +120,7 @@ const FACTION := {
 	],
 	# 三階以上約三成（Leo 2026-12-28，原 56%）：全部步兵帶投擲斧之後野戰太強，從這裡降回來
 	"army": [
-		["d_sword_warrior", 38], ["d_heavy_sword", 9], ["d_elite_heavy", 4], ["d_berserker", 8], ["d_elite_berserker", 3],
+		["d_sword_warrior", 38], ["d_heavy_sword", 12], ["d_elite_heavy", 4], ["d_berserker", 6], ["d_elite_berserker", 2],
 		["d_javelin", 15], ["d_heavy_javelin", 3], ["d_archer", 14], ["d_elite_archer", 2],
 		["d_clan_rider", 4],
 	],
@@ -128,21 +128,21 @@ const FACTION := {
 		# 盾女約佔三分之一（Leo 2026-12-25），其餘照國家預設軍團的比例
 		{"id": "sigrid", "name": "希格麗德的私兵", "army": [
 			["d_shieldmaiden", 33],
-			["d_sword_warrior", 25], ["d_heavy_sword", 6], ["d_elite_heavy", 3], ["d_berserker", 5], ["d_elite_berserker", 2],
+			["d_sword_warrior", 25], ["d_heavy_sword", 8], ["d_elite_heavy", 3], ["d_berserker", 4], ["d_elite_berserker", 1],
 			["d_javelin", 10], ["d_heavy_javelin", 2], ["d_archer", 9], ["d_elite_archer", 2],
 			["d_clan_rider", 3]]},
 		# 貓爪團（Leo 2026-12-27）：五位領主各帶兩成到三成五騎兵，其中大多是山貓騎士，其餘照國家預設軍團的比例
 		{"id": "lynx35", "name": "貓爪團（騎兵 35%）", "army": [
 			["d_lynx", 30], ["d_clan_rider", 5],
-			["d_sword_warrior", 26], ["d_heavy_sword", 6], ["d_elite_heavy", 3], ["d_berserker", 5], ["d_elite_berserker", 2],
+			["d_sword_warrior", 26], ["d_heavy_sword", 8], ["d_elite_heavy", 3], ["d_berserker", 4], ["d_elite_berserker", 1],
 			["d_javelin", 10], ["d_heavy_javelin", 2], ["d_archer", 10], ["d_elite_archer", 1]]},
 		{"id": "lynx25", "name": "貓爪團（騎兵 25%）", "army": [
 			["d_lynx", 21], ["d_clan_rider", 4],
-			["d_sword_warrior", 30], ["d_heavy_sword", 7], ["d_elite_heavy", 3], ["d_berserker", 6], ["d_elite_berserker", 2],
+			["d_sword_warrior", 30], ["d_heavy_sword", 8], ["d_elite_heavy", 3], ["d_berserker", 5], ["d_elite_berserker", 2],
 			["d_javelin", 12], ["d_heavy_javelin", 2], ["d_archer", 11], ["d_elite_archer", 2]]},
 		{"id": "lynx20", "name": "貓爪團（騎兵 20%）", "army": [
 			["d_lynx", 17], ["d_clan_rider", 3],
-			["d_sword_warrior", 32], ["d_heavy_sword", 7], ["d_elite_heavy", 3], ["d_berserker", 7], ["d_elite_berserker", 3],
+			["d_sword_warrior", 32], ["d_heavy_sword", 10], ["d_elite_heavy", 3], ["d_berserker", 5], ["d_elite_berserker", 2],
 			["d_javelin", 12], ["d_heavy_javelin", 2], ["d_archer", 12], ["d_elite_archer", 2]]},
 	],
 }
