@@ -44,9 +44,7 @@ var _at_gate := false
 var _melee_t := 0.0
 var _dressed := false
 var _arm: Node3D
-var _stone: MeshInstance3D
-var _shadow: MeshInstance3D
-var _dust: Array[CPUParticles3D] = []
+var _stone: SiegeStone
 
 
 func build(p_siege: SiegeMap, at: Vector3, shots: int, p_every: float) -> void:
@@ -174,10 +172,7 @@ func _land(bm: BattleManager) -> void:
 		if bm.player != null and not bm.player.dead and bm.player.global_position.distance_to(_to) < HIT_R + 0.3:
 			bm.player.take_damage(DMG_OUT, _to, false)
 		bm.stone_landed.emit(_to)
-	for p in _dust:
-		p.global_position = _to + Vector3(0, 0.3, 0)
-		p.restart()
-		p.emitting = true
+	_stone.burst(_to)
 
 
 ## 人手：守軍走到身邊、玩家（守方）騎馬撞到、守方的箭射中，就倒一個
@@ -245,15 +240,10 @@ func _process(delta: float) -> void:
 	if _fly >= 0.0:
 		var k := clampf(_fly / FLIGHT, 0.0, 1.0)
 		# 拋物線：中間比兩端連線高出一截
-		_stone.global_position = _from.lerp(_to, k) + Vector3(0, 4.0 * k * (1.0 - k) * 9.0, 0)
-		_stone.rotation += Vector3(3.1, 0.7, 5.0) * delta
-		var s := lerpf(0.5, 1.0, k)
-		_shadow.scale = Vector3(s, 1, s)
-		(_shadow.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color.a = lerpf(0.35, 0.85, k)
-		_shadow.global_position = _to + Vector3(0, 0.06, 0)
+		_stone.fly(_from.lerp(_to, k) + Vector3(0, 4.0 * k * (1.0 - k) * 9.0, 0), k, _to, not _at_gate, delta)
 		up = lerpf(ARM_DOWN, ARM_UP, clampf(_fly / 0.25, 0.0, 1.0)) if _fly < 1.2 else lerpf(ARM_UP, ARM_DOWN, clampf((_fly - 1.2) / 2.2, 0.0, 1.0))
-	_stone.visible = _fly >= 0.0
-	_shadow.visible = _fly >= 0.0 and not _at_gate
+	if _fly < 0.0:
+		_stone.rest()
 	_arm.rotation.z = -up
 
 
@@ -293,46 +283,10 @@ func _build_frame() -> void:
 	stone_mat.albedo_color = Color(0.44, 0.44, 0.47)
 	stone_mat.roughness = 1.0
 	for p: Vector3 in [Vector3(-3.4, 0.3, -2.2), Vector3(-3.9, 0.3, -1.8), Vector3(-3.7, 0.3, -2.7), Vector3(-3.7, 0.75, -2.2)]:
-		add_child(_rock(stone_mat, 0.34, p))
-	_stone = _rock(stone_mat, 0.5, Vector3.ZERO)
-	_stone.top_level = true
-	_stone.visible = false
+		add_child(SiegeStone.rock(stone_mat, 0.34, p))
+	_stone = SiegeStone.new()
 	add_child(_stone)
-	_shadow = MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = HIT_R + 0.2
-	disc.bottom_radius = HIT_R + 0.2
-	disc.height = 0.01
-	disc.radial_segments = 20
-	_shadow.mesh = disc
-	var sm := StandardMaterial3D.new()
-	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sm.albedo_color = Color(0.05, 0.04, 0.06, 0.4)
-	disc.material = sm
-	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_shadow.top_level = true
-	_shadow.visible = false
-	add_child(_shadow)
-	# 碎石與揚塵
-	var bit := BoxMesh.new()
-	bit.size = Vector3.ONE * 0.2
-	bit.material = stone_mat
-	var puff := QuadMesh.new()
-	puff.size = Vector2(0.9, 0.9)
-	var pm := StandardMaterial3D.new()
-	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	pm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	pm.vertex_color_use_as_albedo = true
-	pm.albedo_texture = SkillFX.soft_dot_tex()
-	puff.material = pm
-	var fade := Gradient.new()
-	fade.set_color(0, Color(0.78, 0.72, 0.62, 0.85))
-	fade.set_color(1, Color(0.62, 0.57, 0.50, 0.0))
-	_dust.append(_burst(bit, 26, 6.0, -11.0))
-	_dust.append(_burst(puff, 20, 2.6, 0.4))
-	_dust[1].color_ramp = fade
+	_stone.setup(0.5, HIT_R, stone_mat)
 	# 擋玩家和馬
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
@@ -342,38 +296,3 @@ func _build_frame() -> void:
 	cs.position = Vector3(0, 1.5, 0)
 	body.add_child(cs)
 	add_child(body)
-
-
-func _burst(mesh: Mesh, n: int, speed: float, gravity: float) -> CPUParticles3D:
-	var p := CPUParticles3D.new()
-	p.top_level = true
-	p.emitting = false
-	p.one_shot = true
-	p.amount = n
-	p.lifetime = 1.1
-	p.explosiveness = 0.95
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = 0.7
-	p.direction = Vector3.UP
-	p.spread = 65.0
-	p.initial_velocity_min = speed * 0.4
-	p.initial_velocity_max = speed
-	p.gravity = Vector3(0, gravity, 0)
-	p.scale_amount_min = 0.6
-	p.scale_amount_max = 1.7
-	p.mesh = mesh
-	add_child(p)
-	return p
-
-
-func _rock(mat: Material, r: float, at: Vector3) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var m := SphereMesh.new()
-	m.radius = r
-	m.height = r * 1.8
-	m.radial_segments = 7
-	m.rings = 4
-	mi.mesh = m
-	mi.material_override = mat
-	mi.position = at
-	return mi

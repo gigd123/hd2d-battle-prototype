@@ -33,6 +33,7 @@ var gate_z := 0.0           # 城門中線
 var gate_half := 2.5        # 城門半寬
 var gate_tunnel_h := 4.9    # 城門洞高度
 var gate_hp := 3200.0      # 實際耐久再乘 GameConfig.gate_hp_mult
+var gate_rocks := 3         # 城門上方的落石數量：城堡 3、城鎮 5（from_layout 依據點種類給），配置可以自己寫
 var bastion_x := Vector2(5.4, 8.0)     # 城門兩側外凸塔樓（地面障礙）的 x 範圍
 var bastion_z := Vector2(3.0, 6.6)     # 塔樓離城門中線的範圍
 var tower_h := 2.6          # 塔頂比牆頂高多少
@@ -129,6 +130,8 @@ static func from_layout(d: Dictionary) -> SiegeLayout:
 	l.moat = s.get("moat", {})
 	l.engines = s.get("engines", [])
 	l.streets = d.has("raid")
+	if d.get("kind") == "城鎮":
+		l.gate_rocks = 5
 	var face: Dictionary = faces[0]
 	for k: String in face:
 		var cur: Variant = l.get(k)

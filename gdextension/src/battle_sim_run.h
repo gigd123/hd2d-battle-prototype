@@ -146,7 +146,7 @@ struct DecideRun {
 	double sg_lad_x[SG_MAX_LADDERS] = {}, sg_lad_z[SG_MAX_LADDERS] = {};
 	bool sg_arc_ladder = false;
 	double sg_arc_focus = 0.0, sg_arc_counter = 1.0, sg_mouth = 0.0;             // 雙方弓弩優先目標的距離平方折數（GDScript SIEGE_ARC_FOCUS；0 = 關）
-	double sg_mouth_cover = 1.0, sg_wall_shot = 1.0;     // 梯口守軍的箭傷倍率、守軍從牆頂射出的傷害倍率（GameConfig 同名）
+	double sg_wall_shot = 1.0;     // 守軍從牆頂射出的傷害倍率（GDScript GameConfig.siege_wall_shot）
 	double sg_arc_pref = 1.0, sg_arc_ram_z = 0.0, sg_carry_r = 2.5, sg_carry_speed = 1.0;
 	// 梯腳排隊點：站著等的距離、放慢的範圍（GDScript QUEUE_STOP、QUEUE_SLOW）
 	double sg_queue_stop = 1.0, sg_queue_slow = 3.0;
@@ -1408,7 +1408,7 @@ struct DecideRun {
 			// 盾擋箭（士兵和玩家射的箭同一套）
 			double cover = 1.0;
 			if (siege && lvl[hit] == 1 && (double)pos[hit].x < b.sg_wall_x1) {
-				cover = at_ladder_mouth(hit) ? sg_mouth_cover : b.k_wall_arrow_mult;
+				cover = b.k_wall_arrow_mult;
 			}
 			Vector3 gh = guard ? guard[hit] : Vector3();
 			double sm = 1.0;

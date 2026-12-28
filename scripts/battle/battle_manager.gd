@@ -3466,6 +3466,7 @@ func _guard_tick(delta: float) -> void:
 ## （往雲梯走、梯腳排隊）一律朝城牆舉盾（Guard.STEADY 不減速）擋牆上射下來的箭；上了梯子、牆頂，或出手時照常不舉
 ## （舉盾的方向剛好也是牆上守軍打下來的方向，梯子上舉盾會變成近戰也擋，太強）。
 ## 守牆舉盾（同一個標籤，Leo 同意）：當守方站在牆頂時朝城外舉盾擋攻方的箭，目標近到 SIEGE_GUARD_NEAR 內就放下盾近戰；出城追擊後不舉
+## 2026-12-28 Leo：其他有盾的守軍（弓弩兵除外）在牆頂也舉，但爬梯的人快到梯頂（SIEGE_GUARD_NEAR 內）就放下盾近戰
 func _siege_guard() -> void:
 	var att := siege_attacker
 	var changed := false
@@ -3479,6 +3480,10 @@ func _siege_guard() -> void:
 					g = want
 			elif lvl[i] == 1 and pos[i].x < siege.lay.wall_x1 and not sortie and not _siege_foe_near(i):
 				g = want_d
+		elif GameConfig.siege_def_shield and team[i] != att and state[i] != State.DEAD and lvl[i] == 1 and utype[i] != UnitType.ARCHER \
+				and pos[i].x < siege.lay.wall_x1 and not sortie and _l_shield[lo[i]] == 1 and shield_hp[i] != 0.0 \
+				and squad_order[squad[i]] != Order.ROUT and not _siege_foe_near(i, true):
+			g = want_d
 		elif state[i] != State.DEAD and team[i] == att and lvl[i] == 0 and pos[i].x < siege.lay.wall_x0 - 0.5 \
 				and _l_shield[lo[i]] == 1 and shield_hp[i] != 0.0:
 			# 攻方有盾的士兵在城外地面（往雲梯走、梯腳排隊、推攻城槌）：跟野戰一樣，看到箭飛來／中箭就朝射手舉盾
@@ -3502,15 +3507,17 @@ func _siege_guard() -> void:
 ## 目標還在梯子上（梯頂往下打）時照樣舉盾：盾也擋得到梯子上打上來的攻擊（量測：只在沒人靠近時舉，守城結果幾乎沒變，
 ## 因為牆上的守軍大部分時間都在梯頂跟爬梯的人打）
 const SIEGE_GUARD_NEAR := 4.0
-func _siege_foe_near(i: int) -> bool:
+## on_ladder = true：爬梯的人到了 SIEGE_GUARD_NEAR 內也算（一般盾兵放下盾近戰）
+func _siege_foe_near(i: int, on_ladder := false) -> bool:
 	var tg := target[i]
 	var tp: Vector3
 	if tg >= 0 and tg < count:
-		if state[tg] == State.DEAD or lvl[tg] != 1:
+		if state[tg] == State.DEAD or (lvl[tg] != 1 and not (on_ladder and lvl[tg] == 2)):
 			return false
 		tp = pos[tg]
 	elif tg == TARGET_PLAYER and player != null:
-		if siege.zone_of_point(player.global_position) != SiegeMap.Zone.WALL:
+		var zp := siege.zone_of_point(player.global_position)
+		if zp != SiegeMap.Zone.WALL and not (on_ladder and zp == SiegeMap.Zone.LADDER):
 			return false
 		tp = player.global_position
 	else:
@@ -4394,9 +4401,6 @@ func _field_arrows(delta: float) -> void:
 		params.append_array([siege.ram_pos.x, siege.ram_pos.y, siege.ram_pos.z])
 		for lp in siege.ladder_pos:
 			params.append(lp.x)             # 攻城塔擋箭要知道塔在哪裡
-		for up in siege.ladder_up:
-			params.append(1.0 if up else 0.0)       # 梯口的守軍沒有城垛掩護（_at_ladder_mouth）
-		params.append_array([siege_attacker, SIEGE_ARC_FOCUS if GameConfig.siege_arc_focus else 0.0, LADDER_MOUTH, GameConfig.siege_mouth_cover])
 	var out: Array = native.arrow_pass(_decide_soa(), squad_alive, _arrow_arrays(), params, rng.state)
 	if chk:
 		var dbg0 := [dbg_arrow_hits.duplicate(), dbg_arrow_kills.duplicate(), dbg_wall_block.duplicate(), n_shield_blocks.duplicate(), n_crits.duplicate()]
@@ -5785,7 +5789,7 @@ func _step_arrow(k: int, delta: float, g: Vector3, pl_ok: bool, pl_center: Vecto
 		# 盾擋箭（士兵和玩家射的箭同一套）：攻城牆頭掩護、舉盾方向射來的箭大多擋掉、正面中箭盾擋掉一部分
 		var cover := 1.0
 		if siege != null and lvl[hit] == 1 and pos[hit].x < siege.lay.wall_x1:
-			cover = GameConfig.siege_mouth_cover if _at_ladder_mouth(hit) else SIEGE_WALL_ARROW_MULT
+			cover = SIEGE_WALL_ARROW_MULT
 		var gh := guard[hit]
 		var sm := 1.0           # 盾的箭傷倍率（1 = 沒擋到）
 		if gh.y > 0.0 and atk_anim[hit] <= 0.0 and _l_g_arrow[lo[hit]] < 1.0 and shield_hp[hit] != 0.0 and Vector3(gh.x, 0, gh.z).dot(-flat) > GUARD_COS:
@@ -6903,7 +6907,7 @@ func _siege_focus_mult(j: int, my_team: int) -> float:
 	return SIEGE_ARC_FOCUS if squad_role[squad[j]] == Role.RAM and not siege.gate_broken else 1.0
 
 
-## 守軍站在架好的雲梯梯口（女兒牆的缺口）：要探出去打爬梯的人，沒有城垛掩護（C++ 同一套）
+## 守軍站在架好的雲梯梯口：攻方弓弩優先射他們，掩護爬梯的人（C++ 同一套）
 func _at_ladder_mouth(j: int) -> bool:
 	if lvl[j] != 1 or team[j] == siege_attacker or pos[j].x >= siege.lay.wall_x1 or not GameConfig.siege_arc_focus:
 		return false
@@ -7298,6 +7302,7 @@ func _siege_step(delta: float) -> void:
 	_siege_ladders_step(delta)
 	for c in siege.catapults:
 		c.step(delta, self)
+	siege.rocks.step(delta, self)
 	var crew := 0
 	var rp := siege.ram_pos
 	for i in count:
@@ -7620,6 +7625,11 @@ func abandon_walls(retreated := true) -> void:
 	wall_lost.emit(retreated)
 
 
+## 梯口優先站步兵（2026-12-28 Leo）：離雲梯 MOUTH_R 內的守方步兵還有 MOUTH_INF 人，就不叫騎兵下馬上去擠
+const MOUTH_R := 8.0
+const MOUTH_INF := 10
+
+
 ## 雙方指揮官（攻城戰版）
 func _siege_army_tick(delta: float) -> void:
 	_army_timer -= delta
@@ -7643,9 +7653,17 @@ func _siege_army_tick(delta: float) -> void:
 	# 守方：哪道梯子有攻方爬上牆，就從城內預備隊派一隊上去
 	var on_wall := PackedInt32Array()
 	on_wall.resize(siege.lay.ladder_z.size())
+	var holders := PackedInt32Array()          # 每道梯口還有幾個守方步兵
+	holders.resize(siege.lay.ladder_z.size())
 	var att_melee := 0
 	for i in count:
-		if state[i] == State.DEAD or team[i] != att:
+		if state[i] == State.DEAD:
+			continue
+		if team[i] != att:
+			if lvl[i] == 1 and (utype[i] == UnitType.INFANTRY or utype[i] == UnitType.SWORDSMAN):
+				var hk := siege.nearest_ladder(pos[i].z)
+				if absf(pos[i].z - siege.lay.ladder_z[hk]) < MOUTH_R:
+					holders[hk] += 1
 			continue
 		if (utype[i] == UnitType.INFANTRY or utype[i] == UnitType.SWORDSMAN) and squad_type[squad[i]] != UnitType.ARCHER:
 			att_melee += 1             # 弓兵隊裡箭先用完、換成近戰的人不算：整隊還在守位，算進去就沒有人會衝
@@ -7663,7 +7681,7 @@ func _siege_army_tick(delta: float) -> void:
 				if squad_type[s] != UnitType.CAVALRY:
 					pick = s
 					break
-				elif pick < 0 and _ai_mount(s):
+				elif pick < 0 and _ai_mount(s) and holders[lk] < MOUTH_INF:
 					pick = s
 		if pick >= 0:
 			if squad_type[pick] == UnitType.CAVALRY:

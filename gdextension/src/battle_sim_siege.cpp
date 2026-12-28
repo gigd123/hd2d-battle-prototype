@@ -994,7 +994,7 @@ double DecideRun::siege_focus_mult(int j, int my_team) const {
 	return (sq_role[squad[j]] == b.role_ram && !sg_gate_broken) ? sg_arc_focus : 1.0;
 }
 
-// GDScript _at_ladder_mouth：守軍站在架好的雲梯梯口，沒有城垛掩護
+// GDScript _at_ladder_mouth：守軍站在架好的雲梯梯口，攻方弓弩優先射
 bool DecideRun::at_ladder_mouth(int j) const {
 	if (lvl[j] != 1 || team[j] == sg_attacker || (double)pos[j].x >= b.sg_wall_x1 || sg_arc_focus <= 0.0) {
 		return false;

@@ -2858,3 +2858,6 @@ msgstr "Carrying {0}/{1}"
 
 msgid "放下{0}"
 msgstr "Put away {0}"
+
+msgid "推下落石（剩 {0} 顆）"
+msgstr "Drop a boulder ({0} left)"
