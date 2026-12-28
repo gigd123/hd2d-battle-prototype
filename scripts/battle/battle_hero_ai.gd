@@ -107,6 +107,11 @@ func pre_decide(delta: float) -> void:
 				if _log:
 					print("[hero] t=%.1f %s 主將倒下（約擊殺 %d、出手 %d、跑開 %d 次）" % [bm.battle_time, BattleSetup.SIDE_NAMES[t], st_kills[t], st_swings[t], st_runs[t]])
 			continue
+		if bm.duel:                            # 單挑：從頭到尾只追著玩家打，不跑開、不回本隊
+			if bm.player.is_targetable():
+				bm.target[l] = BattleManager.TARGET_PLAYER
+				bm.think_timer[l] = maxf(bm.think_timer[l], THINK_HOLD)
+			continue
 		_track(t, l)
 		if style[t] == "":
 			_observe(t, l)

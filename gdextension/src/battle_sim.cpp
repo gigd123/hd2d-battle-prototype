@@ -46,6 +46,7 @@ void BattleSim::_bind_methods() {
 								 "cell_next", "params", "mom"),
 			&BattleSim::move_pass);
 	ClassDB::bind_method(D_METHOD("decide_setup", "consts", "units", "loadout"), &BattleSim::decide_setup);
+	ClassDB::bind_method(D_METHOD("watch_setup", "ids"), &BattleSim::watch_setup);
 	ClassDB::bind_method(D_METHOD("set_formation", "strength", "consts"), &BattleSim::set_formation);
 	ClassDB::bind_method(D_METHOD("set_density", "dense", "consts"), &BattleSim::set_density);
 	ClassDB::bind_method(D_METHOD("decide_pass", "soa", "sqa", "arrows", "desired", "face", "params", "rng_state"),
@@ -444,6 +445,20 @@ PackedFloat32Array BattleSim::get_render_buffer(int k) const {
 }
 
 // 陣型完整性：每個士兵一個強度（見 battle_sim.h 的 form_str）；consts = [楔形衝撞傷害加成, 楔形撞人後保留的馬速]
+void BattleSim::watch_setup(const PackedInt32Array &p_ids) {
+	watch.clear();
+	for (int k = 0; k < p_ids.size(); k++) {
+		const int i = p_ids[k];
+		if (i < 0) {
+			continue;
+		}
+		if (i >= (int)watch.size()) {
+			watch.resize(i + 1, 0);
+		}
+		watch[i] = 1;
+	}
+}
+
 void BattleSim::set_formation(const PackedFloat32Array &p_strength, const PackedFloat64Array &p_consts) {
 	form_str.assign(p_strength.ptr(), p_strength.ptr() + p_strength.size());
 	if (p_consts.size() >= 2) {

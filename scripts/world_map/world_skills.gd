@@ -13,8 +13,12 @@ const FOOD_PER := 0.04           # 後勤：10 點少吃 40%。帶得動的份�
 const SIEGE_PER := 0.05          # 工程：10 點圍城準備時間減半
 
 
+## 現在用幾點：斥侯、醫術、後勤、工程有夥伴擔任職位時看那一位，不然看玩家自己（統率、行軍固定看玩家）
 static func level(id: String) -> int:
-	return GameConfig.char_stats["knight"].skill(id) if WorldEco.on() else 0
+	if not WorldEco.on():
+		return 0
+	var mate := WorldCompanions.helper(id)
+	return mate if mate >= 0 else GameConfig.char_stats["knight"].skill(id)
 
 
 ## 部隊上限多幾人
@@ -69,6 +73,6 @@ static func effect(id: String, v: int) -> String:
 static func spend(w: WorldState, id: String) -> bool:
 	if not GameConfig.char_stats["knight"].spend_point(id):
 		return false
-	WorldSiege.hurry(w)                        # 正在圍城時加工程，馬上算進去
+	WorldCompanions.sync(w)                    # 自己變強了，自動排的職位可能換人；正在圍城時加工程也馬上算進去
 	GameConfig.save_progress()
 	return true

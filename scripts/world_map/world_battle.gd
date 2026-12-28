@@ -23,6 +23,8 @@ var relief := false                       # 這一仗是守城，或打跑圍城
 var saved_town := ""                      # 替哪座據點解圍、守城
 var _spoils := {}                          # 打贏時的戰利品（WorldEco.spoils）
 var _drill := 0.0                          # 這一場每個士兵分到的經驗（WorldUpgrade.per_head）
+var auto := false                          # 自動結算，沒有開戰場
+var _mates: Array[String] = []             # 夥伴的經驗（WorldCompanions.after_battle）
 var report: Array[String] = []             # 戰報（第一行是標題）
 ## 兩方主將的能力：第一版領主不成長，每場都用全新的一份，不動測試平台藍、紅主將的成長存檔
 var lord_stats: Array[CharacterStats] = [CharacterStats.from_profile("lord"), CharacterStats.from_profile("lord")]
@@ -51,7 +53,7 @@ static func create_siege(w: WorldState, id: String) -> WorldBattle:
 	b.enemy_id = b.them[0]["id"]
 	b.setup = make_setup(w, b.us, b.them)
 	b.setup.seed_value = absi(hash([w.ticks, id])) % 100000
-	b.setup.armies = [WorldFight.rows(b.us, true), WorldFight.rows(b.them, true)]
+	b.setup.armies = [WorldFight.rows(b.us, true) + WorldCompanions.rows(), WorldFight.rows(b.them, true)]
 	var s := WorldDefs.settlement(id)
 	b._edge_at_start = WorldSiege._edge(b.us[0]["nation"], s, b.them[0]["nation"])
 	return b
@@ -68,7 +70,7 @@ static func create_defense(w: WorldState, id: String) -> WorldBattle:
 	b.enemy_id = b.them[0]["id"]
 	b.setup = make_setup(w, b.us, b.them)
 	b.setup.seed_value = absi(hash([w.ticks, id])) % 100000
-	b.setup.armies = [WorldFight.rows(b.us, true), WorldFight.rows(b.them, true)]
+	b.setup.armies = [WorldFight.rows(b.us, true) + WorldCompanions.rows(), WorldFight.rows(b.them, true)]
 	b._edge_at_start = 1.0 / WorldSiege._edge(b.them[0]["nation"], WorldDefs.settlement(id), b.us[0]["nation"])
 	return b
 
@@ -114,7 +116,7 @@ func _whole(res: BattleResult) -> BattleResult:
 		for e in out:
 			e["alive"] = 0
 			for r in res.sides[t]:
-				if r["loadout"] == e["loadout"]:
+				if r["loadout"] == e["loadout"] or (WorldCompanions.id_of(e["loadout"]) != "" and WorldCompanions.id_of(e["loadout"]) == WorldCompanions.id_of(r["loadout"])):      # 夥伴落馬進街道，配置會換一個
 					e["dead"] += int(r["dead"])
 					e["fled"] += int(r["fled"])
 					e["alive"] = int(r["alive"])
@@ -143,7 +145,7 @@ static func make_setup(w: WorldState, ours: Array, theirs: Array) -> BattleSetup
 	s.map_size = 0
 	s.random_seed = false
 	s.seed_value = absi(hash([w.ticks, foe["id"]])) % 100000
-	s.armies = [WorldFight.rows(ours), WorldFight.rows(theirs)]
+	s.armies = [WorldFight.rows(ours) + WorldCompanions.rows(), WorldFight.rows(theirs)]
 	s.nation = [me["nation"], foe["nation"]]
 	s.ai_mode = [BattleSetup.AiMode.NORMAL, BattleSetup.AiMode.NORMAL]
 	s.player_side = 0
@@ -172,6 +174,8 @@ static func battle_loadouts(p: Dictionary) -> Array:
 	var ld := lord_loadout(p) if p["id"] != WorldDefs.PLAYER else ""
 	if ld != "":
 		ids.append([ld, int(UnitDefs.get_def(UnitDefs.index_of(ld))["unit"])])
+	if p["id"] == WorldDefs.PLAYER:
+		ids.append_array(WorldCompanions.rows().map(func(r): return [r["loadout"], r["unit"]]))
 	var out: Array = []
 	for e in ids:
 		var l := UnitDefs.resolve(e[0], e[1])
@@ -401,6 +405,7 @@ func give_up(res: BattleResult) -> void:
 
 ## 沒有開戰場，在地圖上直接算完
 func auto_resolve() -> void:
+	auto = true
 	var res := BattleResult.new()
 	res.player_side = 0
 	res.sides = [WorldFight.fresh(us), WorldFight.fresh(them)]
@@ -446,6 +451,7 @@ func _close(how: End, res: BattleResult) -> void:
 		_spoils = WorldEco.spoils(self, res)
 	if WorldEco.on():
 		_drill = WorldUpgrade.per_head(res)
+		_mates = WorldCompanions.after_battle(self, res)
 	if defend:
 		_close_defense(res)
 		return
@@ -490,6 +496,9 @@ func _after() -> void:
 		var line := WorldUpgrade.drill(world.player(), _drill)
 		if line != "":
 			report.append(line)
+		report.append_array(_mates)
+		if WorldCompanions.hurt_line(world) != "":
+			report.append(WorldCompanions.hurt_line(world))
 	if WorldBonds.on():
 		report.append_array(WorldBonds.after_battle(self))
 	if WorldQuests.on():

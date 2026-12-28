@@ -18,6 +18,8 @@ const NOTHING := -2
 static var _held := {}                     # 配置編號 → SoldierArt；PLAYER_ART → 圖集陣列
 static var _held_for: Array = []           # 讀這些圖時的美術設定，設定改了就全部重讀
 
+static var _now: WeakRef = null            # 大地圖正在用的那一個（夥伴換裝時要找到它）
+
 var _plan := -1                            # 排圖的工作編號（-1 = 沒有）
 var _plan_id := 0                          # 正在排哪一個
 var _plan_out: Array = [null]
@@ -35,6 +37,7 @@ var _mount := ""                          # 玩家的馬的圖
 
 
 func _init() -> void:
+	_now = weakref(self)
 	var now := [GameConfig.art_mode, GameConfig.unit_layers, GameConfig.soldier_backend]
 	if now != _held_for:
 		_held.clear()
@@ -90,6 +93,21 @@ func poll() -> void:
 ## 玩家徵了新兵種：下次重新算要讀哪些圖
 func roster_changed(id: String) -> void:
 	_lists.erase(id)
+
+
+## 夥伴加入、離隊、升級：玩家開戰要用的圖重新算
+static func player_changed() -> void:
+	if _now and _now.get_ref():
+		_now.get_ref().roster_changed(WorldDefs.PLAYER)
+
+
+## UnitDefs 後面的夥伴配置要換了：先做完手上的工作，再忘掉用舊編號記的圖
+static func settle() -> void:
+	if _now and _now.get_ref():
+		_now.get_ref().finish()
+	for l in _held.keys():
+		if l >= UnitDefs.base_count():
+			_held.erase(l)
 
 
 ## 正在排圖：這時主執行緒不能碰圖的快取

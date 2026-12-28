@@ -87,9 +87,13 @@ func on_hit(i: int, j: int, dmg: float, killed: bool, kind: int) -> void:
 
 ## 這一下用的是哪類熟練度：近戰看主武器（弓兵近身用副武器），箭看遠程武器，衝撞不算武器
 func weapon_class(i: int, kind: int) -> String:
+	return class_used(bm, i, kind)
+
+
+static func class_used(p_bm: BattleManager, i: int, kind: int) -> String:
 	if kind == Kind.CHARGE:
 		return ""
-	var d := UnitDefs.get_def(bm.lo[i])
+	var d := UnitDefs.get_def(p_bm.lo[i])
 	var w := WeaponDefs.by_id(String(d.get("weapon_id", "sword")))
 	var ranged: bool = w.get("kind", "") == "bow"
 	if kind == Kind.ARROW:

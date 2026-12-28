@@ -521,6 +521,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_K: ui.show_skills()
 			KEY_J: ui.show_quests()
 			KEY_I: ui.show_gear()
+			KEY_P: ui.show_mates()
 
 
 func _click(at: Vector2) -> void:

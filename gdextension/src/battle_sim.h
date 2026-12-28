@@ -234,6 +234,9 @@ private:
 	}
 	// 盾牆加成依強度縮放：1 + (倍率 − 1) × 強度；強度 1 時直接用原倍率（和舊版逐值相同）
 	static inline double wall_mult(double k, double s) { return s >= 1.0 ? k : 1.0 + (k - 1.0) * s; }
+	// 另外要記事件 13 的士兵（玩家的夥伴）：開戰時傳編號，沒傳就只有兩方主將
+	std::vector<uint8_t> watch;
+	void watch_setup(const PackedInt32Array &p_ids);
 	void set_formation(const PackedFloat32Array &p_strength, const PackedFloat64Array &p_consts);
 	void set_density(const PackedFloat32Array &p_dense, const PackedFloat64Array &p_consts);
 	std::vector<uint8_t> l_backoff;
