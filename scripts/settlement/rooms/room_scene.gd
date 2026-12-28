@@ -17,7 +17,6 @@ const LIGHT := {
 
 static var room_id := "a_hall"
 static var from_town := ""             # 從哪座據點進來的（空的 = 從選單直接進來）
-static var visit: WorldVisit = null    # 從大地圖走進來的那一趟（null = 從實景或選單進來）
 var _walls := {}                       # "n" → 這面牆的網格
 var _roof: Array[MeshInstance3D] = []
 
@@ -30,12 +29,12 @@ static func enter_room(tree: SceneTree, id: String, town := "") -> void:
 	await _cover(tree, RoomLayouts.title(id, town), ROOM)
 
 
-static func visit_room(tree: SceneTree, id: String, v: WorldVisit) -> void:
+static func visit_room(tree: SceneTree, id: String, v: WorldVisit, keep: Node = null) -> void:
 	visit = v
 	room_id = id
 	from_town = ""
 	GameConfig.parade = false
-	await _cover(tree, WorldDefs.settlement(v.town)["name"], ROOM, v.map)
+	await _cover(tree, WorldDefs.settlement(v.town)["name"], ROOM, keep)
 
 
 func _ready() -> void:
@@ -71,9 +70,7 @@ func _ready() -> void:
 	_build_actors()
 	_build_people()
 	_build_ui()
-	if visit:
-		visit.ui = WorldRoomUi.new(visit)
-		add_child(visit.ui)
+	_build_visit()
 	apply_light()
 	GameConfig.light_quality_changed.connect(apply_light)
 	add_child(RoomDoor.make("離開", Vector3(0, 0, float(lay["d"]) * 0.5 - 0.4), 2.4, leave))
@@ -191,14 +188,10 @@ func _cutaway() -> void:
 		m.visible = c.y < eave
 
 
-func to_menu() -> void:
-	if visit:
-		visit.drop()
-	super()
-
-
 func _menu_rows(menu: TownMenu, _box: VBoxContainer) -> void:
 	if visit:
-		menu.add_button("離開，回到大地圖", leave)
+		if visit.walked:
+			menu.add_button("離開，回到街上", leave)
+		menu.add_button("回到大地圖", visit.to_map)
 	elif from_town != "":
 		menu.add_button("離開，回到%s" % TownLayouts.card(from_town)["name"], leave)

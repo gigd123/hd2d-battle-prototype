@@ -1,10 +1,11 @@
 class_name WorldRoomUi
 extends WorldMapUi
-## 從大地圖走進室內時的介面：視窗沿用大地圖的（領主、任務、旅店、部隊、裝備），少了地圖上的按鈕。
-## 視窗開著時整個室內停住、放出滑鼠；view 是收起來的那張大地圖。
+## 從大地圖走進街道、室內時的介面：視窗沿用大地圖的（領主、任務、旅店、部隊、裝備），少了地圖上的按鈕。
+## 視窗開著時整個場景停住、放出滑鼠；view 是收起來的那張大地圖。
 
 var visit: WorldVisit
 var _was_open := false
+var _gear := ""                             # 身上的裝備，換了就讓場景裡的玩家也換
 
 
 func _init(v: WorldVisit) -> void:
@@ -31,6 +32,10 @@ func _process(delta: float) -> void:
 		_was_open = menu_open()
 		get_tree().paused = _was_open
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if _was_open else Input.MOUSE_MODE_CAPTURED
+		var now := str(view.world.eco.get("gear", {}))
+		if not _was_open and now != _gear:
+			visit.dress((get_parent() as TownScene).player)
+		_gear = now
 
 
 func _input(event: InputEvent) -> void:
@@ -52,10 +57,10 @@ func _unhandled_input(event: InputEvent) -> void:
 ## 任務清單的「看在哪裡」：回大地圖，鏡頭移過去
 func look(at: Vector2) -> void:
 	super(at)
-	visit.leave()
+	visit.to_map()
 
 
 ## 直接關視窗也存檔（大地圖不在場景樹裡，收不到這個通知）
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and RoomScene.visit == visit:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and TownScene.visit == visit:
 		visit.map.save()

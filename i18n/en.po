@@ -2884,3 +2884,12 @@ msgstr "\"This place belongs to {0}, who is at {1} now.\""
 
 msgid "「{0}帶兵出門了，現在不在這裡。」"
 msgstr "\"{0} is out with the troops and not here now.\""
+
+msgid "走進城裡"
+msgstr "Walk the town"
+
+msgid "在{0}徵兵、買糧"
+msgstr "Recruit and buy food: {0}"
+
+msgid "在{0}買賣"
+msgstr "Trade: {0}"

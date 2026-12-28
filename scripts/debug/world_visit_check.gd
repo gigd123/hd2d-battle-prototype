@@ -45,6 +45,18 @@ func _rules() -> void:
 		if not WorldVisit.has(s, "hall") or not want.all(func(r): return RoomLayouts.ROOMS.has(r) and r in doors) or want.size() != (2 if s["kind"] == "city" else 1):
 			bad.append([s["name"], want, doors])
 	chk("%d 座據點的大廳、旅店跟走進實景看到的是同一間" % WorldDefs.settlements.size(), bad.is_empty(), str(bad))
+	# 街道：每座都要出得了城、有地方買東西
+	bad = []
+	for s in WorldDefs.settlements:
+		var lay0 := TownLayouts.layout(s["scene"])
+		var v0 := _visit(w, s["id"], "street")
+		var do: Array = lay0["places"].map(func(p): return WorldVisit.stall(p))
+		if do.count("out") != 1 or (s["kind"] == "city" and not (do.has("recruit") and (do.has("weapon") or do.has("horse")))) or v0.stalls(lay0).any(func(e): return e.size() != 4):
+			bad.append([s["name"], do])
+		if v0.street(lay0)["name"] != s["name"] or v0.street(lay0)["places"].any(func(p): return "買賣" in p[3] or "大地圖" in p[3]):
+			bad.append([s["name"], "牌子"])
+		v0.map.free()
+	chk("每座據點的街道都有一個出城的門，城鎮能買賣、徵兵", bad.is_empty(), str(bad))
 	chk("村莊沒有室內", not WorldDefs.villages.any(func(s): return WorldVisit.has(s, "hall") or WorldVisit.has(s, "inn")))
 	bad = []
 	var inns := []
@@ -114,7 +126,7 @@ func _press(ui: WorldMapUi, text: String) -> bool:
 
 
 ## 玩家走到這個人旁邊按互動鍵
-func _talk(room: RoomScene, text: String) -> void:
+func _talk(room: TownScene, text: String) -> void:
 	for d in get_tree().get_nodes_in_group(Interaction.GROUP):
 		if d is RoomDoor and text in d.text:
 			room.player.global_position = d.global_position + Vector3(0, 0.1, 0.5)
@@ -198,7 +210,54 @@ func _walk() -> void:
 		map.ui._town_quest.get_child(3).pressed.emit()
 		await _wait(10)
 		room = tree.current_scene as RoomScene
-	await _wait(2)
-	room.to_menu()
+	room.leave()
 	await _wait()
-	chk("從室內回初始選單，大地圖有放掉", not is_instance_valid(map) and RoomScene.visit == null and tree.current_scene != null)
+	await _streets(map)
+	var last := tree.current_scene as TownScene
+	last.to_menu()
+	await _wait()
+	chk("從街上回初始選單，大地圖有放掉", not is_instance_valid(map) and RoomScene.visit == null and tree.current_scene != null)
+
+
+## 街道 → 店、市集 → 大廳 → 回街道 → 出城 → 再進來
+func _streets(map: Node3D) -> void:
+	var tree := get_tree()
+	var w: WorldState = map.world
+	var t0 := Time.get_ticks_msec()
+	map.ui._town_quest.get_child(4).pressed.emit()
+	await _wait(10)
+	var town := tree.current_scene as TownScene
+	chk("走進街道", town != null and not town is RoomScene and town.lay["name"] == "瓦爾德馬克首都", "%d ms" % (Time.get_ticks_msec() - t0))
+	chk("帶著自己的馬", town.horse.own_kind == w.eco["gear"]["horse"].get_slice(":", 1))
+	town.horse.teleport(town.horse.global_position + Vector3(30, 0, 0), 0.0)      # 移開，不然提示會是上馬
+	var ui: WorldRoomUi = TownScene.visit.ui
+	for e in [["在武器店買賣", "商店"], ["在市集徵兵", "徵兵"]]:
+		await _talk(town, e[0])
+		chk("%s：視窗打開" % e[0], ui.menu_open() and tree.paused and ui._menu.find_children("*", "Label", true, false)[0].text.contains(e[1]))
+		ui.close_menu()
+		await _wait(2)
+	ui.show_gear()
+	await _wait(2)
+	w.eco["gear"]["horse"] = "horse:light_horse"
+	ui.close_menu()
+	await _wait(2)
+	chk("在街上換馬，旁邊的馬跟著換", town.horse.own_kind == "light_horse")
+	await _talk(town, "進入領主大廳")
+	await _wait(10)
+	chk("從街道走進大廳，看得到國王", tree.current_scene is RoomScene and (tree.current_scene as RoomScene).lay["npcs"].any(func(e): return "國王" in e[1]))
+	await _talk(tree.current_scene, "離開")
+	await _wait(10)
+	town = tree.current_scene as TownScene
+	var door: Dictionary = RoomLayouts.doors(town.lay).filter(func(d): return "大廳" in d["text"])[0]
+	chk("出來回到街上的大廳門口", not town is RoomScene and town.player.global_position.distance_to(town.at(door["at"])) < 4.0)
+	var gate: Array = TownLayouts.layout("a_town")["places"].filter(func(p): return WorldVisit.stall(p) == "out")[0]
+	town.player.global_position = town.at(Vector2(gate[1], gate[2]), 0.1)
+	town.player.mounted = true
+	town.cam_rig.pitch_deg = 30.0
+	chk("騎著馬也能出城", "出城" in Interaction.best(town.player).get("text", ""), Interaction.best(town.player).get("text", ""))
+	town.player.mounted = false
+	await _talk(town, "出城")
+	await _wait()
+	chk("從城門回到同一張大地圖", tree.current_scene == map and TownScene.visit == null and TownScene.back.is_empty())
+	map.ui._town_quest.get_child(4).pressed.emit()
+	await _wait(10)

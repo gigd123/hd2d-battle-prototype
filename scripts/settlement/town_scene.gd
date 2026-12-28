@@ -1,6 +1,6 @@
 class_name TownScene
 extends Node3D
-## 可以走進去的城鎮、城堡、村莊（走動與外觀；領主大廳與旅店進得去，見 RoomScene。買賣、任務之後再加）。
+## 可以走進去的城鎮、城堡、村莊（走動與外觀；領主大廳與旅店進得去，見 RoomScene；從大地圖走進來時店門口能買賣、徵兵，見 WorldVisit）。
 ## 地形、鏡頭、玩家、馬、光影都跟戰場同一套，沒有 BattleManager。格局在 TownLayouts，建築零件在 TownPartsA。
 ## 進場：TownScene.enter(tree, 格局 id)。之後大地圖的進城按鈕也呼叫這個。
 ## 開發用：直接開 res://scenes/settlement.tscn，參數 --town=a_castle、--time=dusk，截圖參數跟戰場相同；
@@ -12,6 +12,8 @@ const TIME_NAMES := {"day": "白天", "dusk": "黃昏", "night": "夜晚"}
 
 static var layout_id := "a_town"
 static var back := {}                # 進室內以前的位置：{"id", "at", "horse", "heading"}，出來時站回原地
+
+static var visit: WorldVisit = null    # 從大地圖走進來的那一趟（null = 從選單進來），室內也用這一個
 
 var place_range := PLACE_RANGE
 
@@ -36,9 +38,17 @@ static func enter(tree: SceneTree, id: String) -> void:
 	if RoomLayouts.ROOMS.has(id):
 		RoomScene.enter_room(tree, id)
 		return
+	visit = null
 	layout_id = id
 	GameConfig.parade = false
 	await _cover(tree, TownLayouts.layout(id)["name"], SCENE)
+
+
+static func visit_town(tree: SceneTree, id: String, v: WorldVisit, keep: Node = null) -> void:
+	visit = v
+	layout_id = id
+	GameConfig.parade = false
+	await _cover(tree, WorldDefs.settlement(v.town)["name"], SCENE, keep)
 
 
 ## 場景要現場蓋，先蓋一張「讀取中」再換場景。keep = 只從場景樹拿下來、不刪掉的舊場景（大地圖，見 WorldVisit）
@@ -75,6 +85,11 @@ func _ready() -> void:
 		elif a.begins_with("--tribe="):
 			TownBuilder.tribe = a.get_slice("=", 1)
 	lay = TownLayouts.layout(layout_id)
+	var stalls := []
+	if visit:
+		stalls = visit.stalls(lay)
+		lay = visit.street(lay)
+		HdField.time_of_day = visit.part_of_day()
 	HdField.over = lay.get("look", {})
 	GameConfig.siege_mode = false
 	GameConfig.hd_scene = true             # 這裡只有新美術
@@ -92,7 +107,12 @@ func _ready() -> void:
 	_build_actors()
 	_build_people()
 	_build_doors()
+	for e: Array in stalls:
+		var d := RoomDoor.make(e[0], at(e[1]), WorldVisit.STALL_REACH, e[2])
+		d.mounted_ok = e[3]
+		add_child(d)
 	_build_ui()
+	_build_visit()
 	apply_light()
 	GameConfig.light_quality_changed.connect(apply_light)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -195,6 +215,9 @@ func _build_doors() -> void:
 
 func _go_in(room: String) -> void:
 	back = {"id": lay["id"], "at": player.global_position, "face": -cam_rig.flat_forward(), "horse": horse.global_position, "heading": horse.heading}
+	if visit:
+		visit.go_in(get_tree(), room)
+		return
 	RoomScene.enter_room(get_tree(), room, lay["id"])
 
 
@@ -347,13 +370,26 @@ func close_menu() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
+## 從大地圖走進來：換上自己的裝備，視窗用大地圖的
+func _build_visit() -> void:
+	if visit:
+		visit.dress(player)
+		visit.ui = WorldRoomUi.new(visit)
+		add_child(visit.ui)
+
+
 func to_menu() -> void:
+	if visit:
+		visit.drop()
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 
 
 ## Esc 選單中間那幾列：換一座據點、換部落旗。室內改成「離開」
 func _menu_rows(menu: TownMenu, box: VBoxContainer) -> void:
+	if visit:
+		menu.add_button("出城，回到大地圖", visit.to_map)
+		return
 	TownScene.pick_rows(box, 20, func(id: String): TownScene.enter(get_tree(), id), lay["id"])
 	if lay.has("culture"):
 		var now := TownBuilder.tribe_of(lay)

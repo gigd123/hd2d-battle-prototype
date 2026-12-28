@@ -11,7 +11,7 @@ extends RefCounted
 ##     interact_text(player) -> String      提示文字（不含「按 F」），回傳空字串＝現在不能互動
 ##     interact_range() -> float            距離（公尺）
 ##     interact(player) -> void             按下互動鍵時呼叫
-## 多個選項同時成立時取最近的；下馬永遠優先（騎在馬上時不會去跟別的東西互動）。
+## 多個選項同時成立時取最近的；下馬永遠優先；騎在馬上時只能用 mounted_ok 的（例如城門）。
 
 const GROUP := &"interactable"
 const DISMOUNT_PITCH := 50.0      # 騎馬時鏡頭俯角（度）超過這個才顯示「下馬」；平常是 35 度
@@ -24,7 +24,7 @@ static func best(pl) -> Dictionary:
 	if pl.mounted:
 		if pl.cam_rig != null and pl.cam_rig.pitch_deg >= DISMOUNT_PITCH:
 			return {"text": "下馬", "act": Callable(pl, "_dismount")}
-		return {}
+		return _near(pl, func(n): return n.get("mounted_ok") == true)
 	var out := {}
 	var bd := INF
 	var p: Vector3 = pl.global_position
@@ -43,8 +43,14 @@ static func best(pl) -> Dictionary:
 				bd = d
 				var foe := int(lh.team[k]) != int(pl.team)
 				out = {"text": "上馬（敵方的馬）" if foe else "上馬", "act": Callable(pl, "_take_loose_horse").bind(k)}
+	return _near(pl, func(_n): return true, out, bd)
+
+
+## 群組裡最近的一個；沒有比 bd 更近的就回傳 out
+static func _near(pl, ok: Callable, out := {}, bd := INF) -> Dictionary:
+	var p: Vector3 = pl.global_position
 	for n in pl.get_tree().get_nodes_in_group(GROUP):
-		if not (n is Node3D) or not n.has_method("interact_text"):
+		if not (n is Node3D) or not n.has_method("interact_text") or not ok.call(n):
 			continue
 		var t: String = n.interact_text(pl)
 		if t == "":

@@ -1,20 +1,26 @@
 class_name WorldVisit
 extends RefCounted
-## 從大地圖走進據點的室內：領主大廳、旅店。走到門口出去就回到大地圖。
+## 從大地圖走進據點：城裡的街道、領主大廳、旅店。直接進室內的，走到門口就回到大地圖；
+## 從街道進室內的，出來先回街道，走出城門才回大地圖。
 ## 大地圖整個場景先拿下來留著（世界、鏡頭、開著的面板都不動，時間停住），出來時直接放回去，不用重新載入。
-## 室內用 RoomScene，格局照據點的實景（RoomLayouts）；裡面有誰、能做什麼照世界現在的狀態換掉（furnish）。
+## 街道用 TownScene、室內用 RoomScene，格局照據點的實景（RoomLayouts）；裡面有誰、能做什麼照世界現在的狀態換掉（furnish）。
 
 const DAY := [6, 17, 20]                   # 幾點起是白天、黃昏、夜晚
+## 街上的地點能做什麼：名稱裡有這個字 → 商店的哪一頁（WorldShopUi.TABS）；recruit = 徵兵與糧食。照順序取第一個
+const STALLS := [["武器店", "weapon"], ["鍛造場", "weapon"], ["軍械庫", "weapon"], ["防具店", "armor"], ["馬商", "horse"], ["糧商", "food"], ["漁市", "food"], ["魚市場", "food"],
+	["漁獲市場", "food"], ["曬網場", "food"], ["曬魚場", "food"], ["市集", "recruit"], ["兵營", "recruit"], ["訓練場", "recruit"], ["王室衛隊", "recruit"]]
+const STALL_REACH := 5.8                   # 店門口站多近算到；實景檢查保證走得到 5.4 以內
 
 var map: Node3D                            # 大地圖（world_map_view.gd），在室內時不在場景樹裡
 var town := ""
-var kind := ""                             # hall 大廳、inn 旅店
+var kind := ""                             # street 街道、hall 大廳、inn 旅店
+var walked := false                        # 從街道走進室內的
 var ui: WorldRoomUi
 
 
-## 這座據點有沒有這種室內。旅店只有城鎮有，村莊都沒有
+## 這座據點有沒有這種地方。旅店只有城鎮有，村莊都還沒接
 static func has(s: Dictionary, what: String) -> bool:
-	return WorldQuests.on() and s["kind"] != "village" and (what == "hall" or WorldInn.has(s))
+	return WorldQuests.on() and s["kind"] != "village" and (what != "inn" or WorldInn.has(s))
 
 
 static func room_of(s: Dictionary, what: String) -> String:
@@ -29,7 +35,25 @@ static func enter(view: Node3D, at: String, what: String) -> void:
 	view.waiting = false
 	view.ui.close_menu()
 	view.save()
-	await RoomScene.visit_room(view.get_tree(), room_of(WorldDefs.settlement(at), what), v)
+	TownScene.back = {}
+	TownScene.visit = v
+	if what == "street":
+		await v._street(view.get_tree(), view)
+	else:
+		await RoomScene.visit_room(view.get_tree(), room_of(WorldDefs.settlement(at), what), v, view)
+
+
+func _street(tree: SceneTree, keep: Node = null) -> void:
+	kind = "street"
+	walked = false
+	await TownScene.visit_town(tree, WorldDefs.settlement(town)["scene"], self, keep)
+
+
+## 從街道走進一間室內
+func go_in(tree: SceneTree, room: String) -> void:
+	kind = RoomLayouts.ROOMS[room]["kind"]
+	walked = true
+	await RoomScene.visit_room(tree, room, self)
 
 
 ## 現在的時段，室內的光跟著大地圖的時間
@@ -41,15 +65,24 @@ func part_of_day() -> String:
 # ---------------------------------------------------------------------------
 # 回去
 # ---------------------------------------------------------------------------
-## 回大地圖。在室內場景自己的處理途中呼叫，所以等這一幀做完才換
+## 從門口出去：從街道進來的回街道，其他回大地圖
 func leave() -> void:
+	if walked:
+		_street(ui.get_tree())
+	else:
+		to_map()
+
+
+## 直接回大地圖。在場景自己的處理途中呼叫，所以等這一幀做完才換
+func to_map() -> void:
 	_back.call_deferred()
 
 
 func _back() -> void:
-	if RoomScene.visit != self:                # 同一幀按了兩次
+	if TownScene.visit != self:                # 同一幀按了兩次
 		return
-	RoomScene.visit = null
+	TownScene.visit = null
+	TownScene.back = {}
 	var tree := ui.get_tree()
 	var room := tree.current_scene
 	tree.paused = false
@@ -65,11 +98,11 @@ func _back() -> void:
 func drop() -> void:
 	map.save()
 	map.free()
-	RoomScene.visit = null
+	TownScene.visit = null
 
 
 # ---------------------------------------------------------------------------
-# 室內有誰
+# 裡面有誰、能做什麼
 # ---------------------------------------------------------------------------
 ## 這座據點的主人：暫管的人，不然是駐在這裡、還在這個國家的領主；都沒有才是兼管的。空的 = 沒有主人
 func master() -> Dictionary:
@@ -91,6 +124,51 @@ func lords() -> Array:
 	var i := out.find_custom(func(p): return p["id"] == boss)
 	if i > 0:
 		out.push_front(out.pop_at(i))
+	return out
+
+
+## 玩家帶著自己的武器、盾、馬
+func dress(p: PlayerController) -> void:
+	var w: WorldState = map.world
+	if not w.eco.has("gear"):
+		return
+	p.configure(0, WorldGear.weapons(w))
+	if p.horse:
+		WorldGear.dress(p, w)
+	else:
+		p.set_shield(w.eco["gear"]["shield"].get_slice(":", 1))
+
+
+## 街上的這個地點能做什麼："" = 沒有、"out" = 出城
+static func stall(place: Array) -> String:
+	if (place[3] as String).begins_with("出口"):
+		return "out"
+	for e in STALLS:
+		if e[0] in place[0]:
+			return e[1]
+	return ""
+
+
+## 街道的格局：換成據點的名字；能做的事由 doors 提示，牌子不再寫「之後開放」。回傳新的一份，原本的格局是共用的
+func street(lay: Dictionary) -> Dictionary:
+	var out := lay.duplicate()
+	out["name"] = WorldDefs.settlement(town)["name"]
+	out["places"] = (lay["places"] as Array).map(func(p): return [p[0], p[1], p[2], "" if stall(p) != "" else p[3]] + p.slice(4))
+	return out
+
+
+## 街上能互動的地點：[提示文字, 平面圖座標, 做什麼, 騎著馬也行]。place 用原本的格局（牌子還在）
+func stalls(lay: Dictionary) -> Array:
+	var out := []
+	for p in lay["places"]:
+		var what := stall(p)
+		var at := Vector2(p[1], p[2])
+		if what == "out":
+			out.append(["出城，回到大地圖", at, to_map, true])
+		elif what == "recruit":
+			out.append([Lang.t("在{0}徵兵、買糧", [p[0]]), at, func(): WorldEcoUi.show(ui, town), false])
+		elif what != "":
+			out.append([Lang.t("在{0}買賣", [p[0]]), at, func(): WorldShopUi.show(ui, town, what), false])
 	return out
 
 

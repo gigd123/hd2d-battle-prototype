@@ -8,7 +8,7 @@ const WIDE := 820.0
 # ---------------------------------------------------------------------------
 # 入口
 # ---------------------------------------------------------------------------
-## 據點面板多一排按鈕：旅店、鎮長或管家，還有走進大廳、旅店的室內（WorldVisit）。換據點時用 town_changed 更新
+## 據點面板多一排按鈕：旅店、鎮長或管家，還有走進大廳、旅店、城裡的街道（WorldVisit）。換據點時用 town_changed 更新
 static func town_row(ui: WorldMapUi, box: Control) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	box.add_child(row)
@@ -16,6 +16,7 @@ static func town_row(ui: WorldMapUi, box: Control) -> HBoxContainer:
 	ui._button(row, "旅店：傭兵與工作", func(): inn(ui, ui._town_id), 200)
 	ui._button(row, "走進大廳", func(): WorldVisit.enter(ui.view, ui._town_id, "hall"), 100)
 	ui._button(row, "走進旅店", func(): WorldVisit.enter(ui.view, ui._town_id, "inn"), 100)
+	ui._button(row, "走進城裡", func(): WorldVisit.enter(ui.view, ui._town_id, "street"), 100)
 	return row
 
 

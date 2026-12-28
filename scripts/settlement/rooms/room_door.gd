@@ -6,6 +6,7 @@ extends Node3D
 var text := ""
 var act := Callable()
 var reach := 2.4
+var mounted_ok := false              # 騎著馬也能用（城門）
 
 
 static func make(t: String, at: Vector3, r: float, cb: Callable) -> RoomDoor:
