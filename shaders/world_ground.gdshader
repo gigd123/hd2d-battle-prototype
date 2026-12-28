@@ -64,6 +64,11 @@ void fragment() {
 	float big = vnoise(q * 0.035 + 11.0);
 	c *= big > 0.60 ? vec3(1.10, 1.02, 0.88) : (big < 0.36 ? vec3(0.91, 0.96, 0.95) : vec3(1.0));
 	if (hills > 0.0) { c *= vec3(1.16, 1.02, 0.80); }
+	// 越乾草越黃，沙土一塊一塊露出來；再乾就是沙漠
+	vec2 s3 = wide ? texture(extra, q / size + 0.5).rg : vec2(0.0);
+	float dry = smoothstep(0.02, 0.36, s3.r);
+	c = mix(c, vec3(0.30, 0.225, 0.095) * (0.82 + n * 0.36), dry * 0.75);
+	if (vnoise(q * 0.21 + 90.0) + n * 0.3 > 1.35 - dry * 0.62) { c = texture(t_sand, uv).rgb * vec3(0.92, 0.78, 0.56); }
 	if (forest > 0.0) { c = texture(t_forest, uv).rgb * vec3(0.78, 0.80, 0.74); }
 	if (river < river_valley - 1.5) { c *= vec3(0.86, 0.98, 0.88); }     // 河谷的草比較濕、比較深
 	if (vnoise(q * 0.32 + 40.0) + n * 0.35 > 1.05) { c = dirt; }
@@ -82,13 +87,18 @@ void fragment() {
 	}
 	bool snowy = s2.b > 0.42 + n * 0.16;
 	if (snowy) { c = texture(t_snow, uv).rgb * (big > 0.60 ? 0.80 : 0.86); }
-	vec2 s3 = wide ? texture(extra, q / size + 0.5).rg : vec2(0.0);
 	bool desert = s3.r > 0.42 + n * 0.16;
-	if (desert) { c = texture(t_sand, uv).rgb * (big > 0.60 ? vec3(1.12, 0.98, 0.74) : vec3(1.02, 0.88, 0.66)); }
+	if (desert) {            // 沙地貼圖也一塊一塊換方向、收斂深淺；再加一道一道彎曲的沙丘
+		vec3 sand = textureGrad(t_sand, turn ? vec2(-uv.y, uv.x) + 0.37 : uv, gx, gy).rgb;
+		sand = mix(sand, textureLod(t_sand, uv, 20.0).rgb, 0.6);
+		float dune = fract(q.y * 0.11 + q.x * 0.035 + vnoise(q * 0.045 + 33.0) * 2.6);
+		sand *= dune > 0.86 ? 0.90 : (dune < 0.16 ? 1.07 : 1.0);
+		c = sand * (big > 0.60 ? vec3(1.12, 0.98, 0.74) : vec3(1.04, 0.90, 0.67));
+	}
 	if (slope > 0.10 + n * 0.10 && !snowy && !desert) { c = dirt; }
 	if (slope > 0.17 + n * 0.12) { c = texture(t_rock, uv).rgb * vec3(0.94, 0.90, 0.84); }
 	// 山：雪地的緩坡留雪；高處積雪，雪線高低不齊
-	if (wide && s2.g > 0.3 && slope < 0.42 + n * 0.2 && wp.y > (snowy ? 1.5 : 7.0) + n * 3.0) { c = texture(t_snow, uv).rgb * 0.84; }
+	if (wide && s2.g > 0.3 && slope < 0.42 + n * 0.2 && !desert && wp.y > (snowy ? 1.5 : 7.0) + n * 3.0 + dry * 14.0) { c = texture(t_snow, uv).rgb * 0.84; }
 	if (s3.g > 0.46 + n * 0.08) {            // 結冰的湖：藍白色，一塊一塊的深淺與裂縫，邊緣堆雪
 		float plate = vnoise(q * 0.22 + 21.0);
 		c = mix(vec3(0.36, 0.52, 0.60), vec3(0.58, 0.70, 0.74), step(0.5, plate) * 0.6 + n * 0.4);

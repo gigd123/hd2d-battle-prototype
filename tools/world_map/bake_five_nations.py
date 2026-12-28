@@ -9,7 +9,7 @@
   five_nations_data.png    每單位一格。R = 地形 | 擋路 8 | 國家×16 | 橋 128；G、B = 高度（16 位元，見 H_MIN、H_MAX）
   five_nations_splat.png   地面著色器用：R 離水多遠、G 森林、B 丘陵
   five_nations_splat2.png  地面著色器用：R 離路多遠、G 山、B 雪
-  five_nations_extra.png   R 荒漠、G 冰湖、B 雪地的樹林
+  five_nations_extra.png   R 多乾燥（0 = 草地、到 DRY_MAX 是乾草原、1 = 沙漠）、G 冰湖、B 雪地的樹林
   five_nations_border.png  國界的顏色（黑 = 沒有），每單位兩格
   five_nations_overview.png 全圖（按 M）
 """
@@ -75,6 +75,14 @@ RANGES = [
     ([(1740, 566), (1716, 604), (1754, 612), (1742, 640)], 17),
     ([(1672, 604), (1690, 628)], 9),
 ]
+# 長城外草原上的山（草圖沒畫）：分開列，國內的小山丘與樹林才不會跟著重撒
+RANGES_OUT = [
+    ([(322, 66), (366, 92), (420, 84), (452, 104)], 13),
+    ([(476, 186), (506, 222), (498, 262)], 12),
+    ([(752, 142), (796, 172), (842, 166)], 12),
+    ([(236, 424), (284, 400), (330, 420)], 12),
+    ([(408, 548), (446, 574), (462, 606)], 10),
+]
 # --- 長城：折線；gates = 關口（名稱、位置、要不要標名字）。北段兩個關口各由一座城鎮、城堡把守 ---
 WALLS = [
     {"name": "長城北段", "at": [(814, 306), (800, 330), (775, 352), (737, 374), (722, 415), (712, 452), (716, 490), (704, 520), (692, 538)], "gates": [("北關城口", (713, 448), False), ("北關堡口", (756, 363), False)]},
@@ -93,11 +101,17 @@ FORESTS = [
     ((1190, 345), 36), ((1225, 315), 26), ((1225, 700), 46), ((1270, 735), 36), ((1160, 850), 34), ((1560, 560), 44), ((1520, 590), 30), ((1520, 740), 40), ((1420, 390), 18),
     ((1700, 350), 28), ((1690, 500), 34), ((1715, 525), 24), ((1580, 440), 8),
     ((430, 240), 40), ((380, 265), 28), ((330, 640), 44), ((560, 470), 28), ((620, 130), 34), ((480, 780), 30),
+    ((300, 130), 36), ((450, 290), 34), ((530, 330), 36), ((800, 214), 30), ((262, 356), 32), ((690, 200), 30),
 ]
 # --- 照據點實景加的地形（Leo 2026-12-25 同意）。圓 = 中心、橫半徑、直半徑 ---
 ICE = ((1194, 210), 42, 21)     # C 國的冰湖：結冰，走得上去（霜湖鎮、霜島堡）
 BAY = [(1612, 196), (1584, 202), (1566, 210), (1560, 220), (1572, 226), (1588, 224), (1612, 222)]      # C 國東岸的冰灣：是水，兩側還是山
-DESERT = [(824, 290), (880, 234), (940, 270), (948, 320), (928, 370), (874, 380), (840, 366), (824, 326)]      # B 國北部的荒漠（沙月城、沙泉堡）
+# 長城外由北往南越來越乾（Leo 2026-12-28）：北段外面是草原、山與森林，DRY 兩個 y 之間慢慢變成乾草原，最南邊才是沙漠；
+# 沙漠從南關兩側延伸進長城內一小段（沙月城、沙泉堡、南關堡）
+DRY = (400, 660)
+DRY_MAX = 0.36                  # 乾草原最乾的值；著色器裡超過 0.42 就是沙漠
+DRY_EDGE = 60                   # 長城內，沙漠邊緣多寬（草圖像素）慢慢變回草地
+DESERT = [(150, 700), (300, 676), (420, 690), (520, 654), (596, 636), (640, 662), (672, 700), (694, 750), (710, 800), (708, 850), (704, 1000), (150, 1000)]
 PONDS = [((948, 536), 9, 6), ((1768, 398), 8, 5), ((1534, 392), 8, 5)]                                  # 村莊旁邊的小湖
 SNOW_WOODS = [((1084, 122), 40), ((1468, 230), 30), ((1374, 134), 28), ((1034, 214), 20), ((1244, 110), 28)]
 # 水中的島：中心、陸地橫直半徑、周圍挖開的水（橫、直半徑）、淺灘接到哪裡（只接自己國家那一側）
@@ -229,6 +243,9 @@ for pts, r in RANGES:
     mount_d = np.minimum(mount_d, (line_dist(pts) - r + wob) / PX)
 beyond = poly(NORTH) & (nation != 3)
 mount_d = np.minimum(mount_d, signed(beyond & land) + wob / PX)
+home_mount_d = mount_d
+for pts, r in RANGES_OUT:
+    mount_d = np.minimum(mount_d, (line_dist(pts) - r + wob) / PX)
 rock = (mount_d < 0) & land
 
 # ---------------------------------------------------------------------------
@@ -310,13 +327,14 @@ bl = np.repeat(np.repeat(nav, NAV, 0), NAV, 1)
 # 小山丘與小樹林：隨機撒在平地上（種子固定），道路會順著繞，不會一直線（Leo 2026-12-24）
 # ---------------------------------------------------------------------------
 rng = np.random.default_rng(12)
+taken = block & ~(rock & (home_mount_d >= 0))                       # 長城外加的山不算，加減那些山時其他地方不會重撒
 keep_off = [s[4] for s in SITES[:FIRST_SITES]] + list(gates.values()) + [b[1] for b in BRIDGES]
 spots = []                                                          # 草圖座標 x、y，半徑，丘頂幾單位高（0 = 樹林）
 for _ in range(6000):
     x, y = rng.uniform(X0, X0 + W * PX - 1), rng.uniform(max(Y0, 0), Y0 + H * PX - 1)
     r = rng.uniform(15, 34)
     i, j = int(y - Y0), int(x - X0)
-    if len(spots) >= 130 or block[i, j] or water_d[i, j] < 7 or mount_d[i, j] < 9:
+    if len(spots) >= 130 or taken[i, j] or water_d[i, j] < 7 or home_mount_d[i, j] < 9:
         continue
     if any(np.hypot(x - q[0], y - q[1]) < r + 32 for q in keep_off) or any(np.hypot(x - q[0], y - q[1]) < (r + q[2]) * 1.15 + 14 for q in spots):
         continue
@@ -328,7 +346,7 @@ for _ in range(6000):
     x, y = rng.uniform(1540, 1820), rng.uniform(230, 730)
     r = rng.uniform(17, 38)
     i, j = int(y - Y0), int(x - X0)
-    if len(d_spots) >= 40 or not rough[i, j] or block[i, j] or water_d[i, j] < 7 or mount_d[i, j] < 6:
+    if len(d_spots) >= 40 or not rough[i, j] or taken[i, j] or water_d[i, j] < 7 or home_mount_d[i, j] < 6:
         continue
     if any(np.hypot(x - q[0], y - q[1]) < r + 26 for q in keep_off) or any(np.hypot(x - q[0], y - q[1]) < (r + q[2]) * 0.85 for q in spots + d_spots):
         continue
@@ -348,7 +366,11 @@ wood_d = np.min([np.hypot(SX - x, SY - y) - r for (x, y), r in FORESTS + [((q[0]
 snow_wood = (np.min([np.hypot(SX - x, SY - y) - r for (x, y), r in SNOW_WOODS], 0) + noise(16, 23) * 9 < 0) & (nation == 3)
 near_site = [(s[4], 14.0) for s in SITES[:OLD_SITES]] + [(s[4], FLAT[s[2]] / SCALE + 2.0) for s in SITES[OLD_SITES:]] + [(v[3], FLAT["village"] / SCALE + 1.0) for v in VILLAGES]
 wood_d = np.maximum(wood_d, np.max([r * PX - np.hypot(SX - x, SY - y) for (x, y), r in near_site], 0))
-desert = (ndi.gaussian_filter(poly(DESERT).astype(float), 8) + noise(20, 45) * 0.12 > 0.5) & (nation == 2) & (mount_d > 1.0)
+outside = (nation == 0) & ~beyond
+desert = (ndi.gaussian_filter(poly(DESERT).astype(float), 8) + noise(20, 45) * 0.12 > 0.5) & (outside | (nation == 2))
+dry = np.where(outside | (rock & (nation == 2) & (SX < 700)), np.clip((SY + noise(40, 49) * 30 - DRY[0]) / (DRY[1] - DRY[0]), 0, 1), 0)
+dry = np.maximum(dry, np.clip(1 - ndi.distance_transform_edt(~desert) / DRY_EDGE, 0, 1) * (outside | (nation == 2))) * DRY_MAX
+wood_d = wood_d + dry * 90                                          # 越乾，林子越小
 wood_d = np.where(desert, np.maximum(wood_d, 4.0), wood_d)
 ice = (oval(*ICE, noise(14, 47) * 0.1) < 1) & ~np.any([oval(ICE[0], 14, 14) < 1], 0)        # 中間留一座小島給霜島堡
 kind[wood_d < 0] = FOREST
@@ -451,7 +473,7 @@ wd = down(water_d) * SCALE
 png("_splat", np.clip((WATER_EDGE + wd) / 16, 0, 1) * 255, np.clip(0.5 - down(wood_d) / PX * SCALE / 16, 0, 1) * 255 * (nat_u != 3), np.clip(np.maximum(7.0 - down(mount_d), -down(knoll_d) / PX) * SCALE / 16 + 0.5, 0, 1) * 255 * (nat_u != 3))
 snow = ndi.gaussian_filter(((nation == 3) | beyond).astype(float), 5)
 png("_splat2", np.clip(down(road_d) * SCALE / 8, 0, 1) * 255, np.clip(0.5 - down(mount_d) * SCALE / 16, 0, 1) * 255, down(snow) * 255)
-png("_extra", *[down(ndi.gaussian_filter(m.astype(float), 2)) * 255 for m in (desert, ice, snow_wood)])
+png("_extra", *[down(ndi.gaussian_filter(m.astype(float), 2)) * 255 for m in (np.where(desert, 1.0, dry), ice, snow_wood)])
 edge = np.zeros((H * PX, W * PX, 3))                                # 國界比較細，用草圖的解析度；山上不畫
 for k in range(1, 6):
     m = nation == k
@@ -461,7 +483,7 @@ png("_border", *np.moveaxis(edge, 2, 0))
 
 # 全圖：淡彩底色＋山的陰影
 base = np.empty((OH, OW, 3))
-base[:] = (196, 178, 138)
+base[:] = np.array((172, 176, 122)) + pick(dry)[..., None] / DRY_MAX * np.array((36, 10, 12))      # 長城外：草原 → 乾草原
 for k in range(1, 6):
     base[nat_u == k] = np.array(COLORS[NATIONS[k]]) * 0.45 + np.array((226, 210, 172)) * 0.55
 base[kind == FOREST] *= (0.74, 0.84, 0.70)

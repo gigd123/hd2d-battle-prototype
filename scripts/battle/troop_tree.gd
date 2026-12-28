@@ -474,6 +474,10 @@ static func _finish_extra(c: Dictionary) -> void:
 const FOOT_OF := {"cav_sword": "sword", "cav_greatsword": "greatsword", "cav_axe": "axe_hl", "lynx_axe": "axe_hl", "ironrock_mace": "ironrock_mace_foot", "cav_great_axe": "axe_ts_fine", "cav_mace": "mace_hs", "cav_great_hammer": "great_hammer"}
 
 
+## 騎射手、配弓弩的騎兵自己下馬後改拿的弓弩（2026-12-28 Leo）：同一級的步弓，射得比騎弓遠、準；沒列的照拿原本那把
+const FOOT_BOW_OF := {"horse_bow": "bow_fine", "horse_bow_fine": "bow_strong", "horse_bow_long": "bow_strong_fine"}
+
+
 ## 一組裝備（kit）生成這組要用的所有配置，回傳主配置。kit 欄位：
 ##   weapon   主武器（騎兵是近戰武器；遠程兵是弓、弩、投矛）
 ##   shield   盾（UnitDefs.SHIELDS；沒寫 = "none"）
@@ -484,7 +488,8 @@ const FOOT_OF := {"cav_sword": "sword", "cav_greatsword": "greatsword", "cav_axe
 ##   bags_add 多帶幾袋彈藥（2026-12-16 D 國遠程兵拿雙手副武器的多一袋箭／一份投矛；投擲武器也算）
 ##   ranged   另外背著的弓弩（步兵線、騎兵線）：遠的時候射，敵人逼近收起來拿 weapon（騎兵拿 lance）。見 BattleWeaponSets
 ##   volley   騎兵每次拿出 ranged 射幾支就收起來（沒寫 = BattleWeaponSets.CAV_VOLLEY）
-##   foot_ranged 騎兵下馬、落馬後步戰用的弓弩（2026-12-27 鐵岩騎士）：規則同步兵的 ranged。沒寫 = 落馬後不帶弓弩
+##   foot_ranged 騎兵下馬、落馬後步戰用的弓弩（2026-12-27 鐵岩騎士）：規則同步兵的 ranged。
+##            沒寫但有 ranged = 自己下馬時照 FOOT_BOW_OF 帶著（2026-12-28 Leo），被打落馬就沒有
 ##   close    步兵線：被貼身、在雲梯與城牆上換成的 {weapon, shield}。見 BattleWeaponSets
 ##   cover    騎兵線：主武器沒有盾時，遇到弓弩改拿的 {weapon, shield}，近身再換回主武器；下馬後照樣換（韓書）。見 BattleWeaponSets
 ##   look     這一組專屬的外型（蓋過兵種的 look）：同一個兵種混著幾種外觀，例如 D 國盾女
@@ -531,6 +536,8 @@ static func _gen_kit(cid: String, line: String, kit: Dictionary, extra: Dictiona
 			_add_cover(cid, kit["cover"], m, md, mk)
 		if str(kit.get("foot_ranged", "")) != "":
 			_add_foot_bow(cid, str(kit["foot_ranged"]), sh, md, mbd, mk)
+		elif rg != "":
+			_add_foot_bow(cid, FOOT_BOW_OF.get(rg, rg), sh, md, mbd, mk, true)
 		if lance == "":
 			if rg != "":
 				_add_cav_bow(cid, rg, sh, [m], [mb], mk, int(kit.get("volley", 0)))
@@ -613,8 +620,8 @@ static func _add_cover(cid: String, cover: Dictionary, mounted: Dictionary, foot
 			bare["dismount"] = on_foot[1]["id"]
 
 
-## 騎兵下馬後步戰用的弓弩（kit 的 foot_ranged）：好盾、破盾各一個。盾背著，換回近戰武器時耐久照舊
-static func _add_foot_bow(cid: String, rg: String, sh: String, good: Dictionary, broken: Dictionary, mk: Callable) -> void:
+## 騎兵下馬後步戰用的弓弩（kit 的 foot_ranged）：好盾、破盾各一個。盾背著，換回近戰武器時耐久照舊。led = 自己下馬的才有（落馬的沒有）
+static func _add_foot_bow(cid: String, rg: String, sh: String, good: Dictionary, broken: Dictionary, mk: Callable, led := false) -> void:
 	var ok := {}
 	for q in [[cid + "@dis_bow", sh, good], [cid + "@br_dis_bow", "none", broken]]:
 		var main: Dictionary = q[2]
@@ -626,7 +633,7 @@ static func _add_foot_bow(cid: String, rg: String, sh: String, good: Dictionary,
 			ok = b
 		else:
 			ok["broken"] = b["id"]
-		var ws := {"main": main["id"], "bow": b["id"]}
+		var ws := {"main": main["id"], "bow": b["id"], "led": led}
 		b["ws"] = ws.merged({"role": "bow"})
 		main["ws"] = ws.merged({"role": "main"})
 
@@ -653,7 +660,8 @@ static func _add_cav_bow(cid: String, rg: String, sh: String, good: Array, broke
 
 
 ## 騎射手（2026-12-17，騎兵線的主武器是弓）：弓＋副武器（騎兵劍）騎在馬上。
-## 箭用完 → spent：拿副武器的一般騎兵（還騎著馬）；馬死了 → dismount：拿副武器的步行版（落馬不帶弓，簡化）
+## 箭用完 → spent：拿副武器的一般騎兵（還騎著馬）；馬死了 → dismount：拿副武器的步行版（落馬不帶弓，簡化）；
+## 自己下馬（攻守城、M 鍵）→ foot_bow：拿步弓的弓兵，箭用完再換成拿副武器的步行版
 static func _gen_horse_archer(cid: String, kit: Dictionary, sh: String, w: String, mk: Callable) -> Dictionary:
 	var side := str(kit.get("sidearm", "cav_sword"))
 	var fw: String = FOOT_OF.get(side, side)
@@ -663,6 +671,9 @@ static func _gen_horse_archer(cid: String, kit: Dictionary, sh: String, w: Strin
 	c["spent"] = sp["id"]
 	c["dismount"] = dis["id"]
 	sp["dismount"] = dis["id"]
+	var fb: Dictionary = mk.call(cid + "@dis_arc", int(LINES["archer"]), FOOT_BOW_OF.get(w, w), sh, fw)
+	fb["spent"] = dis["id"]
+	c["foot_bow"] = fb["id"]
 	if sh != "none":
 		var cb: Dictionary = mk.call(cid + "@br", 2, w, "none", side)
 		var spb: Dictionary = mk.call(cid + "@spent_br", 2, side, "none", "")
@@ -673,6 +684,10 @@ static func _gen_horse_archer(cid: String, kit: Dictionary, sh: String, w: Strin
 		cb["spent"] = spb["id"]
 		cb["dismount"] = disb["id"]
 		spb["dismount"] = disb["id"]
+		var fbb: Dictionary = mk.call(cid + "@br_dis_arc", int(LINES["archer"]), FOOT_BOW_OF.get(w, w), "none", fw)
+		fb["broken"] = fbb["id"]
+		fbb["spent"] = disb["id"]
+		cb["foot_bow"] = fbb["id"]
 	return c
 
 
