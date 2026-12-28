@@ -1,6 +1,9 @@
 class_name BattleSkills
 extends RefCounted
-## 指揮官的角色技能與靈氣（戰術第 4 步第一版，只在野戰、而且士氣有開時才有）。全部在 GDScript，C++ 沒改；數值都在這裡調。
+## 指揮官的角色技能與靈氣（戰術第 4 步第一版，只在野戰）。全部在 GDScript，C++ 沒改；數值都在這裡調。
+##
+## 士氣沒開時（目前遊戲裡都是，見 BattleSetup.MORALE_SHIPPED）只剩戰士型的站前排、血量、傷害與猛擊；
+## 靈氣、威名、戰吼、重整號令全是士氣效果，不作用也不出現，指揮型因此跟一般相同，選單不列。
 ##
 ## 指揮官就是帶隊的人（玩家那一方是玩家，電腦那一方是主將士兵，見 battle_morale.gd），每一方可以選一種類型：
 ##   一般（現行）：和改版前完全相同（主將在後方弓兵隊、血 ×3、30 m 指揮靈氣）。
@@ -25,6 +28,7 @@ signal skill_fx(kind: StringName, team: int, pos: Vector3, dir: Vector3, radius:
 
 enum Type { NONE, WARRIOR, COMMANDER }
 const TYPE_NAMES := ["一般（現行）", "戰士型（衝前線、猛擊、戰吼）", "指揮型（大範圍靈氣、重整號令）"]
+const TYPE_NAMES_NO_MORALE := ["一般（現行）", "戰士型（衝前線、猛擊）"]
 const TYPE_SHORT := ["一般", "戰士型", "指揮型"]
 
 ## 類型表（NONE 那一欄＝現行數值，改了就不再和改版前相同）
@@ -207,6 +211,8 @@ func tick(delta: float) -> void:
 
 ## 電腦主將什麼時候放主動技能
 func _ai_wants_active(t: int) -> bool:
+	if not mo.on:
+		return false
 	match ctype[t]:
 		Type.WARRIOR:
 			var l := mo.lord[t]
@@ -233,6 +239,8 @@ func _ai_wants_active(t: int) -> bool:
 
 ## 主動技能（玩家按 E、電腦自動）。回傳提示文字（冷卻中、沒有技能時回傳原因）
 func use_active(t: int) -> String:
+	if not mo.on:
+		return "主動技能 1 尚未設定"
 	if ctype[t] == Type.NONE:
 		return "指揮官類型「一般」沒有主動技能（開戰前在選單選戰士型或指揮型）"
 	if not mo.cmd_up[t]:
@@ -451,7 +459,7 @@ func _play_anim(t: int, kind: StringName) -> void:
 ## 指揮官親手殺敵（猛擊、玩家擊殺）：「威名」（只有戰士型）
 func on_hero_kill(t: int, at: Vector3) -> void:
 	stat_hero_kills[t] += 1
-	if float(cfg[t]["valor_r"]) <= 0.0:
+	if float(cfg[t]["valor_r"]) <= 0.0 or not mo.on:
 		return
 	var now := bm.battle_time
 	for s in bm.squad_count:
@@ -479,7 +487,7 @@ func status_line(t: int) -> String:
 	if ctype[t] == Type.NONE:
 		return ""
 	var a := "就緒" if active_cd[t] <= 0.0 else Lang.t("冷卻 {0} 秒", [ceili(active_cd[t])])
-	var line := Lang.t("指揮官：{0}　［{1}］{2} {3}", [TYPE_SHORT[ctype[t]], InputBindings.key_text("skill_1"), cfg[t]["active"], a])
+	var line := Lang.t("指揮官：{0}", [TYPE_SHORT[ctype[t]]]) if not mo.on else Lang.t("指揮官：{0}　［{1}］{2} {3}", [TYPE_SHORT[ctype[t]], InputBindings.key_text("skill_1"), cfg[t]["active"], a])
 	if bool(cfg[t]["strike"]) and mo.lord[t] < 0:
 		var st := "就緒" if strike_cd[t] <= 0.0 else Lang.t("冷卻 {0} 秒", ["%.1f" % strike_cd[t]])
 		line += Lang.t("　［{0}］猛擊 {1}", [InputBindings.key_text("skill_2"), st])
@@ -493,9 +501,11 @@ func summary_line() -> String:
 	for t in 2:
 		var s := Lang.t("{0} {1}", [BattleSetup.SIDE_NAMES[t], TYPE_SHORT[ctype[t]]])
 		match ctype[t]:
+			Type.WARRIOR when not mo.on:
+				s += Lang.t("（親手擊殺 {0}、猛擊 {1} 次）", [stat_hero_kills[t], stat_strikes[t]])
 			Type.WARRIOR:
 				s += Lang.t("（親手擊殺 {0}、猛擊 {1} 次、戰吼 {2} 次）", [stat_hero_kills[t], stat_strikes[t], stat_active[t]])
-			Type.COMMANDER:
+			Type.COMMANDER when mo.on:
 				s += Lang.t("（重整號令 {0} 次、讓 {1} 隊重新集結）", [stat_active[t], stat_called[t]])
 		parts.append(s)
 	return Lang.t("指揮官　{0}", ["　".join(parts)])

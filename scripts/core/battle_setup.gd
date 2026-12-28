@@ -37,14 +37,21 @@ var player_respawn := false
 var player_hero := false
 ## 時間上限（秒），0 = 不限；時間到以剩餘人數判勝負
 var time_limit := 0.0
-## 士氣與潰散（scripts/battle/battle_morale.gd）：關掉就是改版前的打到最後一人
-var morale := true
+## 士氣與潰散的總開關（Leo 2026-12-28：先隱藏、完全不啟用）。false 時所有戰鬥都打到最後一人，設定檔寫什麼都不管，
+## 選單、畫面、按鍵說明、結算也都不出現相關文字；指揮官（主將、猛擊、人物成長）照常。要重新啟用就把 MORALE_SHIPPED 改成 true。
+## 開發時加啟動參數 --morale 可以暫時整套打開（跟隱藏前相同）
+const MORALE_SHIPPED := false
+static var morale_on: bool = MORALE_SHIPPED or OS.get_cmdline_user_args().has("--morale")
+## 士氣與潰散（scripts/battle/battle_morale.gd）：關掉就是打到最後一人。morale_on = false 時一律是關
+var morale := morale_on
+## 野戰的指揮官：主將、指揮官技能、英雄風格、主將成長。關掉只剩一般士兵（純兵種量測用，--no-commanders）
+var commanders := true
 ## 陣型完整性（scripts/battle/battle_formation.gd）：盾牆、楔形的效果依實際排得好不好縮放；關掉就是改版前（盾牆永遠全額、楔形沒加成）
 var formation := true
-## 兩方指揮官的類型（BattleSkills.Type：0 一般＝現行、1 戰士型、2 指揮型）；要有士氣才有作用
+## 兩方指揮官的類型（BattleSkills.Type：0 一般＝現行、1 戰士型、2 指揮型，只剩士氣效果，沒開士氣時當一般）；要有 commanders 才有作用
 var commander := [0, 0]
 ## 兩方主將的英雄戰鬥風格（HeroStyles 的 id："" 不用＝現行、charger 衝陣、guardian 護衛、skirmisher 游擊）；
-## 只有電腦帶隊的那一方有主將，要有士氣才有作用
+## 只有電腦帶隊的那一方有主將，要有 commanders 才有作用
 var hero_style := ["", ""]
 ## 兩方選的國家（TroopTree 的國家 id；"" = 自訂，不限國家）。選了國家時編成列的兵種下拉只列那國的兵種
 var nation := ["", ""]
@@ -147,7 +154,7 @@ func duplicate_setup() -> BattleSetup:
 
 
 func to_dict() -> Dictionary:
-	return {
+	var d := {
 		"version": 1,
 		"terrain": BattleTerrain.TYPE_KEYS[terrain_type],
 		"map_size": map_size,
@@ -162,7 +169,7 @@ func to_dict() -> Dictionary:
 		"player_respawn": player_respawn,
 		"player_hero": player_hero,
 		"time_limit": time_limit,
-		"morale": morale,
+		"commanders": commanders,
 		"formation": formation,
 		"commander": commander.duplicate(),
 		"hero_style": hero_style.duplicate(),
@@ -171,6 +178,9 @@ func to_dict() -> Dictionary:
 		"siege_id": siege_id,
 		"siege_engines": siege_engines,
 	}
+	if morale_on:
+		d["morale"] = morale      # 隱藏期間不寫，之後重新啟用時才不會留下「關」
+	return d
 
 
 static func from_dict(d: Dictionary) -> BattleSetup:
@@ -217,11 +227,13 @@ static func from_dict(d: Dictionary) -> BattleSetup:
 	s.player_respawn = bool(d.get("player_respawn", false))
 	s.player_hero = bool(d.get("player_hero", false))
 	s.time_limit = maxf(0.0, float(d.get("time_limit", 0.0)))
-	s.morale = bool(d.get("morale", true))
+	s.morale = morale_on and bool(d.get("morale", true))
+	s.commanders = bool(d.get("commanders", true))
 	s.formation = bool(d.get("formation", true))
 	var cm = d.get("commander", null)
 	if cm is Array and (cm as Array).size() == 2:
-		s.commander = [clampi(int(cm[0]), 0, 2), clampi(int(cm[1]), 0, 2)]
+		var top := 2 if morale_on else 1      # 指揮型只有士氣效果
+		s.commander = [int(cm[0]) if int(cm[0]) in range(top + 1) else 0, int(cm[1]) if int(cm[1]) in range(top + 1) else 0]
 	var hs = d.get("hero_style", null)
 	if hs is Array and (hs as Array).size() == 2:
 		s.hero_style = [str(hs[0]) if HeroStyles.has(str(hs[0])) else "", str(hs[1]) if HeroStyles.has(str(hs[1])) else ""]
@@ -265,4 +277,4 @@ func summary() -> String:
 		if player_hero:
 			ws = [str(HeroDefs.HERO["title"])]
 		who = Lang.t("{0}・{1}・{2}{3}", [SIDE_NAMES[player_side], "騎馬" if player_mounted else "步行", Lang.list(ws, "／"), "（計入人數）" if player_counts else ""])
-	return Lang.t("{0}　{1}　地圖 {2} m{3}　｜　{4}　｜　玩家：{5}", [BattleTerrain.TYPE_NAMES[terrain_type], Lang.t("種子 {0}", [seed_value]), resolved_map_size(), ("" if morale else Lang.t("　不計士氣")) + ("" if formation else Lang.t("　不計陣型完整性")), "　".join(parts), who])
+	return Lang.t("{0}　{1}　地圖 {2} m{3}　｜　{4}　｜　玩家：{5}", [BattleTerrain.TYPE_NAMES[terrain_type], Lang.t("種子 {0}", [seed_value]), resolved_map_size(), ("" if morale or not morale_on else Lang.t("　不計士氣")) + ("" if formation else Lang.t("　不計陣型完整性")), "　".join(parts), who])

@@ -406,11 +406,17 @@ msgstr "Morale  {0}"
 msgid "{0}　{1}　開場 {2}　陣亡 {3}　逃離 {4}　存活 {5}"
 msgstr "{0}  {1}  Start {2}  Killed {3}  Fled {4}  Alive {5}"
 
+msgid "{0}　{1}　開場 {2}　陣亡 {3}　存活 {4}"
+msgstr "{0}  {1}  Start {2}  Killed {3}  Alive {4}"
+
 msgid "一般（現行）"
 msgstr "Standard (current)"
 
 msgid "戰士型（衝前線、猛擊、戰吼）"
 msgstr "Warrior (Slam, War Cry)"
+
+msgid "戰士型（衝前線、猛擊）"
+msgstr "Warrior (Slam)"
 
 msgid "指揮型（大範圍靈氣、重整號令）"
 msgstr "Leader (aura, Rally Call)"
@@ -477,6 +483,12 @@ msgstr "  [{0}] Slam {1}"
 
 msgid "（親手擊殺 {0}、猛擊 {1} 次、戰吼 {2} 次）"
 msgstr " (personal kills {0}, Slams {1}, War Cries {2})"
+
+msgid "（親手擊殺 {0}、猛擊 {1} 次）"
+msgstr " (personal kills {0}, Slams {1})"
+
+msgid "指揮官：{0}"
+msgstr "Commander: {0}"
 
 msgid "（重整號令 {0} 次、讓 {1} 隊重新集結）"
 msgstr " (Rally Calls {0}, squads rallied {1})"
@@ -1113,6 +1125,9 @@ msgstr "Custom groups are not available yet (keys reserved)"
 
 msgid "技能 3 尚未設定"
 msgstr "Skill 3 is not set"
+
+msgid "主動技能 1 尚未設定"
+msgstr "Skill 1 is not set"
 
 msgid "保持陣型（只打身邊的敵人）"
 msgstr "Keep formation (only fight enemies next to them)"

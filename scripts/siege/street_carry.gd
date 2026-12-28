@@ -105,7 +105,7 @@ func apply(bm: BattleManager) -> void:
 
 ## 士氣從整場的損失算起：上限 = 100 − 損失比例 × CAP_ARMY_LOSS，一開始就在上限
 func apply_morale(mo: BattleMorale) -> void:
-	if start_n[0] == 0:
+	if start_n[0] == 0 or not mo.on:
 		return
 	for t in 2:
 		mo.start_n[t] = start_n[t]

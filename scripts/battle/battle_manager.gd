@@ -618,7 +618,7 @@ var town: BattleTownAI = null
 var morale: BattleMorale = null
 ## 陣型完整性（scripts/battle/battle_formation.gd）：只在用戰鬥設定開的野戰、而且設定有開時才有，否則是 null
 var formation: BattleFormation = null
-## 指揮官的角色技能與靈氣（scripts/battle/battle_skills.gd）：只在士氣有開的野戰才有，否則是 null
+## 指揮官的角色技能與靈氣（scripts/battle/battle_skills.gd）：只在野戰、BattleSetup.commanders 有開才有，否則是 null
 var skills: BattleSkills = null
 ## 英雄戰鬥風格（scripts/battle/battle_hero_ai.gd）：有任一方主將設了風格才建立；null = 跟改版前完全一樣
 var hero_ai: BattleHeroAI = null
@@ -1066,8 +1066,8 @@ func spawn_from_setup(st: BattleSetup) -> void:
 	_init_offsets()
 	if town != null and town.carry != null:
 		town.carry.apply(self)
-	if st.morale and siege == null:
-		morale = BattleMorale.new(self, st.seed_value)
+	if (st.morale or st.commanders) and siege == null:
+		morale = BattleMorale.new(self, st.seed_value, st.morale)
 		skills = BattleSkills.new(self, morale, st.commander, st.seed_value)
 		if BattleHeroAI.any(st.hero_style):
 			hero_ai = BattleHeroAI.new(self, st.hero_style)
@@ -1667,7 +1667,7 @@ func command_status(t: int, mask: int) -> String:
 			forms[FORM_NAMES[squad_form[s]]] = true
 			keep = keep or (squad_keep[s] & KEEP_FORM) != 0
 		var mor := ""
-		if morale != null:
+		if morale != null and morale.on:
 			var ms := morale.team_summary(t, bits[k])
 			mor = Lang.t("　士氣 {0}", [roundi(ms.x)]) if ms.y == 0 else Lang.t("　士氣 {0}・潰散 {1} 隊", [roundi(ms.x), int(ms.y)])
 		if formation != null:

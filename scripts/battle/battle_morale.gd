@@ -1,5 +1,8 @@
 class_name BattleMorale
 extends RefCounted
+## 目前士氣先隱藏、不啟用（BattleSetup.MORALE_SHIPPED，Leo 2026-12-28）：on = false 時這裡只管「指揮官是誰、還在不在」，
+## 不算士氣、不會潰散，下面說的都不發生。
+##
 ## 士氣與潰散（第一版，只在野戰）。全部在 GDScript 小隊層算，C++ 只認得「潰散」這個小隊命令
 ## （潰散的士兵不找目標、不出手，以跑步速度 × ROUT_SPEED 跑向小隊集結點），數值都在這裡調。
 ##
@@ -70,6 +73,7 @@ const P_MIN := 0.05
 const P_MAX := 0.95
 
 var bm: BattleManager
+var on := true                         # false = 沒有士氣與潰散，只追蹤主將（見檔頭）
 var rng := RandomNumberGenerator.new()
 var _acc := 0.0
 var _half := 0                         # 這一輪算哪一半的小隊（編號奇偶）
@@ -106,8 +110,9 @@ var _routing := PackedInt32Array()     # 這一輪開頭正在潰散的小隊
 var _why := PackedVector4Array()       # 最近一輪：x 側擊加權、y 包圍、z 壓力、w 附近潰散友軍
 
 
-func _init(p_bm: BattleManager, seed_value: int) -> void:
+func _init(p_bm: BattleManager, seed_value: int, p_on := true) -> void:
 	bm = p_bm
+	on = p_on
 	rng.seed = hash(seed_value) ^ 0x6d6f72616c65
 	stat_fled.resize(8)
 
@@ -294,7 +299,7 @@ func is_routing(s: int) -> bool:
 ## 陣亡（段末事件）：記下來，下一輪結算
 func on_death(i: int) -> void:
 	var s := bm.squad[i]
-	if s < _loss.size():
+	if on and s < _loss.size():
 		_loss[s] += 1
 		_deaths.append(Vector4(bm.pos[i].x, bm.pos[i].z, bm.team[i], s))
 
@@ -302,7 +307,7 @@ func on_death(i: int) -> void:
 # ---------------------------------------------------------------------------
 func tick(delta: float) -> void:
 	for t in 2:
-		if bm.alive_count[t] > 0 and _army_broken(t):
+		if on and bm.alive_count[t] > 0 and _army_broken(t):
 			broken_t[t] += delta
 		else:
 			broken_t[t] = 0.0
@@ -318,6 +323,9 @@ func tick(delta: float) -> void:
 		if _log:
 			print("[morale] t=%.1f 開發用：紅軍主將倒下　雙方剩 %d／%d" % [bm.battle_time, bm.alive_count[0], bm.alive_count[1]])
 	_update_commanders()
+	if not on:
+		_flush_msgs()
+		return
 	_apply_news()
 	var n := bm.squad_count
 	_routing.clear()
@@ -628,7 +636,7 @@ func _update_commanders() -> void:
 func _commander_down(t: int) -> void:
 	cmd_down_at[t] = bm.battle_time
 	var cp: Vector3 = cmd_pos[t]
-	for s in bm.squad_count:
+	for s in bm.squad_count if on else 0:
 		if bm.squad_team[s] != t or bm.squad_alive[s] <= 0:
 			continue
 		var c := bm.squad_center[s]
@@ -724,8 +732,10 @@ func fled_total(t: int) -> int:
 	return k
 
 
-## 結算用一行文字
+## 結算用一行文字（沒開士氣是空字串）
 func summary_line() -> String:
+	if not on:
+		return ""
 	var parts: Array[String] = []
 	for t in 2:
 		var cmd := "指揮官在場"

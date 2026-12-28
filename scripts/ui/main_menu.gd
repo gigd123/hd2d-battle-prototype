@@ -229,6 +229,7 @@ func _build() -> void:
 	seed_row.add_child(_seed_random)
 	_time_opt = _option(left, "時間上限", TIME_NAMES, func(i): setup.time_limit = TIME_LIMITS[i])
 	_morale_chk = _check(left, "士氣與潰散（被側擊、包圍、傷亡、指揮官倒下會潰逃）", func(on): setup.morale = on)
+	_morale_chk.visible = BattleSetup.morale_on
 	_formation_chk = _check(left, "陣型完整性（盾牆、楔形排得越整齊效果越強）", func(on): setup.formation = on)
 
 	_header(left, "玩家")
@@ -343,7 +344,7 @@ func _build() -> void:
 		_side_totals[side] = Label.new()
 		col.add_child(_side_totals[side])
 		_ai_opts[side] = _option(col, "電腦指揮時", BattleSetup.AI_MODE_NAMES, func(i): setup.ai_mode[side] = i)
-		_cmd_opts[side] = _option(col, "指揮官類型", BattleSkills.TYPE_NAMES, func(i): setup.commander[side] = i)
+		_cmd_opts[side] = _option(col, "指揮官類型", BattleSkills.TYPE_NAMES if BattleSetup.morale_on else BattleSkills.TYPE_NAMES_NO_MORALE, func(i): setup.commander[side] = i)
 		_style_opts[side] = _option(col, "主將戰鬥風格（電腦帶隊時）", HeroStyles.MENU_NAMES, func(i): setup.hero_style[side] = HeroStyles.ORDER[i])
 
 	# --- 底部 ---
@@ -479,7 +480,7 @@ func _refresh_all() -> void:
 		_weapon_checks[k].set_pressed_no_signal(setup.player_weapons.has(WeaponDefs.ALL[pidx[k]]["id"]))
 	for side in 2:
 		_ai_opts[side].select(setup.ai_mode[side])
-		_cmd_opts[side].select(setup.commander[side])
+		_cmd_opts[side].select(setup.commander[side] if setup.commander[side] < _cmd_opts[side].item_count else 0)
 		_style_opts[side].select(HeroStyles.index_of(setup.hero_style[side]))
 		_nation_opts[side][0].select(maxi(_nation_opts[side][1].find(_picked(side)), 0))
 		_refresh_army(side)

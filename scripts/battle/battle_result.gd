@@ -67,5 +67,8 @@ func troop_lines() -> Array[String]:
 	var out: Array[String] = []
 	for t in 2:
 		for e in sides[t]:
+			if not BattleSetup.morale_on:
+				out.append(Lang.t("{0}　{1}　開場 {2}　陣亡 {3}　存活 {4}", [BattleSetup.SIDE_NAMES[t], e["name"], e["start"], e["dead"], e["alive"]]))
+				continue
 			out.append(Lang.t("{0}　{1}　開場 {2}　陣亡 {3}　逃離 {4}　存活 {5}", [BattleSetup.SIDE_NAMES[t], e["name"], e["start"], e["dead"], e["fled"], e["alive"]]))
 	return out

@@ -102,6 +102,8 @@ static func key_text(action: StringName) -> String:
 static func help_rows(group: String) -> Array:
 	var out: Array = []
 	for d: Dictionary in DEFAULTS:
+		if d["id"] == "skill_1" and not BattleSetup.morale_on:
+			continue            # 戰吼、重整號令只有士氣效果，士氣隱藏時不列
 		if d["group"] == group and d["label"] != "":
 			out.append([key_text(d["id"]), d["label"]])
 	if group == "個人操作":

@@ -1,6 +1,6 @@
 class_name BattleHeroAI
 extends RefCounted
-## 英雄 AI（戰鬥風格，HeroStyles）：目前作用在電腦那一方的主將（BattleMorale.lord）。只在野戰、而且士氣有開時才有主將。
+## 英雄 AI（戰鬥風格，HeroStyles）：目前作用在電腦那一方的主將（BattleMorale.lord）。只在野戰才有主將。
 ##
 ## 主將本來就是一個士兵（C++ BattleSim 管它的出手、傷害、移動推擠），這裡不改那套規則，只在兩個地方插手：
 ##   pre_decide   士兵決策之前：依風格幫主將挑目標（寫 target、把 think_timer 撐住，C++ 就不會換掉它）
