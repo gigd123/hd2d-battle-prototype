@@ -533,6 +533,7 @@ var _l_move_spread := PackedFloat64Array()  # 騎射：全速時多出來的散�
 var _l_cav_pierce := PackedFloat64Array()   # 近戰打騎兵的破甲（長戟的槍尖；和 armor_pierce 取大的）
 var _l_spread := PackedFloat64Array()       # 散布（每公尺距離）
 var _l_ammo := PackedInt32Array()           # 彈藥數（0 = 不限）；丟了幾支記在 engage_t（遠程兵不用那個欄位）
+var _l_foot_bow := PackedInt32Array()       # 騎射手自己下馬後拿步弓的配置（-1 = 沒有）
 var _l_spent := PackedInt32Array()          # 彈藥用完換成的配置（-1 = 沒有）
 var _l_pshield := PackedFloat64Array()      # 投射物打在盾上的破盾係數
 var _l_alt := PackedInt32Array()            # 騎槍 ⇄ 近戰武器（同一個人；-1 = 沒有）：見 _lance_swap
@@ -763,6 +764,7 @@ func _build_loadout_tables() -> void:
 	_l_side.resize(n)
 	_l_horse_armor.resize(n)
 	_l_dismount.resize(n)
+	_l_foot_bow.resize(n)
 	_l_broken.resize(n); _l_shield_hp.resize(n); _l_shield_dmg.resize(n); _l_break_dmg.resize(n); _l_break_react.resize(n)
 	_l_charge_shield.resize(n); _l_charge_break.resize(n)
 	_l_couch_dmg.resize(n); _l_couch_spd.resize(n); _l_couch_shield.resize(n); _l_couch_break.resize(n)
@@ -814,6 +816,7 @@ func _build_loadout_tables() -> void:
 		var hd: Dictionary = TroopDefs.HORSES.get(d["horse"], {})
 		_l_horse_armor[k] = 1.0 - float(hd.get("armor_reduce", 0.0))
 		_l_dismount[k] = d["dismount"]
+		_l_foot_bow[k] = d["foot_bow"]
 		_l_broken[k] = d["broken"]
 		_l_shield_hp[k] = d["shield_hp"]
 		_l_shield_dmg[k] = d["shield_dmg"]
@@ -1030,6 +1033,7 @@ func spawn_from_setup(st: BattleSetup) -> void:
 		var line_w: float = maxf(inf_cols if n_inf > 0 else arc_cols, 1) * 9.5
 		var inf_depth: float = ceil(float(n_inf) / inf_cols) * 5.0 if n_inf > 0 else 0.0
 		var max_depth := 0.0
+		var walk_n := [n_inf, n_arc, 0]      # 街道戰下馬的騎兵：接在步兵、弓兵後面排第幾隊
 		for u in 3:
 			var list: Array = groups[u]
 			for k in list.size():
@@ -1053,9 +1057,14 @@ func spawn_from_setup(st: BattleSetup) -> void:
 				var anchor := Vector3(sign_x * (deploy_gap * 0.5 + depth), 0, clampf(lateral, -lim, lim))
 				anchor.x = clampf(anchor.x, -lim, lim)
 				if town != null:
-					# 街道戰的攻方騎兵下馬走步兵的路線，排在步兵後面；守方照舊在廣場旁邊待命
-					var walk: bool = u == UnitType.CAVALRY and t == town.att and on_foot_battle()
-					var at := town.place(t, 0 if walk else u, k + (n_inf if walk else 0))
+					# 街道戰的騎兵都下馬：騎射手排在弓兵後面；其他的攻方走步兵的路線、排在步兵後面，守方照舊在廣場旁邊待命
+					var pu: int = u
+					var pk := k
+					if u == UnitType.CAVALRY and on_foot_battle():
+						pu = UnitType.ARCHER if _l_foot_bow[int(list[k][0])] >= 0 else UnitType.INFANTRY if t == town.att else u
+						pk = walk_n[pu]
+						walk_n[pu] += 1
+					var at := town.place(t, pu, pk)
 					anchor = at[0]
 					fwd = at[1]
 				var sq := _add_squad(t, anchor, fwd, u, int(list[k][0]))
@@ -1293,6 +1302,7 @@ func _clear() -> void:
 	loose = LooseHorses.new() if _horses_on else null
 	_lo_mount = {}
 	_led_horse = {}
+	_climb_n = Vector2i.ZERO
 	n_vol_dismount = PackedInt32Array([0, 0])
 	_sq_cav_lo = {}
 	_mix_n = {}
@@ -6139,10 +6149,16 @@ func _squad_check_dismounted(s: int, nl: int) -> void:
 		if squad[k] == s and state[k] != State.DEAD and utype[k] == UnitType.CAVALRY:
 			return
 	_sq_cav_lo[s] = squad_lo[s]
+	_cav_task[s] = CavTask.NONE
+	if _l_foot_bow[squad_lo[s]] >= 0:
+		for k in count:
+			if squad[k] == s and state[k] != State.DEAD and utype[k] == UnitType.ARCHER:
+				squad_type[s] = UnitType.ARCHER      # 騎射手自己下馬：拿步弓，當弓兵隊
+				squad_lo[s] = _l_foot_bow[squad_lo[s]]
+				return
 	squad_type[s] = UnitType.INFANTRY
 	# 小隊的配置用小隊原本的落馬配置（這個人可能盾已經破了，不能讓整隊被當成沒盾）
 	squad_lo[s] = _l_dismount[squad_lo[s]] if _l_dismount[squad_lo[s]] >= 0 else nl
-	_cav_task[s] = CavTask.NONE
 
 
 ## 盾擋下一擊：扣盾的耐久（傷害 × 破盾係數）。打破了 → 換成沒盾的配置（段末事件 11，C++ 也一樣）、
@@ -6280,11 +6296,13 @@ func _do_remount(i: int, h: float) -> void:
 ## 自己下馬（攻守城一律開場就下馬，見 _cav_on_foot；野戰玩家能下令）：
 ## 換成落馬配置（同武器同盾，騎槍換副武器），馬由後方牽著（不留在戰場、不算馬死），之後可以下令上馬換回。
 ## 沒有馬匹獨立血量時（攻城戰、--no-horse-hp）騎兵是人馬一條血：生命照騎士自己那份的比例換算，上馬時換回
+## 騎射手改拿步弓當弓兵，射掉的箭照算（2026-12-28 Leo）；bow = false：不拿弓，拿近戰武器（純騎兵攻城要有人推槌爬梯）
 const VOL_DISMOUNT_TIME := 1.0     # 下馬花的時間（期間不能動也不能出手）
-func voluntary_dismount(i: int) -> bool:
+func voluntary_dismount(i: int, bow := true) -> bool:
 	if state[i] == State.DEAD or utype[i] != UnitType.CAVALRY or _l_dismount[lo[i]] < 0:
 		return false
-	var nl := _l_dismount[lo[i]]
+	var arc := bow and _l_foot_bow[lo[i]] >= 0
+	var nl := _l_foot_bow[lo[i]] if arc else _l_dismount[lo[i]]
 	var f := 1.0
 	if horse_hp[i] <= 0.0:
 		f = float(TroopDefs.get_def(UnitType.CAVALRY)["rider_hp"]) / U_HP[UnitType.CAVALRY]
@@ -6293,13 +6311,14 @@ func voluntary_dismount(i: int) -> bool:
 	_lo_mount[i] = lo[i]
 	n_vol_dismount[team[i]] += 1
 	horse_hp[i] = 0.0
-	utype[i] = UnitType.INFANTRY
+	utype[i] = UnitType.ARCHER if arc else UnitType.INFANTRY
 	lo[i] = nl
-	rad[i] = U_RADIUS[UnitType.INFANTRY]
+	rad[i] = U_RADIUS[utype[i]]
 	stun[i] = maxf(stun[i], VOL_DISMOUNT_TIME)
 	atk_anim[i] = 0.0
 	atk_hit_at[i] = 0.0
-	engage_t[i] = _throws_on_foot(i)
+	if not arc:
+		engage_t[i] = _throws_on_foot(i)
 	disengage_t[i] = 0.0
 	vel[i] = Vector3.ZERO
 	skill_anim.erase(i)
@@ -6312,23 +6331,30 @@ func voluntary_dismount(i: int) -> bool:
 func voluntary_remount(i: int) -> bool:
 	if weapon_sets != null and _led_horse.has(i):
 		weapon_sets.stow(i)
-	if state[i] == State.DEAD or not _led_horse.has(i) or utype[i] != UnitType.INFANTRY or lvl[i] != 0:
+	var arc := utype[i] == UnitType.ARCHER
+	if state[i] == State.DEAD or not _led_horse.has(i) or not (arc or utype[i] == UnitType.INFANTRY) or lvl[i] != 0:
 		return false
+	var shots := engage_t[i]
 	var led: Array = _led_horse[i]
 	_led_horse.erase(i)
 	hp[i] /= float(led[1])
 	var st := stun[i]
 	_do_remount(i, float(led[0]))
+	if arc:
+		engage_t[i] = shots                   # 騎射手：步行時射掉的箭照算
+		side_out[i] = 0
+	elif _l_foot_bow[lo[i]] >= 0:
+		lo[i] = _l_spent[lo[i]]               # 步行時箭已經射完
 	stun[i] = maxf(st, REMOUNT_TIME)
 	return true
 
 
 ## 小隊整隊下馬／上馬，回傳換了幾人
-func squad_dismount(s: int, mount: bool) -> int:
+func squad_dismount(s: int, mount: bool, bow := true) -> int:
 	var n := 0
 	for k in count:
 		if squad[k] == s and state[k] != State.DEAD:
-			if (voluntary_remount(k) if mount else voluntary_dismount(k)):
+			if (voluntary_remount(k) if mount else voluntary_dismount(k, bow)):
 				n += 1
 	return n
 
@@ -7206,11 +7232,14 @@ func _spawn_siege_armies(attacker: int, armies: Array) -> void:
 	var plan: Array = []          # [type, anchor, role, ladder/offset, order, zone, loadout, 人數]
 	var inf: Array = ga[0]
 	# 攻方沒有步兵（蒼原遊牧這種純騎兵部落，2026-12-24 Leo）：下馬的騎兵照步兵的位置推攻城槌、扛雲梯，拿近戰武器打
-	var on_foot: bool = inf.is_empty() and not ga[2].is_empty()
+	var ha := _siege_horse_archers(ga)      # 騎射手下馬拿步弓，跟弓兵站一起
+	var on_foot: bool = inf.is_empty() and not (ga[2].is_empty() and ha.is_empty())
 	var foot_ut: int = UnitType.CAVALRY if on_foot else UnitType.INFANTRY
 	if on_foot:
 		inf = ga[2]
 		ga[2] = []
+		while inf.size() < ceili((inf.size() + ha.size()) * 0.5):
+			inf.append(ha.pop_front())      # 近戰的不到一半：前面（低階）的騎射手也拿近戰武器補上
 	for k in inf.size():
 		if k < 2:
 			plan.append([foot_ut, siege.ram_pos, Role.RAM, k * 10, Order.CHARGE, SiegeMap.Zone.OUT, inf[k][0], inf[k][1]])
@@ -7223,21 +7252,26 @@ func _spawn_siege_armies(attacker: int, armies: Array) -> void:
 		var lz: float = ladders[lk]
 		plan.append([foot_ut, Vector3(siege.lay.att_ladder_x - row * 5.5, 0, lz + (col - 0.5) * 7.5), Role.NORMAL, lk, Order.HOLD, SiegeMap.Zone.OUT, inf[k][0], inf[k][1]])
 	var arc_z := siege.lay.att_archer_z
-	var arc: Array = ga[1]
+	var arc: Array = ga[1] + ha
 	for k in arc.size():
 		var az: float = arc_z[k % arc_z.size()] + (k / arc_z.size()) * 3.0
-		plan.append([UnitType.ARCHER, Vector3(siege.lay.att_archer_x - (k / arc_z.size()) * 4.0, 0, az), Role.NORMAL, -1, Order.HOLD, SiegeMap.Zone.OUT, arc[k][0], arc[k][1]])
+		plan.append([UnitType.CAVALRY if arc[k].size() > 2 else UnitType.ARCHER, Vector3(siege.lay.att_archer_x - (k / arc_z.size()) * 4.0, 0, az), Role.NORMAL, -1, Order.HOLD, SiegeMap.Zone.OUT, arc[k][0], arc[k][1]])
 	var cav_z := siege.lay.att_cavalry_z
-	var cav: Array = ga[2]
+	var cav := _siege_archers_first(ga[2])
 	for k in cav.size():
+		if cav[k].size() > 2:                # 配弓弩的：排在弓兵後面，射完再加入（_siege_shooting）
+			var n: int = arc.size() + k
+			plan.append([UnitType.CAVALRY, Vector3(siege.lay.att_archer_x - (n / arc_z.size()) * 4.0, 0, arc_z[n % arc_z.size()] + (n / arc_z.size()) * 3.0),
+				Role.RESERVE, -1, Order.HOLD, SiegeMap.Zone.OUT, cav[k][0], cav[k][1]])
+			continue
 		plan.append([UnitType.CAVALRY, Vector3(siege.lay.att_cavalry_x - (k / cav_z.size()) * 6.0, 0, cav_z[k % cav_z.size()]), Role.RESERVE, -1, Order.HOLD, SiegeMap.Zone.OUT, cav[k][0], cav[k][1]])
 	_siege_place(attacker, fwd_a, plan)
 	# ---- 守方 ----
 	plan.clear()
 	var wall_x := siege.lay.walk_x0 + 0.7
-	arc = _siege_gate_first(gd[1])
+	arc = _siege_gate_first(gd[1] + _siege_horse_archers(gd))
 	for k in arc.size():
-		plan.append([UnitType.ARCHER, siege.lay.archer_spot(k), Role.WALLGUARD, -1, Order.HOLD, SiegeMap.Zone.WALL, arc[k][0], arc[k][1]])
+		plan.append([UnitType.CAVALRY if arc[k].size() > 2 else UnitType.ARCHER, siege.lay.archer_spot(k), Role.WALLGUARD, -1, Order.HOLD, SiegeMap.Zone.WALL, arc[k][0], arc[k][1]])
 	inf = gd[0]
 	var spots: Array = []         # [anchor, role, zone]
 	for lz in ladders:
@@ -7254,8 +7288,12 @@ func _spawn_siege_armies(attacker: int, armies: Array) -> void:
 			sp = [siege.lay.reserve_spot(r_i), Role.RESERVE, SiegeMap.Zone.IN]
 			r_i += 1
 		plan.append([UnitType.SWORDSMAN, sp[0], sp[1], -1, Order.HOLD, sp[2], inf[k][0], inf[k][1]])
-	cav = gd[2]
+	cav = _siege_archers_first(gd[2])
 	for k in cav.size():
+		var n: int = arc.size() + k
+		if cav[k].size() > 2 and n < siege.lay.def_archers.size():      # 配弓弩的：牆上還有空的弓兵位置就上牆射
+			plan.append([UnitType.CAVALRY, siege.lay.archer_spot(n), Role.WALLGUARD, -1, Order.HOLD, SiegeMap.Zone.WALL, cav[k][0], cav[k][1]])
+			continue
 		plan.append([UnitType.CAVALRY, siege.lay.reserve_spot(r_i), Role.RESERVE, -1, Order.HOLD, SiegeMap.Zone.IN, cav[k][0], cav[k][1]])
 		r_i += 1
 	_siege_place(defender, fwd_d, plan)
@@ -7270,12 +7308,14 @@ func _spawn_siege_armies(attacker: int, armies: Array) -> void:
 
 ## 攻守城騎兵一律下馬（2026-12-28 Leo）：雙方所有騎兵（含騎射手）開場就下馬步戰，到這場打完都不上馬，城門破了、出城追擊、街道戰也一樣。
 ## 只管士兵，玩家自己照樣可以騎馬。
-## 小隊從此是步兵隊；原本是騎兵的看 _sq_cav_lo
+## 小隊從此是步兵隊；原本是騎兵的看 _sq_cav_lo。騎射手拿步弓，小隊是弓兵隊、指揮時也算弓兵；排在推槌、爬梯位置的不拿弓
 func _cav_on_foot() -> void:
 	for sq in squad_count:
 		if squad_type[sq] != UnitType.CAVALRY:
 			continue
-		squad_dismount(sq, false)
+		squad_dismount(sq, false, siege == null or (squad_role[sq] != Role.RAM and squad_ladder[sq] < 0))
+		if squad_type[sq] == UnitType.ARCHER:
+			_sq_cav_lo.erase(sq)
 		for i in count:
 			if squad[i] != sq:
 				continue
@@ -7308,6 +7348,43 @@ func _siege_gate_first(arc: Array) -> Array:
 		else:
 			rest.append(g)
 	return rest + jav
+
+
+## 把騎射手的小隊從騎兵清單拿出來：[配置, 人數, true]（true = 生成時是騎兵，_cav_on_foot 再下馬拿步弓）
+func _siege_horse_archers(groups: Array) -> Array:
+	var out: Array = []
+	var rest: Array = []
+	for g in groups[2]:
+		if _l_foot_bow[int(g[0])] >= 0:
+			out.append([g[0], g[1], true])
+		else:
+			rest.append(g)
+	groups[2] = rest
+	return out
+
+
+## 騎兵清單裡另外配弓弩的（鴻翼驍騎、鐵岩騎士）排前面，標成 [配置, 人數, true]
+func _siege_archers_first(cav: Array) -> Array:
+	var bows: Array = []
+	var rest: Array = []
+	for g in cav:
+		if int(UnitDefs.get_def(_l_dismount[int(g[0])])["ws_bow"]) >= 0:
+			bows.append([g[0], g[1], true])
+		else:
+			rest.append(g)
+	return bows + rest
+
+
+## 攻方配弓弩的下馬騎兵隊還在射（2026-12-28 Leo：先射完箭再加入戰局）：還有一成以上的人有箭，而且開始攻城不到 SHOOT_MAX 秒
+const SHOOT_MAX := 180.0
+func _siege_shooting(s: int) -> bool:
+	if weapon_sets == null or battle_time > siege_start_delay + SHOOT_MAX:
+		return false
+	var n := 0
+	for i in count:
+		if squad[i] == s and state[i] != State.DEAD and weapon_sets.has_arrows(i):
+			n += 1
+	return n > squad_alive[s] * 0.1
 
 
 ## 編成 → [步兵, 弓兵, 騎兵] 的小隊清單，每項 [配置, 人數]（每隊最多 squad_size 人）
@@ -7547,9 +7624,17 @@ func _siege_ram_fill(att: int) -> void:
 		if squad_role[s] == Role.RAM:
 			squad_ladder[s] = 0
 	if siege_started and men.size() < SiegeMap.RAM_CREW_FULL:
+		var fill := -1
 		for s in squad_count:
 			if squad_team[s] != att or squad_role[s] != Role.RESERVE or squad_order[s] != Order.HOLD or squad_alive[s] == 0:
 				continue
+			if not _siege_shooting(s):
+				fill = s
+				break
+			if fill < 0:
+				fill = s                 # 都還在射箭：只好叫第一隊去推
+		if fill >= 0:
+			var s := fill
 			squad_role[s] = Role.RAM
 			squad_order[s] = Order.CHARGE
 			squad_ladder[s] = 0
@@ -7558,7 +7643,6 @@ func _siege_ram_fill(att: int) -> void:
 					slot[i] = count      # 還沒有位置，下面排
 					men.append(i)
 			siege_event.emit("攻方預備隊上前推攻城槌")
-			break
 	if siege_started and men.size() < 2:
 		for i in men:
 			_ram_release(squad[i])
@@ -7583,27 +7667,32 @@ func _player_leads(t: int) -> bool:
 	return player != null and not player.dead and player.team == t and (GameConfig.setup == null or GameConfig.setup.player_side >= 0)
 
 
-## 開始攻城時，下馬的騎兵（預備隊）派幾成去爬梯，其他的在城外等，補推槌的人手、城門破了衝進城。護甲重的先去
+## 下馬的騎兵（預備隊）派幾成去爬梯，其他的在城外等，補推槌的人手、城門破了衝進城。護甲重的先去。
+## 還在射箭的等射完才輪到，所以攻城開始後每次思考都叫一次；_climb_n 是 [預備隊總人數, 已經派去的人數]
+var _climb_n := Vector2i.ZERO
 func _siege_cav_climb(att: int) -> void:
 	var cav: Array[int] = []
+	var total := 0
 	for s in squad_count:
-		if squad_team[s] == att and squad_role[s] == Role.RESERVE and squad_alive[s] > 0:
-			cav.append(s)
+		if squad_team[s] == att and squad_role[s] == Role.RESERVE and squad_order[s] == Order.HOLD and squad_alive[s] > 0:
+			if _climb_n.x == 0:
+				total += squad_alive[s]
+			if not _siege_shooting(s):
+				cav.append(s)
+	if _climb_n.x == 0:
+		_climb_n = Vector2i(maxi(total, 1), 0)
 	cav.sort_custom(func(a: int, b: int) -> bool:
 		var aa := _l_armor[squad_lo[a]]
 		var ab := _l_armor[squad_lo[b]]
 		return a < b if aa == ab else aa < ab)
 	var men := PackedInt32Array()          # 每道雲梯已經派了幾人
 	men.resize(siege.lay.ladder_z.size())
-	var total := 0
 	for s in squad_count:
 		if squad_team[s] == att and squad_role[s] == Role.NORMAL and squad_ladder[s] >= 0:
 			men[squad_ladder[s]] += squad_alive[s]
-	for s in cav:
-		total += squad_alive[s]
 	var done := 0
 	for s in cav:
-		if done + squad_alive[s] * 0.5 > total * GameConfig.siege_cav_climb:
+		if _climb_n.y + done + squad_alive[s] * 0.5 > _climb_n.x * GameConfig.siege_cav_climb:
 			break
 		done += squad_alive[s]
 		var lk := men.find(Array(men).min())
@@ -7611,6 +7700,7 @@ func _siege_cav_climb(att: int) -> void:
 		squad_role[s] = Role.NORMAL
 		squad_order[s] = Order.CHARGE
 		squad_ladder[s] = lk
+	_climb_n.y += done
 	if done > 0:
 		siege_event.emit("攻方預備隊也上去爬梯")
 
@@ -7702,8 +7792,8 @@ func _siege_army_tick(delta: float) -> void:
 			if squad_team[s] == att and squad_type[s] == UnitType.INFANTRY and squad_role[s] != Role.RESERVE:
 				squad_order[s] = Order.CHARGE
 		siege_event.emit("攻城開始！")
-		if not _player_leads(att):
-			_siege_cav_climb(att)          # 玩家帶的攻方由玩家自己下令
+	if siege_started and not siege.gate_broken and not _player_leads(att):
+		_siege_cav_climb(att)          # 玩家帶的攻方由玩家自己下令
 	if siege.gate_broken:
 		_on_gate_broken()
 	_siege_yard_check(att)

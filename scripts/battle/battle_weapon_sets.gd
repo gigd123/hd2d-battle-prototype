@@ -8,14 +8,17 @@ extends RefCounted
 ## 所以射箭、出手、受傷都照 C++ 原本的規則，C++ 不用改，--sim=check 照樣可比對。小隊的兵種不變（步兵隊、騎兵隊）。
 ##
 ## 步兵（小隊照步兵隊指揮、站前排）：
-##   主武器 → 弩    附近沒有敵人、有敵隊進到射程、還有箭。攻城時只有守方會射
+##   主武器 → 弩    附近沒有敵人、有敵隊進到射程、還有箭。攻城時只有守方會射，攻方只有下馬的騎兵會射（見下）
 ##   弩 → 主武器    步行的敵人進到 STOW_FOOT、騎兵進到 STOW_CAV；箭射完；潰散
 ##   主武器 → 刀盾  身邊 CROWD_R 內擠了 CROWD_N 個以上步行的敵人；攻城時在雲梯上，或在城牆上有敵人靠近
 ##   刀盾 → 主武器  身邊 CLEAR_R 內沒有敵人
 ## 騎兵：
 ##   騎槍或刀 → 弓  附近（收弓距離再遠一點）沒有敵人、有敵隊進到射程、還有箭，離上次收弓超過 CAV_REST 秒
 ##   弓 → 騎槍      射了 CAV_VOLLEY 箭、步行的敵人進到 CAV_STOW、騎兵進到 CAV_STOW_CAV（留衝刺距離）、玩家的行進命令、射完
-## 騎兵下馬、落馬後（kit 的 foot_ranged，2026-12-27 鐵岩騎士）：照步兵的規則先射再近戰；沒寫的只剩近戰武器
+## 騎兵下馬、落馬後（kit 的 foot_ranged，2026-12-27 鐵岩騎士）：照步兵的規則先射再近戰；沒寫的落馬後只剩近戰武器，
+## 自己下馬的照樣有弓弩（2026-12-28 Leo，ws_led）。攻城時（BattleManager._siege_archers_first）：
+##   攻方  守在弓兵那一排射牆上的守軍，射完再收起來爬梯；改衝鋒就收弓
+##   守方  站上牆頂射；在城內地面的等城門破了、守軍出城才射（之前隔著牆射不到）
 ## 遇到弓弩舉盾（kit 的 cover，馬上、步戰、攻守城都一樣）：
 ##   主武器 → 單手武器加盾  進到敵方弓弩隊的射程（COVER_RANGE）、附近沒有敵人；盾還沒破
 ##   單手武器加盾 → 主武器  敵人進到 COVER_FOOT（騎馬 COVER_CAV）、盾破了，或已經離開弓弩隊的射程
@@ -53,6 +56,7 @@ var _main := PackedInt32Array()
 var _bow := PackedInt32Array()
 var _close := PackedInt32Array()
 var _volley := PackedInt32Array()     # 騎兵一次射幾支就收弓
+var _led := PackedByteArray()         # 1 = 弓弩只有自己下馬的騎兵拿得到
 var _cover := PackedByteArray()       # 1 = 遇到弓弩改拿盾的那一種（主武器與拿盾的配置都是 1）
 var _men := PackedInt32Array()        # 帶好幾種武器的士兵
 var _foot_ut := {}                    # 步兵 → 原本的類型（守城的步兵是 SWORDSMAN），拿弩時暫時換成弓兵
@@ -90,6 +94,7 @@ func _init(m: BattleManager) -> void:
 		_bow.append(int(d["ws_bow"]))
 		_close.append(int(d["ws_close"]))
 		_cover.append(int(d["ws_cover"]))
+		_led.append(int(d["ws_led"]))
 		_volley.append(int(d["ws_volley"]) if int(d["ws_volley"]) > 0 else CAV_VOLLEY)
 
 
@@ -140,8 +145,10 @@ func _foot(i: int, r: int) -> void:
 	var order := bm.squad_order[s]
 	var siege := bm.siege != null
 	var ladder := siege and bm.lvl[i] == 2
+	var led := bm._led_horse.has(i)
+	var att := siege and bm.team[i] == bm.siege_attacker
 	if r == Role.BOW:
-		if ladder or order == BattleManager.Order.ROUT or _enemy_near(i, STOW_FOOT, STOW_CAV):
+		if ladder or (att and order != BattleManager.Order.HOLD) or order == BattleManager.Order.ROUT or _enemy_near(i, STOW_FOOT, STOW_CAV):
 			_put_away(i)
 		return
 	# 貼身武器
@@ -159,7 +166,11 @@ func _foot(i: int, r: int) -> void:
 				return
 			_from_close(i)
 			return
-	if order == BattleManager.Order.ROUT or ladder or (siege and bm.team[i] == bm.siege_attacker):
+	if order == BattleManager.Order.ROUT or ladder or (_led[l] == 1 and not led):
+		return
+	if att and not (led and order == BattleManager.Order.HOLD and bm.lvl[i] == 0):
+		return
+	if siege and led and not att and bm.lvl[i] == 0 and not bm.siege.gate_broken and not bm.sortie:
 		return
 	if _can_shoot(i) and not _enemy_near(i, STOW_FOOT + BOW_MARGIN, STOW_CAV + BOW_MARGIN):
 		_take_bow(i)
@@ -207,6 +218,14 @@ func _under_fire(i: int) -> bool:
 				and Vector2(bm.squad_center[s].x - p.x, bm.squad_center[s].z - p.z).length() - bm.squad_spread[s] <= COVER_RANGE:
 			return true
 	return false
+
+
+## 帶著弓弩而且還有箭
+func has_arrows(i: int) -> bool:
+	var b := _bow[bm.lo[i]]
+	if b < 0:
+		return false
+	return (int(bm.engage_t[i]) if _drawn.has(i) else int(_shots.get(i, 0))) < _ammo(b)
 
 
 ## 還有箭、有敵隊（或玩家）在射程內
