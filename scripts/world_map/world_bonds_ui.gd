@@ -39,6 +39,8 @@ static func about(ui: WorldMapUi, box: Control, id: String) -> void:
 	l.text = Lang.t("對你的好感 {0}（{1}）", [n, WorldBonds.word(n)])
 	if not WorldBonds.nature(id).is_empty():
 		l.text += "　｜　" + Lang.t("性格：{0}", [WorldBonds.nature_text(id)])
+	for t in WorldTemper.habits(w, id):
+		ui._label(box, 16).text = "・" + Lang.t(t)
 	var c := WorldBonds.circle(w, id)
 	for e in [["good", "交情好：{0}"], ["bad", "不和：{0}"]]:
 		if not c[e[0]].is_empty():

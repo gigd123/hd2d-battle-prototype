@@ -1,10 +1,12 @@
 class_name WorldCampaign
 extends RefCounted
 ## 國王召集：把好幾位領主叫到一座據點外集結，排成縱隊一起行軍，去圍攻大據點、收復失土，或救被大軍圍住的城（只有五國地圖）。
-## 圍城、攻打、結算仍是 WorldSiege；數值在 WorldDefs「召集」那一段。資料在 WorldState.campaigns，一國同時最多一支：
+## 叫了不一定都來：看性格、跟國王的交情（WorldTemper.answers）；朋友的城堡被圍，就算國王沒開口，好友們也會自己約好去救。
+## 圍城、攻打、結算仍是 WorldSiege；數值在 WorldDefs「召集」那一段。資料在 WorldState.campaigns，一國同時最多一支（好友約的不算）：
 ##   {"nation", "kind" "attack" 攻城｜"relief" 救援, "target" 目標據點, "rally" 集結據點, "by" 帶頭的領主,
 ##    "camp" [x, y] 不在據點外集結時的紮營地（境外部落入侵，見 WorldTribes），
-##    "who" [領主 id，順序就是紮營與出發的順序], "since" 何時召集, "march" 何時出發（-1 = 還在集結）, "pace" 整隊的速度}
+##    "who" [領主 id，順序就是紮營與出發的順序], "since" 何時召集, "march" 何時出發（-1 = 還在集結）, "pace" 整隊的速度（0 = 各走各的）,
+##    "pals" 有這一格 = 不是國王召集，是好友自己約的：不集結，直接趕去會合}
 ## WorldState.calls = {國家: 最早何時可以再召集}
 
 
@@ -17,7 +19,7 @@ static func of(w: WorldState, id: String) -> Dictionary:
 
 static func by_nation(w: WorldState, nation: String) -> Dictionary:
 	for c in w.campaigns:
-		if c["nation"] == nation:
+		if c["nation"] == nation and not c.has("pals"):
 			return c
 	return {}
 
@@ -120,6 +122,7 @@ static func tick(w: WorldState) -> void:
 		return
 	for c in w.campaigns.duplicate():
 		_advance(w, c)
+	_pals(w)
 	var hour := w.ticks / int(1.0 / WorldState.TICK)
 	var order: Array = WorldDefs.CALL_EVERY.keys()
 	var nation: String = order[hour % order.size()]      # 每小時輪一國，計算不會擠在同一步
@@ -199,7 +202,7 @@ static func _able(w: WorldState, nation: String, town: Dictionary, rally: Dictio
 		far[r[0]] = float(r[1])
 	var out: Array = []
 	for p in w.parties:
-		if p["id"] == WorldDefs.PLAYER or p["nation"] != nation or p["fight"] != "" or p["siege"] != "" or w.ticks < int(p["rest"]):
+		if p["id"] == WorldDefs.PLAYER or p["nation"] != nation or p["fight"] != "" or p["siege"] != "" or w.ticks < int(p["rest"]) or of(w, p["id"]).has("pals"):
 			continue
 		if WorldState.sums(p)["n"] < WorldState.sums(p)["cap"] * WorldDefs.CALL_READY or not WorldSiege._may_go(WorldLords.def_of(p), town):
 			continue
@@ -221,14 +224,17 @@ static func _rally(w: WorldState, nation: String, town: String) -> Array:
 	return []
 
 
-static func _call(w: WorldState, nation: String, kind: String, town: Dictionary, rally: String, who: Array) -> void:
+## absent = 叫了不來的 [id…]
+static func _call(w: WorldState, nation: String, kind: String, town: Dictionary, rally: String, who: Array, absent := []) -> void:
 	var ids: Array = who.map(func(p): return p["id"])
 	var king: String = WorldSiege._lead(who)["id"] if WorldTribes.has(nation) else "lord_%s_capital" % nation      # 部落沒有國王：兵最多的領主
 	var c := {"nation": nation, "kind": kind, "target": town["id"], "rally": rally, "by": king if king in ids else WorldSiege._lead(who)["id"],
 		"who": ids, "spots": ids.duplicate(), "since": w.ticks, "march": -1, "pace": 0.0}
 	w.campaigns.append(c)
 	var where: String = WorldDefs.settlement(rally)["name"]
-	w.events.append({"kind": "call", "nation": nation, "text": "%s 召集 %d 位領主在%s集結%s" % [w.party(king)["name"] + "（%s）" % TroopTree.faction(nation)["name"], who.size(), where, "，要救%s" % town["name"] if kind == "relief" else ""], "target": town["id"]})
+	WorldTemper.snubbed(w, nation, absent)
+	var missing := "" if absent.is_empty() else "；%s沒有響應" % ("、".join(absent.slice(0, 3).map(func(id): return w.party(id)["name"])) + ("等 %d 位" % absent.size() if absent.size() > 3 else ""))
+	w.events.append({"kind": "call", "nation": nation, "absent": absent, "text": "%s 召集 %d 位領主在%s集結%s%s" % [w.party(king)["name"] + "（%s）" % TroopTree.faction(nation)["name"], who.size(), where, "，要救%s" % town["name"] if kind == "relief" else "", missing], "target": town["id"]})
 
 
 ## 出兵：在邊境附近挑最值得、打得下的。大據點優先，自己的失土更優先
@@ -245,7 +251,15 @@ static func _attack(w: WorldState, nation: String) -> bool:
 		var from := _rally(w, nation, s["id"])
 		if from.is_empty() or float(from[1]) > WorldDefs.CALL_REACH:
 			continue
-		var who := _able(w, nation, s, WorldDefs.settlement(from[0]), WorldDefs.CALL_FROM).slice(0, int(WorldDefs.CALL_LORDS.get(nation, WorldTribes.PUSH_LORDS)))
+		var who: Array = []
+		var absent: Array = []
+		for p in _able(w, nation, s, WorldDefs.settlement(from[0]), WorldDefs.CALL_FROM):
+			if not WorldTemper.answers(w, p["id"]):
+				absent.append(p["id"])
+				continue
+			who.append(p)
+			if who.size() >= int(WorldDefs.CALL_LORDS.get(nation, WorldTribes.PUSH_LORDS)):
+				break
 		if who.size() < 2:
 			continue
 		var k := WorldSiege.odds(w, who, s)
@@ -256,15 +270,15 @@ static func _attack(w: WorldState, nation: String) -> bool:
 		var score := worth * minf(k, 2.0) * luck / (1.0 + float(from[1]) / WorldDefs.CALL_REACH)
 		if score > top:
 			top = score
-			best = {"town": s, "rally": from[0], "who": who}
+			best = {"town": s, "rally": from[0], "who": who, "absent": absent}
 	if best.is_empty():
 		return false
-	_call(w, nation, "attack", best["town"], best["rally"], best["who"])
+	_call(w, nation, "attack", best["town"], best["rally"], best["who"], best["absent"])
 	return true
 
 
 ## 救援：大據點被圍，或圍城的不只一支，附近的領主趕得到、合起來打得過就召集。只叫到夠用的人數。
-## 一支軍隊圍一座城堡不用召集，附近的領主自己會去（WorldSiege.idea）
+## 一支軍隊圍一座城堡不用召集，附近的領主自己會去（WorldSiege.idea）；城主的好友見 _pals
 static func _relief(w: WorldState, nation: String) -> bool:
 	for g in w.sieges:
 		var s := WorldDefs.settlement(g["town"])
@@ -274,14 +288,47 @@ static func _relief(w: WorldState, nation: String) -> bool:
 		if from.is_empty() or float(from[1]) > WorldDefs.CALL_REACH:
 			continue
 		var who: Array = []
+		var absent: Array = []
 		var left := (int(g["until"]) - w.ticks) * WorldState.TICK + WorldDefs.STORM_HOURS      # 還有幾小時會被攻下
-		var within := minf(left * WorldDefs.BASE_SPEED * WorldDefs.pace * 0.85 - float(from[1]), WorldDefs.CALL_FROM_RELIEF)
-		for p in _able(w, nation, s, WorldDefs.settlement(from[0]), within):
+		var within := minf(left * WorldDefs.BASE_SPEED * WorldDefs.pace * 0.85 - float(from[1]), WorldDefs.CALL_FROM_RELIEF * WorldTemper.AID_REACH)
+		var able := _able(w, nation, s, WorldDefs.settlement(from[0]), within)
+		var close := able.filter(func(p): return WorldTemper.tie(w, p["id"], s["id"]) > 0)      # 好友先算，願意從遠一點的地方來；不夠再叫其他人
+		if within > WorldDefs.CALL_FROM_RELIEF:
+			able = _able(w, nation, s, WorldDefs.settlement(from[0]), WorldDefs.CALL_FROM_RELIEF)
+		for p in close + able.filter(func(p): return not p in close):
+			if not WorldTemper.answers(w, p["id"], s["id"]):
+				absent.append(p["id"])
+				continue
 			who.append(p)
 			if _odds(w, "relief", who, s) >= WorldDefs.CALL_DARE:
 				break
 		if who.size() < 2 or _odds(w, "relief", who, s) < WorldDefs.CALL_GO:
 			continue
-		_call(w, nation, "relief", s, from[0], who)
+		_call(w, nation, "relief", s, from[0], who, absent)
 		return true
 	return false
+
+
+## 朋友的城堡被圍（或朋友被圍在裡面）：好友們不等國王，自己約好直接趕去會合。趕得到、合起來打得過才去，只叫到夠用的人數
+static func _pals(w: WorldState) -> void:
+	for g in w.sieges:
+		var s := WorldDefs.settlement(g["town"])
+		var nation := WorldSiege.nation(w, s)
+		if g["storm"] or s["kind"] != "castle" or not WorldDefs.CALL_EVERY.has(nation) or w.campaigns.any(func(c): return c["kind"] == "relief" and c["target"] == s["id"]):
+			continue
+		var left := (int(g["until"]) - w.ticks) * WorldState.TICK + WorldDefs.STORM_HOURS
+		var who: Array = []
+		for p in _able(w, nation, s, s, left * WorldDefs.BASE_SPEED * WorldDefs.pace * WorldTemper.AID_HASTE):
+			if of(w, p["id"]).is_empty() and WorldTemper.tie(w, p["id"], s["id"]) > 0:
+				who.append(p)
+				if _odds(w, "relief", who, s) >= WorldDefs.CALL_DARE:
+					break
+		if who.is_empty() or _odds(w, "relief", who, s) < WorldDefs.CALL_GO:
+			continue
+		var lead: Dictionary = WorldSiege._lead(who)
+		who.reverse()                          # 遠的先出發，到的時間才差不多
+		var ids: Array = who.map(func(p): return p["id"])
+		w.campaigns.append({"nation": nation, "kind": "relief", "target": s["id"], "rally": s["id"], "by": lead["id"], "pals": true,
+			"who": ids, "spots": ids.duplicate(), "since": w.ticks, "march": w.ticks, "pace": 0.0})
+		w.events.append({"kind": "call", "nation": nation, "friends": true, "target": s["id"],
+			"text": "%s%s趕去救%s" % [WorldState._who(lead), " 約了 %d 位好友" % (who.size() - 1) if who.size() > 1 else " ", s["name"]]})
