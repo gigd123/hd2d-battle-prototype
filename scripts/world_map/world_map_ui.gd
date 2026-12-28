@@ -333,6 +333,11 @@ func show_gear() -> void:
 		WorldShopUi.show_gear(self)
 
 
+## 把鏡頭移到地圖上的一個地方
+func look(at: Vector2) -> void:
+	view.look(at)
+
+
 ## 蓋住畫面的視窗（選單、遭遇、戰報共用，開著時時間停住）。Esc 關掉
 func _open_window(title: String) -> VBoxContainer:
 	close_menu()

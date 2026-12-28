@@ -11,7 +11,7 @@ extends RefCounted
 ##   on_wall  靠牆的東西：[零件, 牆, 位置（北、南牆是 x，東、西牆是 z）, 選項]
 ##   parts_list 地上的東西：[零件, x, z, 轉幾度, 選項]；零件見 RoomParts
 ##   places   走近時顯示的地點：[名稱, x, z, 備註]，之後的任務、招募、住宿掛在這裡
-##   npcs     可以搭話的人：[外觀, 稱呼, x, z, 面向, 說的話]；lord_at 城主站的位置（人由 lord_of 決定）
+##   npcs     可以搭話的人：[外觀, 稱呼, x, z, 面向, 說的話]（旅店的第一位是老闆）；lord_at 城主站的位置（人由 lord_of 決定）
 ##   people   走動、站著的人，格式同 TownLayouts
 
 const S := Vector2(0, 1)
@@ -61,7 +61,7 @@ static func title(id: String, town: String) -> String:
 
 
 ## 城主是誰：照世界地圖的資料（五國地圖上哪座據點用這座實景 → WorldDefs.FIVE_LORDS 的駐地、兼管）。
-## 大地圖還不能走進據點，所以這裡是開局的城主；接上之後，易主的據點改看 WorldSiege.keeper。
+## 這裡是開局的城主，給從選單走進實景時用；從大地圖走進來時由 WorldVisit 換成現在的人。
 ## 不在大地圖上的實景才看 LordDefs 的 home。沒有 = 空字典；away = 只是兼管、平時住在自己的駐地
 static func lord_of(town: String) -> Dictionary:
 	if _seats.is_empty():
