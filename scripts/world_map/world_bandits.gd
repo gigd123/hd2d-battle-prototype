@@ -67,16 +67,20 @@ static func _spawn(w: WorldState, kind: String, land: String, salt: int) -> void
 		if at == Vector2.INF or g.nation_at(at) != land or at.distance_to(me["pos"]) < WorldState.sight(me) \
 				or g.find_path(WorldState.gate(near), at).is_empty():
 			continue
-		var p := WorldState._new_party({"id": "bandit_%s_%s_%d_%d" % [kind, land, w.ticks, salt], "name": GANGS[kind]["name"], "nation": NATION, "army": land, "size": 0, "at": at})
-		p.merge({"bandit": true, "slow": SLOW, "gang": kind, "land": land})
-		var carry := [0.5]
-		var men := roundi(lerpf(GANGS[kind]["men"].x, GANGS[kind]["men"].y, pow(rng.randf(), FEW)))
-		for r in GANGS[kind]["roster"]:
-			var n := WorldBattle._part(men, r[1], carry)
-			if n > 0:
-				WorldEco._add(p, r[0], n)
-		w.parties.append(p)
+		w.parties.append(make(kind, land, "%d_%d" % [w.ticks, salt], at, roundi(lerpf(GANGS[kind]["men"].x, GANGS[kind]["men"].y, pow(rng.randf(), FEW)))))
 		return
+
+
+## 做一股強盜（還沒放上地圖）
+static func make(kind: String, land: String, tag: String, at: Vector2, men: int) -> Dictionary:
+	var p := WorldState._new_party({"id": "bandit_%s_%s_%s" % [kind, land, tag], "name": GANGS[kind]["name"], "nation": NATION, "army": land, "size": 0, "at": at})
+	p.merge({"bandit": true, "slow": SLOW, "gang": kind, "land": land})
+	var carry := [0.5]
+	for r in GANGS[kind]["roster"]:
+		var n := WorldBattle._part(men, r[1], carry)
+		if n > 0:
+			WorldEco._add(p, r[0], n)
+	return p
 
 
 ## 跟領主一樣隔一陣子判斷一次：打得贏玩家就追，太弱就逃，不然隨機走動
@@ -85,7 +89,7 @@ static func think(w: WorldState, p: Dictionary) -> void:
 	var chasing: bool = p["go"]["kind"] == "party"
 	if me["inside"] == "" and w.ticks >= int(me["safe"]) and (p["pos"] as Vector2).distance_to(me["pos"]) < SIGHT and WorldDefs.grid.clear(p["pos"], me["pos"]):
 		var k := WorldBattle.odds(p, me)
-		if k >= DARE:
+		if k >= DARE or p.has("hunt"):         # hunt = 埋伏玩家護送的商人（WorldQuests），再弱也會上
 			p["plan"] = "chase"
 			if not chasing:
 				w.go_party(p["id"], WorldDefs.PLAYER)

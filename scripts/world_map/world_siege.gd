@@ -106,26 +106,30 @@ static func idea(w: WorldState, p: Dictionary, raid_leg: bool) -> Dictionary:
 	var home := WorldState.home(w, p)
 	var near: Array = WorldDefs.grid.roads(home["id"])
 	var me: String = p["nation"]
-	for r in near:                             # 自己的據點被圍：打得贏就去解圍
-		if float(r[1]) > WorldDefs.SIEGE_HELP:
+	var plain := {}
+	for r in near:                             # 自己的據點被圍：打得贏就去解圍。朋友的城優先，遠一點、把握小一點也去；仇人的不去
+		if float(r[1]) > WorldDefs.SIEGE_HELP * WorldTemper.AID_REACH or w.sieges.is_empty():
 			break
 		var s := WorldDefs.settlement(r[0])
 		var g := at(w, r[0])
 		if g.is_empty():
 			continue
 		var they := besiegers(w, r[0])
-		if g["nation"] == me and float(r[1]) <= WorldDefs.SIEGE_HELP and _may_go(d, s) and not g["storm"] \
+		if plain.is_empty() and g["nation"] == me and float(r[1]) <= WorldDefs.SIEGE_HELP and _may_go(d, s) and not g["storm"] \
 				and odds(w, they, s) < WorldDefs.SIEGE_ENOUGH:
-			return {"town": r[0], "plan": "siege"}
-		if nation(w, s) == me and _may_go(d, s) and w.ticks >= int(p["skip"]) and _total(they) * WorldDefs.LORD_DARE <= WorldState.sums(p)["str"] * WorldBattle.edge(me, g["nation"], WorldDefs.terrain_at(WorldState.gate(s))):
-			return {"town": r[0], "plan": "relief"}
-	if not raid_leg:
-		return {}
-	var left := int(WorldDefs.STANCE[me]["field" if d.get("field", false) else "guard"])
-	if d.get("keep", false):
-		left = 0
+			plain = {"town": r[0], "plan": "siege"}
+		var tie := WorldTemper.tie(w, p["id"], r[0]) if nation(w, s) == me else -1
+		if tie < 0 or (tie == 0 and (float(r[1]) > WorldDefs.SIEGE_HELP or not plain.is_empty())):
+			continue
+		if _may_go(d, s) and w.ticks >= int(p["skip"]) and _total(they) * WorldDefs.LORD_DARE * WorldTemper.rate(p, "dare") * (WorldTemper.AID_DARE if tie > 0 else 1.0) <= WorldState.sums(p)["str"] * WorldBattle.edge(me, g["nation"], WorldDefs.terrain_at(WorldState.gate(s))):
+			plain = {"town": r[0], "plan": "relief"}
+			if tie > 0:
+				return plain
+	if not raid_leg or not plain.is_empty():
+		return plain
+	var left := WorldTemper.raid_count(d)
 	var best := {}
-	var most := WorldDefs.SIEGE_DARE
+	var most := WorldDefs.SIEGE_DARE * WorldTemper.rate(p, "siege")
 	for r in near:
 		if float(r[1]) > WorldDefs.SIEGE_FAR:
 			break
@@ -133,7 +137,7 @@ static func idea(w: WorldState, p: Dictionary, raid_leg: bool) -> Dictionary:
 		var owner := nation(w, s)
 		if not WorldDefs.hostile(owner, me):
 			continue
-		var lost: bool = s["nation"] == me     # 收復失土：每位領主都願意，不看國王作風
+		var lost: bool = s["nation"] == me     # 收復失土：每位領主都願意，不看國王作風與性格
 		if not lost:
 			left -= 1
 			if left < 0:

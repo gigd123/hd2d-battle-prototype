@@ -724,6 +724,10 @@ func _campaign() -> void:
 	w = WorldState.new_game()
 	for n in WorldDefs.CALL_EVERY:
 		w.calls[n] = 1 << 40
+	foe = w.party("lord_b_town_canal")         # 城裡的領主沒有兵：不然他會先出城攔截，圍不起來
+	for r in foe["troops"]:
+		r["n"] = 0
+	WorldState.changed(foe)
 	for id in ["lord_a_town", "lord_a_town_river", "lord_a_capital"]:
 		var p := w.party(id)
 		p["pos"] = WorldState.gate(s) + Vector2(0, 6)
@@ -800,16 +804,24 @@ func _raids() -> void:
 	for row in seat["troops"]:
 		row["n"] = 0
 	WorldState.changed(seat)
-	for p: Dictionary in w.parties:            # 其他領主也只剩一小半：不然誰先趕來解圍，會決定打不打得下來
+	var idle: Array = []
+	for p: Dictionary in w.parties:            # 其他領主也只剩一小半，攻下之前不補兵、不響應召集：不然誰先趕來解圍，會決定打不打得下來
 		if p["nation"] == "b" and p != seat:
 			for row in p["troops"]:
 				row["n"] = ceili(int(row["n"]) * 0.3)
+			p["rest"] = 1 << 40
+			idle.append(p["id"])
 			WorldState.changed(p)
 	w.calls["b"] = 1 << 40                     # 攻下之後才看國王多快召集
 	w.save_json(tmp_path)
 	var v := WorldState.load_json(tmp_path)
 	var t0 := w.ticks
 	chk("攻下長城據點，換部落佔據", _until(w, 8.0, func(): return WorldSiege.nation(w, s) == r["nation"]))
+	while v.ticks < w.ticks:
+		v.tick()
+	for x: WorldState in [w, v]:
+		for id in idle:
+			x.party(id)["rest"] = 0
 	chk("攻下之後承胤帝國很快就能召集", int(w.calls["b"]) <= w.ticks + WorldTribes._days(WorldTribes.RECLAIM_DAYS))
 	chk("掛的是部落的旗", TribeFlags.TRIBES.has(WorldTribes.flag_of(w.owners[s["id"]]["by"], r["nation"])))
 	_until(w, 6.0, func(): return false)

@@ -29,7 +29,8 @@ static func team(w: WorldState, lead: String, at: Vector2, men := 0) -> Array:
 	return out + mates(w, w.party(lead), at, ids, men)
 
 
-## p 附近能一起打的友軍：同一支大軍、一起圍城的算 CALL_NEAR 之內，其他要在 JOIN_RANGE 之內。
+## p 附近能一起打的友軍：同一支大軍、一起圍城的算 CALL_NEAR 之內，其他要在 JOIN_RANGE 之內；
+## 朋友遠一點也來、從敵人面前退走的也回頭一起打，仇人不來（WorldTemper.side_with）。
 ## 在據點裡、別處交戰、攻城中、正要逃或回去補兵的不來
 static func mates(w: WorldState, p: Dictionary, at: Vector2, have: Array, men: int) -> Array:
 	if WorldBandits.is_one(p):                 # 強盜各走各的
@@ -38,14 +39,15 @@ static func mates(w: WorldState, p: Dictionary, at: Vector2, have: Array, men: i
 	var near: Array = []
 	for q in w.parties:
 		var d := at.distance_to(q["pos"])
-		if d > maxf(WorldDefs.CALL_NEAR, WorldDefs.JOIN_RANGE * WorldDefs.stretch) or q["nation"] != p["nation"] or q["id"] == WorldDefs.PLAYER or q["id"] in have:
+		if d > maxf(WorldDefs.CALL_NEAR, WorldDefs.JOIN_RANGE * WorldDefs.stretch * WorldTemper.AID_JOIN) or q["nation"] != p["nation"] or q["id"] == WorldDefs.PLAYER or q["id"] in have:
 			continue
-		if p["id"] == WorldDefs.PLAYER and WorldBonds.of(w, q["id"]) <= WorldBonds.COLD:
-			continue                           # 討厭玩家的不來幫忙
-		if q["inside"] != "" or q["fight"] != "" or q["plan"] in ["flee", "refill"] or WorldState.sums(q)["n"] <= 0 or WorldSiege.storming(w, q):
+		var with := WorldTemper.side_with(w, p["id"], q["id"])
+		if q["inside"] != "" or q["fight"] != "" or q["plan"] == "refill" or (q["plan"] == "flee" and with < 1) or WorldState.sums(q)["n"] <= 0 or WorldSiege.storming(w, q):
 			continue
 		var together: bool = (p["siege"] != "" and q["siege"] == p["siege"]) or (not c.is_empty() and WorldCampaign.of(w, q["id"]) == c)
-		if d <= (WorldDefs.CALL_NEAR if together else WorldDefs.JOIN_RANGE * WorldDefs.stretch) \
+		if with < 0 and not (together and p["id"] != WorldDefs.PLAYER):
+			continue                           # 討厭帶頭的，不來幫忙；同一支大軍裡的領主還是會一起打
+		if d <= maxf(WorldDefs.CALL_NEAR if together else 0.0, WorldDefs.JOIN_RANGE * WorldDefs.stretch * (WorldTemper.AID_JOIN if with > 0 else 1.0)) \
 				and (WorldDefs.grid == null or WorldDefs.grid.clear(at, q["pos"])):
 			near.append([d, q["id"]])
 	near.sort()
