@@ -135,7 +135,7 @@ static func _plants(root: Node3D, g: WorldGrid) -> void:
 			continue
 		if taken.get(Vector2i((p / TAKEN_CELL).floor()), []).any(func(e): return p.distance_to(e[0]) < e[1]):
 			continue
-		var odd := extra.get_pixelv(px)          # R 荒漠、G 冰湖、B 雪地的樹林
+		var odd := extra.get_pixelv(px)          # R 多乾燥（> 0.5 沙漠）、G 冰湖、B 雪地的樹林
 		if odd.g > 0.4:
 			continue
 		var t := g.type_at(p)
@@ -143,7 +143,7 @@ static func _plants(root: Node3D, g: WorldGrid) -> void:
 		var clump := WorldMapArt._n(p.x * 0.35 + 300.0, p.y * 0.35)      # 樹一叢一叢長
 		var keep := 0.05 + 0.55 * smoothstep(0.12, 0.4, clump)
 		if nation == "":
-			keep *= 0.25                   # 境外草原樹少
+			keep *= 0.25 * (1.0 - 2.0 * minf(odd.r, 0.4))      # 境外草原樹少，越乾越少
 		if t == BattleTerrain.Type.SNOW or nation == "c":
 			kind = 5
 			if odd.b > 0.5:
@@ -157,6 +157,7 @@ static func _plants(root: Node3D, g: WorldGrid) -> void:
 				kind = 3 + kind % 2
 		if odd.r > 0.5:
 			keep = 0.012
+			kind %= 3                      # 沙漠沒有松樹
 		if g.blocked(p):                   # 山上：山腳有樹，往上只有岩石
 			keep = 0.22 if g.height(p) < 4.0 else 0.0
 			if roll > 0.45:
