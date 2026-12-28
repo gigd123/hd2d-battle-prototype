@@ -33,7 +33,7 @@ const AID_REACH := 1.5                     # 朋友被圍、被追，多遠以�
 const AID_DARE := 0.8                      # 救朋友時把握小一點也去
 const AID_JOIN := 2.0                      # 朋友開打，多遠會一起上：平常的幾倍
 const AID_HASTE := 0.8                     # 估計朋友趕不趕得到時，速度打幾折（繞路、地形）
-const DUTY := ["loyal", "upright"]         # 這些性格公私分明，仇人被圍也會去救
+const DUTY := ["loyal", "upright"]         # 這些性格公私分明，仇人被圍、開戰也照樣去幫
 
 
 static var _cache := {}
@@ -111,7 +111,7 @@ static func friends(w: WorldState, a: String, b: String) -> bool:
 	return WorldBonds.is_lord(a) and WorldBonds.is_lord(b) and WorldBonds.between(w, a, b) >= WorldBonds.FRIEND
 
 
-## p 願不願意跟 lead 一起上（lead 可以是玩家）：1 = 朋友，遠一點也來；-1 = 討厭他，不來；0 = 普通
+## p 願不願意跟 lead 一起上（lead 可以是玩家）：1 = 朋友，遠一點也來；-1 = 討厭他，不來（領主之間，公私分明的照來）；0 = 普通
 static func side_with(w: WorldState, lead: String, id: String) -> int:
 	if not WorldBonds.on() or not WorldBonds.is_lord(id):
 		return 0
@@ -121,7 +121,9 @@ static func side_with(w: WorldState, lead: String, id: String) -> int:
 	if not WorldBonds.is_lord(lead):
 		return 0
 	var n := WorldBonds.between(w, id, lead)
-	return 1 if n >= WorldBonds.FRIEND else (-1 if n <= WorldBonds.COLD else 0)
+	if n >= WorldBonds.FRIEND:
+		return 1
+	return -1 if n <= WorldBonds.COLD and not _nature(id).any(func(t): return t in DUTY) else 0
 
 
 ## 這座據點跟他的關係：1 = 裡面有他的朋友，或那是朋友的城；-1 = 那是仇人的城、裡面也沒有朋友，他不想管；0 = 普通

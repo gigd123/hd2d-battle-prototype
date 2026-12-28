@@ -283,6 +283,8 @@ func _acts() -> void:
 	WorldBonds.bump(w, lead, other, -100)
 	team = WorldFight.team(w, lead, at).map(func(q): return q["id"])
 	chk("討厭帶頭的，在旁邊也不幫", pal in team and not other in team)
+	WorldBonds.bump(w, lead, pal, -200)
+	chk("忠誠、正直的公私分明，照樣幫", pal in WorldFight.team(w, lead, at).map(func(q): return q["id"]))
 	# 朋友被追：把握不夠時不會自己去打，但朋友被追就去
 	var hunter: String = id.call("a_king")
 	w = _only({lead: at, pal: spot, hunter: at.lerp(spot, 0.5)})
