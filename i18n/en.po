@@ -374,8 +374,23 @@ msgstr "Bolt"
 msgid "投矛"
 msgstr "Javelin"
 
+msgid "粗製投矛"
+msgstr "Crude javelin"
+
+msgid "精製投矛"
+msgstr "Fine javelin"
+
 msgid "投擲斧"
 msgstr "Throwing axe"
+
+msgid "粗製投擲斧"
+msgstr "Crude throwing axe"
+
+msgid "精製投擲斧"
+msgstr "Fine throwing axe"
+
+msgid "頂級投擲斧"
+msgstr "Masterwork throwing axe"
 
 # ---- 士氣與指揮官 ----
 

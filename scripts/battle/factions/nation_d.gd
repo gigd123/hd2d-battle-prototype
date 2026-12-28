@@ -7,30 +7,31 @@ extends RefCounted
 ## 盔甲中甲 44%／中重甲 55%（Leo 選的方案二）。每人帶 3 把投擲斧，衝鋒途中在中距離先丟。
 ## 所有步兵（含盾女）都帶投擲斧（Leo 2026-12-27）：一袋 5 把，投擲技能照階級自動給（TIER_RULES 的 skill：1～4 階 0／2／4／6）；
 ## 狂戰士、精銳狂戰士照上面的例外（6／7）。弓兵、投矛兵不是步兵線，不帶。
+## 投擲斧、投矛照兵種階級分粗製／一般／精製／頂級（Leo 2026-12-28），傷害在 WeaponDefs；山貓騎士、盾女是三階，用精製。
 ## 投矛兵吃「投擲」技能（不吃弓術）。
 ## 遠程兵近身副武器（Leo 2026-12-16）：每人在 雙手斧、單手斧＋盾、單手劍＋盾、雙手劍 之中分配（比重相同，依序交錯不用亂數）；
 ## 拿雙手武器的多帶一袋箭（投矛手多帶一份投矛，kit 欄位 bags_add）。投矛丟完也拿同一把副武器（雙手的不帶盾）。
 
 const BERSERKER := [
-	{"weapon": "axe_ts", "w": 3, "throw": "throwing_axe"},
-	{"weapon": "greatsword", "w": 2, "throw": "throwing_axe"},
-	{"weapon": "mace_tl", "w": 2, "throw": "throwing_axe"},
-	{"weapon": "axe_hl", "shield": "small_shield", "w": 2, "throw": "throwing_axe"},
+	{"weapon": "axe_ts", "w": 3, "throw": "throwing_axe_fine"},
+	{"weapon": "greatsword", "w": 2, "throw": "throwing_axe_fine"},
+	{"weapon": "mace_tl", "w": 2, "throw": "throwing_axe_fine"},
+	{"weapon": "axe_hl", "shield": "small_shield", "w": 2, "throw": "throwing_axe_fine"},
 ]
 ## 精銳狂戰士盔甲減傷 42%（2026-12-16 Leo；盔甲部件湊不出 42%，畫面上仍是鐵盔＋鎖子甲＋皮手套，數值直接覆寫）
 const ELITE_BERSERKER_ARMOR := {"armor_reduce": 0.42}
 const ELITE_BERSERKER := [
-	{"weapon": "axe_ts_fine", "w": 3, "throw": "throwing_axe", "over": ELITE_BERSERKER_ARMOR},
-	{"weapon": "greatsword", "w": 2, "throw": "throwing_axe", "over": ELITE_BERSERKER_ARMOR},
-	{"weapon": "mace_tl", "w": 2, "throw": "throwing_axe", "over": ELITE_BERSERKER_ARMOR},
-	{"weapon": "axe_hl", "shield": "small_shield", "w": 2, "throw": "throwing_axe", "over": ELITE_BERSERKER_ARMOR},
+	{"weapon": "axe_ts_fine", "w": 3, "throw": "throwing_axe_master", "over": ELITE_BERSERKER_ARMOR},
+	{"weapon": "greatsword", "w": 2, "throw": "throwing_axe_master", "over": ELITE_BERSERKER_ARMOR},
+	{"weapon": "mace_tl", "w": 2, "throw": "throwing_axe_master", "over": ELITE_BERSERKER_ARMOR},
+	{"weapon": "axe_hl", "shield": "small_shield", "w": 2, "throw": "throwing_axe_master", "over": ELITE_BERSERKER_ARMOR},
 ]
 
 ## 盾女（Leo 2026-12-25）：領主希格麗德私兵裡的三階重裝步兵，獨立一條線。三種外觀混著站，兩種拿斧、一種拿劍
 const SHIELDMAIDEN := [
-	{"weapon": "axe_hl", "shield": "maiden_shield", "look": "s_maiden_axe", "throw": "throwing_axe"},
-	{"weapon": "sword", "shield": "maiden_shield", "look": "s_maiden_sword", "throw": "throwing_axe"},
-	{"weapon": "axe_hl", "shield": "maiden_shield", "look": "s_maiden_mask", "throw": "throwing_axe"},
+	{"weapon": "axe_hl", "shield": "maiden_shield", "look": "s_maiden_axe", "throw": "throwing_axe_fine"},
+	{"weapon": "sword", "shield": "maiden_shield", "look": "s_maiden_sword", "throw": "throwing_axe_fine"},
+	{"weapon": "axe_hl", "shield": "maiden_shield", "look": "s_maiden_mask", "throw": "throwing_axe_fine"},
 ]
 
 ## 遠程兵近身副武器四種（第一組 = 原本的單手斧＋盾，主配置 id 不變）
@@ -48,10 +49,10 @@ const ELITE_ARCHER_MIX := [
 ]
 ## 投矛手：丟完拿副武器（雙手的不帶盾）
 const SKIRMISHER_MIX := [
-	{"weapon": "javelin", "shield": "small_shield", "sidearm": "axe_hs", "spent": {"weapon": "axe_hs", "shield": "small_shield"}},
-	{"weapon": "javelin", "sidearm": "axe_ts", "bags_add": 1, "spent": {"weapon": "axe_ts", "shield": "none"}},
-	{"weapon": "javelin", "shield": "small_shield", "sidearm": "sword", "spent": {"weapon": "sword", "shield": "small_shield"}},
-	{"weapon": "javelin", "sidearm": "greatsword", "bags_add": 1, "spent": {"weapon": "greatsword", "shield": "none"}},
+	{"weapon": "javelin_crude", "shield": "small_shield", "sidearm": "axe_hs", "spent": {"weapon": "axe_hs", "shield": "small_shield"}},
+	{"weapon": "javelin_crude", "sidearm": "axe_ts", "bags_add": 1, "spent": {"weapon": "axe_ts", "shield": "none"}},
+	{"weapon": "javelin_crude", "shield": "small_shield", "sidearm": "sword", "spent": {"weapon": "sword", "shield": "small_shield"}},
+	{"weapon": "javelin_crude", "sidearm": "greatsword", "bags_add": 1, "spent": {"weapon": "greatsword", "shield": "none"}},
 ]
 const JAVELIN_MIX := [
 	{"weapon": "javelin", "shield": "small_shield", "sidearm": "axe_hs", "spent": {"weapon": "axe_hl", "shield": "small_shield"}},
@@ -60,10 +61,10 @@ const JAVELIN_MIX := [
 	{"weapon": "javelin", "sidearm": "greatsword", "bags_add": 1, "spent": {"weapon": "greatsword", "shield": "none"}},
 ]
 const HEAVY_JAVELIN_MIX := [
-	{"weapon": "javelin", "shield": "large_shield", "sidearm": "axe_hl", "spent": {"weapon": "axe_hl", "shield": "large_shield"}},
-	{"weapon": "javelin", "sidearm": "axe_ts", "bags_add": 1, "spent": {"weapon": "axe_ts", "shield": "none"}},
-	{"weapon": "javelin", "shield": "large_shield", "sidearm": "sword", "spent": {"weapon": "sword", "shield": "large_shield"}},
-	{"weapon": "javelin", "sidearm": "greatsword", "bags_add": 1, "spent": {"weapon": "greatsword", "shield": "none"}},
+	{"weapon": "javelin_fine", "shield": "large_shield", "sidearm": "axe_hl", "spent": {"weapon": "axe_hl", "shield": "large_shield"}},
+	{"weapon": "javelin_fine", "sidearm": "axe_ts", "bags_add": 1, "spent": {"weapon": "axe_ts", "shield": "none"}},
+	{"weapon": "javelin_fine", "shield": "large_shield", "sidearm": "sword", "spent": {"weapon": "sword", "shield": "large_shield"}},
+	{"weapon": "javelin_fine", "sidearm": "greatsword", "bags_add": 1, "spent": {"weapon": "greatsword", "shield": "none"}},
 ]
 
 const FACTION := {
@@ -78,13 +79,13 @@ const FACTION := {
 	"terrain_speed": {"snow": {"foot": 0.85, "cav": 0.78}},
 	"add": [
 		# --- 步兵線（部族戰士起點）---
-		{"id": "d_tribal", "name": "斯卡德海姆部族戰士", "look": "d_tribal", "line": "infantry", "tier": 1, "kit": {"weapon": "sword", "shield": "small_shield", "throw": "throwing_axe"}, "armor": TroopTree.A_NONE,
+		{"id": "d_tribal", "name": "斯卡德海姆部族戰士", "look": "d_tribal", "line": "infantry", "tier": 1, "kit": {"weapon": "sword", "shield": "small_shield", "throw": "throwing_axe_crude"}, "armor": TroopTree.A_NONE,
 			"upgrades": ["d_sword_warrior"]},
 		{"id": "d_sword_warrior", "name": "斯卡德海姆劍盾戰士", "look": "d_sword_warrior", "line": "infantry", "tier": 2, "kit": {"weapon": "sword", "shield": "inf_shield", "throw": "throwing_axe"}, "armor": TroopTree.A_MEDIUM,
 			"upgrades": ["d_heavy_sword", "d_berserker"]},
-		{"id": "d_heavy_sword", "name": "斯卡德海姆重裝劍盾兵", "look": "d_heavy_sword", "line": "infantry", "tier": 3, "kit": {"weapon": "axe_hl", "shield": "large_shield", "throw": "throwing_axe"}, "armor": TroopTree.A_HEAVY,
+		{"id": "d_heavy_sword", "name": "斯卡德海姆重裝劍盾兵", "look": "d_heavy_sword", "line": "infantry", "tier": 3, "kit": {"weapon": "axe_hl", "shield": "large_shield", "throw": "throwing_axe_fine"}, "armor": TroopTree.A_HEAVY,
 			"tags": ["shield_advance"], "upgrades": ["d_elite_heavy"]},
-		{"id": "d_elite_heavy", "name": "斯卡德海姆精銳重裝步兵", "look": "d_elite_heavy", "line": "infantry", "tier": 4, "kit": {"weapon": "axe_hl", "shield": "large_shield", "throw": "throwing_axe"}, "armor": TroopTree.A_PLATE,
+		{"id": "d_elite_heavy", "name": "斯卡德海姆精銳重裝步兵", "look": "d_elite_heavy", "line": "infantry", "tier": 4, "kit": {"weapon": "axe_hl", "shield": "large_shield", "throw": "throwing_axe_master"}, "armor": TroopTree.A_PLATE,
 			"tags": ["shield_advance"], "upgrades": []},
 		{"id": "d_berserker", "name": "狂戰士", "look": "d_berserker", "line": "infantry", "tier": 3, "mix": BERSERKER, "armor": TroopTree.A_LIGHT_MED,
 			"prof_level": 110, "physique": 8, "skills": {"power": 7, "throwing": 6}, "tags": ["assault"], "upgrades": ["d_elite_berserker"]},
@@ -115,13 +116,14 @@ const FACTION := {
 		# 山貓騎士（Leo 2026-12-27）：貓爪團五位領主的私兵，D 國唯一的重騎兵。長柄單手斧＋大盾，不拿騎槍，衝近時先丟斧（兩袋 10 把，馬上丟、攻城不丟）。
 		# 裝甲 60%、馬甲 25% 是 Leo 給的數字，直接寫在 over。落馬後沒丟完的斧頭照樣能丟
 		{"id": "d_lynx", "name": "山貓騎士", "look": "y_d_lynx", "line": "cavalry", "tier": 3, "start": true, "lord_only": "貓爪團的領主",
-			"kit": {"weapon": "lynx_axe", "shield": "cav_large", "throw": "throwing_axe", "bags_add": 1, "over": {"armor_reduce": 0.60}},
+			"kit": {"weapon": "lynx_axe", "shield": "cav_large", "throw": "throwing_axe_fine", "bags_add": 1, "over": {"armor_reduce": 0.60}},
 			"armor": TroopTree.A_PLATE, "horse": "barded_horse_d", "tags": ["avoid_spears"], "origin": "貓爪團領主的私兵（不從民兵開始，沒有更高階）", "upgrades": []},
 	],
-	# 三階以上約三成（Leo 2026-12-28，原 56%）：全部步兵帶投擲斧之後野戰太強，從這裡降回來
+	# 三階以上約四成（2026-12-28，原約三成）：投擲斧照階級分強弱、整體變弱後，三成的編成平原對 A、B、C 是 0/30；
+	# 四成是 4、3、6 勝（各 10 場），五成是 10、8、7 勝。狂戰士 6、2 名是 Leo 定的，不動
 	"army": [
-		["d_sword_warrior", 38], ["d_heavy_sword", 12], ["d_elite_heavy", 4], ["d_berserker", 6], ["d_elite_berserker", 2],
-		["d_javelin", 15], ["d_heavy_javelin", 3], ["d_archer", 14], ["d_elite_archer", 2],
+		["d_sword_warrior", 28], ["d_heavy_sword", 19], ["d_elite_heavy", 7], ["d_berserker", 6], ["d_elite_berserker", 2],
+		["d_javelin", 13], ["d_heavy_javelin", 4], ["d_archer", 13], ["d_elite_archer", 4],
 		["d_clan_rider", 4],
 	],
 	"lord_armies": [
