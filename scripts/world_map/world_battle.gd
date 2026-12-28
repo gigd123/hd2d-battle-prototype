@@ -152,7 +152,8 @@ static func make_setup(w: WorldState, ours: Array, theirs: Array) -> BattleSetup
 	s.player_counts = false
 	s.player_respawn = false
 	s.time_limit = 0.0
-	s.morale = true
+	s.morale = BattleSetup.morale_on
+	s.commanders = true
 	s.formation = true
 	s.commander[1] = 0
 	s.hero_style = ["", ""]

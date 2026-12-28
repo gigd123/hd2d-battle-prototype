@@ -42,6 +42,7 @@ var _time_lbl: Label
 var _str_bars: Array[ProgressBar] = []
 var _str_lbls: Array[Label] = []
 var _str_names: Array[Label] = []
+var _grid: GridContainer
 var _grid_cells: Array = []           # 3 列 × [名稱, 隊, 作戰, 偏低, 潰散]
 var _grid_head: Array[Label] = []
 var _enemy_lbl: Label
@@ -254,6 +255,7 @@ func _build_troop_panel() -> void:
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 1)
 	box.add_child(grid)
+	_grid = grid
 	var heads := ["我方部隊", "隊數", "作戰", "偏低", "潰散"]
 	var head_cols := [Color(0.75, 0.75, 0.75), Color(0.75, 0.75, 0.75), Color(0.55, 0.9, 0.55), Color(1.0, 0.82, 0.35), Color(1.0, 0.45, 0.4)]
 	for i in 5:
@@ -543,20 +545,24 @@ func _update_troops() -> void:
 		_str_lbls[k].text = "%d / %d" % [alive, total]
 	var sc := squad_counts()
 	var mine: Array = sc["c"][vt]
-	var has_morale := bm.morale != null
+	var has_morale := bm.morale != null and bm.morale.on
+	# 沒有士氣：只列隊數（作戰、偏低、潰散三欄收起來；格子排版會跳過看不見的欄）
+	_grid.columns = 5 if has_morale else 2
+	for i in range(2, 5):
+		_grid_head[i].visible = has_morale
 	_grid_head[0].text = Lang.t("{0}部隊", [_side(vt)])
 	for g in 3:
 		var row: Array = mine[g]
 		var cells: Array = _grid_cells[g]
 		var show: bool = row[0] > 0
-		for l in cells:
-			(l as Label).visible = show
+		for i in 5:
+			(cells[i] as Label).visible = show and (i < 2 or has_morale)
 		if not show:
 			continue
 		cells[1].text = str(row[0])
 		cells[2].text = str(row[1])
-		cells[3].text = str(row[2]) if has_morale else "—"
-		cells[4].text = str(row[3]) if has_morale else "—"
+		cells[3].text = str(row[2])
+		cells[4].text = str(row[3])
 		# 0 的格子淡一點，有數字的才顯眼
 		for i in [3, 4]:
 			(cells[i] as Label).modulate.a = 1.0 if row[i - 1] > 0 else 0.35

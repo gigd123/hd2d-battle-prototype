@@ -143,7 +143,7 @@ func _show_info_page() -> void:
 	txt.add_theme_font_size_override("font_size", 15)
 	txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(txt)
-	if battle != null and battle.morale != null:
+	if battle != null and battle.morale != null and battle.morale.on:
 		var mo := Label.new()
 		mo.text = battle.morale.summary_line()
 		mo.add_theme_font_size_override("font_size", 14)
@@ -405,7 +405,7 @@ func _show_results_page() -> void:
 	box.add_child(_unit_table())
 	var src := Label.new()
 	src.text = _kill_source_line()
-	if battle.morale != null:
+	if battle.morale != null and battle.morale.on:
 		src.text += "\n" + battle.morale.summary_line()
 	if battle.formation != null and battle.formation.summary_line() != "":
 		src.text += "\n" + battle.formation.summary_line()
@@ -480,18 +480,21 @@ func _show_troops_page() -> void:
 		if (res.sides[t] as Array).is_empty():
 			continue
 		var g := GridContainer.new()
-		g.columns = 5
+		g.columns = 5 if BattleSetup.morale_on else 4
 		g.add_theme_constant_override("h_separation", 20)
 		g.add_theme_constant_override("v_separation", 4)
 		g.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		for h in [BattleSetup.SIDE_NAMES[t], "開場", "陣亡", "逃離", "存活"]:
+			if h == "逃離" and not BattleSetup.morale_on:
+				continue
 			g.add_child(_cell(h, true))
+		var ks := ["start", "dead", "fled", "alive"] if BattleSetup.morale_on else ["start", "dead", "alive"]
 		for e in res.sides[t]:
 			g.add_child(_cell(e["name"], false))
-			for k in ["start", "dead", "fled", "alive"]:
+			for k in ks:
 				g.add_child(_cell(str(e[k]), false))
 		g.add_child(_cell("合計", true))
-		for k in ["start", "dead", "fled", "alive"]:
+		for k in ks:
 			g.add_child(_cell(str(res.total(t, k)), true))
 		pair.add_child(g)
 	_add_button(box, "返回結算（Esc）", _show_results_page)
@@ -511,11 +514,14 @@ func _unit_types() -> Array[int]:
 
 func _unit_table() -> GridContainer:
 	var g := GridContainer.new()
-	g.columns = 9
+	var fled := BattleSetup.morale_on      # 士氣隱藏時沒有人會逃離，不列這一欄
+	g.columns = 9 if fled else 7
 	g.add_theme_constant_override("h_separation", 22)
 	g.add_theme_constant_override("v_separation", 4)
 	var head := ["兵種", "藍軍 開場", "陣亡", "逃離", "剩餘", "紅軍 開場", "陣亡", "逃離", "剩餘"]
 	for h in head:
+		if h == "逃離" and not fled:
+			continue
 		g.add_child(_cell(h, true))
 	var tot := [0, 0, 0, 0, 0, 0]
 	for ut in _unit_types():
@@ -528,13 +534,15 @@ func _unit_table() -> GridContainer:
 			tot[t * 3 + 2] += fl
 			g.add_child(_cell(str(su.x), false))
 			g.add_child(_cell(str(su.y), false))
-			g.add_child(_cell(str(fl), false))
+			if fled:
+				g.add_child(_cell(str(fl), false))
 			g.add_child(_cell(str(su.x - su.y - fl), false))
 	g.add_child(_cell("合計", true))
 	for t in 2:
 		g.add_child(_cell(str(tot[t * 3]), true))
 		g.add_child(_cell(str(tot[t * 3 + 1]), true))
-		g.add_child(_cell(str(tot[t * 3 + 2]), true))
+		if fled:
+			g.add_child(_cell(str(tot[t * 3 + 2]), true))
 		g.add_child(_cell(str(tot[t * 3] - tot[t * 3 + 1] - tot[t * 3 + 2]), true))
 	return g
 
@@ -604,7 +612,7 @@ func results_text() -> String:
 		lines.append(Lang.t("{0}　藍 {1}→{2}（陣亡 {3}{4}）　紅 {5}→{6}（陣亡 {7}{8}）", [BattleManager.U_NAMES[ut], b.x, b.x - b.y - bf, b.y, Lang.t("、逃離 {0}", [bf]) if bf > 0 else "", r.x, r.x - r.y - rf, r.y, Lang.t("、逃離 {0}", [rf]) if rf > 0 else ""]))
 	lines.append_array(BattleResult.capture(battle).troop_lines())
 	lines.append(_kill_source_line())
-	if battle.morale != null:
+	if battle.morale != null and battle.morale.on:
 		lines.append(battle.morale.summary_line())
 	if battle.formation != null and battle.formation.summary_line() != "":
 		lines.append(battle.formation.summary_line())

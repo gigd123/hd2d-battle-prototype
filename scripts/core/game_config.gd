@@ -259,7 +259,8 @@ func save_progress() -> void:
 ##   --per-side=N        雙方各 N 人（照預設比例）
 ##   --side=blue|red|spectate   玩家陣營
 ##   --mounted           玩家開局騎馬
-##   --no-morale／--morale   關掉／打開士氣與潰散
+##   --morale            打開士氣與潰散（遊戲裡先隱藏、不啟用，見 BattleSetup.MORALE_SHIPPED；加了選單與畫面也會出現）；--no-morale 關掉
+##   --no-commanders     野戰沒有主將、指揮官技能、主將成長（純兵種量測用）
 ##   --no-formation／--formation   關掉／打開陣型完整性
 ##   --no-spear-set     關掉長槍迎擊（比較用）
 ##   --no-stand-refill  堅守時前排倒下後排不往前補位（比較用）
@@ -304,6 +305,8 @@ func _parse_setup_args() -> void:
 			setup.morale = false        # 關掉士氣與潰散（比較用）
 		elif a == "--morale":
 			setup.morale = true
+		elif a == "--no-commanders":
+			setup.commanders = false
 		elif a == "--no-formation":
 			setup.formation = false     # 關掉陣型完整性（比較用，與改版前逐值相同）
 		elif a == "--formation":

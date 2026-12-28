@@ -459,7 +459,7 @@ func _report(note: String) -> void:
 		if bm._alt_any:
 			r["lance_swap"] = bm.n_lance_swap.duplicate()   # 騎槍騎士換成近戰武器的次數（每方）
 			r["lance_back"] = bm.n_lance_back.duplicate()   # 再換回騎槍的次數
-	if bm.morale != null:
+	if bm.morale != null and bm.morale.on:
 		var mo := bm.morale
 		r["morale"] = {"fled": [mo.fled_total(0), mo.fled_total(1)], "routs": [mo.stat_routs[0], mo.stat_routs[1]],
 			"rallies": [mo.stat_rallies[0], mo.stat_rallies[1]],
