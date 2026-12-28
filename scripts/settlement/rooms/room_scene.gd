@@ -74,16 +74,7 @@ func _ready() -> void:
 	apply_light()
 	GameConfig.light_quality_changed.connect(apply_light)
 	add_child(RoomDoor.make("離開", Vector3(0, 0, float(lay["d"]) * 0.5 - 0.4), 2.4, leave))
-	for e: Array in lay.get("npcs", []):
-		# [外觀, 稱呼, x, z, 面向, 說的話, 搭話時做什麼（不寫就只說那句話）]
-		var f := TownFolk.new()
-		f.terrain = terrain
-		var path: Array[Vector3] = [at(Vector2(e[2], e[3]))]
-		if f.setup(e[0], path, e[4], RandomNumberGenerator.new(), lay["nation"], int(e[2] * 3 + e[3] * 5) + 40):
-			add_child(f)
-		else:
-			f.free()
-		add_child(RoomDoor.make("與%s交談" % e[1], path[0], 2.2, e[6] if e.size() > 6 else toast.bind("%s：「%s」" % [e[1], e[5]], 5.0)))
+	_build_npcs()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if not " ".join(OS.get_cmdline_user_args()).contains("--town-shot="):
 		toast("%s　走到門口按 %s 離開、Esc 選單" % [lay["name"], InputBindings.key_text("interact")], 5.0)

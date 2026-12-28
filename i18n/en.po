@@ -2893,3 +2893,12 @@ msgstr "Recruit and buy food: {0}"
 
 msgid "在{0}買賣"
 msgstr "Trade: {0}"
+
+msgid "走進村裡"
+msgstr "Walk into the village"
+
+msgid "「我想徵兵、買糧、賣東西。」"
+msgstr "\"I want to recruit, buy food or sell goods.\""
+
+msgid "「{0}就在村裡，您可以過去找。」"
+msgstr "\"{0} is here in the village. You can go and see them.\""

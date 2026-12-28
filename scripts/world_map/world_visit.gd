@@ -1,13 +1,13 @@
 class_name WorldVisit
 extends RefCounted
-## 從大地圖走進據點：城裡的街道、領主大廳、旅店。直接進室內的，走到門口就回到大地圖；
+## 從大地圖走進據點：城裡的街道、村莊、領主大廳、旅店。直接進室內的，走到門口就回到大地圖；
 ## 從街道進室內的，出來先回街道，走出城門才回大地圖。
 ## 大地圖整個場景先拿下來留著（世界、鏡頭、開著的面板都不動，時間停住），出來時直接放回去，不用重新載入。
 ## 街道用 TownScene、室內用 RoomScene，格局照據點的實景（RoomLayouts）；裡面有誰、能做什麼照世界現在的狀態換掉（furnish）。
 
 const DAY := [6, 17, 20]                   # 幾點起是白天、黃昏、夜晚
 ## 街上的地點能做什麼：名稱裡有這個字 → 商店的哪一頁（WorldShopUi.TABS）；recruit = 徵兵與糧食。照順序取第一個
-const STALLS := [["武器店", "weapon"], ["鍛造場", "weapon"], ["軍械庫", "weapon"], ["防具店", "armor"], ["馬商", "horse"], ["糧商", "food"], ["漁市", "food"], ["魚市場", "food"],
+const STALLS := [["武器店", "weapon"], ["鍛造場", "weapon"], ["軍械庫", "weapon"], ["防具店", "armor"], ["馬商", "horse"], ["糧商", "food"], ["糧行", "food"], ["漁市", "food"], ["魚市場", "food"],
 	["漁獲市場", "food"], ["曬網場", "food"], ["曬魚場", "food"], ["市集", "recruit"], ["兵營", "recruit"], ["訓練場", "recruit"], ["王室衛隊", "recruit"]]
 const STALL_REACH := 5.8                   # 店門口站多近算到；實景檢查保證走得到 5.4 以內
 
@@ -18,9 +18,9 @@ var walked := false                        # 從街道走進室內的
 var ui: WorldRoomUi
 
 
-## 這座據點有沒有這種地方。旅店只有城鎮有，村莊都還沒接
+## 這座據點有沒有這種地方。旅店只有城鎮有，村莊只有外面（街道）
 static func has(s: Dictionary, what: String) -> bool:
-	return WorldQuests.on() and s["kind"] != "village" and (what != "inn" or WorldInn.has(s))
+	return WorldQuests.on() and (s["kind"] != "village" or what == "street") and (what != "inn" or WorldInn.has(s))
 
 
 static func room_of(s: Dictionary, what: String) -> String:
@@ -154,7 +154,34 @@ func street(lay: Dictionary) -> Dictionary:
 	var out := lay.duplicate()
 	out["name"] = WorldDefs.settlement(town)["name"]
 	out["places"] = (lay["places"] as Array).map(func(p): return [p[0], p[1], p[2], "" if stall(p) != "" else p[3]] + p.slice(4))
+	if is_village():
+		_village(out)
 	return out
+
+
+func is_village() -> bool:
+	return WorldDefs.settlement(town)["kind"] == "village"
+
+
+func way_out() -> String:
+	return "離開村子，回到大地圖" if is_village() else "出城，回到大地圖"
+
+
+## 村長與在村裡的領主，站在離村口近的村民位置上（原本的村民讓開）
+func _village(lay: Dictionary) -> void:
+	var gate: Vector2 = lay["spawn"]
+	var folk: Array = (lay["people"] as Array).filter(func(e): return e[0] == "folk")
+	folk.sort_custom(func(a, b): return gate.distance_squared_to(a[1][0]) < gate.distance_squared_to(b[1][0]))
+	var who := [["folk", "村長", func(): WorldVisitUi.steward(ui, self)]]
+	for p in lords():
+		var id: String = p["id"]
+		who.append(["lord:" + WorldBonds.key(id), p["name"], func(): WorldBondsUi.talk(ui, id)])
+	var npcs := []
+	for i in mini(who.size(), folk.size()):
+		var at: Vector2 = folk[i][1][0]
+		npcs.append([who[i][0], who[i][1], at.x, at.y, (gate - at).normalized(), "", who[i][2]])
+	lay["npcs"] = npcs
+	lay["people"] = (lay["people"] as Array).filter(func(e): return not e in folk.slice(0, npcs.size()))
 
 
 ## 街上能互動的地點：[提示文字, 平面圖座標, 做什麼, 騎著馬也行]。place 用原本的格局（牌子還在）
@@ -164,7 +191,7 @@ func stalls(lay: Dictionary) -> Array:
 		var what := stall(p)
 		var at := Vector2(p[1], p[2])
 		if what == "out":
-			out.append(["出城，回到大地圖", at, to_map, true])
+			out.append([way_out(), at, to_map, true])
 		elif what == "recruit":
 			out.append([Lang.t("在{0}徵兵、買糧", [p[0]]), at, func(): WorldEcoUi.show(ui, town), false])
 		elif what != "":

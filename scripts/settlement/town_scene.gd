@@ -111,6 +111,7 @@ func _ready() -> void:
 		var d := RoomDoor.make(e[0], at(e[1]), WorldVisit.STALL_REACH, e[2])
 		d.mounted_ok = e[3]
 		add_child(d)
+	_build_npcs()
 	_build_ui()
 	_build_visit()
 	apply_light()
@@ -244,6 +245,20 @@ func _build_people() -> void:
 		var t := TownHorse.new()
 		t.setup(bs, at(Vector2(h[0], h[1])), deg_to_rad(h[2]), rng.randf() * 5.0)
 		add_child(t)
+
+
+## 可以搭話的人（室內的領主、管事、老闆；從大地圖走進村莊時的村長）
+func _build_npcs() -> void:
+	for e: Array in lay.get("npcs", []):
+		# [外觀, 稱呼, x, z, 面向, 說的話, 搭話時做什麼（不寫就只說那句話）]
+		var f := TownFolk.new()
+		f.terrain = terrain
+		var path: Array[Vector3] = [at(Vector2(e[2], e[3]))]
+		if f.setup(e[0], path, e[4], RandomNumberGenerator.new(), lay["nation"], int(e[2] * 3 + e[3] * 5) + 40):
+			add_child(f)
+		else:
+			f.free()
+		add_child(RoomDoor.make("與%s交談" % e[1], path[0], 2.2, e[6] if e.size() > 6 else toast.bind("%s：「%s」" % [e[1], e[5]], 5.0)))
 
 
 ## 拴在馬廄、門口的馬（只有畫面＋碰撞）
@@ -388,7 +403,7 @@ func to_menu() -> void:
 ## Esc 選單中間那幾列：換一座據點、換部落旗。室內改成「離開」
 func _menu_rows(menu: TownMenu, box: VBoxContainer) -> void:
 	if visit:
-		menu.add_button("出城，回到大地圖", visit.to_map)
+		menu.add_button(visit.way_out(), visit.to_map)
 		return
 	TownScene.pick_rows(box, 20, func(id: String): TownScene.enter(get_tree(), id), lay["id"])
 	if lay.has("culture"):
