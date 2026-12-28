@@ -54,6 +54,8 @@ var eco := {}
 var raids := WorldTribes.fresh()
 ## 好感、俘虜、稱王（WorldBonds）
 var bonds := WorldBonds.fresh()
+## 任務、旅店傭兵（WorldQuests、WorldInn）
+var quests := WorldQuests.fresh()
 
 
 static func save_path() -> String:
@@ -234,6 +236,7 @@ func tick() -> void:
 		WorldBonds.tick(self)
 	if WorldEco.on():
 		WorldEco.tick(self)
+		WorldQuests.tick(self)
 
 
 # ---------------------------------------------------------------------------
@@ -388,6 +391,8 @@ func _move(p: Dictionary, steps: int) -> void:
 			elif p["plan"] == "siege" and p["id"] != WorldDefs.PLAYER:
 				WorldSiege.arrive(self, p, s)
 			events.append({"kind": "arrive", "party": p["id"], "id": go["id"]})
+			if p["id"] == WorldDefs.PLAYER:
+				WorldQuests.arrived(self, go["id"])
 		"party":
 			var q := party(go["id"])
 			if q["fight"] != "" or WorldSiege.storming(self, q):
@@ -481,7 +486,8 @@ func to_dict() -> Dictionary:
 		out.append(d)
 	return {"version": VERSION, "map": WorldDefs.map, "size": [WorldDefs.size.x, WorldDefs.size.y], "ticks": ticks, "parties": out, "fights": fights.duplicate(true),
 		"owners": owners.duplicate(true), "guards": guards.duplicate(), "sieges": sieges.duplicate(true),
-		"campaigns": campaigns.duplicate(true), "calls": calls.duplicate(), "raids": raids.duplicate(true), "eco": eco.duplicate(true), "bonds": bonds.duplicate(true)}
+		"campaigns": campaigns.duplicate(true), "calls": calls.duplicate(), "raids": raids.duplicate(true), "eco": eco.duplicate(true), "bonds": bonds.duplicate(true),
+		"quests": quests.duplicate(true)}
 
 
 ## 格式不對（壞檔、版本不同、別張地圖的、地圖大小變了、少了玩家）回傳 null
@@ -538,6 +544,7 @@ static func from_dict(d: Dictionary) -> WorldState:
 		return null
 	w.eco = WorldEco.load_eco(w, d.get("eco", {}))
 	w.bonds = WorldBonds.read(d.get("bonds", {}))
+	w.quests = WorldQuests.read(d.get("quests", {}))
 	for e in WorldDefs.parties:                # 存檔之後才加進地圖的領主
 		if w.party(e["id"]).is_empty() and not e["id"] in w.bonds["exiled"]:
 			w.parties.append(_new_party(e))
