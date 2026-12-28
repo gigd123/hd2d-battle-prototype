@@ -20,6 +20,7 @@ var can_save := true
 var end := -1                              # 怎麼收場（End），-1 = 還沒
 var done := false                          # 已經寫回名冊（同一場不會寫兩次）
 var relief := false                       # 這一仗是守城，或打跑圍城的敵軍
+var saved_town := ""                      # 替哪座據點解圍、守城
 var _spoils := {}                          # 打贏時的戰利品（WorldEco.spoils）
 var _drill := 0.0                          # 這一場每個士兵分到的經驗（WorldUpgrade.per_head）
 var report: Array[String] = []             # 戰報（第一行是標題）
@@ -128,12 +129,16 @@ static func our_side(w: WorldState, friend := "") -> Array:
 	return [me] + (WorldFight.mates(w, me, me["pos"], [], n) if friend == "" else WorldFight.team(w, friend, me["pos"], n))
 
 
-## 開戰設定：人數只算健康的，列的順序照名冊。玩家的武器、騎馬、英雄、指揮官類型沿用「戰鬥設定」上次的選擇
+## 開戰設定：人數只算健康的，列的順序照名冊。五國地圖玩家用自己身上的裝備（WorldGear）；英雄、指揮官類型（沒有經濟的地圖連武器、騎馬）沿用「戰鬥設定」上次的選擇
 static func make_setup(w: WorldState, ours: Array, theirs: Array) -> BattleSetup:
 	var me: Dictionary = ours[0]
 	var foe: Dictionary = theirs[0]
 	var s := base_setup()
 	s.siege = false
+	var own := WorldGear.weapons(w)            # 有經濟的地圖：帶自己身上的武器、騎自己的馬
+	if not own.is_empty():
+		s.player_weapons = own
+		s.player_mounted = true
 	s.terrain_type = WorldDefs.terrain_at(me["pos"])
 	s.map_size = 0
 	s.random_seed = false
@@ -434,6 +439,9 @@ func _close(how: End, res: BattleResult) -> void:
 	done = true
 	end = how
 	relief = defend or them.any(func(p): return p.get("siege", "") != "")
+	saved_town = town if defend else ""
+	for p in them:                             # 打輸的退走之後就不記得在圍哪裡了
+		saved_town = p.get("siege", "") if saved_town == "" else saved_town
 	if how == End.WIN and WorldEco.on():
 		_spoils = WorldEco.spoils(self, res)
 	if WorldEco.on():
@@ -484,6 +492,8 @@ func _after() -> void:
 			report.append(line)
 	if WorldBonds.on():
 		report.append_array(WorldBonds.after_battle(self))
+	if WorldQuests.on():
+		report.append_array(WorldQuests.after_battle(self, saved_town))
 	world.player()["safe"] = world.ticks + int(WorldDefs.SAFE_HOURS / WorldState.TICK)
 	if can_save:
 		world.save_json(WorldState.save_path())
