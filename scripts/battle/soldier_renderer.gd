@@ -10,6 +10,7 @@ var _shadow_mm: MultiMesh
 var _shadow_mmi: MultiMeshInstance3D
 var _arrow_mm: MultiMesh
 var _arrow_mmi: MultiMeshInstance3D
+var _axes: ThrowingAxeRenderer
 var _n := 0
 
 
@@ -209,6 +210,7 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 	if _shadow_mm and _n > 0:
 		_shadow_mm.buffer = shadow_buf
 	_render_arrows(bm)
+	_axes.render(bm)
 	_render_corpses(bm, cam)
 	_render_loose(bm, cam)
 	_end_frame()
@@ -526,6 +528,9 @@ func _setup_arrows() -> void:
 	_arrow_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_arrow_mmi.custom_aabb = AABB(Vector3(-200, -50, -200), Vector3(400, 150, 400))
 	add_child(_arrow_mmi)
+	if _axes == null:
+		_axes = ThrowingAxeRenderer.new()
+		add_child(_axes)
 
 
 func _setup_shadows(n: int) -> void:

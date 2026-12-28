@@ -129,7 +129,7 @@ func _ready() -> void:
 	chk("D 國精銳狂戰士：雙手斧、突擊標籤、沒有狂暴", eb["weapon_id"] == "axe_ts_fine" and (eb["tags"] as Array).has("assault"), "%s %s" % [eb["weapon_id"], eb["tags"]])
 	# 第二輪：每人隨機武器、騎槍 ⇄ 近戰武器、技能點數
 	var mx: PackedInt32Array = royal["mix"]
-	chk("重裝騎士每人隨機武器：12 人一輪、帶騎槍的 9 人", mx.size() == 12 and _count_lance(mx) == 9, "%d %d" % [mx.size(), _count_lance(mx)])
+	chk("重裝騎士每人隨機武器：20 人一輪、帶騎槍的 13 人", mx.size() == 20 and _count_lance(mx) == 13, "%d %d" % [mx.size(), _count_lance(mx)])
 	var alt := int(royal["alt"])
 	chk("重裝騎士拿騎槍、另外帶劍（換過去再換回來是同一人）", float(royal["couch_dmg"]) > 0.0 and alt >= 0 and float(UnitDefs.get_def(alt)["couch_dmg"]) == 0.0
 		and int(UnitDefs.get_def(alt)["alt"]) == UnitDefs.index_of("tt:a:a_heavy_knight"), UnitDefs.get_def(maxi(alt, 0))["name"])
@@ -152,14 +152,15 @@ func _ready() -> void:
 		and int(bz["skills"]["throwing"]) == 6 and int(ebz["skills"]["throwing"]) == 7
 		and is_equal_approx(bz["armor_reduce"], 0.25) and is_equal_approx(ebz["armor_reduce"], 0.42) and _all_armor(ebz["mix"], 0.42),
 		"%s %s" % [bz["skills"], ebz["skills"]])
-	chk("狂戰士帶 5 把精製投擲斧（一袋；射程 18、傷害 ×1.5×1.18）、近戰照主武器、丟完不換配置", bz["throw_id"] == "throwing_axe_fine" and int(bz["ammo"]) == 5
-		and is_equal_approx(float(bz["range"]), 18.0) and is_equal_approx(float(bz["proj_dmg"]), 1.5 * 1.18) and int(bz["spent"]) == -1
+	chk("狂戰士帶 5 把精製投擲斧（一袋；射程 18、傷害 ×1.6×1.18）、近戰照主武器、丟完不換配置", bz["throw_id"] == "throwing_axe_fine" and int(bz["ammo"]) == 5
+		and is_equal_approx(float(bz["range"]), 18.0) and is_equal_approx(float(bz["proj_dmg"]), 1.6 * 1.18) and int(bz["spent"]) == -1
 		and bz["weapon_id"] == "axe_ts", "%s %s %s" % [bz["throw_id"], bz["proj_dmg"], bz["weapon_id"]])
 	# D 國所有步兵（含盾女）都帶投擲斧，投擲技能照階級 0／2／4／6（Leo 2026-12-27）；狂戰士 6／7 是例外，上面查過
-	# 投擲斧照階級分粗製、一般、精製、頂級（Leo 2026-12-28），越高階越痛
-	var axes := ["throwing_axe_crude", "throwing_axe", "throwing_axe_fine", "throwing_axe_master"]
+	# 投擲斧三種：1～2 階、3 階、4 階（Leo 2026-12-28），越高階越痛、外型不同
+	var axes := ["throwing_axe", "throwing_axe", "throwing_axe_fine", "throwing_axe_master"]
 	var axe_dmg := axes.map(func(a): return float(WeaponDefs.by_id(a)["troop"]["proj_dmg"]))
-	chk("投擲斧四級的傷害一級比一級高", range(1, 4).all(func(i): return axe_dmg[i] > axe_dmg[i - 1]), str(axe_dmg))
+	chk("投擲斧三種的傷害一種比一種高、外型不同", range(2, 4).all(func(i): return axe_dmg[i] > axe_dmg[i - 1])
+		and axes.map(func(a): return int(WeaponDefs.by_id(a)["troop"]["axe_art"])) == [1, 1, 2, 3], str(axe_dmg))
 	for tid in td:
 		if td[tid]["line"] != "infantry":
 			continue

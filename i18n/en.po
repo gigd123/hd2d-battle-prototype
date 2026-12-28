@@ -380,9 +380,6 @@ msgstr "Fine javelin"
 msgid "投擲斧"
 msgstr "Throwing axe"
 
-msgid "粗製投擲斧"
-msgstr "Crude throwing axe"
-
 msgid "精製投擲斧"
 msgstr "Fine throwing axe"
 

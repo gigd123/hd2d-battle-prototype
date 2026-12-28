@@ -181,7 +181,7 @@ const ALL := [
 	#                   彈藥上限（Leo 2026-12-14）：一袋箭 25 支、弩矢 30 支、投擲武器 5 件；
 	#                   高階（第 3 階以上）遠程兵帶兩袋箭或弩矢（UnitDefs 配置欄位 ammo_bags），投擲武器最多一袋
 	#   proj_shield     打在盾上的破盾係數（-1 = 跟弓箭一樣）
-	#   proj            畫面上的投射物："arrow" 箭｜"bolt" 弩矢｜"javelin" 投矛｜"axe" 投擲斧
+	#   proj            畫面上的投射物："arrow" 箭｜"bolt" 弩矢｜"javelin" 投矛｜"axe" 投擲斧（axe_art = 1～3 哪一種外型）
 	# 強弓：射程遠一點、箭重一點，射速一樣（B 國強弓手、D 國精銳弓箭手）
 	{"id": "bow_strong", "prof": "bow", "name": "強弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
@@ -217,21 +217,17 @@ const ALL := [
 	{"id": "throwing_axe", "prof": "one_hand", "name": "投擲斧", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "axe_hs", "kind": "bow", "anim": "throw", "hands": 1,
 		"shield": true, "block": "shield", "max_targets": 1, "attack_move": 0.5, "player": false,
 		"troop": {"range": 18.0, "shot_cd_min": 1.4, "shot_cd_max": 1.8, "shot_anim": 0.5, "proj_dmg": 1.4, "pierce": 0.25,
-			"spread": 0.045, "ammo": 5, "proj_shield": 2.2, "proj": "axe"}},
-	# 投擲斧照兵種階級分級（Leo 2026-12-28）：一階粗製、二階投擲斧、三階精製、四階頂級，只差傷害。以前不分階都是 2.0，同階步兵幾乎不會輸；
-	# 量測（40v40 平原）：現在同階對瓦爾德馬克幾乎全勝、對承胤各有勝負
-	{"id": "throwing_axe_crude", "prof": "one_hand", "name": "粗製投擲斧", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "axe_hs", "kind": "bow", "anim": "throw", "hands": 1,
-		"shield": true, "block": "shield", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 18.0, "shot_cd_min": 1.4, "shot_cd_max": 1.8, "shot_anim": 0.5, "proj_dmg": 1.0, "pierce": 0.25,
-			"spread": 0.045, "ammo": 5, "proj_shield": 2.2, "proj": "axe"}},
+			"spread": 0.045, "ammo": 5, "proj_shield": 2.2, "proj": "axe", "axe_art": 1}},
+	# 投擲斧有三種，照步兵的階級帶（Leo 2026-12-28）：1～2 階投擲斧、3 階精製、4 階頂級。以前不分階都是 2.0，同階步兵幾乎不會輸。
+	# 傷害一種比一種高，丟出去的外型也不同（axe_art，見 ThrowingAxeRenderer）
 	{"id": "throwing_axe_fine", "prof": "one_hand", "name": "精製投擲斧", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "axe_hs", "kind": "bow", "anim": "throw", "hands": 1,
 		"shield": true, "block": "shield", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 18.0, "shot_cd_min": 1.4, "shot_cd_max": 1.8, "shot_anim": 0.5, "proj_dmg": 1.5, "pierce": 0.25,
-			"spread": 0.045, "ammo": 5, "proj_shield": 2.2, "proj": "axe"}},
+		"troop": {"range": 18.0, "shot_cd_min": 1.4, "shot_cd_max": 1.8, "shot_anim": 0.5, "proj_dmg": 1.6, "pierce": 0.25,
+			"spread": 0.045, "ammo": 5, "proj_shield": 2.2, "proj": "axe", "axe_art": 2}},
 	{"id": "throwing_axe_master", "prof": "one_hand", "name": "頂級投擲斧", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "axe_hs", "kind": "bow", "anim": "throw", "hands": 1,
 		"shield": true, "block": "shield", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 18.0, "shot_cd_min": 1.4, "shot_cd_max": 1.8, "shot_anim": 0.5, "proj_dmg": 1.6, "pierce": 0.25,
-			"spread": 0.045, "ammo": 5, "proj_shield": 2.2, "proj": "axe"}},
+		"troop": {"range": 18.0, "shot_cd_min": 1.4, "shot_cd_max": 1.8, "shot_anim": 0.5, "proj_dmg": 1.8, "pierce": 0.25,
+			"spread": 0.045, "ammo": 5, "proj_shield": 2.2, "proj": "axe", "axe_art": 3}},
 	# 短劍：投矛兵的副武器（丟完投矛後用）
 	{"id": "short_sword", "name": "短劍", "layer": "sword", "player": false,
 		"troop": {"reach": 1.4, "dmg_min": 9.0, "dmg_max": 13.0, "cd_min": 0.85, "cd_max": 1.2, "arc_deg": 100.0, "max_targets": 1}},
