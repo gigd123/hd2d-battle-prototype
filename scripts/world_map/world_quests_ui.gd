@@ -62,6 +62,7 @@ static func inn(ui: WorldMapUi, town: String, said := "", part := "") -> void:
 	if part != "men":
 		_head(ui, box, "工作")
 		_jobs(ui, box, "inn:" + town, again)
+		ui._button(box, "「最近有什麼消息？」", func(): WorldRumorsUi.news(ui, town, again), 420)
 	ui._button(box, "離開（Esc）", ui.close_menu, 420)
 
 
