@@ -55,7 +55,7 @@ func _roster() -> void:
 		var kind := WorldCompanions.look(w, d["id"])
 		if kind.begins_with("as:") and BakedSpriteSet.get_set(kind.get_slice(":", 1), true) == null:
 			bad.append([d["id"], kind])
-	chk("新人 4、老手 4、名將 2，五國各 2 位", n == {"novice": 4, "veteran": 4, "famous": 2} and homes.values() == [2, 2, 2, 2, 2])
+	chk("新人 4、老手 4、名將 3，五國各 2 位，境外部落 1 位", n == {"novice": 4, "veteran": 4, "famous": 3} and homes == {"a": 2, "b": 2, "f": 1, "c": 2, "d": 2, "e": 2})
 	chk("等級、留給玩家的點、裝備、旅店裡的外型都對", bad.is_empty(), str(bad))
 	# 走動
 	var moved := {}
@@ -93,7 +93,11 @@ func _hiring() -> void:
 	chk("聲望、等級到了可以單挑，還沒贏不能加入", WorldCompanions.duel_wait(w, "b_qi") == "" and not WorldCompanions.hire(w, "b_qi"))
 	w.mates["won"].append("b_qi")
 	w.mates["feat"] = 12
-	chk("條件到齊就能加入", WorldCompanions.hire(w, "b_qi") and WorldCompanions.hire(w, "d_eskil") and WorldCompanions.loose(w).is_empty())
+	w.eco["renown"] = 600
+	GameConfig.char_stats["knight"].level = 12
+	chk("騎兵不夠，達羅維克不肯來", not WorldCompanions.hire(w, "f_darovik"))
+	_riders(w)
+	chk("條件到齊就能加入", WorldCompanions.hire(w, "b_qi") and WorldCompanions.hire(w, "d_eskil") and WorldCompanions.hire(w, "f_darovik") and WorldCompanions.loose(w).is_empty())
 	# 存檔
 	WorldCompanions.spend(w, "a_barnaby", "engineering")
 	w.mates["on"]["e_hannes"]["hurt"] = 50.0
@@ -107,6 +111,11 @@ func _hiring() -> void:
 		and w2.mates["roles"] == w.mates["roles"] and w2.mates["off"].has("c_nisha") and w2.player()["mates_pay"] == w.player()["mates_pay"] and WorldCompanions.stats(w2, "a_barnaby").skill("engineering") == 7)
 	d.erase("mates")
 	chk("沒有夥伴的舊存檔讀得進來", WorldState.from_dict(d).mates["on"].is_empty() and WorldCompanions.rows().is_empty())
+
+
+func _riders(w: WorldState) -> void:
+	w.player()["troops"].append({"unit": 2, "loadout": "tt:a:a_light_cav", "n": 20, "w": 0, "cap": 20})
+	WorldState.changed(w.player())
 
 
 func _roles() -> void:
@@ -189,6 +198,7 @@ func _team() -> WorldState:
 	w.mates["feat"] = 20
 	w.mates["won"] = ["b_qi"]
 	GameConfig.char_stats["knight"].level = 12
+	_riders(w)
 	for d in WorldCompanions.ROSTER:
 		WorldCompanions.hire(w, d["id"])
 	w.player()["troops"][0]["n"] = 60
@@ -204,11 +214,11 @@ func _field() -> void:
 		r["n"] = ceili(int(r["n"]) * 0.3)
 	WorldState.changed(foe)
 	var b := WorldBattle.create(w, foe["id"])
-	chk("夥伴的配置接在最後面", UnitDefs.count() > UnitDefs.base_count() and b.setup.armies[0].size() >= 11, "%d → %d 種" % [had, UnitDefs.count()])
+	chk("夥伴的配置接在最後面", UnitDefs.count() > UnitDefs.base_count() and b.setup.armies[0].size() >= 12, "%d → %d 種" % [had, UnitDefs.count()])
 	var field := _open(b)
 	var bm := field.battle
 	var c := bm.companions
-	chk("十位都上場，頭上有名字", c != null and c.at.size() == 10 and c._tags.size() == 10)
+	chk("十一位都上場，頭上有名字", c != null and c.at.size() == 11 and c._tags.size() == 11)
 	if c == null:
 		field.free()
 		GameConfig.end_world_battle()
@@ -223,7 +233,7 @@ func _field() -> void:
 	var hits := 0
 	for st: CharacterStats in c._stats.values():
 		hits += (st.battle.get("kill_tiers", []) as Array).reduce(func(n, v): return n + int(v), 0)
-	chk("自己殺敵有記", hits > 0, "10 位共 %d 人；我方剩 %d、敵方剩 %d" % [hits, bm.alive_count[0], bm.alive_count[1]])
+	chk("自己殺敵有記", hits > 0, "11 位共 %d 人；我方剩 %d、敵方剩 %d" % [hits, bm.alive_count[0], bm.alive_count[1]])
 	print("[companions]     ", "\n                 ".join(c.summary_lines()))
 	var down: Array = c.at.keys().filter(func(i): return bm.state[i] == BattleManager.State.DEAD and bm.fled[i] == 0).map(func(i): return c.at[i])
 	var res := BattleResult.capture(bm)
@@ -232,7 +242,7 @@ func _field() -> void:
 	var hurt := WorldCompanions.ids(w).filter(func(id): return WorldCompanions.hurt(w, id))
 	down.sort()
 	hurt.sort()
-	chk("倒下的人重傷，其他人沒事，沒有人死", hurt == down and w.mates["on"].size() == 10, str(hurt))
+	chk("倒下的人重傷，其他人沒事，沒有人死", hurt == down and w.mates["on"].size() == 11, str(hurt))
 	print("[companions]     ", " ／ ".join(b.report))
 	field.free()
 	GameConfig.end_world_battle()
@@ -243,7 +253,7 @@ func _storm() -> void:
 	w.player()["pos"] = WorldState.gate(WorldDefs.settlement("b_castle_lake"))
 	w.player()["siege"] = "b_castle_lake"
 	var field := _open(WorldBattle.create_siege(w, "b_castle_lake"))
-	chk("攻城也都上場", field.battle.companions != null and field.battle.companions.at.size() == 10)
+	chk("攻城也都上場", field.battle.companions != null and field.battle.companions.at.size() == 11)
 	await _run(field, 5.0)
 	field.free()
 	GameConfig.end_world_battle()

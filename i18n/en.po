@@ -3120,3 +3120,6 @@ msgstr "Companions: {0}"
 
 msgid "{0}　生命 {1}"
 msgstr "{0}  Health {1}"
+
+msgid "部隊裡有 {0} 名騎兵（現在 {1}）"
+msgstr "Have {0} cavalry in your party (now {1})"

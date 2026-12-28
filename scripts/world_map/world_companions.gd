@@ -29,7 +29,7 @@ const GRADES := {"novice": "新人", "veteran": "老手", "famous": "名將"}
 const ROLES := {"scouting": "斥侯", "medicine": "軍醫", "supply": "軍需官", "engineering": "工程師"}
 
 ## 名單。skills 已經花掉的點（其餘留給玩家）；stages 幾級起換哪個兵種的裝備 [等級, "國家:兵種", 盔甲（不寫就照兵種）]；lord = 用 LordDefs 那一位的外型與武器。
-## need 名將的條件：renown 聲望、level 玩家等級、duel 單挑贏過、feat 一場仗親手打倒幾人。
+## need 名將的條件：renown 聲望、level 玩家等級、duel 單挑贏過、feat 一場仗親手打倒幾人、riders 部隊裡有幾名騎兵。
 ## 人物背景要保密的不寫在這裡：放在劇情設定檔（WorldBonds.story 的 "companions"），沒有那個檔就用這裡的一般說法
 const ROSTER := [
 	{"id": "a_colette", "name": "柯蕾特", "nation": "a", "grade": "novice", "woman": true, "level": 1, "skills": {}, "prof": {"bow": 15},
@@ -49,6 +49,11 @@ const ROSTER := [
 		"stages": [[1, "b:b_hongyi_rider"]], "need": {"renown": 500, "level": 10, "duel": true},
 		"story": "承胤帝國的前騎兵軍官，離開軍中以後輾轉到了這裡，不提自己的過去。",
 		"join": "「願賭服輸。從今天起，我的馬跟著你的旗走。」"},
+	{"id": "f_darovik", "name": "達羅維克", "nation": "f", "grade": "famous", "level": 20,
+		"skills": {"physique": 5, "power": 5, "riding": 6, "shield": 2}, "prof": {"polearm": 125, "one_hand": 115},
+		"stages": [[1, "f:f_iron_horn"]], "need": {"renown": 600, "level": 12, "riders": 20},
+		"story": "長城外鐵角部的貴族，戴著有角的鐵盔，牽著一匹披甲的馬，獨自來到五國境內。旅店裡的人都不敢坐同一張桌子。",
+		"join": "「你的騎兵騎得不錯，還不夠好。我來教他們怎麼把一面牆撞開。」"},
 	{"id": "c_nisha", "name": "尼莎", "nation": "c", "grade": "novice", "woman": true, "level": 6, "skills": {"scouting": 2, "riding": 1}, "prof": {"bow": 25, "one_hand": 10},
 		"stages": [[1, "c:c_reindeer_scout"], [12, "c:c_snow_deer"]],
 		"story": "伊斯卡爾的牧鹿人，為了找走失的鹿群越走越南，乾脆一路走到了雪化掉的地方。",
@@ -304,11 +309,22 @@ static func needs(w: WorldState, id: String) -> Array:
 	if n.has("level"):
 		var lv: int = GameConfig.char_stats["knight"].level
 		out.append({"text": Lang.t("你的等級 {0}（現在 {1}）", [n["level"], lv]), "ok": lv >= int(n["level"])})
+	if n.has("riders"):
+		var have := riders(w)
+		out.append({"text": Lang.t("部隊裡有 {0} 名騎兵（現在 {1}）", [n["riders"], have]), "ok": have >= int(n["riders"])})
 	if n.has("feat"):
 		out.append({"text": Lang.t("在一場仗裡親手打倒 {0} 人（目前最多 {1} 人）", [n["feat"], w.mates["feat"]]), "ok": int(w.mates["feat"]) >= int(n["feat"])})
 	if n.has("duel"):
 		out.append({"text": "在單挑中打贏對方", "ok": id in w.mates["won"], "duel": true})
 	return out
+
+
+## 玩家部隊裡能打的騎兵有幾名
+static func riders(w: WorldState) -> int:
+	var n := 0
+	for r in w.player()["troops"]:
+		n += int(r["n"]) if int(r["unit"]) == BattleManager.UnitType.CAVALRY else 0
+	return n
 
 
 ## 可不可以單挑："" = 可以，不然是原因
