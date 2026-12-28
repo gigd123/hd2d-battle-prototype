@@ -7,6 +7,8 @@ extends RefCounted
 static func talk(ui: WorldMapUi, id: String, back := Callable(), said := "") -> void:
 	var w: WorldState = ui.view.world
 	var p := w.party(id)
+	if WorldQuests.on():                       # 有信要給他：見面就交
+		said = "\n".join(([said] if said != "" else []) + WorldQuests.met(w, id))
 	var box := ui._open_window(Lang.t("{0}（{1}）", [p["name"], ui._nation(p["nation"])]))
 	about(ui, box, id)
 	if said != "":
@@ -25,6 +27,7 @@ static func talk(ui: WorldMapUi, id: String, back := Callable(), said := "") -> 
 					talk(ui, id, back, Lang.t("對方收下了，好感 +{0}", [WorldBonds.gift(w, id, k)])), 90.0)
 	if p["nation"] != w.player()["nation"]:
 		_ask(ui, box, id, func(why): talk(ui, id, back, why))
+	WorldQuestsUi.lord_button(ui, box, id, func(): talk(ui, id, back))
 	ui._button(box, "離開", back if back.is_valid() else ui.close_menu, 420)
 
 
