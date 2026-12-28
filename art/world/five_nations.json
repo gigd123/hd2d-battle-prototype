@@ -454,8 +454,8 @@
 			"kind": "city",
 			"nation": "b",
 			"at": [
-				-330.0,
-				210.0
+				-129.0,
+				-162.0
 			],
 			"capital": false,
 			"scene": "b_town_terrace"
@@ -466,8 +466,8 @@
 			"kind": "city",
 			"nation": "b",
 			"at": [
-				-129.0,
-				-162.0
+				-330.0,
+				210.0
 			],
 			"capital": false,
 			"scene": "b_town_oasis"
@@ -502,8 +502,8 @@
 			"kind": "castle",
 			"nation": "b",
 			"at": [
-				-118.5,
-				-100.5
+				-286.5,
+				262.5
 			],
 			"capital": false,
 			"scene": "b_castle_desert"
@@ -562,8 +562,8 @@
 			"kind": "castle",
 			"nation": "b",
 			"at": [
-				-286.5,
-				262.5
+				-118.5,
+				-100.5
 			],
 			"capital": false,
 			"scene": "b_castle_karst"
@@ -1155,7 +1155,7 @@
 		{
 			"id": "b_village_court_hill",
 			"name": "望嶺村",
-			"town": "b_town_terrace",
+			"town": "b_town_oasis",
 			"at": [
 				-342.0,
 				195.0
@@ -1164,7 +1164,7 @@
 		{
 			"id": "b_village_hill",
 			"name": "石澗村",
-			"town": "b_town_oasis",
+			"town": "b_town_terrace",
 			"at": [
 				-120.0,
 				-177.0
@@ -1173,7 +1173,7 @@
 		{
 			"id": "b_village_road_hill",
 			"name": "關山村",
-			"town": "b_town_terrace",
+			"town": "b_town_oasis",
 			"at": [
 				-336.0,
 				223.5
@@ -1218,7 +1218,7 @@
 		{
 			"id": "b_village_road_wood",
 			"name": "槐林村",
-			"town": "b_castle_karst",
+			"town": "b_castle_desert",
 			"at": [
 				-294.0,
 				246.0
@@ -1227,7 +1227,7 @@
 		{
 			"id": "b_village_terrace_wood",
 			"name": "茶嶺村",
-			"town": "b_castle_desert",
+			"town": "b_castle_karst",
 			"at": [
 				-118.5,
 				-79.5
@@ -1299,7 +1299,7 @@
 		{
 			"id": "b_village_terrace_farm",
 			"name": "梨坡村",
-			"town": "b_town_oasis",
+			"town": "b_town_terrace",
 			"at": [
 				-111.0,
 				-166.5
