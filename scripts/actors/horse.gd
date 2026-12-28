@@ -27,12 +27,13 @@ extends CharacterBody3D
 
 ## 馬的血量（Phase 4，2026-12-04）：玩家騎馬時被士兵打中，有機率打在馬身上（BattleManager.HORSE_HIT_*）；
 ## 馬死了玩家摔下來（不能再上這匹馬，重生時馬跟著復活）。數值取 TroopDefs.HORSES 的戰馬；--no-horse-hp 或攻城戰時馬不會受傷
-var max_hp := 120.0
-var hp := 120.0
+var max_hp: float = TroopDefs.HORSES["warhorse"]["hp"]
+var hp := max_hp
 var dead := false
-var armor_mult := 1.0                  # 1 − 馬鎧減傷
+var armor_mult: float = 1.0 - float(TroopDefs.HORSES["warhorse"]["armor_reduce"])      # 1 − 馬鎧減傷
 ## 坐騎種類（TroopDefs.HORSES 的 id；"" = 玩家原本的戰馬）。玩家騎走空馬時換成那匹空馬的種類（2026-12-18 Leo：騎馴鹿／雪鹿
-## 不論騎手國家都有鹿的移速：鹿的基礎速度、雪地不減速再乘 snow_move）。重生時變回原本的戰馬
+## 不論騎手國家都有鹿的移速：鹿的基礎速度、雪地不減速再乘 snow_move）。重生時變回自己的馬（own_kind）
+var own_kind := ""                     # 玩家自己的馬；大地圖上買了別的馬才會換（set_own）
 var kind := "":
 	set(v):
 		var redraw := v != kind and is_node_ready() and TroopDefs.mount_art(v) != TroopDefs.mount_art(kind)
@@ -201,11 +202,25 @@ func mount_snow_mult() -> float:
 	return sm / terrain.cav_ground_speed if sm > 0.0 else 0.0
 
 
+## 換成這種坐騎：畫面、速度跟著 kind，血量上限與馬鎧也照 TroopDefs.HORSES；血補滿
+func ride_as(horse_id: String) -> void:
+	kind = horse_id
+	var d: Dictionary = TroopDefs.HORSES[horse_id if horse_id != "" else "warhorse"]
+	max_hp = d["hp"]
+	hp = max_hp
+	armor_mult = 1.0 - float(d["armor_reduce"])
+
+
+## 玩家自己的馬是哪一種（WorldGear）
+func set_own(horse_id: String) -> void:
+	own_kind = horse_id
+	ride_as(own_kind)
+
+
 ## 重生時馬跟著復活
 func revive() -> void:
 	dead = false
-	kind = ""
-	hp = max_hp
+	ride_as(own_kind)
 	var cs := get_node_or_null("Shape") as CollisionShape3D
 	if cs:
 		cs.set_deferred("disabled", false)

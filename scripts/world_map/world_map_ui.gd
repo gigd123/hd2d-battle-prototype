@@ -45,7 +45,8 @@ func _ready() -> void:
 		_speed_btns.append(_button(row, "×%d" % view.SPEEDS[k], func(): view.speed_i = k, 52))
 	if WorldEco.on():
 		_troops_btn = _button(row, "部隊（U）", show_troops, 120)
-		_skills_btn = _button(row, "隊伍技能（K）", show_skills, 130)
+		_skills_btn = _button(row, "技能（K）", show_skills, 100)
+		_button(row, "裝備（I）", show_gear, 100)
 	_button(row, "選單", toggle_menu, 80)
 	var hint := _label(self, 14)
 	hint.text = "左鍵：移動／進城／追軍隊　空白鍵：等待或停下　1 2 3：速度　WASD：看別處　F：回到自己　滾輪：遠近" + ("　M：全圖" if WorldDefs.grid else "")
@@ -142,8 +143,8 @@ func refresh() -> void:
 		_troops_btn.text = Lang.t("部隊（U）　{0} 人可升級", [ready]) if ready > 0 else "部隊（U）"
 		_troops_btn.modulate = Color(0.6, 1.0, 0.6) if ready > 0 else Color.WHITE
 	if _skills_btn:
-		var left: int = GameConfig.char_stats["knight"].party_points()
-		_skills_btn.text = Lang.t("隊伍技能（K）　{0} 點", [left]) if left > 0 else "隊伍技能（K）"
+		var left: int = GameConfig.char_stats["knight"].points
+		_skills_btn.text = Lang.t("技能（K）　{0} 點", [left]) if left > 0 else "技能（K）"
 		_skills_btn.modulate = Color(0.6, 1.0, 0.6) if left > 0 else Color.WHITE
 	_toast_t -= get_process_delta_time()
 	_toast.visible = _toast_t > 0.0
@@ -250,7 +251,8 @@ func _build_town() -> void:
 	var row := HBoxContainer.new()
 	box.add_child(row)
 	if WorldEco.on():
-		_button(row, "徵兵與糧食", func(): WorldEcoUi.show(self, _town_id), 160)
+		_button(row, "徵兵與糧食", func(): WorldEcoUi.show(self, _town_id), 130)
+		_button(row, "商店", func(): WorldShopUi.show(self, _town_id), 80)
 	if WorldBonds.on():
 		_button(row, "與領主交談", func(): WorldBondsUi.in_town(self, _town_id), 130)
 	_town_wait = _button(row, "", func(): view.toggle_wait(), 200)
@@ -314,10 +316,16 @@ func show_troops() -> void:
 		WorldUpgradeUi.show(self)
 
 
-## 隊伍技能的視窗
+## 人物技能與隊伍技能的視窗
 func show_skills() -> void:
 	if WorldEco.on() and _menu == null:
 		WorldSkillsUi.show(self)
+
+
+## 自己的裝備
+func show_gear() -> void:
+	if WorldEco.on() and _menu == null:
+		WorldShopUi.show_gear(self)
 
 
 ## 蓋住畫面的視窗（選單、遭遇、戰報共用，開著時時間停住）。Esc 關掉

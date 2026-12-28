@@ -1,7 +1,7 @@
 class_name WorldLoot
 extends RefCounted
 ## 掉落的裝備（2026-12-27）：倒下的敵人身上穿的、拿的、騎的，有機會撿到，放進 WorldState.eco.goods，到據點賣錢。
-## 物品 id = "種類:編號"：weapon（WeaponDefs）、shield、armor（UnitDefs）、horse（TroopDefs.HORSES）。以後商店、玩家穿裝備用同一套 id 與 price()。
+## 物品 id = "種類:編號"：weapon（WeaponDefs）、shield、armor（UnitDefs）、horse（TroopDefs.HORSES）。商店（WorldShop）、玩家穿戴（WorldGear）用同一套 id 與 price()。
 
 const CHANCE := {"weapon": 0.30, "shield": 0.30, "armor": 0.25, "horse": 0.20}      # 每件撿得到的機會（其他壞了、跑了）
 const BANDIT := 2.5                        # 強盜身上帶著搶來的東西，機會乘這個
@@ -44,11 +44,15 @@ static func sell_price(id: String, s: Dictionary) -> int:
 	return maxi(int(price(id) * float(SELL[s["kind"]])), 1)
 
 
+## 騎兵在馬上用的那一版，拿下來就是一般的武器：玩家撿到能用，價錢一樣
+const ON_FOOT := {"cav_sword": "sword", "cav_axe": "axe_hl", "cav_mace": "mace_hl", "cav_greatsword": "greatsword"}
+
+
 ## 一個人身上有哪些東西
 static func kit(d: Dictionary) -> Array:
-	var out: Array = ["weapon:" + str(d["weapon_id"])]
+	var out: Array = ["weapon:" + str(ON_FOOT.get(d["weapon_id"], d["weapon_id"]))]
 	if d["sidearm_id"] != "":
-		out.append("weapon:" + str(d["sidearm_id"]))
+		out.append("weapon:" + str(ON_FOOT.get(d["sidearm_id"], d["sidearm_id"])))
 	if d["shield_id"] != "none":
 		out.append("shield:" + str(d["shield_id"]))
 	for part in UnitDefs.ARMOR_PARTS:
@@ -93,11 +97,19 @@ static func add(w: WorldState, items: Dictionary) -> void:
 		goods[id] = int(goods.get(id, 0)) + int(items[id])
 
 
-## 在城堡、城鎮全部賣掉值多少
-static func worth(items: Dictionary) -> int:
+## 從行李拿走 n 件；要先確定有這麼多
+static func take(w: WorldState, id: String, n: int) -> void:
+	var goods: Dictionary = w.eco["goods"]
+	goods[id] = int(goods[id]) - n
+	if goods[id] <= 0:
+		goods.erase(id)
+
+
+## 在這裡全部賣掉值多少；沒寫哪裡 = 城堡、城鎮
+static func worth(items: Dictionary, s := {"kind": "city"}) -> int:
 	var sum := 0
 	for id in items:
-		sum += int(items[id]) * sell_price(id, {"kind": "city"})
+		sum += int(items[id]) * sell_price(id, s)
 	return sum
 
 
@@ -110,13 +122,10 @@ static func sorted(items: Dictionary) -> Array:
 
 ## 賣 n 件，回傳拿到多少錢
 static func sell(w: WorldState, s: Dictionary, id: String, n: int) -> int:
-	var goods: Dictionary = w.eco["goods"]
-	n = mini(n, int(goods.get(id, 0)))
+	n = mini(n, int(w.eco["goods"].get(id, 0)))
 	if n <= 0:
 		return 0
-	goods[id] -= n
-	if goods[id] == 0:
-		goods.erase(id)
+	take(w, id, n)
 	var got := n * sell_price(id, s)
 	w.eco["gold"] += got
 	return got

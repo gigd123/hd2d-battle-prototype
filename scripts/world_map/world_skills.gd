@@ -2,7 +2,7 @@ class_name WorldSkills
 extends RefCounted
 ## 玩家的隊伍技能（2026-12-28，只有五國地圖）：只影響大地圖，不加士兵的傷害、血量或任何戰場上的能力。數值都在這裡，全部暫定。
 ##
-## 點數跟人物技能分開：每升一級各得 1 點（CharacterStats.party_points），所以選隊伍技能不會讓人變弱。
+## 跟人物技能共用技能點，每升一級 1 點（Leo 2026-12-28）；戰場技能以後另外算。
 ## 等級與點數存在騎士那一份 CharacterStats，重新開局一起歸零。領主沒有這些技能，只有統率（WorldDefs.COMMAND）。
 
 const MARCH_PER := 0.03          # 行軍：10 點 +30%，跟全騎兵的加成一樣
@@ -65,9 +65,9 @@ static func effect(id: String, v: int) -> String:
 	return ""
 
 
-## 加一點。回傳有沒有加成
+## 加一點，人物技能也從這裡加。回傳有沒有加成
 static func spend(w: WorldState, id: String) -> bool:
-	if not GameConfig.char_stats["knight"].spend_party(id):
+	if not GameConfig.char_stats["knight"].spend_point(id):
 		return false
 	WorldSiege.hurry(w)                        # 正在圍城時加工程，馬上算進去
 	GameConfig.save_progress()

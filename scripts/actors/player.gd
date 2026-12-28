@@ -35,7 +35,7 @@ const FALL_SAFE := 2.5
 const FALL_DMG_PER_M := 15.0
 var _fall_top := INF          # 離開地面後到過的最高點（站在地上時是 INF）
 @export var max_hp := 250.0
-## 四部位盔甲（UnitDefs.ARMORS 的 id）：受到的傷害 × (1 − 總減傷)，跟士兵同一套。目前都沒穿
+## 四部位盔甲（UnitDefs.ARMORS 的 id）：受到的傷害 × (1 − 總減傷)，跟士兵同一套。大地圖照身上穿的（WorldGear），測試平台都沒穿
 var armor: Dictionary = UnitDefs.NO_ARMOR
 @export var mount_range := 3.0
 @export var mount_duration := 0.35
@@ -116,6 +116,7 @@ var skill_hp_mult := 1.0
 var _hp_applied := 1.0
 ## 盾的原始耐久（盾防技能另外乘）
 var _shield_base: float = UnitDefs.SHIELDS[UnitDefs.PLAYER_SHIELD]["shield_hp"]
+var _shield_angle: float = UnitDefs.SHIELDS[UnitDefs.PLAYER_SHIELD]["block_angle_deg"]
 ## 指揮官技能的動作（只有畫面）：&"warcry" 戰吼／重整號令（高舉武器揮動）、&"slam" 猛擊（從頭頂往下砸；騎馬時往馬側前方劈）
 ## 猛擊（玩家按 R）：先把武器往右後方拉滿停 SLAM_RAISE 秒，再播 0.6 秒的橫掃動作（2026-12-13 從砸地改）；動作的 32% 時掃過正前方＝結算傷害的時刻
 const SLAM_RAISE := 0.3
@@ -241,6 +242,15 @@ func stats() -> CharacterStats:
 func refresh_stats() -> void:
 	_reapply_hp(true)
 	_refresh_shield()
+
+
+## 換一面盾（WorldGear，開戰前）：耐久與擋得到的角度照 UnitDefs.SHIELDS，耐久補滿
+func set_shield(id: String) -> void:
+	var d: Dictionary = UnitDefs.SHIELDS[id]
+	_shield_base = d["shield_hp"]
+	_shield_angle = d["block_angle_deg"]
+	_refresh_shield()
+	shield_hp = shield_max
 
 
 ## 盾防：盾耐久上限 = 原始耐久 × 倍率；目前耐久照比例換算（已經破了的盾還是破的）
@@ -737,7 +747,7 @@ func _guard_angle() -> float:
 	if wdef["block"] == "shield" and guard_kind() == "weapon":
 		return BROKEN_PARRY_ANGLE
 	if guard_kind() == "shield":
-		return float(wdef["block_angle_deg"]) + stats().shield_angle_bonus()    # 盾防：舉盾可擋的角度
+		return _shield_angle + stats().shield_angle_bonus()    # 盾防：舉盾可擋的角度
 	return float(wdef["block_angle_deg"])
 
 
@@ -1086,7 +1096,7 @@ func _take_loose_horse(k := -1) -> bool:
 	else:
 		lh.spawn(horse.global_position, Vector3.ZERO, horse.forward(), team, horse.hp, true, horse.kind)
 	horse.revive()
-	horse.kind = new_kind
+	horse.ride_as(new_kind)
 	horse.hp = minf(new_hp, horse.max_hp)
 	horse.teleport(to, atan2(f.x, f.z))
 	lh.n_player_take += 1

@@ -128,12 +128,16 @@ static func our_side(w: WorldState, friend := "") -> Array:
 	return [me] + (WorldFight.mates(w, me, me["pos"], [], n) if friend == "" else WorldFight.team(w, friend, me["pos"], n))
 
 
-## 開戰設定：人數只算健康的，列的順序照名冊。玩家的武器、騎馬、英雄、指揮官類型沿用「戰鬥設定」上次的選擇
+## 開戰設定：人數只算健康的，列的順序照名冊。五國地圖玩家用自己身上的裝備（WorldGear）；英雄、指揮官類型（沒有經濟的地圖連武器、騎馬）沿用「戰鬥設定」上次的選擇
 static func make_setup(w: WorldState, ours: Array, theirs: Array) -> BattleSetup:
 	var me: Dictionary = ours[0]
 	var foe: Dictionary = theirs[0]
 	var s := base_setup()
 	s.siege = false
+	var own := WorldGear.weapons(w)            # 有經濟的地圖：帶自己身上的武器、騎自己的馬
+	if not own.is_empty():
+		s.player_weapons = own
+		s.player_mounted = true
 	s.terrain_type = WorldDefs.terrain_at(me["pos"])
 	s.map_size = 0
 	s.random_seed = false

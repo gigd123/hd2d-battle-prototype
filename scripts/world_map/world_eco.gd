@@ -9,7 +9,8 @@ extends RefCounted
 ##   late／hungry  連續幾天發不出軍餉／連續幾小時沒東西吃
 ##   hired   這一批已經徵走的人 {據點 id: {"k": 第幾批, 兵種 id: 人數}}；每批有哪些人是算出來的，不用存
 ##   renown  聲望，不會低於 0
-##   goods   撿到的裝備 {物品 id: 件數}，見 WorldLoot
+##   goods   行李：撿到、買來還沒穿的裝備 {物品 id: 件數}，見 WorldLoot
+##   gear    玩家身上穿戴的，見 WorldGear　　bought  這一批商店已經買走的，見 WorldShop
 
 static var enabled := true                 # 檢查舊規則時關掉：玩家 80 人、免費補兵
 
@@ -64,7 +65,8 @@ static func setup(w: WorldState) -> void:
 	me["troops"] = []
 	for line in START:
 		_add(me, TroopTree.config_id(me["nation"], _picks(me["nation"], line, 1)[0]), START[line])
-	w.eco = {"gold": START_GOLD, "tab": 0.0, "food": eaters(me) * START_FOOD_DAYS, "late": 0, "hungry": 0, "hired": {}, "goods": {}, "renown": 0}
+	w.eco = {"gold": START_GOLD, "tab": 0.0, "food": eaters(me) * START_FOOD_DAYS, "late": 0, "hungry": 0, "hired": {}, "goods": {}, "renown": 0,
+		"gear": WorldGear.START.duplicate(true), "bought": {}}
 	WorldBandits.fill(w)
 
 
@@ -75,7 +77,8 @@ static func load_eco(w: WorldState, d: Dictionary) -> Dictionary:
 	for p in w.parties.filter(WorldBandits.is_one):      # 分種類之前的存檔
 		p.merge({"gang": "any", "land": "a"})
 	if d.is_empty():
-		return {"gold": START_GOLD, "tab": 0.0, "food": eaters(w.player()) * START_FOOD_DAYS, "late": 0, "hungry": 0, "hired": {}, "goods": {}, "renown": 0}
+		return {"gold": START_GOLD, "tab": 0.0, "food": eaters(w.player()) * START_FOOD_DAYS, "late": 0, "hungry": 0, "hired": {}, "goods": {}, "renown": 0,
+			"gear": WorldGear.START.duplicate(true), "bought": {}}
 	var e := d.duplicate(true)
 	for k in ["gold", "late", "hungry"]:
 		e[k] = int(e[k])
@@ -84,9 +87,12 @@ static func load_eco(w: WorldState, d: Dictionary) -> Dictionary:
 		e[k] = snappedf(e[k], WorldState.GRAIN)
 	for id in e["goods"]:
 		e["goods"][id] = int(e["goods"][id])
-	for id in e["hired"]:
-		for k in e["hired"][id]:
-			e["hired"][id][k] = int(e["hired"][id][k])
+	e["gear"] = WorldGear.load_gear(e.get("gear", {}))
+	e["bought"] = e.get("bought", {})      # 有商店之前的存檔沒有
+	for book in ["hired", "bought"]:
+		for id in e[book]:
+			for k in e[book][id]:
+				e[book][id][k] = int(e[book][id][k])
 	return e
 
 
@@ -441,13 +447,13 @@ static func lead_xp(b: WorldBattle, res: BattleResult) -> String:
 	var xp := sum * CharacterStats.XP_POOL_SHARE / b.us.size()
 	var up := st.gain_xp(xp)
 	GameConfig.save_progress()
-	return Lang.t("經驗 +{0}", [roundi(xp)]) + (Lang.t("，升到 {0} 級，人物技能點 +{1}、隊伍技能點 +{2}", [st.level, up * CharacterStats.POINTS_PER_LEVEL, up * CharacterStats.PARTY_PER_LEVEL]) if up > 0 else "")
+	return Lang.t("經驗 +{0}", [roundi(xp)]) + (Lang.t("，升到 {0} 級，技能點 +{1}", [st.level, up * CharacterStats.POINTS_PER_LEVEL]) if up > 0 else "")
 
 
-## 被俘：錢被搜走一半，糧食與撿到的裝備全沒了。回傳戰報那一行
+## 被俘：錢被搜走一半，糧食與行李裡的裝備全沒了；身上穿的留著。回傳戰報那一行
 static func captured(w: WorldState) -> String:
 	var lost := int(int(w.eco["gold"]) * CAPTURED_LOSE)
 	w.eco["gold"] -= lost
 	w.eco["food"] = 0.0
 	w.eco["goods"] = {}
-	return Lang.t("被搜走 {0} 金，糧食和撿來的裝備全部丟了", [lost])
+	return Lang.t("被搜走 {0} 金，糧食和行李裡的裝備全部丟了", [lost])

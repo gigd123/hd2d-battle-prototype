@@ -1,8 +1,9 @@
 extends Node
 ## 大地圖經濟檢查（不開畫面）：godot --headless --path . res://scenes/world_eco_check.tscn
-## 後面加 -- rules、-- play、-- view 可以只跑一部分。結尾 PASS／FAIL。
-##   skills 隊伍技能：點數、六項效果、舊存檔、視窗
+## 後面加 -- rules、-- skills、-- shop、-- play、-- view 可以只跑一部分。結尾 PASS／FAIL。
+##   skills 隊伍技能：點數、六項效果、視窗
 ##   rules  開局、價錢、徵兵、買糧、軍餉、缺糧、戰利品、被俘、強盜、存讀檔
+##   shop   商店的貨色、買賣、穿脫、存讀檔，真的開一場野戰與攻城看裝備有沒有帶進去
 ##   play   電腦替玩家從 20 人玩 60 天（打強盜、回城補人買糧、照自動結算），看收支養不養得起；加 --seeds=幾次、--from=從第幾次、--mix（隊伍技能輪流加；不加就全部加統率）
 ##   view   視窗打得開、按鈕有作用
 
@@ -17,9 +18,12 @@ func chk(what: String, good: bool, detail := "") -> void:
 func _ready() -> void:
 	WorldDefs.use(WorldDefs.FIVE)
 	var parts := Array(OS.get_cmdline_user_args())
-	var all := not parts.any(func(a): return a in ["rules", "skills", "play", "view"])
+	var all := not parts.any(func(a): return a in ["rules", "skills", "shop", "play", "view"])
 	if all or "rules" in parts:
 		_rules()
+	if all or "shop" in parts:
+		_shop_rules()
+		_dressed()
 	if all or "skills" in parts:
 		await _skills()
 	if all or "play" in parts:
@@ -339,17 +343,14 @@ func _skills() -> void:
 	var st: CharacterStats = GameConfig.char_stats["knight"]
 	st.reset_growth()
 	var w := _quiet()
-	chk("1 級沒有隊伍技能點", st.party_points() == 0 and not WorldSkills.spend(w, "march"))
+	chk("1 級沒有技能點", st.points == 0 and not WorldSkills.spend(w, "march"))
 	st.gain_xp(CharacterStats.xp_need(1) + CharacterStats.xp_need(2))
-	chk("升兩級：人物技能點、隊伍技能點各 2，分開用", st.level == 3 and st.points == 2 and st.party_points() == 2 and WorldSkills.spend(w, "march") and st.points == 2 and st.party_points() == 1)
+	chk("升兩級得 2 點，人物技能與隊伍技能共用", st.level == 3 and st.points == 2 and WorldSkills.spend(w, "march") and WorldSkills.spend(w, "power") and st.points == 0 and not WorldSkills.spend(w, "march") and st.total_points() == 2)
 	var copy := CharacterStats.new()
 	copy.load_dict(JSON.parse_string(JSON.stringify(st.to_dict())))
-	chk("存讀檔一樣", copy.skill("march") == 1 and copy.party_points() == 1 and copy.points == 2)
-	copy = CharacterStats.new()
-	copy.load_dict({"level": 6, "points": 2, "skills": {"command": 3}})
-	chk("舊存檔：統率留著，當時花的人物技能點退回", copy.skill("command") == 3 and copy.points == 5 and copy.party_points() == 2)
+	chk("存讀檔一樣", copy.skill("march") == 1 and copy.skill("power") == 1 and copy.points == 0)
 	st.reset_growth()
-	st.level = 200
+	st.points = 1
 	# 每一項都跟 0 點比，而且只有玩家有
 	var me := w.player()
 	var lord: Dictionary = w.parties.filter(func(p): return WorldBonds.is_lord(p["id"]))[0]
@@ -418,12 +419,122 @@ func _skills() -> void:
 	view._unhandled_input(key)
 	for i in 6:                                # 第 6 次沒點數了，按鈕按不動
 		await get_tree().process_frame
-		var plus: Array = view.ui._menu.find_children("*", "Button", true, false).filter(func(b): return b.text == "＋1")
+		var plus: Array = view.ui._menu.find_children("*", "Button", true, false).filter(func(b): return b.text == "＋1").slice(CharacterStats.SKILLS.size() - 1)
 		if not plus[i].disabled:
 			plus[i].pressed.emit()
-	chk("按 K 打開、每一列的＋1 加對技能、點數用完就停", CharacterStats.PARTY_SKILLS.map(func(d): return st.skill(d["id"])) == [1, 1, 1, 1, 1, 0] and st.party_points() == 0 and st.points == 5)
+	chk("按 K 打開、每一列的＋1 加對技能、點數用完就停", CharacterStats.PARTY_SKILLS.map(func(d): return st.skill(d["id"])) == [1, 1, 1, 1, 0, 0] and st.skill(CharacterStats.SKILLS[-1]["id"]) == 1 and st.points == 0)
 	view.free()
 	st.reset_growth()
+# ---------------------------------------------------------------------------
+# 商店與裝備
+# ---------------------------------------------------------------------------
+func _shop_rules() -> void:
+	var w := _quiet()
+	# 每座據點、20 批貨：都買得到東西、都能穿、品質不超過據點大小、買價高於賣價
+	var good := true
+	var seen := {}
+	var full := {}
+	for s in WorldDefs.settlements + WorldDefs.villages:
+		for k in 20:
+			w.ticks = int(k * WorldEco.RESTOCK_DAYS * 24.0 / WorldState.TICK)
+			var of := WorldShop.offers(w, s)
+			if s["kind"] == "village":
+				good = good and of.is_empty()
+				continue
+			good = good and not of.is_empty()
+			for o in of:
+				good = good and WorldGear.usable(o["id"]) and o["left"] > 0 and o["price"] > WorldLoot.price(o["id"]) and WorldGear.text(o["id"]) != "" \
+					and WorldShop.pool(s["nation"])[o["id"]] <= WorldShop.TOP[WorldEco._size_of(s)]
+				seen.get_or_add(s["nation"], {})[o["id"]] = true
+	chk("67 座據點 20 批貨都有東西、都能用、不超過據點的階級；村莊不賣裝備", good)
+	for n in ["a", "b", "c", "d", "e"]:
+		full[n] = "%d／%d" % [seen[n].size(), WorldShop.pool(n).size()]
+		good = good and seen[n].size() == WorldShop.pool(n).size()
+	chk("每國做得出來的東西遲早都會上架", good, str(full))
+	chk("各國有特色：陌刀只在承胤、鹿只在伊斯卡爾、鋼鐵板甲只在艾森哈特", ["weapon:modao", "horse:snow_deer", "armor:steel_plate"].map(func(id): return "".join(["a", "b", "c", "d", "e"].filter(func(n): return WorldShop.pool(n).has(id)))) == ["b", "c", "e"])
+	var weapons := {}
+	for n in WorldShop.WEAPONS:
+		weapons.merge(WorldShop.WEAPONS[n])
+	chk("玩家能用的武器都有地方買", WeaponDefs.player_indices().all(func(i): return weapons.has(WeaponDefs.ALL[i]["id"])))
+	# 買賣
+	w = _quiet()
+	var s := WorldDefs.settlement("a_capital")
+	var o: Dictionary = WorldShop.offers(w, s).filter(func(q): return WorldShop.kind(q["id"]) == "armor")[-1]
+	w.eco["gold"] = o["price"] - 1
+	chk("錢不夠買不成", not WorldShop.buy(w, s, o["id"]) and w.eco["goods"].is_empty())
+	w.eco["gold"] = 100000
+	var n := 0
+	while WorldShop.buy(w, s, o["id"]):
+		n += 1
+	chk("買到缺貨為止、扣錢、進行李", n == o["left"] and w.eco["gold"] == 100000 - n * o["price"] and w.eco["goods"] == {o["id"]: n} and not WorldShop.buy(w, s, "weapon:不存在"))
+	chk("買了再賣一定虧", WorldLoot.sell_price(o["id"], s) < o["price"] / 2)
+	w.ticks += int(WorldEco.RESTOCK_DAYS * 24.0 / WorldState.TICK)
+	chk("過幾天換一批貨", WorldShop.offers(w, s).all(func(q): return q["left"] > 0))
+	var food: float = w.eco["food"]
+	var had: int = w.eco["gold"]
+	chk("賣糧：錢對、最多賣光、沒有套利", WorldShop.sell_food(w, s, 100) == 20 and w.eco["food"] == food - 100.0 and w.eco["gold"] == had + 20 and WorldShop.sell_food(w, s, 99999) > 0 and w.eco["food"] >= 0.0
+		and WorldEco.FOOD_PRICE.values().max() * WorldEco.FOOD_SNOW * WorldShop.FOOD_SELL < WorldEco.FOOD_PRICE.values().min())
+	# 穿脫
+	w = _quiet()
+	var g: Dictionary = w.eco["gear"]
+	w.eco["goods"] = {"armor:mail": 1, "armor:plate": 1, "shield:large_shield": 1, "shield:pavise": 1, "horse:snow_deer": 1, "horse:war_elephant": 1, "weapon:modao": 1, "weapon:sword": 1, "weapon:lance": 1}
+	chk("穿盔甲、換一件舊的回到行李", WorldGear.wear(w, "armor:mail") and WorldGear.wear(w, "armor:plate") and g["body"] == "armor:plate" and w.eco["goods"]["armor:mail"] == 1 and not w.eco["goods"].has("armor:plate") and WorldGear.reduce(w) == 40)
+	chk("換盾、換馬；方盾、戰象、騎槍不能用", WorldGear.wear(w, "shield:large_shield") and WorldGear.wear(w, "horse:snow_deer") and w.eco["goods"]["horse:warhorse"] == 1
+		and not WorldGear.wear(w, "shield:pavise") and not WorldGear.wear(w, "horse:war_elephant") and not WorldGear.wear(w, "weapon:lance"))
+	chk("武器滿了、重複的不能帶，放下一把才行", not WorldGear.wear(w, "weapon:modao") and WorldGear.remove(w, "weapon:bow") and not WorldGear.wear(w, "weapon:sword") and WorldGear.wear(w, "weapon:modao") and w.eco["goods"]["weapon:bow"] == 1)
+	WorldGear.first(w, "weapon:modao")
+	chk("先拿陌刀", WorldGear.weapons(w) == ["modao", "sword", "spear"])
+	chk("盾、馬不能空著，武器至少一把", not WorldGear.remove(w, "shield:large_shield") and not WorldGear.remove(w, "horse:snow_deer") and WorldGear.remove(w, "weapon:sword") and WorldGear.remove(w, "weapon:spear") and not WorldGear.remove(w, "weapon:modao"))
+	chk("沒有的東西穿不上", not WorldGear.wear(w, "armor:helmet"))
+	WorldShop.buy(w, s, WorldShop.offers(w, s)[0]["id"])
+	var v := WorldState.from_dict(JSON.parse_string(JSON.stringify(w.to_dict(), "", true, true)))
+	chk("裝備、買走的貨存讀檔相同", v.to_dict() == w.to_dict() and v.eco["bought"].size() == 1, _diff(w.to_dict(), v.to_dict()))
+	var old := w.to_dict()
+	old["eco"].erase("gear")
+	old["eco"].erase("bought")
+	v = WorldState.from_dict(JSON.parse_string(JSON.stringify(old, "", true, true)))
+	chk("沒有商店的舊存檔：給開局那一身", v.eco["gear"] == WorldGear.START and v.eco["bought"].is_empty())
+	chk("壞掉的裝備紀錄也讀得進來", WorldGear.load_gear({"weapons": ["weapon:沒有"], "body": "armor:helmet", "shield": "", "horse": "horse:沒有"}) == WorldGear.START)
+	WorldEco.captured(w)
+	chk("被俘：行李沒了、身上的還在", w.eco["goods"].is_empty() and w.eco["gear"]["body"] == "armor:plate")
+	chk("開局的裝備沒有被改到", WorldState.new_game().eco["gear"] == WorldGear.START and WorldGear.START["body"] == "")
+
+
+## 真的進戰場：玩家身上是買來的那一身
+func _dressed() -> void:
+	for siege in [false, true]:
+		var w := _quiet()
+		w.eco["goods"] = {"armor:plate": 1, "armor:helmet": 1, "shield:large_shield": 1, "horse:light_horse": 1, "weapon:modao": 1}
+		WorldGear.remove(w, "weapon:bow")
+		for id in w.eco["goods"].keys():
+			WorldGear.wear(w, id)
+		var b: WorldBattle
+		if siege:
+			w.player()["pos"] = WorldState.gate(WorldDefs.settlement("b_castle_lake"))
+			w.player()["siege"] = "b_castle_lake"
+			b = WorldBattle.create_siege(w, "b_castle_lake")
+		else:
+			var foe := w.party("lord_b_castle_lake")
+			foe["inside"] = ""
+			foe["pos"] = w.player()["pos"]
+			b = WorldBattle.create(w, foe["id"])
+		b.can_save = false
+		GameConfig.begin_world_battle(b)
+		var field: Battlefield = load("res://scenes/battlefield.tscn").instantiate()
+		add_child(field)
+		var p := field.player
+		chk("%s：武器、盾、馬、盔甲都帶進去" % ("攻城" if siege else "野戰"), p.weapon_set.map(func(i): return WeaponDefs.ALL[i]["id"]) == ["sword", "spear", "modao"]
+			and p.shield_max == 170.0 * p.stats().shield_hp_mult() and p.shield_hp == p.shield_max and p.horse.kind == "light_horse" and p.horse.max_hp == 140.0 and p.horse.hp == 140.0 and (siege or p.mounted))
+		var hp := p.hp
+		p.take_damage(100.0)
+		chk("板甲＋鐵盔挨 100 只扣 48", absf(hp - p.hp - 48.0) < 0.01, "%.1f" % (hp - p.hp))
+		p.horse.take_damage(1000.0)
+		p.horse.ride_as("heavy_horse")
+		var stolen := p.horse.max_hp
+		p.horse.revive()
+		chk("騎走別的馬照那匹的數值，重生變回自己的", stolen == 160.0 and p.horse.kind == "light_horse" and p.horse.hp == 140.0)
+		field.free()
+		GameConfig.end_world_battle()
 
 
 # ---------------------------------------------------------------------------
@@ -483,9 +594,9 @@ func _life(k: int) -> Dictionary:
 				b.can_save = false
 				var g := WorldLoot.worth(w.eco["goods"])
 				b.auto_resolve()
-				while st.party_points() > 0:
+				while st.points > 0:
 					var next := CharacterStats.PARTY_SKILLS.map(func(d): return st.skill(d["id"])) if "--mix" in OS.get_cmdline_user_args() else [0]
-					if not st.spend_party(CharacterStats.PARTY_SKILLS[next.find(next.min())]["id"]):
+					if not st.spend_point(CharacterStats.PARTY_SKILLS[next.find(next.min())]["id"]):
 						break
 				log["win" if b.won() else "lose"] += 1
 				_train(w, log)
@@ -594,21 +705,43 @@ func _view() -> void:
 	await get_tree().process_frame
 	chk("按 U 打開部隊視窗，按全升有用", view.ui.menu_open() and not w.player()["troops"].any(func(r): return r["loadout"] == from))
 	view.ui.close_menu()
+	# 商店、裝備視窗
+	var press := func(text: String, k := 0) -> bool:
+		var bs: Array = view.ui._menu.find_children("*", "Button", true, false).filter(func(b): return b.text.begins_with(text) and not b.disabled)
+		if bs.size() > k:
+			bs[k].pressed.emit()
+		return bs.size() > k
 	w.eco["goods"] = {"weapon:sword": 3, "horse:warhorse": 1}
 	var gold: int = w.eco["gold"]
-	WorldEcoUi.show_goods(view.ui, "a_capital")
-	view.ui._menu.find_children("*", "Button", true, false).filter(func(b): return b.text == "賣 1")[0].pressed.emit()
-	view.ui._menu.find_children("*", "Button", true, false).filter(func(b): return b.text.begins_with("全部賣掉"))[0].pressed.emit()
+	view.ui.show_town("a_capital")
+	WorldShopUi.show(view.ui, "a_capital")
+	chk("行李裡的劍賣得掉、全部賣掉有用", press.call("賣 1") and press.call("行李全部賣掉") and w.eco["gold"] == gold + 144 and w.eco["goods"].is_empty())
+	w.eco["gold"] = 100000
+	chk("買一件武器放進行李", press.call("買") and w.eco["goods"].size() == 1)
+	for tab in ["盾牌", "盔甲", "馬匹"]:
+		press.call(tab)
+		press.call("買來換上")
+	chk("盾、盔甲、馬買來就換上，舊的盾和馬在行李", WorldGear.reduce(w) > 0 and w.eco["goods"].size() >= 2, "%s" % w.eco["gear"])
+	w.eco["food"] = 100.0
+	chk("糧食頁可以買賣", press.call("糧食") and press.call("賣 1 天份") and w.eco["food"] < 100.0 and press.call("買滿") and WorldEco.food_days(w) > 19.0)
+	WorldShopUi.show(view.ui, "a_village_mill")
+	chk("村莊的商店沒有貨可以買，還是能賣", not press.call("買來換上") and press.call("行李全部賣掉"))
+	view.ui.close_menu()
+	key = InputEventKey.new()
+	key.physical_keycode = KEY_I
+	key.pressed = true
+	view._unhandled_input(key)
+	chk("按 I 打開裝備，脫得下來也穿得回去", view.ui.menu_open() and press.call("脫下") and WorldGear.reduce(w) == 0 and press.call("換上") and WorldGear.reduce(w) > 0 and press.call("放下") and WorldGear.weapons(w).size() == 2)
+	view.ui.close_menu()
 	var st: CharacterStats = GameConfig.char_stats["knight"]
 	st.gain_xp(5000.0)
-	st.spend_party("command")
+	st.spend_point("command")
 	view._fresh_world()
 	var kept := st.level
 	view._can_save = true
 	var fresh: WorldState = view._fresh_world()
 	view._can_save = false
-	chk("重新開局：等級、統率、聲望歸零；截圖、檢查用的不動", kept > 1 and st.level == 1 and st.points == 0 and st.party_points() == 0 and st.skill("command") == 0 and fresh.eco["renown"] == 0)
-	chk("賣裝備的視窗有用", w.eco["gold"] == gold + 144 and w.eco["goods"].is_empty())
+	chk("重新開局：等級、統率、聲望歸零；截圖、檢查用的不動", kept > 1 and st.level == 1 and st.points == 0 and st.skill("command") == 0 and fresh.eco["renown"] == 0)
 	view.ui.close_menu()
 	view._read_events()
 	w.events.append({"kind": "arrive", "party": WorldDefs.PLAYER, "id": "a_village_mill"})
