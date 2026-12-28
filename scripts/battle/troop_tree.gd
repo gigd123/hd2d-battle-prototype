@@ -220,7 +220,7 @@ static func _build(id: String, fname: String, f: Dictionary) -> Dictionary:
 		else:
 			troops.erase(tid)
 	return {"id": id, "name": fname, "short": str(f.get("short", "")), "tier_rules": rules, "troops": troops, "order": kept,
-		"desc": str(f.get("desc", "")), "army": f.get("army", []), "lord_armies": f.get("lord_armies", []), "terrain_speed": f.get("terrain_speed", {}),
+		"desc": str(f.get("desc", "")), "army": f.get("army", []), "lord_armies": f.get("lord_armies", []), "terrain_speed": f.get("terrain_speed", {}), "siege_hold": f.get("siege_hold", 0.0),
 		"weapon_art": f.get("weapon_art", {}), "flag": f.get("flag", {}), "lines": f.get("lines", LINES.keys())}
 
 

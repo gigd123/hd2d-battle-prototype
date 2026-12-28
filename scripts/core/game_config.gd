@@ -86,6 +86,8 @@ var siege_arc_ladder := true
 var siege_arc_focus := true
 ## 攻方電腦開始攻城時，下馬的騎兵幾成去爬梯，其他的在城外等著補推槌人手、等城門破（--siege-climb=0～1，比較用）
 var siege_cav_climb := 0.5
+## 攻方電腦留幾成爬梯步兵等城門破，-1 = 照各國的 siege_hold（--siege-hold=0～1：全部國家用同一個比例，比較用）
+var siege_inf_hold := -1.0
 ## 城門耐久倍率，乘在每座城的 gate_hp 上（2026-12-27 起 2 倍；--gate-hp=1：照舊，比較用）
 var gate_hp_mult := 2.0
 ## 有盾的守軍在牆頂朝城外舉盾擋箭（2026-12-28 Leo；--no-def-shield：照舊，只有 D 國重步兵會舉）
@@ -94,8 +96,8 @@ var siege_def_shield := true
 var siege_ladder_shield := true
 ## 攻城槌推進速度（公尺／秒，人手足夠時；--ram-speed=1：照舊）
 var siege_ram_speed := 0.4
-## 攻城槌兩下之間隔幾秒（--ram-every=2.4：照舊）
-var siege_ram_every := 5.0
+## 攻城槌兩下之間隔幾秒（2026-12-28 Leo 5 秒，12-29 先試 3 秒；--ram-every=2.4：最早的）
+var siege_ram_every := 3.0
 ## 城門上方落石數量：-1 = 照這座城的配置（城堡 3、城鎮 6）；--gate-rocks=N（0 = 沒有，照舊）
 var siege_gate_rocks := -1
 ## 攻城槌頂棚屋簷半寬（離車身中線幾公尺；推槌兵站在 1.6 公尺）。--ram-roof=W；0 = 頂棚不擋箭（舊版，比較用）
@@ -534,6 +536,8 @@ func _parse_dev_args() -> void:
 			siege_arc_focus = false
 		elif a.begins_with("--siege-climb="):
 			siege_cav_climb = clampf(float(a.get_slice("=", 1)), 0.0, 1.0)
+		elif a.begins_with("--siege-hold="):
+			siege_inf_hold = clampf(float(a.get_slice("=", 1)), 0.0, 1.0)
 		elif a == "--no-def-shield":
 			siege_def_shield = false
 		elif a == "--no-ladder-shield":
