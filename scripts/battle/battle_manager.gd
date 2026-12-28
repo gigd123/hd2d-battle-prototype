@@ -4376,7 +4376,7 @@ func _siege_params(sd: float) -> PackedFloat64Array:
 	for f in siege.moat_fill:
 		a.append(1.0 if f >= 1.0 else 0.0)
 	a.append_array([1.0 if siege_stall else 0.0, STALL_REACH, STALL_LADDER_DY, SIEGE_ARC_FOCUS if GameConfig.siege_arc_focus else 0.0,
-		SIEGE_ARC_COUNTER, LADDER_MOUTH, GameConfig.siege_wall_shot])
+		SIEGE_ARC_COUNTER, LADDER_MOUTH])
 	return a
 
 
@@ -5660,8 +5660,6 @@ func _fire_arrow(i: int, p: Vector3, tg: int, d: float, close := false) -> void:
 	arrow_state[k] = 1
 	arrow_life[k] = 4.0
 	arrow_mult[k] = (1.0 + clampf((p.y - tp.y) * HIGH_GROUND_DMG_PER_M, -0.15, 0.35)) * _l_pdmg[l]
-	if siege != null and lvl[i] == 1 and team[i] != siege_attacker:
-		arrow_mult[k] *= GameConfig.siege_wall_shot      # 守軍從牆頂往下射（C++ 同）
 	if close:
 		arrow_mult[k] *= CLOSE_SHOT_DMG
 	arrow_dmg[k] = 0.0

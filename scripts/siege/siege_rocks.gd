@@ -1,6 +1,6 @@
 class_name SiegeRocks
 extends Node3D
-## 城門上方的落石（2026-12-28 Leo）：守軍從城門正上方把大石頭推下去砸推槌兵。數量有限（城堡 3、城鎮 5，SiegeLayout.gate_rocks），丟完就沒了。
+## 城門上方的落石（2026-12-28 Leo）：守軍從城門正上方把大石頭推下去砸推槌兵。數量有限（城堡 3、城鎮 6，SiegeLayout.gate_rocks），丟完就沒了。
 ## 城門上方要有活著的守軍才丟得出來，所以攻方可以先用弓弩清掉那幾個人。
 ## 守方玩家站在石堆旁按互動鍵自己丟；玩家在旁邊時電腦不搶著丟。
 ##
@@ -18,7 +18,7 @@ const REACH := 6.0                 # 只丟得到城門前這麼遠（公尺）
 const HALF_W := 3.0                # 離城門中線多遠以內
 const POST := 4.5                  # 離城門中線這麼近的牆頂守軍算站在城門上方
 const USE_R := 2.4                 # 玩家離石堆多近可以丟
-const PILE := [Vector3(0, 0.3, 0), Vector3(0.1, 0.3, 0.75), Vector3(0.05, 0.3, -0.75), Vector3(0.05, 0.8, 0.35), Vector3(0.05, 0.8, -0.4)]
+const PILE := [Vector3(0, 0.3, 0), Vector3(0.1, 0.3, 0.75), Vector3(0.05, 0.3, -0.75), Vector3(0.05, 0.8, 0.35), Vector3(0.05, 0.8, -0.4), Vector3(0.05, 1.25, 0)]
 
 var siege: SiegeMap
 var left := 0

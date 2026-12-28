@@ -1692,9 +1692,6 @@ Array BattleSim::siege_pass(const Array &p_soa, const Array &p_sqa, const Array 
 			r.sg_arc_counter = pr[o + 11 + nl];
 			r.sg_mouth = pr[o + 12 + nl];
 		}
-		if ((int)p_params.size() > o + 13 + nl) {
-			r.sg_wall_shot = pr[o + 13 + nl];
-		}
 	}
 	g_state = (uint64_t)p_rng_state;
 

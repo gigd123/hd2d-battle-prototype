@@ -90,13 +90,11 @@ var siege_cav_dismount := 0.5
 var gate_hp_mult := 2.0
 ## 有盾的守軍在牆頂朝城外舉盾擋箭（2026-12-28 Leo；--no-def-shield：照舊，只有 D 國重步兵會舉）
 var siege_def_shield := true
-## 守軍站在牆頂射出的箭、弩、投矛傷害倍率（--wall-shot=1：照舊；打在玩家身上也算）
-var siege_wall_shot := 1.3
 ## 攻城槌推進速度（公尺／秒，人手足夠時；--ram-speed=1：照舊）
 var siege_ram_speed := 0.4
 ## 攻城槌兩下之間隔幾秒（--ram-every=2.4：照舊）
 var siege_ram_every := 3.6
-## 城門上方落石數量：-1 = 照這座城的配置（城堡 3、城鎮 5）；--gate-rocks=N（0 = 沒有，照舊）
+## 城門上方落石數量：-1 = 照這座城的配置（城堡 3、城鎮 6）；--gate-rocks=N（0 = 沒有，照舊）
 var siege_gate_rocks := -1
 ## 攻城槌頂棚屋簷半寬（離車身中線幾公尺；推槌兵站在 1.6 公尺）。--ram-roof=W；0 = 頂棚不擋箭（舊版，比較用）
 var ram_roof := 1.45
@@ -533,8 +531,6 @@ func _parse_dev_args() -> void:
 			siege_cav_dismount = clampf(float(a.get_slice("=", 1)), 0.0, 1.0)
 		elif a == "--no-def-shield":
 			siege_def_shield = false
-		elif a.begins_with("--wall-shot="):
-			siege_wall_shot = maxf(float(a.get_slice("=", 1)), 0.1)
 		elif a.begins_with("--ram-every="):
 			siege_ram_every = maxf(float(a.get_slice("=", 1)), 0.1)
 		elif a.begins_with("--ram-speed="):
