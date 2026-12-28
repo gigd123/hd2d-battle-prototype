@@ -57,6 +57,21 @@ func _rules() -> void:
 			bad.append([s["name"], "牌子"])
 		v0.map.free()
 	chk("每座據點的街道都有一個出城的門，城鎮能買賣、徵兵", bad.is_empty(), str(bad))
+	bad = []
+	for s in WorldDefs.villages:
+		var lay0 := TownLayouts.layout(s["scene"])
+		var v0 := _visit(w, s["id"], "street")
+		var small: Array = w.parties.filter(func(p): return WorldBonds.is_lord(p["id"]) and p["village"])
+		for p in small:
+			p["inside"] = ""
+		small[0]["inside"] = s["id"]
+		var lay1 := v0.street(lay0)
+		if not WorldVisit.has(s, "street") or v0.stalls(lay0).filter(func(e): return e[3]).size() != 1 or lay1["npcs"].size() != 2 or lay1["npcs"][0][1] != "村長" \
+				or lay1["people"].size() + 2 != lay0["people"].size():
+			bad.append([s["name"], lay1["npcs"].size(), lay0["people"].size()])
+		v0.map.free()
+	chk("%d 座村莊都走得進去，有村長、有村口，領主在村裡也找得到" % WorldDefs.villages.size(), bad.is_empty(), str(bad))
+	w = WorldState.new_game()
 	chk("村莊沒有室內", not WorldDefs.villages.any(func(s): return WorldVisit.has(s, "hall") or WorldVisit.has(s, "inn")))
 	bad = []
 	var inns := []
@@ -213,6 +228,7 @@ func _walk() -> void:
 	room.leave()
 	await _wait()
 	await _streets(map)
+	await _village(map)
 	var last := tree.current_scene as TownScene
 	last.to_menu()
 	await _wait()
@@ -259,5 +275,33 @@ func _streets(map: Node3D) -> void:
 	await _talk(town, "出城")
 	await _wait()
 	chk("從城門回到同一張大地圖", tree.current_scene == map and TownScene.visit == null and TownScene.back.is_empty())
-	map.ui._town_quest.get_child(4).pressed.emit()
+
+
+## 村莊視窗 → 走進村裡 → 村長 → 徵兵 → 村口 → 再進去
+func _village(map: Node3D) -> void:
+	var tree := get_tree()
+	var w: WorldState = map.world
+	map.leave_town()
+	WorldEcoUi.show(map.ui, "a_village_mill")
+	_press(map.ui, "走進村裡")
+	await _wait(10)
+	var town := tree.current_scene as TownScene
+	chk("走進村莊", town != null and town.lay["name"] == "磨坊村")
+	town.horse.teleport(town.horse.global_position + Vector3(30, 0, 0), 0.0)
+	var ui: WorldRoomUi = TownScene.visit.ui
+	await _talk(town, "村長")
+	_press(ui, "「我想徵兵")
+	chk("村長那裡能徵兵，不會再出現「走進村裡」", ui.menu_open() and not ui._menu.find_children("*", "Button", true, false).any(func(b): return b.text == "走進村裡"))
+	w.eco["gold"] = 1000
+	_press(ui, "離開")
+	await _wait(2)
+	await _talk(town, "村長")
+	_press(ui, "「有什麼事")
+	chk("村長託事的視窗", ui.menu_open())
+	ui.close_menu()
+	await _wait(2)
+	await _talk(town, "離開村子")
+	await _wait()
+	chk("從村口回到大地圖", tree.current_scene == map and w.player()["inside"] == "" and not map.ui._town.visible)
+	WorldVisit.enter(map, "a_village_mill", "street")
 	await _wait(10)

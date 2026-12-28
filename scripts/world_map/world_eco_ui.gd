@@ -81,6 +81,8 @@ static func show(ui: WorldMapUi, id: String) -> void:
 				again.call())
 	if s["kind"] == "village":
 		ui._button(box, "找村長：有沒有事要幫忙", func(): WorldQuestsUi.giver(ui, "office:" + id, again), 420)
+		if not ui is WorldRoomUi and WorldVisit.has(s, "street"):
+			ui._button(box, "走進村裡", func(): WorldVisit.enter(ui.view, id, "street"), 420)
 	# 下：糧食
 	var food := HBoxContainer.new()
 	food.add_theme_constant_override("separation", 12)
