@@ -34,9 +34,7 @@ const LADDER_CARRY_SPEED := 0.6   # 扛梯的人走路／跑步速度倍率
 ## 攻城槌
 const RAM_LEN := 4.4
 const RAM_HALF_W := 0.8
-const RAM_SPEED := 1.0         # 推槌人數足夠時的速度（m/s）
 const RAM_CREW_FULL := 6       # 這麼多人推就是全速
-const RAM_HIT_INTERVAL := 2.4
 const RAM_HIT_DMG := 100.0
 ## 攻城槌頂棚（2026-12-22）：人字形屋頂，屋脊在車身中線、往兩側斜下到屋簷。箭飛的路徑由上往下穿過屋頂就插在上面（C++ 同一套）。
 ## 屋簷半寬由 GameConfig.ram_roof 決定（離中線幾公尺；推槌兵站在離中線 RAM_HALF_W + 0.8 = 1.6 公尺）
@@ -96,6 +94,7 @@ var moat_fill: Array[float] = []       # 每道雲梯前面填了多少 0～1
 var _moat_fill_nodes: Array[Node3D] = []
 var _moat_blocks: Array[CollisionShape3D] = []
 var catapults: Array[SiegeCatapult] = []
+var rocks: SiegeRocks                  # 城門上方的落石
 var _belfry_bridge := {}               # 第幾道 → 吊橋（繞著牆頂高度轉）
 var _belfry_shell := {}                # 第幾道 → 塔身外殼（玩家走進塔裡時藏起來）
 var _ladder_nodes: Array[Node3D] = []
@@ -159,6 +158,10 @@ func build(p_terrain: BattleTerrain, p_lay: SiegeLayout) -> void:
 			catapults.append(c)
 			terrain.obstacles.append(Vector3(at.x, at.y, 2.1))
 			terrain.call("_build_obstacle_grid")
+	rocks = SiegeRocks.new()
+	rocks.name = "GateRocks"
+	add_child(rocks)
+	rocks.build(self)
 	reset()
 
 
@@ -176,7 +179,7 @@ func reset() -> void:
 	gate_hp = lay.gate_hp * GameConfig.gate_hp_mult
 	gate_broken = false
 	ram_pos = Vector3(lay.ram_x, terrain.get_height(lay.ram_x, lay.gate_z), lay.gate_z)
-	ram_hit_t = RAM_HIT_INTERVAL
+	ram_hit_t = GameConfig.siege_ram_every
 	ram_at_gate = false
 	ram_swing = 0.0
 	ram_crew = 0
@@ -189,6 +192,7 @@ func reset() -> void:
 		(_ram_body.get_child(0) as CollisionShape3D).disabled = false
 	for c in catapults:
 		c.reset()
+	rocks.reset()
 	for k in lay.ladder_z.size():
 		set_ladder(k, true, lay.ladder_z[k], Vector3(lay.ladder_foot_x(), 0, lay.ladder_z[k]))
 		moat_fill[k] = 0.0
@@ -955,13 +959,13 @@ func step_ram(delta: float, crew: int, advancing: bool) -> bool:
 	var hit := false
 	if not ram_at_gate:
 		if advancing and crew >= 2:
-			ram_pos.x = minf(ram_pos.x + RAM_SPEED * minf(1.0, float(crew) / RAM_CREW_FULL) * delta, ram_stop_x())
+			ram_pos.x = minf(ram_pos.x + GameConfig.siege_ram_speed * minf(1.0, float(crew) / RAM_CREW_FULL) * delta, ram_stop_x())
 			ram_pos.y = terrain.get_height(ram_pos.x, ram_pos.z)
 		ram_at_gate = ram_pos.x >= ram_stop_x() - 0.01
 	elif crew >= 2:
 		ram_hit_t -= delta * minf(1.0, float(crew) / RAM_CREW_FULL)
 		if ram_hit_t <= 0.0:
-			ram_hit_t = RAM_HIT_INTERVAL
+			ram_hit_t = GameConfig.siege_ram_every
 			ram_swing = 1.0
 			gate_hp -= RAM_HIT_DMG
 			hit = true

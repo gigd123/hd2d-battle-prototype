@@ -3006,3 +3006,6 @@ msgstr "\"Any news lately?\""
 
 msgid "境外部落"
 msgstr "Outer tribes"
+
+msgid "推下落石（剩 {0} 顆）"
+msgstr "Drop a boulder ({0} left)"

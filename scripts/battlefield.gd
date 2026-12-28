@@ -746,6 +746,7 @@ func _on_battle_finished(winner: int) -> void:
 		if GameConfig.death_stats:
 			print("[death-stats] " + battle.death_stats_json())
 		if siege_map:
+			print("[rocks] 丟了、砸倒、砸到 = %s　剩 %d" % [siege_map.rocks.stats, siege_map.rocks.left])
 			for c in siege_map.catapults:
 				print("[catapult] 發射、砸城門、砸倒、砸到、誤傷 = %s　人手剩 %d" % [c.stats, c.crew_left()])
 		get_tree().quit()

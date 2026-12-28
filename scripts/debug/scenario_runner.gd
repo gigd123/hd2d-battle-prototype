@@ -84,6 +84,9 @@ func setup(scenario: String) -> void:
 				[0.2, "camview", "-41,-22,14,-0.6,34"], [0.3, "render", "0"],
 				[0.4, "stoneshots", "16,-1.1,46"],
 			]
+		"rocks_shots":
+			# 城門上方的落石（配 --siege=defend）：石堆與提示、落下的影子、砸到；玩家自己推一顆
+			steps = [[0.2, "render", "0"], [0.4, "rockshots", "15,-1.0,40"]]
 		"town_wall_shots":
 			# 兩段式攻城第一段（配 --siege=attack --siege-layout=a_town）：全景、雲梯、城內
 			steps = [
@@ -1397,6 +1400,39 @@ func _run(step: Array) -> void:
 			_qs[2] += qt
 			_qs[3] += qw
 			print("[queue] t=%.0f 梯腳 %d 人　速度 %.2f　切向 %.2f" % [_t, qn, qv / maxf(qn, 1.0), qt / maxf(qn, 1.0)])
+		"rockshots":
+			# 等攻城槌到城門，把玩家放到石堆旁按互動鍵推一顆（參數 "距離,方位,俯角"）
+			var rbm: BattleManager = get_tree().current_scene.battle
+			var rk: SiegeRocks = rbm.siege.rocks
+			var rpl: Node3D = get_tree().current_scene.player
+			RenderingServer.render_loop_enabled = false         # 等待時不畫，省時間（配 --fixed-fps 60）
+			while not rbm.siege.ram_at_gate and rbm.battle_time < 200.0:
+				await get_tree().physics_frame
+			RenderingServer.render_loop_enabled = true
+			print("[rocks] t=%.0f 攻城槌到門：%s" % [rbm.battle_time, rbm.siege.ram_at_gate])
+			rpl.global_position = rk.global_position + Vector3(0.9, 0.1, 0)
+			rk._t = 0.0
+			await _run([0.0, "render", "1"])
+			for k in 40:
+				await get_tree().physics_frame
+			print("[rocks] 提示「%s」　剩 %d" % [Interaction.prompt(rpl), rk.left])
+			await _run([0.0, "shot", "r1_pile"])
+			await _run([0.0, "tap", "interact"])
+			await get_tree().physics_frame
+			await _run([0.0, "camview", "%f,%f,%s" % [rk._to.x, rk._to.z, arg]])
+			var rrig: OrbitFollowCamera = get_tree().current_scene.get("cam_rig")
+			rrig.auto_orbit_center = rk._to
+			rrig.set("_focus", rk._to)
+			while rk._fall >= 0.0 and rk._fall < SiegeRocks.FALL - 0.25:
+				await get_tree().physics_frame
+			await _run([0.0, "shot", "r2_fall"])
+			while rk._fall >= 0.0:
+				await get_tree().physics_frame
+			for k in 10:
+				await get_tree().physics_frame
+			await _run([0.0, "shot", "r3_hit"])
+			print("[rocks] 丟了、砸倒、砸到 = %s　剩 %d" % [rk.stats, rk.left])
+			await _run([0.0, "quit", ""])
 		"stoneshots":
 			# 投石機第一發：發射、快落地、砸到各拍一張（後兩張鏡頭看落點；參數 "距離,方位,俯角"）
 			var cat: SiegeCatapult = get_tree().current_scene.battle.siege.catapults[0]
