@@ -52,6 +52,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_J: show_quests()
 		KEY_U: show_troops()
 		KEY_I: show_gear()
+		KEY_P: show_mates()
 
 
 ## 任務清單的「看在哪裡」：回大地圖，鏡頭移過去

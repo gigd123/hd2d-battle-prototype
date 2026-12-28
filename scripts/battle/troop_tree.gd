@@ -374,52 +374,7 @@ static func build_configs(base_all: Array) -> Array:
 			label = "%s %s" % [fac["name"], label]
 		if not lord.is_empty():
 			label = "%s %s" % [fac["name"], LordDefs.full_name(lord)]
-		var cs: CharacterStats = st["cs"]
-		var extra := {"armor": t.get("armor", A_NONE), "prof": st["prof"], "hp_mult": st["hp_mult"], "tags": t.get("tags", []),
-			"skills": st["skills"]}
-		if cs.power_bonus() > 0.0:
-			extra["dmg_mult"] = 1.0 + cs.power_bonus()
-		if cs.skill("archery") > 0:
-			extra["pdmg_mult"] = cs.bow_dmg_mult()
-		if str(t["line"]) == "cavalry":
-			# 騎射（2026-12-23 Leo）：騎在馬上的配置改吃騎射的傷害，邊跑邊射散布變大（UnitDefs 只套在騎兵＋弓的配置；落馬後照弓術）
-			extra["pdmg_mult_mounted"] = cs.bow_dmg_mult(true)
-			extra["move_spread"] = cs.move_spread_extra()
-		if cs.skill("throwing") > 0:
-			extra["pdmg_mult"] = cs.throw_dmg_mult()      # 投矛兵（只會有其中一種投射武器）
-		if cs.skill("shield") > 0:
-			extra["shield_hp_mult"] = cs.shield_hp_mult()
-		extra["tier"] = int(t["tier"])     # 落馬、破盾、混編的配置也帶著階級（擊殺經驗看這個）
-		extra["_run"] = cs.run_mult()
-		extra["_ride"] = cs.ride_mult()
-		if t.has("horse"):
-			extra["horse"] = t["horse"]
-		if t.has("snow"):
-			extra["snow"] = t["snow"]
-		if t.has("look"):
-			extra["look"] = t["look"]          # 專屬外型：落馬、盾破了也還是同一套
-		if not (fac["terrain_speed"] as Dictionary).is_empty():
-			extra["terrain_speed"] = fac["terrain_speed"]     # 地形移動倍率照兵種原屬國家（混編也一樣）
-		if not (fac["weapon_art"] as Dictionary).is_empty():
-			extra["weapon_art"] = fac["weapon_art"]           # 國家的兵器外觀（只管畫面）
-		if str(t["line"]) == "archer" and int(t["tier"]) >= AMMO_BAGS_TIER:
-			extra["ammo_bags"] = AMMO_BAGS_HIGH     # 只乘在箭、弩矢上（UnitDefs._flatten），投擲武器照樣一袋
-		var main: Dictionary
-		var kits := kits_of(t)
-		if kits.is_empty():
-			var made := {}
-			_clone(by_id, str(t["loadout"]), cid, extra, made, out)
-			main = made[str(t["loadout"])]
-		else:
-			var mix: Array = []
-			for kk in kits.size():
-				var kid := cid if kk == 0 else "%s#%d" % [cid, kk]
-				var m := _gen_kit(kid, str(t["line"]), kits[kk], extra, out)
-				mix.append([m["id"], int(kits[kk].get("w", 1))])
-				if kk == 0:
-					main = m
-			if kits.size() > 1:
-				main["mix"] = mix
+		var main := make_config(fac, t, cid, st, by_id, out)
 		# 主配置：可以在選單選、帶兵種資訊
 		main["name"] = label
 		main["tree"] = lord.is_empty()
@@ -427,6 +382,57 @@ static func build_configs(base_all: Array) -> Array:
 		main["troop"] = job[2]
 		main["tier"] = int(t["tier"])
 	return out
+
+
+## 一個兵種資料 t ＋ 一份能力 st（stats_of 的格式）→ 配置，全部加進 out，回傳主配置。夥伴（WorldCompanions）也用這一段，能力是自己的
+static func make_config(fac: Dictionary, t: Dictionary, cid: String, st: Dictionary, by_id: Dictionary, out: Array) -> Dictionary:
+	var cs: CharacterStats = st["cs"]
+	var extra := {"armor": t.get("armor", A_NONE), "prof": st["prof"], "hp_mult": st["hp_mult"], "tags": t.get("tags", []),
+		"skills": st["skills"]}
+	if cs.power_bonus() > 0.0:
+		extra["dmg_mult"] = 1.0 + cs.power_bonus()
+	if cs.skill("archery") > 0:
+		extra["pdmg_mult"] = cs.bow_dmg_mult()
+	if str(t["line"]) == "cavalry":
+		# 騎射（2026-12-23 Leo）：騎在馬上的配置改吃騎射的傷害，邊跑邊射散布變大（UnitDefs 只套在騎兵＋弓的配置；落馬後照弓術）
+		extra["pdmg_mult_mounted"] = cs.bow_dmg_mult(true)
+		extra["move_spread"] = cs.move_spread_extra()
+	if cs.skill("throwing") > 0:
+		extra["pdmg_mult"] = cs.throw_dmg_mult()      # 投矛兵（只會有其中一種投射武器）
+	if cs.skill("shield") > 0:
+		extra["shield_hp_mult"] = cs.shield_hp_mult()
+	extra["tier"] = int(t["tier"])     # 落馬、破盾、混編的配置也帶著階級（擊殺經驗看這個）
+	extra["_run"] = cs.run_mult()
+	extra["_ride"] = cs.ride_mult()
+	if t.has("horse"):
+		extra["horse"] = t["horse"]
+	if t.has("snow"):
+		extra["snow"] = t["snow"]
+	if t.has("look"):
+		extra["look"] = t["look"]          # 專屬外型：落馬、盾破了也還是同一套
+	if not (fac["terrain_speed"] as Dictionary).is_empty():
+		extra["terrain_speed"] = fac["terrain_speed"]     # 地形移動倍率照兵種原屬國家（混編也一樣）
+	if not (fac["weapon_art"] as Dictionary).is_empty():
+		extra["weapon_art"] = fac["weapon_art"]           # 國家的兵器外觀（只管畫面）
+	if str(t["line"]) == "archer" and int(t["tier"]) >= AMMO_BAGS_TIER:
+		extra["ammo_bags"] = AMMO_BAGS_HIGH     # 只乘在箭、弩矢上（UnitDefs._flatten），投擲武器照樣一袋
+	var main: Dictionary
+	var kits := kits_of(t)
+	if kits.is_empty():
+		var made := {}
+		_clone(by_id, str(t["loadout"]), cid, extra, made, out)
+		main = made[str(t["loadout"])]
+	else:
+		var mix: Array = []
+		for kk in kits.size():
+			var kid := cid if kk == 0 else "%s#%d" % [cid, kk]
+			var m := _gen_kit(kid, str(t["line"]), kits[kk], extra, out)
+			mix.append([m["id"], int(kits[kk].get("w", 1))])
+			if kk == 0:
+				main = m
+		if kits.size() > 1:
+			main["mix"] = mix
+	return main
 
 
 static func _clone(by_id: Dictionary, base_id: String, cid: String, extra: Dictionary, made: Dictionary, out: Array) -> String:

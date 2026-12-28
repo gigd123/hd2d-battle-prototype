@@ -3009,3 +3009,117 @@ msgstr "Outer tribes"
 
 msgid "推下落石（剩 {0} 顆）"
 msgstr "Drop a boulder ({0} left)"
+
+msgid "{0}重傷倒下了"
+msgstr "{0} is badly wounded and down"
+
+msgid "{0} 打倒 {1} 人、經驗 +{2}{3}{4}"
+msgstr "{0}: {1} defeated, XP +{2}{3}{4}"
+
+msgid "、升到 {0} 級"
+msgstr ", reached level {0}"
+
+msgid "聲望 {0}（現在 {1}）"
+msgstr "Renown {0} (now {1})"
+
+msgid "你的等級 {0}（現在 {1}）"
+msgstr "Your level {0} (now {1})"
+
+msgid "在一場仗裡親手打倒 {0} 人（目前最多 {1} 人）"
+msgstr "Personally defeat {0} in one battle (best so far: {1})"
+
+msgid "「先把傷養好，{0} 天後再來。」"
+msgstr "\"Heal up first. Come back in {0} days.\""
+
+msgid "連續 {0} 天領不到薪水，{1}離隊了；之後還能在旅店找回來"
+msgstr "Unpaid for {0} days in a row, {1} has left; you can find them again at an inn"
+
+msgid "{0}的傷養好了，可以再上場"
+msgstr "{0} has recovered and can fight again"
+
+msgid "（升到 {0} 級）"
+msgstr " (reached level {0})"
+
+msgid "夥伴經驗：{0}"
+msgstr "Companion XP: {0}"
+
+msgid "{0}（約 {1} 天）"
+msgstr "{0} (about {1} days)"
+
+msgid "夥伴養傷：{0}"
+msgstr "Companions recovering: {0}"
+
+msgid "夥伴（{0} 位）"
+msgstr "Companions ({0})"
+
+msgid "夥伴的薪水一共每天 {0} 金，跟軍餉一起發；連續 {1} 天發不齊就會有人離隊。不佔部隊上限。"
+msgstr "Companions cost {0} gold a day in total, paid with the army's wages; after {1} days in a row without full pay they start to leave. They do not count toward the troop limit."
+
+msgid "養傷，約 {0} 天"
+msgstr "Recovering, about {0} days"
+
+msgid "{0} 點：{1}"
+msgstr "{0} points: {1}"
+
+msgid "誰來當{0}"
+msgstr "Who will be {0}"
+
+msgid "你自己（{0} 點）"
+msgstr "Yourself ({0} points)"
+
+msgid "{0}（{1} 點）"
+msgstr "{0} ({1} points)"
+
+msgid "等級 {0}（經驗 {1}/{2}）　｜　還有 {3} 點可以加　｜　{4}"
+msgstr "Level {0} (XP {1}/{2})  |  {3} points to spend  |  {4}"
+
+msgid "熟練度：{0}"
+msgstr "Proficiency: {0}"
+
+msgid "裝備：{0}，生命 {1}"
+msgstr "Gear: {0}, health {1}"
+
+msgid "；{0} 級換更好的裝備"
+msgstr "; better gear at level {0}"
+
+msgid "跟{0}談談（{1}，{2} 級）"
+msgstr "Talk to {0} ({1}, level {2})"
+
+msgid "{0}　等級 {1}　技能：{2}　還沒點的 {3} 點"
+msgstr "{0}  Level {1}  Skills: {2}  Unspent points: {3}"
+
+msgid "請對方加入：{0} 金，之後每天 {1} 金"
+msgstr "Ask them to join: {0} gold, then {1} gold a day"
+
+msgid "請對方加入：每天 {0} 金"
+msgstr "Ask them to join: {0} gold a day"
+
+msgid "你只有 {0} 金"
+msgstr "You only have {0} gold"
+
+msgid "{0}（{1}，{2} 級）在{3}{4}"
+msgstr "{0} ({1}, level {2}) is in {3}{4}"
+
+msgid "，那是{0}的城"
+msgstr ", a city of {0}"
+
+msgid "單挑勝利：{0}"
+msgstr "Duel won: {0}"
+
+msgid "{0}加入了你的隊伍（按 P 看夥伴）"
+msgstr "{0} has joined your party (press P to see companions)"
+
+msgid "單挑落敗：{0}"
+msgstr "Duel lost: {0}"
+
+msgid "「還差一點。{0} 天後再來找我。」"
+msgstr "\"Not quite yet. Come find me in {0} days.\""
+
+msgid "夥伴：{0}"
+msgstr "Companions: {0}"
+
+msgid "{0}　生命 {1}"
+msgstr "{0}  Health {1}"
+
+msgid "部隊裡有 {0} 名騎兵（現在 {1}）"
+msgstr "Have {0} cavalry in your party (now {1})"

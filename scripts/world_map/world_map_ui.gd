@@ -40,20 +40,21 @@ func _ready() -> void:
 	_top = _label(top, 18)
 	var bar := _panel(Control.PRESET_BOTTOM_RIGHT, Vector2(-16, -16))
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 5)
 	bar.add_child(row)
-	_wait_btn = _button(row, "等待", func(): view.toggle_wait(), 150)
+	_wait_btn = _button(row, "等待", func(): view.toggle_wait(), 136)
 	for k in view.SPEEDS.size():
 		_speed_btns.append(_button(row, "×%d" % view.SPEEDS[k], func(): view.speed_i = k, 52))
 	if WorldEco.on():
 		_troops_btn = _button(row, "部隊（U）", show_troops, 120)
 		_skills_btn = _button(row, "技能（K）", show_skills, 100)
 		_button(row, "裝備（I）", show_gear, 100)
+		_button(row, "夥伴（P）", show_mates, 100)
 	if WorldQuests.on():
 		_quest_btn = _button(row, "任務（J）", show_quests, 100)
 	_button(row, "選單", toggle_menu, 80)
 	var hint := _label(self, 14)
-	hint.text = "左鍵：移動　空白鍵：等待　1 2 3：速度　WASD：看別處　F：回到自己　滾輪：遠近" + ("　M：全圖" if WorldDefs.grid else "")
+	hint.text = "左鍵：移動　空白鍵：等待　123：速度　WASD：看別處　F：回自己　滾輪：遠近" + ("　M：全圖" if WorldDefs.grid else "")
 	hint.modulate = Color(1, 1, 1, 0.7)
 	hint.add_theme_constant_override("outline_size", 5)
 	hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
@@ -331,6 +332,12 @@ func show_troops() -> void:
 func show_skills() -> void:
 	if WorldEco.on() and _menu == null:
 		WorldSkillsUi.show(self)
+
+
+## 夥伴與職位
+func show_mates() -> void:
+	if WorldCompanions.on() and _menu == null:
+		WorldCompanionsUi.show(self)
 
 
 ## 任務清單

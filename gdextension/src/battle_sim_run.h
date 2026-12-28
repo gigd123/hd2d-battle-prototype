@@ -116,7 +116,8 @@ struct DecideRun {
 	bool pl_exists = false, pl_targetable = false, pl_mounted = false;
 	// 追蹤的士兵（電腦主將，人物成長用）：它們打中、射中別人時多記事件 13（GDScript 同一套）
 	int track0 = -1, track1 = -1;
-	bool tracked(int i) const { return i >= 0 && (i == track0 || i == track1); }
+	// 夥伴（watch_setup 傳進來）也記，但沒有主將的能力倍率（tslot 照舊只看兩位主將）
+	bool tracked(int i) const { return i >= 0 && (i == track0 || i == track1 || (i < (int)b.watch.size() && b.watch[i])); }
 	// 主將的人物能力（2026-12-17，GDScript BattleLordGrowth 算好傳進來）：近戰出手間隔、放箭間隔、近戰傷害、箭傷倍率
 	double tr_cd[2] = { 1.0, 1.0 }, tr_scd[2] = { 1.0, 1.0 }, tr_dmg[2] = { 1.0, 1.0 }, tr_adm[2] = { 1.0, 1.0 };
 	int tslot(int i) const { return i < 0 ? -1 : (i == track0 ? 0 : (i == track1 ? 1 : -1)); }

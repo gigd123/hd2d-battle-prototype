@@ -149,7 +149,11 @@ func _ready() -> void:
 			battle.town.hold = true
 			battle.town.carry = GameConfig.street
 	battle.set_renderer(make_renderer())
+	battle.duel = GameConfig.world_battle is WorldDuel
 	_spawn_soldiers()
+	var mates := BattleCompanions.start(battle, GameConfig.world_battle) if GameConfig.world_battle != null else null
+	if mates:
+		add_child(mates)
 	if setup and not spectator:
 		_place_player_for_setup()
 	battle.battle_finished.connect(_on_battle_finished)
@@ -205,6 +209,8 @@ func _ready() -> void:
 	hud.battle = battle
 	hud.visible = not stress_mode
 	add_child(hud)
+	if mates:
+		mates.hud = hud
 	# 潰散、集結、指揮官倒下等士氣事件：合併、分級後顯示在事件欄與橫幅（BattleNews）
 	hud.attach_news(0 if (spectator or player == null) else player.team, spectator or player == null)
 

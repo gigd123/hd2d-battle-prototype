@@ -115,12 +115,12 @@ static func wage(loadout: String) -> int:
 	return roundi(WAGE[tier(loadout) - 1] * (WAGE_CAV if _mounted(loadout) else 1.0))
 
 
-## 整支部隊一天的軍餉；傷兵也要發
+## 整支部隊一天的軍餉，連夥伴的薪水；傷兵也要發
 static func wages(p: Dictionary) -> int:
 	var sum := 0
 	for r in p["troops"]:
 		sum += (int(r["n"]) + int(r["w"])) * wage(r["loadout"])
-	return sum
+	return sum + int(p.get("mates_pay", 0))
 
 
 ## 一天吃幾份：一人一份，騎兵的馬再一份
@@ -128,7 +128,7 @@ static func eaters(p: Dictionary) -> int:
 	var sum := 0
 	for r in p["troops"]:
 		sum += (int(r["n"]) + int(r["w"])) * (2 if int(r["unit"]) == 2 else 1)
-	return sum
+	return sum + int(p.get("mates_eat", 0))
 
 
 ## 玩家的部隊一天實際要吃幾份：後勤技能會少吃
@@ -236,6 +236,7 @@ static func _pay(w: WorldState) -> void:
 	e["gold"] = 0
 	var gone := _leave(w.player(), int(e["late"]))
 	e["late"] += 1
+	WorldCompanions.unpaid(w)
 	_tell(w, Lang.t("軍餉少發 {0} 金，{1} 人離開", [short, gone]) if gone > 0 else Lang.t("軍餉少發 {0} 金", [short]))
 
 

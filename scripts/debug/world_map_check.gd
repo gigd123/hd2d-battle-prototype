@@ -320,6 +320,7 @@ func _siege() -> void:
 	for r in foe["troops"]:
 		r["n"] = int(r["n"]) / 10
 	WorldState.changed(foe)
+	w.guards[town] = 20.0                      # 守軍少一點，一位領主才圍得起來（這裡測解圍，不是測城多難打）
 	go.call(w, a, s)
 	for i in 40:
 		w.tick()
@@ -479,6 +480,7 @@ func _storm() -> void:
 	w.go_town(WorldDefs.PLAYER, s["id"])
 	w.tick()
 	chk("走到敵國據點門口", w.events.any(func(e): return e["kind"] == "arrive" and e["id"] == s["id"]) and WorldSiege.why_not(w, s) == "")
+	w.guards[s["id"]] = 5.0                    # 先把守軍調少，友軍一個人才圍得住（這裡測撤圍，不是測城多難打）
 	WorldSiege.player_camp(w, s)
 	var mate: Dictionary = w.parties.filter(func(p): return p["nation"] == "a" and p != me)[0]
 	mate["inside"] = ""
@@ -493,6 +495,7 @@ func _storm() -> void:
 	w.save_json(tmp_path)
 	var v := WorldState.load_json(tmp_path)
 	chk("圍城中存讀檔", v.to_dict() == w.to_dict())
+	w.guards.erase(s["id"])                    # 後面的檢查用滿編守軍
 	WorldSiege.player_leave(v)
 	v.events.clear()
 	v.tick()
@@ -720,7 +723,7 @@ func _campaign() -> void:
 	for i in int(24.0 * 12.0 / WorldState.TICK):
 		w.tick()
 	chk("打完各自回家，小領主回到村裡", w.parties.filter(func(p): return p["nation"] == "a" and p["village"]).all(func(p): return p["inside"] == WorldDefs.party_def(p["id"])["seat"]) and here.all(func(p): return p["march"] == 0.0))
-	# 救援：三位 A 國領主圍 B 國的城鎮，B 國召集附近的人
+	# 救援：A 國國王圍 B 國的城鎮，B 國召集附近的人（三位一起圍的話，趕得到的人打不贏，就不會召集）
 	w = WorldState.new_game()
 	for n in WorldDefs.CALL_EVERY:
 		w.calls[n] = 1 << 40
@@ -728,7 +731,8 @@ func _campaign() -> void:
 	for r in foe["troops"]:
 		r["n"] = 0
 	WorldState.changed(foe)
-	for id in ["lord_a_town", "lord_a_town_river", "lord_a_capital"]:
+	w.guards[s["id"]] = 10.0                   # 守軍少一點，國王一個人就圍得起來（這裡測救援召集）
+	for id in ["lord_a_capital"]:
 		var p := w.party(id)
 		p["pos"] = WorldState.gate(s) + Vector2(0, 6)
 		p["plan"] = "siege"

@@ -1220,6 +1220,7 @@ func _clear() -> void:
 	weapon_sets = null
 	siege_throw = null
 	lord_growth = null
+	companions = null
 	_track = PackedInt32Array([-1, -1])
 	_tr_cd = PackedFloat64Array([1.0, 1.0])
 	_tr_scd = PackedFloat64Array([1.0, 1.0])
@@ -4725,8 +4726,8 @@ func _apply_move_events() -> void:
 				print("[dense] t=%.1f d=%.2f dmg=%.1f" % [battle_time, _dense(j), dmg])
 		if kind == 0:
 			var ck := _damage_preknocked(j, dmg, knock, Src.CHARGE)
-			if lord_growth != null and _is_tracked(int(_mv_events[base + 6])):
-				lord_growth.on_hit(int(_mv_events[base + 6]), j, dmg, ck, BattleLordGrowth.Kind.CHARGE)
+			if _is_tracked(int(_mv_events[base + 6])):
+				_credit(int(_mv_events[base + 6]), j, dmg, ck, BattleLordGrowth.Kind.CHARGE)
 			cavalry_impact.emit(pos[j] + Vector3(0, 1.0, 0), spd)
 		elif kind == 4:
 			# 騎兵撞在舉起的盾上：盾照舊只減傷（dmg 已經乘過了），另外扣盾的耐久；撞破了再加破盾傷害
@@ -4734,8 +4735,8 @@ func _apply_move_events() -> void:
 			var had := shield_hp[j] > 0.0
 			dmg += _charge_shield(j, ci, dmg)
 			var ck4 := _damage_preknocked(j, dmg, knock, Src.CHARGE)
-			if lord_growth != null and _is_tracked(ci):
-				lord_growth.on_hit(ci, j, dmg, ck4, BattleLordGrowth.Kind.CHARGE)
+			if _is_tracked(ci):
+				_credit(ci, j, dmg, ck4, BattleLordGrowth.Kind.CHARGE)
 			if had and shield_hp[j] == 0.0 and state[j] != State.DEAD:
 				stun[j] = maxf(stun[j], BREAK_STUN[BreakReact.HEAVY])     # 盾被撞破：失衡久一點
 			cavalry_impact.emit(pos[j] + Vector3(0, 1.0, 0), vel[ci].length() / BRACE_CAV_SLOW if ci >= 0 and ci < count else 8.0)
@@ -4750,8 +4751,8 @@ func _apply_move_events() -> void:
 			var sk := _damage_preknocked(j, dmg, Vector3.ZERO, Src.MELEE, HORSE_HIT_SET)
 			if sk:
 				dbg_set_kills[st] += 1
-			if lord_growth != null and _is_tracked(int(_mv_events[base + 3])):
-				lord_growth.on_hit(int(_mv_events[base + 3]), j, dmg, sk, BattleLordGrowth.Kind.SPEAR_SET)
+			if _is_tracked(int(_mv_events[base + 3])):
+				_credit(int(_mv_events[base + 3]), j, dmg, sk, BattleLordGrowth.Kind.SPEAR_SET)
 		else:
 			var killed := _damage_preknocked(j, dmg, knock, Src.PLAYER)
 			player.credit(dmg, killed, "")     # 馬踏：只給經驗
@@ -6469,6 +6470,10 @@ var _dc_events := PackedFloat64Array()
 var _track := PackedInt32Array([-1, -1])
 ## 主將這一場的成長紀錄 [t] = {"kills": [T1..T5 次數], ...}（BattleLordGrowth）
 var lord_growth: BattleLordGrowth = null
+## 玩家的夥伴（從大地圖來、有夥伴上場才有）：也記事件 13，另外知道誰倒下
+var companions: BattleCompanions = null
+## 單挑（WorldDuel）：我方只有玩家一個人，玩家倒下就輸、對手倒下就贏
+var duel := false
 
 
 ## 主將的人物能力倍率 [藍, 紅]（BattleLordGrowth.start 算）：近戰出手間隔、放箭間隔、近戰傷害、箭傷
@@ -6490,15 +6495,23 @@ func _tslot(i: int) -> int:
 
 
 func _is_tracked(i: int) -> bool:
-	return i >= 0 and (i == _track[0] or i == _track[1])
+	return i >= 0 and (i == _track[0] or i == _track[1] or (companions != null and companions.at.has(i)))
+
+
+## 追蹤的士兵打中人：夥伴記在夥伴身上，其他是主將
+func _credit(i: int, j: int, dmg: float, killed: bool, kind: int) -> void:
+	if companions != null and companions.at.has(i):
+		companions.on_hit(i, j, dmg, killed, kind)
+	elif lord_growth != null:
+		lord_growth.on_hit(i, j, dmg, killed, kind)
 
 
 ## 事件 13：追蹤的士兵 i 打中 j（dmg 傷害、killed 打死、kind 0 近戰／1 箭／2 衝撞／3 長槍截停）
 func _track_ev(i: int, j: int, dmg: float, killed: bool, kind: int) -> void:
 	if _deferring:
 		_ev(13, i, j, Vector3(dmg, 1.0 if killed else 0.0, kind))
-	elif lord_growth != null:
-		lord_growth.on_hit(i, j, dmg, killed, kind)
+	else:
+		_credit(i, j, dmg, killed, kind)
 
 
 func _ev(kind: int, a: float, b: float, p: Vector3) -> void:
@@ -6607,8 +6620,7 @@ func _flush_events() -> void:
 			12:
 				_spend_ammo(int(a))
 			13:
-				if lord_growth != null:
-					lord_growth.on_hit(int(a), int(b), p.x, p.y != 0.0, int(p.z))
+				_credit(int(a), int(b), p.x, p.y != 0.0, int(p.z))
 
 
 ## 線段掃掠命中：前一步刀身 (a0→b0) 到這一步刀身 (a1→b1) 掃過的四邊形，
@@ -6732,6 +6744,11 @@ func _check_victory() -> void:
 		for s in squad_count:
 			od.append("%d%s" % [squad_order[s], "ABC"[squad_type[s] % 3]])
 		print("t=%.0f alive %d/%d fired %d/%d ai %s %s gap %.1f" % [battle_time, alive_count[0], alive_count[1], dbg_fired[0], dbg_fired[1], str(_ai_phase), " ".join(od), _army_center(1).x - _army_center(0).x])
+	if duel:
+		if alive_count[1] <= 0 or player.dead:
+			winner = 0 if alive_count[1] <= 0 else 1
+			battle_finished.emit(winner)
+		return
 	if siege != null and battle_time >= siege_time_limit and alive_count[0] > 0 and alive_count[1] > 0:
 		winner = 1 - siege_attacker
 		battle_finished.emit(winner)

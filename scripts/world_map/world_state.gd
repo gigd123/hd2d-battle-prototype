@@ -10,6 +10,7 @@ extends RefCounted
 ##   troops  名冊，固定順序的列 [{"loadout", "unit", "cap" 編成人數, "n" 健康, "w" 傷兵}]。
 ##           loadout 跟 BattleSetup.armies、BattleResult 用同一個 id；順序固定，因為開戰名單的順序會影響勝負。
 ##           玩家的列多一個 "xp" 士兵經驗，見 WorldUpgrade
+##   mates_pay／mates_eat  玩家才有：夥伴每天的薪水、吃幾份糧（WorldCompanions.sync 算好放著，沒有夥伴就沒有）
 ##   rest    休整到第幾個 tick 為止（戰敗後；這之前不補兵、領主不出城）
 ##   fight   正在跟哪支軍隊交戰（"" = 沒有；只有領主對領主，玩家的戰鬥在戰場打）
 ##   safe    到第幾個 tick 為止不會被追（玩家打完、撤離之後）
@@ -55,6 +56,8 @@ var raids := WorldTribes.fresh()
 var bonds := WorldBonds.fresh()
 ## 任務、旅店傭兵（WorldQuests、WorldInn）
 var quests := WorldQuests.fresh()
+## 夥伴（WorldCompanions）
+var mates := WorldCompanions.fresh()
 
 
 static func save_path() -> String:
@@ -67,6 +70,7 @@ static func new_game() -> WorldState:
 		w.parties.append(_new_party(d))
 	if WorldEco.on():
 		WorldEco.setup(w)
+	WorldCompanions.sync(w)
 	return w
 
 
@@ -236,6 +240,7 @@ func tick() -> void:
 	if WorldEco.on():
 		WorldEco.tick(self)
 		WorldQuests.tick(self)
+		WorldCompanions.tick(self)
 
 
 # ---------------------------------------------------------------------------
@@ -487,7 +492,7 @@ func to_dict() -> Dictionary:
 	return {"version": VERSION, "map": WorldDefs.map, "size": [WorldDefs.size.x, WorldDefs.size.y], "ticks": ticks, "parties": out, "fights": fights.duplicate(true),
 		"owners": owners.duplicate(true), "guards": guards.duplicate(), "sieges": sieges.duplicate(true),
 		"campaigns": campaigns.duplicate(true), "calls": calls.duplicate(), "raids": raids.duplicate(true), "eco": eco.duplicate(true), "bonds": bonds.duplicate(true),
-		"quests": quests.duplicate(true)}
+		"quests": quests.duplicate(true), "mates": WorldCompanions.write(mates)}
 
 
 ## 格式不對（壞檔、版本不同、別張地圖的、地圖大小變了、少了玩家）回傳 null
@@ -545,6 +550,8 @@ static func from_dict(d: Dictionary) -> WorldState:
 	w.eco = WorldEco.load_eco(w, d.get("eco", {}))
 	w.bonds = WorldBonds.read(d.get("bonds", {}))
 	w.quests = WorldQuests.read(d.get("quests", {}))
+	w.mates = WorldCompanions.read(d.get("mates", {}))
+	WorldCompanions.sync(w)
 	for e in WorldDefs.parties:                # 存檔之後才加進地圖的領主
 		if w.party(e["id"]).is_empty() and not e["id"] in w.bonds["exiled"]:
 			w.parties.append(_new_party(e))
