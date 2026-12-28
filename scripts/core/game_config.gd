@@ -90,6 +90,8 @@ var siege_cav_dismount := 0.5
 var gate_hp_mult := 2.0
 ## 有盾的守軍在牆頂朝城外舉盾擋箭（2026-12-28 Leo；--no-def-shield：照舊，只有 D 國重步兵會舉）
 var siege_def_shield := true
+## 攻方有盾的步兵爬梯時舉盾、不會被打到硬直（2026-12-28 Leo；--no-ladder-shield：照舊，梯上不舉盾）
+var siege_ladder_shield := true
 ## 攻城槌推進速度（公尺／秒，人手足夠時；--ram-speed=1：照舊）
 var siege_ram_speed := 0.4
 ## 攻城槌兩下之間隔幾秒（--ram-every=2.4：照舊）
@@ -531,6 +533,8 @@ func _parse_dev_args() -> void:
 			siege_cav_dismount = clampf(float(a.get_slice("=", 1)), 0.0, 1.0)
 		elif a == "--no-def-shield":
 			siege_def_shield = false
+		elif a == "--no-ladder-shield":
+			siege_ladder_shield = false
 		elif a.begins_with("--ram-every="):
 			siege_ram_every = maxf(float(a.get_slice("=", 1)), 0.1)
 		elif a.begins_with("--ram-speed="):

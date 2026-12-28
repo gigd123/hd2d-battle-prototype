@@ -3468,8 +3468,7 @@ func _guard_tick(delta: float) -> void:
 
 
 ## 攻城舉盾推進（2026-12-14 Leo：D 國重步兵）：帶 shield_advance 標籤、盾還在的攻方士兵，在城外地面上
-## （往雲梯走、梯腳排隊）一律朝城牆舉盾（Guard.STEADY 不減速）擋牆上射下來的箭；上了梯子、牆頂，或出手時照常不舉
-## （舉盾的方向剛好也是牆上守軍打下來的方向，梯子上舉盾會變成近戰也擋，太強）。
+## （往雲梯走、梯腳排隊）一律朝城牆舉盾（Guard.STEADY 不減速）擋牆上射下來的箭；上了牆頂或出手時不舉，梯子上見 _ladder_shield
 ## 守牆舉盾（同一個標籤，Leo 同意）：當守方站在牆頂時朝城外舉盾擋攻方的箭，目標近到 SIEGE_GUARD_NEAR 內就放下盾近戰；出城追擊後不舉
 ## 2026-12-28 Leo：其他有盾的守軍（弓弩兵除外）在牆頂也舉，但爬梯的人快到梯頂（SIEGE_GUARD_NEAR 內）就放下盾近戰
 func _siege_guard() -> void:
@@ -3479,7 +3478,10 @@ func _siege_guard() -> void:
 	var want_d := Vector3(-1, Guard.STEADY, 0)
 	for i in count:
 		var g := Vector3.ZERO
-		if state[i] != State.DEAD and (_l_tags[lo[i]] & Tag.SHIELD_ADVANCE) != 0 and _l_shield[lo[i]] == 1 and shield_hp[i] != 0.0:
+		if team[i] == att and lvl[i] == 2 and _ladder_shield(i):
+			g = want
+			stun[i] = 0.0
+		elif state[i] != State.DEAD and (_l_tags[lo[i]] & Tag.SHIELD_ADVANCE) != 0 and _l_shield[lo[i]] == 1 and shield_hp[i] != 0.0:
 			if team[i] == att:
 				if lvl[i] == 0 and pos[i].x < siege.lay.wall_x0 - 0.5:
 					g = want
@@ -3492,7 +3494,7 @@ func _siege_guard() -> void:
 		elif state[i] != State.DEAD and team[i] == att and lvl[i] == 0 and pos[i].x < siege.lay.wall_x0 - 0.5 \
 				and _l_shield[lo[i]] == 1 and shield_hp[i] != 0.0:
 			# 攻方有盾的士兵在城外地面（往雲梯走、梯腳排隊、推攻城槌）：跟野戰一樣，看到箭飛來／中箭就朝射手舉盾
-			# （2026-12-16：以前攻城戰關掉這個反應，有盾步兵攻城只靠盾的被動擋箭，被擋下的不到一成）。上了梯子、牆頂照舊不舉
+			# （2026-12-16：以前攻城戰關掉這個反應，有盾步兵攻城只靠盾的被動擋箭，被擋下的不到一成）。上了牆頂照舊不舉
 			var s := squad[i]
 			if squad_guard_t[s] > 0.0 and squad_order[s] != Order.ROUT:
 				var gd := squad_guard_dir[s]
@@ -3506,6 +3508,13 @@ func _siege_guard() -> void:
 			if guard[i] != Vector3.ZERO:
 				guard_list.append(i)
 
+
+
+## 爬梯舉盾（2026-12-28 Leo，各國都會）：攻方有盾的步兵在雲梯上朝牆頂舉盾，擋射下來的箭和往下刺的近戰（一般舉盾的機率），
+## 而且不會被打到硬直（只舉盾沒用：梯上挨打時多半正在硬直，盾只擋下約 8%）。出手的那一下照樣放下盾，傷害照吃。下馬的騎兵、弓弩兵不舉
+func _ladder_shield(i: int) -> bool:
+	return GameConfig.siege_ladder_shield and state[i] != State.DEAD and utype[i] != UnitType.ARCHER and not _lo_mount.has(i) \
+			and _l_shield[lo[i]] == 1 and shield_hp[i] != 0.0
 
 
 ## 守牆舉盾用：目標（攻方士兵或玩家）已經爬上牆頂、在 SIEGE_GUARD_NEAR 公尺內 → 放下盾近戰。
