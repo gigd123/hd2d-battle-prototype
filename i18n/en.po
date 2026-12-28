@@ -326,11 +326,11 @@ msgstr "Ladder {n} is up"
 msgid "城門被攻破！"
 msgstr "The gate has fallen!"
 
-msgid "攻方一部分騎兵下馬爬梯"
-msgstr "Some attacking cavalry dismount to climb the ladders"
+msgid "攻方預備隊也上去爬梯"
+msgstr "Attacking reserves join the climb"
 
-msgid "攻方騎兵下馬推攻城槌"
-msgstr "Attacking cavalry dismount to push the ram"
+msgid "攻方預備隊上前推攻城槌"
+msgstr "Attacking reserves move up to push the ram"
 
 msgid "城牆失守，守軍退守內院！"
 msgstr "The wall is lost! Defenders fall back to the courtyard!"
@@ -343,9 +343,6 @@ msgstr "The wall is lost! Defenders fall back into the streets!"
 
 msgid "攻城開始！"
 msgstr "The siege begins!"
-
-msgid "守軍騎兵下馬上牆"
-msgstr "Defending cavalry dismount to man the wall"
 
 msgid "守軍增援第 {n} 道雲梯"
 msgstr "Defenders reinforce ladder {n}"
@@ -1144,6 +1141,9 @@ msgstr "Stand Ground lifted (back to Hold)"
 msgid "{0}：下馬！（{1} 人，馬牽到後方）"
 msgstr "{0}: Dismount! ({1} men, horses led to the rear)"
 
+msgid "攻城、守城時騎兵一律下馬步戰"
+msgstr "In sieges, all cavalry fight on foot"
+
 msgid "{0}：上馬！（{1} 人）"
 msgstr "{0}: Mount up! ({1} men)"
 
@@ -1454,8 +1454,8 @@ msgstr "Fall back 15 m"
 msgid "攻擊準心附近的敵方小隊"
 msgstr "Attack the enemy squad near the crosshair"
 
-msgid "騎兵下馬／上馬（選取的部隊有人騎馬就下馬，都下馬了就上馬；城牆、雲梯上不能上馬）"
-msgstr "Cavalry dismount/mount (not on walls or ladders)"
+msgid "騎兵下馬／上馬（選取的部隊有人騎馬就下馬，都下馬了就上馬；攻城、守城時一律下馬）"
+msgstr "Cavalry dismount/mount (always on foot in sieges)"
 
 msgid "滑鼠左鍵"
 msgstr "Left mouse"

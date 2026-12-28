@@ -592,7 +592,6 @@ var ds_ram := [0, 0, 0, 0, -1.0, -1.0, -1.0]
 var ds_t_arrows := 0                    # 整場箭矢運算累計微秒（效能對照用）
 var _led_horse := {}                        # 自己下馬（玩家下令或電腦 AI）的騎兵 → [馬的血量, 生命換算係數]；馬由後方牽著，下令上馬時換回
 var n_vol_dismount := PackedInt32Array([0, 0])   # 自己下馬的人次（統計）
-var _mount_by_player := {}                  # 玩家下過下馬／上馬命令的小隊（攻城 AI 不再替它決定下馬）
 var _sq_cav_lo := {}                        # 整隊落馬改成步兵隊的小隊 → 原本的騎兵配置（有人重新上馬時換回騎兵隊）
 const REMOUNT_TIME := LooseHorses.REMOUNT_TIME
 var _dismounted_dirty := false              # 有人落馬換了配置：畫面要重新分配士兵圖集（_process 裡做一次）
@@ -1054,7 +1053,9 @@ func spawn_from_setup(st: BattleSetup) -> void:
 				var anchor := Vector3(sign_x * (deploy_gap * 0.5 + depth), 0, clampf(lateral, -lim, lim))
 				anchor.x = clampf(anchor.x, -lim, lim)
 				if town != null:
-					var at := town.place(t, u, k)
+					# 街道戰的攻方騎兵下馬走步兵的路線，排在步兵後面；守方照舊在廣場旁邊待命
+					var walk: bool = u == UnitType.CAVALRY and t == town.att and on_foot_battle()
+					var at := town.place(t, 0 if walk else u, k + (n_inf if walk else 0))
 					anchor = at[0]
 					fwd = at[1]
 				var sq := _add_squad(t, anchor, fwd, u, int(list[k][0]))
@@ -1066,6 +1067,7 @@ func spawn_from_setup(st: BattleSetup) -> void:
 	_init_offsets()
 	if town != null and town.carry != null:
 		town.carry.apply(self)
+		_cav_on_foot()
 	if (st.morale or st.commanders) and siege == null:
 		morale = BattleMorale.new(self, st.seed_value, st.morale)
 		skills = BattleSkills.new(self, morale, st.commander, st.seed_value)
@@ -1291,7 +1293,6 @@ func _clear() -> void:
 	loose = LooseHorses.new() if _horses_on else null
 	_lo_mount = {}
 	_led_horse = {}
-	_mount_by_player = {}
 	n_vol_dismount = PackedInt32Array([0, 0])
 	_sq_cav_lo = {}
 	_mix_n = {}
@@ -1536,6 +1537,21 @@ func _squad_size(s: int) -> Vector2:
 	return Vector2(4.0 * sp, sp)
 
 
+## 玩家選取與部隊總覽把這一隊當哪一種兵：攻守城的騎兵都下馬走路打（squad_type 是步兵），但照樣算騎兵，才能分開指揮
+func command_type(s: int) -> int:
+	return UnitType.CAVALRY if on_foot_cav(s) else squad_type[s]
+
+
+## 這場騎兵是不是一律下馬（2026-12-28 Leo）：攻守城的城牆戰和街道戰。村莊戰、野戰照舊騎馬
+func on_foot_battle() -> bool:
+	return siege != null or (town != null and town.carry != null)
+
+
+## 這一隊是一律下馬的騎兵
+func on_foot_cav(s: int) -> bool:
+	return on_foot_battle() and _sq_cav_lo.has(s)
+
+
 static func _type_bit(ut: int) -> int:
 	return 1 << ut
 
@@ -1685,7 +1701,7 @@ func command_status(t: int, mask: int) -> String:
 func _select(t: int, mask: int, include_rout := false) -> Array[int]:
 	var out: Array[int] = []
 	for s in squad_count:
-		if squad_team[s] == t and squad_alive[s] > 0 and (mask & _type_bit(squad_type[s])) != 0 \
+		if squad_team[s] == t and squad_alive[s] > 0 and (mask & _type_bit(command_type(s))) != 0 \
 				and (include_rout or squad_order[s] != Order.ROUT):
 			out.append(s)
 	return out
@@ -1772,9 +1788,10 @@ func _apply_command(cmd: Dictionary) -> void:
 				morale.pre_order[rs] = int(cmd["order"])
 				_set_stand(rs, false)
 	if str(cmd.get("kind", "order")) == "mount":
+		if on_foot_battle():
+			return                    # 攻守城騎兵一律下馬（_cav_on_foot），不能再上馬
 		for s in _select_mount(t, int(cmd.get("mask", MASK_ALL))):
 			squad_dismount(s, bool(cmd["mount"]))
-			_mount_by_player[s] = true
 		return
 	var sel := _select(t, int(cmd.get("mask", MASK_ALL)))
 	if sel.is_empty():
@@ -6260,7 +6277,7 @@ func _do_remount(i: int, h: float) -> void:
 		_cav_task[s] = CavTask.NONE
 
 
-## 自己下馬（2026-12-14 Leo：攻守城預設帶騎兵，下不下馬由玩家與電腦 AI 自己決定；野戰玩家也能下令）：
+## 自己下馬（攻守城一律開場就下馬，見 _cav_on_foot；野戰玩家能下令）：
 ## 換成落馬配置（同武器同盾，騎槍換副武器），馬由後方牽著（不留在戰場、不算馬死），之後可以下令上馬換回。
 ## 沒有馬匹獨立血量時（攻城戰、--no-horse-hp）騎兵是人馬一條血：生命照騎士自己那份的比例換算，上馬時換回
 const VOL_DISMOUNT_TIME := 1.0     # 下馬花的時間（期間不能動也不能出手）
@@ -7160,6 +7177,7 @@ func spawn_siege(attacker: int, n_att := 400, n_def := 200, armies: Array = []) 
 		remaining -= members
 		for m in members:
 			_add_soldier(defender, sq, m)
+	_cav_on_foot()
 	_siege_start_counts = PackedInt32Array([alive_count[0], alive_count[1]])
 	_siege_ladders_init()
 	_siege_def_ammo()
@@ -7187,7 +7205,7 @@ func _spawn_siege_armies(attacker: int, armies: Array) -> void:
 	# ---- 攻方 ----
 	var plan: Array = []          # [type, anchor, role, ladder/offset, order, zone, loadout, 人數]
 	var inf: Array = ga[0]
-	# 攻方沒有步兵（蒼原遊牧這種純騎兵部落，2026-12-24 Leo）：全員下馬，照步兵的位置推攻城槌、扛雲梯，拿近戰武器打
+	# 攻方沒有步兵（蒼原遊牧這種純騎兵部落，2026-12-24 Leo）：下馬的騎兵照步兵的位置推攻城槌、扛雲梯，拿近戰武器打
 	var on_foot: bool = inf.is_empty() and not ga[2].is_empty()
 	var foot_ut: int = UnitType.CAVALRY if on_foot else UnitType.INFANTRY
 	if on_foot:
@@ -7214,15 +7232,6 @@ func _spawn_siege_armies(attacker: int, armies: Array) -> void:
 	for k in cav.size():
 		plan.append([UnitType.CAVALRY, Vector3(siege.lay.att_cavalry_x - (k / cav_z.size()) * 6.0, 0, cav_z[k % cav_z.size()]), Role.RESERVE, -1, Order.HOLD, SiegeMap.Zone.OUT, cav[k][0], cav[k][1]])
 	_siege_place(attacker, fwd_a, plan)
-	if on_foot:
-		for sq in squad_count:
-			squad_dismount(sq, false)
-		for i in count:
-			var p := slot_position(squad[i], slot[i])      # 下馬後隊形間距變小，直接站到步兵的位置
-			p.y = _floor_y(0, p)
-			pos[i] = p
-			prev_pos[i] = p
-			stun[i] = 0.0
 	# ---- 守方 ----
 	plan.clear()
 	var wall_x := siege.lay.walk_x0 + 0.7
@@ -7250,12 +7259,31 @@ func _spawn_siege_armies(attacker: int, armies: Array) -> void:
 		plan.append([UnitType.CAVALRY, siege.lay.reserve_spot(r_i), Role.RESERVE, -1, Order.HOLD, SiegeMap.Zone.IN, cav[k][0], cav[k][1]])
 		r_i += 1
 	_siege_place(defender, fwd_d, plan)
+	_cav_on_foot()
 	_siege_start_counts = PackedInt32Array([alive_count[0], alive_count[1]])
 	_siege_ladders_init()
 	_siege_def_ammo()
 	_start_weapon_sets()
 	if renderer:
 		renderer.setup(self)
+
+
+## 攻守城騎兵一律下馬（2026-12-28 Leo）：雙方所有騎兵（含騎射手）開場就下馬步戰，到這場打完都不上馬，城門破了、出城追擊、街道戰也一樣。
+## 只管士兵，玩家自己照樣可以騎馬。
+## 小隊從此是步兵隊；原本是騎兵的看 _sq_cav_lo
+func _cav_on_foot() -> void:
+	for sq in squad_count:
+		if squad_type[sq] != UnitType.CAVALRY:
+			continue
+		squad_dismount(sq, false)
+		for i in count:
+			if squad[i] != sq:
+				continue
+			var p := slot_position(sq, slot[i])      # 下馬後隊形間距變小，直接站到步兵的位置
+			p.y = _floor_y(lvl[i], p)
+			pos[i] = p
+			prev_pos[i] = p
+			stun[i] = 0.0
 
 
 ## 塔頂小隊面向城門（隊形橫向沿 x 排在塔頂上），其他照原本的朝向
@@ -7311,7 +7339,7 @@ func _siege_place(t: int, fwd: Vector3, plan: Array) -> void:
 
 
 ## 開發測試（--siege-mopup）：直接跳到「城門已破、城內守軍已清光、只剩牆上守軍」的收尾階段，
-## 攻方步兵與騎兵放在城內，檢查他們會不會走坡道上牆（騎兵騎上去）把牆上的守軍清掉。
+## 攻方步兵與下馬的騎兵放在城內，檢查他們會不會走坡道上牆把牆上的守軍清掉。
 func _siege_mopup_setup() -> void:
 	siege.break_gate()
 	for lk in siege.lay.ladder_z.size():
@@ -7490,8 +7518,8 @@ func _on_gate_broken() -> void:
 
 ## 推槌的人手（2026-12-24 Leo：騎兵要下馬推槌）：
 ## 1. 前排有人倒下，後排的推槌兵往前補（攻城槌旁只有前 RAM_SLOTS 個位置算在推，以前後排一直站在槌後面，剩 4 個人卻推不動）
-## 2. 推槌的剩不到 RAM_CREW_FULL 人（槌會變慢）：叫一隊騎兵預備隊下馬去推，其他的騎著馬在城外等城門破了衝進城
-## 3. 沒有騎兵可以補、剩的人又推不動（不到 2 人）：改去爬梯
+## 2. 推槌的剩不到 RAM_CREW_FULL 人（槌會變慢）：叫一隊預備隊（下馬的騎兵）去推，其他的在城外等城門破了衝進城
+## 3. 沒有預備隊可以補、剩的人又推不動（不到 2 人）：改去爬梯
 const RAM_SLOTS := 12
 
 
@@ -7520,8 +7548,7 @@ func _siege_ram_fill(att: int) -> void:
 			squad_ladder[s] = 0
 	if siege_started and men.size() < SiegeMap.RAM_CREW_FULL:
 		for s in squad_count:
-			if squad_team[s] != att or squad_type[s] != UnitType.CAVALRY or squad_role[s] != Role.RESERVE or squad_alive[s] == 0 \
-					or not _ai_mount(s) or squad_dismount(s, false) == 0:
+			if squad_team[s] != att or squad_role[s] != Role.RESERVE or squad_order[s] != Order.HOLD or squad_alive[s] == 0:
 				continue
 			squad_role[s] = Role.RAM
 			squad_order[s] = Order.CHARGE
@@ -7530,7 +7557,7 @@ func _siege_ram_fill(att: int) -> void:
 				if squad[i] == s and state[i] != State.DEAD:
 					slot[i] = count      # 還沒有位置，下面排
 					men.append(i)
-			siege_event.emit("攻方騎兵下馬推攻城槌")
+			siege_event.emit("攻方預備隊上前推攻城槌")
 			break
 	if siege_started and men.size() < 2:
 		for i in men:
@@ -7556,13 +7583,11 @@ func _player_leads(t: int) -> bool:
 	return player != null and not player.dead and player.team == t and (GameConfig.setup == null or GameConfig.setup.player_side >= 0)
 
 
-## 城門還沒破，騎兵在城外幫不上忙：開始攻城時一部分騎兵下馬爬梯（2026-12-27 Leo），其他的騎著馬等城門破了衝進城。
-## 護甲重的先下馬（下馬後護甲還在，沒有衝撞與騎槍）；騎射手不下馬
-func _siege_cav_dismount(att: int) -> void:
+## 開始攻城時，下馬的騎兵（預備隊）派幾成去爬梯，其他的在城外等，補推槌的人手、城門破了衝進城。護甲重的先去
+func _siege_cav_climb(att: int) -> void:
 	var cav: Array[int] = []
 	for s in squad_count:
-		if squad_team[s] == att and squad_type[s] == UnitType.CAVALRY and squad_role[s] == Role.RESERVE and squad_alive[s] > 0 \
-				and _ai_mount(s) and (_l_tags[squad_lo[s]] & Tag.HORSE_ARCHER) == 0:
+		if squad_team[s] == att and squad_role[s] == Role.RESERVE and squad_alive[s] > 0:
 			cav.append(s)
 	cav.sort_custom(func(a: int, b: int) -> bool:
 		var aa := _l_armor[squad_lo[a]]
@@ -7578,21 +7603,16 @@ func _siege_cav_dismount(att: int) -> void:
 		total += squad_alive[s]
 	var done := 0
 	for s in cav:
-		if done + squad_alive[s] * 0.5 > total * GameConfig.siege_cav_dismount:
+		if done + squad_alive[s] * 0.5 > total * GameConfig.siege_cav_climb:
 			break
-		done += squad_dismount(s, false)
+		done += squad_alive[s]
 		var lk := men.find(Array(men).min())
 		men[lk] += squad_alive[s]
 		squad_role[s] = Role.NORMAL
 		squad_order[s] = Order.CHARGE
 		squad_ladder[s] = lk
 	if done > 0:
-		siege_event.emit("攻方一部分騎兵下馬爬梯")
-
-
-## 這一隊下不下馬由電腦決定：攻城 AI 本來就指揮雙方所有小隊；玩家對這隊按過下馬／上馬鍵，之後就照玩家的，電腦不再動它
-func _ai_mount(s: int) -> bool:
-	return not _mount_by_player.has(s)
+		siege_event.emit("攻方預備隊也上去爬梯")
 
 
 ## 退守內院（SiegeLayout.yard，2026-12-24 A 國城堡守城戰）：攻方在牆頂與城內的人數 ≥ YARD_MIN，而且不少於還在牆上的守軍 × YARD_RATIO
@@ -7663,7 +7683,7 @@ func abandon_walls(retreated := true) -> void:
 	wall_lost.emit(retreated)
 
 
-## 梯口優先站步兵（2026-12-28 Leo）：離雲梯 MOUTH_R 內的守方步兵還有 MOUTH_INF 人，就不叫騎兵下馬上去擠
+## 梯口優先站步兵（2026-12-28 Leo）：離雲梯 MOUTH_R 內的守方步兵還有 MOUTH_INF 人，就不叫下馬的騎兵上去擠
 const MOUTH_R := 8.0
 const MOUTH_INF := 10
 
@@ -7679,11 +7699,11 @@ func _siege_army_tick(delta: float) -> void:
 	if not siege_started and battle_time >= siege_start_delay:
 		siege_started = true
 		for s in squad_count:
-			if squad_team[s] == att and squad_type[s] == UnitType.INFANTRY:
+			if squad_team[s] == att and squad_type[s] == UnitType.INFANTRY and squad_role[s] != Role.RESERVE:
 				squad_order[s] = Order.CHARGE
 		siege_event.emit("攻城開始！")
 		if not _player_leads(att):
-			_siege_cav_dismount(att)          # 玩家帶的攻方由玩家自己按 M 決定
+			_siege_cav_climb(att)          # 玩家帶的攻方由玩家自己下令
 	if siege.gate_broken:
 		_on_gate_broken()
 	_siege_yard_check(att)
@@ -7703,8 +7723,9 @@ func _siege_army_tick(delta: float) -> void:
 				if absf(pos[i].z - siege.lay.ladder_z[hk]) < MOUTH_R:
 					holders[hk] += 1
 			continue
-		if (utype[i] == UnitType.INFANTRY or utype[i] == UnitType.SWORDSMAN) and squad_type[squad[i]] != UnitType.ARCHER:
-			att_melee += 1             # 弓兵隊裡箭先用完、換成近戰的人不算：整隊還在守位，算進去就沒有人會衝
+		if (utype[i] == UnitType.INFANTRY or utype[i] == UnitType.SWORDSMAN) and squad_type[squad[i]] != UnitType.ARCHER \
+				and squad_role[squad[i]] != Role.RESERVE:
+			att_melee += 1             # 弓兵隊裡箭先用完、換成近戰的人，和還在城外等的預備隊不算：整隊還在守位，算進去就沒有人會衝
 		if lvl[i] != 0:
 			var lk := siege.nearest_ladder(pos[i].z)
 			if absf(pos[i].z - siege.lay.ladder_z[lk]) < 14.0:
@@ -7712,19 +7733,16 @@ func _siege_army_tick(delta: float) -> void:
 	for lk in on_wall.size():
 		if on_wall[lk] < 3:
 			continue
-		# 先派步行的預備隊；只剩騎兵預備隊時（電腦指揮）就叫一隊騎兵下馬上牆，城門前的騎兵留著堵門、出城追擊
+		# 先派步行的預備隊；只剩下馬的騎兵時就叫一隊上牆，其他的留著堵門、出城追擊
 		var pick := -1
 		for s in squad_count:
 			if squad_team[s] == dfd and squad_role[s] == Role.RESERVE and squad_alive[s] > 0 and squad_order[s] == Order.HOLD:
-				if squad_type[s] != UnitType.CAVALRY:
+				if not _sq_cav_lo.has(s):
 					pick = s
 					break
-				elif pick < 0 and _ai_mount(s) and holders[lk] < MOUTH_INF:
+				elif pick < 0 and holders[lk] < MOUTH_INF:
 					pick = s
 		if pick >= 0:
-			if squad_type[pick] == UnitType.CAVALRY:
-				squad_dismount(pick, false)
-				siege_event.emit("守軍騎兵下馬上牆")
 			squad_role[pick] = Role.WALLGUARD
 			squad_zone[pick] = SiegeMap.Zone.WALL
 			squad_anchor[pick] = Vector3(siege.lay.walk_x0 + 1.0, 0, siege.lay.ladder_z[lk] + rng.randf_range(-5.0, 5.0))

@@ -482,7 +482,7 @@ func squad_counts() -> Dictionary:
 		if bm.squad_alive[s] <= 0:
 			continue
 		var t := bm.squad_team[s]
-		var g := BattleNews.type_group(bm.squad_type[s])
+		var g := BattleNews.type_group(bm.command_type(s))
 		var row: Array = c[t][g]
 		row[0] += 1
 		if bm.squad_order[s] == BattleManager.Order.ROUT:

@@ -278,7 +278,7 @@ func _defend(s: int, near: PackedFloat32Array, foe: int) -> void:
 		if order != BattleManager.Order.CHARGE:
 			_charge(s)
 		return
-	if hold and not arc and bm.squad_type[s] != BattleManager.UnitType.CAVALRY and _raid.get("stand", false):
+	if hold and not arc and bm.command_type(s) != BattleManager.UnitType.CAVALRY and _raid.get("stand", false):
 		_stand(s, d, order)
 		return
 	if order == BattleManager.Order.CHARGE:
@@ -288,10 +288,10 @@ func _defend(s: int, near: PackedFloat32Array, foe: int) -> void:
 		return
 	if arc:
 		return                             # 弓兵守在原地放箭，被貼身自己會拔副武器
-	var cav := bm.squad_type[s] == BattleManager.UnitType.CAVALRY
+	var cav := bm.command_type(s) == BattleManager.UnitType.CAVALRY
 	var since := bm.battle_time - _contact_t if _contact_t >= 0.0 else -1.0
 	if cav and hold:
-		# 街道戰：騎兵不從街上正面衝進擠滿人的城門口，守在廣場旁邊，攻方走出街口、跟步兵打起來才從旁邊衝
+		# 街道戰：騎兵（都下馬了）當預備隊，不從街上正面衝進擠滿人的城門口，守在廣場旁邊，攻方走出街口、跟步兵打起來才從旁邊衝
 		if d < STREET_CAV_R or (d < HELP_R and _friend_fighting(s, near)):
 			_charge(s)
 		return

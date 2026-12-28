@@ -601,7 +601,9 @@ func _command_input(event: InputEvent) -> bool:
 	if event.is_action_pressed("order_mount"):
 		if can_command():
 			var mc := battle.mount_counts(player.team, sel_mask)
-			if mc.x > 0:
+			if battle.on_foot_battle():
+				hud.toast(Lang.t("攻城、守城時騎兵一律下馬步戰"))
+			elif mc.x > 0:
 				battle.issue_mount(player.team, false, sel_mask)
 				hud.toast(Lang.t("{0}：下馬！（{1} 人，馬牽到後方）", [sel_name(), mc.x]))
 			elif mc.y > 0:

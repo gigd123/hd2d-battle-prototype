@@ -60,7 +60,7 @@ func on_squad_event(kind: StringName, s: int) -> void:
 	var key := "%d|%s" % [t, kind]
 	if not _pending.has(key):
 		_pending[key] = {"start": _clock, "team": t, "kind": kind, "items": []}
-	_pending[key]["items"].append([type_group(bm.squad_type[s]), flank_of(s)])
+	_pending[key]["items"].append([type_group(bm.command_type(s)), flank_of(s)])
 
 
 ## 原本的士氣提示（指揮官倒下、回到戰場、技能）：直接當重要事件
