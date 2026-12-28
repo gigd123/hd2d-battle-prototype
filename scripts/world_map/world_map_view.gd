@@ -99,6 +99,7 @@ func _set_world(w: WorldState) -> void:
 	_prev.clear()
 	_seen.clear()
 	_preload.reset()
+	gear_changed()
 	for p in world.parties:
 		_prev[p["id"]] = p["pos"]
 	_party_node(world.player())
@@ -411,6 +412,12 @@ func roster_changed(before: Array) -> void:
 		_party_node(me)
 
 
+## 玩家換了裝備：開戰要用的圖跟著換
+func gear_changed() -> void:
+	if world.eco.has("gear"):
+		_preload.set_gear(WorldGear.weapons(world), world.eco["gear"]["horse"].get_slice(":", 1))
+
+
 ## 領主換了國家：地圖上的旗子與顏色重做
 func refresh_party(id: String) -> void:
 	if _nodes.has(id):
@@ -504,6 +511,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F: _follow = true
 			KEY_U: ui.show_troops()
 			KEY_J: ui.show_quests()
+			KEY_I: ui.show_gear()
 
 
 func _click(at: Vector2) -> void:
