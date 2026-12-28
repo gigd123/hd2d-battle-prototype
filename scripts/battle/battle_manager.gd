@@ -7281,6 +7281,8 @@ func _spawn_siege_armies(attacker: int, armies: Array) -> void:
 				Role.RESERVE, -1, Order.HOLD, SiegeMap.Zone.OUT, cav[k][0], cav[k][1]])
 			continue
 		plan.append([UnitType.CAVALRY, Vector3(siege.lay.att_cavalry_x - (k / cav_z.size()) * 6.0, 0, cav_z[k % cav_z.size()]), Role.RESERVE, -1, Order.HOLD, SiegeMap.Zone.OUT, cav[k][0], cav[k][1]])
+	if not _player_leads(attacker):          # 玩家帶的攻方由玩家自己下令
+		_siege_inf_hold(plan)
 	_siege_place(attacker, fwd_a, plan)
 	# ---- 守方 ----
 	plan.clear()
@@ -7401,6 +7403,36 @@ func _siege_shooting(s: int) -> bool:
 		if squad[i] == s and state[i] != State.DEAD and weapon_sets.has_arrows(i):
 			n += 1
 	return n > squad_alive[s] * 0.1
+
+
+## 攻方電腦：步兵多的國家留幾成爬梯步兵在城外當預備隊（國家檔的 siege_hold，2026-12-28 斯卡德海姆），護甲重的先留。
+## 城門破了衝進去，之前只補推槌的人手（_siege_ram_fill），不爬梯。別國靠下馬的騎兵當預備隊，沒寫 = 全部爬梯
+const HOLD_BACK := 14.0            # 站在爬梯步兵後面幾公尺
+func _siege_inf_hold(plan: Array) -> void:
+	var by := {}                       # 比例 → 這個比例的小隊（照兵種原屬國家）
+	for e in plan:
+		if e[0] == UnitType.INFANTRY and e[2] == Role.NORMAL:
+			var share := GameConfig.siege_inf_hold
+			if share < 0.0:
+				share = float(TroopTree.faction(str(UnitDefs.get_def(int(e[6]))["faction"])).get("siege_hold", 0.0))
+			if share > 0.0:
+				if not by.has(share):
+					by[share] = []
+				by[share].append(e)
+	for share in by:
+		var sq: Array = by[share]
+		var total := 0
+		for e in sq:
+			total += int(e[7])
+		sq.sort_custom(func(a: Array, b: Array) -> bool: return _l_armor[a[6]] < _l_armor[b[6]])
+		var held := 0
+		for e in sq:
+			if held + int(e[7]) * 0.5 > total * float(share):
+				break
+			held += int(e[7])
+			e[1] -= Vector3(HOLD_BACK, 0, 0)
+			e[2] = Role.RESERVE
+			e[3] = -1
 
 
 ## 編成 → [步兵, 弓兵, 騎兵] 的小隊清單，每項 [配置, 人數]（每隊最多 squad_size 人）
@@ -7690,7 +7722,7 @@ func _siege_cav_climb(att: int) -> void:
 	var cav: Array[int] = []
 	var total := 0
 	for s in squad_count:
-		if squad_team[s] == att and squad_role[s] == Role.RESERVE and squad_order[s] == Order.HOLD and squad_alive[s] > 0:
+		if squad_team[s] == att and squad_role[s] == Role.RESERVE and squad_order[s] == Order.HOLD and squad_alive[s] > 0 and _sq_cav_lo.has(s):
 			if _climb_n.x == 0:
 				total += squad_alive[s]
 			if not _siege_shooting(s):

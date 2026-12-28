@@ -86,6 +86,8 @@ var siege_arc_ladder := true
 var siege_arc_focus := true
 ## 攻方電腦開始攻城時，下馬的騎兵幾成去爬梯，其他的在城外等著補推槌人手、等城門破（--siege-climb=0～1，比較用）
 var siege_cav_climb := 0.5
+## 攻方電腦留幾成爬梯步兵等城門破，-1 = 照各國的 siege_hold（--siege-hold=0～1：全部國家用同一個比例，比較用）
+var siege_inf_hold := -1.0
 ## 城門耐久倍率，乘在每座城的 gate_hp 上（2026-12-27 起 2 倍；--gate-hp=1：照舊，比較用）
 var gate_hp_mult := 2.0
 ## 有盾的守軍在牆頂朝城外舉盾擋箭（2026-12-28 Leo；--no-def-shield：照舊，只有 D 國重步兵會舉）
@@ -534,6 +536,8 @@ func _parse_dev_args() -> void:
 			siege_arc_focus = false
 		elif a.begins_with("--siege-climb="):
 			siege_cav_climb = clampf(float(a.get_slice("=", 1)), 0.0, 1.0)
+		elif a.begins_with("--siege-hold="):
+			siege_inf_hold = clampf(float(a.get_slice("=", 1)), 0.0, 1.0)
 		elif a == "--no-def-shield":
 			siege_def_shield = false
 		elif a == "--no-ladder-shield":
