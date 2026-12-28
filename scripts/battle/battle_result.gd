@@ -16,6 +16,7 @@ var sides: Array = [[], []]
 var player_side := -1
 var player_down := false
 var player_deaths := 0
+var player_kills := 0
 
 
 static func capture(bm: BattleManager) -> BattleResult:
@@ -26,6 +27,7 @@ static func capture(bm: BattleManager) -> BattleResult:
 		r.player_side = bm.player.team
 		r.player_down = bm.player.dead
 		r.player_deaths = bm.player.deaths
+		r.player_kills = bm.player.total_kills
 	var at := [{}, {}]                      # 每方：配置編號 → 那一筆
 	for i in bm.count:
 		var t: int = bm.team[i]

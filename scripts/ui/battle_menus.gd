@@ -328,6 +328,10 @@ func _show_leave_page() -> void:
 	_kind = "leave"
 	var wb := GameConfig.world_battle
 	var box := _make_panel("退出戰場", 560)
+	if wb is WorldDuel:
+		_add_button(box, "認輸退出", func(): _leave(wb.retreat.bind(BattleResult.capture(battle))))
+		_add_button(box, "回到戰場（Esc）", close)
+		return
 	var res := _situation(box)
 	var k := wb.ratio(res)
 	var note := Label.new()
@@ -575,6 +579,8 @@ func _growth_lines() -> Array[String]:
 		out.append(Lang.t("{0}成長：{1}", [Lang.t("英雄{0}", [HeroDefs.HERO["name"]]) if k == "hero" else "騎士", st.battle_summary()]))
 	if battle != null and battle.lord_growth != null:
 		out.append_array(battle.lord_growth.summary_lines())
+	if battle != null and battle.companions != null:
+		out.append_array(battle.companions.summary_lines())
 	return out
 
 

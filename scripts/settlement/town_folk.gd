@@ -64,7 +64,7 @@ var _stride := STRIDE
 var fallen := -1.0                       # 倒下多久了（投石機的人手會被殺）；< 0 = 站著
 
 
-## kind：folk 居民、LOOKS 裡的兵種、"lord:<LordDefs 的 id>" 有名字的領主（不拿武器）
+## kind：folk 居民、LOOKS 裡的兵種、"lord:<LordDefs 的 id>" 有名字的領主（不拿武器）、"as:<圖集>" 指定的外型
 ## 回傳 false = 沒有圖（舊美術或檔案不在），這個人不出現。no = 這座據點的第幾個居民：男女、服裝、布色都輪流，旁邊的人才不會撞衫
 func setup(kind: String, path: Array[Vector3], face: Vector2, rng: RandomNumberGenerator, nation := "a", no := 0) -> bool:
 	var folk := kind == "folk"
@@ -75,6 +75,8 @@ func setup(kind: String, path: Array[Vector3], face: Vector2, rng: RandomNumberG
 		lk = ["look_p_%s_%s%s" % [nation, "woman" if woman else "man", "" if outfit == 1 else str(outfit)], ["body"]]
 	elif kind.begins_with("lord:"):
 		lk = [LordDefs.look_set(kind.get_slice(":", 1)), ["body"]]
+	elif kind.begins_with("as:"):              # 指定的一套圖（旅店裡的夥伴）
+		lk = [kind.get_slice(":", 1), ["body"]]
 	else:
 		lk = LOOKS[nation][kind]
 	_set = GameConfig.baked_set(lk[0])

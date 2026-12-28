@@ -391,17 +391,35 @@ static func _mix_pattern(mix: Array) -> PackedInt32Array:
 static var _resolved: Array = []
 ## 全部配置 = ALL（手寫）＋ 兵種升級樹生成的（TroopTree，接在最後，所以 ALL 的編號不變）
 static var _configs: Array = []
+static var _base_n := 0
 
 
 static func configs() -> Array:
 	if _configs.is_empty():
 		_configs = ALL.duplicate()
 		_configs.append_array(TroopTree.build_configs(ALL))
+		_base_n = _configs.size()
 	return _configs
 
 
 static func count() -> int:
 	return configs().size()
+
+
+## 固定配置有幾個；編號比這個大的是夥伴，每次換都會不一樣
+static func base_count() -> int:
+	configs()
+	return _base_n
+
+
+## 換掉接在最後面的夥伴配置（WorldCompanions）。戰鬥進行中不能換：士兵記的是編號
+static func set_extra(list: Array) -> void:
+	get_def(0)
+	_configs.resize(_base_n)
+	_resolved.resize(_base_n)
+	_configs.append_array(list)
+	for c in list:
+		_resolved.append(_flatten(c))
 
 
 static func get_def(i: int) -> Dictionary:
@@ -467,6 +485,6 @@ static func resolve(id: String, unit: int) -> int:
 	if i < 0:
 		return default_for(unit)
 	var c: Dictionary = configs()[i]
-	if int(c["unit"]) != unit or (c.get("hidden", false) and not c.get("tree", false) and not LordDefs.is_lord(id)):
+	if int(c["unit"]) != unit or (c.get("hidden", false) and not c.get("tree", false) and not LordDefs.is_lord(id) and not c.get("named", false)):
 		return default_for(unit)
 	return i

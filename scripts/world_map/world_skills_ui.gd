@@ -15,15 +15,18 @@ static func show(ui: WorldMapUi) -> void:
 	# 加 1 點之後的樣子：拿一份副本來算
 	var after := CharacterStats.new()
 	after.load_dict(st.to_dict())
-	_rows(ui, g, "人物技能", CharacterStats.SKILLS, func(id: String, v: int):
+	var spend := func(id: String):
+		WorldSkills.spend(ui.view.world, id)
+		show(ui)
+	rows(ui, g, "人物技能", CharacterStats.SKILLS, func(id: String, v: int):
 		after.set_skill(id, v)
-		return after.skill_effect(id))
-	_rows(ui, g, "隊伍技能", CharacterStats.PARTY_SKILLS, WorldSkills.effect)
+		return after.skill_effect(id), st, spend)
+	rows(ui, g, "隊伍技能", CharacterStats.PARTY_SKILLS, WorldSkills.effect, st, spend)
 	ui._button(box, "離開（Esc）", ui.close_menu, 420)
 
 
-static func _rows(ui: WorldMapUi, g: GridContainer, title: String, list: Array, effect: Callable) -> void:
-	var st: CharacterStats = GameConfig.char_stats["knight"]
+## 一組技能；st = 誰的，spend(技能 id) = 按了＋1。夥伴的視窗也用
+static func rows(ui: WorldMapUi, g: GridContainer, title: String, list: Array, effect: Callable, st: CharacterStats, spend: Callable) -> void:
 	for text in [title, "", "", ""]:
 		var l := ui._label(g, 16)
 		l.text = text
@@ -33,9 +36,7 @@ static func _rows(ui: WorldMapUi, g: GridContainer, title: String, list: Array, 
 		var v := st.skill(id)
 		ui._label(g, 16).text = d["name"]
 		ui._label(g, 16).text = "%d / %d" % [v, CharacterStats.SKILL_MAX]
-		WorldEcoUi._small(ui, g, "＋1", st.points <= 0 or v >= CharacterStats.SKILL_MAX, func():
-			WorldSkills.spend(ui.view.world, id)
-			show(ui), 64.0)
+		WorldEcoUi._small(ui, g, "＋1", st.points <= 0 or v >= CharacterStats.SKILL_MAX, spend.bind(id), 64.0)
 		var now := ui._label(g, 16)            # 還沒加的寫加 1 點會怎樣，灰色
 		now.text = effect.call(id, maxi(v, 1))
 		now.modulate = Color.WHITE if v > 0 else Color(1, 1, 1, 0.5)

@@ -235,6 +235,17 @@ func inn_people(lay: Dictionary) -> Array:
 	var out: Array = (lay["npcs"] as Array).map(func(e): return e.duplicate())
 	out[0].append(func(): WorldQuestsUi.inn(ui, town, "", "work"))
 	out[hirer(lay)].append(func(): WorldQuestsUi.inn(ui, town, "", "men"))
+	# 找隊伍的人（WorldCompanions）：坐在原本閒人的位置，離老闆近的先
+	var bar := Vector2(out[0][2], out[0][3])
+	var idle: Array = (lay["people"] as Array).filter(func(e): return e[0] == "folk" and (e[1] as Array).size() == 1)
+	idle.sort_custom(func(a, b): return bar.distance_squared_to(a[1][0]) < bar.distance_squared_to(b[1][0]))
+	var here := WorldCompanions.here(map.world, town)
+	idle.resize(mini(here.size(), idle.size()))
+	for i in idle.size():
+		var id: String = here[i]
+		var at: Vector2 = idle[i][1][0]
+		out.append([WorldCompanions.look(map.world, id), WorldCompanions.def(id)["name"], at.x, at.y, idle[i][2], "", func(): WorldCompanionsUi.talk(ui, id)])
+	lay["people"] = (lay["people"] as Array).filter(func(e): return not e in idle)
 	return out
 
 
