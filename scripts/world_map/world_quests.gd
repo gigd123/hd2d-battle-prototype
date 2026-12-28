@@ -75,7 +75,7 @@ static func on() -> bool:
 
 
 static func fresh() -> Dictionary:
-	return {"on": [], "n": 0, "done": 0, "board": {}, "sour": {}, "hired": {}}
+	return {"on": [], "n": 0, "done": 0, "board": {}, "sour": {}, "hired": {}, "heard": []}
 
 
 static func read(d: Dictionary) -> Dictionary:
@@ -463,6 +463,7 @@ static func _tell(w: WorldState, text: String) -> void:
 static func tick(w: WorldState) -> void:
 	if w.ticks % int(1.0 / WorldState.TICK) != 0:
 		return
+	WorldRumors.tick(w)
 	var me := w.player()
 	for q in w.quests["on"].duplicate():
 		var why := dead(w, q)

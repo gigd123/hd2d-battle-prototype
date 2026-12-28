@@ -2902,3 +2902,60 @@ msgstr "\"I want to recruit, buy food or sell goods.\""
 
 msgid "「{0}就在村裡，您可以過去找。」"
 msgstr "\"{0} is here in the village. You can go and see them.\""
+
+msgid "{0}附近有一股{1}，大約 {2} 人"
+msgstr "Near {0}: {1}, about {2} men"
+
+msgid "{0}的軍隊正在攻打{1}的{2}，大約 {3} 人"
+msgstr "Forces of {0} are storming {2} ({1}), about {3} men"
+
+msgid "{0}的軍隊圍住了{1}的{2}，大約 {3} 人"
+msgstr "Forces of {0} are besieging {2} ({1}), about {3} men"
+
+msgid "{0}的領主正在{1}附近集結，大約 {2} 人"
+msgstr "Lords of {0} are gathering near {1}, about {2} men"
+
+msgid "{0}的大軍正往{1}去，大約 {2} 人"
+msgstr "An army of {0} is marching on {1}, about {2} men"
+
+msgid "{0}和{1}正在{2}附近交戰"
+msgstr "{0} and {1} are fighting near {2}"
+
+msgid "「{0}{1}，帶著大約 {2} 人，正在跟人交戰。」"
+msgstr "\"{0} is {1} with about {2} men, in the middle of a fight.\""
+
+msgid "「{0}{1}，手下大約 {2} 人。」"
+msgstr "\"{0} is {1} with about {2} men.\""
+
+msgid "「{0}{1}，帶著大約 {2} 人，看樣子是在{3}。」"
+msgstr "\"{0} is {1} with about {2} men. Looks like: {3}.\""
+
+msgid "金幣 {0}　｜　自己國家的領主 {1} 金，其他的 {2} 金"
+msgstr "Gold {0}　|　Lords of your nation {1} gold, others {2} gold"
+
+msgid "旅店的消息"
+msgstr "News at the inn"
+
+msgid "附近的強盜（地圖上會標「？」）"
+msgstr "Bandits nearby (marked \"?\" on the map)"
+
+msgid "「這一帶最近很平靜，沒聽說有強盜。」"
+msgstr "\"It has been quiet around here. No word of bandits.\""
+
+msgid "戰事"
+msgstr "War"
+
+msgid "「附近沒聽說哪裡在打仗。」"
+msgstr "\"No word of fighting anywhere near.\""
+
+msgid "「我想打聽一位領主的下落。」"
+msgstr "\"I want to know where a lord is.\""
+
+msgid "打聽領主的下落"
+msgstr "Ask about a lord"
+
+msgid "「最近有什麼消息？」"
+msgstr "\"Any news lately?\""
+
+msgid "境外部落"
+msgstr "Outer tribes"
