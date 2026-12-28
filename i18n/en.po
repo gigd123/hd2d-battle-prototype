@@ -2371,6 +2371,42 @@ msgstr "Relations with you: {0} ({1})"
 msgid "性格：{0}"
 msgstr "Personality: {0}"
 
+msgid "友軍被圍時多半會去救，不計較私人恩怨"
+msgstr "Usually relieves besieged allies, grudges aside"
+
+msgid "國王召集一定到"
+msgstr "Always answers the king's call"
+
+msgid "樂意救援友軍，對出兵攻打別國興趣不高"
+msgstr "Glad to rescue allies, less keen on attacking others"
+
+msgid "敢跟比自己強的敵人打"
+msgstr "Will fight a stronger enemy"
+
+msgid "不太把國王的召集放在心上，也不肯輕易撤退"
+msgstr "Takes the king's call lightly and is slow to retreat"
+
+msgid "時常不響應召集，敵軍一多就避開"
+msgstr "Often ignores the call and avoids larger enemies"
+
+msgid "國王要救人時常常推託"
+msgstr "Often finds excuses when the king wants someone rescued"
+
+msgid "有把握才打，追不上就算了"
+msgstr "Fights only when confident and gives up long chases"
+
+msgid "不會自己去侵擾別國"
+msgstr "Does not raid other nations unprompted"
+
+msgid "常自己帶兵深入敵境"
+msgstr "Often leads raids deep into enemy land"
+
+msgid "喜歡找機會攻城"
+msgstr "Looks for chances to lay siege"
+
+msgid "不常離開自己的地盤"
+msgstr "Rarely strays far from home"
+
 msgid "交情好：{0}"
 msgstr "Friends: {0}"
 

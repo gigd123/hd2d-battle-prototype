@@ -7,9 +7,10 @@ extends RefCounted
 ##   3. 附近有打得贏的敵軍 → 追（追太久、跑太遠就放棄）
 ##   4. 都沒有 → 換下一段路時，看要不要解圍、幫忙圍城、攻城（WorldSiege.idea），不然就在己方據點與國境之間巡邏
 ## 正在圍城的：怕了、兵太少、沒有勝算才走，見 WorldSiege.stay
-## p["plan"] = 目前在做什麼："patrol"、"refill"、"flee"、"chase"、"siege"、"relief"、"rally"（跟著國王的大軍時見 WorldCampaign）
+## 把握多大才打、多怕才逃、追多久，因人而異：性格與交情見 WorldTemper
+## p["plan"] = 目前在做什麼："patrol"、"refill"、"flee"、"chase"、"aid"（朋友被追，去打追他的人）、"siege"、"relief"、"rally"（跟著國王的大軍時見 WorldCampaign）
 
-const PLAN_NAMES := {"patrol": "巡邏", "refill": "回據點補兵", "flee": "撤往據點", "chase": "追擊", "siege": "攻城", "relief": "解圍", "rally": "集結", "home": "撤回境外"}
+const PLAN_NAMES := {"patrol": "巡邏", "refill": "回據點補兵", "flee": "撤往據點", "chase": "追擊", "aid": "救援友軍", "siege": "攻城", "relief": "解圍", "rally": "集結", "home": "撤回境外"}
 
 
 ## 這位領主的固定資料，國籍照現在的（投向別國之後，駐地、作風跟著新的國家）
@@ -51,7 +52,7 @@ static func think(w: WorldState, p: Dictionary) -> void:
 		return
 	if WorldCampaign.think(w, p):
 		return
-	if p["plan"] == "refill" or WorldState.sums(p)["n"] < WorldState.sums(p)["cap"] * WorldDefs.LORD_REFILL_AT:
+	if p["plan"] == "refill" or WorldState.sums(p)["n"] < WorldState.sums(p)["cap"] * WorldDefs.LORD_REFILL_AT * WorldTemper.rate(p, "refill"):
 		_to_town(w, p, "refill")
 		return
 	if _chase(w, p):
@@ -86,7 +87,7 @@ static func _sortie(w: WorldState, p: Dictionary, g: Dictionary) -> void:
 	var by := WorldSiege.besiegers(w, g["town"])
 	if g["storm"] or by.is_empty() or w.ticks < int(p["rest"]):
 		return
-	if by.any(func(q): return q["fight"] != "") or WorldBattle.odds(p, by[0]) * WorldState.sums(by[0])["str"] < WorldSiege._total(by) * WorldDefs.LORD_DARE:
+	if by.any(func(q): return q["fight"] != "") or WorldBattle.odds(p, by[0]) * WorldState.sums(by[0])["str"] < WorldSiege._total(by) * WorldDefs.LORD_DARE * WorldTemper.rate(p, "dare"):
 		return
 	p["plan"] = "chase"
 	p["since"] = w.ticks
@@ -108,7 +109,7 @@ static func _enemies(w: WorldState, p: Dictionary, within: float) -> Array:
 ## 近處強到打不過的敵軍（最近的那支），沒有就是空的。沒有兵的軍隊看到誰都要跑
 static func _worst_threat(w: WorldState, p: Dictionary) -> Dictionary:
 	var best := {}
-	var help := WorldCampaign.mass(w, p)       # 一起行軍、圍城的友軍也算進來
+	var help := WorldCampaign.mass(w, p) * WorldTemper.rate(p, "brave")      # 一起行軍、圍城的友軍也算進來
 	for q in _enemies(w, p, WorldDefs.LORD_FEAR_RANGE * WorldDefs.stretch):
 		if WorldBattle.odds(p, q) * help / WorldCampaign.mass(w, q) * WorldDefs.LORD_FEAR < 1.0 and WorldState.sums(q)["n"] > 0 \
 				and (best.is_empty() or p["pos"].distance_to(q["pos"]) < p["pos"].distance_to(best["pos"])):
@@ -125,26 +126,36 @@ static func _to_town(w: WorldState, p: Dictionary, plan: String) -> void:
 
 ## 找最近的、打得贏的敵軍去追；已經在追就看要不要放棄。回傳有沒有在追
 static func _chase(w: WorldState, p: Dictionary) -> bool:
-	var patience := WorldDefs.LORD_CHASE_HOURS * WorldDefs.stretch / WorldDefs.pace
-	var chasing: String = p["go"]["id"] if p["plan"] == "chase" and p["go"]["kind"] == "party" else ""
+	var patience := WorldDefs.LORD_CHASE_HOURS * WorldDefs.stretch / WorldDefs.pace * WorldTemper.rate(p, "chase")
+	var chasing: String = p["go"]["id"] if p["plan"] in ["chase", "aid"] and p["go"]["kind"] == "party" else ""
 	if chasing != "" and (w.ticks - int(p["since"])) * WorldState.TICK > patience:
 		p["skip"] = w.ticks + int(patience / WorldState.TICK)     # 追不上：先不追任何人
 		return false
 	if w.ticks < int(p["skip"]):
 		return false
 	var best := {}
-	for q in _enemies(w, p, WorldDefs.LORD_SIGHT * WorldDefs.stretch):
-		if WorldBattle.odds(p, q) * WorldCampaign.mass(w, p) / WorldCampaign.mass(w, q) < WorldDefs.LORD_DARE or not _may_chase(p, q):
+	var aid := false                           # 朋友正被追：遠一點也去，先救他
+	var sight := WorldDefs.LORD_SIGHT * WorldDefs.stretch
+	for q in _enemies(w, p, sight * (WorldTemper.AID_REACH if WorldBonds.on() else 1.0)):
+		var mate := WorldTemper.hunted(w, p, q) if WorldBonds.on() else {}
+		var d: float = p["pos"].distance_to(q["pos"])
+		if (mate.is_empty() and (aid or d > sight)) or not _may_chase(p, q) or WorldTemper.friends(w, p["id"], q["id"]):      # 朋友投向別國了：不主動打他
 			continue
-		if best.is_empty() or p["pos"].distance_to(q["pos"]) < p["pos"].distance_to(best["pos"]):
+		var k := WorldBattle.odds(p, q) * WorldCampaign.mass(w, p) / WorldCampaign.mass(w, q)
+		if not mate.is_empty():
+			k *= (1.0 + float(WorldState.sums(mate)["str"]) / maxf(WorldState.sums(p)["str"], 0.001)) / WorldTemper.AID_DARE
+		if k < WorldDefs.LORD_DARE * WorldTemper.rate(p, "dare"):
+			continue
+		if best.is_empty() or (not mate.is_empty() and not aid) or d < p["pos"].distance_to(best["pos"]):
 			best = q
+			aid = not mate.is_empty()
 	if best.is_empty():
 		return false
 	if best["id"] != chasing:
 		if chasing == "":
 			p["since"] = w.ticks
-		p["plan"] = "chase"
 		w.go_party(p["id"], best["id"])
+	p["plan"] = "aid" if aid else "chase"
 	return true
 
 
@@ -161,7 +172,7 @@ static func _patrol(w: WorldState, p: Dictionary) -> void:
 		w.go_town(p["id"], post)
 		return
 	p["leg"] = int(p["leg"]) + 1
-	var raid_leg: bool = int(p["leg"]) % WorldDefs.HOME_SHARE == WorldDefs.HOME_SHARE / 2
+	var raid_leg := WorldTemper.raids_now(p)
 	var go := WorldSiege.idea(w, p, raid_leg)
 	if not go.is_empty():
 		p["plan"] = go["plan"]
@@ -222,10 +233,10 @@ static func warm(w: WorldState) -> bool:
 	return false
 
 
-## 走過去最近的幾座敵國據點外面：幾座看國王的作風（STANCE），keep 的不去
+## 走過去最近的幾座敵國據點外面：幾座看國王的作風與他的性格，keep 的不去
 static func _raid(w: WorldState, p: Dictionary) -> Array:
 	var d := def_of(p)
-	var n := 0 if d.get("keep", false) else int(WorldDefs.STANCE[d["nation"]]["field" if d.get("field", false) else "guard"])
+	var n := WorldTemper.raid_count(d)
 	var out: Array = []
 	for r in WorldDefs.grid.roads(WorldState.home(w, p)["id"]):
 		if out.size() >= n:
