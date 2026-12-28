@@ -22,6 +22,8 @@ var _town_key := ""                        # 名冊有變才重畫
 var _menu: Control = null
 var _confirm_new := false
 var _troops_btn: Button = null             # 部隊與升級；只有有經濟的地圖有
+var _quest_btn: Button = null
+var _town_quest: HBoxContainer = null       # 據點面板：旅店、鎮長或管家
 var _locked := false                       # 開著的視窗一定要選一個，不能按 Esc 關掉
 var foe := ""                              # 遭遇視窗正開著的對手（"" = 沒有），背景先讀這一場的圖
 var others: Array = []                     # 那一場一起上的其他軍隊（兩邊的友軍）
@@ -45,6 +47,8 @@ func _ready() -> void:
 	if WorldEco.on():
 		_troops_btn = _button(row, "部隊（U）", show_troops, 120)
 		_button(row, "裝備（I）", show_gear, 100)
+	if WorldQuests.on():
+		_quest_btn = _button(row, "任務（J）", show_quests, 100)
 	_button(row, "選單", toggle_menu, 80)
 	var hint := _label(self, 14)
 	hint.text = "左鍵：移動／進城／追軍隊　空白鍵：等待或停下　1 2 3：速度　WASD：看別處　F：回到自己　滾輪：遠近" + ("　M：全圖" if WorldDefs.grid else "")
@@ -140,6 +144,9 @@ func refresh() -> void:
 		var ready := WorldUpgrade.ready_all(me)
 		_troops_btn.text = Lang.t("部隊（U）　{0} 人可升級", [ready]) if ready > 0 else "部隊（U）"
 		_troops_btn.modulate = Color(0.6, 1.0, 0.6) if ready > 0 else Color.WHITE
+	if _quest_btn:
+		var on: int = w.quests["on"].size()
+		_quest_btn.text = Lang.t("任務（J）　{0}", [on]) if on > 0 else "任務（J）"
 	_toast_t -= get_process_delta_time()
 	_toast.visible = _toast_t > 0.0
 	_refresh_tip()
@@ -251,6 +258,8 @@ func _build_town() -> void:
 		_button(row, "與領主交談", func(): WorldBondsUi.in_town(self, _town_id), 130)
 	_town_wait = _button(row, "", func(): view.toggle_wait(), 200)
 	_button(row, "出城", func(): view.leave_town(), 100)
+	if WorldQuests.on():
+		_town_quest = WorldQuestsUi.town_row(self, box)
 	_town.visible = false
 
 
@@ -259,6 +268,8 @@ func show_town(id: String) -> void:
 	_town_id = id
 	_town_key = ""
 	_town.visible = id != ""
+	if _town_quest:
+		WorldQuestsUi.town_changed(_town_quest, id)
 
 
 func _refresh_town() -> void:
@@ -308,6 +319,12 @@ func close_menu() -> void:
 func show_troops() -> void:
 	if WorldEco.on() and _menu == null:
 		WorldUpgradeUi.show(self)
+
+
+## 任務清單
+func show_quests() -> void:
+	if WorldQuests.on() and _menu == null:
+		WorldQuestsUi.journal(self)
 
 
 ## 自己的裝備
@@ -568,6 +585,9 @@ func toggle_overview() -> void:
 			var p: Dictionary = names[key][0]
 			_mark(pic, pos.call(p["pos"]), "●" if p["inside"] == "" else "", "" if p["id"] in raid.get("who", []) and p["inside"] == "" else "\n".join(names[key].map(func(q): return "%s %d" % [q["name"], WorldState.count(q, "n")])),
 				(WorldDefs.NATION_COLOR[p["nation"]] as Color).lightened(0.55))
+	for q in view.world.quests["on"]:
+		for at in WorldQuests.spots(view.world, q):
+			_mark(pic, pos.call(at) - Vector2(12.0, 6.0), "！", "", Color(1.0, 0.82, 0.2), 24)
 	_mark(pic, pos.call(view.world.player()["pos"]), "★", "", Color(1.0, 0.8, 0.2))
 	pic.gui_input.connect(func(e: InputEvent):
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
@@ -578,7 +598,7 @@ func toggle_overview() -> void:
 			show_lords = not show_lords
 			close_menu()
 			toggle_overview(), 260)
-	_label(box, 16).text = ("" if all else "只標出你看得到的部隊。") + "點地圖：鏡頭移過去（F 回到自己）　★ 你　◉ 首都　■ 城鎮　▲ 城堡　• 村莊　◆ 長城關口　▼ 部落入侵　✕ 被圍攻　M 或 Esc 關閉"
+	_label(box, 16).text = ("" if all else "只標出你看得到的部隊。") + "點地圖：鏡頭移過去（F 回到自己）　★ 你　◉ 首都　■ 城鎮　▲ 城堡　• 村莊　◆ 長城關口　▼ 部落入侵　✕ 被圍攻　！ 任務　M 或 Esc 關閉"
 
 
 ## 易主的據點圖示用占領國的顏色
