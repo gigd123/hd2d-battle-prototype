@@ -126,7 +126,7 @@ static func _food(ui: WorldMapUi, box: Control, w: WorldState, s: Dictionary, ag
 	row.add_theme_constant_override("separation", 12)
 	box.add_child(row)
 	for d in [1, 5]:
-		var n: int = mini(WorldEco.eaters(me) * d, int(w.eco["food"]))
+		var n: int = mini(ceili(WorldEco.need(w) * d), int(w.eco["food"]))
 		WorldEcoUi._small(ui, row, Lang.t("賣 {0} 天份", [d]), n <= 0, func():
 			WorldShop.sell_food(w, s, n)
 			again.call(), 100.0)

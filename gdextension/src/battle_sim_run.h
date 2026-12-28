@@ -1404,7 +1404,7 @@ struct DecideRun {
 			// 盾擋箭（士兵和玩家射的箭同一套）
 			double cover = 1.0;
 			if (siege && lvl[hit] == 1 && (double)pos[hit].x < b.sg_wall_x1) {
-				cover = at_ladder_mouth(hit) ? 1.0 : b.k_wall_arrow_mult;
+				cover = b.k_wall_arrow_mult;
 			}
 			Vector3 gh = guard ? guard[hit] : Vector3();
 			double sm = 1.0;

@@ -1,9 +1,10 @@
 extends Node
 ## 大地圖經濟檢查（不開畫面）：godot --headless --path . res://scenes/world_eco_check.tscn
-## 後面加 -- rules、-- shop、-- play、-- view 可以只跑一部分。結尾 PASS／FAIL。
+## 後面加 -- rules、-- skills、-- shop、-- play、-- view 可以只跑一部分。結尾 PASS／FAIL。
+##   skills 隊伍技能：點數、六項效果、視窗
 ##   rules  開局、價錢、徵兵、買糧、軍餉、缺糧、戰利品、被俘、強盜、存讀檔
 ##   shop   商店的貨色、買賣、穿脫、存讀檔，真的開一場野戰與攻城看裝備有沒有帶進去
-##   play   電腦替玩家從 20 人玩 60 天（打強盜、回城補人買糧、照自動結算），看收支養不養得起；加 --seeds=幾次、--from=從第幾次
+##   play   電腦替玩家從 20 人玩 60 天（打強盜、回城補人買糧、照自動結算），看收支養不養得起；加 --seeds=幾次、--from=從第幾次、--mix（隊伍技能輪流加；不加就全部加統率）
 ##   view   視窗打得開、按鈕有作用
 
 var ok := true
@@ -17,12 +18,14 @@ func chk(what: String, good: bool, detail := "") -> void:
 func _ready() -> void:
 	WorldDefs.use(WorldDefs.FIVE)
 	var parts := Array(OS.get_cmdline_user_args())
-	var all := not parts.any(func(a): return a in ["rules", "shop", "play", "view"])
+	var all := not parts.any(func(a): return a in ["rules", "skills", "shop", "play", "view"])
 	if all or "rules" in parts:
 		_rules()
 	if all or "shop" in parts:
 		_shop_rules()
 		_dressed()
+	if all or "skills" in parts:
+		await _skills()
 	if all or "play" in parts:
 		_play(parts)
 	if all or "view" in parts:
@@ -334,6 +337,95 @@ func _fights() -> void:
 
 
 # ---------------------------------------------------------------------------
+# 隊伍技能（WorldSkills）
+# ---------------------------------------------------------------------------
+func _skills() -> void:
+	var st: CharacterStats = GameConfig.char_stats["knight"]
+	st.reset_growth()
+	var w := _quiet()
+	chk("1 級沒有技能點", st.points == 0 and not WorldSkills.spend(w, "march"))
+	st.gain_xp(CharacterStats.xp_need(1) + CharacterStats.xp_need(2))
+	chk("升兩級得 2 點，人物技能與隊伍技能共用", st.level == 3 and st.points == 2 and WorldSkills.spend(w, "march") and WorldSkills.spend(w, "power") and st.points == 0 and not WorldSkills.spend(w, "march") and st.total_points() == 2)
+	var copy := CharacterStats.new()
+	copy.load_dict(JSON.parse_string(JSON.stringify(st.to_dict())))
+	chk("存讀檔一樣", copy.skill("march") == 1 and copy.skill("power") == 1 and copy.points == 0)
+	st.reset_growth()
+	st.points = 1
+	# 每一項都跟 0 點比，而且只有玩家有
+	var me := w.player()
+	var lord: Dictionary = w.parties.filter(func(p): return WorldBonds.is_lord(p["id"]))[0]
+	var both := func(f: Callable, id: String) -> Array:
+		st.set_skill(id, 0)
+		var a := [f.call(me), f.call(lord)]
+		st.set_skill(id, 10)
+		var out := [f.call(me) / a[0], f.call(lord) / a[1]]
+		st.set_skill(id, 0)
+		return out
+	var near := func(a: Array, b: Array) -> bool: return absf(a[0] - b[0]) < 0.001 and absf(a[1] - b[1]) < 0.001
+	chk("行軍 10 點快三成，領主不變", near.call(both.call(func(p):
+		WorldState.changed(p)
+		return WorldState.sums(p)["speed"], "march"), [1.3, 1.0]))
+	chk("斥侯 10 點看到兩倍遠", near.call(both.call(func(p): return WorldState.sight(p), "scouting"), [2.0, 1.0]))
+	var heal := func(p: Dictionary) -> float:
+		p["heal"] = 0.0
+		p["troops"][0]["w"] = 10
+		WorldState.changed(p)
+		w._recover(p, 1)
+		return p["heal"]
+	chk("醫術 10 點傷兵恢復快一倍", near.call(both.call(heal, "medicine"), [2.0, 1.0]))
+	var down := func(p: Dictionary) -> float:
+		var keep: Array = p["troops"]
+		p["troops"] = [{"loadout": keep[0]["loadout"], "unit": 0, "cap": 100, "n": 100, "w": 0}]
+		WorldBattle._settle(p, [{"loadout": keep[0]["loadout"], "start": 100, "dead": 100, "fled": 0, "alive": 0}], 1.0, 1.0)
+		var hurt := float(p["troops"][0]["w"])
+		p["troops"] = keep
+		return hurt
+	chk("醫術 10 點：倒下 100 人，傷兵 30 → 50", near.call(both.call(down, "medicine"), [5.0 / 3.0, 1.0]))
+	st.set_skill("supply", 10)
+	w = _quiet()
+	chk("後勤 10 點：同樣的糧撐更久，載重不變", is_equal_approx(WorldEco.food_days(w), 10.0 / 0.6) and WorldEco.food_room(w) == 200)
+	_hours(w, 24.0)
+	chk("後勤 10 點：20 人一天吃 12 份", absf(w.eco["food"] - 188.0) < 0.01, "%.2f" % w.eco["food"])
+	st.set_skill("supply", 0)
+	# 工程
+	w = _quiet()
+	me = w.player()
+	var s: Dictionary = WorldDefs.settlements.filter(func(t): return t["nation"] == "b" and t["kind"] == "castle")[0]
+	me["pos"] = WorldState.gate(s)
+	WorldSiege.player_camp(w, s)
+	chk("工程 0 點：城堡準備 24 小時", is_equal_approx(WorldSiege.prep_left(w, s), 24.0))
+	_hours(w, 4.0)
+	st.set_skill("engineering", 9)
+	chk("圍到一半加到 10 點：剩 12 − 4 小時", WorldSkills.spend(w, "engineering") and is_equal_approx(WorldSiege.prep_left(w, s), 8.0) and int(WorldSiege.at(w, s["id"])["until"]) == w.ticks + 160)
+	w.asking = true
+	w.events.clear()
+	_hours(w, 8.1)
+	chk("時間到就通知可以進攻", w.events.any(func(e): return e["kind"] == "siege"))
+	WorldEco.enabled = false
+	chk("沒有經濟的地圖不算隊伍技能", WorldSkills.prep_mult() == 1.0)
+	WorldEco.enabled = true
+	# 視窗
+	st.reset_growth()
+	var view: Node = load("res://scenes/world_map.tscn").instantiate()
+	add_child(view)
+	for i in 3:
+		await get_tree().process_frame
+	view.test_level()
+	view.ui.refresh()
+	chk("右下按鈕寫有幾點可以加", "5 點" in view.ui._skills_btn.text, view.ui._skills_btn.text)
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_K
+	key.pressed = true
+	view._unhandled_input(key)
+	for i in 6:                                # 第 6 次沒點數了，按鈕按不動
+		await get_tree().process_frame
+		var plus: Array = view.ui._menu.find_children("*", "Button", true, false).filter(func(b): return b.text == "＋1").slice(CharacterStats.SKILLS.size() - 1)
+		if not plus[i].disabled:
+			plus[i].pressed.emit()
+	chk("按 K 打開、每一列的＋1 加對技能、點數用完就停", CharacterStats.PARTY_SKILLS.map(func(d): return st.skill(d["id"])) == [1, 1, 1, 1, 0, 0] and st.skill(CharacterStats.SKILLS[-1]["id"]) == 1 and st.points == 0)
+	view.free()
+	st.reset_growth()
+# ---------------------------------------------------------------------------
 # 商店與裝備
 # ---------------------------------------------------------------------------
 func _shop_rules() -> void:
@@ -502,8 +594,10 @@ func _life(k: int) -> Dictionary:
 				b.can_save = false
 				var g := WorldLoot.worth(w.eco["goods"])
 				b.auto_resolve()
-				while st.spend_point("command"):
-					pass
+				while st.points > 0:
+					var next := CharacterStats.PARTY_SKILLS.map(func(d): return st.skill(d["id"])) if "--mix" in OS.get_cmdline_user_args() else [0]
+					if not st.spend_point(CharacterStats.PARTY_SKILLS[next.find(next.min())]["id"]):
+						break
 				log["win" if b.won() else "lose"] += 1
 				_train(w, log)
 				log["loot"] += maxi(WorldLoot.worth(w.eco["goods"]) - g, 0)

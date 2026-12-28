@@ -724,6 +724,10 @@ func _campaign() -> void:
 	w = WorldState.new_game()
 	for n in WorldDefs.CALL_EVERY:
 		w.calls[n] = 1 << 40
+	foe = w.party("lord_b_town_canal")         # 城裡的領主沒有兵：不然他會先出城攔截，圍不起來
+	for r in foe["troops"]:
+		r["n"] = 0
+	WorldState.changed(foe)
 	for id in ["lord_a_town", "lord_a_town_river", "lord_a_capital"]:
 		var p := w.party(id)
 		p["pos"] = WorldState.gate(s) + Vector2(0, 6)
@@ -939,9 +943,6 @@ func _sight() -> void:
 	for i in 3:
 		await get_tree().process_frame
 	chk("離開視線就停下、看不到、點不到", me["go"]["kind"] == "" and not view.sees(foe) and not view._nodes[foe["id"]].visible)
-	me["scout"] = 3
-	chk("斥侯每級看得更遠", is_equal_approx(view.sight(), r + 3 * WorldDefs.SCOUT_SIGHT * WorldDefs.stretch) and WorldState.from_dict(JSON.parse_string(JSON.stringify(w.to_dict()))).player()["scout"] == 3)
-	me["scout"] = 0
 	view.sight_test = INF
 	chk("試走：全部看得到", w.parties.all(func(p): return view.sees(p)) and not WorldState.save_far)
 	view.sight_test = -1.0

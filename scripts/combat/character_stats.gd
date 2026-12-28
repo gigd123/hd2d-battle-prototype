@@ -21,7 +21,8 @@ extends RefCounted
 ##   shield   盾防   盾牌耐久 +SHIELD_HP_PER／點、舉盾可擋的角度每點 +SHIELD_ANGLE_PER 度（武器格擋不算）
 ##   power    強擊   所有近戰武器傷害 +POWER_PER／點（猛擊技能不算）。跟指揮官戰士型的傷害倍率共用上限 MELEE_BONUS_CAP
 ##
-##   command  統率   只管大地圖：部隊上限每點 +COMMAND_PER 人（Leo 2026-12-27）；戰場上沒有作用
+## 隊伍技能（PARTY_SKILLS，2026-12-28）：統率（部隊上限每點 +COMMAND_PER 人，Leo 2026-12-27）、行軍、斥侯、醫術、後勤、工程。
+##   只管大地圖，戰場上沒有作用；效果與數值在 WorldSkills。跟人物技能共用技能點（Leo 2026-12-28）
 ##
 ## 武器熟練度（每類 0～PROF_MAX）：動作時間 × (1 − PROF_SPEED_PER × 熟練度)
 ##   one_hand 單手｜two_hand 雙手｜polearm 長桿｜bow 弓｜crossbow 弩（目前還沒有弩，先留欄位）
@@ -109,7 +110,14 @@ const SKILLS := [
 	{"id": "physique", "name": "體魄"},
 	{"id": "shield", "name": "盾防"},
 	{"id": "power", "name": "強擊"},
+]
+const PARTY_SKILLS := [
 	{"id": "command", "name": "統率"},
+	{"id": "march", "name": "行軍"},
+	{"id": "scouting", "name": "斥侯"},
+	{"id": "medicine", "name": "醫術"},
+	{"id": "supply", "name": "後勤"},
+	{"id": "engineering", "name": "工程"},
 ]
 const PROFS := [
 	{"id": "one_hand", "name": "單手"},
@@ -164,7 +172,7 @@ func set_prof(id: String, v: int) -> void:
 
 func total_points() -> int:
 	var n := 0
-	for d in SKILLS:
+	for d in SKILLS + PARTY_SKILLS:
 		n += skill(d["id"])
 	return n
 
@@ -471,7 +479,7 @@ func reset_growth() -> void:
 	xp = 0.0
 	points = 0
 	prof_prog = {}
-	for d in SKILLS:
+	for d in SKILLS + PARTY_SKILLS:
 		skills[d["id"]] = 0
 	for d in PROFS:
 		prof[d["id"]] = 0
@@ -517,7 +525,7 @@ func load_dict(d: Dictionary) -> void:
 	level = maxi(int(d.get("level", 1)), 1)
 	xp = maxf(float(d.get("xp", 0.0)), 0.0)
 	points = maxi(int(d.get("points", 0)), 0)
-	for k in SKILLS:
+	for k in SKILLS + PARTY_SKILLS:
 		set_skill(k["id"], int(d.get("skills", {}).get(k["id"], 0)))
 	for k in PROFS:
 		set_prof(k["id"], int(d.get("prof", {}).get(k["id"], 0)))
@@ -536,8 +544,8 @@ func skill_effect(id: String) -> String:
 			return Lang.t("弓箭傷害 +{0}%、準心 {1} 秒收緊、穩住 {2} 秒{3}", [roundi(BOW_DMG_PER * v * 100), "%.2f" % aim_time(), "%.1f" % aim_hold(), Lang.t("、箭飛行 +{0}%", [roundi(BOW_SPEED_PER * v * 100)]) if archery_arrow_speed else ""])
 		"horse_archery":
 			return Lang.t("騎馬射弓：傷害 +{0}%、準心 {1} 秒收緊、穩住 {2} 秒{3}、全速散布 ×{4}", [roundi(HA_DMG_PER * v * 100), "%.2f" % aim_time(true), "%.1f" % aim_hold(true), Lang.t("、箭飛行 +{0}%", [roundi(HA_SPEED_PER * v * 100)]) if archery_arrow_speed else "", "%.2f" % move_spread_mult(1.0)])
-		"command":
-			return Lang.t("大地圖部隊上限 +{0} 人", [COMMAND_PER * v])
+		"throwing":
+			return Lang.t("投擲傷害 +{0}%、飛行 +{1}%", [roundi(THROW_DMG_PER * v * 100), roundi(THROW_SPEED_PER * v * 100)])
 		"physique":
 			return Lang.t("最大生命 +{0}%", [roundi(HP_PER * v * 100)])
 		"shield":

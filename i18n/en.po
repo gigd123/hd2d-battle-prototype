@@ -2219,8 +2219,8 @@ msgstr "Settlements you hold bring in {0} gold a day"
 msgid "統率"
 msgstr "Command"
 
-msgid "大地圖部隊上限 +{0} 人"
-msgstr "Party limit on the world map +{0}"
+msgid "部隊上限 +{0} 人"
+msgstr "Party limit +{0}"
 
 msgid "聲望 +{0}（現在 {1}）"
 msgstr "Renown +{0} (now {1})"
@@ -2254,6 +2254,53 @@ msgstr "Food {0}, lasts {1} days (carry limit {2} days)  {3} gold per 10"
 
 msgid "買 {0} 天份"
 msgstr "Buy for {0} d"
+
+# --- 隊伍技能（scripts/world_map/world_skills.gd、world_skills_ui.gd） ---
+
+msgid "行軍"
+msgstr "Marching"
+
+msgid "斥侯"
+msgstr "Scouting"
+
+msgid "醫術"
+msgstr "Medicine"
+
+msgid "後勤"
+msgstr "Logistics"
+
+msgid "工程"
+msgstr "Engineering"
+
+msgid "走路快 {0}%"
+msgstr "March {0}% faster"
+
+msgid "看得遠 {0}%"
+msgstr "See {0}% farther"
+
+msgid "傷兵恢復快 {0}%，倒下的人 {1}% 救得回來"
+msgstr "Wounded heal {0}% faster, {1}% of the fallen survive"
+
+msgid "糧食少吃 {0}%"
+msgstr "Eat {0}% less food"
+
+msgid "圍城準備時間少 {0}%"
+msgstr "Siege preparation {0}% shorter"
+
+msgid "隊伍技能"
+msgstr "Party skills"
+
+msgid "人物技能與隊伍技能"
+msgstr "Personal and party skills"
+
+msgid "投擲傷害 +{0}%、飛行 +{1}%"
+msgstr "Throwing damage +{0}%, flight speed +{1}%"
+
+msgid "等級 {0}（經驗 {1}/{2}）　｜　還有 {3} 點可以加"
+msgstr "Level {0} (XP {1}/{2})  |  Points to spend: {3}"
+
+msgid "技能（K）　{0} 點"
+msgstr "Skills (K)  Points: {0}"
 
 # --- 好感與領主性格（scripts/world_map/world_bonds.gd、world_bonds_ui.gd） ---
 
@@ -2858,3 +2905,107 @@ msgstr "Carrying {0}/{1}"
 
 msgid "放下{0}"
 msgstr "Put away {0}"
+
+# --- 從大地圖走進大廳與旅店（scripts/world_map/world_visit_ui.gd） ---
+
+msgid "走進大廳"
+msgstr "Enter the hall"
+
+msgid "走進旅店"
+msgstr "Enter the inn"
+
+msgid "「現在有哪些領主在這裡？」"
+msgstr "\"Which lords are here now?\""
+
+msgid "「這裡現在沒有領主坐鎮，大小事都由我先看著。」"
+msgstr "\"No lord sits here at the moment, so I am looking after everything.\""
+
+msgid "「這裡歸您暫管，有事儘管吩咐。」"
+msgstr "\"This place is in your keeping. Just say the word.\""
+
+msgid "「{0}就在上座，請直接過去。」"
+msgstr "\"{0} is in the high seat. Please go right up.\""
+
+msgid "「這裡歸{0}管，對方現在人在{1}。」"
+msgstr "\"This place belongs to {0}, who is at {1} now.\""
+
+msgid "「{0}帶兵出門了，現在不在這裡。」"
+msgstr "\"{0} is out with the troops and not here now.\""
+
+msgid "走進城裡"
+msgstr "Walk the town"
+
+msgid "在{0}徵兵、買糧"
+msgstr "Recruit and buy food: {0}"
+
+msgid "在{0}買賣"
+msgstr "Trade: {0}"
+
+msgid "走進村裡"
+msgstr "Walk into the village"
+
+msgid "「我想徵兵、買糧、賣東西。」"
+msgstr "\"I want to recruit, buy food or sell goods.\""
+
+msgid "「{0}就在村裡，您可以過去找。」"
+msgstr "\"{0} is here in the village. You can go and see them.\""
+
+msgid "{0}附近有一股{1}，大約 {2} 人"
+msgstr "Near {0}: {1}, about {2} men"
+
+msgid "{0}的軍隊正在攻打{1}的{2}，大約 {3} 人"
+msgstr "Forces of {0} are storming {2} ({1}), about {3} men"
+
+msgid "{0}的軍隊圍住了{1}的{2}，大約 {3} 人"
+msgstr "Forces of {0} are besieging {2} ({1}), about {3} men"
+
+msgid "{0}的領主正在{1}附近集結，大約 {2} 人"
+msgstr "Lords of {0} are gathering near {1}, about {2} men"
+
+msgid "{0}的大軍正往{1}去，大約 {2} 人"
+msgstr "An army of {0} is marching on {1}, about {2} men"
+
+msgid "{0}和{1}正在{2}附近交戰"
+msgstr "{0} and {1} are fighting near {2}"
+
+msgid "「{0}{1}，帶著大約 {2} 人，正在跟人交戰。」"
+msgstr "\"{0} is {1} with about {2} men, in the middle of a fight.\""
+
+msgid "「{0}{1}，手下大約 {2} 人。」"
+msgstr "\"{0} is {1} with about {2} men.\""
+
+msgid "「{0}{1}，帶著大約 {2} 人，看樣子是在{3}。」"
+msgstr "\"{0} is {1} with about {2} men. Looks like: {3}.\""
+
+msgid "金幣 {0}　｜　自己國家的領主 {1} 金，其他的 {2} 金"
+msgstr "Gold {0}　|　Lords of your nation {1} gold, others {2} gold"
+
+msgid "旅店的消息"
+msgstr "News at the inn"
+
+msgid "附近的強盜（地圖上會標「？」）"
+msgstr "Bandits nearby (marked \"?\" on the map)"
+
+msgid "「這一帶最近很平靜，沒聽說有強盜。」"
+msgstr "\"It has been quiet around here. No word of bandits.\""
+
+msgid "戰事"
+msgstr "War"
+
+msgid "「附近沒聽說哪裡在打仗。」"
+msgstr "\"No word of fighting anywhere near.\""
+
+msgid "「我想打聽一位領主的下落。」"
+msgstr "\"I want to know where a lord is.\""
+
+msgid "打聽領主的下落"
+msgstr "Ask about a lord"
+
+msgid "「最近有什麼消息？」"
+msgstr "\"Any news lately?\""
+
+msgid "境外部落"
+msgstr "Outer tribes"
+
+msgid "推下落石（剩 {0} 顆）"
+msgstr "Drop a boulder ({0} left)"

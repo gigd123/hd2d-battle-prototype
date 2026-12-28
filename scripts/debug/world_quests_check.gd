@@ -18,6 +18,7 @@ func _ready() -> void:
 		_offers()
 		_rules()
 		_inn()
+		_rumors()
 	if all or "view" in parts:
 		await _view()
 	if "play" in parts:
@@ -257,6 +258,46 @@ func _inn() -> void:
 	chk("城堡、村莊沒有旅店", WorldInn.bands(w, WorldDefs.settlement("a_castle")).is_empty())
 
 
+func _rumors() -> void:
+	var w := WorldState.new_game()
+	var near := WorldRumors.gangs(w, "a_capital")
+	chk("旅店說得出附近的強盜", near.size() == WorldRumors.GANGS, "，".join(near.map(WorldRumors.gang_text)))
+	chk("剛開局沒有戰事", WorldRumors.wars(w, "a_capital").is_empty())
+	# 圍城、集結、行軍、交戰
+	var foe := w.party("lord_d_capital")
+	foe["siege"] = "a_castle"
+	w.sieges.append({"town": "a_castle", "nation": "d", "since": 0, "until": 999999, "storm": false})
+	var c := {"nation": "e", "kind": "attack", "target": "a_town", "rally": "e_capital", "by": "lord_e_capital", "who": ["lord_e_capital"], "spots": ["lord_e_capital"], "since": 0, "march": -1, "pace": 0.0}
+	w.campaigns.append(c)
+	var goal: String = WorldDefs.settlement("a_town")["name"]
+	var said := WorldRumors.wars(w, "a_capital")
+	chk("說得出圍城；還在集結的不說要打哪裡", said.size() == 2 and said.any(func(t): return WorldDefs.settlement("a_castle")["name"] in t) and not said.any(func(t): return goal in t), "；".join(said))
+	c["march"] = 1
+	said = WorldRumors.wars(w, "a_capital")
+	chk("大軍出發後說得出往哪裡去", said.any(func(t): return goal in t), "；".join(said))
+	c["nation"] = "a"
+	chk("自己國家的召集不重複說", WorldRumors.wars(w, "a_capital").size() == 1)
+	# 打聽領主
+	w.eco["gold"] = WorldRumors.PRICE + WorldRumors.PRICE_FOE
+	var a := WorldRumors.ask(w, "lord_a_castle")
+	var b := WorldRumors.ask(w, "lord_e_capital")
+	chk("打聽領主：自己國家的比較便宜，錢不夠就不說", a != "" and b != "" and w.eco["gold"] == 0 and WorldRumors.ask(w, "lord_b_capital") == "" and w.quests["heard"].size() == 2, a + b)
+	var at := WorldRumors.spot(w.quests["heard"][1])
+	w.party("lord_e_capital")["pos"] += Vector2(50, 0)
+	chk("標的是打聽時的位置，再問一次才更新", WorldRumors.spot(w.quests["heard"][1]) == at)
+	w.eco["gold"] = 1000
+	WorldRumors.ask(w, "lord_e_capital")
+	chk("再問一次換成新的，不會重複", w.quests["heard"].size() == 2 and WorldRumors.spot(w.quests["heard"][1]) != at)
+	var back := WorldState.from_dict(JSON.parse_string(JSON.stringify(w.to_dict())))
+	chk("存檔記得聽到的消息", back.quests["heard"] == w.quests["heard"], str(back.quests["heard"]))
+	var old := w.to_dict()
+	old["quests"].erase("heard")
+	chk("舊存檔讀得進來", WorldState.from_dict(JSON.parse_string(JSON.stringify(old))).quests["heard"] == [])
+	w.ticks += int(WorldRumors.MARK_DAYS * 24.0 / WorldState.TICK)
+	WorldRumors.tick(w)
+	chk("兩天後不再標", w.quests["heard"].is_empty())
+
+
 func _press(view: Node, text: String) -> void:
 	view.ui._menu.find_children("*", "Button", true, false).filter(func(b): return b.text.begins_with(text) and not b.disabled)[0].pressed.emit()
 
@@ -282,7 +323,22 @@ func _view() -> void:
 	var had := WorldEco.heads(me)
 	_press(view, "＋1")
 	chk("旅店雇得到傭兵", WorldEco.heads(me) == had + 1 and view.ui.menu_open())
+	_press(view, "「最近有什麼消息")
+	chk("聽到的強盜記在地圖上", w.quests["heard"].size() == WorldRumors.gangs(w, "a_capital").size() and view.ui.menu_open())
+	_press(view, "「我想打聽")
+	var gold: int = w.eco["gold"]
+	_press(view, w.party("lord_a_castle")["name"])
+	chk("付錢打聽到領主", w.eco["gold"] == gold - WorldRumors.PRICE and w.quests["heard"].any(func(h): return h["id"] == "lord_a_castle"))
+	_press(view, "返回")
+	_press(view, "返回")
+	_press(view, "＋1")
+	chk("問完回到旅店", view.ui.menu_open())
 	view.ui.close_menu()
+	var far: Dictionary = w.quests["heard"].filter(func(h): return h["id"] == "lord_a_castle")[0]
+	for i in 3:
+		await get_tree().process_frame
+	var marks: Array = view.find_children("*", "Label3D", true, false).filter(func(l): return l.visible and l.text == "？" + w.party(far["id"])["name"])
+	chk("地圖上標出打聽到的領主", marks.size() == 1 and marks[0].position.distance_to(WorldMapArt.at3(WorldRumors.spot(far), WorldQuestMarks.UP_GANG)) < 0.1)
 	var key := InputEventKey.new()
 	key.physical_keycode = KEY_J
 	key.pressed = true
