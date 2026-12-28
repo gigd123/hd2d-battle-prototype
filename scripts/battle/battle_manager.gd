@@ -197,7 +197,7 @@ const CAV_TURN_SLOW := 3.2
 const CAV_TURN_FAST := 1.6
 ## 騎兵被分離力推動的比例（馬比步兵重，比較不會被人群推著橫移）
 const CAV_PUSH_SCALE := 0.35
-## 舉盾（全自動，只在野戰）：小隊被箭射中 → 持盾的人朝箭射來的方向舉盾；敵騎高速接近 → 步兵朝騎兵舉盾。
+## 舉盾（全自動；攻守城見 _siege_guard）：小隊被箭射中 → 持盾的人朝箭射來的方向舉盾；敵騎高速接近 → 步兵朝騎兵舉盾。
 ## 舉盾中只擋舉盾方向左右各 60° 內的攻擊（倍率見 UnitDefs 的 guard_*），出手的那一下會放下盾。
 const GUARD_COS := 0.5                 # 舉盾擋得到的角度：cos(60°)
 const GUARD_ARROW_TIME := 3.0          # 最後一支箭射中後，持續舉盾幾秒
@@ -3434,15 +3434,15 @@ func _guard_tick(delta: float) -> void:
 			if squad_form[s] == Form.SHIELDWALL and _l_shield[squad_lo[s]] == 1:
 				var f := squad_facing[s]
 				want = Vector3(f.x, Guard.WALL, f.z)
-			elif _l_shield[squad_lo[s]] == 1:
-				if squad_brace_t[s] > 0.0:
-					var b := squad_brace_dir[s]
-					want = Vector3(b.x, Guard.STEADY, b.z)
-				elif squad_guard_t[s] > 0.0:
-					var g := squad_guard_dir[s]
-					# 步兵中箭後舉盾要減速（照舊）；只是看到箭飛來先舉盾的不減速（照小隊命令照常前進、衝鋒）
-					var slow := squad_type[s] != UnitType.CAVALRY and squad_hit_t[s] > 0.0
-					want = Vector3(g.x, Guard.ARROW if slow else Guard.STEADY, g.z)
+			elif squad_brace_t[s] > 0.0 and _l_shield[squad_lo[s]] == 1:
+				var b := squad_brace_dir[s]
+				want = Vector3(b.x, Guard.STEADY, b.z)
+			elif squad_guard_t[s] > 0.0:
+				# 擋箭不看小隊的代表配置：混編隊（弓箭手、狂戰士）裡有盾的人都舉（2026-12-28 Leo），沒盾的人下面寫 0
+				var g := squad_guard_dir[s]
+				# 步兵中箭後舉盾要減速（照舊）；只是看到箭飛來先舉盾的不減速（照小隊命令照常前進、衝鋒）
+				var slow := squad_type[s] != UnitType.CAVALRY and squad_hit_t[s] > 0.0
+				want = Vector3(g.x, Guard.ARROW if slow else Guard.STEADY, g.z)
 		if want == _sq_guard_set[s]:
 			continue
 		_sq_guard_set[s] = want
@@ -3492,14 +3492,14 @@ func _siege_guard() -> void:
 				and pos[i].x < siege.lay.wall_x1 and not sortie and _l_shield[lo[i]] == 1 and shield_hp[i] != 0.0 \
 				and squad_order[squad[i]] != Order.ROUT and not _siege_foe_near(i, true):
 			g = want_d
-		elif state[i] != State.DEAD and team[i] == att and lvl[i] == 0 and pos[i].x < siege.lay.wall_x0 - 0.5 \
-				and _l_shield[lo[i]] == 1 and shield_hp[i] != 0.0:
-			# 攻方有盾的士兵在城外地面（往雲梯走、梯腳排隊、推攻城槌）：跟野戰一樣，看到箭飛來／中箭就朝射手舉盾
-			# （2026-12-16：以前攻城戰關掉這個反應，有盾步兵攻城只靠盾的被動擋箭，被擋下的不到一成）。上了牆頂照舊不舉
+		elif state[i] != State.DEAD and _l_shield[lo[i]] == 1 and shield_hp[i] != 0.0:
+			# 其他有盾的人（2026-12-28 Leo：不分弓兵、步兵、騎兵，也不分攻守）：跟野戰一樣，看到箭飛來／中箭就朝射手舉盾。
+			# 攻方在城外中箭要減速（照舊），其他地方不減速；敵人到 SIEGE_GUARD_NEAR 內就放下盾近戰（城外照舊不放）
 			var s := squad[i]
-			if squad_guard_t[s] > 0.0 and squad_order[s] != Order.ROUT:
+			var out := team[i] == att and lvl[i] == 0 and pos[i].x < siege.lay.wall_x0 - 0.5
+			if squad_guard_t[s] > 0.0 and squad_order[s] != Order.ROUT and (out or not _foe_within(i, SIEGE_GUARD_NEAR)):
 				var gd := squad_guard_dir[s]
-				g = Vector3(gd.x, Guard.ARROW if squad_hit_t[s] > 0.0 else Guard.STEADY, gd.z)
+				g = Vector3(gd.x, Guard.ARROW if out and squad_hit_t[s] > 0.0 else Guard.STEADY, gd.z)
 		if guard[i] != g:
 			guard[i] = g
 			changed = true
@@ -3509,6 +3509,14 @@ func _siege_guard() -> void:
 			if guard[i] != Vector3.ZERO:
 				guard_list.append(i)
 
+
+
+## 目標在 r 公尺內（含高度差）
+func _foe_within(i: int, r: float) -> bool:
+	var tg := target[i]
+	if tg == NO_TARGET or (tg >= 0 and state[tg] == State.DEAD):
+		return false
+	return pos[i].distance_squared_to(_target_pos(tg)) < r * r
 
 
 ## 爬梯舉盾（2026-12-28 Leo，各國都會）：攻方有盾的步兵在雲梯上朝牆頂舉盾，擋射下來的箭和往下刺的近戰（一般舉盾的機率），
@@ -3591,10 +3599,8 @@ func _on_arrow_guard(j: int, flat: Vector3) -> void:
 func _on_arrow_incoming(j: int, flight: float, from: Vector3) -> void:
 	if not GameConfig.reactions_enabled or j < 0 or j >= count:
 		return
-	if siege != null and team[j] != siege_attacker:
-		return            # 攻城戰：只有攻方在城外會舉（_siege_guard）
 	var s := squad[j]
-	var l := squad_lo[s]
+	var l := lo[j]                # 看被瞄準的人自己的盾（同一隊可能有人有盾、有人沒有，例如斯卡德海姆弓箭手）
 	if _l_shield[l] == 0 or _l_g_arrow[l] >= 1.0:
 		return
 	var d := Vector3(from.x - pos[j].x, 0, from.z - pos[j].z)
