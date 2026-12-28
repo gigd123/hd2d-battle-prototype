@@ -118,30 +118,31 @@ const FACTION := {
 			"kit": {"weapon": "lynx_axe", "shield": "cav_large", "throw": "throwing_axe", "bags_add": 1, "over": {"armor_reduce": 0.60}},
 			"armor": TroopTree.A_PLATE, "horse": "barded_horse_d", "tags": ["avoid_spears"], "origin": "貓爪團領主的私兵（不從民兵開始，沒有更高階）", "upgrades": []},
 	],
+	# 三階以上約三成（Leo 2026-12-28，原 56%）：全部步兵帶投擲斧之後野戰太強，從這裡降回來
 	"army": [
-		["d_sword_warrior", 16], ["d_heavy_sword", 16], ["d_elite_heavy", 8], ["d_berserker", 16], ["d_elite_berserker", 6],
-		["d_javelin", 12], ["d_heavy_javelin", 6], ["d_archer", 12], ["d_elite_archer", 4],
+		["d_sword_warrior", 38], ["d_heavy_sword", 9], ["d_elite_heavy", 4], ["d_berserker", 8], ["d_elite_berserker", 3],
+		["d_javelin", 15], ["d_heavy_javelin", 3], ["d_archer", 14], ["d_elite_archer", 2],
 		["d_clan_rider", 4],
 	],
 	"lord_armies": [
 		# 盾女約佔三分之一（Leo 2026-12-25），其餘照國家預設軍團的比例
 		{"id": "sigrid", "name": "希格麗德的私兵", "army": [
 			["d_shieldmaiden", 33],
-			["d_sword_warrior", 11], ["d_heavy_sword", 11], ["d_elite_heavy", 5], ["d_berserker", 11], ["d_elite_berserker", 4],
-			["d_javelin", 8], ["d_heavy_javelin", 4], ["d_archer", 8], ["d_elite_archer", 2],
+			["d_sword_warrior", 25], ["d_heavy_sword", 6], ["d_elite_heavy", 3], ["d_berserker", 5], ["d_elite_berserker", 2],
+			["d_javelin", 10], ["d_heavy_javelin", 2], ["d_archer", 9], ["d_elite_archer", 2],
 			["d_clan_rider", 3]]},
 		# 貓爪團（Leo 2026-12-27）：五位領主各帶兩成到三成五騎兵，其中大多是山貓騎士，其餘照國家預設軍團的比例
 		{"id": "lynx35", "name": "貓爪團（騎兵 35%）", "army": [
 			["d_lynx", 30], ["d_clan_rider", 5],
-			["d_sword_warrior", 11], ["d_heavy_sword", 11], ["d_elite_heavy", 5], ["d_berserker", 11], ["d_elite_berserker", 4],
-			["d_javelin", 8], ["d_heavy_javelin", 4], ["d_archer", 8], ["d_elite_archer", 3]]},
+			["d_sword_warrior", 26], ["d_heavy_sword", 6], ["d_elite_heavy", 3], ["d_berserker", 5], ["d_elite_berserker", 2],
+			["d_javelin", 10], ["d_heavy_javelin", 2], ["d_archer", 10], ["d_elite_archer", 1]]},
 		{"id": "lynx25", "name": "貓爪團（騎兵 25%）", "army": [
 			["d_lynx", 21], ["d_clan_rider", 4],
-			["d_sword_warrior", 13], ["d_heavy_sword", 12], ["d_elite_heavy", 6], ["d_berserker", 13], ["d_elite_berserker", 5],
-			["d_javelin", 9], ["d_heavy_javelin", 5], ["d_archer", 9], ["d_elite_archer", 3]]},
+			["d_sword_warrior", 30], ["d_heavy_sword", 7], ["d_elite_heavy", 3], ["d_berserker", 6], ["d_elite_berserker", 2],
+			["d_javelin", 12], ["d_heavy_javelin", 2], ["d_archer", 11], ["d_elite_archer", 2]]},
 		{"id": "lynx20", "name": "貓爪團（騎兵 20%）", "army": [
 			["d_lynx", 17], ["d_clan_rider", 3],
-			["d_sword_warrior", 13], ["d_heavy_sword", 13], ["d_elite_heavy", 7], ["d_berserker", 14], ["d_elite_berserker", 5],
-			["d_javelin", 10], ["d_heavy_javelin", 5], ["d_archer", 10], ["d_elite_archer", 3]]},
+			["d_sword_warrior", 32], ["d_heavy_sword", 7], ["d_elite_heavy", 3], ["d_berserker", 7], ["d_elite_berserker", 3],
+			["d_javelin", 12], ["d_heavy_javelin", 2], ["d_archer", 12], ["d_elite_archer", 2]]},
 	],
 }
