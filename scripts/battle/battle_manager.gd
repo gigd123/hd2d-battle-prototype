@@ -3449,7 +3449,8 @@ func _guard_tick(delta: float) -> void:
 		dirty = true
 		var j := _sq_head[s]
 		while j != -1:
-			guard[j] = want if _l_shield[lo[j]] == 1 else Vector3.ZERO    # 盾已經破了的人不舉
+			# 盾已經破了的人不舉；弓弩、投矛兵還有彈藥時不舉盾、繼續對射，用完才換成步兵配置舉盾近戰（2026-12-28 Leo）
+			guard[j] = want if _l_shield[lo[j]] == 1 and (utype[j] != UnitType.ARCHER or want.y == Guard.WALL) else Vector3.ZERO
 			j = _sq_next[j]
 	if _guard_dbg and Engine.get_physics_frames() % 120 == 0:
 		var kc := [0, 0, 0, 0, 0, 0, 0, 0]
@@ -3492,8 +3493,9 @@ func _siege_guard() -> void:
 				and pos[i].x < siege.lay.wall_x1 and not sortie and _l_shield[lo[i]] == 1 and shield_hp[i] != 0.0 \
 				and squad_order[squad[i]] != Order.ROUT and not _siege_foe_near(i, true):
 			g = want_d
-		elif state[i] != State.DEAD and _l_shield[lo[i]] == 1 and shield_hp[i] != 0.0:
-			# 其他有盾的人（2026-12-28 Leo：不分弓兵、步兵、騎兵，也不分攻守）：跟野戰一樣，看到箭飛來／中箭就朝射手舉盾。
+		elif state[i] != State.DEAD and _l_shield[lo[i]] == 1 and shield_hp[i] != 0.0 and utype[i] != UnitType.ARCHER:
+			# 其他有盾的人（2026-12-28 Leo：不分步兵、騎兵，也不分攻守）：跟野戰一樣，看到箭飛來／中箭就朝射手舉盾。
+			# 弓弩、投矛兵還有彈藥時不舉、繼續對射，用完就變成步兵配置，照這裡舉盾
 			# 攻方在城外中箭要減速（照舊），其他地方不減速；敵人到 SIEGE_GUARD_NEAR 內就放下盾近戰（城外照舊不放）
 			var s := squad[i]
 			var out := team[i] == att and lvl[i] == 0 and pos[i].x < siege.lay.wall_x0 - 0.5
@@ -6182,6 +6184,7 @@ func _spend_ammo(i: int) -> void:
 	atk_cooldown[i] = maxf(atk_cooldown[i], SIDEARM_SWITCH)
 	_dismounted_dirty = true             # 畫面重新分配士兵圖集
 	var s := squad[i]
+	_sq_guard_set[s] = Vector3.INF       # 改當步兵了：下一輪重寫這隊的舉盾
 	if squad_type[s] == UnitType.ARCHER:
 		for k in count:
 			if squad[k] == s and state[k] != State.DEAD and utype[k] == UnitType.ARCHER:
