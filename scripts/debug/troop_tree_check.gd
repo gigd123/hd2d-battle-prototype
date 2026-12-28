@@ -147,14 +147,26 @@ func _ready() -> void:
 	chk("D 國弓箭手：近身斧＋小盾", da["sidearm_id"] == "axe_hs" and da["shield"], "%s %s" % [da["sidearm_id"], da["shield"]])
 	var bz := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_berserker"))
 	var ebz := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_elite_berserker"))
-	chk("狂戰士／精銳狂戰士：熟練度 90／110、體魄 7／9、強擊 6／8、投擲 6／7、盔甲 25%／42%（每種武器都是）", int(bz["prof"]["two_hand"]) == 90 and int(ebz["prof"]["two_hand"]) == 110
-		and int(bz["skills"]["physique"]) == 7 and int(ebz["skills"]["physique"]) == 9 and int(bz["skills"]["power"]) == 6 and int(ebz["skills"]["power"]) == 8
+	chk("狂戰士／精銳狂戰士：熟練度 110／130、體魄 8／10、強擊 7／8、投擲 6／7、盔甲 25%／42%（每種武器都是）", int(bz["prof"]["two_hand"]) == 110 and int(ebz["prof"]["two_hand"]) == 130
+		and int(bz["skills"]["physique"]) == 8 and int(ebz["skills"]["physique"]) == 10 and int(bz["skills"]["power"]) == 7 and int(ebz["skills"]["power"]) == 8
 		and int(bz["skills"]["throwing"]) == 6 and int(ebz["skills"]["throwing"]) == 7
 		and is_equal_approx(bz["armor_reduce"], 0.25) and is_equal_approx(ebz["armor_reduce"], 0.42) and _all_armor(ebz["mix"], 0.42),
 		"%s %s" % [bz["skills"], ebz["skills"]])
 	chk("狂戰士帶 5 把投擲斧（一袋；射程 18、傷害 ×2.0×1.18）、近戰照主武器、丟完不換配置", bz["throw_id"] == "throwing_axe" and int(bz["ammo"]) == 5
 		and is_equal_approx(float(bz["range"]), 18.0) and is_equal_approx(float(bz["proj_dmg"]), 2.0 * 1.18) and int(bz["spent"]) == -1
 		and bz["weapon_id"] == "axe_ts", "%s %s %s" % [bz["throw_id"], bz["proj_dmg"], bz["weapon_id"]])
+	# D 國所有步兵（含盾女）都帶投擲斧，投擲技能照階級 0／2／4／6（Leo 2026-12-27）；狂戰士 6／7 是例外，上面查過
+	for tid in td:
+		if td[tid]["line"] != "infantry":
+			continue
+		var dd := UnitDefs.get_def(UnitDefs.index_of("tt:d:" + tid))
+		var kits: Array = Array(dd["mix"]) if not (dd["mix"] as PackedInt32Array).is_empty() else [UnitDefs.index_of("tt:d:" + tid)]
+		var all_axe := kits.all(func(ci: int) -> bool:
+			var kd := UnitDefs.get_def(ci)
+			var kb := UnitDefs.get_def(int(kd["broken"])) if int(kd["broken"]) >= 0 else kd      # 盾破了照樣有
+			return kd["throw_id"] == "throwing_axe" and int(kd["ammo"]) == 5 and kb["throw_id"] == "throwing_axe")
+		var want: int = {"d_berserker": 6, "d_elite_berserker": 7}.get(tid, [0, 2, 4, 6][int(td[tid]["tier"]) - 1])
+		chk("D 國步兵 %s：每種裝備都帶 5 把投擲斧、投擲 %d" % [td[tid]["name"], want], all_axe and int(dd["skills"].get("throwing", 0)) == want, str(dd["skills"]))
 	# 彈藥上限（2026-12-14）：一袋箭 25、弩矢 30、投擲 5；第 3 階以上遠程兵兩袋箭或弩矢，投擲最多一袋；用完拿副武器變步兵
 	var am := {}
 	for id in ["bow", "tt:a:a_archer", "tt:a:a_crossbow", "tt:b:b_heavy_xbow", "tt:d:d_archer", "tt:d:d_elite_archer", "tt:d:d_heavy_javelin", "tt:generic:arc_marksman"]:
