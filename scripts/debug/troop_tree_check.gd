@@ -389,7 +389,7 @@ func _check_lords() -> void:
 					hb.erase("art")
 					if ha != hb:
 						bad.append("%s 的馬" % p[0])
-				elif k in ["dismount", "broken", "spent", "alt", "ws_main", "ws_bow", "ws_close"]:
+				elif k in ["dismount", "foot_bow", "broken", "spent", "alt", "ws_main", "ws_bow", "ws_close"]:
 					if (int(a[k]) < 0) != (int(b[k]) < 0):
 						bad.append("%s %s" % [p[0], k])
 				elif k != "ws" and p[0] == cid and k in ["faction", "troop", "tier"] and kit > 0:
@@ -423,7 +423,7 @@ func _all_armor(mix: PackedInt32Array, a: float) -> bool:
 		var d := UnitDefs.get_def(k)
 		if not is_equal_approx(d["armor_reduce"], a):
 			return false
-		for f in ["broken", "dismount", "spent"]:
+		for f in ["broken", "dismount", "foot_bow", "spent"]:
 			if int(d[f]) >= 0 and not is_equal_approx(UnitDefs.get_def(int(d[f]))["armor_reduce"], a):
 				return false
 	return true
