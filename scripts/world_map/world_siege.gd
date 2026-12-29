@@ -74,8 +74,11 @@ static func defenders(w: WorldState, town: String) -> Array:
 	return out
 
 
+## 攻方兵力要乘上多少再跟守方比。五國之間不用野戰的相剋（WorldDefs.MATCHUP）：攻城時騎兵一律下馬，野戰靠騎兵佔的便宜不見了
+## （2026-12-29 電腦對打 125 場：不用相剋猜中 86% 的勝負，用了只有 74%）。跟部落打照舊用估的 WorldTribes.EDGE
 static func _edge(who: String, s: Dictionary, owner: String) -> float:
-	return WorldBattle.edge(who, owner, WorldDefs.terrain_at(WorldState.gate(s))) / float(WorldDefs.WALL[s["nation"]]) \
+	var field := WorldBattle.edge(who, owner, WorldDefs.terrain_at(WorldState.gate(s))) if WorldTribes.has(who) or WorldTribes.has(owner) else 1.0
+	return field / float(WorldDefs.WALL[s["nation"]]) \
 		* float(WorldTribes.STORM.get(who, 1.0)) / float(WorldTribes.HOLD.get(owner, 1.0))
 
 
