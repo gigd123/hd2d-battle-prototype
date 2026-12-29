@@ -39,9 +39,12 @@ const MASK_ARC := 2
 const MASK_CAV := 4
 const MASK_ALL := 15
 const ADVANCE_STOP := 52.0           # 舊版電腦指揮（--ai-legacy）：推進到雙方相距約這麼遠（剛好在弓兵射程外一點）
-## 電腦指揮官（一般打法）：兵種協同。只看三件事：敵騎兵在哪、敵弓兵有沒有落單、敵正面是不是盾牆／長槍。
-## 流程：全軍一起推進到「自己弓兵射得到敵步兵」→ 站定對射一陣子 → 步兵衝鋒 → 騎兵等步兵接敵後從側翼繞過去打。
-## 騎兵隨時：敵騎靠近自己弓兵（或衝到自己步兵前）就去攔；敵弓兵落單就繞過去打。
+## 電腦指揮官（一般打法）：兵種協同。
+## 流程：全軍一起推進到「自己弓兵射得到敵步兵」→ 站定對射一陣子 → 步兵衝鋒。
+## 騎兵（2026-12-29 Leo）：只有開場那一次衝鋒會繞側翼，之後就一直自由衝鋒，不再撤出來重繞、不等、不換任務：
+##   敵騎不到自己一半 → 兩軍步兵快接戰時（AI_CAV_GO_GAP）先出發，全速繞到敵陣線最外側步兵隊的側面衝進去
+##   敵騎有自己一半以上 → 不繞，跟步兵同時從兩翼直接衝（提早繞會離開步兵、被敵騎吃掉）
+##   開場前敵騎先衝過來 → 迎上去，這就算那一隊的開場衝鋒
 const AI_STAND_ARC := 0.8       # 推進到自己弓兵離最近的敵步兵／弓兵約這麼多倍射程
 const AI_STAND_MAX := 12.0      # 站定對射最多幾秒，之後步兵衝鋒（約 4 輪；加上推進最後一段與衝鋒途中，接敵前共約 6～7 輪）
 const AI_STAND_LOSING := 7.0    # 自己弓兵少於敵方 AI_LOSING_RATIO 倍（對射吃虧）：只射這麼久就衝
@@ -51,23 +54,13 @@ const AI_GUARD_SEP := 12.0      # 敵騎離開它自己的步兵／弓兵這麼�
 const AI_GUARD_ARC := 30.0      # 脫離本隊的敵騎進到自己弓兵這麼近 → 騎兵去攔
 const AI_GUARD_FOOT := 18.0     # 脫離本隊的敵騎衝到自己步兵這麼近 → 騎兵去攔
 const AI_GUARD_HIT := 6.0       # 敵騎已經貼上自己步兵／弓兵（不管有沒有脫離本隊）→ 騎兵去攔
-const AI_GUARD_LEAVE := 45.0    # 攔截中的敵騎離自己弓兵／步兵超過這麼遠就不追了
 const AI_GUARD_REACH := 70.0    # 騎兵離敵騎超過這麼遠就不去攔（來不及）
-const AI_ARC_ALONE := 18.0      # 敵弓兵隊這麼近沒有敵步兵、AI_ARC_ESCORT 內沒有敵騎 → 算落單
-const AI_ARC_ESCORT := 25.0
-const AI_CAV_WAIT := 8.0        # 步兵衝鋒後，騎兵等到步兵接敵或這麼多秒才出動
-## 敵騎還完整、沒被纏住時，騎兵先留在自己步兵側翼當預備隊（防敵騎抄自己側翼），不去繞遠路；
-## 敵騎剩不到自己一半、全都在纏鬥／離很遠、或步兵接敵 AI_CAV_RESERVE_T 秒後才放手去繞
-const AI_CAV_RESERVE_T := 15.0
-const AI_CAV_WING := 10.0       # 預備隊位置：自己步兵陣線邊緣外這麼遠、稍後方
-const AI_FLANK_OUT := 20.0      # 繞側翼：集合點在敵軍陣線邊緣外這麼遠
+const AI_CAV_GO_GAP := 30.0     # 雙方步兵（或弓兵）隊邊緣進到這麼近 → 騎兵出發繞側翼
+const AI_FLANK_OUT := 8.0       # 繞側翼：集合點在敵軍陣線邊緣外這麼遠
 const AI_FLANK_REACH := 8.0     # 騎兵中心離集合點這麼近就轉身衝進去
 const AI_FLANK_TIMEOUT := 14.0  # 繞太久（被擋住）就直接衝
 const AI_FLANK_SPEED := 2.2
 ## AI 行為標籤（2026-12-13，兵種樹的兵種才有；只在電腦指揮官下令時作用）
-const AI_SPEAR_BOUNCE := 7.0    # avoid_spears：衝進正面的長槍隊打了這麼久還沒打垮 → 撤出來換目標
-const AI_SPEAR_AVOID_T := 30.0  # 撤出來之後這麼久不再挑那一隊
-const AI_SKIRMISH_R := 20.0     # skirmish：沒被纏住的敵重騎兵離自己這麼近 → 先退開
 const AI_HEAVY_ARMOR := 0.45    # 盔甲減傷到這麼多（受傷倍率 ≤ 0.55）算重甲（重騎兵）
 ## 突擊步兵（assault，2026-12-27 Leo）：全軍推進時就排到持盾或持長槍的友軍隊後面，前排接敵後才衝。整隊一起判斷，每 AS_TICK 秒一次
 const AS_GAP := 6.0             # 跟在前排中心後面這麼遠
@@ -95,7 +88,8 @@ const AI_WALL_CAV_CLOSING := 3.0
 const AI_WALL_CAV_KEEP := 18.0
 const AI_WALL_CAV_CLEAR := 3.0
 enum AiWall { NONE, ARROW, CAV, HOLD }   # HOLD：守位的長槍盾兵等敵人逼近時排盾牆迎戰（2026-12-06）
-enum CavTask { NONE, FLANK, STRIKE, GUARD }
+enum CavTask { NONE, FLANK, STRIKE }
+enum CavPlan { NONE, FLANK, CHARGE }     # 騎兵開場怎麼打：還沒決定、繞側翼、跟步兵一起衝
 const MARCH_SPEED := 2.6        # 列隊行進時集結點的移動速度（m/s，比步兵走路慢一點，隊伍跟得上）
 const LEASH := 3.5              # 保持陣型時，離開自己槽位超過這個距離就回位
 ## 兵種（與 PlaceholderArt.Unit 相同順序）
@@ -1354,10 +1348,10 @@ func _clear() -> void:
 	_cav_tgt = PackedInt32Array()
 	_cav_wp = PackedVector3Array()
 	_cav_t0 = PackedFloat32Array()
-	_cav_avoid = {}
+	_cav_opened = {}
+	_cav_plan = [CavPlan.NONE, CavPlan.NONE]
 	_proj_any = false
 	_axe_any = false
-	_strike_n0 = {}
 	n_ammo_out = PackedInt32Array([0, 0])
 	_ai_stand_t = [-1.0, -1.0]
 	_ai_inf_t = [-1.0, -1.0]
@@ -2040,6 +2034,7 @@ func _physics_process(delta: float) -> void:
 			elephants.pre_decide(delta)
 		th = Time.get_ticks_usec() - th
 		_field_decide(sd)
+		_cav_flank_run()
 		if hero_ai != null:
 			var th2 := Time.get_ticks_usec()
 			hero_ai.post_decide()
@@ -2399,7 +2394,7 @@ func _any_gap_below(a: Array[int], b: Array[int], r: float) -> bool:
 	return false
 
 
-## 電腦指揮官的騎兵：攔敵騎、打落單弓兵、等步兵接敵後繞側翼
+## 電腦指揮官的騎兵：開場衝一次（繞側翼或跟步兵一起衝），之後自由衝鋒（規則見檔頭「電腦指揮官」）
 func _ai_cavalry(t: int) -> void:
 	var mine := _select(t, MASK_CAV)
 	if elephants != null:
@@ -2423,214 +2418,164 @@ func _ai_cavalry(t: int) -> void:
 			e_cav.assign(others)
 	if e_foot.is_empty() and e_arc.is_empty() and e_cav.is_empty():
 		return
-	# 敵軍的正面方向與陣線寬度（以敵步兵＋弓兵；都沒有就用全軍）
+	var e_fa := e_foot + e_arc
+	# 步兵接敵的時間（預備隊用）
+	if _ai_contact_t[t] < 0.0 and _any_gap_below(my_foot, e_fa, 3.0):
+		_ai_contact_t[t] = battle_time
+	# 開場怎麼打：只決定一次
+	if _cav_plan[t] == CavPlan.NONE:
+		var e_cav_n := 0
+		for k in e_cav:
+			e_cav_n += squad_alive[k]
+		var strong := e_cav_n * 2 >= _type_alive(t, MASK_CAV)
+		if _ai_phase[t] >= 2 or (not strong and _any_gap_below(my_foot, e_fa, AI_CAV_GO_GAP)):
+			_cav_plan[t] = CavPlan.CHARGE if strong or e_fa.is_empty() else CavPlan.FLANK
+			_ai_note(t, "騎兵%s" % ("繞側翼" if _cav_plan[t] == CavPlan.FLANK else "跟步兵一起衝"))   # i18n:off 開發者紀錄
+	var threats: Array[int] = []
+	if _cav_plan[t] != CavPlan.CHARGE:
+		threats = _cav_threats(e_cav, e_fa, my_foot, my_arc)
+	for s in mine:
+		if (_l_tags[squad_lo[s]] & Tag.HORSE_ARCHER) != 0:
+			# 騎射手：步兵衝鋒時一起放出去，繞圈騎射由士兵自己做
+			if _ai_phase[t] >= 2:
+				_cav_free(s)
+			continue
+		if _cav_opened.has(s):
+			# 開場衝鋒打完（目標沒了），或命令被別人改掉（重新集結、玩家…）→ 自由衝鋒
+			if squad_order[s] != Order.ATTACK or not _cav_tgt_ok(s):
+				_cav_free(s)
+			continue
+		if _cav_plan[t] == CavPlan.CHARGE:
+			_cav_opened[s] = true
+			_cav_free(s)
+			continue
+		var foe := _cav_threat_for(s, threats)
+		if foe >= 0:
+			_cav_strike(s, foe)
+			_ai_note(t, "騎兵隊%d 迎上敵騎隊%d" % [s, foe])
+			continue
+		if _cav_plan[t] != CavPlan.FLANK:
+			continue
+		if _cav_task[s] == CavTask.FLANK and _cav_tgt_ok(s) and (squad_order[s] == Order.MOVE or squad_order[s] == Order.HOLD):
+			# 到了（隊員中心靠近集合點，或集結點已走到、隊伍停下）或繞太久 → 衝進去
+			if _flat_dist(squad_center[s], _cav_wp[s]) < AI_FLANK_REACH or squad_order[s] == Order.HOLD \
+					or battle_time - _cav_t0[s] > AI_FLANK_TIMEOUT:
+				_cav_strike(s, _cav_tgt[s])
+				_ai_note(t, "騎兵隊%d 從側翼衝進敵隊%d" % [s, _cav_tgt[s]])
+			continue
+		_cav_start_flank(s, t, e_foot, e_arc)
+
+
+## 開場前要去迎的敵騎隊：已經貼上自己步兵／弓兵，或離開它自己的本隊、衝到自己弓兵或步兵附近
+func _cav_threats(e_cav: Array[int], e_fa: Array[int], my_foot: Array[int], my_arc: Array[int]) -> Array[int]:
+	var out: Array[int] = []
+	for k in e_cav:
+		var one: Array[int] = [k]
+		if _any_gap_below(one, my_foot, AI_GUARD_HIT) or _any_gap_below(one, my_arc, AI_GUARD_HIT):
+			out.append(k)
+		elif not _any_gap_below(one, e_fa, AI_GUARD_SEP) \
+				and (_any_gap_below(one, my_arc, AI_GUARD_ARC) or _any_gap_below(one, my_foot, AI_GUARD_FOOT)):
+			out.append(k)
+	return out
+
+
+## 騎兵隊 s 該迎哪一隊敵騎（最近的；太遠不去，輕騎兵不迎重騎兵）；沒有回傳 -1
+func _cav_threat_for(s: int, threats: Array[int]) -> int:
+	var best := -1
+	var bd := AI_GUARD_REACH
+	for k in threats:
+		if (_l_tags[squad_lo[s]] & Tag.SKIRMISH) != 0 and _is_heavy_cav_sq(k):
+			continue
+		var d := _sq_gap(s, k)
+		if d < bd:
+			bd = d
+			best = k
+	return best
+
+
+## 騎兵隊 s 出發繞側翼：打自己這一側最外面那隊步兵的側面（標籤 avoid_spears、或開戰時知道對方長槍多：不挑長槍隊），沒有步兵就打弓兵
+func _cav_start_flank(s: int, t: int, e_foot: Array[int], e_arc: Array[int]) -> void:
 	var ce := _type_center(1 - t, MASK_INF | MASK_ARC)
 	if ce == Vector3.INF:
-		ce = _army_center(1 - t)
+		_cav_opened[s] = true      # 只剩騎兵：直接衝
+		_cav_free(s)
+		return
+	# 敵軍的正面方向，side = 自己在敵軍的哪一側
 	var fe := _army_center(t) - ce
 	fe.y = 0.0
 	fe = fe.normalized() if fe.length_squared() > 0.01 else Vector3(1, 0, 0)
 	var re := Vector3(-fe.z, 0, fe.x)
-	var e_fa := e_foot + e_arc
-	var my_fa := my_arc + my_foot
-	var my_all := _select(t, MASK_ALL)
-	var half_w := 0.0
-	for e in e_fa:
-		half_w = maxf(half_w, absf((squad_center[e] - ce).dot(re)) + squad_spread[e])
-	# 1. 敵騎在哪：靠近自己弓兵、或衝到自己步兵前面的敵騎隊
-	var threats: Array[int] = []
-	for k in e_cav:
-		var close := 1e9
-		for f in my_fa:
-			close = minf(close, _sq_gap(k, f))
-		if close < AI_GUARD_HIT:
-			threats.append(k)
+	var side := signf((squad_center[s] - ce).dot(re))
+	if side == 0.0:
+		side = 1.0 if s % 2 == 0 else -1.0
+	var cands: Array[int] = e_foot
+	if (_l_tags[squad_lo[s]] & Tag.AVOID_SPEARS) != 0 or (deploy[t] != null and deploy[t].foe_spear):
+		cands = e_foot.filter(func(f: int) -> bool: return not _is_spear_sq(f))
+		if cands.is_empty():
+			cands = e_arc
+	if cands.is_empty():
+		cands = e_foot if not e_foot.is_empty() else e_arc
+	var pick := -1
+	var bl := -1e9
+	for f in cands:
+		var l := (squad_center[f] - ce).dot(re) * side
+		if l > bl:
+			bl = l
+			pick = f
+	# 集合點：那隊旁邊、稍後方
+	var lat := maxf(bl + squad_spread[pick] + AI_FLANK_OUT, AI_FLANK_OUT)
+	var depth := (squad_center[pick] - ce).dot(fe) - 4.0
+	var wp := terrain.clamp_to_map(ce + re * side * lat + fe * depth, 8.0)
+	var c := squad_center[s]
+	if _flat_dist(c, wp) < AI_FLANK_REACH * 1.5:
+		_cav_strike(s, pick)
+		_ai_note(t, "騎兵隊%d 直接衝敵隊%d" % [s, pick])
+		return
+	_cav_set(s, CavTask.FLANK, pick)
+	_cav_wp[s] = wp
+	var to := wp - c
+	to.y = 0.0
+	squad_facing[s] = to.normalized()
+	_start_move(s, c, wp)
+	_ai_note(t, "騎兵隊%d 繞%s翼去打敵%s隊%d" % [s, "右" if side > 0 else "左", U_NAMES[squad_type[pick]], pick])   # i18n:off
+
+
+func _flat_dist(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+func _cav_tgt_ok(s: int) -> bool:
+	var tg := _cav_tgt[s]
+	return tg >= 0 and squad_alive[tg] > 0 and squad_order[tg] != Order.ROUT
+
+
+## 衝進敵隊 tg：這一隊的開場衝鋒，之後不再繞
+func _cav_strike(s: int, tg: int) -> void:
+	_cav_opened[s] = true
+	_cav_set(s, CavTask.STRIKE, tg)
+	squad_order[s] = Order.ATTACK
+	squad_tsq[s] = tg
+
+
+## 自由衝鋒：跟「全軍衝鋒」同一個命令
+func _cav_free(s: int) -> void:
+	_cav_task[s] = CavTask.NONE
+	if squad_order[s] != Order.CHARGE:
+		_set_keep(s, false)
+		squad_order[s] = Order.CHARGE
+
+
+## 繞側翼的騎兵用馬的跑步速度趕路（跟著隊形走時，決策給的速度上限是步兵的 run_speed，馬會慢一半）。C++ 不用改
+func _cav_flank_run() -> void:
+	for s in squad_count:
+		if _cav_task[s] != CavTask.FLANK or squad_order[s] != Order.MOVE:
 			continue
-		var sep := 1e9
-		for e in e_fa:
-			sep = minf(sep, _sq_gap(k, e))
-		if sep < AI_GUARD_SEP:
-			continue
-		var hit := false
-		for a in my_arc:
-			if _sq_gap(k, a) < AI_GUARD_ARC:
-				hit = true
-		for f in my_foot:
-			if _sq_gap(k, f) < AI_GUARD_FOOT:
-				hit = true
-		if hit:
-			threats.append(k)
-	# 2. 敵弓兵有沒有落單
-	var alone: Array[int] = []
-	for a in e_arc:
-		var ok := true
-		for f in e_foot:
-			if _sq_gap(a, f) < AI_ARC_ALONE:
-				ok = false
-				break
-		if ok:
-			for k in e_cav:
-				if _sq_gap(a, k) < AI_ARC_ESCORT:
-					ok = false
-					break
-		if ok:
-			alone.append(a)
-	# 3. 敵正面是不是盾牆／長槍（過半步兵隊排盾牆或拿打騎兵有加成的武器）→ 騎兵不從正面衝
-	var hard := 0
-	for f in e_foot:
-		if squad_form[f] == Form.SHIELDWALL or _l_vs_cav[squad_lo[f]] > 1.0:
-			hard += 1
-	var front_hard := hard * 2 >= e_foot.size() and not e_foot.is_empty()
-	# 開戰時就知道對方長槍多：騎兵繞開長槍隊，挑別的步兵或弓兵
-	var shun: bool = deploy[t] != null and deploy[t].foe_spear
-	# 對方弓弩多：騎兵先繞去衝弓兵
-	var hunt: bool = deploy[t] != null and deploy[t].foe_archer
-	# 步兵接敵了沒（任一自己步兵隊貼上敵隊）
-	var inf_contact := _any_gap_below(my_foot, e_fa, 3.0)
-	if inf_contact and _ai_contact_t[t] < 0.0:
-		_ai_contact_t[t] = battle_time
-	var go: bool = _ai_phase[t] >= 2 and (inf_contact or battle_time - _ai_inf_t[t] >= AI_CAV_WAIT or my_foot.is_empty())
-	# 敵騎還有威脅（夠多、沒被纏住、離得不遠）→ 騎兵先當預備隊
-	var e_cav_n := 0
-	var e_cav_free := false
-	for k in e_cav:
-		e_cav_n += squad_alive[k]
-		var one: Array[int] = [k]
-		if not _any_gap_below(one, my_all, 3.0):
-			for m in mine:
-				if _sq_gap(k, m) < 60.0:
-					e_cav_free = true
-	var my_cav_n := _type_alive(t, MASK_CAV)
-	var reserve: bool = e_cav_free and e_cav_n * 2 >= my_cav_n and not my_foot.is_empty() \
-			and (_ai_contact_t[t] < 0.0 or battle_time - _ai_contact_t[t] < AI_CAV_RESERVE_T)
-	for s in mine:
-		var task := _cav_task[s]
-		var tg := _cav_tgt[s]
-		var tg_ok := tg >= 0 and squad_alive[tg] > 0 and squad_order[tg] != Order.ROUT
-		var tags := _l_tags[squad_lo[s]]
-		# 輕騎兵（skirmish）：沒被纏住的敵重騎兵靠近 → 先退開（不跟重騎兵正面打）
-		if (tags & Tag.SKIRMISH) != 0 and _skirmish_evade(s, t, e_cav, my_foot):
-			continue
-		# 重騎兵（avoid_spears）：衝進正面的長槍隊打了一陣子還沒打垮 → 撤出來，換別的目標
-		if (tags & Tag.AVOID_SPEARS) != 0 and task == CavTask.STRIKE and tg_ok and _is_spear_sq(tg) \
-				and battle_time - _cav_t0[s] > AI_SPEAR_BOUNCE and squad_alive[tg] * 10 > _sq_start_n(s) * 6:
-			_cav_avoid[s] = [tg, battle_time + AI_SPEAR_AVOID_T]
-			_cav_task[s] = CavTask.NONE
-			_set_keep(s, false)
-			_cav_reserve_retreat(s, t, my_foot)
-			_ai_note(t, "騎兵隊%d 撞長槍隊%d 打不動，撤出來換目標" % [s, tg])
-			continue
-		# 命令被別人改掉了（重新集結、玩家…）或目標沒了：任務作廢
-		if task != CavTask.NONE and (not tg_ok or (task == CavTask.FLANK and squad_order[s] != Order.MOVE and squad_order[s] != Order.HOLD) \
-				or (task != CavTask.FLANK and squad_order[s] != Order.ATTACK)):
-			task = CavTask.NONE
-		# 攔敵騎優先（已經在攔的不換）
-		if task != CavTask.GUARD and not threats.is_empty():
-			var best := -1
-			var bd := AI_GUARD_REACH
-			for k in threats:
-				if (tags & Tag.SKIRMISH) != 0 and _is_heavy_cav_sq(k):
-					continue          # 輕騎兵不去攔重騎兵
-				var d := _sq_gap(s, k)
-				if d < bd:
-					bd = d
-					best = k
-			if best >= 0:
-				_cav_set(s, CavTask.GUARD, best)
-				squad_order[s] = Order.ATTACK
-				squad_tsq[s] = best
-				_ai_note(t, "騎兵隊%d 去攔敵騎隊%d" % [s, best])
-				continue
-		if task == CavTask.GUARD:
-			# 一直追到敵騎被打退，或它離開自己弓兵／步兵 AI_GUARD_LEAVE 以外（不然會在攔截和繞側翼之間來回換）
-			var near_mine := 1e9
-			for f in my_fa:
-				near_mine = minf(near_mine, _sq_gap(tg, f))
-			if near_mine > AI_GUARD_LEAVE:
-				task = CavTask.NONE
-			else:
-				continue
-		if task == CavTask.FLANK:
-			var c := squad_center[s]
-			# 到了（隊員中心靠近集合點，或集結點已走到、隊伍停下）或繞太久 → 衝進去
-			if Vector2(c.x - _cav_wp[s].x, c.z - _cav_wp[s].z).length() < AI_FLANK_REACH or squad_order[s] == Order.HOLD \
-					or battle_time - _cav_t0[s] > AI_FLANK_TIMEOUT:
-				_cav_set(s, CavTask.STRIKE, tg)
-				squad_order[s] = Order.ATTACK
-				squad_tsq[s] = tg
-				_ai_note(t, "騎兵隊%d 從側翼衝進敵隊%d" % [s, tg])
-			continue
-		if task == CavTask.STRIKE:
-			continue
-		if _cav_task[s] == CavTask.FLANK:
-			_set_keep(s, false)
-		_cav_task[s] = CavTask.NONE
-		# 沒有任務：挑目標
-		var side := signf((squad_center[s] - ce).dot(re))
-		if side == 0.0:
-			side = 1.0 if s % 2 == 0 else -1.0
-		var pick := -1
-		# 標籤：avoid_spears 不挑長槍隊（剛撞過打不動的那隊更不挑）；skirmish 先挑弓兵
-		var avoid := (tags & Tag.AVOID_SPEARS) != 0 or shun
-		var skirm := (tags & Tag.SKIRMISH) != 0
-		var foot_ok: Array[int] = []
-		for f in e_foot:
-			if avoid and (_is_spear_sq(f) or _cav_avoids(s, f)):
-				continue
-			foot_ok.append(f)
-		if avoid and foot_ok.is_empty() and e_arc.is_empty():
-			foot_ok = e_foot.duplicate()      # 只剩長槍隊：照舊從側面打
-		if not alone.is_empty():
-			pick = _cav_pick(s, alone, ce, re, side)
-		elif go and reserve:
-			_cav_reserve(s, t, my_foot, side)
-			continue
-		elif go:
-			if (front_hard or skirm or hunt or (avoid and foot_ok.is_empty())) and not e_arc.is_empty():
-				pick = _cav_pick(s, e_arc, ce, re, side)
-			elif not foot_ok.is_empty():
-				# 敵陣線在自己這一側的最外面那隊：打它的側面
-				var bl := -1e9
-				for f in foot_ok:
-					var l := (squad_center[f] - ce).dot(re) * side
-					if l > bl:
-						bl = l
-						pick = f
-			elif not e_arc.is_empty():
-				pick = _cav_pick(s, e_arc, ce, re, side)
-			elif not e_cav.is_empty():
-				pick = e_cav[0]
-		if pick < 0:
-			if squad_order[s] == Order.CHARGE or squad_order[s] == Order.ATTACK:
-				pass       # 已經在打（例如重新集結後衝鋒）：不收回
-			continue
-		if squad_type[pick] == UnitType.CAVALRY:
-			_cav_set(s, CavTask.STRIKE, pick)
-			squad_order[s] = Order.ATTACK
-			squad_tsq[s] = pick
-			continue
-		# 繞側翼：集合點在敵陣線邊緣外 AI_FLANK_OUT（打步兵隊：在那隊旁邊稍後方；打弓兵：在弓兵的縱深）
-		var depth := (squad_center[pick] - ce).dot(fe)
-		var lat := half_w + AI_FLANK_OUT
-		if _is_foot(pick):
-			lat = maxf((squad_center[pick] - ce).dot(re) * side + squad_spread[pick] + AI_FLANK_OUT, AI_FLANK_OUT)
-			depth -= 4.0
-		var wp := terrain.clamp_to_map(ce + re * side * lat + fe * depth, 8.0)
-		var c2 := squad_center[s]
-		if Vector2(c2.x - wp.x, c2.z - wp.z).length() < AI_FLANK_REACH * 1.5:
-			_cav_set(s, CavTask.STRIKE, pick)
-			squad_order[s] = Order.ATTACK
-			squad_tsq[s] = pick
-			_ai_note(t, "騎兵隊%d 直接衝敵隊%d" % [s, pick])
-			continue
-		_cav_set(s, CavTask.FLANK, pick)
-		_cav_wp[s] = wp
-		var to := wp - c2
-		to.y = 0.0
-		squad_facing[s] = to.normalized()
-		_start_move(s, c2, wp)
-		_ai_note(t, "騎兵隊%d 繞%s翼去打敵%s隊%d%s" % [s, "右" if side > 0 else "左", U_NAMES[squad_type[pick]], pick,
-			"（落單）" if alone.has(pick) else ("（敵正面是長槍／盾牆）" if front_hard else "")])   # i18n:off
+		var i := _sq_head[s]
+		while i != -1:
+			var v := _mv_desired[i].length()
+			if v > run_speed * 0.8:
+				_mv_desired[i] *= U_RUN[UnitType.CAVALRY] * _l_spd[lo[i]] / v
+			i = _sq_next[i]
 
 
 ## 這一隊是不是長槍隊（長桿武器：會截停騎兵、敵人貼近會退開保持距離；長槍、雙手長槍、長戟、長柄刀）
@@ -2643,72 +2588,9 @@ func _is_heavy_cav_sq(s: int) -> bool:
 	return squad_type[s] == UnitType.CAVALRY and _l_armor[squad_lo[s]] <= 1.0 - AI_HEAVY_ARMOR + 0.001
 
 
-## 騎兵隊 s 開始衝目標時，目標還有幾人（avoid_spears 判斷「打不動」用）
-func _sq_start_n(s: int) -> int:
-	return maxi(int(_strike_n0.get(s, 1)), 1)
-
-
-## 騎兵隊 s 最近撞過、打不動而暫時不挑的敵隊：s → [敵隊, 到什麼時候]
-var _cav_avoid := {}
-var _strike_n0 := {}
-
-
-func _cav_avoids(s: int, k: int) -> bool:
-	if not _cav_avoid.has(s):
-		return false
-	var a: Array = _cav_avoid[s]
-	return int(a[0]) == k and battle_time < float(a[1])
-
-
-## 撤出纏鬥：往自己步兵陣線後方跑（之後重新挑目標）
-func _cav_reserve_retreat(s: int, t: int, my_foot: Array[int]) -> void:
-	var home := _type_center(t, MASK_INF)
-	if home == Vector3.INF:
-		home = Vector3(rear_x[t], 0.0, squad_center[s].z)
-	var away := home - squad_center[s]
-	away.y = 0.0
-	if away.length_squared() < 1.0:
-		away = Vector3(signf(rear_x[t]), 0, 0)
-	var wp := terrain.clamp_to_map(squad_center[s] + away.normalized() * 30.0, 8.0)
-	squad_facing[s] = away.normalized()
-	_start_move(s, squad_center[s], wp)
-
-
-## 輕騎兵避開重騎兵：沒被纏住的敵重騎兵隊離自己 AI_SKIRMISH_R 內 → 往遠離它的方向退。回傳 true = 這一輪在退
-func _skirmish_evade(s: int, t: int, e_cav: Array[int], my_foot: Array[int]) -> bool:
-	var my_all := _select(t, MASK_ALL)
-	var threat := -1
-	var bd := AI_SKIRMISH_R
-	for k in e_cav:
-		if not _is_heavy_cav_sq(k):
-			continue
-		var one: Array[int] = [k]
-		var others: Array[int] = []
-		for m in my_all:
-			if m != s:
-				others.append(m)
-		if _any_gap_below(one, others, 3.0):
-			continue           # 重騎兵已經被別人纏住
-		var d := _sq_gap(s, k)
-		if d < bd:
-			bd = d
-			threat = k
-	if threat < 0:
-		return false
-	if _cav_task[s] != CavTask.NONE:
-		_cav_task[s] = CavTask.NONE
-		_set_keep(s, false)
-	var away := squad_center[s] - squad_center[threat]
-	away.y = 0.0
-	away = away.normalized() if away.length_squared() > 0.01 else Vector3(signf(rear_x[t]), 0, 0)
-	var wp := terrain.clamp_to_map(squad_center[s] + away * 35.0, 8.0)
-	var goal := squad_goal[s] if squad_order[s] == Order.MOVE else squad_anchor[s]
-	if squad_order[s] == Order.MOVE and Vector2(goal.x - wp.x, goal.z - wp.z).length() < 12.0:
-		return true
-	squad_facing[s] = away
-	_start_move(s, squad_center[s], wp)
-	_ai_note(t, "輕騎隊%d 避開敵重騎隊%d" % [s, threat])
-	return true
+## 做過開場衝鋒的騎兵隊（s → true），與每一方的開場打法 CavPlan
+var _cav_opened := {}
+var _cav_plan := [0, 0]
 
 
 ## 狂戰士（aggressive）：電腦指揮時不等對射，敵步兵／弓兵進到 AI_AGGRO_RANGE 內就自己衝
@@ -2855,40 +2737,6 @@ func _as_follow(s: int) -> void:
 	squad_anchor[s] = terrain.clamp_to_map(Vector3(c.x, 0, c.z) - fwd * AS_GAP, 6.0)
 
 
-## 騎兵預備隊：跟在自己步兵陣線那一翼的外側稍後方（步兵衝出去後不會被丟在原地）
-func _cav_reserve(s: int, t: int, my_foot: Array[int], side: float) -> void:
-	if squad_order[s] != Order.HOLD and squad_order[s] != Order.MOVE:
-		return
-	var cf := _type_center(t, MASK_INF)
-	var fwd := _army_center(1 - t) - cf
-	fwd.y = 0.0
-	fwd = fwd.normalized() if fwd.length_squared() > 0.01 else squad_facing[s]
-	var rt := Vector3(-fwd.z, 0, fwd.x)
-	# 敵軍的右邊 = 自己的左邊：side 是以敵軍朝向算的，換成自己的朝向要反號
-	var my_side := -side
-	var hw := 0.0
-	for f in my_foot:
-		hw = maxf(hw, absf((squad_center[f] - cf).dot(rt)) + squad_spread[f])
-	var wp := terrain.clamp_to_map(cf + rt * my_side * (hw + AI_CAV_WING + squad_spread[s]) - fwd * 6.0, 8.0)
-	var goal := squad_goal[s] if squad_order[s] == Order.MOVE else squad_anchor[s]
-	if Vector2(goal.x - wp.x, goal.z - wp.z).length() < 8.0:
-		return
-	squad_facing[s] = fwd
-	_start_move(s, squad_anchor[s], wp)
-
-
-## 從候選敵隊裡挑：優先在自己這一側的，再看距離
-func _cav_pick(s: int, cands: Array[int], ce: Vector3, re: Vector3, side: float) -> int:
-	var best := -1
-	var bs := 1e9
-	for k in cands:
-		var score := _sq_gap(s, k) - (squad_center[k] - ce).dot(re) * side * 0.5
-		if score < bs:
-			bs = score
-			best = k
-	return best
-
-
 func _cav_set(s: int, task: int, tg: int) -> void:
 	# 電腦指揮官的騎兵出任務就排楔形（衝撞加成依實際排列縮放；繞側翼途中保持陣型，衝進去時正好排好）
 	if task != CavTask.NONE and not _ai_noform[squad_team[s]] and squad_form[s] != Form.WEDGE:
@@ -2899,8 +2747,6 @@ func _cav_set(s: int, task: int, tg: int) -> void:
 	_cav_task[s] = task
 	_cav_tgt[s] = tg
 	_cav_t0[s] = battle_time
-	if tg >= 0:
-		_strike_n0[s] = squad_alive[tg]
 
 
 ## 步兵要衝鋒了：擋箭的盾牆放下改回橫隊（盾牆移動只有半速）；擋騎兵的留著，由 _ai_walls 決定何時收

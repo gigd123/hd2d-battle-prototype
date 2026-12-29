@@ -11,8 +11,8 @@ enum Mode { OLD, BASIC, FULL }          # 舊站位（照清單由左排到右�
 enum Role { SHIELD, SPEAR, BREAKER, ARCHER, CAVALRY, RESERVE }
 
 const COLS := 6                 # 步兵一排最多幾隊
-const COLS_WIDE := 8            # 對方弓弩多：盾兵排寬（騎兵也優先繞去打弓兵，見 BattleManager._ai_cavalry；
-                                # 試過集中一翼去衝，60 場只贏 12，分兩翼贏 27，所以照樣分兩翼）
+const COLS_WIDE := 8            # 對方弓弩多：盾兵排寬
+                                # （試過騎兵集中一翼去衝弓兵，60 場只贏 12，分兩翼贏 27，所以照樣分兩翼）
 const RESERVE_SHARE := 0.1      # 預備隊佔全軍（最高階步兵，湊到這個人數為止）
 const RESERVE_MAX_INF := 0.34   # 預備隊最多佔步兵的這個比例
 const SMALL := 6                # 不到這麼多人的隊算零頭
