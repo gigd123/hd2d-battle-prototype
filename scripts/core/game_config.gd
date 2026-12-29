@@ -272,13 +272,13 @@ func save_progress() -> void:
 ##   --no-remount       落馬騎兵不會重新騎上空馬（比較用）
 ##   --no-shield-hp     關掉盾牌耐久與破盾（比較用）
 ##   --hero             玩家以英雄「孤鴻」（孤鴻斬）出戰
-##   --skills=run:5,power:10   玩家（騎士和英雄都套）的人物技能點數：run 跑速、riding 騎術、archery 弓術、physique 體魄、shield 盾防、power 強擊
+##   --skills=run:5,power:10   玩家（騎士和英雄都套）的人物技能點數：run 步法、riding 騎術、archery 弓術、physique 體魄、shield 持盾、power 近戰技能
 ##   --prof=one_hand:50        玩家的武器熟練度：one_hand、two_hand、polearm、bow、crossbow
 ##   --no-aim-spread    關掉弓的準心散布（比較用）
 ##   --no-archery-speed 弓術不加箭的飛行速度（比較用）
 ##   --no-growth        玩家不累積熟練度與經驗（比較用）
 ##   --progress／--no-progress   強制讀寫／不讀寫成長存檔 user://character_progress.json（headless 預設不讀寫）
-##   --lord-skills=physique:10 電腦主將（兩方）的人物技能：體魄、強擊、弓術有作用
+##   --lord-skills=physique:10 電腦主將（兩方）的人物技能：體魄、近戰技能、弓術有作用
 ##   --lord-prof=polearm:100   電腦主將（兩方）的武器熟練度：加快出手、放箭間隔
 ##   --nations=a,d      兩方套用國家的預設混合軍團（--nation-size=N 人，預設 100；國家 id：a、b、d）
 ##   --cmd=藍,紅        兩方指揮官類型（0 一般、1 戰士型、2 指揮型），例：--cmd=1,2

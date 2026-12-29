@@ -642,7 +642,7 @@ func _draw_parties() -> void:
 		var upper: bool = p["fight"] != "" and p["pos"].y <= world.party(p["fight"])["pos"].y
 		tag.position.y = float(tag.get_meta("y")) + (2.2 if upper else 0.0)
 		var doing := "交戰中\n" if upper else ("攻城中\n" if WorldSiege.storming(world, p) else "圍城中\n") if p["siege"] != "" and p["fight"] == "" else ""
-		tag.text = "%s%s  %d" % [doing, p["name"], WorldState.count(p, "n")]
+		tag.text = "%s%s  %s" % [doing, p["name"], WorldSkills.men_text(world, p)]
 	var go: Dictionary = world.player()["go"]
 	_dest.visible = go["kind"] != ""
 	if _dest.visible:

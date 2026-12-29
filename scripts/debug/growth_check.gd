@@ -81,7 +81,7 @@ func _init() -> void:
 	# 技能點數
 	var p := CharacterStats.from_profile("knight")
 	p.points = 2
-	chk("用點數加強擊", p.spend_point("power") and p.skill("power") == 1 and p.points == 1)
+	chk("用點數加近戰技能", p.spend_point("power") and p.skill("power") == 1 and p.points == 1)
 	p.spend_point("power")
 	chk("點數用完不能再加", not p.spend_point("power") and p.skill("power") == 2 and p.points == 0)
 	chk("退回一點", p.refund_point("power") and p.skill("power") == 1 and p.points == 1)
@@ -121,7 +121,7 @@ func _init() -> void:
 	var lg := CharacterStats.from_profile("lord")
 	lg.points = 3
 	lg.auto_spend("")
-	chk("主將自動配點（沒風格）：體魄、強擊、盾防各 1", lg.points == 0 and lg.skill("physique") == 1 and lg.skill("power") == 1 and lg.skill("shield") == 1)
+	chk("主將自動配點（沒風格）：體魄、近戰技能、持盾各 1", lg.points == 0 and lg.skill("physique") == 1 and lg.skill("power") == 1 and lg.skill("shield") == 1)
 	var lg2 := CharacterStats.from_profile("lord")
 	lg2.points = 5
 	lg2.auto_spend("charger")

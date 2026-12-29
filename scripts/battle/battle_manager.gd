@@ -850,7 +850,7 @@ func _build_loadout_tables() -> void:
 		_l_proj[k] = {"arrow": 0, "bolt": 1, "javelin": 2, "axe": 3}.get(str(d["proj"]), 0)
 		_l_axe[k] = int(d["axe_art"])
 		_l_spd[k] = float(TroopDefs.HORSES.get(d["horse"], {}).get("speed", 1.0)) if int(d["unit"]) == UnitType.CAVALRY else 1.0
-		# 跑速（步行）、騎術（騎馬）技能：手寫配置 1.0（值不變）
+		# 步法（步行）、騎術（騎馬）技能：手寫配置 1.0（值不變）
 		if float(d["spd_mult"]) != 1.0:
 			_l_spd[k] *= float(d["spd_mult"])
 		# 雪地適應（2026-12-16 C 國，兵種資料的 snow 欄位）：雪地戰場才生效。先抵消雪地的全軍減速（步 0.88／騎 0.80），
@@ -5282,7 +5282,7 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 		if Vector2(tp.x - p.x, tp.z - p.z).length() <= reach_p and rng.randf() < acc and (siege == null or (absf(tp.y - p.y) < 1.8 and not siege.strike_blocked(p, tp))):
 			var pd := rng.randf_range(_l_dmg_min[l], _l_dmg_max[l])
 			if _tslot(i) >= 0:
-				pd *= _tr_dmg[_tslot(i)]       # 主將強擊（C++ 同）
+				pd *= _tr_dmg[_tslot(i)]       # 主將近戰技能（C++ 同）
 			if siege != null and lvl[i] == 2 and not siege.belfry[siege.nearest_ladder(p.z)]:
 				pd *= LADDER_DEAL_MULT
 			if _l_crit[l] > 0.0 and rng.randf() < _l_crit[l]:
@@ -5338,7 +5338,7 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 			continue                   # 盾不算耐久（攻城戰、--no-shield-hp）：照舊擋下就沒事
 		var dmg := rng.randf_range(_l_dmg_min[l], _l_dmg_max[l])
 		if _tslot(i) >= 0:
-			dmg *= _tr_dmg[_tslot(i)]          # 主將強擊（C++ 同）
+			dmg *= _tr_dmg[_tslot(i)]          # 主將近戰技能（C++ 同）
 		if d < _l_min_d[l]:
 			dmg *= _l_close[l]
 		var charging := false

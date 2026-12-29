@@ -939,17 +939,17 @@ msgstr "{0} ({1}): reach {2} m, damage {3}, up to {4} targets{5}; {6}"
 
 # ---- 技能與熟練度 ----
 
-msgid "跑速"
-msgstr "Athletics"
+msgid "步法"
+msgstr "Footwork"
 
 msgid "騎術"
-msgstr "Riding"
+msgstr "Horsemanship"
 
 msgid "弓術"
 msgstr "Archery"
 
 msgid "騎射"
-msgstr "Horse Archery"
+msgstr "Mounted Archery"
 
 msgid "投擲"
 msgstr "Throwing"
@@ -957,11 +957,8 @@ msgstr "Throwing"
 msgid "體魄"
 msgstr "Toughness"
 
-msgid "盾防"
-msgstr "Shield"
-
-msgid "強擊"
-msgstr "Power Strike"
+msgid "持盾"
+msgstr "Shieldcraft"
 
 msgid "單手"
 msgstr "One-handed"
@@ -2305,11 +2302,74 @@ msgstr "March {0}% faster"
 msgid "看得遠 {0}%"
 msgstr "See {0}% farther"
 
+msgid "生存"
+msgstr "Survival"
+
+msgid "野外狩獵採集，糧食消耗減少：森林、河谷 {0}%，丘陵 {1}%，平原、雪地 {2}%"
+msgstr "Hunting and foraging in the wild. Food consumption: forest and river valley -{0}%, hills -{1}%, plains and snow -{2}%"
+
+msgid "看得遠 {0}%；{1}"
+msgstr "See {0}% farther; {1}"
+
+msgid "別國軍隊只看得到大約人數"
+msgstr "only rough numbers of foreign armies"
+
+msgid "看得出別國軍隊的兵種比例"
+msgstr "also shows the troop mix of foreign armies"
+
+msgid "看得出別國軍隊的準確人數"
+msgstr "also shows exact numbers of foreign armies"
+
+msgid "還看得出別國軍隊往哪裡去"
+msgstr "also shows where foreign armies are heading"
+
+msgid "約 {0}～{1}"
+msgstr "about {0}-{1}"
+
+msgid "{0} {1}%"
+msgstr "{0} {1}%"
+
+msgid "往{0}走"
+msgstr "Heading {0}"
+
+msgid "往{0}走，可能要去{1}"
+msgstr "Heading {0}, possibly to {1}"
+
+msgid "往{0}走，可能在追{1}"
+msgstr "Heading {0}, possibly chasing {1}"
+
+msgid "正朝你過來"
+msgstr "Coming toward you"
+
+msgid "東"
+msgstr "east"
+
+msgid "東南"
+msgstr "southeast"
+
+msgid "南"
+msgstr "south"
+
+msgid "西南"
+msgstr "southwest"
+
+msgid "西"
+msgstr "west"
+
+msgid "西北"
+msgstr "northwest"
+
+msgid "北"
+msgstr "north"
+
+msgid "東北"
+msgstr "northeast"
+
 msgid "傷兵恢復快 {0}%，倒下的人 {1}% 救得回來"
 msgstr "Wounded heal {0}% faster, {1}% of the fallen survive"
 
-msgid "糧食少吃 {0}%"
-msgstr "Eat {0}% less food"
+msgid "糧食消耗減少 {0}%"
+msgstr "Food consumption -{0}%"
 
 msgid "圍城準備時間少 {0}%"
 msgstr "Siege preparation {0}% shorter"

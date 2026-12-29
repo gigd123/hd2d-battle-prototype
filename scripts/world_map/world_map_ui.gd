@@ -183,20 +183,32 @@ func _refresh_tip() -> void:
 		if WorldDefs.grid and not view.running():
 			_tip_text.text += _walk_to(s)
 	else:
-		var p: Dictionary = view.world.party(hit["id"])
-		var by := WorldState.by_unit(p)
-		var parts: Array[String] = []
-		for u in 3:
-			parts.append("%s %d" % [UNITS[u], by[u]])
-		var wd := WorldState.count(p, "w")
-		_tip_text.text = "%s（%s）\n%d 人%s：%s\n速度 %.1f%s" % [p["name"], _nation(p["nation"]), WorldState.count(p, "n"),
-			"＋傷兵 %d" % wd if wd > 0 else "", "、".join(parts), WorldState.speed(p),
-			"　交戰中，走過去可以參戰" if p["fight"] != "" else ("　" + WorldLords.PLAN_NAMES[p["plan"]] if p["plan"] != "" else "")]
-		if WorldBonds.is_lord(p["id"]):
-			_tip_text.text += "\n" + Lang.t("好感 {0}　{1}", [WorldBonds.of(view.world, p["id"]), WorldBonds.nature_text(p["id"])])
+		_tip_text.text = party_tip(view.world.party(hit["id"]))
 	_tip.reset_size()
 	var lim := get_viewport().get_visible_rect().size - _tip.size
 	_tip.position = (at + Vector2(18, 18)).clamp(Vector2.ZERO, lim)
+
+
+## 滑鼠指著一支軍隊時的說明；別國的看得出多少照斥侯技能
+func party_tip(p: Dictionary) -> String:
+	var by := WorldState.by_unit(p)
+	var exact := WorldSkills.knows(view.world, p, WorldSkills.SCOUT_COUNT)
+	var parts: Array[String] = []
+	for u in 3 if exact else 0:
+		parts.append("%s %d" % [UNITS[u], by[u]])
+	if not exact and WorldSkills.knows(view.world, p, WorldSkills.SCOUT_MIX):
+		parts.append(WorldSkills.mix_text(p))
+	var wd := WorldState.count(p, "w") if exact else 0
+	var goal := WorldSkills.knows(view.world, p, WorldSkills.SCOUT_GOAL)      # 別國在打什麼主意，斥侯夠好才知道
+	var out := "%s（%s）\n%s 人%s%s\n速度 %.1f%s" % [p["name"], _nation(p["nation"]), WorldSkills.men_text(view.world, p),
+		"＋傷兵 %d" % wd if wd > 0 else "", "：" + "、".join(parts) if not parts.is_empty() else "", WorldState.speed(p),
+		"　交戰中，走過去可以參戰" if p["fight"] != "" else ("　" + WorldLords.PLAN_NAMES[p["plan"]] if p["plan"] != "" and goal else "")]
+	var way := WorldSkills.heading_text(view.world, p) if goal and WorldEco.on() and p["nation"] != view.world.player()["nation"] else ""
+	if way != "":
+		out += "\n" + Lang.t(way)
+	if WorldBonds.is_lord(p["id"]):
+		out += "\n" + Lang.t("好感 {0}　{1}", [WorldBonds.of(view.world, p["id"]), WorldBonds.nature_text(p["id"])])
+	return out
 
 
 ## 易主、守軍、圍城
