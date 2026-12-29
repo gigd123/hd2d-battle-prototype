@@ -174,6 +174,8 @@ func problems() -> Array[String]:
 			var at: Vector2 = e.get("at", default_catapult_at())
 			if at.x > wall_x0 - 20.0:
 				out.append("投石機 %s 離城牆太近" % at)
+		elif e.get("type") == "heavy_ram":
+			pass
 		elif e.get("type") != "belfry":
 			out.append("不認得的器械 %s" % e.get("type"))
 		elif int(e.get("ladder", 0)) < 0 or int(e.get("ladder", 0)) >= ladder_z.size():

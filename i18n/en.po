@@ -2147,11 +2147,11 @@ msgstr "Defenders (armies: {0})"
 msgid "兵力評估（算進城牆）：{0}"
 msgstr "Odds (walls included): {0}"
 
-msgid "加入圍城（還要準備 {0} 小時）"
-msgstr "Join the siege (hours of preparation left: {0})"
+msgid "加入圍城：選要造的攻城武器（雲梯與攻城槌一定有）"
+msgstr "Join the siege. Choose what to build (ladders and a ram are always included)"
 
-msgid "開始圍城（準備 {0} 小時後可以進攻）"
-msgstr "Lay siege (hours before an assault: {0})"
+msgid "開始圍城：選要造的攻城武器（雲梯與攻城槌一定有）"
+msgstr "Begin the siege. Choose what to build (ladders and a ram are always included)"
 
 msgid "在{0}外紮營。準備好會通知你，點這座據點可以撤圍"
 msgstr "Camped outside {0}. You will be told when ready. Click the settlement to lift the siege"
@@ -2373,6 +2373,33 @@ msgstr "Food consumption -{0}%"
 
 msgid "圍城準備時間少 {0}%"
 msgstr "Siege preparation {0}% shorter"
+
+msgid "；能造{0}"
+msgstr "; can build: {0}"
+
+msgid "（{0} 點解鎖{1}）"
+msgstr " (at {0}: {1})"
+
+msgid "{0}（工程 {1} 點解鎖）"
+msgstr "{0} (needs Engineering {1})"
+
+msgid "{0}：準備 {1} 小時"
+msgstr "{0}: {1} h to prepare"
+
+msgid "攻城武器：{0}"
+msgstr "Siege weapon: {0}"
+
+msgid "雲梯與攻城槌"
+msgstr "Ladders and ram"
+
+msgid "投石機與攻城塔"
+msgstr "Catapult and siege tower"
+
+msgid "兩座強化攻城塔"
+msgstr "Two improved siege towers"
+
+msgid "重型攻城槌與強化攻城塔"
+msgstr "Heavy ram and improved siege towers"
 
 msgid "隊伍技能"
 msgstr "Party skills"
@@ -3210,3 +3237,20 @@ msgstr "{0}  Health {1}"
 
 msgid "部隊裡有 {0} 名騎兵（現在 {1}）"
 msgstr "Have {0} cavalry in your party (now {1})"
+
+# --- 分批進場（scripts/battle/battle_waves.gd） ---
+
+msgid "{0}（場外 {1}）/ {2}"
+msgstr "{0} (+{1} waiting) / {2}"
+
+msgid "我方援軍 {0} 人進場"
+msgstr "Friendly reinforcements: {0}"
+
+msgid "敵方援軍 {0} 人進場"
+msgstr "Enemy reinforcements: {0}"
+
+msgid "，場外還有 {0} 人"
+msgstr ", still waiting: {0}"
+
+msgid "{0}人太多，一開始只有 {1} 人在場上，其他的分批進場"
+msgstr "{0}: {1} start on the field, the rest arrive in waves"

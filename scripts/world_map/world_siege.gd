@@ -3,11 +3,21 @@ extends RefCounted
 ## 大地圖第 5 步：領主攻城與據點易主（只有五國地圖）。數值在 WorldDefs「攻城」那一段，資料在 WorldState：
 ##   owners  被別國占走的據點 {據點 id: {"nation" 現在歸哪國, "by" 帶頭打下來、暫管的領主 id}}；沒列的歸原本的國家
 ##   guards  守軍不滿的據點 {據點 id: 現在幾人（有小數）}；沒列的是滿的
-##   sieges  進行中的圍城 [{"town", "nation" 攻方, "since", "until" 何時攻打或打完, "storm" 正在攻打}]。
+##   sieges  進行中的圍城 [{"town", "nation" 攻方, "since", "until" 何時攻打或打完, "storm" 正在攻打, "engine" 玩家選的攻城武器（ENGINES，沒選過就沒有這欄）}]。
 ##           攻方是誰看每支軍隊的 p["siege"]（正在圍哪座）
 ## 流程：領主走到城門 → 圍城準備 SIEGE_PREP 小時 → 夠強就攻打 STORM_HOURS 小時，用公式算結果；不夠強就等援軍，等太久撤圍。
 ## 圍城時城裡的領主與附近的友軍會出來打攻方（一般的領主交戰），打跑了就解圍。
 ## 村莊跟著所屬的據點換主人。每國最後一座據點不會被圍，免得國家消失後領主沒有地方回。
+
+## 玩家圍城時選一種來造（Leo 2026-12-29），雲梯與攻城槌一定有。need = 工程幾點解鎖；time = 準備時間乘多少；
+## kit = 戰場上的器械（GameConfig.siege_engines）；edge = 自動結算時攻方兵力乘多少（攻城測試場 300 攻 200 量的，見 README「圍城時選攻城武器」）。領主攻城照舊只有雲梯與攻城槌
+const ENGINES := [
+	{"id": "", "name": "雲梯與攻城槌", "need": 0, "time": 1.0, "kit": "", "edge": 1.0},
+	{"id": "tower", "name": "攻城塔", "need": 0, "time": 1.5, "kit": "belfry:0", "edge": 1.15},
+	{"id": "tower_fast", "name": "兩座強化攻城塔", "need": 3, "time": 1.5, "kit": "fast_belfry:0,fast_belfry:1", "edge": 1.2},
+	{"id": "catapult", "name": "投石機與攻城塔", "need": 6, "time": 1.5, "kit": "belfry:0,fast_catapult", "edge": 1.2},
+	{"id": "ram", "name": "重型攻城槌與強化攻城塔", "need": 10, "time": 2.0, "kit": "fast_belfry:0,fast_belfry:1,heavy_ram", "edge": 1.25},
+]
 
 
 static func on() -> bool:
@@ -74,6 +84,18 @@ static func defenders(w: WorldState, town: String) -> Array:
 	return out
 
 
+static func engine(id: String) -> Dictionary:
+	for e in ENGINES:
+		if e["id"] == id:
+			return e
+	return ENGINES[0]
+
+
+## 玩家在這座據點外造的攻城武器
+static func built(w: WorldState, town: String) -> Dictionary:
+	return engine(at(w, town).get("engine", ""))
+
+
 ## 攻方兵力要乘上多少再跟守方比。五國之間不用野戰的相剋（WorldDefs.MATCHUP）：攻城時騎兵一律下馬，野戰靠騎兵佔的便宜不見了
 ## （2026-12-29 電腦對打 125 場：不用相剋猜中 86% 的勝負，用了只有 74%）。跟部落打照舊用估的 WorldTribes.EDGE
 static func _edge(who: String, s: Dictionary, owner: String) -> float:
@@ -95,7 +117,9 @@ static func odds(w: WorldState, attackers: Array, s: Dictionary, more := []) -> 
 		d += WorldState.sums(p)["str"]
 	if w.player()["inside"] == s["id"]:        # 玩家可能會親自守
 		d += WorldState.sums(w.player())["str"]
-	return a * _edge(attackers[0]["nation"], s, owner) / maxf(d, 0.001)
+	var g := at(w, s["id"])
+	var tools: float = engine(g["engine"])["edge"] if g.has("engine") and g["nation"] == attackers[0]["nation"] else 1.0
+	return a * _edge(attackers[0]["nation"], s, owner) * tools / maxf(d, 0.001)
 
 
 # ---------------------------------------------------------------------------
@@ -223,10 +247,15 @@ static func why_not(w: WorldState, s: Dictionary) -> String:
 	return "友軍正在攻打城牆，等他們打完" if g.get("storm", false) else ""
 
 
-static func player_camp(w: WorldState, s: Dictionary) -> void:
+## tool = 造哪一種攻城武器（ENGINES 的 id）。加入友軍的圍城也可以選，從友軍開始圍的時候算起
+static func player_camp(w: WorldState, s: Dictionary, tool := "") -> void:
 	var me := w.player()
 	if at(w, s["id"]).is_empty():
 		w.sieges.append({"town": s["id"], "nation": me["nation"], "since": w.ticks, "until": w.ticks + int(my_prep(s) / WorldState.TICK), "storm": false})
+	if tool != "":
+		var g := at(w, s["id"])
+		g["engine"] = tool
+		g["until"] = maxi(int(g["since"]) + int(my_prep(s, tool) / WorldState.TICK), w.ticks)
 	me["go"] = WorldState._no_go()
 	_camp(w, me, s)
 	hurry(w)
@@ -236,20 +265,24 @@ static func player_camp(w: WorldState, s: Dictionary) -> void:
 static func hurry(w: WorldState) -> void:
 	var g := at(w, w.player()["siege"])
 	if not g.is_empty() and not g["storm"]:
-		var done := int(g["since"]) + int(my_prep(WorldDefs.settlement(g["town"])) / WorldState.TICK)
+		var done := int(g["since"]) + int(my_prep(WorldDefs.settlement(g["town"]), g.get("engine", "")) / WorldState.TICK)
 		g["until"] = mini(int(g["until"]), maxi(done, w.ticks))
 
 
-## 圍城準備還要幾小時（0 = 可以進攻）。玩家自己國家圍的、或還沒人圍的，照玩家在場時算
-static func prep_left(w: WorldState, s: Dictionary) -> float:
+## 圍城準備還要幾小時（0 = 可以進攻）。玩家自己國家圍的、或還沒人圍的，照玩家在場時算。tool = 還沒造的話，改造這一種
+static func prep_left(w: WorldState, s: Dictionary, tool := "") -> float:
 	var g := at(w, s["id"])
 	if g.is_empty():
-		return my_prep(s)
-	return maxf((my_prep(s) if g["nation"] == w.player()["nation"] else prep(s)) - (w.ticks - int(g["since"])) * WorldState.TICK, 0.0)
+		return my_prep(s, tool)
+	return maxf((my_prep(s, g.get("engine", tool)) if g["nation"] == w.player()["nation"] else prep(s)) - (w.ticks - int(g["since"])) * WorldState.TICK, 0.0)
 
 
 ## 玩家撤圍；友軍還在的話會自己決定要不要攻
 static func player_leave(w: WorldState) -> void:
+	var g := at(w, w.player()["siege"])
+	if g.has("engine"):                        # 玩家的攻城武器帶走了，友軍照自己的準備時間
+		g.erase("engine")
+		g["until"] = mini(int(g["until"]), maxi(int(g["since"]) + int(prep(WorldDefs.settlement(g["town"])) / WorldState.TICK), w.ticks))
 	w.player()["siege"] = ""
 
 
@@ -285,8 +318,8 @@ static func prep(s: Dictionary) -> float:
 	return WorldDefs.SIEGE_PREP["capital" if s["capital"] else s["kind"]]
 
 
-static func my_prep(s: Dictionary) -> float:
-	return prep(s) * WorldSkills.prep_mult()
+static func my_prep(s: Dictionary, tool := "") -> float:
+	return prep(s) * WorldSkills.prep_mult() * float(engine(tool)["time"])
 
 
 ## 圍城中的領主每次判斷：還要不要圍。回傳 true = 繼續圍（其他打算都不看）

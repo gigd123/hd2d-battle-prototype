@@ -12,6 +12,7 @@ extends Node3D
 ## - 畫面由 SoldierRenderer 讀取這些陣列繪製；邏輯完全不知道畫面怎麼畫。
 
 signal battle_finished(winner_team: int)
+signal wave_arrived(t: int, n: int, left: int)      # 援軍進場（BattleWaves）：哪一方、幾人、場外還有幾人
 signal wall_lost(retreated: bool)           # 兩段式的城鎮：城牆失守（或守方自己撤），第一段結束
 ## 以下訊號只給畫面／音效回饋用
 signal soldier_struck(point: Vector3, landed: bool)          # 士兵之間出手（命中或被擋）
@@ -906,6 +907,7 @@ static func break_react_id(r: String) -> int:
 
 
 ## 小隊旗、主將旗、敵我標記（只有畫面，第一次畫的時候建立）
+var waves: BattleWaves = null             # 分批進場（人數超過場上上限時才有）
 var flags: BattleFlags = null
 
 
@@ -1070,6 +1072,9 @@ func spawn_from_setup(st: BattleSetup) -> void:
 		rear_x[t] = clampf(sign_x * (deploy_gap * 0.5 + max_depth + 9.0), -lim, lim)
 	if town != null and town.att == 1:
 		rear_x = [rear_x[1], rear_x[0]]        # 街道戰玩家當守方：陣營 0 的後方在城裡那一頭
+	if siege == null and town == null and BattleWaves.any(st):
+		waves = BattleWaves.new()
+		waves.spawn(self, st)
 	_init_offsets()
 	if town != null and town.carry != null:
 		town.carry.apply(self)
@@ -1101,6 +1106,8 @@ func spawn_from_setup(st: BattleSetup) -> void:
 	if town != null:
 		town.start()
 	_start_weapon_sets()
+	if waves != null:
+		waves.hide_all()
 	if renderer:
 		renderer.setup(self)
 
@@ -1229,6 +1236,7 @@ func _clear() -> void:
 	siege_throw = null
 	lord_growth = null
 	companions = null
+	waves = null
 	_track = PackedInt32Array([-1, -1])
 	_tr_cd = PackedFloat64Array([1.0, 1.0])
 	_tr_scd = PackedFloat64Array([1.0, 1.0])
@@ -1987,6 +1995,8 @@ func _physics_process(delta: float) -> void:
 
 	if town != null:
 		town.nav.begin_step()
+	if waves != null:
+		waves.tick(delta)
 	_rebuild_grid()
 	var t1 := Time.get_ticks_usec()
 
@@ -6667,6 +6677,10 @@ func _check_victory() -> void:
 		winner = 1 - siege_attacker
 		battle_finished.emit(winner)
 		return
+	if waves != null:
+		for t in 2:
+			if alive_count[t] <= 0 and waves.waiting(t) > 0:
+				waves.rush(t)                  # 場上的人打光了，場外還有人：馬上進場，還沒分出勝負
 	if alive_count[0] <= 0 or alive_count[1] <= 0:
 		winner = 1 if alive_count[0] <= 0 else 0
 		battle_finished.emit(winner)

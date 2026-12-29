@@ -18,7 +18,7 @@ const WILD_PER := [0.01, 0.02, 0.03, 0.03, 0.01]
 const HEAL_PER := 0.10           # 醫術：10 點傷兵恢復快一倍
 const SAVE_PER := 0.02           # 醫術：倒下的人多幾成變傷兵而不是陣亡；10 點 30% → 50%
 const FOOD_PER := 0.04           # 後勤：10 點少消耗 40%，在哪裡都有效。帶得動的份數不變，所以也撐得更久
-const SIEGE_PER := 0.05          # 工程：10 點圍城準備時間減半
+const SIEGE_PER := 0.03          # 工程：10 點圍城準備時間少 30%；另外解鎖攻城武器，見 WorldSiege.ENGINES
 
 
 ## 現在用幾點：斥侯、醫術、後勤、工程有夥伴擔任職位時看那一位，不然看玩家自己（統率、行軍、生存固定看玩家）
@@ -130,7 +130,10 @@ static func effect(id: String, v: int) -> String:
 		"supply":
 			return Lang.t("糧食消耗減少 {0}%", [roundi(FOOD_PER * v * 100)])
 		"engineering":
-			return Lang.t("圍城準備時間少 {0}%", [roundi(SIEGE_PER * v * 100)])
+			var new: Array = WorldSiege.ENGINES.filter(func(e): return e["need"] > 0 and v >= e["need"])
+			var next: Array = WorldSiege.ENGINES.filter(func(e): return v < e["need"])
+			return Lang.t("圍城準備時間少 {0}%", [roundi(SIEGE_PER * v * 100)]) + (Lang.t("；能造{0}", [Lang.list(new.map(func(e): return e["name"]))]) if not new.is_empty() else "") \
+				+ (Lang.t("（{0} 點解鎖{1}）", [next[0]["need"], next[0]["name"]]) if not next.is_empty() else "")
 	return ""
 
 

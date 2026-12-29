@@ -19,20 +19,20 @@ static func side(f: Dictionary, t: int) -> Array:
 
 
 ## 這一邊由 lead 帶頭時有誰：[領主…]。已經在打的都算，再加附近能來的友軍（近的先，總人數到 JOIN_MEN 為止）。
-## men = 這一邊已經有多少人（玩家）；at = 在哪裡打
-static func team(w: WorldState, lead: String, at: Vector2, men := 0) -> Array:
+## men = 這一邊已經有多少人（玩家）；at = 在哪裡打；most = 這一邊最多幾人（玩家的野戰是 JOIN_ALL，多的分批進場）
+static func team(w: WorldState, lead: String, at: Vector2, men := 0, most := WorldDefs.JOIN_MEN) -> Array:
 	var f := of(w, lead)
 	var ids: Array = [lead] if f.is_empty() else side(f, 0 if lead in side(f, 0) else 1)
 	var out: Array = ids.map(func(id): return w.party(id))
 	for p in out:
 		men += WorldState.sums(p)["n"]
-	return out + mates(w, w.party(lead), at, ids, men)
+	return out + mates(w, w.party(lead), at, ids, men, most)
 
 
 ## p 附近能一起打的友軍：同一支大軍、一起圍城的算 CALL_NEAR 之內，其他要在 JOIN_RANGE 之內；
 ## 朋友遠一點也來、從敵人面前退走的也回頭一起打，仇人不來（WorldTemper.side_with）。
 ## 在據點裡、別處交戰、攻城中、正要逃或回去補兵的不來
-static func mates(w: WorldState, p: Dictionary, at: Vector2, have: Array, men: int) -> Array:
+static func mates(w: WorldState, p: Dictionary, at: Vector2, have: Array, men: int, most := WorldDefs.JOIN_MEN) -> Array:
 	if WorldBandits.is_one(p):                 # 強盜各走各的
 		return []
 	var c := WorldCampaign.of(w, p["id"])
@@ -54,7 +54,7 @@ static func mates(w: WorldState, p: Dictionary, at: Vector2, have: Array, men: i
 	var out: Array = []
 	for e in near:
 		var q := w.party(e[1])
-		if men + WorldState.sums(q)["n"] <= WorldDefs.JOIN_MEN:
+		if men + WorldState.sums(q)["n"] <= most:
 			men += WorldState.sums(q)["n"]
 			out.append(q)
 	return out
@@ -98,6 +98,18 @@ static func rows(team_: Array, siege := false) -> Array:
 			else:
 				_add(out, r, ["count"])
 	return out + lords if siege else lords + out
+
+
+## 一邊的軍隊分成 [一開始就上場的, 場外等的]：照順序排，放得進 JOIN_MEN 的先上，帶頭的一定上場
+static func split(team_: Array) -> Array:
+	var out := [[], []]
+	var men := 0
+	for p in team_:
+		var n: int = WorldState.count(p, "n")
+		var fits: bool = out[0].is_empty() or men + n <= WorldDefs.JOIN_MEN
+		men += n if fits else 0
+		out[0 if fits else 1].append(p)
+	return out
 
 
 ## 還沒開打的戰果列（全員存活）

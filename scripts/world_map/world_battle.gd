@@ -37,7 +37,7 @@ static func create(w: WorldState, enemy: String, friend := "") -> WorldBattle:
 	b.enemy_id = enemy
 	b.friend_id = friend
 	b.us = our_side(w, friend)
-	b.them = WorldFight.team(w, enemy, w.player()["pos"])
+	b.them = WorldFight.team(w, enemy, w.player()["pos"], 0, WorldDefs.JOIN_ALL)
 	b.setup = make_setup(w, b.us, b.them)
 	b._edge_at_start = WorldFight.edge(b.us, b.them, b.setup.terrain_type)
 	return b
@@ -54,8 +54,11 @@ static func create_siege(w: WorldState, id: String) -> WorldBattle:
 	b.setup = make_setup(w, b.us, b.them)
 	b.setup.seed_value = absi(hash([w.ticks, id])) % 100000
 	b.setup.armies = [WorldFight.rows(b.us, true) + WorldCompanions.rows(), WorldFight.rows(b.them, true)]
+	b.setup.waves = [[], []]
 	var s := WorldDefs.settlement(id)
-	b._edge_at_start = WorldSiege._edge(b.us[0]["nation"], s, b.them[0]["nation"])
+	var tool := WorldSiege.built(w, id)
+	b.setup.siege_engines = tool["kit"]
+	b._edge_at_start = WorldSiege._edge(b.us[0]["nation"], s, b.them[0]["nation"]) * float(tool["edge"])
 	return b
 
 
@@ -71,6 +74,7 @@ static func create_defense(w: WorldState, id: String) -> WorldBattle:
 	b.setup = make_setup(w, b.us, b.them)
 	b.setup.seed_value = absi(hash([w.ticks, id])) % 100000
 	b.setup.armies = [WorldFight.rows(b.us, true) + WorldCompanions.rows(), WorldFight.rows(b.them, true)]
+	b.setup.waves = [[], []]
 	b._edge_at_start = 1.0 / WorldSiege._edge(b.them[0]["nation"], WorldDefs.settlement(id), b.us[0]["nation"])
 	return b
 
@@ -128,7 +132,7 @@ func _whole(res: BattleResult) -> BattleResult:
 static func our_side(w: WorldState, friend := "") -> Array:
 	var me := w.player()
 	var n: int = WorldState.count(me, "n")
-	return [me] + (WorldFight.mates(w, me, me["pos"], [], n) if friend == "" else WorldFight.team(w, friend, me["pos"], n))
+	return [me] + (WorldFight.mates(w, me, me["pos"], [], n, WorldDefs.JOIN_ALL) if friend == "" else WorldFight.team(w, friend, me["pos"], n, WorldDefs.JOIN_ALL))
 
 
 ## 開戰設定：人數只算健康的，列的順序照名冊。五國地圖玩家用自己身上的裝備（WorldGear）；英雄、指揮官類型（沒有經濟的地圖連武器、騎馬）沿用「戰鬥設定」上次的選擇
@@ -137,6 +141,7 @@ static func make_setup(w: WorldState, ours: Array, theirs: Array) -> BattleSetup
 	var foe: Dictionary = theirs[0]
 	var s := base_setup()
 	s.siege = false
+	s.siege_engines = ""
 	var own := WorldGear.weapons(w)            # 有經濟的地圖：帶自己身上的武器、騎自己的馬
 	if not own.is_empty():
 		s.player_weapons = own
@@ -145,7 +150,13 @@ static func make_setup(w: WorldState, ours: Array, theirs: Array) -> BattleSetup
 	s.map_size = 0
 	s.random_seed = false
 	s.seed_value = absi(hash([w.ticks, foe["id"]])) % 100000
-	s.armies = [WorldFight.rows(ours) + WorldCompanions.rows(), WorldFight.rows(theirs)]
+	var ranks := [WorldFight.split(ours), WorldFight.split(theirs)]
+	s.armies = [WorldFight.rows(ranks[0][0]) + WorldCompanions.rows(), WorldFight.rows(ranks[1][0])]
+	s.waves = ranks.map(func(e):                # 場外的照軍隊一支一支進場，不要合併兵種
+		var rows: Array = []
+		for p in e[1]:
+			rows.append_array(WorldFight.rows([p]))
+		return rows)
 	s.nation = [me["nation"], foe["nation"]]
 	s.ai_mode = [BattleSetup.AiMode.NORMAL, BattleSetup.AiMode.NORMAL]
 	s.player_side = 0

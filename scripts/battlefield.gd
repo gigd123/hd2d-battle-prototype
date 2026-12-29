@@ -160,6 +160,7 @@ func _ready() -> void:
 	battle.wall_lost.connect(_on_wall_lost)
 	if GameConfig.street_mode() and not spectator:
 		GameConfig.street.apply_player(player)
+	battle.wave_arrived.connect(_on_wave)
 	battle.siege_event.connect(func(t: String): if hud: hud.toast(t, 3.0))
 	if not stress_mode and not spectator:
 		horse.battle = battle
@@ -738,6 +739,13 @@ func _on_wall_lost(retreated: bool) -> void:
 func _enter_streets(c: StreetCarry) -> void:
 	GameConfig.street_next = c
 	_reload_scene()
+
+
+func _on_wave(t: int, n: int, left: int) -> void:
+	if hud == null:
+		return
+	var mine := battle.player != null and battle.player.team == t
+	hud.toast(Lang.t("我方援軍 {0} 人進場" if mine else "敵方援軍 {0} 人進場", [n]) + (Lang.t("，場外還有 {0} 人", [left]) if left > 0 else ""), 3.0)
 
 
 func _on_battle_finished(winner: int) -> void:

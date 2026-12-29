@@ -430,11 +430,35 @@ func _skills() -> void:
 	chk("工程 0 點：城堡準備 24 小時", is_equal_approx(WorldSiege.prep_left(w, s), 24.0))
 	_hours(w, 4.0)
 	st.set_skill("engineering", 9)
-	chk("圍到一半加到 10 點：剩 12 − 4 小時", WorldSkills.spend(w, "engineering") and is_equal_approx(WorldSiege.prep_left(w, s), 8.0) and int(WorldSiege.at(w, s["id"])["until"]) == w.ticks + 160)
+	chk("圍到一半加到 10 點：剩 24 × 0.7 − 4 小時", WorldSkills.spend(w, "engineering") and absf(WorldSiege.prep_left(w, s) - 12.8) < 0.001 and absi(int(WorldSiege.at(w, s["id"])["until"]) - w.ticks - 256) <= 1)
 	w.asking = true
 	w.events.clear()
-	_hours(w, 8.1)
+	_hours(w, 12.9)
 	chk("時間到就通知可以進攻", w.events.any(func(e): return e["kind"] == "siege"))
+	# 攻城武器：時間、進戰場的器械、存讀檔、撤圍；幾點解鎖
+	st.set_skill("engineering", 0)
+	var open := func(v: int) -> int: return WorldSiege.ENGINES.filter(func(e): return e["need"] <= v).size()
+	chk("0／3／6／10 點能造 2／3／4／5 種", [0, 2, 3, 6, 10].map(open) == [2, 2, 3, 4, 5])
+	var bad := []
+	for e in WorldSiege.ENGINES:
+		w = _quiet()
+		me = w.player()
+		me["pos"] = WorldState.gate(s)
+		var need_h := 24.0 * float(e["time"])
+		var before := WorldSiege.prep_left(w, s, e["id"])
+		WorldSiege.player_camp(w, s, e["id"])
+		var g := WorldSiege.at(w, s["id"])
+		var again := WorldState.from_dict(JSON.parse_string(JSON.stringify(w.to_dict(), "", true, true)))
+		var fight := WorldBattle.create_siege(w, s["id"])
+		if not is_equal_approx(before, need_h) or not is_equal_approx(WorldSiege.prep_left(w, s), need_h) or int(g["until"]) != w.ticks + int(need_h / WorldState.TICK) \
+				or again.to_dict() != w.to_dict() or fight.setup.siege_engines != e["kit"]:
+			bad.append([e["id"], before, WorldSiege.prep_left(w, s), fight.setup.siege_engines])
+	chk("每種攻城武器：準備時間、存讀檔、帶進戰場", bad.is_empty(), str(bad))
+	var pal: Dictionary = w.parties.filter(func(p): return p["nation"] == me["nation"] and p != me)[0]
+	pal["inside"] = ""
+	pal["siege"] = s["id"]
+	WorldSiege.player_leave(w)
+	chk("撤圍後友軍沒有玩家的攻城武器，照自己的時間", WorldSiege.built(w, s["id"])["id"] == "" and int(WorldSiege.at(w, s["id"])["until"]) == w.ticks + int(24.0 / WorldState.TICK))
 	WorldEco.enabled = false
 	chk("沒有經濟的地圖不算隊伍技能", WorldSkills.prep_mult() == 1.0)
 	WorldEco.enabled = true

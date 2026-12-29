@@ -535,6 +535,8 @@ static func from_dict(d: Dictionary) -> WorldState:
 	for g in d.get("sieges", []):
 		if not WorldDefs.settlement(g["town"]).is_empty():
 			w.sieges.append({"town": g["town"], "nation": g["nation"], "since": int(g["since"]), "until": int(g["until"]), "storm": bool(g["storm"])})
+			if g.has("engine"):
+				w.sieges[-1]["engine"] = str(g["engine"])
 	for c in d.get("campaigns", []):
 		var e: Dictionary = c.duplicate(true)
 		for k in ["since", "march"]:

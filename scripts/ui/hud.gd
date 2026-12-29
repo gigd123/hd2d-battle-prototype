@@ -542,7 +542,8 @@ func _update_troops() -> void:
 		_str_names[k].add_theme_color_override("font_color", BLUE if t == 0 else RED)
 		_str_bars[k].value = float(alive) / maxf(total, 1)
 		(_str_bars[k].get_theme_stylebox("fill") as StyleBoxFlat).bg_color = BLUE if t == 0 else RED
-		_str_lbls[k].text = "%d / %d" % [alive, total]
+		var out := bm.waves.waiting(t) if bm.waves != null else 0
+		_str_lbls[k].text = "%d / %d" % [alive, total] if out == 0 else Lang.t("{0}（場外 {1}）/ {2}", [alive, out, total])
 	var sc := squad_counts()
 	var mine: Array = sc["c"][vt]
 	var has_morale := bm.morale != null and bm.morale.on

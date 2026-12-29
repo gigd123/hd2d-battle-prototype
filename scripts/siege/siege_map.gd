@@ -36,6 +36,7 @@ const RAM_LEN := 4.4
 const RAM_HALF_W := 0.8
 const RAM_CREW_FULL := 6       # 這麼多人推就是全速
 const RAM_HIT_DMG := 100.0
+const HEAVY_RAM_DMG := 400.0   # 重型攻城槌（2026-12-29）：撞一下抵四下，其他一樣
 ## 攻城槌頂棚（2026-12-22）：人字形屋頂，屋脊在車身中線、往兩側斜下到屋簷。箭飛的路徑由上往下穿過屋頂就插在上面（C++ 同一套）。
 ## 屋簷半寬由 GameConfig.ram_roof 決定（離中線幾公尺；推槌兵站在離中線 RAM_HALF_W + 0.8 = 1.6 公尺）
 const RAM_ROOF_RIDGE := 2.9    # 屋脊高度（離地）
@@ -57,6 +58,7 @@ const BELFRY_SPEED := 0.8
 const BELFRY_CREW_R := 4.0
 const BELFRY_CREW_FULL := 8
 const BELFRY_BRIDGE_T := 3.0
+const BELFRY_FAST := 1.75           # 強化攻城塔：推進、放吊橋快幾倍（2026-12-29）
 const BELFRY_CLIMB := 2.0          # 塔裡是樓梯，上得比雲梯快（水平 m/s）、可以跟得更近（公尺）
 const BELFRY_MEN_GAP := 0.6
 ## 護城河（2026-12-25，簡化版；SiegeLayout.moat 有填才有）：城牆前一條南北向的水，地面的人過不去，只有兩種地方能過：
@@ -94,6 +96,8 @@ var moat_fill: Array[float] = []       # 每道雲梯前面填了多少 0～1
 var _moat_fill_nodes: Array[Node3D] = []
 var _moat_blocks: Array[CollisionShape3D] = []
 var catapults: Array[SiegeCatapult] = []
+var belfry_fast: Array[bool] = []      # 這一座是不是強化攻城塔
+var ram_dmg := RAM_HIT_DMG             # 攻城槌一下撞多少；重型攻城槌 HEAVY_RAM_DMG
 var rocks: SiegeRocks                  # 城門上方的落石
 var _belfry_bridge := {}               # 第幾道 → 吊橋（繞著牆頂高度轉）
 var _belfry_shell := {}                # 第幾道 → 塔身外殼（玩家走進塔裡時藏起來）
@@ -131,10 +135,14 @@ func build(p_terrain: BattleTerrain, p_lay: SiegeLayout) -> void:
 	ladder_pos.resize(n)
 	ladder_raise.resize(n)
 	belfry.resize(n)
+	belfry_fast.resize(n)
 	moat_fill.resize(n)
 	moat_x = lay.moat.get("x", Vector2.ZERO)
 	for k in n:
 		belfry[k] = lay.belfry_slots().has(k)
+		belfry_fast[k] = lay.engines.any(func(e): return e.get("type") == "belfry" and int(e.get("ladder", 0)) == k and e.get("fast", false))
+	if lay.engines.any(func(e): return e.get("type") == "heavy_ram"):
+		ram_dmg = HEAVY_RAM_DMG
 	base_y = terrain.get_height(lay.mid_x(), lay.gate_z)
 	_stone = _mat(Color(0.62, 0.60, 0.55))
 	_stone_dark = _mat(Color(0.48, 0.46, 0.43))
@@ -305,12 +313,13 @@ func step_belfry(k: int, delta: float, crew: int) -> bool:
 	if ladder_up[k]:
 		return false
 	ladder_carried[k] = crew >= 2
+	var fast := BELFRY_FAST if belfry_fast[k] else 1.0
 	if ladder_pos[k].x < belfry_dock_x() - 0.001:
 		var stop := moat_x.x - belfry_half_len() - 0.3 if moat_closed(k) else belfry_dock_x()      # 河還沒填好就停在岸邊
 		if crew >= 2:
-			ladder_pos[k].x = minf(ladder_pos[k].x + BELFRY_SPEED * minf(1.0, float(crew) / BELFRY_CREW_FULL) * delta, stop)
+			ladder_pos[k].x = minf(ladder_pos[k].x + BELFRY_SPEED * fast * minf(1.0, float(crew) / BELFRY_CREW_FULL) * delta, stop)
 	else:
-		ladder_raise[k] = minf(ladder_raise[k] + delta / BELFRY_BRIDGE_T, 1.0)
+		ladder_raise[k] = minf(ladder_raise[k] + delta * fast / BELFRY_BRIDGE_T, 1.0)
 		ladder_up[k] = ladder_raise[k] >= 1.0
 	update_ladder_visual(k)
 	return ladder_up[k]
@@ -967,7 +976,7 @@ func step_ram(delta: float, crew: int, advancing: bool) -> bool:
 		if ram_hit_t <= 0.0:
 			ram_hit_t = GameConfig.siege_ram_every
 			ram_swing = 1.0
-			gate_hp -= RAM_HIT_DMG
+			gate_hp -= ram_dmg
 			hit = true
 			if gate_hp <= 0.0:
 				break_gate()

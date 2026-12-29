@@ -66,6 +66,7 @@ const SIGHT_KEEP := 1.1                    # 看到之後要再遠幾倍才消�
 const FIGHT_HOURS := 4.0                   # 領主對領主在地圖上打幾小時
 const JOIN_RANGE := 10.0                   # 開打時友軍多近會一起上（五國地圖再乘 stretch；同一支大軍用 CALL_NEAR）
 const JOIN_MEN := 500                      # 一邊最多幾人上場，再多的在旁邊等
+const JOIN_ALL := 1000                     # 玩家的野戰：一邊最多幾人參戰，超過 JOIN_MEN 的分批進場（BattleWaves）
 const SAFE_HOURS := 8.0                    # 玩家打完、撤離後多久不會被追
 const WITHDRAW_LOSS := 0.10                # 被比自己快的敵軍追上還要撤離時，走散多少人
 # --- 攻城（WorldSiege，五國地圖）---

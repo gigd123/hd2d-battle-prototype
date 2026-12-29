@@ -313,6 +313,8 @@ func _render_flags(cam: Camera3D, fr: Array) -> void:
 		var o := f * STRIDE
 		if bm.state[i] == BattleManager.State.DEAD:
 			_buf[o + 7] = -10000.0
+			if bm.waves != null and bm.waves.waits(i):
+				continue                       # 還沒進場，旗手不換人
 			if _down_at[f] < 0.0:
 				_down_at[f] = now
 			elif now - _down_at[f] >= TAKE_OVER:
