@@ -36,7 +36,7 @@ const RAM_LEN := 4.4
 const RAM_HALF_W := 0.8
 const RAM_CREW_FULL := 6       # 這麼多人推就是全速
 const RAM_HIT_DMG := 100.0
-const HEAVY_RAM_DMG := 400.0   # 重型攻城槌（2026-12-29）：撞一下抵四下，其他一樣
+const HEAVY_RAM_DMG := 400.0   # 強化攻城槌（2026-12-29）：撞一下抵四下，其他一樣
 ## 攻城槌頂棚（2026-12-22）：人字形屋頂，屋脊在車身中線、往兩側斜下到屋簷。箭飛的路徑由上往下穿過屋頂就插在上面（C++ 同一套）。
 ## 屋簷半寬由 GameConfig.ram_roof 決定（離中線幾公尺；推槌兵站在離中線 RAM_HALF_W + 0.8 = 1.6 公尺）
 const RAM_ROOF_RIDGE := 2.9    # 屋脊高度（離地）
@@ -61,6 +61,8 @@ const BELFRY_BRIDGE_T := 3.0
 const BELFRY_FAST := 1.75           # 強化攻城塔：推進、放吊橋快幾倍（2026-12-29）
 const BELFRY_CLIMB := 2.0          # 塔裡是樓梯，上得比雲梯快（水平 m/s）、可以跟得更近（公尺）
 const BELFRY_MEN_GAP := 0.6
+const BELFRY_FAST_CLIMB := 3.0     # 強化攻城塔的樓梯寬：上得更快、跟得更近
+const BELFRY_FAST_GAP := 0.45
 ## 護城河（2026-12-25，簡化版；SiegeLayout.moat 有填才有）：城牆前一條南北向的水，地面的人過不去，只有兩種地方能過：
 ## 城門前的橋（一直都在），以及每道雲梯正前方要先填平的一段。MOAT_CREW_R 內有攻方步兵就會慢慢填滿（MOAT_CREW_FULL 人是全速，
 ## MOAT_FILL_T 秒），填好以後誰都能走。其他人走到河邊會沿著河岸繞到最近能過的地方（C++ 同一套）
@@ -97,7 +99,9 @@ var _moat_fill_nodes: Array[Node3D] = []
 var _moat_blocks: Array[CollisionShape3D] = []
 var catapults: Array[SiegeCatapult] = []
 var belfry_fast: Array[bool] = []      # 這一座是不是強化攻城塔
-var ram_dmg := RAM_HIT_DMG             # 攻城槌一下撞多少；重型攻城槌 HEAVY_RAM_DMG
+var belfry_climb := BELFRY_CLIMB       # 有強化攻城塔的這一場，塔裡都用強化的數值（不會跟普通塔混用）
+var belfry_men_gap := BELFRY_MEN_GAP
+var ram_dmg := RAM_HIT_DMG             # 攻城槌一下撞多少；強化攻城槌 HEAVY_RAM_DMG
 var rocks: SiegeRocks                  # 城門上方的落石
 var _belfry_bridge := {}               # 第幾道 → 吊橋（繞著牆頂高度轉）
 var _belfry_shell := {}                # 第幾道 → 塔身外殼（玩家走進塔裡時藏起來）
@@ -141,6 +145,9 @@ func build(p_terrain: BattleTerrain, p_lay: SiegeLayout) -> void:
 	for k in n:
 		belfry[k] = lay.belfry_slots().has(k)
 		belfry_fast[k] = lay.engines.any(func(e): return e.get("type") == "belfry" and int(e.get("ladder", 0)) == k and e.get("fast", false))
+	if belfry_fast.has(true):
+		belfry_climb = BELFRY_FAST_CLIMB
+		belfry_men_gap = BELFRY_FAST_GAP
 	if lay.engines.any(func(e): return e.get("type") == "heavy_ram"):
 		ram_dmg = HEAVY_RAM_DMG
 	base_y = terrain.get_height(lay.mid_x(), lay.gate_z)

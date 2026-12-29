@@ -485,7 +485,7 @@ func show_siege(id: String) -> void:
 	_siege_grid(box, us, them)
 	_label(box, 16).text = Lang.t("兵力評估（算進城牆）：{0}", [WorldBattle.odds_text(WorldSiege.odds(w, us, s))])
 	if in_it:
-		_label(box, 16).text = Lang.t("攻城武器：{0}", [WorldSiege.built(w, id)["name"]])
+		_label(box, 16).text = Lang.t("攻城武器：{0}", [WorldSiege.tool_name(WorldSiege.built(w, id))])
 	var why := WorldSiege.why_not(w, s)
 	if why != "":
 		_label(box, 16).text = why
@@ -494,7 +494,7 @@ func show_siege(id: String) -> void:
 		for e in WorldSiege.ENGINES if WorldEco.on() else [WorldSiege.ENGINES[0]]:
 			var tool: String = e["id"]
 			var locked: bool = WorldSkills.level("engineering") < e["need"]
-			var b := _button(box, Lang.t("{0}（工程 {1} 點解鎖）", [e["name"], e["need"]]) if locked else Lang.t("{0}：準備 {1} 小時", [e["name"], ceili(WorldSiege.prep_left(w, s, tool))]), func():
+			var b := _button(box, Lang.t("{0}（工程 {1} 點解鎖）", [WorldSiege.tool_name(e), e["need"]]) if locked else Lang.t("{0}：準備 {1} 小時", [WorldSiege.tool_name(e), ceili(WorldSiege.prep_left(w, s, tool))]), func():
 				close_menu()
 				WorldSiege.player_camp(w, s, tool)
 				view.waiting = true

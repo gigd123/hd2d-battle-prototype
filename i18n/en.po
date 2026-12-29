@@ -2374,9 +2374,6 @@ msgstr "Food consumption -{0}%"
 msgid "圍城準備時間少 {0}%"
 msgstr "Siege preparation {0}% shorter"
 
-msgid "；能造{0}"
-msgstr "; can build: {0}"
-
 msgid "（{0} 點解鎖{1}）"
 msgstr " (at {0}: {1})"
 
@@ -2391,15 +2388,6 @@ msgstr "Siege weapon: {0}"
 
 msgid "雲梯與攻城槌"
 msgstr "Ladders and ram"
-
-msgid "投石機與攻城塔"
-msgstr "Catapult and siege tower"
-
-msgid "兩座強化攻城塔"
-msgstr "Two improved siege towers"
-
-msgid "重型攻城槌與強化攻城塔"
-msgstr "Heavy ram and improved siege towers"
 
 msgid "隊伍技能"
 msgstr "Party skills"
@@ -3254,3 +3242,33 @@ msgstr ", still waiting: {0}"
 
 msgid "{0}人太多，一開始只有 {1} 人在場上，其他的分批進場"
 msgstr "{0}: {1} start on the field, the rest arrive in waves"
+
+msgid "；已解鎖{0}"
+msgstr "; unlocked: {0}"
+
+msgid "雲梯與強化攻城槌"
+msgstr "Ladders and improved ram"
+
+msgid "強化攻城槌"
+msgstr "Improved ram"
+
+msgid "強化攻城塔"
+msgstr "Improved siege tower"
+
+msgid "兩座攻城塔"
+msgstr "Two siege towers"
+
+msgid "兩座強化攻城塔"
+msgstr "Two improved siege towers"
+
+msgid "投石機與攻城塔"
+msgstr "Catapult and siege tower"
+
+msgid "投石機與強化攻城塔"
+msgstr "Catapult and improved siege tower"
+
+msgid "投石機與兩座攻城塔"
+msgstr "Catapult and two siege towers"
+
+msgid "投石機與兩座強化攻城塔"
+msgstr "Catapult and two improved siege towers"

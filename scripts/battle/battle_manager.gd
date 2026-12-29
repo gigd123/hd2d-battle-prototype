@@ -4259,7 +4259,7 @@ func _native_siege_ready() -> bool:
 			GameConfig.ram_roof, SiegeMap.RAM_ROOF_RIDGE, SiegeMap.RAM_ROOF_EAVE_Y,
 			1.0 if GameConfig.crenel_block else 0.0, SiegeMap.LADDER_SILL_H, SiegeMap.STRIKE_H,
 			siege.lay.gate_z, siege.lay.inner_x, siege.lay.inner_half, 1.0 if siege.lay.nav_fix else 0.0, Role.YARD,
-			siege.belfry_half_len(), SiegeMap.BELFRY_HALF_W, SiegeMap.BELFRY_TOP, SiegeMap.BELFRY_CLIMB, SiegeMap.BELFRY_MEN_GAP,
+			siege.belfry_half_len(), SiegeMap.BELFRY_HALF_W, SiegeMap.BELFRY_TOP, siege.belfry_climb, siege.belfry_men_gap,
 			siege.moat_x.x, siege.moat_x.y, siege.lay.gate_half + SiegeMap.MOAT_BRIDGE_MARGIN, SiegeMap.MOAT_FILL_HALF, SiegeMap.MOAT_WAIT, SiegeMap.MOAT_LOOK] + siege.belfry.map(func(on: bool) -> float: return 1.0 if on else 0.0)),
 		PackedFloat64Array(siege.lay.ladder_z), PackedFloat64Array(siege.lay.ramp_z))
 	_sg_ready = 1
@@ -5243,7 +5243,7 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 	if siege != null and lvl[i] == 2:
 		# 雲梯上：只能沿梯子上下，速度有上限
 		v.z = 0.0
-		var cs := SiegeMap.BELFRY_CLIMB if siege.belfry[siege.nearest_ladder(p.z)] else SiegeMap.LADDER_SPEED
+		var cs: float = siege.belfry_climb if siege.belfry[siege.nearest_ladder(p.z)] else SiegeMap.LADDER_SPEED
 		v.x = clampf(v.x, -cs, cs)
 		ps = Vector3(clampf(ps.x, -1.5, 1.5), 0, 0)
 	p.x += (v.x + ps.x) * delta
@@ -7981,7 +7981,7 @@ func _build_ladder_queue() -> void:
 
 
 func _ladder_gap(k: int) -> float:
-	return SiegeMap.BELFRY_MEN_GAP if siege.belfry[k] else LADDER_GAP
+	return siege.belfry_men_gap if siege.belfry[k] else LADDER_GAP
 
 
 func _ladder_foot_busy(z: float) -> bool:

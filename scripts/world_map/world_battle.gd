@@ -57,8 +57,8 @@ static func create_siege(w: WorldState, id: String) -> WorldBattle:
 	b.setup.waves = [[], []]
 	var s := WorldDefs.settlement(id)
 	var tool := WorldSiege.built(w, id)
-	b.setup.siege_engines = tool["kit"]
-	b._edge_at_start = WorldSiege._edge(b.us[0]["nation"], s, b.them[0]["nation"]) * float(tool["edge"])
+	b.setup.siege_engines = WorldSiege.tool_kit(tool)
+	b._edge_at_start = WorldSiege._edge(b.us[0]["nation"], s, b.them[0]["nation"]) * WorldSiege.tool_edge(tool)
 	return b
 
 

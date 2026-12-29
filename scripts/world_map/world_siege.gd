@@ -9,15 +9,19 @@ extends RefCounted
 ## 圍城時城裡的領主與附近的友軍會出來打攻方（一般的領主交戰），打跑了就解圍。
 ## 村莊跟著所屬的據點換主人。每國最後一座據點不會被圍，免得國家消失後領主沒有地方回。
 
-## 玩家圍城時選一種來造（Leo 2026-12-29），雲梯與攻城槌一定有。need = 工程幾點解鎖；time = 準備時間乘多少；
-## kit = 戰場上的器械（GameConfig.siege_engines）；edge = 自動結算時攻方兵力乘多少（攻城測試場 300 攻 200 量的，見 README「圍城時選攻城武器」）。領主攻城照舊只有雲梯與攻城槌
+## 玩家圍城時選一種來造（解鎖點數與取捨是 Leo 2026-12-29 定的），雲梯與攻城槌一定有。need = 工程幾點解鎖；time = 準備時間乘多少；
+## towers = 幾座攻城塔，stone = 有沒有投石機；edge = 自動結算時攻方兵力乘多少，[一般, 攻城塔強化後]（攻城測試場 300 攻 200 量的，
+## 見 README「圍城時選攻城武器」）；up = 強化後的名字。工程 RAM_AT 點起攻城槌、TOWER_AT 點起攻城塔一律用強化的，不能再選舊的。
+## 領主攻城照舊只有雲梯與攻城槌
 const ENGINES := [
-	{"id": "", "name": "雲梯與攻城槌", "need": 0, "time": 1.0, "kit": "", "edge": 1.0},
-	{"id": "tower", "name": "攻城塔", "need": 0, "time": 1.5, "kit": "belfry:0", "edge": 1.15},
-	{"id": "tower_fast", "name": "兩座強化攻城塔", "need": 3, "time": 1.5, "kit": "fast_belfry:0,fast_belfry:1", "edge": 1.2},
-	{"id": "catapult", "name": "投石機與攻城塔", "need": 6, "time": 1.5, "kit": "belfry:0,fast_catapult", "edge": 1.2},
-	{"id": "ram", "name": "重型攻城槌與強化攻城塔", "need": 10, "time": 2.0, "kit": "fast_belfry:0,fast_belfry:1,heavy_ram", "edge": 1.25},
+	{"id": "", "name": "雲梯與攻城槌", "up": "雲梯與強化攻城槌", "need": 0, "time": 1.0, "towers": 0, "stone": false, "edge": [1.0, 1.0]},
+	{"id": "tower", "name": "攻城塔", "up": "強化攻城塔", "need": 4, "time": 2.0, "towers": 1, "stone": false, "edge": [1.15, 1.2]},
+	{"id": "towers", "name": "兩座攻城塔", "up": "兩座強化攻城塔", "need": 6, "time": 2.5, "towers": 2, "stone": false, "edge": [1.25, 1.3]},
+	{"id": "stone", "name": "投石機與攻城塔", "up": "投石機與強化攻城塔", "need": 8, "time": 2.5, "towers": 1, "stone": true, "edge": [1.25, 1.3]},
+	{"id": "all", "name": "投石機與兩座攻城塔", "up": "投石機與兩座強化攻城塔", "need": 8, "time": 3.0, "towers": 2, "stone": true, "edge": [1.3, 1.35]},
 ]
+const RAM_AT := 2
+const TOWER_AT := 10
 
 
 static func on() -> bool:
@@ -91,6 +95,27 @@ static func engine(id: String) -> Dictionary:
 	return ENGINES[0]
 
 
+## 這種攻城武器在玩家現在的工程點數叫什麼、戰場上有哪些器械（GameConfig.siege_engines）、自動結算兵力乘多少
+static func tool_name(e: Dictionary) -> String:
+	return e["up"] if WorldSkills.level("engineering") >= (TOWER_AT if e["towers"] > 0 else RAM_AT) else e["name"]
+
+
+static func tool_kit(e: Dictionary) -> String:
+	var lv := WorldSkills.level("engineering")
+	var out: Array[String] = []
+	for k in int(e["towers"]):
+		out.append("%s:%d" % ["fast_belfry" if lv >= TOWER_AT else "belfry", k])
+	if e["stone"]:
+		out.append("fast_catapult")
+	if lv >= RAM_AT:
+		out.append("heavy_ram")
+	return ",".join(out)
+
+
+static func tool_edge(e: Dictionary) -> float:
+	return e["edge"][int(WorldSkills.level("engineering") >= TOWER_AT)]
+
+
 ## 玩家在這座據點外造的攻城武器
 static func built(w: WorldState, town: String) -> Dictionary:
 	return engine(at(w, town).get("engine", ""))
@@ -118,7 +143,7 @@ static func odds(w: WorldState, attackers: Array, s: Dictionary, more := []) -> 
 	if w.player()["inside"] == s["id"]:        # 玩家可能會親自守
 		d += WorldState.sums(w.player())["str"]
 	var g := at(w, s["id"])
-	var tools: float = engine(g["engine"])["edge"] if g.has("engine") and g["nation"] == attackers[0]["nation"] else 1.0
+	var tools: float = tool_edge(engine(g["engine"])) if g.has("engine") and g["nation"] == attackers[0]["nation"] else 1.0
 	return a * _edge(attackers[0]["nation"], s, owner) * tools / maxf(d, 0.001)
 
 

@@ -438,7 +438,15 @@ func _skills() -> void:
 	# 攻城武器：時間、進戰場的器械、存讀檔、撤圍；幾點解鎖
 	st.set_skill("engineering", 0)
 	var open := func(v: int) -> int: return WorldSiege.ENGINES.filter(func(e): return e["need"] <= v).size()
-	chk("0／3／6／10 點能造 2／3／4／5 種", [0, 2, 3, 6, 10].map(open) == [2, 2, 3, 4, 5])
+	chk("0／4／6／8 點能造 1／2／3／5 種", [0, 3, 4, 6, 8, 10].map(open) == [1, 1, 2, 3, 5, 5])
+	var kits := func(v: int) -> Array:
+		st.set_skill("engineering", v)
+		return WorldSiege.ENGINES.map(func(e): return WorldSiege.tool_kit(e))
+	chk("2 點起一律強化攻城槌、10 點起一律強化攻城塔", kits.call(1)[0] == "" and kits.call(2)[0] == "heavy_ram" and kits.call(9)[2] == "belfry:0,belfry:1,heavy_ram" \
+			and kits.call(10)[4] == "fast_belfry:0,fast_belfry:1,fast_catapult,heavy_ram" and WorldSiege.tool_name(WorldSiege.ENGINES[1]) == "強化攻城塔")
+	var steps: Array = WorldSiege.ENGINES.map(func(e): return e["need"])
+	chk("技能說明的解鎖點數跟實際一致", WorldSkills.SIEGE_UNLOCK.map(func(u): return u[0]) == [WorldSiege.RAM_AT, steps[1], steps[2], steps[3], WorldSiege.TOWER_AT])
+	st.set_skill("engineering", 0)
 	var bad := []
 	for e in WorldSiege.ENGINES:
 		w = _quiet()
@@ -451,7 +459,7 @@ func _skills() -> void:
 		var again := WorldState.from_dict(JSON.parse_string(JSON.stringify(w.to_dict(), "", true, true)))
 		var fight := WorldBattle.create_siege(w, s["id"])
 		if not is_equal_approx(before, need_h) or not is_equal_approx(WorldSiege.prep_left(w, s), need_h) or int(g["until"]) != w.ticks + int(need_h / WorldState.TICK) \
-				or again.to_dict() != w.to_dict() or fight.setup.siege_engines != e["kit"]:
+				or again.to_dict() != w.to_dict() or fight.setup.siege_engines != WorldSiege.tool_kit(e):
 			bad.append([e["id"], before, WorldSiege.prep_left(w, s), fight.setup.siege_engines])
 	chk("每種攻城武器：準備時間、存讀檔、帶進戰場", bad.is_empty(), str(bad))
 	var pal: Dictionary = w.parties.filter(func(p): return p["nation"] == me["nation"] and p != me)[0]
