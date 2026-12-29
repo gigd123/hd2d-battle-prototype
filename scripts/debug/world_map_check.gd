@@ -734,6 +734,9 @@ func _campaign() -> void:
 	w.guards[s["id"]] = 10.0                   # 守軍少一點，國王一個人就圍得起來（這裡測救援召集）
 	for id in ["lord_a_capital"]:
 		var p := w.party(id)
+		for r in p["troops"]:                  # A 國野戰剋 B 國：國王滿編的話，趕得到的人打不贏就不會召集
+			r["n"] = int(r["n"] * 0.8)
+		WorldState.changed(p)
 		p["pos"] = WorldState.gate(s) + Vector2(0, 6)
 		p["plan"] = "siege"
 		w.go_town(id, s["id"])
