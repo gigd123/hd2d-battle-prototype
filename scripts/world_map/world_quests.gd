@@ -590,7 +590,7 @@ static func pitch(w: WorldState, q: Dictionary) -> String:
 	match q["kind"]:
 		"bounty":
 			var g := w.party(q["to"])
-			return Lang.t("「{0}附近有一股{1}，大約 {2} 個人，攔路搶東西。請你去把他們趕散。」", [near(g["pos"])["name"], g["name"], WorldState.count(g, "n")])
+			return Lang.t("「{0}附近有一股{1}，大約 {2} 個人，攔路搶東西。請你去把他們趕散。」", [near(g["pos"])["name"], g["name"], WorldRumors.about(g, 5)])
 		"letter":
 			return Lang.t("「這封信要親手交給{0}。聽說對方目前{1}。」", [w.party(q["to"])["name"], whereabouts(w, q["to"])])
 		"goods":
@@ -615,7 +615,7 @@ static func goal(w: WorldState, q: Dictionary) -> String:
 	match q["kind"]:
 		"bounty":
 			var g := w.party(q["to"])
-			return Lang.t("打散這股{0}（{1} 人），目前{2}", [g["name"], WorldState.count(g, "n"), whereabouts(w, g["id"])])
+			return Lang.t("打散這股{0}（{1} 人），目前{2}", [g["name"], WorldSkills.men_text(w, g), whereabouts(w, g["id"])])
 		"letter":
 			return Lang.t("找到{0}談話，對方目前{1}", [w.party(q["to"])["name"], whereabouts(w, q["to"])])
 		"goods":

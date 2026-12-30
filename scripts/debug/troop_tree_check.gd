@@ -137,7 +137,7 @@ func _ready() -> void:
 	chk("騎槍騎士落馬後拿劍（不是騎槍）、盔甲還在", rdis["weapon_id"] == "sword" and is_equal_approx(rdis["armor_reduce"], 0.72), rdis["weapon_id"])
 	var rbr := UnitDefs.get_def(int(royal["broken"]))
 	chk("騎槍騎士盾破了：換武器也沒有盾", not UnitDefs.get_def(int(rbr["alt"]))["shield"] and not rbr["shield"])
-	chk("重裝騎士技能：強擊 6（傷害 ×1.18）、騎術 6", is_equal_approx(float(royal["dmg_min"]), 13.0 * 1.18) and int(royal["skills"].get("riding", 0)) == 6,
+	chk("重裝騎士技能：近戰 6（傷害 ×1.18）、騎術 6", is_equal_approx(float(royal["dmg_min"]), 13.0 * 1.18) and int(royal["skills"].get("riding", 0)) == 6,
 		"%.2f %s" % [royal["dmg_min"], royal["skills"]])
 	chk("重裝騎士熟練度：單手、雙手、長桿都是 80", int(royal["prof"]["one_hand"]) == 80 and int(royal["prof"]["two_hand"]) == 80 and int(royal["prof"]["polearm"]) == 80
 		and int(royal["prof"]["bow"]) == 20)
@@ -147,7 +147,7 @@ func _ready() -> void:
 	chk("D 國弓箭手：近身斧＋小盾", da["sidearm_id"] == "axe_hs" and da["shield"], "%s %s" % [da["sidearm_id"], da["shield"]])
 	var bz := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_berserker"))
 	var ebz := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_elite_berserker"))
-	chk("狂戰士／精銳狂戰士：熟練度 110／130、體魄 8／10、強擊 7／8、投擲 6／7、盔甲 25%／42%（每種武器都是）", int(bz["prof"]["two_hand"]) == 110 and int(ebz["prof"]["two_hand"]) == 130
+	chk("狂戰士／精銳狂戰士：熟練度 110／130、體魄 8／10、近戰 7／8、投擲 6／7、盔甲 25%／42%（每種武器都是）", int(bz["prof"]["two_hand"]) == 110 and int(ebz["prof"]["two_hand"]) == 130
 		and int(bz["skills"]["physique"]) == 8 and int(ebz["skills"]["physique"]) == 10 and int(bz["skills"]["power"]) == 7 and int(ebz["skills"]["power"]) == 8
 		and int(bz["skills"]["throwing"]) == 6 and int(ebz["skills"]["throwing"]) == 7
 		and is_equal_approx(bz["armor_reduce"], 0.25) and is_equal_approx(ebz["armor_reduce"], 0.42) and _all_armor(ebz["mix"], 0.42),

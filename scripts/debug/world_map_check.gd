@@ -211,7 +211,7 @@ func _ready() -> void:
 		await _siege()
 		WorldDefs.use(WorldDefs.AB)
 	if parts.is_empty() or "melee" in parts:
-		_melee()
+		await _melee()
 	if parts.is_empty() or "storm" in parts:
 		_storm()
 	if parts.is_empty() or "defense" in parts:
@@ -463,6 +463,33 @@ func _melee() -> void:
 	var got := BattleResult.capture(bm)
 	var parts := WorldFight.share(b.them, got.sides[1])
 	chk("戰場的人數分得回各支軍隊", range(parts.size()).all(func(k): return parts[k].reduce(func(n, r): return n + int(r["start"]), 0) == WorldState.count(b.them[k], "n")))
+	# 分批進場：場上最多 JOIN_MEN 人，其餘在場外；空出位置就進場，人數一直對得起來
+	var late := [0, 1].map(func(t): return bm.waves.waiting(t) if bm.waves != null else 0)
+	var total := [b.us, b.them].map(func(t): return t.reduce(func(n, p): return n + WorldState.count(p, "n"), 0))
+	chk("超過 %d 人的在場外等" % WorldDefs.JOIN_MEN, late.max() > 0 and [0, 1].all(func(t): return bm.alive_count[t] <= WorldDefs.JOIN_MEN and bm.alive_count[t] + late[t] == total[t] and total[t] <= WorldDefs.JOIN_ALL), "場上 %s、場外 %s" % [bm.alive_count, late])
+	if late.max() > 0:
+		for t in 2:                            # 場上先少 200 人
+			var k := 0
+			for i in bm.count:
+				if bm.team[i] == t and bm.state[i] != BattleManager.State.DEAD and k < 200:
+					bm._kill(i)
+					k += 1
+		bm.battle_time = BattleWaves.FIRST
+		for i in 3:
+			await get_tree().physics_frame
+		var came := [0, 1].map(func(t): return late[t] - bm.waves.waiting(t))
+		var fine: bool = bm.winner == -1
+		for i in bm.count:
+			if bm.waves.waits(i):
+				fine = fine and bm.state[i] == BattleManager.State.DEAD and bm.pos[i].y < -100.0
+			elif bm.state[i] != BattleManager.State.DEAD:
+				fine = fine and bm.pos[i].y > -50.0
+		var counted := [0, 0]
+		for i in bm.count:
+			counted[bm.team[i]] += int(bm.state[i] != BattleManager.State.DEAD)
+		chk("空出位置就進場一批", fine and [0, 1].all(func(t): return (came[t] > 0) == (late[t] > 0) and counted[t] == bm.alive_count[t] and bm.alive_count[t] <= WorldDefs.JOIN_MEN), "進場 %s" % [came])
+		got = BattleResult.capture(bm)
+		chk("戰果：場外的算活著，總數不變", [0, 1].all(func(t): return got.total(t, "start") == total[t] and got.total(t, "dead") == 200 and got.total(t, "alive") == total[t] - 200))
 	field.free()
 	GameConfig.end_world_battle()
 

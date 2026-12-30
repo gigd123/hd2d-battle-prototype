@@ -727,7 +727,7 @@ struct DecideRun {
 					(!siege || (std::fabs((double)tp.y - (double)p.y) < 1.8 && !strike_blocked(p, tp)))) {
 				double pd = b._g_range(b.l_dmg_min[l], b.l_dmg_max[l]);
 				if (tslot(i) >= 0) {
-					pd *= tr_dmg[tslot(i)];   // 主將強擊
+					pd *= tr_dmg[tslot(i)];   // 主將近戰技能
 				}
 				if (siege && lvl[i] == 2 && !on_belfry(p.z)) {
 					pd *= b.k_ladder_deal_mult;
@@ -798,7 +798,7 @@ struct DecideRun {
 			}
 			double dmg = b._g_range(b.l_dmg_min[l], b.l_dmg_max[l]);
 			if (tslot(i) >= 0) {
-				dmg *= tr_dmg[tslot(i)];   // 主將強擊
+				dmg *= tr_dmg[tslot(i)];   // 主將近戰技能
 			}
 			if (d < (double)b.l_min_d[l]) {
 				dmg *= (double)b.l_close[l];

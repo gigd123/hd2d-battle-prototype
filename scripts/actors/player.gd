@@ -114,7 +114,7 @@ var _couch_cd := 0.0         # 收槍剩幾秒
 var skill_hp_mult := 1.0
 ## 目前 max_hp 裡已經乘進去的總血量倍率（指揮官 × 體魄）；換算原始血量用
 var _hp_applied := 1.0
-## 盾的原始耐久（盾防技能另外乘）
+## 盾的原始耐久（持盾技能另外乘）
 var _shield_base: float = UnitDefs.SHIELDS[UnitDefs.PLAYER_SHIELD]["shield_hp"]
 var _shield_angle: float = UnitDefs.SHIELDS[UnitDefs.PLAYER_SHIELD]["block_angle_deg"]
 ## 指揮官技能的動作（只有畫面）：&"warcry" 戰吼／重整號令（高舉武器揮動）、&"slam" 猛擊（從頭頂往下砸；騎馬時往馬側前方劈）
@@ -186,7 +186,7 @@ var _knight_stats := {}          # 切成英雄前的騎士數值（切回來時
 
 
 func _ready() -> void:
-	refresh_stats()            # 人物技能（體魄、盾防）；全 0 時什麼都不變
+	refresh_stats()            # 人物技能（體魄、持盾）；全 0 時什麼都不變
 	hp = max_hp
 	floor_max_angle = deg_to_rad(46.0)
 	floor_snap_length = 0.4
@@ -253,7 +253,7 @@ func set_shield(id: String) -> void:
 	shield_hp = shield_max
 
 
-## 盾防：盾耐久上限 = 原始耐久 × 倍率；目前耐久照比例換算（已經破了的盾還是破的）
+## 持盾：盾耐久上限 = 原始耐久 × 倍率；目前耐久照比例換算（已經破了的盾還是破的）
 func _refresh_shield() -> void:
 	var new_max := _shield_base * stats().shield_hp_mult()
 	if shield_hp > 0.0:
@@ -271,7 +271,7 @@ func _reapply_hp(keep_ratio: bool) -> void:
 		hp = max_hp * ratio
 
 
-## 步行／奔跑速度（含跑速技能）
+## 步行／奔跑速度（含步法技能）
 func walk_spd() -> float:
 	return walk_speed * stats().run_mult()
 
@@ -295,7 +295,7 @@ func ride_speed_mult() -> float:
 	return stats().ride_mult() * fear
 
 
-## 近戰傷害倍率：強擊＋指揮官戰士型，共用上限（CharacterStats.MELEE_BONUS_CAP）
+## 近戰傷害倍率：近戰技能＋指揮官戰士型，共用上限（CharacterStats.MELEE_BONUS_CAP）
 func melee_dmg_mult() -> float:
 	return stats().melee_mult(skill_dmg_mult)
 
@@ -747,7 +747,7 @@ func _guard_angle() -> float:
 	if wdef["block"] == "shield" and guard_kind() == "weapon":
 		return BROKEN_PARRY_ANGLE
 	if guard_kind() == "shield":
-		return _shield_angle + stats().shield_angle_bonus()    # 盾防：舉盾可擋的角度
+		return _shield_angle + stats().shield_angle_bonus()    # 持盾：舉盾可擋的角度
 	return float(wdef["block_angle_deg"])
 
 
@@ -1232,7 +1232,7 @@ func _update_couch(delta: float) -> void:
 	couched = true
 	fwd.y = 0.0
 	fwd = fwd.normalized()
-	var raw := (float(wdef["couch_dmg"]) + spd * float(wdef["couch_per_speed"])) * melee_dmg_mult()       # 強擊也加（近戰）
+	var raw := (float(wdef["couch_dmg"]) + spd * float(wdef["couch_per_speed"])) * melee_dmg_mult()       # 近戰技能也加（近戰）
 	var r: Array = battle.call("player_couch", global_position, fwd, spd, BattleManager.COUCH_REACH, raw,
 		float(wdef["couch_shield"]), float(wdef["couch_break"]), team)
 	if int(r[0]) < 0:

@@ -46,15 +46,15 @@ const LINES := {"infantry": 0, "archer": 1, "cavalry": 2}
 const LINE_NAMES := {"infantry": "步兵", "archer": "弓兵", "cavalry": "騎兵"}
 
 ## 階級決定的能力（一般士兵跟著階級走，不各自配點）
-##   skill    其他技能（強擊、盾防、跑速、騎術、弓術）每項給幾點；給哪幾項看兵種用的裝備（_focus_skills），
+##   skill    其他技能（近戰技能、持盾、步法、騎術、弓術）每項給幾點；給哪幾項看兵種用的裝備（_focus_skills），
 ##            兵種可以用 "skills" 覆寫。2026-12-13 第二輪 Leo：一般兵種也有技能點數與武器熟練度，照階級固定配點
 ##   prof_low 兵種「不會用」的武器類別的熟練度（會用的類別 = prof）。Leo：單手、雙手、長柄都用的三種都高，只用一種的只有那種高
 const TIER_RULES := {
 	1: {"name": "新兵", "prof": 0, "prof_low": 0, "physique": 0, "skill": 0},
-	2: {"name": "正規", "prof": 30, "prof_low": 10, "physique": 2, "skill": 2},     # 出手快 4.5%、生命 +8%、強擊 +6%
-	3: {"name": "精銳", "prof": 60, "prof_low": 20, "physique": 5, "skill": 4},     # 出手快 9%、生命 +20%、強擊 +12%
-	4: {"name": "頂尖", "prof": 80, "prof_low": 20, "physique": 7, "skill": 6},     # 2026-12-13 加：出手快 12%、生命 +28%、強擊 +18%
-	5: {"name": "傳奇", "prof": 100, "prof_low": 30, "physique": 8, "skill": 7},    # 2026-12-16 加（只有 E 國艾森哈特禁衛騎士）：出手快 15%、生命 +32%、強擊 +21%
+	2: {"name": "正規", "prof": 30, "prof_low": 10, "physique": 2, "skill": 2},     # 出手快 4.5%、生命 +8%、近戰技能 +6%
+	3: {"name": "精銳", "prof": 60, "prof_low": 20, "physique": 5, "skill": 4},     # 出手快 9%、生命 +20%、近戰技能 +12%
+	4: {"name": "頂尖", "prof": 80, "prof_low": 20, "physique": 7, "skill": 6},     # 2026-12-13 加：出手快 12%、生命 +28%、近戰技能 +18%
+	5: {"name": "傳奇", "prof": 100, "prof_low": 30, "physique": 8, "skill": 7},    # 2026-12-16 加（只有 E 國艾森哈特禁衛騎士）：出手快 15%、生命 +32%、近戰技能 +21%
 }
 
 ## 彈藥（Leo 2026-12-14）：第幾階起的遠程兵算「高階」，帶兩袋箭或弩矢（投擲武器不管幾階都最多一袋）
@@ -287,7 +287,7 @@ static func weapon_classes(troop: Dictionary) -> Dictionary:
 	return out
 
 
-## 依裝備挑要點的技能：近戰（強擊）、有盾（盾防）、步行（跑速）、騎馬（騎術）、弓或投矛（弓術；弩不吃技能）
+## 依裝備挑要點的技能：近戰（近戰技能）、有盾（持盾）、步行（步法）、騎馬（騎術）、弓或投矛（弓術；弩不吃技能）
 static func _focus_skills(troop: Dictionary) -> Array:
 	var out: Array = []
 	var line := str(troop["line"])
@@ -459,7 +459,7 @@ static func _clone(by_id: Dictionary, base_id: String, cid: String, extra: Dicti
 
 
 
-## 跑速（步行）、騎術（騎馬）換成配置的速度倍率；暫存欄位拿掉
+## 步法（步行）、騎術（騎馬）換成配置的速度倍率；暫存欄位拿掉
 static func _finish_extra(c: Dictionary) -> void:
 	var sp := float(c.get("_ride", 1.0)) if int(c["unit"]) == 2 else float(c.get("_run", 1.0))
 	c.erase("_run")
@@ -968,7 +968,7 @@ static func equip_text(t: Dictionary) -> String:
 	return "｜".join(parts)
 
 
-## 技能點數的文字：「強擊 4、跑速 4」
+## 技能點數的文字：「近戰 4、步法 4」
 static func skills_text(st: Dictionary) -> String:
 	var a: Array[String] = []
 	for d in CharacterStats.SKILLS:

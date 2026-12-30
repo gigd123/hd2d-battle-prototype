@@ -8,6 +8,8 @@ extends Node3D
 
 const SHOTS := 6
 const EVERY := 25.0                # 兩發之間隔幾秒
+const FAST_SHOTS := 16             # 大地圖上玩家造的投石機（2026-12-29）：石頭備得多、裝得快
+const FAST_EVERY := 12.0
 const FIRST := 12.0                # 開打後第一發
 const FLIGHT := 3.6                # 石頭飛多久（影子從發射就出現）
 const GATE_EVERY := 3              # 每幾發有一發砸城門

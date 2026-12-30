@@ -86,7 +86,7 @@ static func show(ui: WorldMapUi, id: String) -> void:
 	var food := HBoxContainer.new()
 	food.add_theme_constant_override("separation", 12)
 	box.add_child(food)
-	ui._label(food, 18).text = Lang.t("糧食 {0} 份，夠吃 {1} 天（最多帶 {2} 天）　每 10 份 {3} 金", [int(w.eco["food"]), "%.1f" % WorldEco.food_days(w), int(WorldEco.CARRY_DAYS / WorldSkills.food_mult()), "%.1f" % (WorldEco.food_price(s) * 10.0)])
+	ui._label(food, 18).text = Lang.t("糧食 {0} 份，夠吃 {1} 天（最多帶 {2} 天）　每 10 份 {3} 金", [int(w.eco["food"]), "%.1f" % WorldEco.food_days(w), int(WorldEco.CARRY_DAYS / WorldSkills.food_mult(me)), "%.1f" % (WorldEco.food_price(s) * 10.0)])
 	food_buttons(ui, food, w, s, again)
 	ui._button(box, Lang.t("部隊與升級（{0} 人可以升級）", [WorldUpgrade.ready_all(me)]), func(): WorldUpgradeUi.show(ui, again), 420)
 	ui._button(box, "商店：武器、防具、馬匹、賣東西" if WorldShop.has_shop(s) else "賣東西", func(): WorldShopUi.show(ui, id), 420)

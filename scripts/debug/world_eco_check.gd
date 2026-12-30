@@ -362,10 +362,28 @@ func _skills() -> void:
 		st.set_skill(id, 0)
 		return out
 	var near := func(a: Array, b: Array) -> bool: return absf(a[0] - b[0]) < 0.001 and absf(a[1] - b[1]) < 0.001
-	chk("行軍 10 點快三成，領主不變", near.call(both.call(func(p):
+	chk("行軍 10 點快兩成，領主不變", near.call(both.call(func(p):
 		WorldState.changed(p)
-		return WorldState.sums(p)["speed"], "march"), [1.3, 1.0]))
-	chk("斥侯 10 點看到兩倍遠", near.call(both.call(func(p): return WorldState.sight(p), "scouting"), [2.0, 1.0]))
+		return WorldState.sums(p)["speed"], "march"), [1.2, 1.0]))
+	chk("斥侯 10 點看遠三成", near.call(both.call(func(p): return WorldState.sight(p), "scouting"), [1.3, 1.0]))
+	var foe: Dictionary = w.parties.filter(func(p): return WorldBonds.is_lord(p["id"]) and p["nation"] != me["nation"])[0]
+	var kept: Array = foe["troops"]
+	foe["troops"] = [{"loadout": kept[0]["loadout"], "unit": 0, "cap": 84, "n": 84, "w": 0}, {"loadout": kept[0]["loadout"], "unit": 1, "cap": 36, "n": 36, "w": 0}]
+	var seen := []
+	for v in [0, 3, 6, 10]:
+		st.set_skill("scouting", v)
+		seen.append([WorldSkills.men_text(w, foe), WorldSkills.knows(w, foe, WorldSkills.SCOUT_MIX), WorldSkills.knows(w, foe, WorldSkills.SCOUT_GOAL)])
+	st.set_skill("scouting", 0)
+	chk("斥侯 0／3／6／10 點：大約人數、兵種比例、準確人數、目的地", seen == [["約 100～150", false, false], ["約 100～150", true, false], ["120", true, false], ["120", true, true]] and WorldSkills.mix_text(foe) == "步兵 70%、弓兵 30%", str(seen))
+	chk("自己國家的一直看得到準確人數", WorldSkills.men_text(w, me) == str(WorldState.count(me, "n")))
+	var town: Dictionary = WorldDefs.settlements[0]
+	foe["go"] = {"kind": "town", "at": foe["pos"] + Vector2(0, -20), "id": town["id"]}
+	var head := WorldSkills.heading_text(w, foe)
+	foe["go"] = {"kind": "party", "at": me["pos"], "id": WorldDefs.PLAYER}
+	chk("往哪裡去：方向、據點、朝玩家來", head == "往北走，可能要去" + town["name"] and WorldSkills.heading_text(w, foe) == "正朝你過來", head)
+	foe["go"] = WorldState._no_go()
+	foe["troops"] = kept
+	WorldState.changed(foe)
 	var heal := func(p: Dictionary) -> float:
 		p["heal"] = 0.0
 		p["troops"][0]["w"] = 10
@@ -386,6 +404,22 @@ func _skills() -> void:
 	chk("後勤 10 點：同樣的糧撐更久，載重不變", is_equal_approx(WorldEco.food_days(w), 10.0 / 0.6) and WorldEco.food_room(w) == 200)
 	_hours(w, 24.0)
 	chk("後勤 10 點：20 人一天吃 12 份", absf(w.eco["food"] - 188.0) < 0.01, "%.2f" % w.eco["food"])
+	# 生存：只在野外，看地形，跟後勤相加
+	st.set_skill("survival", 10)
+	me = w.player()
+	var here: Array = [me["pos"], me["inside"]]
+	var mult := []
+	me["inside"] = ""
+	for f in [[BattleTerrain.Type.FOREST, "supply", 0], [BattleTerrain.Type.FOREST, "supply", 10], [BattleTerrain.Type.PLAINS, "supply", 0]]:
+		st.set_skill("supply", f[2])
+		me["pos"] = _spot(f[0])
+		mult.append(snappedf(WorldSkills.food_mult(me), 0.001))
+	me["inside"] = here[1] if here[1] != "" else WorldDefs.settlements[0]["id"]
+	mult.append(WorldSkills.food_mult(me))
+	chk("生存 10 點：森林少三成、加後勤共七成、平原一成、據點裡沒有", str(mult) == "[0.7, 0.3, 0.9, 1.0]", str(mult))
+	me["pos"] = here[0]
+	me["inside"] = here[1]
+	st.set_skill("survival", 0)
 	st.set_skill("supply", 0)
 	# 工程
 	w = _quiet()
@@ -396,11 +430,43 @@ func _skills() -> void:
 	chk("工程 0 點：城堡準備 24 小時", is_equal_approx(WorldSiege.prep_left(w, s), 24.0))
 	_hours(w, 4.0)
 	st.set_skill("engineering", 9)
-	chk("圍到一半加到 10 點：剩 12 − 4 小時", WorldSkills.spend(w, "engineering") and is_equal_approx(WorldSiege.prep_left(w, s), 8.0) and int(WorldSiege.at(w, s["id"])["until"]) == w.ticks + 160)
+	chk("圍到一半加到 10 點：剩 24 × 0.25 − 4 小時", WorldSkills.spend(w, "engineering") and absf(WorldSiege.prep_left(w, s) - 2.0) < 0.001 and absi(int(WorldSiege.at(w, s["id"])["until"]) - w.ticks - 40) <= 1)
 	w.asking = true
 	w.events.clear()
-	_hours(w, 8.1)
+	_hours(w, 2.1)
 	chk("時間到就通知可以進攻", w.events.any(func(e): return e["kind"] == "siege"))
+	# 攻城武器：時間、進戰場的器械、存讀檔、撤圍；幾點解鎖
+	st.set_skill("engineering", 0)
+	var open := func(v: int) -> int: return WorldSiege.ENGINES.filter(func(e): return e["need"] <= v).size()
+	chk("0／3／7／10 點能造 1／2／4／6 種", [0, 2, 3, 6, 7, 9, 10].map(open) == [1, 1, 2, 2, 4, 4, 6])
+	var steps: Array = WorldSiege.ENGINES.map(func(e): return e["need"])
+	chk("技能說明的解鎖點數跟實際一致", WorldSkills.SIEGE_UNLOCK.map(func(u): return u[0]) == [steps[1], steps[2], steps[4]])
+	st.set_skill("engineering", 10)
+	var city: Dictionary = WorldDefs.settlements.filter(func(t): return t["nation"] == "b" and t["kind"] == "city" and not t["capital"])[0]
+	var cap: Dictionary = WorldDefs.settlements.filter(func(t): return t["nation"] == "b" and t["capital"])[0]
+	var hours := func(at_: Dictionary) -> Array: return WorldSiege.ENGINES.map(func(e): return roundi(WorldSiege.my_prep(at_, e["id"])))
+	chk("10 點的準備時間：城堡 6～36、城鎮與首都都是 1.5 倍", hours.call(s) == [6, 12, 12, 24, 24, 36] and hours.call(city) == [9, 18, 18, 36, 36, 54] and hours.call(cap) == hours.call(city), str(hours.call(s)))
+	st.set_skill("engineering", 0)
+	var bad := []
+	for e in WorldSiege.ENGINES:
+		w = _quiet()
+		me = w.player()
+		me["pos"] = WorldState.gate(s)
+		var need_h := 24.0 * float(e["time"])
+		var before := WorldSiege.prep_left(w, s, e["id"])
+		WorldSiege.player_camp(w, s, e["id"])
+		var g := WorldSiege.at(w, s["id"])
+		var again := WorldState.from_dict(JSON.parse_string(JSON.stringify(w.to_dict(), "", true, true)))
+		var fight := WorldBattle.create_siege(w, s["id"])
+		if not is_equal_approx(before, need_h) or not is_equal_approx(WorldSiege.prep_left(w, s), need_h) or int(g["until"]) != w.ticks + int(need_h / WorldState.TICK) \
+				or again.to_dict() != w.to_dict() or fight.setup.siege_engines != e["kit"]:
+			bad.append([e["id"], before, WorldSiege.prep_left(w, s), fight.setup.siege_engines])
+	chk("每種攻城武器：準備時間、存讀檔、帶進戰場", bad.is_empty(), str(bad))
+	var pal: Dictionary = w.parties.filter(func(p): return p["nation"] == me["nation"] and p != me)[0]
+	pal["inside"] = ""
+	pal["siege"] = s["id"]
+	WorldSiege.player_leave(w)
+	chk("撤圍後友軍沒有玩家的攻城武器，照自己的時間", WorldSiege.built(w, s["id"])["id"] == "" and int(WorldSiege.at(w, s["id"])["until"]) == w.ticks + int(24.0 / WorldState.TICK))
 	WorldEco.enabled = false
 	chk("沒有經濟的地圖不算隊伍技能", WorldSkills.prep_mult() == 1.0)
 	WorldEco.enabled = true
@@ -422,9 +488,21 @@ func _skills() -> void:
 		var plus: Array = view.ui._menu.find_children("*", "Button", true, false).filter(func(b): return b.text == "＋1").slice(CharacterStats.SKILLS.size() - 1)
 		if not plus[i].disabled:
 			plus[i].pressed.emit()
-	chk("按 K 打開、每一列的＋1 加對技能、點數用完就停", CharacterStats.PARTY_SKILLS.map(func(d): return st.skill(d["id"])) == [1, 1, 1, 1, 0, 0] and st.skill(CharacterStats.SKILLS[-1]["id"]) == 1 and st.points == 0)
+	chk("按 K 打開、每一列的＋1 加對技能、點數用完就停", CharacterStats.PARTY_SKILLS.map(func(d): return st.skill(d["id"])) == [1, 1, 1, 1, 0, 0, 0] and st.skill(CharacterStats.SKILLS[-1]["id"]) == 1 and st.points == 0)
 	view.free()
 	st.reset_growth()
+
+
+## 地圖上隨便一個這種地形的位置
+static func _spot(terrain: int) -> Vector2:
+	for y in range(0, int(WorldDefs.size.y), 4):
+		for x in range(0, int(WorldDefs.size.x), 4):
+			var p := Vector2(x, y) - WorldDefs.size * 0.5
+			if WorldDefs.terrain_at(p) == terrain:
+				return p
+	return Vector2.INF
+
+
 # ---------------------------------------------------------------------------
 # 商店與裝備
 # ---------------------------------------------------------------------------

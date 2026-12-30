@@ -183,20 +183,32 @@ func _refresh_tip() -> void:
 		if WorldDefs.grid and not view.running():
 			_tip_text.text += _walk_to(s)
 	else:
-		var p: Dictionary = view.world.party(hit["id"])
-		var by := WorldState.by_unit(p)
-		var parts: Array[String] = []
-		for u in 3:
-			parts.append("%s %d" % [UNITS[u], by[u]])
-		var wd := WorldState.count(p, "w")
-		_tip_text.text = "%s（%s）\n%d 人%s：%s\n速度 %.1f%s" % [p["name"], _nation(p["nation"]), WorldState.count(p, "n"),
-			"＋傷兵 %d" % wd if wd > 0 else "", "、".join(parts), WorldState.speed(p),
-			"　交戰中，走過去可以參戰" if p["fight"] != "" else ("　" + WorldLords.PLAN_NAMES[p["plan"]] if p["plan"] != "" else "")]
-		if WorldBonds.is_lord(p["id"]):
-			_tip_text.text += "\n" + Lang.t("好感 {0}　{1}", [WorldBonds.of(view.world, p["id"]), WorldBonds.nature_text(p["id"])])
+		_tip_text.text = party_tip(view.world.party(hit["id"]))
 	_tip.reset_size()
 	var lim := get_viewport().get_visible_rect().size - _tip.size
 	_tip.position = (at + Vector2(18, 18)).clamp(Vector2.ZERO, lim)
+
+
+## 滑鼠指著一支軍隊時的說明；別國的看得出多少照斥侯技能
+func party_tip(p: Dictionary) -> String:
+	var by := WorldState.by_unit(p)
+	var exact := WorldSkills.knows(view.world, p, WorldSkills.SCOUT_COUNT)
+	var parts: Array[String] = []
+	for u in 3 if exact else 0:
+		parts.append("%s %d" % [UNITS[u], by[u]])
+	if not exact and WorldSkills.knows(view.world, p, WorldSkills.SCOUT_MIX):
+		parts.append(WorldSkills.mix_text(p))
+	var wd := WorldState.count(p, "w") if exact else 0
+	var goal := WorldSkills.knows(view.world, p, WorldSkills.SCOUT_GOAL)      # 別國在打什麼主意，斥侯夠好才知道
+	var out := "%s（%s）\n%s 人%s%s\n速度 %.1f%s" % [p["name"], _nation(p["nation"]), WorldSkills.men_text(view.world, p),
+		"＋傷兵 %d" % wd if wd > 0 else "", "：" + "、".join(parts) if not parts.is_empty() else "", WorldState.speed(p),
+		"　交戰中，走過去可以參戰" if p["fight"] != "" else ("　" + WorldLords.PLAN_NAMES[p["plan"]] if p["plan"] != "" and goal else "")]
+	var way := WorldSkills.heading_text(view.world, p) if goal and WorldEco.on() and p["nation"] != view.world.player()["nation"] else ""
+	if way != "":
+		out += "\n" + Lang.t(way)
+	if WorldBonds.is_lord(p["id"]):
+		out += "\n" + Lang.t("好感 {0}　{1}", [WorldBonds.of(view.world, p["id"]), WorldBonds.nature_text(p["id"])])
+	return out
 
 
 ## 易主、守軍、圍城
@@ -388,7 +400,7 @@ func show_encounter(enemy: String, caught := false, friend := "") -> void:
 	var w: WorldState = view.world
 	var me := w.player()
 	var us := WorldBattle.our_side(w, friend)
-	var them := WorldFight.team(w, enemy, me["pos"])
+	var them := WorldFight.team(w, enemy, me["pos"], 0, WorldDefs.JOIN_ALL)
 	var foe: Dictionary = them[0]
 	var box := _open_window("加入 %s，對戰 %s" % [w.party(friend)["name"], WorldFight.title(them)] if friend != "" \
 		else ("%s 追上你了" if caught else "遭遇 %s") % WorldFight.title(them))
@@ -408,6 +420,10 @@ func show_encounter(enemy: String, caught := false, friend := "") -> void:
 			_army_row(g, ("　" if t.size() > 1 else "") + p["name"], [p], 16 if t.size() > 1 else 18)
 	var terrain := WorldDefs.terrain_at(me["pos"])
 	_label(box, 16).text = "地形：%s　兵力評估：%s" % [BattleTerrain.TYPE_NAMES[terrain], WorldBattle.odds_text(WorldFight.odds(us, them, terrain))]
+	for t in [us, them]:
+		var late: Array = WorldFight.split(t)[1]
+		if not late.is_empty():
+			_label(box, 16).text = Lang.t("{0}人太多，一開始只有 {1} 人在場上，其他的分批進場" , ["我方" if t == us else "敵方", WorldFight.split(t)[0].reduce(func(n, p): return n + WorldState.count(p, "n"), 0)])
 	if us.size() > 1:
 		_label(box, 16).text = "友軍的士兵也聽你指揮；打輸或撤退時友軍一起退"
 	if WorldState.count(me, "n") > 0:
@@ -468,15 +484,22 @@ func show_siege(id: String) -> void:
 	others = us.slice(1) + them
 	_siege_grid(box, us, them)
 	_label(box, 16).text = Lang.t("兵力評估（算進城牆）：{0}", [WorldBattle.odds_text(WorldSiege.odds(w, us, s))])
+	if in_it:
+		_label(box, 16).text = Lang.t("攻城武器：{0}", [WorldSiege.built(w, id)["name"]])
 	var why := WorldSiege.why_not(w, s)
 	if why != "":
 		_label(box, 16).text = why
 	elif not in_it:
-		_button(box, Lang.t("加入圍城（還要準備 {0} 小時）" if ours else "開始圍城（準備 {0} 小時後可以進攻）", [ceili(left)]), func():
-			close_menu()
-			WorldSiege.player_camp(w, s)
-			view.waiting = true
-			toast(Lang.t("在{0}外紮營。準備好會通知你，點這座據點可以撤圍", [s["name"]]), 5.0), 420)
+		_label(box, 16).text = "加入圍城：選要造的攻城武器（雲梯與攻城槌一定有）" if ours else "開始圍城：選要造的攻城武器（雲梯與攻城槌一定有）"
+		for e in WorldSiege.ENGINES if WorldEco.on() else [WorldSiege.ENGINES[0]]:
+			var tool: String = e["id"]
+			var locked: bool = WorldSkills.level("engineering") < e["need"]
+			var b := _button(box, Lang.t("{0}（工程 {1} 點解鎖）", [e["name"], e["need"]]) if locked else Lang.t("{0}：準備 {1} 小時", [e["name"], ceili(WorldSiege.prep_left(w, s, tool))]), func():
+				close_menu()
+				WorldSiege.player_camp(w, s, tool)
+				view.waiting = true
+				toast(Lang.t("在{0}外紮營。準備好會通知你，點這座據點可以撤圍", [s["name"]]), 5.0), 420)
+			b.disabled = locked
 	elif left > 0.0:
 		_label(box, 16).text = Lang.t("還要準備 {0} 小時才能進攻", [ceili(left)])
 	else:

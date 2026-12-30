@@ -131,9 +131,9 @@ static func eaters(p: Dictionary) -> int:
 	return sum + int(p.get("mates_eat", 0))
 
 
-## 玩家的部隊一天實際要吃幾份：後勤技能會少吃
+## 玩家的部隊一天實際要吃幾份：後勤、生存技能會減少
 static func need(w: WorldState) -> float:
-	return eaters(w.player()) * WorldSkills.food_mult()
+	return eaters(w.player()) * WorldSkills.food_mult(w.player())
 
 
 static func renown_men(w: WorldState) -> int:

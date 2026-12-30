@@ -1229,7 +1229,7 @@ void DecideRun::siege_one(int i, double delta) {
 	atk_cooldown[i] = (float)((double)atk_cooldown[i] - delta);
 	atk_anim[i] = (float)maxd((double)atk_anim[i] - delta, 0.0);
 	int ut = utype[i];
-	// 跑速／騎術技能的速度倍率（GDScript 一直有乘；2026-12-14 補上，國家兵種攻城時兩版才一致）
+	// 步法／騎術技能的速度倍率（GDScript 一直有乘；2026-12-14 補上，國家兵種攻城時兩版才一致）
 	double walk = b.u_walk_d[ut] * b.lr_spd(lo[i]);
 	double run = b.u_run_d[ut] * b.lr_spd(lo[i]);
 	if (ladder_carrier(i)) {
@@ -1405,7 +1405,7 @@ void DecideRun::siege_move_one(int i, Vector3 desired, Vector3 face, int climb, 
 	Vector3 p = pos[i];
 	Vector3 v = vel[i];
 	int ut = utype[i];
-	double run = b.u_run[ut] * b.lr_spd(lo[i]);   // 2026-12-14：同 GDScript _move_one 乘跑速／騎術倍率
+	double run = b.u_run[ut] * b.lr_spd(lo[i]);   // 2026-12-14：同 GDScript _move_one 乘步法／騎術倍率
 	if (ladder_carrier(i)) {
 		run *= sg_carry_speed;
 	}

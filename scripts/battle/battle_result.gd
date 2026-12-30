@@ -40,7 +40,7 @@ static func capture(bm: BattleManager) -> BattleResult:
 			r.sides[t].append(row)
 		var e: Dictionary = at[t][l]
 		e["start"] += 1
-		if bm.state[i] != BattleManager.State.DEAD:
+		if bm.state[i] != BattleManager.State.DEAD or (bm.waves != null and bm.waves.waits(i)):      # 還在場外等的援軍也活著
 			e["alive"] += 1
 		elif bm.fled[i] != 0:
 			e["fled"] += 1

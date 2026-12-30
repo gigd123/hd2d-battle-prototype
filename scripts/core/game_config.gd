@@ -75,7 +75,7 @@ var siege_id := SiegeLayout.PROTO
 ## 這一場額外放哪些攻城器械（"" = 照那座城的格局檔）：用逗號分開，belfry:0 = 攻城塔換掉第 0 道雲梯、moat = 護城河、
 ## catapult:6 = 投石機 6 發。戰鬥設定、測試功能選單選 ENGINE_KITS 其中一種，--engines= 可以自己寫
 var siege_engines := ""
-const ENGINE_KITS := [["", "沒有（照這座城）"], ["belfry:0", "攻城塔"], ["moat", "護城河"], ["catapult", "投石機"], ["belfry:0,moat,catapult", "三種都有"]]
+const ENGINE_KITS := [["", "沒有（照這座城）"], ["belfry:0", "攻城塔"], ["moat", "護城河"], ["catapult", "投石機"], ["belfry:0,belfry:1", "兩座攻城塔"], ["belfry:0,fast_catapult", "攻城塔與投石機"], ["belfry:0,belfry:1,fast_catapult", "兩座攻城塔與投石機"], ["belfry:0,moat,catapult", "三種都有"]]
 ## 兵種閱兵場（TroopParade，測試功能選單；啟動參數 --parade）：平原上排好各國所有兵種，不打仗
 var parade := false
 ## 雲梯由攻方扛去架設（--no-ladder-carry：開局就架好，比較用）
@@ -196,7 +196,7 @@ func begin_world_battle(b: WorldBattle) -> void:
 	if siege_mode:                         # 玩家攻城或守城：進那座據點的實景
 		siege_id = b.siege_scene()
 		siege_side = 1 if b.defend else 0
-		siege_engines = ""
+		siege_engines = b.setup.siege_engines
 		siege_armies = [b.setup.armies[1], b.setup.armies[0]] if b.defend else b.setup.armies      # [攻方, 守方]
 		battle_seed = b.setup.seed_value
 	legacy_layout = false
@@ -272,13 +272,13 @@ func save_progress() -> void:
 ##   --no-remount       落馬騎兵不會重新騎上空馬（比較用）
 ##   --no-shield-hp     關掉盾牌耐久與破盾（比較用）
 ##   --hero             玩家以英雄「孤鴻」（孤鴻斬）出戰
-##   --skills=run:5,power:10   玩家（騎士和英雄都套）的人物技能點數：run 跑速、riding 騎術、archery 弓術、physique 體魄、shield 盾防、power 強擊
+##   --skills=run:5,power:10   玩家（騎士和英雄都套）的人物技能點數：run 步法、riding 騎術、archery 弓術、physique 體魄、shield 持盾、power 近戰技能
 ##   --prof=one_hand:50        玩家的武器熟練度：one_hand、two_hand、polearm、bow、crossbow
 ##   --no-aim-spread    關掉弓的準心散布（比較用）
 ##   --no-archery-speed 弓術不加箭的飛行速度（比較用）
 ##   --no-growth        玩家不累積熟練度與經驗（比較用）
 ##   --progress／--no-progress   強制讀寫／不讀寫成長存檔 user://character_progress.json（headless 預設不讀寫）
-##   --lord-skills=physique:10 電腦主將（兩方）的人物技能：體魄、強擊、弓術有作用
+##   --lord-skills=physique:10 電腦主將（兩方）的人物技能：體魄、近戰技能、弓術有作用
 ##   --lord-prof=polearm:100   電腦主將（兩方）的武器熟練度：加快出手、放箭間隔
 ##   --nations=a,d      兩方套用國家的預設混合軍團（--nation-size=N 人，預設 100；國家 id：a、b、d）
 ##   --cmd=藍,紅        兩方指揮官類型（0 一般、1 戰士型、2 指揮型），例：--cmd=1,2
@@ -474,6 +474,7 @@ static func parse_engine(text: String) -> Dictionary:
 	match text.get_slice(":", 0):
 		"belfry": return {"type": "belfry", "ladder": n}
 		"catapult": return {"type": "catapult", "shots": n} if n > 0 else {"type": "catapult"}
+		"fast_catapult": return {"type": "catapult", "shots": n if n > 0 else SiegeCatapult.FAST_SHOTS, "every": SiegeCatapult.FAST_EVERY}
 	return {"type": text.get_slice(":", 0)}
 
 

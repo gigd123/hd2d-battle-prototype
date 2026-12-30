@@ -10,7 +10,7 @@ extends RefCounted
 ##   熟練度     只管「時間」：出手（蓄力、揮出、收招）快多少；弓是拉弓與放箭後的收招。不加傷害、不加格擋（Leo 2026-12-08）
 ##
 ## 人物技能（每項 0～SKILL_MAX 點）：
-##   run      跑速   步行與奔跑速度 +RUN_PER／點
+##   run      步法   步行與奔跑速度 +RUN_PER／點
 ##   riding   騎術   騎馬時馬的速度 +RIDE_PER／點（快步、全速都算；衝撞傷害本來就看速度，所以也會變痛一點）
 ##   archery  弓術   弓箭傷害 +BOW_DMG_PER／點、準心收到中間的時間 −AIM_TIME_PER／點、收緊後穩住 +AIM_HOLD_PER 秒／點（準心見下面「弓的準心」）。
 ##                   箭的飛行速度 +BOW_SPEED_PER／點（箭飛得快＝拋物線比較平）：archery_arrow_speed 可以關掉（比較用；Leo 2026-12-22 決定保留）。弩不吃弓術
@@ -18,10 +18,10 @@ extends RefCounted
 ##                   下馬就吃弓術。另外馬上邊跑邊射散布會變大（越快越散，見 move_spread_mult），騎射每點把多出來的散布減一些。玩家與士兵同一套
 ##   throwing 投擲   投擲武器（投矛）傷害 +THROW_DMG_PER／點、飛行速度 +THROW_SPEED_PER／點（2026-12-13 Leo 加；投矛不吃弓術）
 ##   physique 體魄   最大生命 +HP_PER／點
-##   shield   盾防   盾牌耐久 +SHIELD_HP_PER／點、舉盾可擋的角度每點 +SHIELD_ANGLE_PER 度（武器格擋不算）
-##   power    強擊   所有近戰武器傷害 +POWER_PER／點（猛擊技能不算）。跟指揮官戰士型的傷害倍率共用上限 MELEE_BONUS_CAP
+##   shield   持盾   盾牌耐久 +SHIELD_HP_PER／點、舉盾可擋的角度每點 +SHIELD_ANGLE_PER 度（武器格擋不算）
+##   power    近戰   所有近戰武器傷害 +POWER_PER／點（猛擊技能不算）。跟指揮官戰士型的傷害倍率共用上限 MELEE_BONUS_CAP
 ##
-## 隊伍技能（PARTY_SKILLS，2026-12-28）：統率（部隊上限每點 +COMMAND_PER 人，Leo 2026-12-27）、行軍、斥侯、醫術、後勤、工程。
+## 隊伍技能（PARTY_SKILLS，2026-12-28）：統率（部隊上限每點 +COMMAND_PER 人，Leo 2026-12-27）、行軍、生存、斥侯、醫術、後勤、工程。
 ##   只管大地圖，戰場上沒有作用；效果與數值在 WorldSkills。跟人物技能共用技能點（Leo 2026-12-28）
 ##
 ## 武器熟練度（每類 0～PROF_MAX）：動作時間 × (1 − PROF_SPEED_PER × 熟練度)
@@ -71,8 +71,8 @@ const COMMAND_PER := 10          # 10 點：部隊上限 +100
 const HP_PER := 0.04            # 10 點：騎士 250 → 350、孤鴻 400 → 560
 const SHIELD_HP_PER := 0.06     # 10 點：盾 120 → 192
 const SHIELD_ANGLE_PER := 1.5   # 10 點：75° → 90°
-const POWER_PER := 0.03         # 10 點：近戰 +30%（騎砍式每點 +3%）
-## 強擊＋指揮官戰士型（×1.2）合計最多 +40%：滿點強擊再加戰士型是 1.4，不是 1.3 × 1.2 = 1.56
+const POWER_PER := 0.03         # 10 點：近戰 +30%
+## 近戰技能＋指揮官戰士型（×1.2）合計最多 +40%：滿點近戰技能再加戰士型是 1.4，不是 1.3 × 1.2 = 1.56
 const MELEE_BONUS_CAP := 0.4
 const PROF_SPEED_PER := 0.0015  # 一般士兵（兵種階級）：100：動作時間 ×0.85（快 15%）；120：×0.82；150：×0.775
 ## 玩家、英雄的熟練度每點加速（2026-12-17 Leo 要提高）。士兵不變，平衡不動
@@ -102,18 +102,19 @@ const XP_STEP := 0.0            # 舊版線性用，第四版不用
 const POINTS_PER_LEVEL := 1
 
 const SKILLS := [
-	{"id": "run", "name": "跑速"},
+	{"id": "run", "name": "步法"},
 	{"id": "riding", "name": "騎術"},
 	{"id": "archery", "name": "弓術"},
 	{"id": "horse_archery", "name": "騎射"},
 	{"id": "throwing", "name": "投擲"},
 	{"id": "physique", "name": "體魄"},
-	{"id": "shield", "name": "盾防"},
-	{"id": "power", "name": "強擊"},
+	{"id": "shield", "name": "持盾"},
+	{"id": "power", "name": "近戰"},
 ]
 const PARTY_SKILLS := [
 	{"id": "command", "name": "統率"},
 	{"id": "march", "name": "行軍"},
+	{"id": "survival", "name": "生存"},
 	{"id": "scouting", "name": "斥侯"},
 	{"id": "medicine", "name": "醫術"},
 	{"id": "supply", "name": "後勤"},
@@ -255,15 +256,15 @@ func shield_angle_bonus() -> float:
 	return SHIELD_ANGLE_PER * skill("shield")
 
 
-## 強擊的加成（不含倍率的 1）
+## 近戰技能的加成（不含倍率的 1）
 func power_bonus() -> float:
 	return POWER_PER * skill("power")
 
 
-## 近戰傷害倍率：強擊＋其他加成（other_mult，例如戰士型 1.2）合計不超過 MELEE_BONUS_CAP
+## 近戰傷害倍率：近戰技能＋其他加成（other_mult，例如戰士型 1.2）合計不超過 MELEE_BONUS_CAP
 func melee_mult(other_mult := 1.0) -> float:
 	if power_bonus() <= 0.0:
-		return other_mult        # 沒點強擊：跟改版前一樣，只有戰士型自己的倍率（它有自己的上限 CAP_PLAYER_DMG）
+		return other_mult        # 沒點近戰技能：跟改版前一樣，只有戰士型自己的倍率（它有自己的上限 CAP_PLAYER_DMG）
 	return 1.0 + minf(power_bonus() + (other_mult - 1.0), MELEE_BONUS_CAP)
 
 
@@ -437,7 +438,7 @@ func earned_points() -> int:
 	return (level - 1) * POINTS_PER_LEVEL
 
 
-## 電腦主將自動配點順序（沒設英雄風格時）：先體魄（主將目前唯一用得到的），再強擊、盾防、騎術、跑速、弓術、投擲
+## 電腦主將自動配點順序（沒設英雄風格時）：先體魄（主將目前唯一用得到的），再近戰技能、持盾、騎術、步法、弓術、投擲
 const AUTO_ORDER := ["physique", "power", "shield", "riding", "run", "archery", "throwing"]
 
 

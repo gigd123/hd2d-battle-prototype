@@ -60,6 +60,8 @@ var nation := ["", ""]
 var siege := false
 ## 攻城戰打哪一座城（SiegeLayout.of 的編號）
 var siege_id := SiegeLayout.PROTO
+## 分批進場：每方還在場外等的編成列，格式同 armies（BattleWaves，只在野戰）
+var waves: Array = [[], []]
 var siege_engines := ""          # 額外的攻城器械（GameConfig.siege_engines）
 
 
@@ -178,6 +180,8 @@ func to_dict() -> Dictionary:
 		"siege_id": siege_id,
 		"siege_engines": siege_engines,
 	}
+	if waves != [[], []]:
+		d["waves"] = waves.duplicate(true)
 	if morale_on:
 		d["morale"] = morale      # 隱藏期間不寫，之後重新啟用時才不會留下「關」
 	return d
@@ -204,6 +208,10 @@ static func from_dict(d: Dictionary) -> BattleSetup:
 				var lo := UnitDefs.resolve(str(r.get("loadout", "")), u)
 				rows.append({"unit": u, "loadout": UnitDefs.get_def(lo)["id"], "count": clampi(int(r.get("count", 0)), 0, 2000)})
 			s.armies[side] = rows
+	var wv = d.get("waves", null)
+	if wv is Array and (wv as Array).size() == 2:
+		for side in 2:
+			s.waves[side] = (wv[side] as Array).map(func(r): return {"unit": int(r["unit"]), "loadout": str(r["loadout"]), "count": int(r["count"])})
 	s.siege = bool(d.get("siege", false))
 	s.siege_id = str(d.get("siege_id", SiegeLayout.PROTO))
 	s.siege_engines = str(d.get("siege_engines", ""))
