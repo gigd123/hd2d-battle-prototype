@@ -212,6 +212,8 @@ func _ready() -> void:
 		WorldDefs.use(WorldDefs.AB)
 	if parts.is_empty() or "melee" in parts:
 		await _melee()
+	if parts.is_empty() or "clash" in parts:
+		_clash()
 	if parts.is_empty() or "storm" in parts:
 		_storm()
 	if parts.is_empty() or "defense" in parts:
@@ -294,7 +296,7 @@ func _siege() -> void:
 		news.append_array(w.events)
 		w.events.clear()
 	var hours := w.ticks * WorldState.TICK
-	chk("準備一天、攻打幾小時後攻下", WorldSiege.nation(w, s) == "a" and absf(hours - WorldSiege.prep(s) - WorldDefs.STORM_HOURS) < 3.0, "%.1f 小時" % hours)
+	chk("準備一天、攻打幾小時後攻下", WorldSiege.nation(w, s) == "a" and hours > WorldSiege.prep(s) + WorldDefs.CLASH_MIN - 1.0 and hours < WorldSiege.prep(s) + WorldDefs.STORM_HOURS + 3.0, "%.1f 小時" % hours)
 	chk("攻打途中存讀檔，結果相同", save != null and save.to_dict() == w.to_dict())
 	chk("帶頭的領主進城暫管，留了人守城", a["inside"] == town and WorldSiege.keeper(w, s) == a and WorldSiege.guard(w, s) > 0)
 	chk("守城的領主退到別座城", foe["inside"] != town and WorldSiege.nation(w, WorldDefs.settlement(foe["inside"])) == "b" and WorldState.home(w, foe)["id"] != town)
@@ -459,7 +461,7 @@ func _melee() -> void:
 	for i in bm.count:
 		lords[bm.team[i]] += int(LordDefs.is_lord(UnitDefs.get_def(bm.lo[i])["id"]))
 	var boss: String = UnitDefs.get_def(bm.lo[bm.morale.lord[1]])["id"]
-	chk("每位領主都上戰場，帶頭的是主將", lords == [b.us.size() - 1, b.them.size()] and boss == WorldBattle.lord_loadout(e[0]), "%s，%d 對 %d 人" % [lords, b.setup.side_total(0), b.setup.side_total(1)])
+	chk("每位領主都上戰場，帶頭的是主將", lords == [b.us, b.them].map(func(l): return l.filter(func(p): return p != me and WorldBattle.lord_loadout(p) != "").size()) and boss == WorldBattle.lord_loadout(e[0]), "%s，%d 對 %d 人" % [lords, b.setup.side_total(0), b.setup.side_total(1)])
 	var got := BattleResult.capture(bm)
 	var parts := WorldFight.share(b.them, got.sides[1])
 	chk("戰場的人數分得回各支軍隊", range(parts.size()).all(func(k): return parts[k].reduce(func(n, r): return n + int(r["start"]), 0) == WorldState.count(b.them[k], "n")))
@@ -492,6 +494,159 @@ func _melee() -> void:
 		chk("戰果：場外的算活著，總數不變", [0, 1].all(func(t): return got.total(t, "start") == total[t] and got.total(t, "dead") == 200 and got.total(t, "alive") == total[t] - 200))
 	field.free()
 	GameConfig.end_world_battle()
+
+
+## 交戰隨時間消耗（WorldClash）：總傷亡、撤退、中途加入（野戰與攻打城牆）、玩家介入
+func _clash() -> void:
+	WorldDefs.use(WorldDefs.FIVE)
+	# 打到底的總傷亡跟自動結算一樣；差越多結束越快
+	var good := true
+	var took := []
+	for k in [1.0, 0.9, 0.7, 0.5, 0.25]:
+		var c := {"luck": [1.0, 1.0], "k": 0.0, "from": 0, "done": 0.0}
+		WorldClash.rebase(c, k, 0)
+		var n := [1000, 1000]
+		var t := 0
+		var end := -1
+		while end < 0:
+			t += int(WorldDefs.CLASH_STEP / WorldState.TICK)
+			var sides: Array = n.map(func(m): return [{"loadout": "tt:a:a_spearman", "start": m, "dead": 0, "fled": 0, "alive": m}])
+			end = WorldClash.step(c, sides, t, WorldDefs.FIGHT_HOURS, 2.0)
+			n = sides.map(func(r): return r[0]["alive"])
+		var want := [1000.0 * (1.0 - WorldDefs.AUTO_LOSE_DEAD), 1000.0 * (1.0 - WorldDefs.AUTO_WIN_LOSS * pow(k, WorldDefs.AUTO_WIN_POW))]
+		if k >= 1.0:
+			want.reverse()
+		good = good and end == (0 if k >= 1.0 else 1) and absf(n[0] - want[0]) < 12.0 and absf(n[1] - want[1]) < 12.0
+		took.append(t * WorldState.TICK)
+	chk("分段扣兵，打到底的總傷亡跟自動結算一樣", good)
+	chk("差越多結束越快", took == [8.0, 7.5, 6.0, 4.0, 2.0], str(took))
+	# 野戰：人數一路變少、存讀檔相同、落後的提早撤退
+	var w := _clash_world()
+	var a := w.party("lord_a_capital")
+	var b := w.party("lord_b_capital")
+	var at := WorldDefs.grid.open_near(WorldState.gate(WorldDefs.settlement("b_capital")) + Vector2(0, 12), 4.0)      # 承胤不追出國境
+	for p in [a, b]:
+		p["inside"] = ""
+		p["pos"] = at
+	_scale(b, 0.5 * WorldState.sums(a)["str"] / WorldState.sums(b)["str"])
+	var full := [WorldState.count(a, "n"), WorldState.count(b, "n")]
+	w._begin_fight(a, b)
+	var seen := []
+	var save: WorldState = null
+	while a["fight"] != "" and w.ticks < 400:
+		w.tick()
+		if save != null:
+			save.tick()
+		elif w.ticks == 45:
+			save = WorldState.from_dict(JSON.parse_string(JSON.stringify(w.to_dict(), "", true, true)))
+		if w.ticks % 20 == 0:
+			seen.append(WorldState.count(b, "n"))
+	chk("野戰的人數隨時間變少", seen.size() >= 2 and seen[0] < full[1] and seen[1] < seen[0], "%s，本來 %s" % [seen, full])
+	chk("落後太多就提早撤退，比打到底多留下一些人", b["inside"] != "" and _heads(b) > full[1] * 0.42 and WorldState.count(a, "n") > full[0] * 0.9, "%d／%d" % [_heads(b), full[1]])
+	chk("交戰途中存讀檔，結果相同", save != null and save.to_dict() == w.to_dict())
+	# 野戰：快輸的時候援軍趕到，反過來贏
+	w = _clash_world()
+	a = w.party("lord_a_capital")
+	b = w.party("lord_b_capital")
+	var c2: Dictionary = w.parties.filter(func(p): return p["nation"] == "b" and p != b and not p["village"] and WorldTemper.side_with(w, b["id"], p["id"]) >= 0)[0]
+	for p in [a, b]:
+		p["inside"] = ""
+		p["pos"] = at
+	_scale(b, 0.7 * WorldState.sums(a)["str"] / WorldState.sums(b)["str"])
+	w._begin_fight(a, b)
+	for i in 25:
+		w.tick()
+	c2["inside"] = ""
+	a["safe"] = 0
+	c2["rest"] = 0
+	c2["pos"] = WorldDefs.grid.open_near(at + Vector2(0, WorldDefs.LORD_SIGHT * WorldDefs.stretch * 0.5), 3.0)
+	_scale(c2, 1.5 * WorldState.sums(a)["str"] / WorldState.sums(c2)["str"])
+	var went := false
+	while a["fight"] != "" and w.ticks < 800:
+		WorldLords.think(w, c2)
+		w.tick()
+		went = went or c2["fight"] != ""
+	chk("看到友軍交戰的領主趕去加入，戰局反過來", went and a["inside"] != "" and b["inside"] == "" and c2["inside"] == "", "%s %s %s" % [a["inside"], b["inside"], c2["inside"]])
+	# 攻打城牆：援軍從城外加入守方
+	w = _clash_world()
+	var s: Dictionary = WorldDefs.settlements.filter(func(t): return t["nation"] == "b" and t["kind"] == "castle")[0]
+	var storm := func(share: float) -> WorldState:      # lambda 裡改不到外面的 w、a
+		var v := _clash_world()
+		var by := v.party("lord_a_capital")
+		for p in v.parties:
+			if p["inside"] == s["id"] or WorldDefs.settlement(p["inside"]).get("town", "") == s["id"]:
+				p["inside"] = "b_capital"
+		by["inside"] = ""
+		by["pos"] = WorldState.gate(s)
+		v.guards[s["id"]] = 60.0
+		_scale(by, share * WorldSiege._guard_strength("b", 60) / WorldSiege._edge("a", s, "b") / WorldState.sums(by)["str"])
+		v.sieges.append({"town": s["id"], "nation": "a", "since": 0, "until": 0, "storm": false})
+		by["siege"] = s["id"]
+		for i in 25:
+			v.tick()
+		return v
+	w = storm.call(1.5)
+	a = w.party("lord_a_capital")
+	var g := WorldSiege.at(w, s["id"])
+	chk("攻打城牆時守軍隨時間變少", g["storm"] and WorldSiege.guard(w, s) < 60 and WorldState.count(a, "n") > 0, "守軍剩 %d" % WorldSiege.guard(w, s))
+	b = w.party("lord_b_capital")
+	b["inside"] = ""
+	b["pos"] = a["pos"]
+	b["plan"] = "relief"
+	_scale(b, 3.0 * WorldState.sums(a)["str"] / WorldState.sums(b)["str"])
+	var joined := WorldSiege.help(w, b, s["id"])
+	var stay := WorldSiege.storming(w, b)
+	save = null
+	while not WorldSiege.at(w, s["id"]).is_empty() and w.ticks < 800:
+		w.tick()
+		if save != null:
+			save.tick()
+		elif w.ticks == 40:
+			save = WorldState.from_dict(JSON.parse_string(JSON.stringify(w.to_dict(), "", true, true)))
+	chk("援軍從城外加入守方，把攻方打退", joined and stay and WorldSiege.nation(w, s) == "b" and a["inside"] != "" and b["inside"] == "" and not WorldSiege.storming(w, b))
+	chk("攻打途中有援軍時存讀檔，結果相同", save != null and save.to_dict() == w.to_dict())
+	# 玩家：友軍攻到一半接手指揮；敵軍攻到一半從後面打他
+	w = storm.call(1.5)
+	a = w.party("lord_a_capital")
+	g = WorldSiege.at(w, s["id"])
+	var me := w.player()
+	me["nation"] = "a"
+	me["inside"] = ""
+	me["pos"] = a["pos"]
+	var left := WorldSiege.guard(w, s)
+	WorldSiege.player_camp(w, s)
+	w.events.clear()
+	w.tick()
+	chk("友軍攻到一半，玩家接手馬上進攻，守軍是剩下的人", w.events.any(func(e): return e["kind"] == "siege") and me["siege"] == s["id"] and WorldSiege.guard(w, s) >= left and WorldSiege.guard(w, s) < 60, "%d → %d" % [left, WorldSiege.guard(w, s)])
+	w = storm.call(1.5)
+	a = w.party("lord_a_capital")
+	g = WorldSiege.at(w, s["id"])
+	me = w.player()
+	me["nation"] = "b"
+	me["inside"] = ""
+	me["pos"] = a["pos"]
+	w.events.clear()
+	w.go_party(WorldDefs.PLAYER, a["id"])
+	for i in 3:
+		w.tick()
+	chk("玩家從後面攻打正在攻城的敵軍：他停下來迎戰", not g["storm"] and w.events.any(func(e): return e["kind"] == "meet" and e["id"] == a["id"]))
+
+
+func _clash_world() -> WorldState:
+	var w := WorldState.new_game()
+	for p in w.parties:                        # 其他人都待在據點裡
+		p["rest"] = 1 << 30
+		p["safe"] = 1 << 30
+	w.player()["inside"] = "a_capital"
+	return w
+
+
+## 把一支軍隊的兵力乘 k 倍（各列照比例）
+func _scale(p: Dictionary, k: float) -> void:
+	for r in p["troops"]:
+		r["n"] = maxi(1, roundi(int(r["n"]) * k))
+		r["cap"] = int(r["n"]) + int(r["w"])
+	WorldState.changed(p)
 
 
 ## 玩家攻城：圍城、準備、友軍加入、進攻的各種收場、兩段式戰果合併

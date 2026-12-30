@@ -325,7 +325,7 @@ func _read_events() -> void:
 			"busy":
 				var sides := WorldFight.choices(world, e["id"])
 				if sides.is_empty():
-					ui.toast("%s 正在攻城，等他們打完" % world.party(e["id"])["name"])
+					ui.toast("%s 正在攻城，走到城門口可以加入" % world.party(e["id"])["name"])
 				elif sides.size() == 1:                # 自己國家在打：直接幫友軍
 					ui.show_encounter(sides[0]["enemy"], false, sides[0]["friend"])
 				else:

@@ -202,7 +202,7 @@ func party_tip(p: Dictionary) -> String:
 	var goal := WorldSkills.knows(view.world, p, WorldSkills.SCOUT_GOAL)      # 別國在打什麼主意，斥侯夠好才知道
 	var out := "%s（%s）\n%s 人%s%s\n速度 %.1f%s" % [p["name"], _nation(p["nation"]), WorldSkills.men_text(view.world, p),
 		"＋傷兵 %d" % wd if wd > 0 else "", "：" + "、".join(parts) if not parts.is_empty() else "", WorldState.speed(p),
-		"　交戰中，走過去可以參戰" if p["fight"] != "" else ("　" + WorldLords.PLAN_NAMES[p["plan"]] if p["plan"] != "" and goal else "")]
+		"　交戰中，%s，走過去可以參戰" % WorldFight.mood(view.world, p) if p["fight"] != "" else ("　" + WorldLords.PLAN_NAMES[p["plan"]] if p["plan"] != "" and goal else "")]
 	var way := WorldSkills.heading_text(view.world, p) if goal and WorldEco.on() and p["nation"] != view.world.player()["nation"] else ""
 	if way != "":
 		out += "\n" + Lang.t(way)
@@ -489,6 +489,12 @@ func show_siege(id: String) -> void:
 	var why := WorldSiege.why_not(w, s)
 	if why != "":
 		_label(box, 16).text = why
+	elif not in_it and WorldSiege.at(w, id).get("storm", false):
+		_label(box, 16).text = "友軍正在攻打城牆，上面是雙方剩下的人"
+		_button(box, "加入攻城，由你指揮", func():
+			close_menu()
+			WorldSiege.player_camp(w, s)
+			view.waiting = true, 420)
 	elif not in_it:
 		_label(box, 16).text = "加入圍城：選要造的攻城武器（雲梯與攻城槌一定有）" if ours else "開始圍城：選要造的攻城武器（雲梯與攻城槌一定有）"
 		for e in WorldSiege.ENGINES if WorldEco.on() else [WorldSiege.ENGINES[0]]:

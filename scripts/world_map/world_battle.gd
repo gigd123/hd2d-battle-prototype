@@ -341,15 +341,6 @@ static func resolve(sides: Array, seed_value: int, better := 1.0, penalty := Wor
 	return win
 
 
-## 領主對領主（各一群）：算完直接寫回兩邊名冊，回傳 a 邊有沒有贏。敗方退回據點由 WorldState 處理
-static func settle_lords(a: Array, b: Array, seed_value: int, terrain: int) -> bool:
-	var sides := [WorldFight.fresh(a), WorldFight.fresh(b)]
-	var win := resolve(sides, seed_value, WorldFight.edge(a, b, terrain), 1.0)
-	_settle_all(a, sides[0], 1.0 if win == 0 else WorldDefs.LOSER_BACK, 1.0)
-	_settle_all(b, sides[1], 1.0 if win == 1 else WorldDefs.LOSER_BACK, 1.0)
-	return win == 0
-
-
 static func _lose_share(rows: Array, dead: float, fled: float) -> void:
 	var cd := [0.5]
 	var cf := [0.5]
