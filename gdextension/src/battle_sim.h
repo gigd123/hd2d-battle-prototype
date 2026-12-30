@@ -90,9 +90,9 @@ private:
 	int mv_gd_wall = 3;
 	std::vector<double> mv_l_g_charge;
 	// 長槍截停（GDScript 的 SET_SPEAR_*、UnitDefs 的 set_spear／set_slow）：沒傳＝全 0＝不截停
-	// 近戰分散的推擠、騎兵橫移修正（GDScript CROWD_HOLD、CAV_SIDE_PUSH；沒傳就關掉）
+	// 近戰分散的推擠、騎兵橫移修正（GDScript CROWD_HOLD、CAV_SIDE_PUSH、CAV_PUSH_TURN、CAV_SIDE_MAX；沒傳就關掉）
 	bool mv_cr_on = false;
-	double mv_hold = 1.0, mv_hold_speed = 0.4, mv_side_push = 1.0, mv_cav_gap = 0.0;
+	double mv_hold = 1.0, mv_hold_speed = 0.4, mv_side_push = 1.0, mv_cav_gap = 0.0, mv_push_turn = 0.0, mv_side_max = 0.0;
 	double mv_set_per_speed = 0.0, mv_set_wall = 0.0, mv_set_cos = 1.0, mv_set_max_reach = 0.0;
 	std::vector<double> mv_l_set, mv_l_set_reach, mv_l_set_base, mv_l_set_slow;
 	// 地形（和 BattleTerrain 同一套高度表與規則）

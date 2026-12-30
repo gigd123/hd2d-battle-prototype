@@ -193,6 +193,10 @@ const CAV_TURN_FAST := 1.6
 const CAV_PUSH_SCALE := 0.35
 ## 騎兵橫移修正（只在野戰，2026-12-30）：分離力往馬身側面的那一半再打折（往前後推照舊），轉彎時速度方向跟著馬頭一起轉、不往外滑
 const CAV_SIDE_PUSH := 0.3
+##   被同隊擠住時（同日再改）：慢下來的馬把身體轉向比較空的那邊走開（友軍推力 × CAV_PUSH_TURN 加進想走的方向），不靠側推滑開；
+##   側推的速度最多是前後走動速度的 CAV_SIDE_MAX 倍，站著的馬不會橫著滑（貼著樹時不限，才推得出來）
+const CAV_PUSH_TURN := 1.0
+const CAV_SIDE_MAX := 0.2
 ## 近戰分散（只在野戰、近戰兵，2026-12-30 Leo；弓弩、騎射照舊）：
 ##   選目標：已經有 CROWD_CAP 人盯著的敵人，之後每多一人距離看起來再遠 CROWD_STEP 倍（以前滿了只加一次、2 m 內不算，會二十幾人擠一個）；
 ##     騎兵佔的地方大，只留 CROWD_CAP_CAV 個名額；目標是騎兵多一個名額。正在打的目標距離平方打 CROWD_KEEP 折，不會一直換人
@@ -4598,7 +4602,7 @@ func _native_move_ready() -> bool:
 		PackedFloat64Array([CAV_CHARGE_SPEED, CAV_TURN_SLOW, CAV_TURN_FAST, CAV_PUSH_SCALE, MAX_CONTACTS, UnitType.CAVALRY,
 			State.IDLE, State.MOVE, State.ENGAGE, State.DEAD, 4.0, GUARD_COS, BRACE_CAV_SLOW, SW_CHARGE, Guard.WALL]) + l_g_charge
 			+ PackedFloat64Array([SET_SPEAR_PER_SPEED, SET_SPEAR_WALL, SET_APPROACH_COS, _set_max_reach]) + l_set
-			+ PackedFloat64Array([1.0 if crowd_on else 0.0, CROWD_HOLD, CROWD_HOLD_SPEED, CAV_SIDE_PUSH, CROWD_CAV_GAP]),
+			+ PackedFloat64Array([1.0 if crowd_on else 0.0, CROWD_HOLD, CROWD_HOLD_SPEED, CAV_SIDE_PUSH, CROWD_CAV_GAP, CAV_PUSH_TURN, CAV_SIDE_MAX]),
 		u_run, l_charge, terrain.heights,
 		PackedFloat64Array([terrain.samples, terrain.cell, terrain.half_extent(), terrain.uphill_penalty, terrain.downhill_bonus,
 			terrain.ground_speed, 1.0 if has_water else 0.0, terrain.water_level if has_water else 0.0, BattleTerrain.OB_CELL,
@@ -5061,6 +5065,8 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 		desired = siege.moat_steer(p, desired)
 	# 分離力（網格鄰居）
 	var push := Vector3.ZERO
+	var fpx := 0.0      # 其中友軍推的部分
+	var fpz := 0.0
 	var my_r := rad[i]
 	var my_team := team[i]
 	var cav_speed := v.length() if ut == UnitType.CAVALRY else 0.0
@@ -5137,6 +5143,9 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 								k *= CROWD_HOLD if hold_i else 2.0 - CROWD_HOLD
 						push.x += dx * k
 						push.z += dz * k
+						if team[j] == my_team:
+							fpx += dx * k
+							fpz += dz * k
 						# 騎兵衝撞：高速撞上前方的敵兵 → 傷害＋擊飛，自己也減速
 						if cav_speed > CAV_CHARGE_SPEED and team[j] != my_team and trample_cd[j] <= 0.0 \
 								and (-dx * v.x - dz * v.z) > 0.0:
@@ -5286,6 +5295,8 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 		var dlen := Vector2(desired.x, desired.z).length()
 		if dlen > 0.1:
 			want = desired / dlen
+			if crowd_on and siege == null and cav_speed < CAV_CHARGE_SPEED:
+				want += Vector3(fpx * CAV_PUSH_TURN, 0.0, fpz * CAV_PUSH_TURN)      # 被友軍擠：轉向空的那邊走開
 		var cur := atan2(facing[i].x, facing[i].z)
 		var diff := wrapf(atan2(want.x, want.z) - cur, -PI, PI)
 		var tr := lerpf(CAV_TURN_SLOW, CAV_TURN_FAST, clampf(Vector2(v.x, v.z).length() / run, 0.0, 1.0))
@@ -5342,6 +5353,15 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 	if pl > 4.0:
 		pv *= 4.0 / pl
 	var ps := push_s[i].lerp(pv, minf(1.0, 14.0 * delta))
+	if crowd_on and siege == null and ut == UnitType.CAVALRY and tree_n == Vector3.ZERO:
+		# 側推不超過前後走動速度的一定比例，馬不會橫著滑
+		var pf := ps.x * face.x + ps.z * face.z
+		var lx := ps.x - face.x * pf
+		var lz := ps.z - face.z * pf
+		var ll := sqrt(lx * lx + lz * lz)
+		var lm := absf(pf + v.x * face.x + v.z * face.z) * CAV_SIDE_MAX
+		if ll > lm:
+			ps = Vector3(face.x * pf + lx * lm / ll, 0.0, face.z * pf + lz * lm / ll)
 	push_s[i] = ps
 	if siege != null and lvl[i] == 2:
 		# 雲梯上：只能沿梯子上下，速度有上限

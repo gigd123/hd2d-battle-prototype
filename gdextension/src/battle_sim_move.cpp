@@ -107,13 +107,15 @@ void BattleSim::move_setup(const PackedFloat64Array &p_consts, const PackedFloat
 			mv_l_set_reach.assign(c + 4 + nl, c + 4 + 2 * nl);
 			mv_l_set_base.assign(c + 4 + 2 * nl, c + 4 + 3 * nl);
 			mv_l_set_slow.assign(c + 4 + 3 * nl, c + 4 + 4 * nl);
-			if (p_consts.size() >= 15 + nl + 4 + 4 * nl + 5) {
+			if (p_consts.size() >= 15 + nl + 4 + 4 * nl + 7) {
 				const double *q = c + 4 + 4 * nl;
 				mv_cr_on = q[0] != 0.0;
 				mv_hold = q[1];
 				mv_hold_speed = q[2];
 				mv_side_push = q[3];
 				mv_cav_gap = q[4];
+				mv_push_turn = q[5];
+				mv_side_max = q[6];
 			}
 		}
 	}
@@ -380,6 +382,7 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 
 		// 分離力（網格鄰居）
 		Vector3 push;
+		double fpx = 0.0, fpz = 0.0;   // 其中友軍推的部分
 		double my_r = rad[i];
 		int my_team = team[i];
 		double cav_speed = ut == ut_cav_mv ? (double)v.length() : 0.0;
@@ -482,6 +485,10 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 							}
 							push.x = (real_t)((double)push.x + dx * k);
 							push.z = (real_t)((double)push.z + dz * k);
+							if (team[j] == my_team) {
+								fpx += dx * k;
+								fpz += dz * k;
+							}
 							// 騎兵衝撞：高速撞上前方的敵兵 → 傷害（事件）＋擊飛，自己也減速
 							if (cav_speed > cav_charge_speed && team[j] != my_team && trample_cd[j] <= 0.0f &&
 									(-dx * (double)v.x - dz * (double)v.z) > 0.0) {
@@ -681,6 +688,9 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 			double dlen = len2f(desired.x, desired.z);
 			if (dlen > 0.1) {
 				want = desired / (real_t)dlen;
+				if (mv_cr_on && cav_speed < cav_charge_speed) {
+					want += Vector3((real_t)(fpx * mv_push_turn), 0, (real_t)(fpz * mv_push_turn));   // 被友軍擠：轉向空的那邊走開
+				}
 			}
 			double cur = std::atan2((double)facing[i].x, (double)facing[i].z);
 			double diff = wrapf_d(std::atan2((double)want.x, (double)want.z) - cur, -Math_PI, Math_PI);
@@ -751,6 +761,17 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 			pv *= (real_t)(4.0 / pl);
 		}
 		Vector3 ps = push_s[i].lerp(pv, (real_t)std::min(1.0, 14.0 * delta));
+		if (mv_cr_on && ut == ut_cav_mv && !tree_hit) {
+			// 側推不超過前後走動速度的一定比例，馬不會橫著滑
+			const double fx = face.x, fz = face.z;
+			const double pf = (double)ps.x * fx + (double)ps.z * fz;
+			const double lx = (double)ps.x - fx * pf, lz = (double)ps.z - fz * pf;
+			const double ll = std::sqrt(lx * lx + lz * lz);
+			const double lm = std::fabs(pf + (double)v.x * fx + (double)v.z * fz) * mv_side_max;
+			if (ll > lm) {
+				ps = Vector3((real_t)(fx * pf + lx * lm / ll), 0, (real_t)(fz * pf + lz * lm / ll));
+			}
+		}
 		push_s[i] = ps;
 		p.x = (real_t)((double)p.x + ((double)v.x + (double)ps.x) * delta);
 		p.z = (real_t)((double)p.z + ((double)v.z + (double)ps.z) * delta);
