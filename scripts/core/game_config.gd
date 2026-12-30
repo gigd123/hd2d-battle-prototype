@@ -75,7 +75,7 @@ var siege_id := SiegeLayout.PROTO
 ## 這一場額外放哪些攻城器械（"" = 照那座城的格局檔）：用逗號分開，belfry:0 = 攻城塔換掉第 0 道雲梯、moat = 護城河、
 ## catapult:6 = 投石機 6 發。戰鬥設定、測試功能選單選 ENGINE_KITS 其中一種，--engines= 可以自己寫
 var siege_engines := ""
-const ENGINE_KITS := [["", "沒有（照這座城）"], ["belfry:0", "攻城塔"], ["moat", "護城河"], ["catapult", "投石機"], ["heavy_ram", "強化攻城槌"], ["belfry:0,belfry:1", "兩座攻城塔"], ["belfry:0,fast_catapult,heavy_ram", "投石機與攻城塔"], ["fast_belfry:0,fast_belfry:1,fast_catapult,heavy_ram", "投石機與兩座強化攻城塔"], ["belfry:0,moat,catapult", "三種都有"]]
+const ENGINE_KITS := [["", "沒有（照這座城）"], ["belfry:0", "攻城塔"], ["moat", "護城河"], ["catapult", "投石機"], ["belfry:0,belfry:1", "兩座攻城塔"], ["belfry:0,fast_catapult", "攻城塔與投石機"], ["belfry:0,belfry:1,fast_catapult", "兩座攻城塔與投石機"], ["belfry:0,moat,catapult", "三種都有"]]
 ## 兵種閱兵場（TroopParade，測試功能選單；啟動參數 --parade）：平原上排好各國所有兵種，不打仗
 var parade := false
 ## 雲梯由攻方扛去架設（--no-ladder-carry：開局就架好，比較用）
@@ -473,7 +473,6 @@ static func parse_engine(text: String) -> Dictionary:
 	var n := int(text.get_slice(":", 1)) if text.contains(":") else 0
 	match text.get_slice(":", 0):
 		"belfry": return {"type": "belfry", "ladder": n}
-		"fast_belfry": return {"type": "belfry", "ladder": n, "fast": true}
 		"catapult": return {"type": "catapult", "shots": n} if n > 0 else {"type": "catapult"}
 		"fast_catapult": return {"type": "catapult", "shots": n if n > 0 else SiegeCatapult.FAST_SHOTS, "every": SiegeCatapult.FAST_EVERY}
 	return {"type": text.get_slice(":", 0)}

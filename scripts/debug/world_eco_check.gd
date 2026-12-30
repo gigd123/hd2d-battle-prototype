@@ -430,22 +430,22 @@ func _skills() -> void:
 	chk("工程 0 點：城堡準備 24 小時", is_equal_approx(WorldSiege.prep_left(w, s), 24.0))
 	_hours(w, 4.0)
 	st.set_skill("engineering", 9)
-	chk("圍到一半加到 10 點：剩 24 × 0.7 − 4 小時", WorldSkills.spend(w, "engineering") and absf(WorldSiege.prep_left(w, s) - 12.8) < 0.001 and absi(int(WorldSiege.at(w, s["id"])["until"]) - w.ticks - 256) <= 1)
+	chk("圍到一半加到 10 點：剩 24 × 0.25 − 4 小時", WorldSkills.spend(w, "engineering") and absf(WorldSiege.prep_left(w, s) - 2.0) < 0.001 and absi(int(WorldSiege.at(w, s["id"])["until"]) - w.ticks - 40) <= 1)
 	w.asking = true
 	w.events.clear()
-	_hours(w, 12.9)
+	_hours(w, 2.1)
 	chk("時間到就通知可以進攻", w.events.any(func(e): return e["kind"] == "siege"))
 	# 攻城武器：時間、進戰場的器械、存讀檔、撤圍；幾點解鎖
 	st.set_skill("engineering", 0)
 	var open := func(v: int) -> int: return WorldSiege.ENGINES.filter(func(e): return e["need"] <= v).size()
-	chk("0／4／6／8 點能造 1／2／3／5 種", [0, 3, 4, 6, 8, 10].map(open) == [1, 1, 2, 3, 5, 5])
-	var kits := func(v: int) -> Array:
-		st.set_skill("engineering", v)
-		return WorldSiege.ENGINES.map(func(e): return WorldSiege.tool_kit(e))
-	chk("2 點起一律強化攻城槌、10 點起一律強化攻城塔", kits.call(1)[0] == "" and kits.call(2)[0] == "heavy_ram" and kits.call(9)[2] == "belfry:0,belfry:1,heavy_ram" \
-			and kits.call(10)[4] == "fast_belfry:0,fast_belfry:1,fast_catapult,heavy_ram" and WorldSiege.tool_name(WorldSiege.ENGINES[1]) == "強化攻城塔")
+	chk("0／3／7／10 點能造 1／2／4／6 種", [0, 2, 3, 6, 7, 9, 10].map(open) == [1, 1, 2, 2, 4, 4, 6])
 	var steps: Array = WorldSiege.ENGINES.map(func(e): return e["need"])
-	chk("技能說明的解鎖點數跟實際一致", WorldSkills.SIEGE_UNLOCK.map(func(u): return u[0]) == [WorldSiege.RAM_AT, steps[1], steps[2], steps[3], WorldSiege.TOWER_AT])
+	chk("技能說明的解鎖點數跟實際一致", WorldSkills.SIEGE_UNLOCK.map(func(u): return u[0]) == [steps[1], steps[2], steps[4]])
+	st.set_skill("engineering", 10)
+	var city: Dictionary = WorldDefs.settlements.filter(func(t): return t["nation"] == "b" and t["kind"] == "city" and not t["capital"])[0]
+	var cap: Dictionary = WorldDefs.settlements.filter(func(t): return t["nation"] == "b" and t["capital"])[0]
+	var hours := func(at_: Dictionary) -> Array: return WorldSiege.ENGINES.map(func(e): return roundi(WorldSiege.my_prep(at_, e["id"])))
+	chk("10 點的準備時間：城堡 6～36、城鎮與首都都是 1.5 倍", hours.call(s) == [6, 12, 12, 24, 24, 36] and hours.call(city) == [9, 18, 18, 36, 36, 54] and hours.call(cap) == hours.call(city), str(hours.call(s)))
 	st.set_skill("engineering", 0)
 	var bad := []
 	for e in WorldSiege.ENGINES:
@@ -459,7 +459,7 @@ func _skills() -> void:
 		var again := WorldState.from_dict(JSON.parse_string(JSON.stringify(w.to_dict(), "", true, true)))
 		var fight := WorldBattle.create_siege(w, s["id"])
 		if not is_equal_approx(before, need_h) or not is_equal_approx(WorldSiege.prep_left(w, s), need_h) or int(g["until"]) != w.ticks + int(need_h / WorldState.TICK) \
-				or again.to_dict() != w.to_dict() or fight.setup.siege_engines != WorldSiege.tool_kit(e):
+				or again.to_dict() != w.to_dict() or fight.setup.siege_engines != e["kit"]:
 			bad.append([e["id"], before, WorldSiege.prep_left(w, s), fight.setup.siege_engines])
 	chk("每種攻城武器：準備時間、存讀檔、帶進戰場", bad.is_empty(), str(bad))
 	var pal: Dictionary = w.parties.filter(func(p): return p["nation"] == me["nation"] and p != me)[0]

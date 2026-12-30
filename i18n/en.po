@@ -3246,29 +3246,11 @@ msgstr "{0}: {1} start on the field, the rest arrive in waves"
 msgid "；已解鎖{0}"
 msgstr "; unlocked: {0}"
 
-msgid "雲梯與強化攻城槌"
-msgstr "Ladders and improved ram"
-
-msgid "強化攻城槌"
-msgstr "Improved ram"
-
-msgid "強化攻城塔"
-msgstr "Improved siege tower"
-
 msgid "兩座攻城塔"
 msgstr "Two siege towers"
 
-msgid "兩座強化攻城塔"
-msgstr "Two improved siege towers"
+msgid "攻城塔與投石機"
+msgstr "Siege tower and catapult"
 
-msgid "投石機與攻城塔"
-msgstr "Catapult and siege tower"
-
-msgid "投石機與強化攻城塔"
-msgstr "Catapult and improved siege tower"
-
-msgid "投石機與兩座攻城塔"
-msgstr "Catapult and two siege towers"
-
-msgid "投石機與兩座強化攻城塔"
-msgstr "Catapult and two improved siege towers"
+msgid "兩座攻城塔與投石機"
+msgstr "Two siege towers and catapult"

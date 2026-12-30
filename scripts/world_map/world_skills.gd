@@ -18,9 +18,9 @@ const WILD_PER := [0.01, 0.02, 0.03, 0.03, 0.01]
 const HEAL_PER := 0.10           # 醫術：10 點傷兵恢復快一倍
 const SAVE_PER := 0.02           # 醫術：倒下的人多幾成變傷兵而不是陣亡；10 點 30% → 50%
 const FOOD_PER := 0.04           # 後勤：10 點少消耗 40%，在哪裡都有效。帶得動的份數不變，所以也撐得更久
-const SIEGE_PER := 0.03          # 工程：10 點圍城準備時間少 30%；另外解鎖攻城武器，見 WorldSiege.ENGINES
-## 工程幾點解鎖什麼（Leo 2026-12-29），要跟 WorldSiege.ENGINES、RAM_AT、TOWER_AT 一致
-const SIEGE_UNLOCK := [[2, "強化攻城槌"], [4, "攻城塔"], [6, "兩座攻城塔"], [8, "投石機"], [10, "強化攻城塔"]]
+const SIEGE_PER := 0.075         # 工程：10 點圍城準備時間少 75%（Leo 2026-12-30）；另外解鎖攻城武器，見 WorldSiege.ENGINES
+## 工程幾點解鎖什麼，要跟 WorldSiege.ENGINES 一致
+const SIEGE_UNLOCK := [[3, "攻城塔"], [7, "投石機"], [10, "兩座攻城塔"]]
 
 
 ## 現在用幾點：斥侯、醫術、後勤、工程有夥伴擔任職位時看那一位，不然看玩家自己（統率、行軍、生存固定看玩家）
@@ -134,7 +134,7 @@ static func effect(id: String, v: int) -> String:
 		"engineering":
 			var got: Array = SIEGE_UNLOCK.filter(func(u): return v >= u[0]).map(func(u): return u[1])
 			var next: Array = SIEGE_UNLOCK.filter(func(u): return v < u[0])
-			return Lang.t("圍城準備時間少 {0}%", [roundi(SIEGE_PER * v * 100)]) + (Lang.t("；已解鎖{0}", [Lang.list(got)]) if not got.is_empty() else "") \
+			return Lang.t("圍城準備時間少 {0}%", ["%.1f" % (SIEGE_PER * v * 100) if v % 2 else str(roundi(SIEGE_PER * v * 100))]) + (Lang.t("；已解鎖{0}", [Lang.list(got)]) if not got.is_empty() else "") \
 				+ (Lang.t("（{0} 點解鎖{1}）", next[0]) if not next.is_empty() else "")
 	return ""
 
