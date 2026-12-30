@@ -1,7 +1,7 @@
 class_name WorldFight
 extends RefCounted
 ## 野戰裡誰跟誰一邊：附近的友軍會一起上，所以可以多支軍隊對多支軍隊。領主之間、玩家參戰都用同一套。數值在 WorldDefs。
-## 一場交戰（WorldState.fights）：{"a": id, "b": id, "al": [id…], "bl": [id…], "until": tick}
+## 一場交戰（WorldState.fights）：{"a": id, "b": id, "al": [id…], "bl": [id…], "until": 下一次扣兵的 tick, "clash": 消耗的進度（WorldClash）}
 ##   a 追上 b；al、bl 是兩邊跟著打的友軍。每位的 p["fight"] = 對面帶頭那位的 id。玩家不會在裡面（他參戰就進戰場）
 
 
@@ -69,6 +69,54 @@ static func choices(w: WorldState, id: String) -> Array:
 	var out: Array = [{"friend": f["a"], "enemy": f["b"]}, {"friend": f["b"], "enemy": f["a"]}]
 	var mine := out.filter(func(c): return w.party(c["friend"])["nation"] == w.player()["nation"])
 	return out if mine.is_empty() else mine
+
+
+## 打一步：先看附近有沒有友軍加入，再扣兵。回傳 0／1 = 哪一邊贏，-1 = 還在打
+static func step(w: WorldState, f: Dictionary) -> int:
+	f["until"] = w.ticks + int(WorldDefs.CLASH_STEP / WorldState.TICK)
+	var at: Vector2 = w.party(f["a"])["pos"]
+	var came := false
+	for t in 2:
+		var have := side(f, t)
+		var men := 0
+		for id in have:
+			men += WorldState.sums(w.party(id))["n"]
+		for q in mates(w, w.party(have[0]), at, have, men):
+			join(w, f, t, q)
+			came = true
+	var a: Array = side(f, 0).map(w.party)
+	var b: Array = side(f, 1).map(w.party)
+	var c: Dictionary = f["clash"]
+	if came or float(c["k"]) == 0.0:
+		WorldClash.rebase(c, odds(a, b, WorldDefs.terrain_at(at)), w.ticks - (0 if came else int(WorldDefs.CLASH_STEP / WorldState.TICK)))
+		if came:
+			return -1                          # 新的一段，下一步才扣兵
+	var own: Array = (a + b).map(func(p): return [p, WorldBattle.fresh_rows(p)])
+	var sides := [[], []]
+	for k in own.size():
+		sides[int(k >= a.size())].append_array(own[k][1])
+	var weak: Array = b if WorldClash.ahead(c) == 0 else a
+	var won := WorldClash.step(c, sides, w.ticks, WorldDefs.FIGHT_HOURS, WorldClash.quits(weak[0]))
+	WorldClash.write(own, won >= 0, weak)
+	return won
+
+
+## 中途加入 t 這一邊
+static func join(w: WorldState, f: Dictionary, t: int, q: Dictionary) -> void:
+	f["al" if t == 0 else "bl"].append(q["id"])
+	q["go"] = WorldState._no_go()
+	q["fight"] = f["b" if t == 0 else "a"]
+	w.events.append({"kind": "news", "text": "%s 趕到，加入%s 這一邊" % [WorldState._who(q), w.party(side(f, t)[0])["name"]]})
+
+
+## 這位在交戰裡佔不佔上風（滑鼠提示）
+static func mood(w: WorldState, p: Dictionary) -> String:
+	var f := of(w, p["id"])
+	if f.is_empty() or float(f["clash"]["k"]) == 0.0:
+		return "剛開打"
+	if WorldClash.gap(f["clash"]) >= 0.9:
+		return "難分勝負"
+	return "佔上風" if p["id"] in side(f, WorldClash.ahead(f["clash"])) else "落下風"
 
 
 ## 結束一場交戰的紀錄（結果由呼叫的人算）

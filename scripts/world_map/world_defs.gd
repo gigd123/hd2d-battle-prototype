@@ -63,7 +63,14 @@ const FAR_STEP := 5                        # 遠處幾步併成一步走（5 步
 # --- 玩家看得到多遠（只影響畫面，看不到的軍隊照樣活動）---
 const SIGHT := 45.0                        # 離玩家幾單位以內的軍隊才看得到，約半天的路程。暫定，改這裡就好；要大於 LORD_SIGHT，才來得及看到追過來的敵軍
 const SIGHT_KEEP := 1.1                    # 看到之後要再遠幾倍才消失，在邊緣才不會閃
-const FIGHT_HOURS := 4.0                   # 領主對領主在地圖上打幾小時
+# --- 交戰消耗（WorldClash，領主對領主、領主攻城）：每一步照兵力比扣兵 ---
+const FIGHT_HOURS := 8.0                   # 野戰勢均力敵時打幾小時；兵力差越多結束越快（× 弱÷強）
+const STORM_HOURS := 10.0                  # 攻打城牆勢均力敵時打幾小時
+const CLASH_MIN := 1.5                     # 再懸殊也要打幾小時
+const CLASH_STEP := 0.5                    # 每幾小時扣一次兵、看有沒有人加入
+const CLASH_QUIT_GAP := 0.8                # 弱的一方不到強的幾成，才會提早撤退；更接近就打到底
+const CLASH_QUIT := 0.6                    # 弱的一方倒下幾成就撤退（再乘性格；打到底是 AUTO_LOSE_DEAD）
+const REINFORCE := 1.0                     # 附近的領主看到友軍交戰：加上自己之後，兵力要是敵方幾倍才趕去（乘性格）
 const JOIN_RANGE := 10.0                   # 開打時友軍多近會一起上（五國地圖再乘 stretch；同一支大軍用 CALL_NEAR）
 const JOIN_MEN := 500                      # 一邊最多幾人上場，再多的在旁邊等
 const JOIN_ALL := 1000                     # 玩家的野戰：一邊最多幾人參戰，超過 JOIN_MEN 的分批進場（BattleWaves）
@@ -77,7 +84,6 @@ const WALL := {"a": 1.65, "b": 2.0, "c": 1.65, "d": 1.65, "e": 1.85}
 const SIEGE_PREP := {"capital": 72.0, "city": 48.0, "castle": 24.0}      # 圍城準備（做雲梯、衝車）幾小時才攻打；越大座越久，援軍才來得及
 const PLAYER_PREP := {"castle": 24.0, "city": 36.0}      # 玩家圍城（雲梯與攻城槌、工程 0 點）；城鎮、首都一樣久（Leo 2026-12-30）
 const SIEGE_ASK := 24.0                    # 玩家圍城準備好之後說「再圍一陣子」，幾小時後再問
-const STORM_HOURS := 6.0                   # 攻打幾小時
 const SIEGE_PATIENCE := 72.0               # 一直不夠強，圍多久就撤
 const SIEGE_DARE := 1.15                   # 兵力比（已算城牆）多少才去圍城
 const SIEGE_LOST := 1.15                   # 收復失土時願意冒多一點險

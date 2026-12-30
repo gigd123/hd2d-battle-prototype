@@ -231,7 +231,9 @@ func tick() -> void:
 			_recover(p, WorldDefs.FAR_STEP)
 	for f in fights.duplicate():
 		if ticks >= int(f["until"]):
-			_end_fight(f)
+			var won := WorldFight.step(self, f)
+			if won >= 0:
+				_end_fight(f, won == 0)
 	if WorldSiege.on():
 		WorldSiege.tick(self)
 		WorldCampaign.tick(self)
@@ -244,7 +246,7 @@ func tick() -> void:
 
 
 # ---------------------------------------------------------------------------
-# 領主對領主：碰上後在原地打幾小時，時間到用 WorldBattle 的公式算結果
+# 領主對領主：碰上後在原地打，隨時間消耗，分出勝負或一方撤退才結束（WorldClash）
 # ---------------------------------------------------------------------------
 func _begin_fight(a: Dictionary, b: Dictionary) -> void:
 	var sa := WorldFight.team(self, a["id"], a["pos"])
@@ -253,15 +255,14 @@ func _begin_fight(a: Dictionary, b: Dictionary) -> void:
 		p["go"] = _no_go()
 		p["fight"] = b["id"] if p in sa else a["id"]
 	var ids := func(t: Array): return t.slice(1).map(func(p): return p["id"])
-	fights.append({"a": a["id"], "b": b["id"], "al": ids.call(sa), "bl": ids.call(sb), "until": ticks + int(WorldDefs.FIGHT_HOURS / TICK)})
+	fights.append({"a": a["id"], "b": b["id"], "al": ids.call(sa), "bl": ids.call(sb), "until": ticks + int(WorldDefs.CLASH_STEP / TICK), "clash": WorldClash.begin(hash([ticks, a["id"], b["id"]]))})
 	events.append({"kind": "news", "text": "%s 與 %s 開戰" % [WorldFight.title(sa, _who), WorldFight.title(sb, _who)]})
 
 
-func _end_fight(f: Dictionary) -> void:
+func _end_fight(f: Dictionary, won: bool) -> void:
 	WorldFight.clear(self, f)
 	var a: Array = WorldFight.side(f, 0).map(party)
 	var b: Array = WorldFight.side(f, 1).map(party)
-	var won := WorldBattle.settle_lords(a, b, hash([ticks, f["a"], f["b"]]), WorldDefs.terrain_at(a[0]["pos"]))
 	var win := a if won else b
 	var lose := b if won else a
 	if WorldBonds.on():
@@ -394,12 +395,19 @@ func _move(p: Dictionary, steps: int) -> void:
 				p["inside"] = go["id"]
 			elif p["plan"] == "siege" and p["id"] != WorldDefs.PLAYER:
 				WorldSiege.arrive(self, p, s)
+			elif mine and p["id"] != WorldDefs.PLAYER and p["plan"] != "flee" and p["plan"] != "refill":
+				WorldSiege.help(self, p, s["id"])
 			events.append({"kind": "arrive", "party": p["id"], "id": go["id"]})
 			if p["id"] == WorldDefs.PLAYER:
 				WorldQuests.arrived(self, go["id"])
 		"party":
 			var q := party(go["id"])
-			if q["fight"] != "" or WorldSiege.storming(self, q):
+			if p["id"] != WorldDefs.PLAYER and q["fight"] == "" and WorldSiege.help(self, p, q["siege"]):
+				pass                           # 攻城打到一半，從城外殺過去
+			elif p["id"] == WorldDefs.PLAYER and q["fight"] == "" and WorldSiege.storming(self, q) and WorldDefs.hostile(p["nation"], q["nation"]):
+				WorldSiege.halt(self, q["siege"])      # 停下攻城，回頭迎戰玩家
+				events.append({"kind": "meet", "party": p["id"], "id": q["id"]})
+			elif q["fight"] != "" or WorldSiege.storming(self, q):
 				events.append({"kind": "busy", "party": p["id"], "id": q["id"]})
 			elif p["id"] == WorldDefs.PLAYER or q["id"] == WorldDefs.PLAYER:
 				events.append({"kind": "meet", "party": p["id"], "id": q["id"]})
@@ -525,7 +533,8 @@ static func from_dict(d: Dictionary) -> WorldState:
 		p["troops"] = _merge_replaced(p["troops"])
 		w.parties.append(p)
 	for f in d["fights"]:
-		w.fights.append({"a": f["a"], "b": f["b"], "al": f.get("al", []), "bl": f.get("bl", []), "until": int(f["until"])})
+		w.fights.append({"a": f["a"], "b": f["b"], "al": f.get("al", []), "bl": f.get("bl", []), "until": int(f["until"]),
+			"clash": WorldClash.read(f["clash"]) if f.has("clash") else WorldClash.begin(hash([f["a"], f["b"]]))})
 	for id in d.get("owners", {}):             # 據點改名、拿掉之後，舊的紀錄不要留著
 		if not WorldDefs.settlement(id).is_empty():
 			w.owners[id] = d["owners"][id].duplicate()
@@ -537,6 +546,10 @@ static func from_dict(d: Dictionary) -> WorldState:
 			w.sieges.append({"town": g["town"], "nation": g["nation"], "since": int(g["since"]), "until": int(g["until"]), "storm": bool(g["storm"])})
 			if g.has("engine"):
 				w.sieges[-1]["engine"] = str(g["engine"])
+			if g["storm"]:
+				w.sieges[-1]["clash"] = WorldClash.read(g["clash"]) if g.has("clash") else WorldClash.begin(hash(g["town"]))
+				w.sieges[-1]["aid"] = g.get("aid", []).duplicate()
+				w.sieges[-1]["hurt"] = float(g.get("hurt", 0.0))
 	for c in d.get("campaigns", []):
 		var e: Dictionary = c.duplicate(true)
 		for k in ["since", "march"]:

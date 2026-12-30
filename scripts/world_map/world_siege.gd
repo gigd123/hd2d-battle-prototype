@@ -5,7 +5,7 @@ extends RefCounted
 ##   guards  守軍不滿的據點 {據點 id: 現在幾人（有小數）}；沒列的是滿的
 ##   sieges  進行中的圍城 [{"town", "nation" 攻方, "since", "until" 何時攻打或打完, "storm" 正在攻打, "engine" 玩家選的攻城武器（ENGINES，沒選過就沒有這欄）}]。
 ##           攻方是誰看每支軍隊的 p["siege"]（正在圍哪座）
-## 流程：領主走到城門 → 圍城準備 SIEGE_PREP 小時 → 夠強就攻打 STORM_HOURS 小時，用公式算結果；不夠強就等援軍，等太久撤圍。
+## 流程：領主走到城門 → 圍城準備 SIEGE_PREP 小時 → 夠強就攻打城牆，隨時間消耗到分出勝負（WorldClash）；攻打途中雙方的援軍都能加入；不夠強就等援軍，等太久撤圍。
 ## 圍城時城裡的領主與附近的友軍會出來打攻方（一般的領主交戰），打跑了就解圍。
 ## 村莊跟著所屬的據點換主人。每國最後一座據點不會被圍，免得國家消失後領主沒有地方回。
 
@@ -54,7 +54,37 @@ static func besiegers(w: WorldState, town: String) -> Array:
 
 ## 正在攻打城牆的軍隊不能分身：不會被追、不會追人
 static func storming(w: WorldState, p: Dictionary) -> bool:
-	return p["siege"] != "" and at(w, p["siege"]).get("storm", false)
+	if p["siege"] != "":
+		return at(w, p["siege"]).get("storm", false)
+	return w.sieges.any(func(g): return g["storm"] and p["id"] in g["aid"])
+
+
+## 攻打途中守方的援軍從城外加入。成功回傳 true
+static func help(w: WorldState, p: Dictionary, town: String) -> bool:
+	var g := at(w, town)
+	if not g.get("storm", false) or nation(w, WorldDefs.settlement(town)) != p["nation"] or p["fight"] != "" or WorldState.sums(p)["n"] <= 0:
+		return false
+	g["aid"].append(p["id"])
+	g["clash"]["k"] = 0.0                      # 下一步照新的兵力重新算
+	p["go"] = WorldState._no_go()
+	w.events.append({"kind": "news", "text": "%s 趕到%s城外，加入守方" % [WorldState._who(p), WorldDefs.settlement(town)["name"]]})
+	return true
+
+
+## 攻打停下來，回到圍城：援軍放手，已經倒下的人不會回來。過一小時夠強才會再攻
+static func halt(w: WorldState, town: String) -> void:
+	var g := at(w, town)
+	if g.get("storm", false):
+		_calm(w, g)
+		g["until"] = w.ticks + int(1.0 / WorldState.TICK)
+
+
+static func _calm(w: WorldState, g: Dictionary) -> void:
+	g["storm"] = false
+	var s := WorldDefs.settlement(g["town"])
+	_set_guard(w, s, guard(w, s) + float(g["hurt"]) * WorldDefs.WOUNDED_SHARE)      # 倒下的守軍有些只是受傷
+	for k in ["clash", "aid", "hurt"]:
+		g.erase(k)
 
 
 static func guard_cap(s: Dictionary) -> int:
@@ -212,7 +242,7 @@ static func _last(w: WorldState, who: String) -> bool:
 static func arrive(w: WorldState, p: Dictionary, s: Dictionary) -> void:
 	var owner := nation(w, s)
 	var g := at(w, s["id"])
-	if not WorldDefs.hostile(owner, p["nation"]) or _last(w, owner) or (not g.is_empty() and (g["nation"] != p["nation"] or g["storm"])):
+	if not WorldDefs.hostile(owner, p["nation"]) or _last(w, owner) or (not g.is_empty() and g["nation"] != p["nation"]):
 		return
 	if g.is_empty():
 		if odds(w, _with(w, [p], s), s) < WorldDefs.SIEGE_STAY:
@@ -227,6 +257,9 @@ static func arrive(w: WorldState, p: Dictionary, s: Dictionary) -> void:
 static func _camp(w: WorldState, p: Dictionary, s: Dictionary) -> void:
 	var k := besiegers(w, s["id"]).size()
 	p["siege"] = s["id"]
+	if at(w, s["id"]).get("storm", false):
+		at(w, s["id"])["clash"]["k"] = 0.0      # 攻打途中加入：下一步照新的兵力重新算
+		w.events.append({"kind": "news", "text": "%s 趕到，一起攻打%s" % [WorldState._who(p), s["name"]]})
 	if k > 0:                                  # 後到的在旁邊紮營，不要疊在一起
 		var spot := WorldDefs.grid.open_near(WorldState.gate(s) + Vector2(WorldDefs.CAMP_GAP * (k + 1) / 2 * (1 if k % 2 == 1 else -1), 0.0), WorldDefs.CAMP_GAP)
 		if spot != Vector2.INF and WorldDefs.grid.clear(p["pos"], spot):
@@ -246,12 +279,18 @@ static func why_not(w: WorldState, s: Dictionary) -> String:
 		return "這是這個國家最後一座據點，外交做好之前還不能攻打"
 	if not g.is_empty() and g["nation"] != w.player()["nation"]:
 		return "別國的軍隊正在圍這座據點"
-	return "友軍正在攻打城牆，等他們打完" if g.get("storm", false) else ""
+	return ""
 
 
 ## tool = 造哪一種攻城武器（ENGINES 的 id）。加入友軍的圍城也可以選，從友軍開始圍的時候算起
 static func player_camp(w: WorldState, s: Dictionary, tool := "") -> void:
 	var me := w.player()
+	if at(w, s["id"]).get("storm", false):     # 友軍正在攻打：接手指揮，用他們剩下的人馬上進攻
+		_calm(w, at(w, s["id"]))
+		me["go"] = WorldState._no_go()
+		_camp(w, me, s)
+		at(w, s["id"])["until"] = w.ticks
+		return
 	if at(w, s["id"]).is_empty():
 		w.sieges.append({"town": s["id"], "nation": me["nation"], "since": w.ticks, "until": w.ticks + int(my_prep(s) / WorldState.TICK), "storm": false})
 	if tool != "":
@@ -350,6 +389,8 @@ static func tick(w: WorldState) -> void:
 		var by := besiegers(w, g["town"])
 		var s := WorldDefs.settlement(g["town"])
 		if by.is_empty():
+			if g["storm"]:
+				_calm(w, g)
 			w.sieges.erase(g)
 			w.events.append({"kind": "news", "text": "%s解圍" % s["name"]})
 			continue
@@ -360,13 +401,16 @@ static func tick(w: WorldState) -> void:
 			w.events.append({"kind": "siege", "party": WorldDefs.PLAYER, "id": g["town"]})
 			continue
 		if g["storm"]:
-			_settle(w, g, by, s)
+			_step(w, g, by, s)
 		elif odds(w, by, s) >= WorldDefs.SIEGE_STORM and _with(w, by, s).size() <= by.size():      # 大軍到齊才攻
 			if w.asking and w.player()["inside"] == s["id"]:      # 玩家在城裡：問他要親自守城還是突圍
 				w.events.append({"kind": "defend", "party": WorldDefs.PLAYER, "id": s["id"]})
 				continue
 			g["storm"] = true
-			g["until"] = w.ticks + int(WorldDefs.STORM_HOURS / WorldState.TICK)
+			g["clash"] = WorldClash.begin(hash([w.ticks, s["id"], _lead(by)["id"]]))
+			g["aid"] = []
+			g["hurt"] = 0.0
+			g["until"] = w.ticks + int(WorldDefs.CLASH_STEP / WorldState.TICK)
 			w.events.append({"kind": "news", "text": "%s 開始攻打%s" % [WorldState._who(_lead(by)), s["name"]]})
 		elif (w.ticks - int(g["since"])) * WorldState.TICK >= WorldDefs.SIEGE_PATIENCE:
 			for p in by:
@@ -382,33 +426,46 @@ static func _lead(by: Array) -> Dictionary:
 	return best
 
 
-static func _settle(w: WorldState, g: Dictionary, by: Array, s: Dictionary) -> void:
-	w.sieges.erase(g)
+## 攻打城牆的一步：守軍、城裡的領主、趕來的援軍對攻方，照兵力比扣兵
+static func _step(w: WorldState, g: Dictionary, by: Array, s: Dictionary) -> void:
+	g["until"] = w.ticks + int(WorldDefs.CLASH_STEP / WorldState.TICK)
 	var owner := nation(w, s)
 	var lead := _lead(by)
 	var inside := defenders(w, s["id"])
+	var aid: Array = g["aid"].map(w.party).filter(func(p): return not p.is_empty())
+	var hold := inside + aid
+	var own: Array = (by + hold).map(func(p): return [p, WorldBattle.fresh_rows(p)])
 	var sides := [[], []]
-	var own := []                              # 每支軍隊自己的那幾列
-	for p in by + inside:
-		var rows := WorldBattle.fresh_rows(p)
-		own.append([p, rows])
-		sides[0 if p in by else 1].append_array(rows)
+	for e in own:
+		sides[0 if e[0] in by else 1].append_array(e[1])
 	var men := guard(w, s)
 	var guards: Array = TroopTree.army_rows(owner, men).map(func(r): return {"loadout": r["loadout"], "unit": r["unit"], "name": "", "start": r["count"], "dead": 0, "fled": 0, "alive": r["count"]}) if men > 0 else []
 	sides[1].append_array(guards)
-	var won := WorldBattle.resolve(sides, hash([w.ticks, s["id"], lead["id"]]), _edge(g["nation"], s, owner), 1.0) == 0
-	for e in own:
-		WorldBattle._settle(e[0], e[1], 1.0 if (e[0] in by) == won else WorldDefs.LOSER_BACK, 1.0)
+	var c: Dictionary = g["clash"]
+	if float(c["k"]) == 0.0:                   # 開打、有人加入
+		WorldClash.rebase(c, WorldBattle.strength(sides[0]) * _edge(g["nation"], s, owner) / maxf(WorldBattle.strength(sides[1]), 0.001), w.ticks - int(WorldDefs.CLASH_STEP / WorldState.TICK))
+	var end := WorldClash.step(c, sides, w.ticks, WorldDefs.STORM_HOURS, WorldClash.quits(lead) if WorldClash.ahead(c) == 1 else 2.0)      # 守城的不會撤
+	WorldClash.write(own, end >= 0, hold if end == 0 else by)
+	var alive := 0
+	for r in guards:
+		alive += int(r["alive"])
+	g["hurt"] = float(g["hurt"]) + men - alive
+	w.guards[s["id"]] = float(alive)
+	if end >= 0:
+		_settle(w, g, by, s, end == 0, inside, aid)
+
+
+static func _settle(w: WorldState, g: Dictionary, by: Array, s: Dictionary, won: bool, inside: Array, aid: Array) -> void:
+	var owner := nation(w, s)
+	var lead := _lead(by)
+	_calm(w, g)
+	w.sieges.erase(g)
 	for p in by:
 		p["siege"] = ""
 	if won:
 		WorldBonds.bump_all(w, by, WorldBonds.LORDS_WON)
-		_take(w, g, s, owner, lead, inside)
+		_take(w, g, s, owner, lead, inside + aid)
 		return
-	var alive := 0.0
-	for r in guards:
-		alive += int(r["alive"]) + int(r["dead"]) * WorldDefs.WOUNDED_SHARE
-	_set_guard(w, s, alive)
 	for p in by:
 		w.fall_back(p["id"], WorldDefs.REST_HOURS)
 	w.events.append({"kind": "news", "text": "%s 攻打%s失敗" % [WorldState._who(lead), s["name"]]})

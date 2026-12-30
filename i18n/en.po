@@ -2180,9 +2180,6 @@ msgstr "This is the realm's last stronghold and cannot be attacked until diploma
 msgid "別國的軍隊正在圍這座據點"
 msgstr "Another realm is already besieging this place"
 
-msgid "友軍正在攻打城牆，等他們打完"
-msgstr "Your allies are storming the walls. Wait until they finish"
-
 msgid "{0}：你是守方（{1} 人）。守住城牆與城門 10 分鐘"
 msgstr "{0}: you are defending ({1} men). Hold the walls and the gate for 10 minutes"
 
@@ -3254,3 +3251,9 @@ msgstr "Siege tower and catapult"
 
 msgid "兩座攻城塔與投石機"
 msgstr "Two siege towers and catapult"
+
+msgid "友軍正在攻打城牆，上面是雙方剩下的人"
+msgstr "Your allies are storming the walls; the numbers above are who is left"
+
+msgid "加入攻城，由你指揮"
+msgstr "Join the assault and take command"

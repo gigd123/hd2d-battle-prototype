@@ -133,6 +133,8 @@ static func _chase(w: WorldState, p: Dictionary) -> bool:
 		return false
 	if w.ticks < int(p["skip"]):
 		return false
+	if _reinforce(w, p, chasing):
+		return true
 	var best := {}
 	var aid := false                           # 朋友正被追：遠一點也去，先救他
 	var sight := WorldDefs.LORD_SIGHT * WorldDefs.stretch
@@ -157,6 +159,29 @@ static func _chase(w: WorldState, p: Dictionary) -> bool:
 		w.go_party(p["id"], best["id"])
 	p["plan"] = "aid" if aid else "chase"
 	return true
+
+
+## 看得到的地方有友軍正在交戰：加上自己打得贏、友軍還沒穩贏，就趕過去。走近了 WorldFight.step 會讓他加入
+static func _reinforce(w: WorldState, p: Dictionary, chasing: String) -> bool:
+	for f in w.fights:
+		var at: Vector2 = w.party(f["a"])["pos"]
+		if p["pos"].distance_to(at) > WorldDefs.LORD_SIGHT * WorldDefs.stretch or (WorldDefs.grid != null and not WorldDefs.grid.clear(p["pos"], at)):
+			continue
+		for t in 2:
+			var ours: Array = WorldFight.side(f, t).map(w.party)
+			var theirs: Array = WorldFight.side(f, 1 - t).map(w.party)
+			if ours[0]["nation"] != p["nation"] or theirs[0]["nation"] == p["nation"] or not _may_chase(p, theirs[0]) or WorldTemper.side_with(w, ours[0]["id"], p["id"]) < 0:
+				continue
+			var here := WorldDefs.terrain_at(at)
+			if WorldFight.odds(ours, theirs, here) >= WorldDefs.SIEGE_ENOUGH or WorldFight.odds(ours + [p], theirs, here) < WorldDefs.REINFORCE * WorldTemper.rate(p, "dare"):
+				continue
+			var foe: String = theirs[0]["id"]
+			if chasing != foe:
+				p["since"] = w.ticks
+				w.go_party(p["id"], foe)
+			p["plan"] = "aid"
+			return true
+	return false
 
 
 ## 不追出國境的國家：只打踏進自己國境的敵軍
