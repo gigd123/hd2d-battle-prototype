@@ -229,12 +229,77 @@ struct DecideRun {
 		}
 	}
 
-	int nearest_in_squad(const Vector3 &p, int s) const {
+	// GDScript _crowd_spread：近戰分散只管野戰的近戰兵
+	bool crowd_spread(int i) const {
+		return b.cr_on && !siege && i >= 0 && utype[i] != b.ut_arc && !b.is_ha(lo[i]);
+	}
+
+	// GDScript _crowd_mult：越多人盯著 j，他看起來越遠（距離平方倍率）
+	double crowd_mult(int i, int j) const {
+		const bool mine = target[i] == j;
+		const double cap = (utype[i] == b.ut_cav ? b.cr_cap_cav : b.cr_cap) + (utype[j] == b.ut_cav ? 1.0 : 0.0);
+		const double over = (double)attackers[j] - (mine ? 1.0 : 0.0) - cap + 1.0;
+		const double m = over > 0.0 ? 1.0 + b.cr_step * over : 1.0;
+		return m * m * (mine ? b.cr_keep : 1.0);
+	}
+
+	// GDScript _crowd_steer：往目標走時繞開擋路的友軍；五個方向都擠時步兵原地等
+	Vector3 crowd_steer(int i, const Vector3 &p, const Vector3 &dir, double spd) const {
+		const bool cav = utype[i] == b.ut_cav;
+		const double look = cav ? b.st_look_cav : b.st_look;
+		const double sgn = (i & 1) == 1 ? 1.0 : -1.0;
+		Vector3 cd[5];
+		double cost[5];
+		for (int k = 0; k < 5; k++) {
+			const double c = b.st_dirs[k][0];
+			const double n = b.st_dirs[k][1] * sgn;
+			cd[k] = Vector3((real_t)((double)dir.x * c + (double)dir.z * n), 0, (real_t)((double)dir.z * c - (double)dir.x * n));
+			cost[k] = b.st_dirs[k][2];
+		}
+		const int cx = cell_x(p.x);
+		const int cz = cell_x(p.z);
+		const int rc = (int)std::ceil((look + (double)rad[i] + 0.9) / cell_size);
+		for (int gz = std::max(cz - rc, 0); gz < std::min(cz + rc + 1, grid_w); gz++) {
+			for (int gx = std::max(cx - rc, 0); gx < std::min(cx + rc + 1, grid_w); gx++) {
+				int j = cell_head[gz * grid_w + gx];
+				while (j != -1) {
+					if (j != i && team[j] == team[i] && state[j] != b.st_dead_dc) {
+						const double r = (double)rad[i] + (double)rad[j] + 0.15;
+						for (int k = 0; k < 5; k++) {
+							const double dx = (double)p.x + (double)cd[k].x * look - (double)pos[j].x;
+							const double dz = (double)p.z + (double)cd[k].z * look - (double)pos[j].z;
+							const double d2 = dx * dx + dz * dz;
+							if (d2 < r * r) {
+								cost[k] += 1.0 - std::sqrt(d2) / r;
+							}
+						}
+					}
+					j = cell_next[j];
+				}
+			}
+		}
+		int bk = 0;
+		for (int k = 1; k < 5; k++) {
+			if (cost[k] < cost[bk] - 0.05) {
+				bk = k;
+			}
+		}
+		if (!cav && cost[bk] > b.st_wait) {
+			return Vector3();
+		}
+		return cd[bk] * (real_t)spd;
+	}
+
+	int nearest_in_squad(const Vector3 &p, int s, int i = -1) const {
 		int best = NO_TARGET;
 		double best_d = INF_D;
+		const bool spread = crowd_spread(i);
 		int j = sq_head[s];
 		while (j != -1) {
 			double d = (double)p.distance_squared_to(pos[j]);
+			if (spread) {
+				d *= crowd_mult(i, j);
+			}
 			if (d < best_d) {
 				best_d = d;
 				best = j;
@@ -259,6 +324,10 @@ struct DecideRun {
 		// 偏好重甲（弩兵，AI 標籤 anti_armor）：GDScript _nearest_by_squads 同一套
 		const bool pref = i >= 0 && !siege && (b.lr_tags(lo[i]) & b.tag_anti_armor) != 0 && !b.l_armor.empty();
 		double prune = pref ? b.k_armor_pref_base : 1.0;
+		const bool spread = crowd_spread(i);
+		if (spread) {
+			prune *= b.cr_keep;
+		}
 		// 攻城守方遠程（離攻城槌遠的）優先射梯上、梯腳、扛梯的人（GDScript 同一套）
 		const bool lpref = i >= 0 && siege && sg_arc_ladder && utype[i] == b.ut_arc && team[i] != sg_attacker &&
 				std::fabs((double)pos[i].z - (double)sg_ram_pos.z) > sg_arc_ram_z;
@@ -286,7 +355,9 @@ struct DecideRun {
 			int j = sq_head[ns];
 			while (j != -1) {
 				double d = (double)p.distance_squared_to(pos[j]);
-				if (attackers[j] >= b.k_max_attackers && cur != j && d > 4.0) {
+				if (spread) {
+					d *= crowd_mult(i, j);
+				} else if (attackers[j] >= b.k_max_attackers && cur != j && d > 4.0) {
 					d *= 4.0;
 				}
 				if (pref) {
@@ -345,6 +416,7 @@ struct DecideRun {
 		if (radius > 8.0) {
 			return nearest_by_squads(i, p, my_team, radius);
 		}
+		const bool spread = crowd_spread(i);
 		int r_cells = (int)std::ceil(radius / cell_size);
 		int c0x = cell_x(p.x);
 		int c0z = cell_x(p.z);
@@ -367,7 +439,9 @@ struct DecideRun {
 					while (j != -1) {
 						if (team[j] != my_team && (!siege || siege_can_target(i, j))) {
 							double d = (double)p.distance_squared_to(pos[j]);
-							if (attackers[j] >= b.k_max_attackers && target[i] != j && d > 4.0) {
+							if (spread) {
+								d *= crowd_mult(i, j);
+							} else if (attackers[j] >= b.k_max_attackers && target[i] != j && d > 4.0) {
 								d *= 4.0;
 							}
 							if (d < best_d) {
@@ -431,7 +505,7 @@ struct DecideRun {
 		if (order == b.or_attack && sq_tsq[sq] >= 0 && sq_alive[sq_tsq[sq]] > 0 && !ha) {
 			best = find_enemy(i, p, my_team, 3.0);
 			if (best == NO_TARGET) {
-				best = nearest_in_squad(p, sq_tsq[sq]);
+				best = nearest_in_squad(p, sq_tsq[sq], i);
 			}
 		} else {
 			best = find_enemy(i, p, my_team, radius);
@@ -1242,6 +1316,10 @@ struct DecideRun {
 				}
 			} else if (d > reach * 0.85) {
 				desired = face * (real_t)((d > 6.0 || ut == b.ut_cav) ? run : walk);
+				if (d < b.st_r + (ut == b.ut_cav ? b.st_r_cav : 0.0) && crowd_spread(i) &&
+						!(ut == b.ut_cav && (double)vel[i].length() > b.cav_charge_speed)) {
+					desired = crowd_steer(i, p, face, (d > 6.0 || ut == b.ut_cav) ? run : walk);
+				}
 				// 近戰兵帶投擲武器（狂戰士投擲斧）：GDScript 同一段
 				const int tl = lo[i];
 				if (b.tag_throw != 0 && (b.lr_tags(tl) & b.tag_throw) != 0 && !siege && !drawn && d >= b.k_throw_min &&

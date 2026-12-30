@@ -306,7 +306,9 @@ void BattleSim::render_frame(const PackedVector3Array &p_pos, const PackedVector
 			const Vector3 g = guard[i];
 			if (g.y > 0.0f && g.x * g.x + g.z * g.z > 0.01f) {
 				guarding = true;
-				f = Vector3(g.x, 0.0f, g.z);
+				if (ut != ut_cavalry) {   // 騎兵只舉盾、馬身不轉（soldier_renderer.gd 同）
+					f = Vector3(g.x, 0.0f, g.z);
+				}
 			}
 		}
 		// 方向

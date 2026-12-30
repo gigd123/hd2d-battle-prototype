@@ -87,6 +87,7 @@ void BattleSim::move_setup(const PackedFloat64Array &p_consts, const PackedFloat
 	mv_l_set_base.clear();
 	mv_l_set_slow.clear();
 	mv_set_max_reach = 0.0;
+	mv_cr_on = false;
 	const int64_t nl = p_l_charge.size();
 	if (p_consts.size() >= 15) {
 		mv_guard_cos = p_consts[11];
@@ -106,6 +107,14 @@ void BattleSim::move_setup(const PackedFloat64Array &p_consts, const PackedFloat
 			mv_l_set_reach.assign(c + 4 + nl, c + 4 + 2 * nl);
 			mv_l_set_base.assign(c + 4 + 2 * nl, c + 4 + 3 * nl);
 			mv_l_set_slow.assign(c + 4 + 3 * nl, c + 4 + 4 * nl);
+			if (p_consts.size() >= 15 + nl + 4 + 4 * nl + 5) {
+				const double *q = c + 4 + 4 * nl;
+				mv_cr_on = q[0] != 0.0;
+				mv_hold = q[1];
+				mv_hold_speed = q[2];
+				mv_side_push = q[3];
+				mv_cav_gap = q[4];
+			}
 		}
 	}
 	mv_l_g_charge.resize(nl, 1.0);
@@ -457,10 +466,20 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 							}
 						}
 						double sd = my_r + (double)rad[j] + 0.1;
+						if (mv_cr_on && ut == ut_cav_mv && utype[j] == ut_cav_mv && team[j] == my_team && cav_speed < cav_charge_speed) {
+							sd += mv_cav_gap;   // 慢下來的友軍騎兵多留一點
+						}
 						if (d2 < sd * sd && d2 > 0.000001) {
 							contacts += 1;
 							double dd = std::sqrt(d2);
 							double k = (sd - dd) / dd;
+							if (mv_cr_on && team[j] == my_team) {
+								// 站定的人少被推，走動的人多讓開
+								const bool hold_i = (double)v.length_squared() < mv_hold_speed * mv_hold_speed;
+								if (hold_i != ((double)vel[j].length_squared() < mv_hold_speed * mv_hold_speed)) {
+									k *= hold_i ? mv_hold : 2.0 - mv_hold;
+								}
+							}
 							push.x = (real_t)((double)push.x + dx * k);
 							push.z = (real_t)((double)push.z + dz * k);
 							// 騎兵衝撞：高速撞上前方的敵兵 → 傷害（事件）＋擊飛，自己也減速
@@ -670,10 +689,22 @@ Array BattleSim::move_pass(int p_phase, int p_div, double p_delta, const PackedV
 			cur += turn_d;
 			turn_w = std::fabs(turn_d) / std::max(delta, 0.0001);
 			face = Vector3((real_t)std::sin(cur), 0.0, (real_t)std::cos(cur));
+			if (mv_cr_on) {
+				// 速度跟著馬頭轉，轉彎不往外滑
+				const double tc = std::cos(turn_d);
+				const double ts = std::sin(turn_d);
+				v = Vector3((real_t)((double)v.x * tc + (double)v.z * ts), v.y, (real_t)((double)v.z * tc - (double)v.x * ts));
+			}
 			if (dlen > 0.1) {
 				desired = face * (real_t)dlen * (real_t)clampd(std::cos(diff), 0.25, 1.0);
 			}
 			push *= (real_t)cav_push_scale;
+			if (mv_cr_on) {
+				// 往馬身側面的推力打折，馬不會被人群橫著推走
+				const double pf = (double)push.x * (double)face.x + (double)push.z * (double)face.z;
+				push = Vector3((real_t)((double)face.x * pf + ((double)push.x - (double)face.x * pf) * mv_side_push), 0,
+						(real_t)((double)face.z * pf + ((double)push.z - (double)face.z * pf) * mv_side_push));
+			}
 			push += ob_push;
 		} else if (ddl > 0.1) {
 			desired *= (real_t)(1.0 - block * 0.75);
