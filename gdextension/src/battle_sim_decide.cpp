@@ -204,6 +204,21 @@ void BattleSim::decide_setup(const PackedFloat64Array &p_consts, const Array &p_
 	k_near_cav_slow = p_consts.size() > 102 ? c[102] : 0.0;
 	k_crit_mult = p_consts.size() > 104 ? c[103] : 2.5;
 	k_crit_mult_lord = p_consts.size() > 104 ? c[104] : 1.5;
+	cr_on = p_consts.size() > 129 && c[105] != 0.0;
+	if (cr_on) {
+		cr_cap = c[106];
+		cr_cap_cav = c[107];
+		cr_step = c[108];
+		cr_keep = c[109];
+		st_r = c[110];
+		st_r_cav = c[111];
+		st_look = c[112];
+		st_look_cav = c[113];
+		st_wait = c[114];
+		for (int k = 0; k < 15; k++) {
+			st_dirs[k / 3][k % 3] = c[115 + k];
+		}
+	}
 	if (p_consts.size() > 78) {
 		k_arrow_shield_dmg = c[69];
 		br_none = (int)c[70];

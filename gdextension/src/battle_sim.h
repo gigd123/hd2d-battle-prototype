@@ -90,6 +90,9 @@ private:
 	int mv_gd_wall = 3;
 	std::vector<double> mv_l_g_charge;
 	// 長槍截停（GDScript 的 SET_SPEAR_*、UnitDefs 的 set_spear／set_slow）：沒傳＝全 0＝不截停
+	// 近戰分散的推擠、騎兵橫移修正（GDScript CROWD_HOLD、CAV_SIDE_PUSH、CAV_PUSH_TURN、CAV_SIDE_MAX；沒傳就關掉）
+	bool mv_cr_on = false;
+	double mv_hold = 1.0, mv_hold_speed = 0.4, mv_side_push = 1.0, mv_cav_gap = 0.0, mv_push_turn = 0.0, mv_side_max = 0.0;
 	double mv_set_per_speed = 0.0, mv_set_wall = 0.0, mv_set_cos = 1.0, mv_set_max_reach = 0.0;
 	std::vector<double> mv_l_set, mv_l_set_reach, mv_l_set_base, mv_l_set_slow;
 	// 地形（和 BattleTerrain 同一套高度表與規則）
@@ -202,6 +205,11 @@ private:
 	std::vector<double> l_move_spread;   // 騎射：全速時多出來的散布比例（loadout 第 40 個陣列，2026-12-23）
 	// 穿隙爆擊（2026-12-24，loadout 第 41、42 個陣列，沒傳 = 沒有）：近戰、投射物的爆擊率；倍率是常數 [103]、[104]
 	std::vector<double> l_crit, l_pcrit;
+	// 近戰分散（GDScript CROWD_*、STEER_*；常數 [105] 起，沒傳就關掉 = 舊行為）
+	bool cr_on = false;
+	double cr_cap = 3.0, cr_cap_cav = 2.0, cr_step = 0.5, cr_keep = 1.0;
+	double st_r = 6.0, st_r_cav = 3.0, st_look = 1.1, st_look_cav = 2.4, st_wait = 0.6;
+	double st_dirs[5][3] = {};
 	double k_crit_mult = 2.5, k_crit_mult_lord = 1.5;
 	inline double lr_crit(int l) const { return l_crit.empty() ? 0.0 : l_crit[l]; }
 	inline double lr_pcrit(int l) const { return l_pcrit.empty() ? 0.0 : l_pcrit[l]; }

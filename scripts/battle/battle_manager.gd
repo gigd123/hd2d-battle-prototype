@@ -191,6 +191,35 @@ const CAV_TURN_SLOW := 3.2
 const CAV_TURN_FAST := 1.6
 ## 騎兵被分離力推動的比例（馬比步兵重，比較不會被人群推著橫移）
 const CAV_PUSH_SCALE := 0.35
+## 騎兵橫移修正（只在野戰，2026-12-30）：分離力往馬身側面的那一半再打折（往前後推照舊），轉彎時速度方向跟著馬頭一起轉、不往外滑
+const CAV_SIDE_PUSH := 0.3
+##   被同隊擠住時（同日再改）：慢下來的馬把身體轉向比較空的那邊走開（友軍推力 × CAV_PUSH_TURN 加進想走的方向），不靠側推滑開；
+##   側推的速度最多是前後走動速度的 CAV_SIDE_MAX 倍，站著的馬不會橫著滑（貼著樹時不限，才推得出來）
+const CAV_PUSH_TURN := 1.0
+const CAV_SIDE_MAX := 0.2
+## 近戰分散（只在野戰、近戰兵，2026-12-30 Leo；弓弩、騎射照舊）：
+##   選目標：已經有 CROWD_CAP 人盯著的敵人，之後每多一人距離看起來再遠 CROWD_STEP 倍（以前滿了只加一次、2 m 內不算，會二十幾人擠一個）；
+##     騎兵佔的地方大，只留 CROWD_CAP_CAV 個名額；目標是騎兵多一個名額。正在打的目標距離平方打 CROWD_KEEP 折，不會一直換人
+##   站位：目標在 STEER_R 內（騎兵再加 STEER_R_CAV）還打不到時，前方有友軍就往比較空的一側繞；五個方向都擠時步兵原地等，騎兵不等、照樣往前
+##   推擠：站定的人被走動的友軍推的力道 × CROWD_HOLD，走動的人自己多讓開同樣多
+const CROWD_CAP := 3.0
+const CROWD_CAP_CAV := 2.0
+const CROWD_STEP := 0.5
+const CROWD_KEEP := 0.8
+const CROWD_HOLD := 0.3
+const CROWD_HOLD_SPEED := 0.4          # 慢到這個速度（m/s）以下算站定
+## 馬身比步兵長：同隊騎兵慢下來（低於 CAV_CHARGE_SPEED）時互相多留這麼多公尺；衝鋒中與對敵人的距離不變
+const CROWD_CAV_GAP := 0.5
+const STEER_R := 6.0
+const STEER_R_CAV := 3.0
+const STEER_LOOK := 1.1                # 往前看多遠（公尺）：步兵、騎兵
+const STEER_LOOK_CAV := 2.4
+const STEER_WAIT := 0.6                # 最空的方向還是擠到這個程度 → 步兵停下來等
+## 試走的方向：正前方、左右約 40°、左右約 77° 的 [cos, sin, 偏離的代價]；單雙號士兵先試的那一側相反
+const STEER_DIRS := [[1.0, 0.0, 0.0], [0.764842187284489, 0.644217687237691, 0.175], [0.764842187284489, -0.644217687237691, 0.175],
+	[0.219006687093041, 0.975723357826659, 0.3375], [0.219006687093041, -0.975723357826659, 0.3375]]
+## 命令列 --crowd=old：兩項都關掉，和改版前逐值相同（比較用）
+var crowd_on := not OS.get_cmdline_user_args().has("--crowd=old")
 ## 舉盾（全自動；攻守城見 _siege_guard）：小隊被箭射中 → 持盾的人朝箭射來的方向舉盾；敵騎高速接近 → 步兵朝騎兵舉盾。
 ## 舉盾中只擋舉盾方向左右各 60° 內的攻擊（倍率見 UnitDefs 的 guard_*），出手的那一下會放下盾。
 const GUARD_COS := 0.5                 # 舉盾擋得到的角度：cos(60°)
@@ -3602,7 +3631,7 @@ func _think(i: int) -> void:
 		# 攻擊指定敵隊：身邊 3 公尺內有別的敵人先應付，否則找目標小隊最近的人
 		best = _find_enemy(i, p, my_team, 3.0)
 		if best == NO_TARGET:
-			best = _nearest_in_squad(p, squad_tsq[sq])
+			best = _nearest_in_squad(p, squad_tsq[sq], i)
 	else:
 		best = _find_enemy(i, p, my_team, radius)
 	if best != NO_TARGET:
@@ -3662,12 +3691,64 @@ func _near_threat(i: int, p: Vector3, my_team: int) -> int:
 	return best
 
 
+## 近戰分散只管野戰的近戰兵（C++ crowd_spread 同一套）
+func _crowd_spread(i: int) -> bool:
+	return crowd_on and siege == null and i >= 0 and utype[i] != UnitType.ARCHER and (_l_tags[lo[i]] & Tag.HORSE_ARCHER) == 0
+
+
+## 士兵 i 選目標 j 時的距離平方倍率：越多人盯著他就看起來越遠（C++ crowd_mult 同一套）
+func _crowd_mult(i: int, j: int) -> float:
+	var mine := target[i] == j
+	var cap := (CROWD_CAP_CAV if utype[i] == UnitType.CAVALRY else CROWD_CAP) + (1.0 if utype[j] == UnitType.CAVALRY else 0.0)
+	var over := float(attackers[j]) - (1.0 if mine else 0.0) - cap + 1.0
+	var m := 1.0 + CROWD_STEP * over if over > 0.0 else 1.0
+	return m * m * (CROWD_KEEP if mine else 1.0)
+
+
+## 往目標走時繞開擋路的友軍，回傳這一步要走的方向與速度（C++ crowd_steer 同一套）
+func _crowd_steer(i: int, p: Vector3, dir: Vector3, spd: float) -> Vector3:
+	var cav := utype[i] == UnitType.CAVALRY
+	var look := STEER_LOOK_CAV if cav else STEER_LOOK
+	var sgn := 1.0 if (i & 1) == 1 else -1.0
+	var cd := PackedVector3Array()
+	var cost := PackedFloat64Array()
+	for k in 5:
+		var c: float = STEER_DIRS[k][0]
+		var n: float = STEER_DIRS[k][1] * sgn
+		cd.append(Vector3(dir.x * c + dir.z * n, 0.0, dir.z * c - dir.x * n))
+		cost.append(STEER_DIRS[k][2])
+	var cx := clampi(int((p.x - _grid_origin) / cell_size), 0, _grid_w - 1)
+	var cz := clampi(int((p.z - _grid_origin) / cell_size), 0, _grid_w - 1)
+	var rc := int(ceil((look + rad[i] + 0.9) / cell_size))
+	for gz in range(maxi(cz - rc, 0), mini(cz + rc + 1, _grid_w)):
+		for gx in range(maxi(cx - rc, 0), mini(cx + rc + 1, _grid_w)):
+			var j := _cell_head[gz * _grid_w + gx]
+			while j != -1:
+				if j != i and team[j] == team[i] and state[j] != State.DEAD:
+					var r := rad[i] + rad[j] + 0.15
+					for k in 5:
+						var dx := p.x + cd[k].x * look - pos[j].x
+						var dz := p.z + cd[k].z * look - pos[j].z
+						var d2 := dx * dx + dz * dz
+						if d2 < r * r:
+							cost[k] += 1.0 - sqrt(d2) / r
+				j = _cell_next[j]
+	var b := 0
+	for k in range(1, 5):
+		if cost[k] < cost[b] - 0.05:
+			b = k
+	if not cav and cost[b] > STEER_WAIT:
+		return Vector3.ZERO
+	return cd[b] * spd
+
+
 func _find_enemy(i: int, p: Vector3, my_team: int, radius: float) -> int:
 	var best := NO_TARGET
 	var best_d := radius * radius
 	# 半徑稍大（守位接敵 16 m、弓兵射程、衝鋒）時，網格要掃的格子太多：改用小隊層級由近到遠找
 	if radius > 8.0:
 		return _nearest_by_squads(i, p, my_team, radius)
+	var spread := _crowd_spread(i)
 	var r_cells := int(ceil(radius / cell_size))
 	var c0x := clampi(int((p.x - _grid_origin) / cell_size), 0, _grid_w - 1)
 	var c0z := clampi(int((p.z - _grid_origin) / cell_size), 0, _grid_w - 1)
@@ -3688,7 +3769,9 @@ func _find_enemy(i: int, p: Vector3, my_team: int, radius: float) -> int:
 					if team[j] != my_team and (siege == null or _siege_can_target(i, j)):
 						var d := p.distance_squared_to(pos[j])
 						# 攻擊槽位已滿的目標降低優先度（除非就在身邊）
-						if attackers[j] >= max_attackers and target[i] != j and d > 4.0:
+						if spread:
+							d *= _crowd_mult(i, j)
+						elif attackers[j] >= max_attackers and target[i] != j and d > 4.0:
 							d *= 4.0
 						if d < best_d:
 							best_d = d
@@ -3733,6 +3816,9 @@ func _nearest_by_squads(i: int, p: Vector3, my_team: int, max_d: float) -> int:
 	# 偏好重甲（弩兵，AI 標籤 anti_armor）：盔甲越重，距離平方打越多折（ARMOR_PREF_BASE～1）（C++ 同一套）
 	var pref := i >= 0 and siege == null and (_l_tags[lo[i]] & Tag.ANTI_ARMOR) != 0
 	var prune := ARMOR_PREF_BASE if pref else 1.0
+	var spread := _crowd_spread(i)
+	if spread:
+		prune *= CROWD_KEEP
 	# 攻城守方遠程（離攻城槌遠的）：優先射梯子上、梯腳、正在扛梯的人（距離平方打 SIEGE_ARC_LADDER_PREF 折）（C++ 同一套）
 	var lpref := i >= 0 and siege != null and GameConfig.siege_arc_ladder and utype[i] == UnitType.ARCHER and team[i] != siege_attacker \
 			and absf(pos[i].z - siege.ram_pos.z) > SIEGE_ARC_RAM_Z
@@ -3755,7 +3841,9 @@ func _nearest_by_squads(i: int, p: Vector3, my_team: int, max_d: float) -> int:
 		var j := _sq_head[ns]
 		while j != -1:
 			var d := p.distance_squared_to(pos[j])
-			if attackers[j] >= max_attackers and cur != j and d > 4.0:
+			if spread:
+				d *= _crowd_mult(i, j)
+			elif attackers[j] >= max_attackers and cur != j and d > 4.0:
 				d *= 4.0
 			if pref:
 				d *= ARMOR_PREF_BASE + (1.0 - ARMOR_PREF_BASE) * _l_armor[lo[j]]
@@ -3770,12 +3858,15 @@ func _nearest_by_squads(i: int, p: Vector3, my_team: int, max_d: float) -> int:
 	return best
 
 
-func _nearest_in_squad(p: Vector3, s: int) -> int:
+func _nearest_in_squad(p: Vector3, s: int, i := -1) -> int:
 	var best := NO_TARGET
 	var best_d := INF
+	var spread := _crowd_spread(i)
 	var j := _sq_head[s]
 	while j != -1:
 		var d := p.distance_squared_to(pos[j])
+		if spread:
+			d *= _crowd_mult(i, j)
 		if d < best_d:
 			best_d = d
 			best = j
@@ -3987,6 +4078,9 @@ func _move_and_fight(delta: float) -> void:
 							_ha_shoot(i, p, tg, d)
 				elif d > near:
 					desired = face * (run if (d > 6.0 or ut == UnitType.CAVALRY) else walk)
+					if d < STEER_R + (STEER_R_CAV if ut == UnitType.CAVALRY else 0.0) and _crowd_spread(i) \
+							and not (ut == UnitType.CAVALRY and vel[i].length() > CAV_CHARGE_SPEED):
+						desired = _crowd_steer(i, p, face, run if (d > 6.0 or ut == UnitType.CAVALRY) else walk)
 					var tl := lo[i]
 					if (_l_tags[tl] & Tag.THROW) != 0 and siege == null and not drawn and d >= THROW_MIN_RANGE and d <= _l_range[tl] \
 							and (floorf(engage_t[i] / CAV_THROW_UNIT) if ut == UnitType.CAVALRY else engage_t[i]) < float(_l_ammo[tl]) and atk_cooldown[i] <= 0.0 and atk_hit_at[i] <= 0.0:
@@ -4360,7 +4454,8 @@ func _native_decide_ready() -> bool:
 			ARROW_SHIELD_DMG, BreakReact.NONE] + BREAK_STUN + BREAK_KNOCK + [ARMOR_PREF_BASE, Tag.ANTI_ARMOR, THROW_MIN_RANGE, Tag.THROW, Tag.JAVELIN, JAVELIN_THROW_RANGE,
 			Tag.HORSE_ARCHER, HA_KITE_FOOT, HA_KITE_CAV, HA_FLEE_TIME, HA_EDGE, HA_SHOT_H, HA_FLEE_ANGLE,
 			HA_ORBIT_DIST, HA_ORBIT_SPEED, HA_ORBIT_PULL, HA_ORBIT_TURN, 0.0, HA_SHIELDED_PEN, HA_FULL_HP, HA_WOUNDED_MIN, CharacterStats.HA_MOVE_REF,
-			_near_r, NEAR_CAV_SLOW, CRIT_MULT, CRIT_MULT_LORD]),
+			_near_r, NEAR_CAV_SLOW, CRIT_MULT, CRIT_MULT_LORD,
+			1.0 if crowd_on else 0.0, CROWD_CAP, CROWD_CAP_CAV, CROWD_STEP, CROWD_KEEP, STEER_R, STEER_R_CAV, STEER_LOOK, STEER_LOOK_CAV, STEER_WAIT] + _steer_flat()),
 		[PackedFloat64Array(U_WALK), PackedFloat64Array(U_RUN), PackedFloat64Array(U_SPACING), PackedFloat64Array(U_HEIGHT)],
 		[_l_reach, _l_dmg_min, _l_dmg_max, _l_cd_min, _l_cd_max, _l_cos_half, _l_max_t, _l_acc, _l_block, _l_arrow, _l_min_d,
 			_l_close, _l_backoff, _l_knock, _l_vs_cav, _l_g_arrow, _l_g_block, _l_g_charge, _l_armor, _l_side, _l_horse_armor,
@@ -4369,6 +4464,13 @@ func _native_decide_ready() -> bool:
 			_l_mpierce, _l_vs_charge, _l_charge_stop, _l_cav_pierce, _l_move_spread, _l_crit, _l_pcrit])
 	_dc_ready = 1
 	return true
+
+
+func _steer_flat() -> Array:
+	var a := []
+	for d in STEER_DIRS:
+		a.append_array(d)
+	return a
 
 
 func _decide_soa() -> Array:
@@ -4499,7 +4601,8 @@ func _native_move_ready() -> bool:
 	native.move_setup(
 		PackedFloat64Array([CAV_CHARGE_SPEED, CAV_TURN_SLOW, CAV_TURN_FAST, CAV_PUSH_SCALE, MAX_CONTACTS, UnitType.CAVALRY,
 			State.IDLE, State.MOVE, State.ENGAGE, State.DEAD, 4.0, GUARD_COS, BRACE_CAV_SLOW, SW_CHARGE, Guard.WALL]) + l_g_charge
-			+ PackedFloat64Array([SET_SPEAR_PER_SPEED, SET_SPEAR_WALL, SET_APPROACH_COS, _set_max_reach]) + l_set,
+			+ PackedFloat64Array([SET_SPEAR_PER_SPEED, SET_SPEAR_WALL, SET_APPROACH_COS, _set_max_reach]) + l_set
+			+ PackedFloat64Array([1.0 if crowd_on else 0.0, CROWD_HOLD, CROWD_HOLD_SPEED, CAV_SIDE_PUSH, CROWD_CAV_GAP, CAV_PUSH_TURN, CAV_SIDE_MAX]),
 		u_run, l_charge, terrain.heights,
 		PackedFloat64Array([terrain.samples, terrain.cell, terrain.half_extent(), terrain.uphill_penalty, terrain.downhill_bonus,
 			terrain.ground_speed, 1.0 if has_water else 0.0, terrain.water_level if has_water else 0.0, BattleTerrain.OB_CELL,
@@ -4962,6 +5065,8 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 		desired = siege.moat_steer(p, desired)
 	# 分離力（網格鄰居）
 	var push := Vector3.ZERO
+	var fpx := 0.0      # 其中友軍推的部分
+	var fpz := 0.0
 	var my_r := rad[i]
 	var my_team := team[i]
 	var cav_speed := v.length() if ut == UnitType.CAVALRY else 0.0
@@ -5025,12 +5130,22 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 						if ahead_j > 0.0 and ahead_j * ahead_j > d2 * 0.6:
 							block = maxf(block, 1.0 - sqrt(d2) / 1.6)
 					var sd := my_r + rad[j] + 0.1
+					if crowd_on and siege == null and ut == UnitType.CAVALRY and utype[j] == UnitType.CAVALRY and team[j] == my_team and cav_speed < CAV_CHARGE_SPEED:
+						sd += CROWD_CAV_GAP
 					if d2 < sd * sd and d2 > 0.000001:
 						contacts += 1
 						var dd := sqrt(d2)
 						var k := (sd - dd) / dd
+						if crowd_on and siege == null and team[j] == my_team:
+							# 站定的人少被推，走動的人多讓開
+							var hold_i := v.length_squared() < CROWD_HOLD_SPEED * CROWD_HOLD_SPEED
+							if hold_i != (vel[j].length_squared() < CROWD_HOLD_SPEED * CROWD_HOLD_SPEED):
+								k *= CROWD_HOLD if hold_i else 2.0 - CROWD_HOLD
 						push.x += dx * k
 						push.z += dz * k
+						if team[j] == my_team:
+							fpx += dx * k
+							fpz += dz * k
 						# 騎兵衝撞：高速撞上前方的敵兵 → 傷害＋擊飛，自己也減速
 						if cav_speed > CAV_CHARGE_SPEED and team[j] != my_team and trample_cd[j] <= 0.0 \
 								and (-dx * v.x - dz * v.z) > 0.0:
@@ -5180,6 +5295,8 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 		var dlen := Vector2(desired.x, desired.z).length()
 		if dlen > 0.1:
 			want = desired / dlen
+			if crowd_on and siege == null and cav_speed < CAV_CHARGE_SPEED:
+				want += Vector3(fpx * CAV_PUSH_TURN, 0.0, fpz * CAV_PUSH_TURN)      # 被友軍擠：轉向空的那邊走開
 		var cur := atan2(facing[i].x, facing[i].z)
 		var diff := wrapf(atan2(want.x, want.z) - cur, -PI, PI)
 		var tr := lerpf(CAV_TURN_SLOW, CAV_TURN_FAST, clampf(Vector2(v.x, v.z).length() / run, 0.0, 1.0))
@@ -5187,10 +5304,17 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 		cur += turn_d
 		turn_w = absf(turn_d) / maxf(delta, 0.0001)
 		face = Vector3(sin(cur), 0.0, cos(cur))
+		if crowd_on and siege == null:
+			var tc := cos(turn_d)
+			var ts := sin(turn_d)
+			v = Vector3(v.x * tc + v.z * ts, v.y, v.z * tc - v.x * ts)      # 速度跟著馬頭轉
 		if dlen > 0.1:
 			# 急轉彎時減速（轉彎半徑），不會原地甩頭
 			desired = face * dlen * clampf(cos(diff), 0.25, 1.0)
 		push *= CAV_PUSH_SCALE
+		if crowd_on and siege == null:
+			var pf := push.x * face.x + push.z * face.z
+			push = Vector3(face.x * pf + (push.x - face.x * pf) * CAV_SIDE_PUSH, 0.0, face.z * pf + (push.z - face.z * pf) * CAV_SIDE_PUSH)
 		push += ob_push
 	elif ddl > 0.1:
 		desired *= 1.0 - block * 0.75
@@ -5229,6 +5353,15 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 	if pl > 4.0:
 		pv *= 4.0 / pl
 	var ps := push_s[i].lerp(pv, minf(1.0, 14.0 * delta))
+	if crowd_on and siege == null and ut == UnitType.CAVALRY and tree_n == Vector3.ZERO:
+		# 側推不超過前後走動速度的一定比例，馬不會橫著滑
+		var pf := ps.x * face.x + ps.z * face.z
+		var lx := ps.x - face.x * pf
+		var lz := ps.z - face.z * pf
+		var ll := sqrt(lx * lx + lz * lz)
+		var lm := absf(pf + v.x * face.x + v.z * face.z) * CAV_SIDE_MAX
+		if ll > lm:
+			ps = Vector3(face.x * pf + lx * lm / ll, 0.0, face.z * pf + lz * lm / ll)
 	push_s[i] = ps
 	if siege != null and lvl[i] == 2:
 		# 雲梯上：只能沿梯子上下，速度有上限

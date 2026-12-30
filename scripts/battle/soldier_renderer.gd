@@ -144,13 +144,15 @@ func render(bm: BattleManager, cam: Camera3D, frac: float) -> void:
 		var art: SoldierArt = _arts[bm.lo[i]]
 		var anim := bm.atk_anim[i]
 		# 舉盾中（沒在出手）：畫士兵原本的盾舉在身前的姿勢，身體轉向舉盾方向（盾朝著箭／騎兵／盾牆正面）
+		# 騎兵只舉盾、馬身不轉：不然馬會朝著射手、身體卻往別的方向跑（2026-12-30）
 		var guarding := false
 		var look := bm.facing[i]
 		if has_guard and not dead and anim <= 0.0 and art.has_guard():
 			var g := bm.guard[i]
 			if g.y > 0.0 and g.x * g.x + g.z * g.z > 0.01:
 				guarding = true
-				look = Vector3(g.x, 0.0, g.z)
+				if ut != BattleManager.UnitType.CAVALRY:
+					look = Vector3(g.x, 0.0, g.z)
 		var dir := DirectionUtil.resolve_with(look, cam_basis, dir_count, mirror)
 		var kind := SoldierArt.Kind.IDLE
 		var t := now + i * 0.37
