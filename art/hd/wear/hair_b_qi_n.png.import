@@ -1,3 +1,15 @@
 [remap]
 
 importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://ebleg3q8griy"
+path="res://.godot/imported/hair_b_qi_n.png-52bd8e00725725c4cb8c9f03279dc649.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/hair_b_qi_n.png"
+dest_files=["res://.godot/imported/hair_b_qi_n.png-52bd8e00725725c4cb8c9f03279dc649.ctex"]
+
+[params]
+

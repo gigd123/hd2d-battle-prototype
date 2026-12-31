@@ -16,6 +16,7 @@ const D := "res://tools/sprite_baker/nation_parts_d.gd"
 const E := "res://tools/sprite_baker/nation_parts_e.gd"
 const F := "res://tools/sprite_baker/nation_parts_f.gd"
 const L2 := "res://tools/sprite_baker/lord_parts_2.gd"
+const L5 := "res://tools/sprite_baker/lord_parts_5.gd"
 ## 圖層 → [零件檔, 零件...]。最後可以加 "-名字"：拿掉名字這樣開頭的（長披風會擋到武器，武器卻不知道有披風）
 const PIECES := {
 	"body_a_none": [A, "armor_linen_tunic"],
@@ -60,6 +61,7 @@ const PIECES := {
 	"helm_own_f_darovik": [F, "helm_ironhorn"],
 	"body_own_d_eskil": [L2, "armor_d_eskil"],
 	"helm_own_d_eskil": [L2, "helm_d_eskil"],
+	"body_own_b_pengjichu": [L5, "armor_b_pengjichu"],
 	"quiver": [A, "quiver_hip"],
 }
 ## 頭盔的零件檔裡連著臉與頭髮，這裡拿掉：換誰戴就露誰的臉
@@ -74,6 +76,7 @@ const PEOPLE := {
 	"a_barnaby": {"skin": TAN, "hair": Color(0.42, 0.38, 0.33), "beard": 2, "style": "bald"},
 	"b_ahe": {"skin": SKIN, "hair": Color(0.09, 0.07, 0.07), "style": "knot", "band": Color(0.50, 0.42, 0.30)},
 	"b_qi": {"skin": TAN, "hair": Color(0.10, 0.08, 0.08), "beard": 1, "style": "knot", "band": B_RED_D},
+	"b_pengjichu": {"skin": SKIN, "hair": Color(0.09, 0.07, 0.07), "beard": 1, "style": "knot", "band": Color(0.60, 0.42, 0.18)},
 	"f_darovik": {"skin": TAN, "hair": Color(0.08, 0.06, 0.06), "beard": 2, "style": "long"},
 	"c_nisha": {"skin": PALE, "hair": Color(0.72, 0.58, 0.36), "woman": true, "style": "short", "tail": "pair"},
 	"c_talvi": {"skin": TAN, "hair": Color(0.58, 0.57, 0.55), "beard": 1, "style": "long"},

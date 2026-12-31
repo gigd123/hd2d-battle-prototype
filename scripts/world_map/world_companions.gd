@@ -456,13 +456,17 @@ static func outfit(id: String, t: Dictionary, wear: Dictionary, base: String, ba
 	if not (wear.has("body") or wear.has("head")):
 		return "look_" + base
 	var home: String = def(id)["nation"]
-	var fam: bool = def(id)["grade"] == "famous"          # 名將自己的盔甲有專屬的圖
+	var art := BakedSpriteSet.get_set(WearSet.ART, true)
+	var fam := art != null and art.has_layer("body_own_" + id)          # 名將、彭季楚自己的盔甲有專屬的圖
+	var hat := art != null and art.has_layer("helm_own_" + id)
 	var own := {}
 	for part in ["head", "body"]:
 		own[part] = str(wear.get(part, "armor:%s:%s" % [t["armor"][part], home] if t["armor"][part] != "none" else ""))
+	if fam and not hat and not wear.has("head"):          # 彭季楚本來就不戴頭盔
+		own["head"] = ""
 	var from: String = WearSet.WEAPONS_FROM.get(base, base) if wear.has("body") or not fam else base
 	return WearSet.name_of(id, own["body"], own["head"], home, "look_" + from, bare,
-		t["line"] == "archer" or "bow" in str(t.get("kit", {}).get("weapon", "")), fam and not wear.has("body"), fam and not wear.has("head"))
+		t["line"] == "archer" or "bow" in str(t.get("kit", {}).get("weapon", "")), fam and not wear.has("body"), hat and not wear.has("head"))
 
 
 # ---------------------------------------------------------------------------

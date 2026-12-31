@@ -1,3 +1,15 @@
 [remap]
 
 importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://ocnye50iu2d"
+path="res://.godot/imported/face_c_nisha.png-e76b943843cae9c404505fd31bde38ec.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/face_c_nisha.png"
+dest_files=["res://.godot/imported/face_c_nisha.png-e76b943843cae9c404505fd31bde38ec.ctex"]
+
+[params]
+

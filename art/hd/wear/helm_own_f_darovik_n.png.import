@@ -1,3 +1,15 @@
 [remap]
 
 importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://ir11uu3o0dd"
+path="res://.godot/imported/helm_own_f_darovik_n.png-80ee53267fcaf4239b3d7376af1b07f6.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_own_f_darovik_n.png"
+dest_files=["res://.godot/imported/helm_own_f_darovik_n.png-80ee53267fcaf4239b3d7376af1b07f6.ctex"]
+
+[params]
+

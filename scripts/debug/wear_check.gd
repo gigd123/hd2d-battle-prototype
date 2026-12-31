@@ -32,6 +32,7 @@ func _ready() -> void:
 			bad.append(nation)
 	chk("沒穿盔甲時各國都有便服", bad.is_empty(), str(bad))
 	# 夥伴
+	GameConfig.hd_scene = true
 	var w := WorldState.new_game()
 	var t0 := Time.get_ticks_usec()
 	n = 0
@@ -53,7 +54,7 @@ func _ready() -> void:
 					var a := SoldierArt.for_loadout(l)
 					var acts := a.actions.keys()
 					if a.hd == null or not acts.has("attack") or _holes(bs):
-						bad.append([look, acts])
+						bad.append([look, acts, a.hd != null, _holes(bs)])
 	chk("夥伴每個階段換上盔甲都合成得出來", bad.is_empty() and n > 60, "%d 種配置，排圖平均 %.0f 毫秒 %s" % [n, (Time.get_ticks_usec() - t0) / 1000.0 / n, str(bad.slice(0, 5))])
 	# 玩家
 	var name := WearSet.name_of("player", "armor:plate:a", "armor:helmet:a", "a", "player")

@@ -1,3 +1,15 @@
 [remap]
 
 importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://drfbeixs0pr6o"
+path="res://.godot/imported/helm_own_d_eskil.png-c1580b6c7baa192146a34a9ca667abe0.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_own_d_eskil.png"
+dest_files=["res://.godot/imported/helm_own_d_eskil.png-c1580b6c7baa192146a34a9ca667abe0.ctex"]
+
+[params]
+

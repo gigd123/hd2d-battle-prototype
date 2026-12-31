@@ -1,3 +1,15 @@
 [remap]
 
 importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b6nj3uft5f43b"
+path="res://.godot/imported/body_c_brigandine_n.png-c96d4359a9c0df721de35ac521d09af4.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_c_brigandine_n.png"
+dest_files=["res://.godot/imported/body_c_brigandine_n.png-c96d4359a9c0df721de35ac521d09af4.ctex"]
+
+[params]
+

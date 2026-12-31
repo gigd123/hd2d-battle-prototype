@@ -1,3 +1,15 @@
 [remap]
 
 importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://d230mx62cnsne"
+path="res://.godot/imported/body_c_none_n.png-13a22c2eb1deb72989aa60e427cad755.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_c_none_n.png"
+dest_files=["res://.godot/imported/body_c_none_n.png-13a22c2eb1deb72989aa60e427cad755.ctex"]
+
+[params]
+

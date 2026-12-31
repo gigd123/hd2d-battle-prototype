@@ -1,3 +1,15 @@
 [remap]
 
 importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bywpqp4j3abp7"
+path="res://.godot/imported/quiver_n.png-89e5d1bc1a642cbe09b8f819c62edc38.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/quiver_n.png"
+dest_files=["res://.godot/imported/quiver_n.png-89e5d1bc1a642cbe09b8f819c62edc38.ctex"]
+
+[params]
+

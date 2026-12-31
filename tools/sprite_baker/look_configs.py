@@ -267,7 +267,16 @@ def wear():
         if not n.startswith('face_'): l.update({'hold_gap':0.16,'occluded_by':['dummy_head'] if n.startswith('body_') else ['dummy_body','dummy_head']})
         L.append(l)
     dump({'extends':'hd_knight.json','name':'wear','source':'hd:h_wear','layers':L},D+'hd_wear.json')
-    return ['hd_wear '+n for n in names]
+    # 彭季楚的戟、雙手劍是專屬的，原本那套照長披風挖過：換了盔甲時用這一份（不算披風）
+    c=json.load(open(D+'look_z_b_pengjichu.json'))
+    c['name']='look_z_b_pengjichu_wear'
+    c['layers'][0].update({'name':'hold','exclude':['Body__Cape*'],'holdout_only':True})
+    for l in c['layers'][1:]: l['occluded_by']=['hold']
+    arms=[l['name'] for l in c['layers'][1:]]
+    dump(c,D+'look_z_b_pengjichu_wear.json')
+    return ['hd_wear '+n for n in names]+['look_z_b_pengjichu_wear '+n for n in arms]
+
+
 if __name__ == '__main__':
     if sys.argv[1] == 'wear':
         print('\n'.join(wear()))

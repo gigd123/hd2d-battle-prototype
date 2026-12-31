@@ -1,3 +1,15 @@
 [remap]
 
 importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://j62mxjxopjhn"
+path="res://.godot/imported/face_f_darovik.png-4aa3309e0052dfde5b63e4ea628ae4e6.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/face_f_darovik.png"
+dest_files=["res://.godot/imported/face_f_darovik.png-4aa3309e0052dfde5b63e4ea628ae4e6.ctex"]
+
+[params]
+

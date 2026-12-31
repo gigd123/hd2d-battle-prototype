@@ -1,3 +1,15 @@
 [remap]
 
 importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://negi2pg83mmn"
+path="res://.godot/imported/helm_a_helmet_n.png-11d5557e170b64d52c2d87a91ebf2374.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_a_helmet_n.png"
+dest_files=["res://.godot/imported/helm_a_helmet_n.png-11d5557e170b64d52c2d87a91ebf2374.ctex"]
+
+[params]
+

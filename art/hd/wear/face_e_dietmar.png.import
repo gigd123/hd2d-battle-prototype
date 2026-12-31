@@ -1,3 +1,15 @@
 [remap]
 
 importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://j21xkyl1fmvn"
+path="res://.godot/imported/face_e_dietmar.png-aa405210283da61c05b6b658232b7f3f.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/face_e_dietmar.png"
+dest_files=["res://.godot/imported/face_e_dietmar.png-aa405210283da61c05b6b658232b7f3f.ctex"]
+
+[params]
+

@@ -1,3 +1,15 @@
 [remap]
 
 importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b323we44o1sx1"
+path="res://.godot/imported/tail_a_colette_n.png-b2b235d2b4b3509943adc56d38ff3db7.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/tail_a_colette_n.png"
+dest_files=["res://.godot/imported/tail_a_colette_n.png-b2b235d2b4b3509943adc56d38ff3db7.ctex"]
+
+[params]
+

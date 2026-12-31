@@ -1,3 +1,15 @@
 [remap]
 
 importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://c38f6lc7oncgg"
+path="res://.godot/imported/hair_c_nisha_n.png-c08486be51e289ea8d7ccdc483b7d4eb.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/hair_c_nisha_n.png"
+dest_files=["res://.godot/imported/hair_c_nisha_n.png-c08486be51e289ea8d7ccdc483b7d4eb.ctex"]
+
+[params]
+

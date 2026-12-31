@@ -1,3 +1,15 @@
 [remap]
 
 importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bqoso4godemhe"
+path="res://.godot/imported/body_e_plate_n.png-4aa3ddbdf3fed87eabe11715b9733044.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_e_plate_n.png"
+dest_files=["res://.godot/imported/body_e_plate_n.png-4aa3ddbdf3fed87eabe11715b9733044.ctex"]
+
+[params]
+

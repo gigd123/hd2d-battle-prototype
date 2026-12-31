@@ -1,3 +1,15 @@
 [remap]
 
 importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b3jmgyb6ysg0x"
+path="res://.godot/imported/body_d_gambeson_n.png-270f7d7323f043dbbfcd8e1bd6a1bb96.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_d_gambeson_n.png"
+dest_files=["res://.godot/imported/body_d_gambeson_n.png-270f7d7323f043dbbfcd8e1bd6a1bb96.ctex"]
+
+[params]
+

@@ -1,3 +1,15 @@
 [remap]
 
 importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://ucxvgaiwu11r"
+path="res://.godot/imported/tail_d_solveig_n.png-79263ead3a9f44ae4e55e744614c6101.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/tail_d_solveig_n.png"
+dest_files=["res://.godot/imported/tail_d_solveig_n.png-79263ead3a9f44ae4e55e744614c6101.ctex"]
+
+[params]
+

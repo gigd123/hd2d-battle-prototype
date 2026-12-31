@@ -1,3 +1,15 @@
 [remap]
 
 importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bkp6bioks5t5t"
+path="res://.godot/imported/hair_a_barnaby_n.png-ff0e939d1db68eda1f58d08b27795fd8.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/hair_a_barnaby_n.png"
+dest_files=["res://.godot/imported/hair_a_barnaby_n.png-ff0e939d1db68eda1f58d08b27795fd8.ctex"]
+
+[params]
+

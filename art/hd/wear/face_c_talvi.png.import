@@ -1,3 +1,15 @@
 [remap]
 
 importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b0vq4yt3112cv"
+path="res://.godot/imported/face_c_talvi.png-f9edfb6d60417a0ea1792da0fcd9290f.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/face_c_talvi.png"
+dest_files=["res://.godot/imported/face_c_talvi.png-f9edfb6d60417a0ea1792da0fcd9290f.ctex"]
+
+[params]
+

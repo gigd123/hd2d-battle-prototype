@@ -1,3 +1,15 @@
 [remap]
 
 importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dj2t6g8hvw6qe"
+path="res://.godot/imported/hair_d_eskil.png-dc6c1d37c7960bf80ec5bba318e3e47f.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/hair_d_eskil.png"
+dest_files=["res://.godot/imported/hair_d_eskil.png-dc6c1d37c7960bf80ec5bba318e3e47f.ctex"]
+
+[params]
+

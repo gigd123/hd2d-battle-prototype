@@ -1,3 +1,15 @@
 [remap]
 
 importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bsc2mbiw1fuyw"
+path="res://.godot/imported/face_d_solveig_n.png-906c21ee7ba235913de2d9c40e39dfcc.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/face_d_solveig_n.png"
+dest_files=["res://.godot/imported/face_d_solveig_n.png-906c21ee7ba235913de2d9c40e39dfcc.ctex"]
+
+[params]
+

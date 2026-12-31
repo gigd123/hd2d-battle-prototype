@@ -1,3 +1,15 @@
 [remap]
 
 importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cqxyf5egtay3i"
+path="res://.godot/imported/face_b_ahe_n.png-26330ed37109007a4450383741a89ea5.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/face_b_ahe_n.png"
+dest_files=["res://.godot/imported/face_b_ahe_n.png-26330ed37109007a4450383741a89ea5.ctex"]
+
+[params]
+

@@ -15,7 +15,7 @@ const LIKE := {
 }
 ## 這些外型的武器照自己的披風、體型烘的，換了身體盔甲就對不上，改拿同國沒有披風的那一套（沒有的武器用通用的）
 const WEAPONS_FROM := {"b_elite_dao": "b_heavy_dao", "b_hongyi_rider": "b_armored_cav", "f_iron_horn": "f_heavy_cav",
-	"v_d_eskil": "d_berserker", "s_maiden_axe": "d_heavy_sword"}
+	"v_d_eskil": "d_berserker", "z_b_pengjichu": "z_b_pengjichu_wear", "s_maiden_axe": "d_heavy_sword"}
 
 var _src: BakedSpriteSet                   # 盾與武器
 var _wear: BakedSpriteSet
