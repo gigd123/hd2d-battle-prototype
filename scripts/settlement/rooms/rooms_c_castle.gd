@@ -88,7 +88,7 @@ const CASTLES := {
 	"c_castle_isle": {"base": "noble", "name": "霜島堡",
 		"on_wall": [["hang", "w", -1.9, {"id": "portrait1", "y": 2.7, "s": 1.7, "z": 0.3}], ["hang", "w", 4.7, {"id": "portrait3", "y": 2.7, "s": 1.7, "z": 0.3}], ["hang", "e", 4.4, {"id": "portrait2", "y": 2.7, "s": 1.7, "z": 0.3}], ["shelf", "e", -4.1, {"id": "books", "s": 1.4}], ["trophy", "s", 4.6, {"y": 2.7, "s": 0.9}]],
 		"parts_list": [["armor", -6.6, -5.0, 60], ["desk", 5.4, 6.4, 180], ["furrug", -5.4, 7.2, 30, {"s": 1.1, "fur": "snow"}], ["sled", -7.3, 8.6, 90]], "people": [["folk", [Vector2(-5.6, 5.4)], E]]},
-	# 寒崖堡：托爾本男爵住進部落式的獵廳 → 石座、灰旗、盔甲掛在獵獲旁邊
+	# 寒崖堡：貴族（現在是泰特男爵）住進部落式的獵廳 → 石座、灰旗、盔甲掛在獵獲旁邊
 	"c_castle_cliff": {"base": "lodge", "name": "寒崖堡", "without": ["throne"],
 		"on_wall": [["banner", "s", -4.0, {"y": 3.6, "w": 1.1, "ln": 1.7}], ["banner", "s", 4.0, {"y": 3.6, "w": 1.1, "ln": 1.7}], ["hang", "e", 2.4, {"id": "swords", "y": 2.4, "s": 1.5, "z": 0.36}]],
 		"parts_list": [["throne", 0, -5.8, 0, {"kind": "stone"}], ["armor", -3.0, -6.2, 15], ["armor", 3.0, -6.2, -15], ["bear", 8.8, 5.6, -140]], "people": [["swordsman", [Vector2(6.2, 3.6)], E]]},

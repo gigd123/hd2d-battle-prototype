@@ -118,6 +118,7 @@ const HORSES := {
 	"royal_horse_a_deane": {"name": "優質重型戰馬", "hp": 180.0, "armor_reduce": 0.35, "speed": 1.0, "art": "horse_l_a_deane"},
 	"royal_horse_a_hobart": {"name": "優質重型戰馬", "hp": 180.0, "armor_reduce": 0.35, "speed": 1.0, "art": "horse_l_a_hobart"},
 	"royal_horse_a_durand": {"name": "優質重型戰馬", "hp": 180.0, "armor_reduce": 0.35, "speed": 1.0, "art": "horse_l_a_durand"},
+	"royal_horse_a_cheff": {"name": "優質重型戰馬", "hp": 180.0, "armor_reduce": 0.35, "speed": 1.0, "art": "horse_l_a_cheff"},
 	"royal_horse_b_xiedong": {"name": "鴻翼戰馬", "hp": 185.0, "armor_reduce": 0.37, "speed": 1.0, "art": "horse_l_b_xiedong"},
 	"royal_horse_f_moragh": {"name": "優質重型戰馬", "hp": 180.0, "armor_reduce": 0.35, "speed": 1.0, "art": "horse_l_f_moragh"},
 	"royal_horse_a_marshal": {"name": "優質重型戰馬", "hp": 180.0, "armor_reduce": 0.35, "speed": 1.0, "art": "horse_l_a_marshal"},

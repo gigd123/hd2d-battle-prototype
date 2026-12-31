@@ -25,7 +25,7 @@ const TRAITS := {
 }
 ## 每位領主 1～2 種。Leo 設定過的照設定，其餘是 Claude 排的。鍵是 look，凌鎮嶽是 guhong；境外部落的領主沒有
 const NATURE := {
-	"a_king": ["warlike", "proud"], "a_marshal": ["upright", "loyal"], "a_edwin": ["kind"], "a_marcel": ["greedy"], "a_gerwin": ["upright"], "a_clement": ["pragmatic"],
+	"a_king": ["warlike", "proud"], "a_marshal": ["upright", "loyal"], "a_edwin": ["kind"], "a_cheff": ["pragmatic"], "a_gerwin": ["upright"], "a_clement": ["pragmatic"],
 	"a_grant": ["warlike", "loyal"], "a_hesser": ["proud"], "a_reynard": ["pragmatic"], "a_corwin": ["wary"], "a_rupert": ["loyal"], "a_beaumont": ["greedy", "proud"],
 	"a_deane": ["warlike"], "a_ashlin": ["kind"], "a_oswin": ["pragmatic"], "a_chris": ["upright"], "a_durand": ["greedy"], "a_edward": ["upright", "warlike"],
 	"a_alban": ["upright"], "a_tobin": ["warlike"], "a_jerome": ["pragmatic"], "a_wilbur": ["kind"], "a_glenn": ["greedy"],
@@ -33,7 +33,7 @@ const NATURE := {
 	"b_cao": ["loyal", "proud"], "b_xiedong": ["kind"], "b_wei": ["upright"], "b_heshuo": ["warlike"], "b_zhou": ["pragmatic"], "b_huoyuan": ["kind"], "b_pei": ["proud"],
 	"b_xue": ["loyal"], "b_qin": ["warlike"], "b_shenyue": ["pragmatic"], "b_hanlie": ["warlike", "proud"], "b_tian": ["kind"], "b_du": ["wary"],
 	"c_king": ["wary", "pragmatic"], "c_elin": ["kind"], "c_haakon": ["warlike"], "c_usha": ["wary"], "c_herold": ["kind", "pragmatic"], "c_signe": ["loyal"],
-	"c_rodmar": ["proud"], "c_ulfar": ["warlike"], "c_adalbert": ["upright"], "c_torben": ["pragmatic"], "c_naima": ["kind"], "c_jorg": ["greedy"],
+	"c_rodmar": ["proud"], "c_ulfar": ["warlike"], "c_adalbert": ["upright"], "c_ttt1619": ["pragmatic", "kind"], "c_naima": ["kind"], "c_jorg": ["greedy"],
 	"c_anselm": ["upright"], "c_tibor": ["loyal"], "c_herbert": ["pragmatic"],
 	"d_chief": ["warlike", "proud"], "d_harvar": ["pragmatic"], "d_bengt": ["upright", "pragmatic"], "d_sigrid": ["upright", "warlike"], "d_branka": ["warlike"], "d_gorm": ["proud"],
 	"d_magnus": ["upright"], "d_jorn": ["kind"], "d_halstein": ["loyal"], "d_ingvi": ["upright"], "d_folke": ["warlike", "loyal"], "d_runa": ["wary"], "d_torvald": ["kind"], "d_oddny": ["greedy"],
@@ -51,9 +51,13 @@ const CIRCLES := [
 	{"with": ["guhong", "b_xuzhong", "b_xiedong", "b_shenyue"], "add": 40},                          # 長城的將領
 	{"with": ["d_bengt", "d_jorn", "d_magnus", "d_folke", "d_torvald"], "add": 40},                  # 貓爪團
 	{"with": ["c_elin", "c_usha", "c_herold", "c_signe", "c_ulfar", "c_naima"], "add": 15},          # 雪境部落
-	{"with": ["c_king", "c_haakon", "c_rodmar", "c_adalbert", "c_torben", "c_jorg", "c_anselm", "c_tibor", "c_herbert"], "add": 10},      # 外來的貴族騎士
+	{"with": ["c_king", "c_haakon", "c_rodmar", "c_adalbert", "c_ttt1619", "c_jorg", "c_anselm", "c_tibor", "c_herbert"], "add": 10},      # 外來的貴族騎士
 ]
-const TIES := {"a_chris|a_edward": 30, "a_chris|a_gerwin": 30, "a_edward|a_grant": 30, "b_cao|b_emperor": 35, "e_king|e_konrad": 15}      # 好友、堂兄弟、舅甥、親信；鍵照字母順序
+## 好友、堂兄弟、舅甥、親信；鍵照字母順序
+const TIES := {"a_chris|a_edward": 30, "a_chris|a_gerwin": 30, "a_edward|a_grant": 30, "b_cao|b_emperor": 35, "e_king|e_konrad": 15,
+	"a_cheff|a_chris": 36, "a_cheff|a_edward": 36,            # 謝弗跟這兩位交好（Leo 2026-12-31）
+	# 泰特是貴族，但跟雪境部落的領主也處得來（Leo 2026-12-31）；烏爾法好戰，跟溫厚的本來合不來，多補一點
+	"c_elin|c_ttt1619": 10, "c_herold|c_ttt1619": 10, "c_naima|c_ttt1619": 10, "c_signe|c_ttt1619": 10, "c_ttt1619|c_ulfar": 20, "c_ttt1619|c_usha": 10}
 const FADE_DAYS := 10                      # 發生過的事每幾天淡掉 1 點
 # --- 領主之間發生的事 ---
 const LORDS_WON := 2                       # 一起打贏、一起攻下據點

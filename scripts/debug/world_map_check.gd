@@ -1380,7 +1380,7 @@ func _five_lords() -> void:
 			var id: String = p["id"]
 			var gone: float = (p["pos"] as Vector2).distance_to(last.get(id, p["pos"]))
 			walked[id] = float(walked.get(id, 0.0)) + gone
-			still[id] = float(still.get(id, 0.0)) + WorldState.TICK if gone == 0.0 and p["inside"] == "" and p["fight"] == "" and p["siege"] == "" else 0.0
+			still[id] = float(still.get(id, 0.0)) + WorldState.TICK if gone == 0.0 and p["inside"] == "" and p["fight"] == "" and p["siege"] == "" and not WorldSiege.storming(w, p) else 0.0      # 在城外幫守軍打攻城戰的不算停住
 			var with := not WorldCampaign.of(w, id).is_empty()
 			if with != bool(army.get(id, false)):      # 剛加入或離開大軍：重新算
 				army[id] = with

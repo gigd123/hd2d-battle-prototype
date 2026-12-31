@@ -91,7 +91,7 @@ const FACTION := {
 		{"id": "a_gale", "name": "疾風騎士", "look": "k_a_gale", "line": "cavalry", "tier": 4, "start": true, "lord_only": "愛德華與葛蘭特",
 			"mix": MIX_GALE, "armor": TroopTree.A_PLATE, "horse": "gale_horse", "tags": ["avoid_spears"], "origin": "領主的私兵（不從民兵開始，沒有更高階）", "upgrades": []},
 		# 鐵岩騎士：慢而硬，沒有騎槍。馬上先射兩支弩再衝，下馬步戰時也先射弩再近戰；鐵岩錘專打重甲
-		{"id": "a_ironrock", "name": "鐵岩騎士", "look": "k_a_ironrock", "line": "cavalry", "tier": 4, "start": true, "lord_only": "克里斯與葛爾文",
+		{"id": "a_ironrock", "name": "鐵岩騎士", "look": "k_a_ironrock", "line": "cavalry", "tier": 4, "start": true, "lord_only": "克里斯、葛爾文與謝弗",
 			"kit": {"weapon": "ironrock_mace", "shield": "cav_fine", "ranged": "cav_xbow", "volley": 2, "foot_ranged": "crossbow", "over": {"armor_reduce": 0.75}},
 			"armor": TroopTree.A_ROYAL, "horse": "ironrock_horse", "tags": ["avoid_spears"], "origin": "領主的私兵（不從民兵開始，沒有更高階）", "upgrades": []},
 	],
@@ -120,5 +120,9 @@ const FACTION := {
 		{"id": "gerwin", "name": "葛爾文的軍團", "army": [
 			["a_ironrock", 10], ["a_light_cav", 3], ["a_noble_cav", 3], ["a_knight", 13], ["a_heavy_knight", 10],
 			["a_spearman", 11], ["a_swordsman", 10], ["a_heavy_inf", 22], ["a_archer", 9], ["a_crossbow", 9]]},
+		# 謝弗（Leo 2026-12-31）：騎兵 35%，其中鐵岩騎士佔全軍 15%。步兵與弓弩的分法是我們先訂的：指揮型，步兵 40、弓弩 25
+		{"id": "cheff", "name": "謝弗的軍團", "army": [
+			["a_ironrock", 15], ["a_noble_cav", 4], ["a_knight", 8], ["a_heavy_knight", 8],
+			["a_spearman", 7], ["a_swordsman", 5], ["a_heavy_inf", 28], ["a_archer", 11], ["a_crossbow", 14]]},
 	],
 }

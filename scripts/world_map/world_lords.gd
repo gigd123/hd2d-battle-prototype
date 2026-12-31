@@ -272,7 +272,7 @@ static func _raid(w: WorldState, p: Dictionary) -> Array:
 	return out
 
 
-## 駐守：駐地外圍兩圈、直直走得到的點（太少時加幾個要繞路的）。境外（長城外、北方雪山）不去；keep 的連國境都不出
+## 駐守：駐地外圍兩圈、直直走得到的點（太少時加幾個要繞路的）。境外（長城外、北方雪山）不去；keep、homeland 的連國境都不出
 static func _guard_points(d: Dictionary, seat: Dictionary) -> Array:
 	var g := WorldDefs.grid
 	var home := WorldState.gate(seat)
@@ -281,7 +281,7 @@ static func _guard_points(d: Dictionary, seat: Dictionary) -> Array:
 	for r in WorldDefs.BEAT_RINGS:
 		for k in 8:
 			var at := g.open_near(home + Vector2.from_angle(TAU * k / 8.0) * r * WorldDefs.stretch, 8.0 * WorldDefs.stretch)
-			if at == Vector2.INF or g.nation_at(at) == "" or (d.get("keep", false) and g.nation_at(at) != d["nation"]):
+			if at == Vector2.INF or g.nation_at(at) == "" or ((d.get("keep", false) or d.get("homeland", false)) and g.nation_at(at) != d["nation"]):
 				continue
 			if g.clear(home, at):
 				out.append(at)

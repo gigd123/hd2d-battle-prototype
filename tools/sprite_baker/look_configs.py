@@ -220,6 +220,11 @@ LORDS = [
     ('w_d_oddny', ['javelin', 'axe_hl'], 'block', None, 1.08),
     ('w_e_rudolf', ['sword'], 'block', None, 1.05),
     ('w_e_greta', ['crossbow', 'sword'], None, None, 1.08),
+    # Leo 2026-12-31 指定的兩位，外型在 lord_parts_5.gd
+    ('z_a_cheff', ['sword', 'greatsword', 'lance'], 'block', 'horse_l_a_cheff', 1.05),
+    ('z_c_ttt1619', ['bow', 'crossbow', 'axe_ts'], None, 'horse_c_noble', 1.08),
+    # 承胤的夥伴彭季楚（2026-12-31）：戟馬上平舉、掄砍，步戰雙手劍
+    ('z_b_pengjichu', ['ji', 'greatsword', 'lance'], None, 'horse_b_elite', 1.06),
     # 境外蠻族的 25 位領主，外型在 lord_parts_4.gd
     ('x_n_talhan', ['bow', 'sword'], None, 'horse_n_hawk', 1.05),
     ('x_n_sulana', ['bow', 'sword'], None, 'horse_n_swift', 1.06),

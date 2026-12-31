@@ -243,6 +243,16 @@ func _acts() -> void:
 	# 去敵境
 	var raids := func(look): return WorldTemper.raid_count(WorldLords.def_of(w.party(id.call(look))))
 	chk("好戰的多去、溫厚的不去；艾森哈特照樣不出國境", raids.call("a_deane") == 3 and raids.call("a_ashlin") == 0 and raids.call("b_qin") == 1 and raids.call("b_wei") == 0 and raids.call("e_konrad") == 0)
+	# 泰特（Leo 2026-12-31）：召集一定來、也肯出國境；沒有召集就守在國內。跟部落領主比一般貴族好
+	var ttt: String = id.call("c_ttt1619")
+	var td := WorldLords.def_of(w.party(ttt))
+	var abroad := WorldDefs.settlement("e_castle")
+	chk("泰特：召集一定到，平時不出國境", c.call("c_ttt1619") == 100 and c.call("c_ttt1619", "c_castle_east") == 100 and raids.call("c_ttt1619") == 0
+		and WorldSiege._may_go(td, abroad, true) and not WorldSiege._may_go(td, abroad) and WorldLords._beat(w, w.party(ttt)).all(func(q): return WorldDefs.grid.nation_at(q) == "c"), "、".join(WorldTemper.habits(w, ttt)))
+	var tribe := ["c_elin", "c_usha", "c_herold", "c_signe", "c_ulfar", "c_naima"]
+	var warm := func(look): return tribe.reduce(func(n, k): return n + WorldBonds.base(id.call(look), id.call(k)), 0) / 6.0
+	chk("泰特跟部落領主的交情比其他貴族好", ["c_haakon", "c_rodmar", "c_adalbert", "c_jorg", "c_anselm", "c_tibor", "c_herbert"].all(func(k): return warm.call("c_ttt1619") >= warm.call(k) + 8.0), "%.0f，哈康 %.0f" % [warm.call("c_ttt1619"), warm.call("c_haakon")])
+	chk("謝弗跟愛德華、克里斯是朋友", ["a_edward", "a_chris"].all(func(k): return WorldTemper.friends(w, id.call("a_cheff"), id.call(k))), "%d、%d" % [WorldBonds.base(id.call("a_cheff"), id.call("a_edward")), WorldBonds.base(id.call("a_cheff"), id.call("a_chris"))])
 	# 境外部落、玩家、強盜照舊
 	chk("沒有性格的不受影響", WorldTemper.rate(w.player(), "dare") == 1.0 and WorldTemper.answer_chance(w, WorldDefs.PLAYER) == 100)
 	# 貓爪團：山貓的城堡被一支軍隊圍住，國王不會召集，好友自己約好去救

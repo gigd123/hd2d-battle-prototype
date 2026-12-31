@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cttvfivbbetri"
+path="res://.godot/imported/spear_n.png-916c758a0d10f637de4a46ac9b87ab14.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_z_a_cheff/spear_n.png"
+dest_files=["res://.godot/imported/spear_n.png-916c758a0d10f637de4a46ac9b87ab14.ctex"]
+
+[params]
+
