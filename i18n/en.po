@@ -898,6 +898,15 @@ msgstr "Great hammer"
 msgid "騎弩"
 msgstr "Cavalry crossbow"
 
+msgid "孤鴻斬"
+msgstr "Lone swan blade"
+
+msgid "震天弓"
+msgstr "Skyshaker bow"
+
+msgid "騎戟"
+msgstr "Cavalry halberd"
+
 msgid "精製長戟"
 msgstr "Fine halberd"
 

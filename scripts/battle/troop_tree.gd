@@ -473,7 +473,7 @@ static func _finish_extra(c: Dictionary) -> void:
 
 
 ## 騎兵武器落馬後換成的步兵武器
-const FOOT_OF := {"cav_sword": "sword", "cav_greatsword": "greatsword", "cav_axe": "axe_hl", "lynx_axe": "axe_hl", "ironrock_mace": "ironrock_mace_foot", "cav_great_axe": "axe_ts_fine", "cav_ji": "greatsword", "cav_mace": "mace_hs", "cav_great_hammer": "great_hammer"}
+const FOOT_OF := {"cav_sword": "sword", "cav_greatsword": "greatsword", "cav_axe": "axe_hl", "lynx_axe": "axe_hl", "ironrock_mace": "ironrock_mace_foot", "cav_great_axe": "axe_ts_fine", "cav_ji": "greatsword", "cav_mace": "mace_hs", "cav_great_hammer": "great_hammer", "cav_guhong_zhan": "guhong_zhan_foot"}
 
 
 ## 騎射手、配弓弩的騎兵自己下馬後改拿的弓弩（2026-12-28 Leo）：同一級的步弓，射得比騎弓遠、準；沒列的照拿原本那把

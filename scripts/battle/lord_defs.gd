@@ -5,7 +5,7 @@ class_name LordDefs
 ## hp = 上戰場時自己的血量（馬另外算），野戰、街道、攻城都一樣（Leo 2026-12-31）：先照底子兵種（100 × 體魄）的 2 倍算好填進來，
 ##   要調哪一位就直接改他那一格。換底子兵種時血量不會自己變。
 ## 每位在 UnitDefs 多一個配置 "ld:<id>"（TroopTree.build_configs），不進兵種選單；戰鬥設定直接寫 loadout 就能放進軍隊，
-## 那一隊有他的時候，電腦主將就是他（battle_morale.gd）。孤鴻的外型在 h_guhong（玩家可選的英雄），不在這張表。
+## 那一隊有他的時候，電腦主將就是他（battle_morale.gd）。凌鎮嶽的外型跟玩家可選的英雄同一個模型（h_guhong）。
 ##
 ## 國王的武器照 Leo 2026-12-24 的設定，用武器表現有的武器拼（C 國王 弓＋大劍、E 國王 劍＋盾，都沒有新武器或新數值）：
 ##   E 國王的重弩目前只背著（騎兵沒有裝填弩的動作）；D 國王的投擲矛也只背著（投擲斧照精銳狂戰士，會丟）。
@@ -57,6 +57,9 @@ const LORDS := [
 	# B 承胤帝國
 	{"id": "b_emperor", "fac": "b", "name": "陸承衍", "title": "皇帝", "hp": 240, "troop": "b_elite_cav", "kit": 0, "horse": "heavy_horse_b_emperor"},
 	{"id": "b_heshuo", "fac": "b", "name": "賀朔", "title": "將軍", "hp": 240, "troop": "b_elite_cav", "kit": 0},
+	# 凌鎮嶽（Leo 2026-12-31）：血量 300，用玩家操控的那個模型、孤鴻斬與震天弓。代號不加 b_，大地圖的性格、交情、統率、城主房間早就用 guhong
+	{"id": "guhong", "fac": "b", "name": "凌鎮嶽", "epithet": "「孤鴻」", "title": "將軍", "hp": 300, "troop": "b_hongyi_rider",
+		"kit": {"weapon": "cav_guhong_zhan", "ranged": "zhentian_bow_troop", "over": {"armor_reduce": 0.72}}, "look": "h_guhong"},
 	# 韓書（Leo 2026-12-27；原本叫沈淵，代號不改）：務實，會為國家著想但不死忠；主和、主戰兩派都不受重用，到長城才成為凌鎮嶽的親信。
 	# 衝鋒型：馬上、步戰都用雙手巨錘，遇到弓弩改拿單手錘加盾
 	{"id": "b_shenyue", "fac": "b", "name": "韓書", "title": "將軍", "hp": 272, "troop": "b_hongyi_rider",
@@ -202,6 +205,6 @@ static func by_id(id: String) -> Dictionary:
 	return {}
 
 
-## 領主下馬站著的圖集名稱（大廳裡用）；孤鴻不在這張表，用玩家英雄不戴盔的圖
+## 領主下馬站著的圖集名稱（大廳裡用）；凌鎮嶽用玩家英雄不戴盔的圖
 static func look_set(id: String) -> String:
 	return HeroDefs.HERO["art_bare"] if id == "guhong" else "look_" + _look(by_id(id))

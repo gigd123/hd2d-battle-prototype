@@ -209,7 +209,7 @@ const HOME_SHARE := 4                      # 每幾段巡邏回駐地一次，�
 const HOME_HOURS := 12.0                   # 回駐地待幾小時
 
 ## 五國世界地圖的領主（2026-12-24，名字、駐地、人數全部暫定）。army = 用國家檔 lord_armies 的哪一份編成，不寫就是國家預設軍團
-## look = LordDefs 的 id：大地圖上騎馬帶旗的人、戰場上的敵方主將都用他的外型（孤鴻還沒有士兵用的配置，不寫）
+## look = LordDefs 的 id：大地圖上騎馬帶旗的人、戰場上的敵方主將都用他的外型
 ## seat = 駐守哪座據點；also = 兼管哪座（只是城主，不會特地去守）；field = 平時不守自己的據點、去各國邊境的機動部隊；village = 只有村莊的小領主，seat 是村莊，待在村裡等國王召集（召集還沒做，所以現在不出門）；
 ## 2026-12-25 加到 77 位，一座據點一位（D 國三位各管兩座）。第二批照 LordDefs 的 home；其餘駐地是 Claude 排的，暫定。
 ## keep = 只在自己國境內巡邏（B、C、E 的國王，守長城的）
@@ -245,7 +245,7 @@ const FIVE_LORDS := [
 	{"name": "威伯莊園主", "look": "a_wilbur", "nation": "a", "size": 75, "seat": "a_village_manor_lake", "village": true},
 	{"name": "葛倫莊園主", "look": "a_glenn", "nation": "a", "size": 75, "seat": "a_village_manor_hill", "village": true},
 	{"name": "皇帝 陸承衍", "look": "b_emperor", "nation": "b", "size": 230, "seat": "b_capital", "keep": true},
-	{"name": "「孤鴻」凌鎮嶽", "nation": "b", "size": 150, "seat": "b_wall_town", "army": "b:guhong", "keep": true},            # 長城北段主將
+	{"name": "「孤鴻」凌鎮嶽", "look": "guhong", "nation": "b", "size": 150, "seat": "b_wall_town", "army": "b:guhong", "keep": true},            # 長城北段主將
 	{"name": "石崇山", "look": "b_shi", "nation": "b", "size": 160, "seat": "b_town_forge"},
 	{"name": "蘇衡", "look": "b_suheng", "nation": "b", "size": 155, "seat": "b_town_terrace"},
 	{"name": "方仲和", "look": "b_fang", "nation": "b", "size": 165, "seat": "b_town_canal"},
@@ -301,7 +301,7 @@ const FIVE_LORDS := [
 ]
 
 
-## 領主的統率（0～10，2026-12-27 Leo：國王全滿、領主大多 6～10、他設定的重要領主 8～10、凌鎮嶽 10）。鍵是 look，凌鎮嶽是 guhong。
+## 領主的統率（0～10，2026-12-27 Leo：國王全滿、領主大多 6～10、他設定的重要領主 8～10、凌鎮嶽 10）。鍵是 look。
 ## 沒列的：城主 7、只有村莊的小領主 6。帶兵數照上面的 size，不超過 lord_limit()
 const COMMAND := {
 	"a_king": 10, "b_emperor": 10, "c_king": 10, "d_chief": 10, "e_king": 10,
@@ -326,7 +326,7 @@ static func lord_limit(l: Dictionary) -> int:
 
 
 static func _command(d: Dictionary) -> int:
-	return COMMAND.get(d.get("look", "guhong"), 6 if d.get("village", false) else 7)
+	return COMMAND.get(d.get("look", ""), 6 if d.get("village", false) else 7)
 
 
 ## 這位領主的統率。不是領主（強盜、守軍、A、B 原型）是 0

@@ -293,6 +293,7 @@ func _ready() -> void:
 		and not TroopTree.army_rows("d", 100).any(func(r: Dictionary) -> bool: return r["loadout"] == "tt:d:d_shieldmaiden"))
 	_check_lynx()
 	_check_gale_ironrock()
+	_check_guhong()
 	_check_hanshu()
 	_check_cheff_ttt()
 	for nid in ["a", "b", "d", "c", "e"]:
@@ -316,6 +317,18 @@ func _check_hanshu() -> void:
 	chk("韓書：騎馬拿巨錘、換單手錘加盾，騎鴻翼戰馬", m["weapon_id"] == "cav_great_hammer" and not m["shield"] and c["weapon_id"] == "cav_mace" and c["shield"] and c["horse"] == "royal_horse_b_hongyi"
 		and m["ws_cover"] and c["ws_cover"] and int(c["ws_main"]) == UnitDefs.index_of("ld:b_shenyue"), "%s %s" % [m["weapon_id"], c["weapon_id"]])
 	chk("韓書：落馬後同一套，兩種拿法落馬都接得上", f["weapon_id"] == "great_hammer" and fc["weapon_id"] == "mace_hs" and fc["shield"] and int(c["dismount"]) == int(f["ws_close"]) and int(fc["ws_main"]) == int(m["dismount"]), str(fc["weapon_id"]))
+
+
+## 凌鎮嶽由電腦操控（Leo 2026-12-31）：血量 300、孤鴻斬加震天弓，馬上馬下都有；大地圖帶隊的是他
+func _check_guhong() -> void:
+	var m := UnitDefs.get_def(UnitDefs.index_of("ld:guhong"))
+	var b := UnitDefs.get_def(int(m["ws_bow"]))
+	var f := UnitDefs.get_def(int(m["dismount"]))
+	chk("凌鎮嶽：血量 300，孤鴻斬加震天弓，落馬後同一套，騎鴻翼戰馬", is_equal_approx(float(m["hp_mult"]) * TroopDefs.BASE_HP, 300.0) and m["weapon_id"] == "cav_guhong_zhan" and b["weapon_id"] == "zhentian_bow_troop"
+		and f["weapon_id"] == "guhong_zhan_foot" and UnitDefs.get_def(int(f["ws_bow"]))["weapon_id"] == "zhentian_bow_troop" and m["horse"] == "royal_horse_b_hongyi", "%s %s %s" % [m["weapon_id"], b["weapon_id"], f["weapon_id"]])
+	var set_art := BakedSpriteSet.get_set("look_h_guhong", true)
+	chk("凌鎮嶽：下馬站著射箭也是自己的外型", set_art.hd_has("body", "bow_shoot") and set_art.hd_has("bow", "bow_shoot"))
+	chk("五國領主都有自己的上場配置", WorldDefs.FIVE_LORDS.all(func(l: Dictionary) -> bool: return not LordDefs.by_id(l.get("look", "")).is_empty()))
 
 
 ## 謝弗、泰特（Leo 2026-12-31）：三種武器都用得到、斧與弩馬上馬下都有；步弓騎比例；讓位的兩位不在地圖上
