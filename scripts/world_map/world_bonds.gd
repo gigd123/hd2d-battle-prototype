@@ -55,8 +55,8 @@ const CIRCLES := [
 ]
 ## 好友、堂兄弟、舅甥、親信；鍵照字母順序
 const TIES := {"a_chris|a_edward": 30, "a_chris|a_gerwin": 30, "a_edward|a_grant": 30, "b_cao|b_emperor": 35, "e_king|e_konrad": 15,
-	"a_cheff|a_chris": 36, "a_cheff|a_edward": 36,            # Cheff 跟這兩位交好（Leo 2026-12-31）
-	# Ttt1619 是貴族，但跟雪境部落的領主也處得來（Leo 2026-12-31）；烏爾法好戰，跟溫厚的本來合不來，多補一點
+	"a_cheff|a_chris": 36, "a_cheff|a_edward": 36,            # 謝弗跟這兩位交好（Leo 2026-12-31）
+	# 泰特是貴族，但跟雪境部落的領主也處得來（Leo 2026-12-31）；烏爾法好戰，跟溫厚的本來合不來，多補一點
 	"c_elin|c_ttt1619": 10, "c_herold|c_ttt1619": 10, "c_naima|c_ttt1619": 10, "c_signe|c_ttt1619": 10, "c_ttt1619|c_ulfar": 20, "c_ttt1619|c_usha": 10}
 const FADE_DAYS := 10                      # 發生過的事每幾天淡掉 1 點
 # --- 領主之間發生的事 ---

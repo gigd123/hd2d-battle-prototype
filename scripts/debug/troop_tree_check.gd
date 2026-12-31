@@ -318,23 +318,27 @@ func _check_hanshu() -> void:
 	chk("韓書：落馬後同一套，兩種拿法落馬都接得上", f["weapon_id"] == "great_hammer" and fc["weapon_id"] == "mace_hs" and fc["shield"] and int(c["dismount"]) == int(f["ws_close"]) and int(fc["ws_main"]) == int(m["dismount"]), str(fc["weapon_id"]))
 
 
-## Cheff、Ttt1619（Leo 2026-12-31）：三種武器都用得到、斧與弩馬上馬下都有；步弓騎比例；讓位的兩位不在地圖上
+## 謝弗、泰特（Leo 2026-12-31）：三種武器都用得到、斧與弩馬上馬下都有；步弓騎比例；讓位的兩位不在地圖上
 func _check_cheff_ttt() -> void:
 	var l := UnitDefs.get_def(UnitDefs.index_of("ld:a_cheff"))
 	var m := UnitDefs.get_def(int(l["alt"]))
 	var c := UnitDefs.get_def(int(m["ws_close"]))
 	var f := UnitDefs.get_def(int(m["dismount"]))
-	chk("Cheff：騎槍衝鋒、雙手劍、遇到弓弩換單手劍加騎兵盾，下馬也是", l["weapon_id"] == "lance_fine" and m["weapon_id"] == "cav_greatsword" and c["weapon_id"] == "cav_sword" and c["shield"] and m["ws_cover"]
+	chk("謝弗：騎槍衝鋒、雙手劍、遇到弓弩換單手劍加騎兵盾，下馬也是", l["weapon_id"] == "lance_fine" and m["weapon_id"] == "cav_greatsword" and c["weapon_id"] == "cav_sword" and c["shield"] and m["ws_cover"]
 		and int(c["ws_main"]) == int(l["alt"]) and f["weapon_id"] == "greatsword" and UnitDefs.get_def(int(f["ws_close"]))["shield"], "%s %s %s" % [l["weapon_id"], m["weapon_id"], c["weapon_id"]])
 	var t := UnitDefs.get_def(UnitDefs.index_of("ld:c_ttt1619"))
 	var tf := UnitDefs.get_def(int(t["dismount"]))
-	chk("Ttt1619：騎馬拿雙手斧、帶弩，下馬也有", t["weapon_id"] == "cav_great_axe" and UnitDefs.get_def(int(t["ws_bow"]))["weapon_id"] == "cav_xbow" and int(t["unit"]) == 2
+	chk("泰特：騎馬拿雙手斧、帶弩，下馬也有", t["weapon_id"] == "cav_great_axe" and UnitDefs.get_def(int(t["ws_bow"]))["weapon_id"] == "cav_xbow" and int(t["unit"]) == 2
 		and tf["weapon_id"] == "axe_ts_fine" and UnitDefs.get_def(int(tf["ws_bow"]))["weapon_id"] == "crossbow", "%s %s" % [t["weapon_id"], tf["weapon_id"]])
 	var n := [0, 0, 0]
 	for r: Dictionary in TroopTree.army_rows("c:ttt1619", 100):
 		n[int(r["unit"])] += int(r["count"])
-	chk("Ttt1619 的軍團：步兵 45、弓兵 35、騎兵 20", n == [45, 35, 20], str(n))
-	chk("世界地圖有 Cheff、Ttt1619，馬塞爾、托爾本讓位", ["a_cheff", "c_ttt1619"].all(func(k: String) -> bool: return WorldBonds.NATURE.has(k))
+	chk("泰特的軍團：步兵 45、弓兵 35、騎兵 20", n == [45, 35, 20], str(n))
+	var p := UnitDefs.get_def(UnitDefs.index_of("ld:b_pengjichu"))
+	var pm := UnitDefs.get_def(int(p["alt"]))
+	var pf := UnitDefs.get_def(int(p["dismount"]))
+	chk("彭季楚：馬上平舉與掄砍都是戟，下馬雙手劍，沒有遠程", p["weapon_id"] == "lance_heavy" and pm["weapon_id"] == "cav_ji" and pf["weapon_id"] == "greatsword" and int(p.get("ws_bow", -1)) < 0 and int(pf.get("ws_bow", -1)) < 0, "%s %s %s" % [p["weapon_id"], pm["weapon_id"], pf["weapon_id"]])
+	chk("世界地圖有謝弗、泰特，馬塞爾、托爾本讓位", ["a_cheff", "c_ttt1619"].all(func(k: String) -> bool: return WorldBonds.NATURE.has(k))
 		and ["a_marcel", "c_torben"].all(func(k: String) -> bool: return LordDefs.by_id(k).get("reserve", false)))
 
 

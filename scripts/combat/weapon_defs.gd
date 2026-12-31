@@ -354,6 +354,10 @@ const ALL := [
 	{"id": "cav_great_axe", "prof": "two_hand", "name": "開山斧", "shield_dmg": 2.2, "armor_pierce": 0.2, "break_dmg": 0.6, "break_react": "heavy", "layer": "axe_ts", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "player": false,
 		"troop": {"reach": 2.2, "dmg_min": 17.0, "dmg_max": 24.0, "cd_min": 1.8, "cd_max": 2.4, "arc_deg": 130.0, "max_targets": 2, "knock": 1.5}},
+	# 騎戟（夥伴彭季楚，Leo 2026-12-31）：馬上掄的戟，跟騎兵大劍同一級，長一點、慢一點、一次掃的範圍窄（起始值，待量測）。落馬後他改拿雙手劍
+	{"id": "cav_ji", "prof": "polearm", "name": "騎戟", "shield_dmg": 1.6, "armor_pierce": 0.05, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_tl", "anim": "heavy", "hands": 2,
+		"shield": false, "block": "weapon", "player": false,
+		"troop": {"reach": 2.45, "dmg_min": 15.0, "dmg_max": 21.0, "cd_min": 1.7, "cd_max": 2.3, "arc_deg": 100.0, "max_targets": 2, "knock": 1.4}},
 	# 雙手巨錘（韓書，Leo 2026-12-27）：馬上掄的長柄大錘。跟開山斧同一級，慢一點，不破盾改破甲、擊退多（起始值，待量測）
 	{"id": "cav_great_hammer", "prof": "two_hand", "name": "巨錘", "shield_dmg": 1.5, "armor_pierce": 0.33, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_ts", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "player": false,

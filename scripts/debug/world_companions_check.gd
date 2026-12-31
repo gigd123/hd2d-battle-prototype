@@ -32,7 +32,7 @@ func _ready() -> void:
 func _new() -> WorldState:
 	GameConfig.char_stats["knight"].reset_growth()
 	var w := WorldState.new_game()
-	w.eco["gold"] = 5000
+	w.eco["gold"] = 9000
 	return w
 
 
@@ -55,7 +55,7 @@ func _roster() -> void:
 		var kind := WorldCompanions.look(w, d["id"])
 		if kind.begins_with("as:") and BakedSpriteSet.get_set(kind.get_slice(":", 1), true) == null:
 			bad.append([d["id"], kind])
-	chk("新人 4、老手 4、名將 3，五國各 2 位，境外部落 1 位", n == {"novice": 4, "veteran": 4, "famous": 3} and homes == {"a": 2, "b": 2, "f": 1, "c": 2, "d": 2, "e": 2})
+	chk("新人 4、老手 5、名將 3，承胤 3 位、其他四國各 2 位，境外部落 1 位", n == {"novice": 4, "veteran": 5, "famous": 3} and homes == {"a": 2, "b": 3, "f": 1, "c": 2, "d": 2, "e": 2})
 	chk("等級、留給玩家的點、裝備、旅店裡的外型都對", bad.is_empty(), str(bad))
 	# 走動
 	var moved := {}
@@ -79,13 +79,13 @@ func _hiring() -> void:
 	var cost := WorldCompanions.price(w, "a_colette")
 	w.eco["gold"] = cost - 1
 	chk("錢不夠請不動", not WorldCompanions.hire(w, "a_colette") and w.mates["on"].is_empty())
-	w.eco["gold"] = 5000
+	w.eco["gold"] = 9000
 	var pay := WorldEco.wages(w.player())
 	var eat := WorldEco.eaters(w.player())
 	var men := WorldEco.heads(w.player())
-	for id in ["a_colette", "a_barnaby", "b_ahe", "c_nisha", "c_talvi", "d_solveig", "e_hannes", "e_dietmar"]:
+	for id in ["a_colette", "a_barnaby", "b_ahe", "b_pengjichu", "c_nisha", "c_talvi", "d_solveig", "e_hannes", "e_dietmar"]:
 		WorldCompanions.hire(w, id)
-	chk("八位都能一起帶，不佔部隊上限", w.mates["on"].size() == 8 and WorldEco.heads(w.player()) == men)
+	chk("九位都能一起帶，不佔部隊上限", w.mates["on"].size() == 9 and WorldEco.heads(w.player()) == men)
 	chk("薪水、糧食算進去", WorldEco.wages(w.player()) > pay and WorldEco.eaters(w.player()) > eat, "軍餉 %d → %d" % [pay, WorldEco.wages(w.player())])
 	chk("名將條件沒到不能加入", not WorldCompanions.hire(w, "b_qi") and WorldCompanions.duel_wait(w, "b_qi") != "" and not WorldCompanions.hire(w, "d_eskil"))
 	w.eco["renown"] = 500
@@ -152,7 +152,7 @@ func _money() -> void:
 		WorldEco._pay(w)
 		left.append(w.mates["on"].size())
 	chk("連續三天發不出薪水開始離隊，貴的先走", left == [2, 2, 1, 0, 0], str(left))
-	w.eco["gold"] = 5000
+	w.eco["gold"] = 9000
 	chk("離隊的人可以再招，等級留著", WorldCompanions.hire(w, "a_barnaby") and WorldCompanions.stats(w, "a_barnaby").level == 12)
 
 
@@ -218,7 +218,7 @@ func _field() -> void:
 	var field := _open(b)
 	var bm := field.battle
 	var c := bm.companions
-	chk("十一位都上場，頭上有名字", c != null and c.at.size() == 11 and c._tags.size() == 11)
+	chk("十二位都上場，頭上有名字", c != null and c.at.size() == 12 and c._tags.size() == 12)
 	if c == null:
 		field.free()
 		GameConfig.end_world_battle()
@@ -233,7 +233,7 @@ func _field() -> void:
 	var hits := 0
 	for st: CharacterStats in c._stats.values():
 		hits += (st.battle.get("kill_tiers", []) as Array).reduce(func(n, v): return n + int(v), 0)
-	chk("自己殺敵有記", hits > 0, "11 位共 %d 人；我方剩 %d、敵方剩 %d" % [hits, bm.alive_count[0], bm.alive_count[1]])
+	chk("自己殺敵有記", hits > 0, "12 位共 %d 人；我方剩 %d、敵方剩 %d" % [hits, bm.alive_count[0], bm.alive_count[1]])
 	print("[companions]     ", "\n                 ".join(c.summary_lines()))
 	var down: Array = c.at.keys().filter(func(i): return bm.state[i] == BattleManager.State.DEAD and bm.fled[i] == 0).map(func(i): return c.at[i])
 	var res := BattleResult.capture(bm)
@@ -242,7 +242,7 @@ func _field() -> void:
 	var hurt := WorldCompanions.ids(w).filter(func(id): return WorldCompanions.hurt(w, id))
 	down.sort()
 	hurt.sort()
-	chk("倒下的人重傷，其他人沒事，沒有人死", hurt == down and w.mates["on"].size() == 11, str(hurt))
+	chk("倒下的人重傷，其他人沒事，沒有人死", hurt == down and w.mates["on"].size() == 12, str(hurt))
 	print("[companions]     ", " ／ ".join(b.report))
 	field.free()
 	GameConfig.end_world_battle()
@@ -253,7 +253,7 @@ func _storm() -> void:
 	w.player()["pos"] = WorldState.gate(WorldDefs.settlement("b_castle_lake"))
 	w.player()["siege"] = "b_castle_lake"
 	var field := _open(WorldBattle.create_siege(w, "b_castle_lake"))
-	chk("攻城也都上場", field.battle.companions != null and field.battle.companions.at.size() == 11)
+	chk("攻城也都上場", field.battle.companions != null and field.battle.companions.at.size() == 12)
 	await _run(field, 5.0)
 	field.free()
 	GameConfig.end_world_battle()

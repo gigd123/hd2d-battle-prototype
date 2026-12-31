@@ -101,8 +101,8 @@ const FACTION := {
 	],
 	# 領主自己的編成（代號 "c:ttt1619"）
 	"lord_armies": [
-		# Ttt1619（Leo 2026-12-31）：步兵 45%、弓兵 35%、騎兵 20%。細部是我們先訂的：跟部落交好，所以有雪熊、雪境射手與少數騎鹿的
-		{"id": "ttt1619", "name": "Ttt1619 的軍團", "army": [
+		# 泰特（Leo 2026-12-31）：步兵 45%、弓兵 35%、騎兵 20%。細部是我們先訂的：跟部落交好，所以有雪熊、雪境射手與少數騎鹿的
+		{"id": "ttt1619", "name": "泰特的軍團", "army": [
 			["c_infantry", 9], ["c_heavy_inf", 16], ["c_elite_guard", 8], ["c_bear", 12],
 			["c_archer", 7], ["c_strongbow", 12], ["c_royal_bow", 5], ["c_ranger", 11],
 			["c_cav", 6], ["c_knight", 6], ["c_noble_knight", 4], ["c_reindeer_scout", 2], ["c_snow_deer", 2]]},

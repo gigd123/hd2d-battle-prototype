@@ -28,7 +28,7 @@ const FACTION := {
 	# 鍵 = 地形（plains、hills、forest、river、snow），值 = 取代地形本身的地面倍率：foot 步兵、弓兵，cav 騎兵。目前只填雪地
 	"terrain_speed": {"snow": {"foot": 0.85, "cav": 0.78}},
 	# 兵器外觀（Leo 2026-12-23，只換畫面、數值照舊）：武器 id → 新美術圖層（tools/sprite_baker/nation_rigs.gd 的 b_weapons）
-	"weapon_art": {"dao": "hengdao", "cav_sword": "hengdao", "sword": "hengdao", "axe_tl": "ji", "ji_fine": "ji", "dao_fine": "hengdao"},
+	"weapon_art": {"dao": "hengdao", "cav_sword": "hengdao", "sword": "hengdao", "axe_tl": "ji", "ji_fine": "ji", "cav_ji": "ji", "dao_fine": "hengdao"},
 	"add": [
 		# --- 步兵線（徵召兵起點）---
 		{"id": "b_levy", "name": "承胤徵召步兵", "look": "b_levy", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_NONE,
