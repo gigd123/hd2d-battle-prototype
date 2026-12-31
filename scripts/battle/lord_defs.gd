@@ -20,6 +20,7 @@ class_name LordDefs
 ## home = 第二批領主（2026-12-25，外型在 lord_parts_2.gd、開頭 v_）：駐守哪座第二批據點（TownLayouts.RECIPES）。這批據點還沒放上世界地圖，
 ##   所以不在 WorldDefs.FIVE_LORDS；放上去時照 home 填 seat、look 填 id 就會帶隊。
 ## epithet = 稱號（Leo 2026-12-27，寫成「山貓」本特）；reserve = 讓位的領主，不在世界地圖，留著以後用。
+## prof、skills = 自己的武器熟練度與技能點數，只寫跟底子兵種不同的（目前只有凌鎮嶽）。血量仍看 hp，體魄不會再加上去。
 ## own = 哪幾項數值不照底子兵種（只有「小馬」馬格努斯的馬、「蠻牛」福爾克的重甲）。
 ## D 國領主的頭銜是雅爾（男女同，國王除外）；只有一座村的小領主是頭人，貓爪團的托爾瓦例外，也稱雅爾。
 ## troop 底子兵種；kit 用那個兵種的第幾組裝備（沒有隨機裝備的 = 0），或直接寫一組；horse 換外觀用的馬（數值跟原本那匹一樣）
@@ -59,7 +60,9 @@ const LORDS := [
 	{"id": "b_heshuo", "fac": "b", "name": "賀朔", "title": "將軍", "hp": 240, "troop": "b_elite_cav", "kit": 0},
 	# 凌鎮嶽（Leo 2026-12-31）：血量 300，用玩家操控的那個模型、孤鴻斬與震天弓。代號不加 b_，大地圖的性格、交情、統率、城主房間早就用 guhong
 	{"id": "guhong", "fac": "b", "name": "凌鎮嶽", "epithet": "「孤鴻」", "title": "將軍", "hp": 300, "troop": "b_hongyi_rider",
-		"kit": {"weapon": "cav_guhong_zhan", "ranged": "zhentian_bow_troop", "over": {"armor_reduce": 0.72}}, "look": "h_guhong"},
+		"kit": {"weapon": "cav_guhong_zhan", "ranged": "zhentian_bow_troop", "over": {"armor_reduce": 0.72}}, "look": "h_guhong",
+		"prof": {"two_hand": 200, "bow": 190},
+		"skills": {"power": 10, "shield": 10, "run": 7, "riding": 9, "physique": 10, "horse_archery": 8, "archery": 10}},      # 熟練度、技能也是 Leo 2026-12-31 定
 	# 韓書（Leo 2026-12-27；原本叫沈淵，代號不改）：務實，會為國家著想但不死忠；主和、主戰兩派都不受重用，到長城才成為凌鎮嶽的親信。
 	# 衝鋒型：馬上、步戰都用雙手巨錘，遇到弓弩改拿單手錘加盾
 	{"id": "b_shenyue", "fac": "b", "name": "韓書", "title": "將軍", "hp": 272, "troop": "b_hongyi_rider",
@@ -191,6 +194,15 @@ static func troop_of(fac: Dictionary, l: Dictionary) -> Dictionary:
 	t["look"] = _look(l)
 	if l.has("horse"):
 		t["horse"] = l["horse"]
+	return t
+
+
+## 算能力用的兵種資料：底子兵種的全部裝備（熟練度照整個兵種算），加上領主自己的熟練度與技能
+static func stats_troop(fac: Dictionary, l: Dictionary) -> Dictionary:
+	var t: Dictionary = (fac["troops"][l["troop"]] as Dictionary).duplicate(true)
+	for k in ["prof", "skills"]:
+		if l.has(k):
+			t[k] = (t.get(k, {}) as Dictionary).merged(l[k], true)
 	return t
 
 

@@ -367,7 +367,7 @@ static func build_configs(base_all: Array) -> Array:
 		var t: Dictionary = job[1]
 		var cid: String = job[3]
 		var lord: Dictionary = job[4]
-		var st := stats_of(fac, fac["troops"][job[2]])      # 領主只留一組裝備，熟練度仍照整個兵種算
+		var st := stats_of(fac, t if lord.is_empty() else LordDefs.stats_troop(fac, lord))      # 領主只留一組裝備，熟練度仍照整個兵種算
 		var label := "T%d %s" % [int(t["tier"]), t["name"]]
 		# 兵種名稱已經帶國名（艾森哈特騎士）就不再加一次；沒帶國名的特殊單位（雪熊戰士）、蠻族照舊加在前面
 		if fac["id"] != GENERIC_ID and (fac["short"] == "" or not str(t["name"]).begins_with(fac["short"])):

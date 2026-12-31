@@ -326,6 +326,9 @@ func _check_guhong() -> void:
 	var f := UnitDefs.get_def(int(m["dismount"]))
 	chk("凌鎮嶽：血量 300，孤鴻斬加震天弓，落馬後同一套，騎鴻翼戰馬", is_equal_approx(float(m["hp_mult"]) * TroopDefs.BASE_HP, 300.0) and m["weapon_id"] == "cav_guhong_zhan" and b["weapon_id"] == "zhentian_bow_troop"
 		and f["weapon_id"] == "guhong_zhan_foot" and UnitDefs.get_def(int(f["ws_bow"]))["weapon_id"] == "zhentian_bow_troop" and m["horse"] == "royal_horse_b_hongyi", "%s %s %s" % [m["weapon_id"], b["weapon_id"], f["weapon_id"]])
+	var own := {"run": 7, "riding": 9, "archery": 10, "horse_archery": 8, "physique": 10, "shield": 10, "power": 10}
+	var able := func(d: Dictionary) -> bool: return int(d["prof"]["two_hand"]) == 200 and int(d["prof"]["bow"]) == 190 and d["skills"] == own
+	chk("凌鎮嶽：雙手 200、弓 190，技能照 Leo 定的，換武器、落馬都一樣", [m, b, f].all(able) and is_equal_approx(float(m["dmg_max"]), 30.0 * 1.3), str(m["skills"]))
 	var set_art := BakedSpriteSet.get_set("look_h_guhong", true)
 	chk("凌鎮嶽：下馬站著射箭也是自己的外型", set_art.hd_has("body", "bow_shoot") and set_art.hd_has("bow", "bow_shoot"))
 	chk("五國領主都有自己的上場配置", WorldDefs.FIVE_LORDS.all(func(l: Dictionary) -> bool: return not LordDefs.by_id(l.get("look", "")).is_empty()))
@@ -426,7 +429,7 @@ func _check_lords() -> void:
 			if not is_equal_approx(float(a["hp_mult"]) * TroopDefs.BASE_HP, float(l["hp"])):
 				bad.append("%s 的血量" % p[0])
 			for k: String in a:
-				if skip.has(k) or (l.get("own", []) as Array).has(k) or (own_kit and not k in ["armor_reduce", "prof", "horse", "skills", "tier"]):
+				if skip.has(k) or (k in ["prof", "skills"] and l.has(k)) or (l.get("own", []) as Array).has(k) or (own_kit and not k in ["armor_reduce", "prof", "horse", "skills", "tier"]):
 					continue
 				if k == "horse":
 					var ha: Dictionary = TroopDefs.HORSES.get(a[k], {}).duplicate()
