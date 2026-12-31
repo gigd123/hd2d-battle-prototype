@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bgnwqt5f86j2t"
+path="res://.godot/imported/body_c_noble_coat.png-7b8dc30e1c9d34e16988109a6295fb39.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_c_noble_coat.png"
+dest_files=["res://.godot/imported/body_c_noble_coat.png-7b8dc30e1c9d34e16988109a6295fb39.ctex"]
+
+[params]
+

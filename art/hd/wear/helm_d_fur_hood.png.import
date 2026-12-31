@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dx185ilogphoh"
+path="res://.godot/imported/helm_d_fur_hood.png-c8b0c1187d27fa677b534613fbcc82f7.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_d_fur_hood.png"
+dest_files=["res://.godot/imported/helm_d_fur_hood.png-c8b0c1187d27fa677b534613fbcc82f7.ctex"]
+
+[params]
+

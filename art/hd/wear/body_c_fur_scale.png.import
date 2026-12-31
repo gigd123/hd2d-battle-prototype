@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://7v754rqwey7o"
+path="res://.godot/imported/body_c_fur_scale.png-0ac09cdace780363891dfc76c2a60cc5.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_c_fur_scale.png"
+dest_files=["res://.godot/imported/body_c_fur_scale.png-0ac09cdace780363891dfc76c2a60cc5.ctex"]
+
+[params]
+

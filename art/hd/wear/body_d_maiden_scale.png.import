@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b60mgqb5453q2"
+path="res://.godot/imported/body_d_maiden_scale.png-6cfb7682bd330ba54c406921a46452c2.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_d_maiden_scale.png"
+dest_files=["res://.godot/imported/body_d_maiden_scale.png-6cfb7682bd330ba54c406921a46452c2.ctex"]
+
+[params]
+

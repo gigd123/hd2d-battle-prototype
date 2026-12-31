@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dpq1lsn677u2u"
+path="res://.godot/imported/helm_d_maiden_spectacle.png-a9408dfa236fb6516ad78d8e553773ed.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_d_maiden_spectacle.png"
+dest_files=["res://.godot/imported/helm_d_maiden_spectacle.png-a9408dfa236fb6516ad78d8e553773ed.ctex"]
+
+[params]
+

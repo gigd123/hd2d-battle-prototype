@@ -22,10 +22,24 @@ func _ready() -> void:
 				continue
 			n += 1
 			var want := "%s_%s_%s" % ["helm" if WorldGear.slot(id) == "head" else "body", WearSet.style(id), id.get_slice(":", 1)]
-			var got := WearSet.layer_of(want.get_slice("_", 0), WearSet.style(id), id.get_slice(":", 1))
+			if ArmorStyles.has(WearSet.style(id), id.get_slice(":", 3)):
+				want = ArmorStyles.layer(want.get_slice("_", 0), WearSet.style(id), id.get_slice(":", 3))
+			var got := WearSet.layer_of(want.get_slice("_", 0), id)
 			if not art.has_layer(got) or (got != want and id.get_slice(":", 2) != ""):
 				bad.append([id, got])
 	chk("士兵身上的盔甲、頭盔每一件都有自己那一國的圖", bad.is_empty() and n > 100, "%d 件 %s" % [n, str(bad)])
+	# Leo 2026-12-31：外觀或減傷不同的，名字就要不同
+	bad = []
+	var names := {}
+	for l in UnitDefs.count():
+		var d := UnitDefs.get_def(l)
+		for id: String in WorldLoot.kit(d):
+			if id.begins_with("armor:"):
+				var a: Array = [WorldLoot.info(id)["reduce"], id]
+				if names.get_or_add(WorldLoot.title(id), a) != a:
+					bad.append([WorldLoot.title(id), id, names[WorldLoot.title(id)]])
+	chk("盔甲同名的減傷與外觀都一樣", bad.is_empty() and names.has("瓦爾德馬克板甲") and names.has("艾森哈特板甲") and names.has("瓦爾德馬克重裝板甲"), "%d 種 %s" % [names.size(), str(bad)])
+	print("  ", "、".join(names.keys()))
 	bad = []
 	for nation: String in WearSet.NATIONS:
 		if not art.has_layer("body_%s_none" % nation):

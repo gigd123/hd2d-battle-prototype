@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dmgt55mntb7uc"
+path="res://.godot/imported/helm_e_beak_sallet.png-849b0be2f37dc92e7922b8bfb5939f02.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_e_beak_sallet.png"
+dest_files=["res://.godot/imported/helm_e_beak_sallet.png-849b0be2f37dc92e7922b8bfb5939f02.ctex"]
+
+[params]
+

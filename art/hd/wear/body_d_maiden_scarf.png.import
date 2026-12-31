@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://t2o5x1y1o4w8"
+path="res://.godot/imported/body_d_maiden_scarf.png-cc6d85f50782ee712a203cd52913b4d9.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_d_maiden_scarf.png"
+dest_files=["res://.godot/imported/body_d_maiden_scarf.png-cc6d85f50782ee712a203cd52913b4d9.ctex"]
+
+[params]
+

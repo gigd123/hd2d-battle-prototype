@@ -437,6 +437,8 @@ static func unwear(w: WorldState, id: String, part: String) -> void:
 ## 四部位盔甲（UnitDefs.ARMORS 的 id）：自己的，加上玩家給的
 static func armor(t: Dictionary, wear: Dictionary) -> Dictionary:
 	var out: Dictionary = (t["armor"] as Dictionary).duplicate()
+	if not wear.is_empty():
+		out.erase("total")
 	for part in wear:
 		out[part] = (wear[part] as String).get_slice(":", 1)
 	return out
@@ -461,7 +463,7 @@ static func outfit(id: String, t: Dictionary, wear: Dictionary, base: String, ba
 	var hat := art != null and art.has_layer("helm_own_" + id)
 	var own := {}
 	for part in ["head", "body"]:
-		own[part] = str(wear.get(part, "armor:%s:%s" % [t["armor"][part], home] if t["armor"][part] != "none" else ""))
+		own[part] = str(wear.get(part, WorldLoot.armor_id(t["armor"][part], home, base) if t["armor"][part] != "none" else ""))
 	if fam and not hat and not wear.has("head"):          # 彭季楚本來就不戴頭盔
 		own["head"] = ""
 	var from: String = WearSet.WEAPONS_FROM.get(base, base) if wear.has("body") or not fam else base

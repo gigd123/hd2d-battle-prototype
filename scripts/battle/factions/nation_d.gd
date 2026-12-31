@@ -91,7 +91,7 @@ const FACTION := {
 			"tags": ["shield_advance"], "upgrades": []},
 		{"id": "d_berserker", "name": "狂戰士", "look": "d_berserker", "line": "infantry", "tier": 3, "mix": BERSERKER, "armor": TroopTree.A_LIGHT_MED,
 			"prof_level": 110, "physique": 8, "skills": {"power": 7, "throwing": 6}, "tags": ["assault"], "upgrades": ["d_elite_berserker"]},
-		{"id": "d_elite_berserker", "name": "精銳狂戰士", "look": "d_elite_berserker", "line": "infantry", "tier": 4, "mix": ELITE_BERSERKER, "armor": TroopTree.A_MAIL_LIGHT,
+		{"id": "d_elite_berserker", "name": "精銳狂戰士", "look": "d_elite_berserker", "line": "infantry", "tier": 4, "mix": ELITE_BERSERKER, "armor": TroopTree.A_BERSERKER,
 			"prof_level": 130, "physique": 10, "skills": {"power": 8, "throwing": 7}, "tags": ["assault"], "upgrades": []},
 		# --- 盾女：獨立線，只有希格麗德的私兵有；不進國家預設軍團 ---
 		{"id": "d_shieldmaiden", "name": "盾女", "look": "s_maiden_axe", "line": "infantry", "tier": 3, "start": true, "lord_only": "希格麗德",
@@ -119,7 +119,7 @@ const FACTION := {
 		# 裝甲 60%、馬甲 25% 是 Leo 給的數字，直接寫在 over。落馬後沒丟完的斧頭照樣能丟
 		{"id": "d_lynx", "name": "山貓騎士", "look": "y_d_lynx", "line": "cavalry", "tier": 3, "start": true, "lord_only": "貓爪團的領主",
 			"kit": {"weapon": "lynx_axe", "shield": "cav_large", "throw": "throwing_axe_fine", "bags_add": 1, "over": {"armor_reduce": 0.60}},
-			"armor": TroopTree.A_PLATE, "horse": "barded_horse_d", "tags": ["avoid_spears"], "origin": "貓爪團領主的私兵（不從民兵開始，沒有更高階）", "upgrades": []},
+			"armor": TroopTree.A_LYNX, "horse": "barded_horse_d", "tags": ["avoid_spears"], "origin": "貓爪團領主的私兵（不從民兵開始，沒有更高階）", "upgrades": []},
 	],
 	# 三階以上 35%（Leo 2026-12-28；全部步兵帶投擲斧之前是 56%，中間降到三成）。狂戰士 6、2 名也是 Leo 定的
 	"army": [

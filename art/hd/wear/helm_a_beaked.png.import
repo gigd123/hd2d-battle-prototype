@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dqqfwiqi0yd40"
+path="res://.godot/imported/helm_a_beaked.png-c200e2d1256d3b314a4feafbd1b877ee.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_a_beaked.png"
+dest_files=["res://.godot/imported/helm_a_beaked.png-c200e2d1256d3b314a4feafbd1b877ee.ctex"]
+
+[params]
+

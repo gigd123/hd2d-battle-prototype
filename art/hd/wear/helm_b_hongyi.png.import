@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dr08r8wpclmck"
+path="res://.godot/imported/helm_b_hongyi.png-e08929a09b48449ce8d2cb22c428446a.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_b_hongyi.png"
+dest_files=["res://.godot/imported/helm_b_hongyi.png-e08929a09b48449ce8d2cb22c428446a.ctex"]
+
+[params]
+

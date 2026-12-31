@@ -12,8 +12,9 @@ extends RefCounted
 const HEAVY_SPEAR_OVER := {"vs_cavalry": 1.3, "set_spear": 1.3, "cav_pierce": 0.2}
 
 ## 鴻翼背嵬：精製札甲。2026-12-27 Leo 指定減傷、生命、馬、箭數、熟練度與技能（體魄 9 = 136、8 = 132）
-const A_HONGYI := {"head": "great_helm", "body": "brigandine", "hands": "gauntlets", "legs": "greaves"}
-const HONGYI_OVER := {"armor_reduce": 0.66}    # 部件湊不出來，直接寫
+const A_HONGYI_FOOT := {"head": "great_helm", "body": "hongyi_foot", "hands": "gauntlets", "legs": "greaves"}
+const A_HONGYI_CAV := {"head": "great_helm", "body": "hongyi_cav", "hands": "gauntlets", "legs": "greaves"}
+const HONGYI_OVER := {"armor_reduce": 0.66}    # 跟四件相加一樣；領主沿用這個兵種時也要
 const HONGYI_CAV_OVER := {"armor_reduce": 0.72}
 const WALL_LORDS := "凌鎮嶽與長城派系的領主"
 
@@ -67,11 +68,11 @@ const FACTION := {
 		# --- 鴻翼背嵬（Leo 2026-12-24）：獨立兵種線、直接就是頂級，只屬於孤鴻與長城派系的領主，不進一般預設軍團 ---
 		# 步兵：遠用神臂弓、逼近換長戟、被貼身或在城牆上換刀盾。拿弩、拿戟時沒有盾，怕箭雨
 		{"id": "b_hongyi_guard", "name": "鴻翼戟衛", "look": "b_hongyi_guard", "line": "infantry", "tier": 4, "start": true, "lord_only": WALL_LORDS,
-			"kit": {"weapon": "ji_fine", "ranged": "shenbi_xbow", "close": {"weapon": "dao_fine", "shield": "inf_shield"}, "over": HONGYI_OVER}, "armor": A_HONGYI,
+			"kit": {"weapon": "ji_fine", "ranged": "shenbi_xbow", "close": {"weapon": "dao_fine", "shield": "inf_shield"}, "over": HONGYI_OVER}, "armor": A_HONGYI_FOOT,
 			"physique": 8, "prof": {"one_hand": 100, "polearm": 110, "crossbow": 110}, "skills": {"run": 5, "shield": 6, "power": 8}, "upgrades": []},
 		# 騎兵：先用硬弓射幾箭，收弓平舉騎槍衝鋒，之後換刀盾。近戰比 E 國艾森哈特重裝騎士弱一點
 		{"id": "b_hongyi_rider", "name": "鴻翼驍騎", "look": "b_hongyi_rider", "line": "cavalry", "tier": 4, "start": true, "lord_only": WALL_LORDS,
-			"kit": {"lance": "lance_fine", "weapon": "cav_sword", "shield": "cav_fine", "ranged": "cav_hard_bow", "over": HONGYI_CAV_OVER}, "armor": A_HONGYI,
+			"kit": {"lance": "lance_fine", "weapon": "cav_sword", "shield": "cav_fine", "ranged": "cav_hard_bow", "over": HONGYI_CAV_OVER}, "armor": A_HONGYI_CAV,
 			"horse": "royal_horse_b_hongyi", "tags": ["avoid_spears"],
 			"physique": 9, "prof": {"one_hand": 120, "polearm": 120, "bow": 130},
 			"skills": {"riding": 7, "archery": 7, "horse_archery": 7, "shield": 7, "power": 8}, "upgrades": []},

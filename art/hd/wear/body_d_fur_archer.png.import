@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dheg83yu86755"
+path="res://.godot/imported/body_d_fur_archer.png-e7b68c6ee9ff46af37bb93ace3c1138b.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_d_fur_archer.png"
+dest_files=["res://.godot/imported/body_d_fur_archer.png-e7b68c6ee9ff46af37bb93ace3c1138b.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://c1vynhvov5137"
+path="res://.godot/imported/helm_d_maiden_nasal.png-b4e5e647ea6bcf0f890a3090acb9554f.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_d_maiden_nasal.png"
+dest_files=["res://.godot/imported/helm_d_maiden_nasal.png-b4e5e647ea6bcf0f890a3090acb9554f.ctex"]
+
+[params]
+

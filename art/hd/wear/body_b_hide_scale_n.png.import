@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dcuyvq5akfr66"
+path="res://.godot/imported/body_b_hide_scale_n.png-ca2a00eef23dda63b3bbf2ce2c848952.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_b_hide_scale_n.png"
+dest_files=["res://.godot/imported/body_b_hide_scale_n.png-ca2a00eef23dda63b3bbf2ce2c848952.ctex"]
+
+[params]
+

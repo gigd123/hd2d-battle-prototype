@@ -145,6 +145,17 @@ const ARMORS := {
 	"steel_great_helm": {"name": "鋼鐵大盔", "part": "head", "reduce": 0.17},
 	"steel_gauntlets": {"name": "鋼鐵手甲", "part": "hands", "reduce": 0.08},
 	"steel_greaves": {"name": "鋼鐵護脛", "part": "legs", "reduce": 0.11},
+	# 2026-12-31 減傷跟同名的不一樣的，各自成一件（Leo）。own = 名字本身就看得出是誰的，前面不加國名（WorldLoot.title）
+	"heavy_plate": {"name": "重裝板甲", "part": "body", "reduce": 0.43},
+	"gale_plate": {"name": "疾風板甲", "part": "body", "reduce": 0.36, "own": true},
+	"ironrock_plate": {"name": "鐵岩板甲", "part": "body", "reduce": 0.43, "own": true},
+	"hongyi_foot": {"name": "鴻翼戟衛甲", "part": "body", "reduce": 0.34, "own": true},
+	"hongyi_cav": {"name": "鴻翼驍騎甲", "part": "body", "reduce": 0.40, "own": true},
+	"noble_scale": {"name": "貴族鱗甲", "part": "body", "reduce": 0.35},
+	"bear_mail": {"name": "雪熊鎖子甲", "part": "body", "reduce": 0.31, "own": true},
+	"snow_coat": {"name": "雪鹿騎裝", "part": "body", "reduce": 0.15, "own": true},
+	"berserker_mail": {"name": "狂戰士鎖子甲", "part": "body", "reduce": 0.27, "own": true},
+	"lynx_plate": {"name": "山貓騎士甲", "part": "body", "reduce": 0.31, "own": true},
 }
 ## 四個部位都沒穿
 const NO_ARMOR := {"head": "none", "body": "none", "hands": "none", "legs": "none"}
@@ -252,7 +263,10 @@ const PLAYER_SHIELD := "inf_shield"
 
 
 ## 四部位盔甲的總減傷：各部位 reduce 加起來，最多 ARMOR_CAP（玩家也用這個）
+## 盔甲可以多一欄 total：這個兵種的總減傷不等於四件相加時直接寫
 static func armor_reduce(armor: Dictionary) -> float:
+	if armor.has("total"):
+		return minf(float(armor["total"]), ARMOR_CAP)
 	var total := 0.0
 	for part in ARMOR_PARTS:
 		var a: Dictionary = ARMORS.get(armor.get(part, "none"), ARMORS["none"])

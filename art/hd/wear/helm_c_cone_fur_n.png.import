@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b0ucuf12ahg0b"
+path="res://.godot/imported/helm_c_cone_fur_n.png-1f4f60749547d04651d3bc0c1882489f.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_c_cone_fur_n.png"
+dest_files=["res://.godot/imported/helm_c_cone_fur_n.png-1f4f60749547d04651d3bc0c1882489f.ctex"]
+
+[params]
+

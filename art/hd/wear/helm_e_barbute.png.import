@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b4wcsky4jrxy8"
+path="res://.godot/imported/helm_e_barbute.png-30d92488b94dda70414dbb60df3e37e7.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_e_barbute.png"
+dest_files=["res://.godot/imported/helm_e_barbute.png-30d92488b94dda70414dbb60df3e37e7.ctex"]
+
+[params]
+

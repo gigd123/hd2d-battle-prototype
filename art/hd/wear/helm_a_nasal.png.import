@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://d20mseoqacool"
+path="res://.godot/imported/helm_a_nasal.png-93d27ca2090c5cc2e4249c22d0bb04d5.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_a_nasal.png"
+dest_files=["res://.godot/imported/helm_a_nasal.png-93d27ca2090c5cc2e4249c22d0bb04d5.ctex"]
+
+[params]
+

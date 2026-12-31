@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bnwru22uv8ihh"
+path="res://.godot/imported/body_c_scout.png-8cc83305a220a4ce86273443449c2149.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_c_scout.png"
+dest_files=["res://.godot/imported/body_c_scout.png-8cc83305a220a4ce86273443449c2149.ctex"]
+
+[params]
+

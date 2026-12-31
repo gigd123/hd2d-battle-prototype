@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dptv0m6ebomb7"
+path="res://.godot/imported/helm_e_grey_coif_n.png-462cae4f66a78c670b10cd47f517de76.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_e_grey_coif_n.png"
+dest_files=["res://.godot/imported/helm_e_grey_coif_n.png-462cae4f66a78c670b10cd47f517de76.ctex"]
+
+[params]
+

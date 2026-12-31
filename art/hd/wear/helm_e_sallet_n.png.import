@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b72lr3lmhb7bm"
+path="res://.godot/imported/helm_e_sallet_n.png-50491855819d65e42bdb8dc69cd9a670.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_e_sallet_n.png"
+dest_files=["res://.godot/imported/helm_e_sallet_n.png-50491855819d65e42bdb8dc69cd9a670.ctex"]
+
+[params]
+

@@ -89,11 +89,11 @@ const FACTION := {
 		# --- 兩支領主私兵（Leo 2026-12-27）：獨立兵種線、直接就是第 4 階，不進國家預設軍團。減傷是 Leo 給的數字，直接寫在 over ---
 		# 疾風騎士：跑得快的重裝騎士，盔甲比重裝騎士（72%）薄一點
 		{"id": "a_gale", "name": "疾風騎士", "look": "k_a_gale", "line": "cavalry", "tier": 4, "start": true, "lord_only": "愛德華與葛蘭特",
-			"mix": MIX_GALE, "armor": TroopTree.A_PLATE, "horse": "gale_horse", "tags": ["avoid_spears"], "origin": "領主的私兵（不從民兵開始，沒有更高階）", "upgrades": []},
+			"mix": MIX_GALE, "armor": TroopTree.A_GALE, "horse": "gale_horse", "tags": ["avoid_spears"], "origin": "領主的私兵（不從民兵開始，沒有更高階）", "upgrades": []},
 		# 鐵岩騎士：慢而硬，沒有騎槍。馬上先射兩支弩再衝，下馬步戰時也先射弩再近戰；鐵岩錘專打重甲
 		{"id": "a_ironrock", "name": "鐵岩騎士", "look": "k_a_ironrock", "line": "cavalry", "tier": 4, "start": true, "lord_only": "克里斯、葛爾文與謝弗",
 			"kit": {"weapon": "ironrock_mace", "shield": "cav_fine", "ranged": "cav_xbow", "volley": 2, "foot_ranged": "crossbow", "over": {"armor_reduce": 0.75}},
-			"armor": TroopTree.A_ROYAL, "horse": "ironrock_horse", "tags": ["avoid_spears"], "origin": "領主的私兵（不從民兵開始，沒有更高階）", "upgrades": []},
+			"armor": TroopTree.A_IRONROCK, "horse": "ironrock_horse", "tags": ["avoid_spears"], "origin": "領主的私兵（不從民兵開始，沒有更高階）", "upgrades": []},
 	],
 	# 預設混合軍團（測試選單「套用」時依比例分人數；玩家之後可以自己改各列人數）
 	"army": [

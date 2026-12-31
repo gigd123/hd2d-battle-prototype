@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cn3bpnr0cftvb"
+path="res://.godot/imported/body_c_sheepskin_n.png-67289cf236b72afe3d15d9e4a171e8e9.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_c_sheepskin_n.png"
+dest_files=["res://.godot/imported/body_c_sheepskin_n.png-67289cf236b72afe3d15d9e4a171e8e9.ctex"]
+
+[params]
+

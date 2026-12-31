@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cjf4ycq1elaa7"
+path="res://.godot/imported/body_a_heavy_plate_n.png-8fd1f0677c81a6c4a1f543571306a2a6.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_a_heavy_plate_n.png"
+dest_files=["res://.godot/imported/body_a_heavy_plate_n.png-8fd1f0677c81a6c4a1f543571306a2a6.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cml70d6rjxveh"
+path="res://.godot/imported/helm_c_royal_hood_n.png-7789df61a974ff090f708efa4cc5b409.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_c_royal_hood_n.png"
+dest_files=["res://.godot/imported/helm_c_royal_hood_n.png-7789df61a974ff090f708efa4cc5b409.ctex"]
+
+[params]
+

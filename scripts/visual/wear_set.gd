@@ -11,6 +11,8 @@ const NATIONS := ["a", "b", "c", "d", "e"]
 const LIKE := {
 	"leather_cap": ["helmet"], "helmet": ["great_helm"], "great_helm": ["steel_great_helm", "helmet"], "steel_great_helm": ["great_helm", "helmet"],
 	"gambeson": ["mail"], "mail": ["steel_mail", "gambeson"], "brigandine": ["plate", "mail"], "plate": ["brigandine", "steel_plate"],
+	"heavy_plate": ["plate"], "gale_plate": ["plate"], "ironrock_plate": ["plate"], "lynx_plate": ["plate"], "noble_scale": ["brigandine"],
+	"hongyi_foot": ["brigandine"], "hongyi_cav": ["brigandine"], "bear_mail": ["mail"], "berserker_mail": ["mail"], "snow_coat": ["gambeson"],
 	"steel_mail": ["mail"], "steel_plate": ["plate", "brigandine"],
 }
 ## 這些外型的武器照自己的披風、體型烘的，換了身體盔甲就對不上，改拿同國沒有披風的那一套（沒有的武器用通用的）
@@ -62,8 +64,15 @@ static func style(item: String) -> String:
 
 
 ## 一件盔甲用哪個圖層；kind = "body"、"helm"
-static func layer_of(kind: String, nation: String, armor: String) -> String:
+static func layer_of(kind: String, item: String) -> String:
+	var nation := style(item)
+	var armor := item.get_slice(":", 1)
 	var w := BakedSpriteSet.get_set(ART, true)
+	var own := item.get_slice(":", 3)
+	if ArmorStyles.has(nation, own):
+		var l := ArmorStyles.layer(kind, nation, own)
+		if w == null or w.has_layer(l):
+			return l
 	for id in [armor] + LIKE.get(armor, []):
 		var l := "%s_%s_%s" % [kind, nation, id]
 		if w == null or w.has_layer(l):
@@ -79,11 +88,11 @@ static func name_of(who: String, body: String, head: String, home: String, weapo
 	if own_body:
 		out.append("body_own_" + who)
 	else:
-		out.append(layer_of("body", style(body), body.get_slice(":", 1)) if body != "" else "body_%s_none" % (home if home in NATIONS else "a"))
+		out.append(layer_of("body", body) if body != "" else "body_%s_none" % (home if home in NATIONS else "a"))
 	if bare or (head == "" and not own_head):
 		out.append("hair_" + who)
 	else:
-		out.append("helm_own_" + who if own_head else layer_of("helm", style(head), head.get_slice(":", 1)))
+		out.append("helm_own_" + who if own_head else layer_of("helm", head))
 	if w != null and w.has_layer("tail_" + who):
 		out.append("tail_" + who)
 	if quiver:

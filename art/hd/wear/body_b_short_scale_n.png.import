@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cwuky6tvkadsi"
+path="res://.godot/imported/body_b_short_scale_n.png-42df34eaea27db3aabbc29133d6e3822.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_b_short_scale_n.png"
+dest_files=["res://.godot/imported/body_b_short_scale_n.png-42df34eaea27db3aabbc29133d6e3822.ctex"]
+
+[params]
+

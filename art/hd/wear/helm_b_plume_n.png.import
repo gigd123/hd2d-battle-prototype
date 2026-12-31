@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bf50pebhm15a1"
+path="res://.godot/imported/helm_b_plume_n.png-1d5e2a3197f2fe543c69dc7bc862cf67.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_b_plume_n.png"
+dest_files=["res://.godot/imported/helm_b_plume_n.png-1d5e2a3197f2fe543c69dc7bc862cf67.ctex"]
+
+[params]
+

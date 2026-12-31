@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dirwqhuqb5nq4"
+path="res://.godot/imported/helm_a_gale.png-e9d9e037124667684b29f41c1e7544d2.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_a_gale.png"
+dest_files=["res://.godot/imported/helm_a_gale.png-e9d9e037124667684b29f41c1e7544d2.ctex"]
+
+[params]
+

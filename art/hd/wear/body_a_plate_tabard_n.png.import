@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://utvmjrddmivv"
+path="res://.godot/imported/body_a_plate_tabard_n.png-bcfbd5e8dbe3edb9cc81439e20ea04c8.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_a_plate_tabard_n.png"
+dest_files=["res://.godot/imported/body_a_plate_tabard_n.png-bcfbd5e8dbe3edb9cc81439e20ea04c8.ctex"]
+
+[params]
+

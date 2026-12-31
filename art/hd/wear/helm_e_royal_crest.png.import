@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cuxfv8ly7s6u"
+path="res://.godot/imported/helm_e_royal_crest.png-8d2af26cff8fca9e51eca3aab8780e96.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_e_royal_crest.png"
+dest_files=["res://.godot/imported/helm_e_royal_crest.png-8d2af26cff8fca9e51eca3aab8780e96.ctex"]
+
+[params]
+

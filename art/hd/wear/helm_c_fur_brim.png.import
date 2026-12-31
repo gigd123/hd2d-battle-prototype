@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://yup3mh7rm7x6"
+path="res://.godot/imported/helm_c_fur_brim.png-e698d0afe8ce983a2c2cd151a536f70b.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_c_fur_brim.png"
+dest_files=["res://.godot/imported/helm_c_fur_brim.png-e698d0afe8ce983a2c2cd151a536f70b.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://btl1jr3e0jmnl"
+path="res://.godot/imported/body_e_royal_xbow.png-8dfaddc01eaf32fa8b9de4e918b574f9.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_e_royal_xbow.png"
+dest_files=["res://.godot/imported/body_e_royal_xbow.png-8dfaddc01eaf32fa8b9de4e918b574f9.ctex"]
+
+[params]
+

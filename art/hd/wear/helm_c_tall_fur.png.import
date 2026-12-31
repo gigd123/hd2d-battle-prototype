@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dyfnqb26ccyfa"
+path="res://.godot/imported/helm_c_tall_fur.png-0110d708029ea8f2b8f606bc705007e1.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_c_tall_fur.png"
+dest_files=["res://.godot/imported/helm_c_tall_fur.png-0110d708029ea8f2b8f606bc705007e1.ctex"]
+
+[params]
+

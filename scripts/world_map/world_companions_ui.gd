@@ -130,7 +130,7 @@ static func armor(ui: WorldMapUi, id: String, back: Callable) -> void:
 	var g := WorldEcoUi._grid(ui, left, ["", "名稱", "說明", ""])
 	for part in UnitDefs.ARMOR_PARTS:
 		var own: String = t["armor"][part]
-		var item := str(wear.get(part, "armor:" + own if own != "none" else ""))
+		var item := str(wear.get(part, WorldLoot.armor_id(own, WorldCompanions.def(id)["nation"], str(t.get("look", ""))) if own != "none" else ""))
 		ui._label(g, 16).text = WorldGear.SLOT_NAMES[part]
 		ui._label(g, 16).text = "（沒穿）" if item == "" else (WorldLoot.title(item) if wear.has(part) else Lang.t("{0}，自己的", [WorldLoot.title(item)]))
 		ui._label(g, 16).text = WorldGear.text(item) if item != "" else ""

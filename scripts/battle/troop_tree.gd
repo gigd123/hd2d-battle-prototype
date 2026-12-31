@@ -83,8 +83,17 @@ const A_LIGHT_MED := {"head": "helmet", "body": "gambeson", "hands": "gloves", "
 const A_MAIL_LIGHT := {"head": "helmet", "body": "mail", "hands": "gloves", "legs": "none"}           # 40%（精銳狂戰士的外觀；數值 2026-12-16 改 42%，見 nation_d.gd）
 const A_MED_HEAVY := {"head": "helmet", "body": "brigandine", "hands": "gauntlets", "legs": "boots"} # 55%
 const A_PLATE := {"head": "helmet", "body": "plate", "hands": "gauntlets", "legs": "greaves"}         # 69%（極重型）
-const A_ROYAL := {"head": "great_helm", "body": "plate", "hands": "gauntlets", "legs": "greaves"}     # 72%（頂級重型）
+const A_ROYAL := {"head": "great_helm", "body": "heavy_plate", "hands": "gauntlets", "legs": "greaves", "total": 0.72}     # 72%（頂級重型；四件相加是 75%，兵種維持原本的 72%）
 # 2026-12-16 C 伊斯卡爾王國、E 艾森哈特王國（Leo：E 的盔甲比其他國家多一些；C 精銳步兵不超過 D 精銳重裝 69%）
+## 特殊兵種自己的身體盔甲（2026-12-31），四件相加就是那個兵種的總減傷
+const A_GALE := {"head": "helmet", "body": "gale_plate", "hands": "gauntlets", "legs": "greaves"}          # 65%
+const A_IRONROCK := {"head": "great_helm", "body": "ironrock_plate", "hands": "gauntlets", "legs": "greaves"}  # 75%
+const A_LYNX := {"head": "helmet", "body": "lynx_plate", "hands": "gauntlets", "legs": "greaves"}          # 60%
+const A_BERSERKER := {"head": "helmet", "body": "berserker_mail", "hands": "gloves", "legs": "none"}       # 42%
+const A_BEAR := {"head": "helmet", "body": "bear_mail", "hands": "gloves", "legs": "boots"}                # 50%
+const A_SNOW_SCOUT := {"head": "leather_cap", "body": "snow_coat", "hands": "none", "legs": "none"}        # 20%
+const A_SNOW_RIDER := {"head": "helmet", "body": "snow_coat", "hands": "gloves", "legs": "none"}           # 30%
+const A_C_NOBLE := {"head": "great_helm", "body": "noble_scale", "hands": "gauntlets", "legs": "greaves"}  # 67%
 const A_C_ELITE := {"head": "great_helm", "body": "brigandine", "hands": "gauntlets", "legs": "greaves"}  # 64%（C 伊斯卡爾精銳衛士、貴族騎士）
 const A_E1 := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "boots"}             # 29%（E 金屬輕甲）
 const A_E2 := {"head": "helmet", "body": "steel_mail", "hands": "gloves", "legs": "boots"}           # 49%（E 中重甲）
@@ -765,6 +774,10 @@ static func validate() -> Array:
 					elif t["line"] == "archer":
 						errs.append("%s：遠程兵不另外帶投擲武器" % tag)
 			for part in t.get("armor", {}):
+				if part == "total":      # 總減傷直接寫的（UnitDefs.armor_reduce）
+					if float(t["armor"][part]) > UnitDefs.ARMOR_CAP:
+						errs.append("%s：盔甲總減傷 %s 超過上限" % [tag, t["armor"][part]])
+					continue
 				var a: Dictionary = UnitDefs.ARMORS.get(t["armor"][part], {})
 				if a.is_empty() or (a["part"] != "" and a["part"] != part):
 					errs.append("%s：%s 部位的盔甲 %s 不對" % [tag, part, t["armor"][part]])

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dxf3oyqojtlbn"
+path="res://.godot/imported/body_b_heavy_xbow.png-a76c16846a23d408b3aaaa6fac53722a.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_b_heavy_xbow.png"
+dest_files=["res://.godot/imported/body_b_heavy_xbow.png-a76c16846a23d408b3aaaa6fac53722a.ctex"]
+
+[params]
+

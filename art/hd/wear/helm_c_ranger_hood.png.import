@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://wkruktxi2080"
+path="res://.godot/imported/helm_c_ranger_hood.png-1b491e58476a2595b610c9798128ec0c.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_c_ranger_hood.png"
+dest_files=["res://.godot/imported/helm_c_ranger_hood.png-1b491e58476a2595b610c9798128ec0c.ctex"]
+
+[params]
+

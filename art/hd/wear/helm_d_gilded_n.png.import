@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://klk47vqqkiqh"
+path="res://.godot/imported/helm_d_gilded_n.png-740b116da0a94f8a66e0b2e4eced1ab0.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_d_gilded_n.png"
+dest_files=["res://.godot/imported/helm_d_gilded_n.png-740b116da0a94f8a66e0b2e4eced1ab0.ctex"]
+
+[params]
+

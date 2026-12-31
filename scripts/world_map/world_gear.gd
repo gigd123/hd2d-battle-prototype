@@ -3,7 +3,7 @@ extends RefCounted
 ## 玩家自己穿戴的裝備（2026-12-28，只有五國地圖）：從行李（eco.goods）換上去，帶進戰場。
 ## eco.gear = {"weapons": [物品 id...] 第一把是開戰時拿的, "shield", "head", "body", "hands", "legs", "horse"}，沒穿 = ""。
 ## 盾和馬只能換不能空著（單手武器都帶盾，野戰都從馬上開始）；武器至少留一把。
-## 盔甲記得是哪一國做的（id 最後一段，"armor:mail:b"），數值一樣，樣子不同（WearSet）。
+## 盔甲記得是哪一國做的（id 最後一段，"armor:mail:b"），名字、樣子不同（WearSet）。
 ## 身上的東西不會壞、不會掉：馬戰死、盾破了，下一場又是好的；被俘也留著（行李會被拿走，見 WorldEco.captured）。
 
 const MAX_WEAPONS := 3

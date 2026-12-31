@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dblhfbgh16avq"
+path="res://.godot/imported/helm_b_buren_helm.png-0e4a7dba9c6b7ff4437f74a07881ee2d.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_b_buren_helm.png"
+dest_files=["res://.godot/imported/helm_b_buren_helm.png-0e4a7dba9c6b7ff4437f74a07881ee2d.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b77k4l7f43dmn"
+path="res://.godot/imported/helm_a_kettle.png-a17082a84280314df1afc7b9cd808c9b.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_a_kettle.png"
+dest_files=["res://.godot/imported/helm_a_kettle.png-a17082a84280314df1afc7b9cd808c9b.ctex"]
+
+[params]
+
