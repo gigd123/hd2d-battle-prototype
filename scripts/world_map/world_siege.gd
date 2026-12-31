@@ -210,9 +210,9 @@ static func idea(w: WorldState, p: Dictionary, raid_leg: bool) -> Dictionary:
 	return best
 
 
-## 守長城的、國王（keep）只在自己原本的國土裡打
-static func _may_go(d: Dictionary, s: Dictionary) -> bool:
-	return s["nation"] == d["nation"] or (not d.get("keep", false) and WorldDefs.STANCE[d["nation"]]["out"])
+## 守長城的、國王（keep）只在自己原本的國土裡打；homeland 的只有國王召集（called）才出去
+static func _may_go(d: Dictionary, s: Dictionary, called := false) -> bool:
+	return s["nation"] == d["nation"] or (not d.get("keep", false) and (called or not d.get("homeland", false)) and WorldDefs.STANCE[d["nation"]]["out"])
 
 
 static func _total(list: Array) -> float:

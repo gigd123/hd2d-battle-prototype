@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://c36b4tk6rp6hb"
+path="res://.godot/imported/body.png-414db62768fd085fab78c76488cabe65.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_z_a_cheff/body.png"
+dest_files=["res://.godot/imported/body.png-414db62768fd085fab78c76488cabe65.ctex"]
+
+[params]
+

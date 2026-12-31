@@ -12,6 +12,7 @@ const GOLDEN := Color(0.40, 0.24, 0.10)      # 皇帝的馬：金棕色、黑鬃
 const L2 := preload("res://tools/sprite_baker/lord_parts_2.gd")
 const L3 := preload("res://tools/sprite_baker/lord_parts_3.gd")
 const L4 := preload("res://tools/sprite_baker/lord_parts_4.gd")
+const L5 := preload("res://tools/sprite_baker/lord_parts_5.gd")
 const LIVER := Color(0.23, 0.14, 0.10)
 
 
@@ -61,6 +62,9 @@ static func dress(root: Node3D, kind: String) -> void:
 		"horse_l_a_edward":
 			M._horse_body(root, M.DAPPLE, M.DAPPLE_D, C.CREAM)
 			_caparison(root, N.A_IVORY.darkened(0.14), L3.SUNRISE, L3.SUNRISE, N.A_PLATE, N.A_PLATE_D)
+		"horse_l_a_cheff":
+			M._horse_body(root, LIVER, C.DARK, C.CREAM)
+			_caparison(root, L5.TIDE, N.A_IVORY.darkened(0.16), N.A_IVORY.darkened(0.25), N.A_PLATE, N.A_PLATE_D)
 		"horse_l_b_xiedong":
 			M._horse_body(root, C.DARK.lightened(0.05), C.DARK, C.DARK)
 			M._b_hongyi_tack(root)

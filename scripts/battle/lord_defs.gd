@@ -31,7 +31,7 @@ const LORDS := [
 	{"id": "a_reynard", "fac": "a", "name": "雷納德", "title": "男爵", "troop": "a_heavy_knight", "kit": 0, "horse": "royal_horse_a_reynard"},
 	{"id": "a_corwin", "fac": "a", "name": "柯文", "title": "男爵", "troop": "a_heavy_knight", "kit": 5, "horse": "royal_horse_a_corwin"},
 	{"id": "a_edwin", "fac": "a", "name": "艾德溫", "title": "子爵", "troop": "a_heavy_knight", "kit": 0, "horse": "royal_horse_a_edwin"},
-	{"id": "a_marcel", "fac": "a", "name": "馬塞爾", "title": "男爵", "troop": "a_crossbow", "kit": 0, "home": "a_town_port"},
+	{"id": "a_marcel", "fac": "a", "name": "馬塞爾", "title": "男爵", "troop": "a_crossbow", "kit": 0, "home": "a_town_port", "reserve": true},
 	{"id": "a_gerwin", "fac": "a", "name": "葛爾文", "title": "男爵", "troop": "a_heavy_knight", "kit": 4, "horse": "royal_horse_a_gerwin", "home": "a_town_silver"},
 	{"id": "a_rupert", "fac": "a", "name": "魯珀特", "title": "男爵", "troop": "a_heavy_inf", "kit": 0, "home": "a_castle_moat"},
 	{"id": "a_beaumont", "fac": "a", "name": "博蒙", "title": "子爵", "troop": "a_heavy_knight", "kit": 0, "horse": "royal_horse_a_beaumont", "home": "a_castle_vine"},
@@ -44,6 +44,9 @@ const LORDS := [
 	{"id": "a_edward", "fac": "a", "name": "愛德華", "epithet": "「疾風」", "title": "男爵", "troop": "a_gale", "kit": 0, "horse": "gale_horse_edward", "look": "w_a_edward"},
 	# 克里斯（Leo 2026-12-27）：30 到 35 歲，正直、冷靜，跟愛德華交情不錯；葛爾文的堂弟，鐵岩鎧甲用的是銀脈城的礦。中等的指揮、不錯的個人作戰能力
 	{"id": "a_chris", "fac": "a", "name": "克里斯", "epithet": "「鐵岩」", "title": "男爵", "troop": "a_ironrock", "kit": 0, "look": "k_a_chris"},
+	# Cheff（Leo 2026-12-31）：將近四十歲，務實冷靜，指揮型；跟愛德華、克里斯交好。武器中規中矩：騎槍衝鋒，之後用雙手劍，遇到弓弩換單手劍加騎兵盾
+	{"id": "a_cheff", "fac": "a", "name": "Cheff", "title": "子爵", "troop": "a_heavy_knight",
+		"kit": {"lance": "lance_fine", "weapon": "cav_greatsword", "cover": {"weapon": "cav_sword", "shield": "cav_fine"}}, "horse": "royal_horse_a_cheff", "look": "z_a_cheff"},
 	{"id": "a_alban", "fac": "a", "name": "奧爾本", "title": "騎士", "troop": "a_swordsman", "kit": 0, "look": "w_a_alban", "village": true},
 	{"id": "a_tobin", "fac": "a", "name": "托賓", "title": "騎士", "troop": "a_squire", "kit": 0, "look": "w_a_tobin", "village": true},
 	{"id": "a_jerome", "fac": "a", "name": "傑洛姆", "title": "騎士", "troop": "a_light_cav", "kit": 0, "look": "w_a_jerome", "village": true},
@@ -82,9 +85,12 @@ const LORDS := [
 	{"id": "c_ulfar", "fac": "c", "name": "烏爾法", "title": "部落領主", "troop": "c_bear", "kit": 1},
 	{"id": "c_usha", "fac": "c", "name": "烏莎", "title": "部落領主", "troop": "c_ranger", "kit": 0, "home": "c_town_spring"},
 	{"id": "c_adalbert", "fac": "c", "name": "阿達爾貝", "title": "伯爵", "troop": "c_noble_knight", "kit": 0, "home": "c_castle_isle"},
-	{"id": "c_torben", "fac": "c", "name": "托爾本", "title": "男爵", "troop": "c_elite_guard", "kit": 0, "home": "c_castle_cliff"},
+	{"id": "c_torben", "fac": "c", "name": "托爾本", "title": "男爵", "troop": "c_elite_guard", "kit": 0, "home": "c_castle_cliff", "reserve": true},
 	{"id": "c_naima", "fac": "c", "name": "奈瑪", "title": "部落領主", "troop": "c_infantry", "kit": 0, "home": "c_castle_bay"},
 	{"id": "c_jorg", "fac": "c", "name": "尤爾格", "title": "男爵", "troop": "c_knight", "kit": 0, "home": "c_castle_ring"},
+	# Ttt1619（Leo 2026-12-31）：務實溫厚的胖大貴族，跟雪境部落的領主也處得來。騎馬拿雙手斧，遠的時候先射弩
+	{"id": "c_ttt1619", "fac": "c", "name": "Ttt1619", "title": "男爵", "troop": "c_noble_knight",
+		"kit": {"weapon": "cav_great_axe", "ranged": "cav_xbow", "foot_ranged": "crossbow", "over": {"armor_reduce": 0.67}}, "look": "z_c_ttt1619"},
 	{"id": "c_anselm", "fac": "c", "name": "安塞姆", "title": "騎士", "troop": "c_light_cav", "kit": 0, "look": "w_c_anselm", "village": true},
 	{"id": "c_tibor", "fac": "c", "name": "提伯", "title": "騎士", "troop": "c_cav", "kit": 0, "look": "w_c_tibor", "village": true},
 	{"id": "c_herbert", "fac": "c", "name": "赫伯", "title": "騎士", "troop": "c_heavy_inf", "kit": 1, "look": "w_c_herbert", "village": true},

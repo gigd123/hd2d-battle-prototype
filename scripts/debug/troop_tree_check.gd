@@ -256,7 +256,7 @@ func _ready() -> void:
 				n += int(r["count"])
 		chk("領主編成 %s：100 人裡背嵬 %d 人" % q, all == 100 and n == q[1], "%d／%d" % [n, all])
 	# Leo 2026-12-25 指定的三位：騎兵比例（謝冬 35%、許忠 25%、愛德華 50%）與背嵬
-	for q in [["b:xiedong", 35, 20], ["b:xuzhong", 25, 20], ["b:hanshu", 30, 20], ["a:edward", 50, 0]]:
+	for q in [["b:xiedong", 35, 20], ["b:xuzhong", 25, 20], ["b:hanshu", 30, 20], ["a:edward", 50, 0], ["a:cheff", 35, 0], ["c:ttt1619", 20, 0]]:
 		var sum := 0
 		var cav := 0
 		var elite := 0
@@ -294,6 +294,7 @@ func _ready() -> void:
 	_check_lynx()
 	_check_gale_ironrock()
 	_check_hanshu()
+	_check_cheff_ttt()
 	for nid in ["a", "b", "d", "c", "e"]:
 		print(TroopTree.dump(nid))
 
@@ -317,6 +318,26 @@ func _check_hanshu() -> void:
 	chk("韓書：落馬後同一套，兩種拿法落馬都接得上", f["weapon_id"] == "great_hammer" and fc["weapon_id"] == "mace_hs" and fc["shield"] and int(c["dismount"]) == int(f["ws_close"]) and int(fc["ws_main"]) == int(m["dismount"]), str(fc["weapon_id"]))
 
 
+## Cheff、Ttt1619（Leo 2026-12-31）：三種武器都用得到、斧與弩馬上馬下都有；步弓騎比例；讓位的兩位不在地圖上
+func _check_cheff_ttt() -> void:
+	var l := UnitDefs.get_def(UnitDefs.index_of("ld:a_cheff"))
+	var m := UnitDefs.get_def(int(l["alt"]))
+	var c := UnitDefs.get_def(int(m["ws_close"]))
+	var f := UnitDefs.get_def(int(m["dismount"]))
+	chk("Cheff：騎槍衝鋒、雙手劍、遇到弓弩換單手劍加騎兵盾，下馬也是", l["weapon_id"] == "lance_fine" and m["weapon_id"] == "cav_greatsword" and c["weapon_id"] == "cav_sword" and c["shield"] and m["ws_cover"]
+		and int(c["ws_main"]) == int(l["alt"]) and f["weapon_id"] == "greatsword" and UnitDefs.get_def(int(f["ws_close"]))["shield"], "%s %s %s" % [l["weapon_id"], m["weapon_id"], c["weapon_id"]])
+	var t := UnitDefs.get_def(UnitDefs.index_of("ld:c_ttt1619"))
+	var tf := UnitDefs.get_def(int(t["dismount"]))
+	chk("Ttt1619：騎馬拿雙手斧、帶弩，下馬也有", t["weapon_id"] == "cav_great_axe" and UnitDefs.get_def(int(t["ws_bow"]))["weapon_id"] == "cav_xbow" and int(t["unit"]) == 2
+		and tf["weapon_id"] == "axe_ts_fine" and UnitDefs.get_def(int(tf["ws_bow"]))["weapon_id"] == "crossbow", "%s %s" % [t["weapon_id"], tf["weapon_id"]])
+	var n := [0, 0, 0]
+	for r: Dictionary in TroopTree.army_rows("c:ttt1619", 100):
+		n[int(r["unit"])] += int(r["count"])
+	chk("Ttt1619 的軍團：步兵 45、弓兵 35、騎兵 20", n == [45, 35, 20], str(n))
+	chk("世界地圖有 Cheff、Ttt1619，馬塞爾、托爾本讓位", ["a_cheff", "c_ttt1619"].all(func(k: String) -> bool: return WorldBonds.NATURE.has(k))
+		and ["a_marcel", "c_torben"].all(func(k: String) -> bool: return LordDefs.by_id(k).get("reserve", false)))
+
+
 ## 疾風騎士、鐵岩騎士（Leo 2026-12-27）：減傷 65%／75%、馬的減傷與速度、鐵岩步戰也有弩；四份編成的私兵比例；霍巴特讓位給克里斯
 func _check_gale_ironrock() -> void:
 	var g := UnitDefs.get_def(UnitDefs.index_of("tt:a:a_gale"))
@@ -333,7 +354,7 @@ func _check_gale_ironrock() -> void:
 		and foot["weapon_id"] == "ironrock_mace_foot" and foot["shield"] and fb["weapon_id"] == "crossbow" and fb["ws_role"] == "bow" and int(fb["ws_main"]) == int(r["dismount"]), str(fb["weapon_id"]))
 	for id in ["a_gale", "a_ironrock"]:
 		chk("%s 不在 A 國預設軍團" % id, not TroopTree.army_rows("a", 100).any(func(q: Dictionary) -> bool: return q["loadout"] == "tt:a:" + id))
-	for q in [["a:edward", "a_gale", 20], ["a:grant", "a_gale", 10], ["a:chris", "a_ironrock", 20], ["a:gerwin", "a_ironrock", 10]]:
+	for q in [["a:edward", "a_gale", 20], ["a:grant", "a_gale", 10], ["a:chris", "a_ironrock", 20], ["a:gerwin", "a_ironrock", 10], ["a:cheff", "a_ironrock", 15]]:
 		var n := 0
 		var all := 0
 		for row: Dictionary in TroopTree.army_rows(q[0], 100):

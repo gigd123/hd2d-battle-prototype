@@ -213,6 +213,7 @@ const HOME_HOURS := 12.0                   # 回駐地待幾小時
 ## seat = 駐守哪座據點；also = 兼管哪座（只是城主，不會特地去守）；field = 平時不守自己的據點、去各國邊境的機動部隊；village = 只有村莊的小領主，seat 是村莊，待在村裡等國王召集（召集還沒做，所以現在不出門）；
 ## 2026-12-25 加到 77 位，一座據點一位（D 國三位各管兩座）。第二批照 LordDefs 的 home；其餘駐地是 Claude 排的，暫定。
 ## keep = 只在自己國境內巡邏（B、C、E 的國王，守長城的）
+## homeland = 平時只守自己的領地與國土，國王召集時照樣出國境（Ttt1619，Leo 2026-12-31）
 ## E 國刻意只有五位（以少打多）
 ## size = 開局的帶兵數，也是補兵補到的人數。各級範圍（2026-12-25 Leo）：
 ##   A、B：國王 200～250、城鎮 150～200、城堡 100～150、村莊 70～100
@@ -223,7 +224,7 @@ const FIVE_LORDS := [
 	{"name": "國王 奧德里克", "look": "a_king", "nation": "a", "size": 230, "seat": "a_capital"},
 	{"name": "大元帥 雷恩哈特", "look": "a_marshal", "nation": "a", "size": 190, "seat": "a_town"},
 	{"name": "艾德溫子爵", "look": "a_edwin", "nation": "a", "size": 160, "seat": "a_town_river"},
-	{"name": "馬塞爾男爵", "look": "a_marcel", "nation": "a", "size": 155, "seat": "a_town_port"},
+	{"name": "Cheff子爵", "look": "a_cheff", "nation": "a", "size": 165, "seat": "a_town_port", "army": "a:cheff"},            # 白帆港在鹿林堡（愛德華）與丘塔堡（克里斯）之間
 	{"name": "葛爾文男爵", "look": "a_gerwin", "nation": "a", "size": 160, "seat": "a_town_silver", "army": "a:gerwin"},
 	{"name": "克萊門子爵", "look": "a_clement", "nation": "a", "size": 165, "seat": "a_town_abbey"},
 	{"name": "葛蘭特伯爵", "look": "a_grant", "nation": "a", "size": 145, "seat": "a_castle", "field": true, "army": "a:grant"},
@@ -272,7 +273,7 @@ const FIVE_LORDS := [
 	{"name": "羅德馬伯爵", "look": "c_rodmar", "nation": "c", "size": 130, "seat": "c_castle", "field": true},            # 貴族騎士派系
 	{"name": "烏爾法", "look": "c_ulfar", "nation": "c", "size": 130, "seat": "c_castle_steps", "field": true},            # 雪熊部落
 	{"name": "阿達爾貝伯爵", "look": "c_adalbert", "nation": "c", "size": 115, "seat": "c_castle_isle"},
-	{"name": "托爾本男爵", "look": "c_torben", "nation": "c", "size": 105, "seat": "c_castle_cliff"},
+	{"name": "Ttt1619男爵", "look": "c_ttt1619", "nation": "c", "size": 120, "seat": "c_castle_cliff", "army": "c:ttt1619", "homeland": true},            # 寒崖堡離鹿原鎮、霜門堡兩位部落領主最近
 	{"name": "奈瑪", "look": "c_naima", "nation": "c", "size": 105, "seat": "c_castle_bay"},
 	{"name": "尤爾格男爵", "look": "c_jorg", "nation": "c", "size": 110, "seat": "c_castle_ring"},
 	{"name": "安塞姆騎士", "look": "c_anselm", "nation": "c", "size": 70, "seat": "c_village_river", "village": true},
@@ -305,12 +306,12 @@ const FIVE_LORDS := [
 const COMMAND := {
 	"a_king": 10, "b_emperor": 10, "c_king": 10, "d_chief": 10, "e_king": 10,
 	# Leo 設定過的重要領主
-	"guhong": 10, "a_marshal": 10, "a_edward": 8, "a_chris": 9, "b_wei": 8, "b_xiedong": 8, "b_xuzhong": 9, "c_herold": 9, "d_sigrid": 9,
+	"guhong": 10, "a_marshal": 10, "a_edward": 8, "a_chris": 9, "a_cheff": 10, "b_wei": 8, "b_xiedong": 8, "b_xuzhong": 9, "c_herold": 9, "c_ttt1619": 8, "d_sigrid": 9,
 	"d_bengt": 9, "d_jorn": 8, "d_magnus": 8, "d_folke": 8, "d_torvald": 8,
 	# 其他有特色的
 	"a_grant": 8, "b_cao": 8, "b_heshuo": 8, "c_haakon": 8, "c_rodmar": 8, "c_ulfar": 8, "e_matilda": 8, "e_konrad": 8, "f_moragh": 10,
-	"a_marcel": 6, "a_hesser": 6, "a_rupert": 6, "a_ashlin": 6, "a_oswin": 6, "a_durand": 6, "b_suheng": 6, "b_fang": 6, "b_gu": 6,
-	"c_torben": 6, "c_naima": 6, "c_jorg": 6, "d_ingvi": 6, "d_runa": 6,
+	"a_hesser": 6, "a_rupert": 6, "a_ashlin": 6, "a_oswin": 6, "a_durand": 6, "b_suheng": 6, "b_fang": 6, "b_gu": 6,
+	"c_naima": 6, "c_jorg": 6, "d_ingvi": 6, "d_runa": 6,
 }
 
 
