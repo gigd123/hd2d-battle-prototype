@@ -1,0 +1,19 @@
+{
+  "extends": "hd_hero.json",
+  "name": "hero_wear",
+  "source": "hd:h_wear",
+  "layers": [
+    {"name": "dummy_body", "include": ["dummy_body__*"], "holdout_only": true},
+    {"name": "dummy_head", "include": ["dummy_head__*"], "holdout_only": true},
+    {"name": "dummy_dome", "include": ["dummy_dome__*"], "holdout_only": true},
+    {"name": "face_guhong", "include": ["face_guhong__*"], "team": ["*Team*"]},
+    {"name": "armor_guhong", "include": ["armor_guhong__*"], "hold_gap": 0.16, "team": ["*Team*"], "occluded_by": ["dummy_head"]},
+    {"name": "armor_a_knight", "include": ["armor_a_knight__*"], "hold_gap": 0.16, "team": ["*Team*"], "occluded_by": ["dummy_head"]},
+    {"name": "helm_guhong", "include": ["helm_guhong__*"], "hold_gap": 0.16, "team": ["*Team*"], "occluded_by": ["dummy_body", "dummy_head"]},
+    {"name": "helm_a_knight", "include": ["helm_a_knight__*"], "hold_gap": 0.16, "team": ["*Team*"], "occluded_by": ["dummy_body", "dummy_head"]},
+    {"name": "hair_guhong", "include": ["hair_guhong__*"], "hold_gap": 0.16, "team": ["*Team*"], "occluded_by": ["dummy_body", "dummy_head"]},
+    {"name": "quiver_guhong", "include": ["quiver_guhong__*"], "hold_gap": 0.16, "team": ["*Team*"], "occluded_by": ["dummy_body", "dummy_head"]},
+    {"name": "guhong_zhan", "include": ["Weapon__*"], "occluded_by": ["dummy_body", "dummy_head", "dummy_dome"], "skip_actions": ["bow_*", "walk_bow", "ride_bow"]},
+    {"name": "zhentian_bow", "include": ["ZhenTian__*"], "occluded_by": ["dummy_body", "dummy_head", "dummy_dome"], "skip_actions": ["thrust", "walk_thrust", "walk_thrust_*", "ride_thrust", "heavy_*", "walk_heavy_*", "ride_heavy_*", "parry", "walk_parry", "ride_parry", "slam", "walk_slam", "ride_slam"]}
+  ]
+}

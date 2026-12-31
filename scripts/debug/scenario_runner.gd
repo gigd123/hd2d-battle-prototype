@@ -433,6 +433,24 @@ func setup(scenario: String) -> void:
 			steps = [[0.2, "isolate", ""], [0.25, "weapon", str(WeaponDefs.index_of("bow"))], [0.3, "playercam", "-1.5708,6.5,8"],
 				[0.5, "hold", "attack"], [0.75, "shot", "a0_start"], [1.1, "shot", "a1_shrink"], [2.0, "shot", "a2_steady"], [6.5, "shot", "a3_tired"],
 				[6.6, "release", "attack"], [7.8, "hold", "aim_view"], [7.95, "release", "aim_view"], [8.1, "hold", "attack"], [9.6, "shot", "a4_first_person"], [9.8, "quit", ""]]
+		"hero_wear":
+			# 凌鎮嶽換穿盔甲、頭盔（試做，2026-12-31）：原本、騎士整套、不戴盔、混搭，各拍站著、背面、揮刀、騎馬；印出圖層與顯示卡用量
+			steps = [[0.3, "hero", "on"]]
+			var wt := 0.6
+			var combos := ["guhong,guhong", "a_knight,a_knight", "a_knight,none", "guhong,a_knight"]
+			steps += [[0.5, "teleport", "-34,30"], [0.55, "playercam", "0,8,14"]]
+			for combo: String in combos:
+				var tag := combo.replace(",", "+")
+				steps += [[wt, "wear", combo], [wt + 0.1, "wear_face", "0.5"], [wt + 0.3, "shot", tag + "_1front"],
+					[wt + 0.4, "wear_face", "2.6"], [wt + 0.6, "shot", tag + "_2back"],
+					[wt + 0.7, "wear_face", ""], [wt + 0.8, "tap", "attack"], [wt + 1.1, "shot", tag + "_3swing"]]
+				wt += 2.2
+			steps += [[wt, "mount_at", "-34,30,0"], [wt + 0.1, "playercam", "0,9,8"], [wt + 0.2, "wear_face", "1.0"]]
+			wt += 0.4
+			for combo: String in combos:
+				steps += [[wt, "wear", combo], [wt + 0.2, "shot", combo.replace(",", "+") + "_4ride"]]
+				wt += 0.3
+			steps.append([wt, "quit", ""])
 		"hero_bow":
 			# 孤鴻的震天弓（2026-12-24）：換弓、對敵陣連射（命中數看 report）
 			steps = [[0.5, "hero", "on"], [0.7, "hold", "switch_weapon"], [0.9, "release", "switch_weapon"], [1.0, "teleport", "-10,2"], [1.1, "charge_team", "1"],
@@ -1292,6 +1310,27 @@ func _run(step: Array) -> void:
 			await get_tree().physics_frame
 			await get_tree().physics_frame
 			Input.action_release(arg)
+		"wear_face":
+			# 停住不動、轉向鏡頭旁 arg 弧度（騎馬時連馬一起）；空的 = 恢復操作
+			var fpl: PlayerController = get_tree().current_scene.get("player")
+			fpl.set_physics_process(arg == "")
+			fpl.horse.set_physics_process(arg == "")
+			if arg != "":
+				fpl.facing = Vector3(sin(float(arg)), 0, cos(float(arg)))
+				if fpl.mounted:
+					fpl.horse.teleport(fpl.horse.global_position, float(arg) + PI)
+		"wear":
+			var wpl: PlayerController = get_tree().current_scene.get("player")
+			HeroDefs.wear = {"armor": arg.get_slice(",", 0), "helm": arg.get_slice(",", 1)}
+			wpl.refresh_wear()
+			(get_tree().current_scene.get("hud") as BattleHUD).visible = false
+			var wbs := GameConfig.baked_set(wpl.art_set_name())
+			var bytes := 0
+			for wl: String in wpl.visual_layers(wbs):
+				var src := BakedSpriteSet.get_set(wl.get_slice("/", 0), true) if wl.contains("/") else wbs
+				var at := src.hd_atlas(wl.get_slice("/", 1) if wl.contains("/") else wl)
+				bytes += at.color.get_width() * at.color.get_height() * 6
+			print("[換穿] %s：%s %s，顯示卡 %.1f MB" % [arg, wpl.art_set_name(), wpl.visual_layers(wbs), bytes / 1048576.0])
 		"hero":
 			# 切換英雄（原本的 J 鍵已移到測試功能選單）
 			var hpl: PlayerController = get_tree().current_scene.get("player")

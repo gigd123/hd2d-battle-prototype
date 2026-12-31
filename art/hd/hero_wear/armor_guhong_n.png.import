@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://ciwo8q0toka0l"
+path="res://.godot/imported/armor_guhong_n.png-c316786becd5f10024f4cb48f866e8bc.ctex"
+
+[deps]
+
+source_file="res://art/hd/hero_wear/armor_guhong_n.png"
+dest_files=["res://.godot/imported/armor_guhong_n.png-c316786becd5f10024f4cb48f866e8bc.ctex"]
+
+[params]
+

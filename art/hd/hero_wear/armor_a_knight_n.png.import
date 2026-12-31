@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bget2ju2gktsg"
+path="res://.godot/imported/armor_a_knight_n.png-76909f8a523aa9939b900abcaf2ba160.ctex"
+
+[deps]
+
+source_file="res://art/hd/hero_wear/armor_a_knight_n.png"
+dest_files=["res://.godot/imported/armor_a_knight_n.png-76909f8a523aa9939b900abcaf2ba160.ctex"]
+
+[params]
+

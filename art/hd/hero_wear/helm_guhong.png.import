@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cmgoopsks2410"
+path="res://.godot/imported/helm_guhong.png-c107a0a35f105286c52a9ca2b0fe4e33.ctex"
+
+[deps]
+
+source_file="res://art/hd/hero_wear/helm_guhong.png"
+dest_files=["res://.godot/imported/helm_guhong.png-c107a0a35f105286c52a9ca2b0fe4e33.ctex"]
+
+[params]
+

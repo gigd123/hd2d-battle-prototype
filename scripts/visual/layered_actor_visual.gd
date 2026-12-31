@@ -63,8 +63,11 @@ static func make_sprite(tex: Texture2D, frame_size: Vector2i, rows: int, pixel_s
 	return s
 
 
-## 預渲染圖集的一個圖層做成一個節點
+## 預渲染圖集的一個圖層做成一個節點。圖層寫 "別套/圖層" = 借另一套的（動作表與格子要相同，只有新美術用）
 static func _layer_node(bs: BakedSpriteSet, layer: String, tint: Color) -> Node3D:
+	if layer.contains("/"):
+		bs = BakedSpriteSet.get_set(layer.get_slice("/", 0), true)
+		layer = layer.get_slice("/", 1)
 	if bs.hd:
 		return HdSprite.create(bs.hd_atlas(layer), tint)
 	return make_sprite(bs.texture(layer, tint), bs.frame_size, bs.rows, bs.pixel_size, bs.origin, bs)
@@ -110,7 +113,7 @@ func setup_main_baked(bs: BakedSpriteSet, layer_names: Array, tint := Color(0, 0
 	_add_main(_layer_node(bs, layer_names[0], tint), bs.anchors, shadow_size, bs)
 	for i in range(1, layer_names.size()):
 		var s := _layer_node(bs, layer_names[i], tint)
-		s.name = "Overlay_" + layer_names[i]
+		s.name = "Overlay_" + str(layer_names[i]).replace("/", "_")
 		add_child(s)
 		main_overlays[layer_names[i]] = s
 
@@ -119,7 +122,7 @@ func setup_attach_baked(bs: BakedSpriteSet, layer_names: Array, p_parent_point: 
 	_add_attach(_layer_node(bs, layer_names[0], tint), bs.anchors, p_parent_point, p_child_point, bs)
 	for i in range(1, layer_names.size()):
 		var s := _layer_node(bs, layer_names[i], tint)
-		s.name = "AttachOverlay_" + layer_names[i]
+		s.name = "AttachOverlay_" + str(layer_names[i]).replace("/", "_")
 		s.visible = false
 		add_child(s)
 		attach_overlays[layer_names[i]] = s

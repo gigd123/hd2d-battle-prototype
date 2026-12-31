@@ -222,6 +222,8 @@ func _build_visual() -> void:
 func art_set_name() -> String:
 	if not hero:
 		return "player" if GameConfig.hd_units() else "knight"       # 舊美術沒有玩家專屬的圖
+	if HeroDefs.wearing() and GameConfig.hd_units() and GameConfig.baked_set(HeroDefs.WEAR_ART):
+		return HeroDefs.WEAR_ART                  # 換穿別的盔甲、頭盔：各部位分開疊
 	if peaceful and GameConfig.baked_set(HeroDefs.HERO["art_bare"]):
 		return HeroDefs.HERO["art_bare"]          # 城鎮裡不戴盔
 	return HeroDefs.HERO["art"]
@@ -376,6 +378,13 @@ func set_hero(on: bool) -> void:
 	weapon_changed.emit(wdef["name"])
 
 
+## 換穿的盔甲、頭盔改了（HeroDefs.wear）：重畫自己與馬上的自己
+func refresh_wear() -> void:
+	_build_visual()
+	if horse:
+		horse.call("_build_visual")
+
+
 ## 英雄沒在出手時的武器：孤鴻斬（橫掃招式）或震天弓
 func _hero_weapon() -> Dictionary:
 	return HeroDefs.bow() if hero_bow else HeroDefs.weapon()
@@ -407,6 +416,8 @@ func step_count() -> int:
 
 ## 目前武器要疊哪些圖層：身體＋（盾）＋武器。舊的烘焙圖沒有盾／該武器圖層時自動略過。
 func visual_layers(bs: BakedSpriteSet) -> Array:
+	if bs.set_name == HeroDefs.WEAR_ART:
+		return HeroDefs.wear_layers(wdef["layer"], peaceful)
 	var out := ["body"]
 	if wdef["shield"] and not (shield_counts() and shield_hp <= 0.0) and bs.has_layer("shield"):
 		out.append("shield")

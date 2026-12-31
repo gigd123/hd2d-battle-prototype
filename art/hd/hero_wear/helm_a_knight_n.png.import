@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bu7pasckhci5m"
+path="res://.godot/imported/helm_a_knight_n.png-3025fa0edfda495885258c78bd6dba67.ctex"
+
+[deps]
+
+source_file="res://art/hd/hero_wear/helm_a_knight_n.png"
+dest_files=["res://.godot/imported/helm_a_knight_n.png-3025fa0edfda495885258c78bd6dba67.ctex"]
+
+[params]
+

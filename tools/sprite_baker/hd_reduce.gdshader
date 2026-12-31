@@ -4,17 +4,19 @@ shader_type canvas_item;
 render_mode blend_disabled, unshaded;
 uniform sampler2D src : filter_nearest;
 uniform ivec2 frame;
+uniform float hold_gap = -0.02;    // 比假人（holdout_only，遮罩 R、B 都是 1）靠前多少公尺以上，才在它上面畫外框（換穿的圖層用內框線的 0.16，外框才不會吃掉底下的臉）
 
-struct Px { bool solid; vec3 col; vec3 nd; bool team; bool metal; float key_depth; };
+struct Px { bool solid; vec3 col; vec3 nd; bool team; bool metal; float key_depth; bool soft; };
 
 Px reduce(ivec2 p) {
 	Px o;
-	o.solid = false; o.col = vec3(0.0); o.nd = vec3(0.0); o.team = false; o.metal = false; o.key_depth = 99.0;
+	o.solid = false; o.col = vec3(0.0); o.nd = vec3(0.0); o.team = false; o.metal = false; o.key_depth = 99.0; o.soft = false;
 	if (p.x < 0 || p.y < 0 || p.x >= frame.x * 8 || p.y >= frame.y) { return o; }
 	vec3 c[9];
 	float team[9];
 	int n = 0;
 	int keys = 0;
+	int soft = 0;
 	float kd = 0.0;
 	vec2 mk = vec2(0.0);
 	int h = frame.y * 3;
@@ -24,13 +26,14 @@ Px reduce(ivec2 p) {
 		if (t.a < 0.5) { continue; }
 		vec3 m = texelFetch(src, q + ivec2(0, h * 2), 0).rgb;
 		vec3 nd = texelFetch(src, q + ivec2(0, h), 0).rgb;
-		if (m.b > 0.5) { keys++; kd += nd.b; continue; }
+		if (m.b > 0.5) { keys++; kd += nd.b; soft += m.r > 0.5 ? 1 : 0; continue; }
 		c[n] = t.rgb;
 		team[n] = m.r;
 		o.nd += nd;
 		mk += m.rg;
 		n++;
 	}
+	o.soft = soft * 2 > keys;
 	if (keys > 4) { o.key_depth = kd / float(keys) * 8.0; }
 	if (n < 4) { return o; }
 	o.solid = true;
@@ -65,7 +68,7 @@ void fragment() {
 		if (me.solid) {
 			// 內框線：旁邊的零件比自己靠前 0.16 公尺以上
 			inner = inner || me.nd.b - nb.nd.b > 0.16;
-		} else if (me.key_depth > nb.nd.b - 0.02 && dot(nb.col, vec3(1.0)) < low) {
+		} else if (me.key_depth - nb.nd.b > (me.soft ? hold_gap : -0.02) && dot(nb.col, vec3(1.0)) < low) {
 			// 外框：同色系的深色；被別的東西擋住的交界不畫
 			low = dot(nb.col, vec3(1.0));
 			col = vec4(nb.col * vec3(0.34, 0.32, 0.42), nb.team ? 191.0 / 255.0 : 1.0);

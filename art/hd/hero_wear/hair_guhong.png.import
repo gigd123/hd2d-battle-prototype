@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b44r8uno74xfy"
+path="res://.godot/imported/hair_guhong.png-a058e60c21e1fc058f5cf00bd83d804b.ctex"
+
+[deps]
+
+source_file="res://art/hd/hero_wear/hair_guhong.png"
+dest_files=["res://.godot/imported/hair_guhong.png-a058e60c21e1fc058f5cf00bd83d804b.ctex"]
+
+[params]
+
