@@ -57,7 +57,7 @@ const SAFE_R := 15.0            # 敵人在這距離內（扣掉敵隊散開範�
 const RALLY_MORALE := 50.0
 const BROKEN_WIN := 4.0
 const EDGE := 6.0               # 逃兵離地圖邊緣這麼近就離開戰場
-const LORD_HP := 3.0            # 主將血量倍率
+const LORD_HP := 2.0            # 沒有名字的主將（強盜頭目、測試平台的主將）血量倍率。有名字的領主血量在 LordDefs 的 hp，不乘這個（Leo 2026-12-31：3 → 2 倍）
 const ROUT_SPEED := 0.9         # 潰散時的速度（× 跑步速度），追兵追得上（交給 C++ 的常數）
 # 重新集結機率
 const P_BASE := 0.85            # 指揮官在場
@@ -142,12 +142,11 @@ func start() -> void:
 			continue
 		lord[t] = _pick_lord(t)
 		if lord[t] >= 0:
-			bm.hp[lord[t]] *= bm.skills.lord_hp_mult(t) if bm.skills != null else LORD_HP
+			var m: float = bm.skills.lord_hp_mult(t) if bm.skills != null else LORD_HP
+			if LordDefs.is_lord(UnitDefs.get_def(bm.lo[lord[t]])["id"]):
+				m /= LORD_HP                   # 自己的血量已經算過；只留指揮官類型的差別（戰士型）
+			bm.hp[lord[t]] *= m
 			bm.hp[lord[t]] *= GameConfig.lord_stats(t).hp_mult()   # 領主的人物技能「體魄」（0 點 = ×1.0）
-	# 同一邊的其他領主（大地圖上友軍一起來）不是主將，但一樣耐打
-	for i in bm.count:
-		if i != lord[bm.team[i]] and LordDefs.is_lord(UnitDefs.get_def(bm.lo[i])["id"]):
-			bm.hp[i] *= LORD_HP
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--lord-down-at="):
 			_lord_down_at = float(a.get_slice("=", 1))

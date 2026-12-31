@@ -374,6 +374,8 @@ static func build_configs(base_all: Array) -> Array:
 			label = "%s %s" % [fac["name"], label]
 		if not lord.is_empty():
 			label = "%s %s" % [fac["name"], LordDefs.full_name(lord)]
+		if not lord.is_empty():
+			st["hp_mult"] = float(lord["hp"]) / TroopDefs.BASE_HP      # 領主的血量是寫死的數字（LordDefs 的 hp），不照體魄
 		var main := make_config(fac, t, cid, st, by_id, out)
 		# 主配置：可以在選單選、帶兵種資訊
 		main["name"] = label

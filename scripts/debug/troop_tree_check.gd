@@ -390,9 +390,9 @@ func _check_lynx() -> void:
 	chk("稱號寫法", LordDefs.full_name(LordDefs.by_id("d_bengt")) == "「山貓」本特雅爾")
 
 
-## 國王與領主（LordDefs，2026-12-24）：只換外觀，數值跟底子兵種那一組裝備逐欄位相同（自己拼裝備的國王只比盔甲、生命、熟練度、馬）；圖都有烘；不在兵種選單
+## 國王與領主（LordDefs，2026-12-24）：只換外觀，數值跟底子兵種那一組裝備逐欄位相同（自己拼裝備的國王只比盔甲、熟練度、馬）；血量是 LordDefs 的 hp；圖都有烘；不在兵種選單
 func _check_lords() -> void:
-	var skip := ["id", "name", "tree", "look", "mix"]
+	var skip := ["id", "name", "tree", "look", "mix", "hp_mult"]
 	var bad: Array[String] = []
 	var no_art: Array[String] = []
 	for l: Dictionary in LordDefs.LORDS:
@@ -410,8 +410,10 @@ func _check_lords() -> void:
 			if a["id"] != p[0] or (not own_kit and b["id"] != p[1]):
 				bad.append("%s 找不到對應的 %s" % p)
 				continue
+			if not is_equal_approx(float(a["hp_mult"]) * TroopDefs.BASE_HP, float(l["hp"])):
+				bad.append("%s 的血量" % p[0])
 			for k: String in a:
-				if skip.has(k) or (l.get("own", []) as Array).has(k) or (own_kit and not k in ["armor_reduce", "hp_mult", "prof", "horse", "skills", "tier"]):
+				if skip.has(k) or (l.get("own", []) as Array).has(k) or (own_kit and not k in ["armor_reduce", "prof", "horse", "skills", "tier"]):
 					continue
 				if k == "horse":
 					var ha: Dictionary = TroopDefs.HORSES.get(a[k], {}).duplicate()
@@ -437,7 +439,7 @@ func _check_lords() -> void:
 		if UnitDefs.resolve(cid, int(UnitDefs.get_def(UnitDefs.index_of(cid))["unit"])) != UnitDefs.index_of(cid) \
 				or Array(UnitDefs.tree_options_for(int(UnitDefs.get_def(UnitDefs.index_of(cid))["unit"]))).has(UnitDefs.index_of(cid)):
 			bad.append("%s 要能指定、但不在兵種選單" % cid)
-	chk("%d 位領主只換外觀，數值跟底子兵種相同" % LordDefs.LORDS.size(), bad.is_empty(), "、".join(bad.slice(0, 12)))
+	chk("%d 位領主只換外觀與血量，其他數值跟底子兵種相同" % LordDefs.LORDS.size(), bad.is_empty(), "、".join(bad.slice(0, 12)))
 	chk("領主的外型、每種武器與坐騎的圖都有", no_art.is_empty(), "、".join(no_art))
 	# 境外蠻族：18 個部落各一位首領（盟主也算），部落屬於自己那一群，盟主只有一位
 	var tribal := LordDefs.LORDS.filter(func(l: Dictionary) -> bool: return l.has("tribe"))

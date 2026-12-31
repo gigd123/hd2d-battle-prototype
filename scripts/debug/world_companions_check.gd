@@ -225,7 +225,7 @@ func _field() -> void:
 		return
 	for i in c.at:
 		var st: CharacterStats = c._stats[i]
-		var want := TroopDefs.BASE_HP * WorldCompanions.TOUGH * st.hp_mult()
+		var want := WorldCompanions.hp_of(c.at[i], st)
 		if absf(bm.hp[i] - want) > 0.5:
 			chk("%s 的血量" % c.at[i], false, "%.0f／%.0f" % [bm.hp[i], want])
 	bm.issue_order(0, BattleManager.Order.CHARGE, Vector3.ZERO, Vector3.ZERO, BattleManager.MASK_ALL)

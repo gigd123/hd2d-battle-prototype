@@ -6,13 +6,13 @@ extends RefCounted
 ## 靈氣、威名、戰吼、重整號令全是士氣效果，不作用也不出現，指揮型因此跟一般相同，選單不列。
 ##
 ## 指揮官就是帶隊的人（玩家那一方是玩家，電腦那一方是主將士兵，見 battle_morale.gd），每一方可以選一種類型：
-##   一般（現行）：和改版前完全相同（主將在後方弓兵隊、血 ×3、30 m 指揮靈氣）。
+##   一般（現行）：主將照一般規則（主將在後方弓兵隊、血 ×2、30 m 指揮靈氣）。
 ##   戰士型：衝在最前面打。主將放在最前排中間的步兵隊、血 ×5。
 ##     被動「猛擊」：每 STRIKE_CD 秒對正前方最多 3 人重擊（不吃格擋），電腦主將自動放；玩家按 R 手動放（player_strike：高舉武器砸地、前方扇形擊退，見 PLAYER_STRIKE_*），另外自己的攻擊傷害 ×1.2、血 ×1.5。
 ##     靈氣「勇武」：身邊 15 m 的友軍小隊，交戰造成的士氣下降 ×0.8。
 ##     「威名」：指揮官親手殺敵（猛擊、玩家擊殺）時，附近友軍士氣 +、附近敵軍士氣 −（間接打擊，不能單獨讓敵人潰散）。
 ##     主動「戰吼」（玩家按 E，電腦交戰中自動）：15 m 內友軍士氣 +12，敵軍 −5（間接）。冷卻 30 秒。
-##   指揮型：待在陣線後方（和現行一樣在弓兵隊、血 ×3），不親自拚殺。
+##   指揮型：待在陣線後方（和現行一樣在弓兵隊、血 ×2），不親自拚殺。
 ##     靈氣「統帥」：指揮靈氣範圍 30 → 45 m；範圍內士氣下降 ×0.75、回升 +4.5（現行 +3）、潰散後重新集結機率 +0.2（現行 +0.1）。
 ##     主動「重整號令」（玩家按 E，電腦有友軍潰散或快崩潰時自動）：60 m 內潰散中的小隊立刻擲一次集結骰（機率 +0.3），
 ##       沒潰散的小隊士氣 +8。冷卻 40 秒。
@@ -33,12 +33,12 @@ const TYPE_SHORT := ["一般", "戰士型", "指揮型"]
 
 ## 類型表（NONE 那一欄＝現行數值，改了就不再和改版前相同）
 const TYPES := [
-	{"hp_mult": 3.0, "aura_r": 30.0, "aura_regen": 3.0, "aura_rally": 0.1, "aura_drain": 1.0,
+	{"hp_mult": BattleMorale.LORD_HP, "aura_r": 30.0, "aura_regen": 3.0, "aura_rally": 0.1, "aura_drain": 1.0,
 		"front": false, "valor_r": 0.0, "valor_drain": 1.0, "strike": false, "active": ""},
 	{"hp_mult": 5.0, "aura_r": 30.0, "aura_regen": 3.0, "aura_rally": 0.1, "aura_drain": 1.0,
 		"front": true, "valor_r": 15.0, "valor_drain": 0.8, "strike": true, "active": "戰吼",
 		"player_hp": 1.5, "player_dmg": 1.2},
-	{"hp_mult": 3.0, "aura_r": 45.0, "aura_regen": 4.5, "aura_rally": 0.2, "aura_drain": 0.75,
+	{"hp_mult": BattleMorale.LORD_HP, "aura_r": 45.0, "aura_regen": 4.5, "aura_rally": 0.2, "aura_drain": 0.75,
 		"front": false, "valor_r": 0.0, "valor_drain": 1.0, "strike": false, "active": "重整號令"},
 ]
 
