@@ -529,7 +529,7 @@ func _shop_rules() -> void:
 		full[n] = "%d／%d" % [seen[n].size(), WorldShop.pool(n).size()]
 		good = good and seen[n].size() == WorldShop.pool(n).size()
 	chk("每國做得出來的東西遲早都會上架", good, str(full))
-	chk("各國有特色：陌刀只在承胤、鹿只在伊斯卡爾、鋼鐵板甲只在艾森哈特", ["weapon:modao", "horse:snow_deer", "armor:steel_plate"].map(func(id): return "".join(["a", "b", "c", "d", "e"].filter(func(n): return WorldShop.pool(n).has(id)))) == ["b", "c", "e"])
+	chk("各國有特色：陌刀只在承胤、鹿只在伊斯卡爾、鋼鐵板甲只在艾森哈特", ["weapon:modao", "horse:snow_deer", "armor:steel_plate:e"].map(func(id): return "".join(["a", "b", "c", "d", "e"].filter(func(n): return WorldShop.pool(n).has(id)))) == ["b", "c", "e"])
 	var weapons := {}
 	for n in WorldShop.WEAPONS:
 		weapons.merge(WorldShop.WEAPONS[n])

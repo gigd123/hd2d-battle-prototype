@@ -272,7 +272,6 @@ func save_progress() -> void:
 ##   --no-remount       落馬騎兵不會重新騎上空馬（比較用）
 ##   --no-shield-hp     關掉盾牌耐久與破盾（比較用）
 ##   --hero             玩家以英雄「孤鴻」（孤鴻斬）出戰
-##   --wear=a_knight,none      英雄換穿的盔甲、頭盔，只換外觀（試做，選項見 HeroDefs.WEAR；跟 --hero 一起用）
 ##   --skills=run:5,power:10   玩家（騎士和英雄都套）的人物技能點數：run 步法、riding 騎術、archery 弓術、physique 體魄、shield 持盾、power 近戰技能
 ##   --prof=one_hand:50        玩家的武器熟練度：one_hand、two_hand、polearm、bow、crossbow
 ##   --no-aim-spread    關掉弓的準心散布（比較用）
@@ -304,12 +303,6 @@ func _parse_setup_args() -> void:
 			setup.player_mounted = true
 		elif a == "--hero":
 			setup.player_hero = true    # 以英雄「孤鴻」出戰
-		elif a.begins_with("--wear="):
-			var ids := a.get_slice("=", 1).split(",")
-			for k in mini(ids.size(), 2):
-				var slot: String = ["armor", "helm"][k]
-				if HeroDefs.WEAR[slot].has(ids[k]):
-					HeroDefs.wear[slot] = ids[k]
 		elif a == "--no-morale":
 			setup.morale = false        # 關掉士氣與潰散（比較用）
 		elif a == "--morale":

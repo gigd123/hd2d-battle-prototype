@@ -91,6 +91,7 @@ var weapon_set: Array[int] = []
 ## 陣亡後 4 秒在出生點重生；關掉的話陣亡就一直倒著（戰場改成觀戰）
 var respawn_enabled := true
 ## 在城鎮、城堡、村莊裡走動（TownScene）：不能出手、舉盾、換武器
+var outfit := ""                      # 身上穿的盔甲、頭盔畫成哪一套圖（WearSet）；"" = 預設的騎士
 var peaceful := false
 ## 戰後統計
 var dmg_dealt := 0.0
@@ -221,12 +222,22 @@ func _build_visual() -> void:
 ## 預渲染圖集名稱：英雄用自己的圖集，其餘是騎士（馬上的騎士圖也跟著換）
 func art_set_name() -> String:
 	if not hero:
+		if outfit != "" and GameConfig.hd_units() and GameConfig.baked_set(outfit):
+			return outfit
 		return "player" if GameConfig.hd_units() else "knight"       # 舊美術沒有玩家專屬的圖
-	if HeroDefs.wearing() and GameConfig.hd_units() and GameConfig.baked_set(HeroDefs.WEAR_ART):
-		return HeroDefs.WEAR_ART                  # 換穿別的盔甲、頭盔：各部位分開疊
 	if peaceful and GameConfig.baked_set(HeroDefs.HERO["art_bare"]):
 		return HeroDefs.HERO["art_bare"]          # 城鎮裡不戴盔
 	return HeroDefs.HERO["art"]
+
+
+## 換上一套穿著（WearSet 的名字，WorldGear.outfit 給的；"" = 預設的騎士），自己與馬上的自己都重畫
+func set_outfit(set_name: String) -> void:
+	if outfit == set_name:
+		return
+	outfit = set_name
+	_build_visual()
+	if horse:
+		horse.call("_build_visual")
 
 
 ## 設定指揮官血量倍率：目前形態（騎士或英雄）的原始血量 × m，之後切換形態也一直乘著。重複呼叫不會疊乘
@@ -378,13 +389,6 @@ func set_hero(on: bool) -> void:
 	weapon_changed.emit(wdef["name"])
 
 
-## 換穿的盔甲、頭盔改了（HeroDefs.wear）：重畫自己與馬上的自己
-func refresh_wear() -> void:
-	_build_visual()
-	if horse:
-		horse.call("_build_visual")
-
-
 ## 英雄沒在出手時的武器：孤鴻斬（橫掃招式）或震天弓
 func _hero_weapon() -> Dictionary:
 	return HeroDefs.bow() if hero_bow else HeroDefs.weapon()
@@ -416,8 +420,6 @@ func step_count() -> int:
 
 ## 目前武器要疊哪些圖層：身體＋（盾）＋武器。舊的烘焙圖沒有盾／該武器圖層時自動略過。
 func visual_layers(bs: BakedSpriteSet) -> Array:
-	if bs.set_name == HeroDefs.WEAR_ART:
-		return HeroDefs.wear_layers(wdef["layer"], peaceful)
 	var out := ["body"]
 	if wdef["shield"] and not (shield_counts() and shield_hp <= 0.0) and bs.has_layer("shield"):
 		out.append("shield")

@@ -1,6 +1,7 @@
 extends Node3D
 ## 烘圖前先看模型：把幾套外型站成一排，用真的骨架與馬，存一張圖就結束（十秒內）。
 ##   xvfb-run -a godot --path . --resolution 1600x620 res://tools/sprite_baker/look_preview.tscn -- --prev=n_lancer:horse_n_lancer:Lance,o_pavise --yaw=-40 --o=/tmp/p.png
+## 換裝的人寫圖層：--prev=face_player+body_a_plate+helm_a_helmet
 ## --prev 每套「外型:馬:要藏起來的零件開頭（用 + 分開）」，後兩項可省；yaw 轉向（正面偏左 -40、背面 140）
 func _ready() -> void:
 	var list: String = ""
@@ -31,7 +32,7 @@ func _ready() -> void:
 		var p := items[i].split(":")
 		var hold := Node3D.new(); hold.position.x = (i - (items.size() - 1) * 0.5) * gap; add_child(hold)
 		hold.rotation_degrees.y = yaw
-		var r: Node3D = NationRigs.build(p[0]); hold.add_child(r)
+		var r: Node3D = WearRigs.build_wear(p[0].split("+"), false) if p[0].contains("+") else NationRigs.build(p[0]); hold.add_child(r)
 		var hide := p[2] if p.size() > 2 else ""
 		for m in r.find_children("*", "MeshInstance3D", true, false):
 			for h in hide.split("+", false):

@@ -359,10 +359,6 @@ func run_test(id: String) -> bool:
 		"hero":
 			if player and not spectator:
 				player.set_hero(not player.hero)
-		"wear_armor", "wear_helm":
-			HeroDefs.next_wear(id.trim_prefix("wear_"))
-			if player and not spectator:
-				player.refresh_wear()
 		"parade":
 			if GameConfig.parade:
 				GameConfig.parade = false

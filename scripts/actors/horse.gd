@@ -102,7 +102,7 @@ func _build_visual() -> void:
 	if _owner_player and "tint" in _owner_player:
 		cloth = _owner_player.get("tint")
 	if _baked and rider_set:
-		var mount_cloth := Color(cloth * PLAYER_CLOTH, cloth.a) if rider_name == "player" else cloth
+		var mount_cloth := Color(cloth * PLAYER_CLOTH, cloth.a) if rider_name == "player" or rider_name.begins_with(BakedSpriteSet.WEAR) else cloth
 		visual.setup_main_baked(_baked, ["horse", "front"] if _baked.has_layer("front") else ["horse"], mount_cloth, 2.4)
 		# 騎士的圖層跟著騎手目前的武器（身體＋盾＋武器）；沒有騎手時先用預設武器
 		var layers: Array = ["body", "sword"]

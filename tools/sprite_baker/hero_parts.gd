@@ -121,7 +121,7 @@ static func _face_guhong(root: Node3D) -> Node3D:
 	_box(head, "Beard", Vector3(0.085, 0.018, 0.02), Vector3(0, 0.072, 0.128), HAIR.lerp(TAN, 0.15))
 	for s in [1.0, -1.0]:
 		_box(head, "Eye", Vector3(0.036, 0.028, 0.03), Vector3(0.056 * s, 0.135, 0.125), DARK)
-		_box(head, "BrowHair", Vector3(0.068, 0.022, 0.03), Vector3(0.058 * s, 0.172, 0.126), HAIR, Vector3(0, 0, 5 * s))
+		_box(head, "Hair", Vector3(0.068, 0.022, 0.03), Vector3(0.058 * s, 0.172, 0.126), HAIR, Vector3(0, 0, 5 * s))
 	return head
 
 

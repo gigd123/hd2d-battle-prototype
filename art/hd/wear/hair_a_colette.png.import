@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bvhmhq0b52p5y"
+path="res://.godot/imported/hair_a_colette.png-54d84b6f5bf85c91861813ab43194db0.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/hair_a_colette.png"
+dest_files=["res://.godot/imported/hair_a_colette.png-54d84b6f5bf85c91861813ab43194db0.ctex"]
+
+[params]
+

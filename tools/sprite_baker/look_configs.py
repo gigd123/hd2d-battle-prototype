@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """產生蠻族兵種的烘圖設定（configs/look_*.json、hd_horse_*.json），並印出要烘的工作：一行一個「設定檔 圖層」。
 
-用法：python3 tools/sprite_baker/look_configs.py n > jobs.txt（n、o、f、m 蠻族四群，hy 鴻翼背嵬，b4 B 國第 4 階步兵與弩兵，sm D 國盾女，ly D 國貓爪團，ig A 國疾風與鐵岩，l 國王與領主，p 平民、pt 只有蠻族平民）
+用法：python3 tools/sprite_baker/look_configs.py n > jobs.txt（wear 玩家與夥伴換裝，n、o、f、m 蠻族四群，hy 鴻翼背嵬，b4 B 國第 4 階步兵與弩兵，sm D 國盾女，ly D 國貓爪團，ig A 國疾風與鐵岩，l 國王與領主，p 平民、pt 只有蠻族平民）
       xargs -a jobs.txt -P4 -L1 sh -c 'xvfb-run -a godot --path . res://tools/sprite_baker/hd_baker.tscn -- --config=res://tools/sprite_baker/configs/$0.json --layers=$1'
       全部烘完再 godot --headless --import --path .
 烘圖途中不要改 tools/sprite_baker 的程式：每個工作各開一次 Godot，改到一半會讀到錯的。
@@ -249,7 +249,24 @@ LORDS = [
 ]
 
 
+def wear():
+    """可以換裝的人（wear_rigs.gd 的 PEOPLE、PIECES）：每個圖層各烘一次。夥伴是士兵那套動作，玩家才有的動作不烘"""
+    src=open(os.path.join(D,'..','wear_rigs.gd')).read()
+    block=lambda n:src.split('const %s := {'%n)[1].split('\n}\n')[0].split('\n')
+    people=[(l.split('"')[1],'"tail"' in l) for l in block('PEOPLE') if l.startswith('\t"')]
+    names=[k+'_'+n for n,t in people for k in ('face','hair')+(('tail',) if t else ())]+[l.split('"')[1] for l in block('PIECES') if l.startswith('\t"')]
+    L=[{'name':d,'include':[d+'__*'],'holdout_only':True} for d in ('dummy_body','dummy_head')]
+    for n in names:
+        mate=n.split('_')[0] in ('face','hair','tail') and not n.endswith('_player') or '_own_' in n
+        l={'name':n,'include':[n+'__*'],'team':['*Team*'],'skip_actions':G['pavise']+(ALWAYS+RIDEX if mate else [])}
+        if not n.startswith('face_'): l.update({'hold_gap':0.16,'occluded_by':['dummy_head'] if n.startswith('body_') else ['dummy_body','dummy_head']})
+        L.append(l)
+    dump({'extends':'hd_knight.json','name':'wear','source':'hd:h_wear','layers':L},D+'hd_wear.json')
+    return ['hd_wear '+n for n in names]
 if __name__ == '__main__':
+    if sys.argv[1] == 'wear':
+        print('\n'.join(wear()))
+        sys.exit()
     if sys.argv[1] in ('p', 'pt'):       # 平民，外型在 civil_parts.gd
         print('\n'.join(j for c in ('nofm' if sys.argv[1] == 'pt' else 'abcdenofm') for g in ('man', 'woman') + (('man2', 'man3', 'woman2', 'woman3') if c == 'e' else ()) for j in civil(f'p_{c}_{g}')))
         sys.exit()

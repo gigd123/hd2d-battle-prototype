@@ -1,11 +1,13 @@
 class_name WorldLoot
 extends RefCounted
 ## 掉落的裝備（2026-12-27）：倒下的敵人身上穿的、拿的、騎的，有機會撿到，放進 WorldState.eco.goods，到據點賣錢。
-## 物品 id = "種類:編號"：weapon（WeaponDefs）、shield、armor（UnitDefs）、horse（TroopDefs.HORSES）。商店（WorldShop）、玩家穿戴（WorldGear）用同一套 id 與 price()。
+## 物品 id = "種類:編號"：weapon（WeaponDefs）、shield、armor（UnitDefs）、horse（TroopDefs.HORSES）。
+## 盔甲多一段是哪一國做的（"armor:mail:b"），數值與價錢一樣、樣子不同；部落與舊存檔的沒有這一段。商店（WorldShop）、玩家穿戴（WorldGear）用同一套 id 與 price()。
 
 const CHANCE := {"weapon": 0.30, "shield": 0.30, "armor": 0.25, "horse": 0.20}      # 每件撿得到的機會（其他壞了、跑了）
 const BANDIT := 2.5                        # 強盜身上帶著搶來的東西，機會乘這個
 const SELL := {"village": 0.25, "castle": 0.4, "city": 0.4}      # 賣出是買價的幾成
+const MADE := {"a": "瓦爾德馬克", "b": "承胤", "c": "伊斯卡爾", "d": "斯卡德海姆", "e": "艾森哈特"}
 const KINDS := ["weapon", "shield", "armor", "horse"]
 ## 武器買價；沒列的單手 40、雙手與長桿 60。名字有精製、優質、重型的 ×2，頂級、鋼鐵的 ×3
 const WEAPON := {"dagger": 10, "short_sword": 15, "javelin": 15, "throwing_axe": 15, "spear": 25, "pike": 30, "axe_hs": 30, "bow": 30, "lance": 35}
@@ -24,7 +26,8 @@ static func info(id: String) -> Dictionary:
 
 
 static func title(id: String) -> String:
-	return info(id)["name"]
+	var made := id.get_slice(":", 2)          # 哪一國做的，只有盔甲有
+	return Lang.t("{0}（{1}）", [info(id)["name"], MADE[made]]) if made != "" else str(info(id)["name"])
 
 
 static func price(id: String) -> int:
@@ -51,13 +54,14 @@ const ON_FOOT := {"cav_sword": "sword", "cav_axe": "axe_hl", "cav_mace": "mace_h
 ## 一個人身上有哪些東西
 static func kit(d: Dictionary) -> Array:
 	var out: Array = ["weapon:" + str(ON_FOOT.get(d["weapon_id"], d["weapon_id"]))]
+	var made := ":" + str(d["faction"]) if d.get("faction", "") in WearSet.NATIONS else ""
 	if d["sidearm_id"] != "":
 		out.append("weapon:" + str(ON_FOOT.get(d["sidearm_id"], d["sidearm_id"])))
 	if d["shield_id"] != "none":
 		out.append("shield:" + str(d["shield_id"]))
 	for part in UnitDefs.ARMOR_PARTS:
 		if d["armor"][part] != "none":
-			out.append("armor:" + str(d["armor"][part]))
+			out.append("armor:" + str(d["armor"][part]) + made)
 	if int(d["unit"]) == 2 and str(d["horse"]) != "":
 		out.append("horse:" + _plain_horse(d["horse"]))
 	return out

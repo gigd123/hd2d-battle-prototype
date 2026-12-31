@@ -52,15 +52,6 @@ const HERO := {
 	},
 }
 
-## 換穿外觀（試做，2026-12-31）：臉、盔甲、頭盔分開的圖集 art/hd/hero_wear（零件在 tools/sprite_baker/wear_rigs.gd）。
-## 只換外觀，減傷等數值不變。整套都是原本的 = 照舊用 HERO["art"]，畫面一個像素都不變
-const WEAR_ART := "hero_wear"
-const WEAR := {
-	"armor": {"guhong": "孤鴻札甲（原本）", "a_knight": "瓦爾德馬克騎士"},
-	"helm": {"guhong": "鴻翼盔（原本）", "a_knight": "瓦爾德馬克騎士", "none": "不戴"},
-}
-static var wear := {"armor": "guhong", "helm": "guhong"}
-
 static var _weapon: Dictionary = {}
 static var _thrust: Dictionary = {}
 static var _bow: Dictionary = {}
@@ -69,25 +60,6 @@ static var _bow: Dictionary = {}
 ## 全名，含稱號：「孤鴻」凌鎮嶽
 static func full_name() -> String:
 	return HERO["epithet"] + HERO["name"]
-
-
-## 有沒有換掉原本的盔甲或頭盔
-static func wearing() -> bool:
-	return wear["armor"] != "guhong" or wear["helm"] != "guhong"
-
-
-## 測試功能：換下一件（slot = "armor"、"helm"）
-static func next_wear(slot: String) -> void:
-	var ids: Array = WEAR[slot].keys()
-	wear[slot] = ids[(ids.find(wear[slot]) + 1) % ids.size()]
-
-
-## 換穿時由後往前疊哪些圖層。原本的札甲有披風，箭袋已經畫在裡面，武器也用被披風擋過的那一份（"hero/"）
-static func wear_layers(weapon_layer: String, no_helm := false) -> Array:
-	var helm: String = "none" if no_helm else wear["helm"]
-	var own: bool = wear["armor"] == "guhong"
-	var out := ["face_guhong", "armor_" + wear["armor"], "hair_guhong" if helm == "none" else "helm_" + helm]
-	return out + (["hero/" + weapon_layer] if own else ["quiver_guhong", weapon_layer])
 
 
 ## 英雄武器（橫掃招式，已補上 WeaponDefs.DEFAULT）

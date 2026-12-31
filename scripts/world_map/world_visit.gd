@@ -133,10 +133,7 @@ func dress(p: PlayerController) -> void:
 	if not w.eco.has("gear"):
 		return
 	p.configure(0, WorldGear.weapons(w))
-	if p.horse:
-		WorldGear.dress(p, w)
-	else:
-		p.set_shield(w.eco["gear"]["shield"].get_slice(":", 1))
+	WorldGear.dress(p, w)
 
 
 ## 街上的這個地點能做什麼："" = 沒有、"out" = 出城
