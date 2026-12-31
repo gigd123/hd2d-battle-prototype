@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b5sj0eg5uvcot"
+path="res://.godot/imported/body_n.png-adf4184f02f99ae9bb54063b17f08908.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_z_b_pengjichu/body_n.png"
+dest_files=["res://.godot/imported/body_n.png-adf4184f02f99ae9bb54063b17f08908.ctex"]
+
+[params]
+

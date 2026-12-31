@@ -2541,6 +2541,12 @@ msgstr "Often finds excuses when the king wants someone rescued"
 msgid "有把握才打，追不上就算了"
 msgstr "Fights only when confident and gives up long chases"
 
+msgid "沒有召集時，先守好自己的領地和國家"
+msgstr "Without a call, guards home and homeland first"
+
+msgid "樂意救援友軍"
+msgstr "Glad to rescue allies"
+
 msgid "不會自己去侵擾別國"
 msgstr "Does not raid other nations unprompted"
 

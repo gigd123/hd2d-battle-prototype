@@ -25,6 +25,7 @@ const ANSWER_RELIEF := {"loyal": 30, "upright": 15, "kind": 10, "warlike": 5, "p
 const ANSWER_KING := 3                     # 他跟國王的交情除以這個，最多上下 ANSWER_KING_MAX
 const ANSWER_KING_MAX := 15
 const ANSWER_MIN := 10
+const ANSWER_ALWAYS := ["c_ttt1619"]        # 不看性格，一定會來（Leo 2026-12-31）
 const ANSWER_DAYS := 3.0                   # 同一件事隔幾天才會改變心意
 const SNUB := -2                           # 不來的，跟國王的交情
 
@@ -68,7 +69,7 @@ static func raids_now(p: Dictionary) -> bool:
 ## 他會去打、去騷擾幾座最近的敵國據點。d 是 WorldLords.def_of
 static func raid_count(d: Dictionary) -> int:
 	var stance: Dictionary = WorldDefs.STANCE[d["nation"]]
-	if d.get("keep", false) or not stance["out"]:
+	if d.get("keep", false) or d.get("homeland", false) or not stance["out"]:
 		return 0
 	var n := int(stance["field" if d.get("field", false) else "guard"])
 	for t in _nature(d["id"]):
@@ -85,7 +86,7 @@ static func answer_chance(w: WorldState, id: String, town := "") -> int:
 	var king := WorldBonds.king_id(nation)
 	if id == king or _nature(id).is_empty() or w.party(king).is_empty():
 		return 100
-	if town != "" and tie(w, id, town) > 0:
+	if WorldBonds.key(id) in ANSWER_ALWAYS or (town != "" and tie(w, id, town) > 0):
 		return 100
 	var n := ANSWER + clampi(WorldBonds.between(w, id, king) / ANSWER_KING, -ANSWER_KING_MAX, ANSWER_KING_MAX)
 	for t in _nature(id):
@@ -162,13 +163,23 @@ const HABITS := {
 }
 const HABITS_OUT := {"kind": "不會自己去侵擾別國", "warlike": "常自己帶兵深入敵境", "greedy": "喜歡找機會攻城", "wary": "不常離開自己的地盤"}      # 會自己出門的領主才有
 
+const HABIT_HOMELAND := "沒有召集時，先守好自己的領地和國家"
+const HABIT_KIND_HOME := "樂意救援友軍"
+
 
 ## 這位領主的作風，一種性格一句。照實際的規則寫：國王自己不用響應召集，守在國內的、住村莊的不會自己去敵境
 static func habits(w: WorldState, id: String) -> Array:
 	var p := w.party(id)
 	var d := WorldLords.def_of(p)
 	var out: Array = []
+	if WorldBonds.key(id) in ANSWER_ALWAYS:
+		out.append("國王召集一定到")
+	if d.get("homeland", false):
+		out.append(HABIT_HOMELAND)
 	for t in _nature(id):
+		if d.get("homeland", false) and t == "kind":
+			out.append(HABIT_KIND_HOME)            # 溫厚的那兩句跟上面的重複或矛盾
+			continue
 		if HABITS_OUT.has(t) and not p["village"] and not d.get("keep", false) and WorldDefs.STANCE[d["nation"]]["out"]:
 			out.append(HABITS_OUT[t])
 		if id != WorldBonds.king_id(p["nation"]) or not t in ["loyal", "proud", "wary", "greedy"]:
