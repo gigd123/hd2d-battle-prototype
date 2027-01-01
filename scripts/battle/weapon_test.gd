@@ -6,29 +6,29 @@ extends TroopParade
 ## 按鍵：Q 換同類的下一把、T 換距離、U 換單手／雙手／長柄。
 ## 木人借用閱兵場的排法（BattleManager.spawn_parade），只是站在敵方。
 
-## 每一類的武器：id（WeaponDefs）、三種距離（短、推薦、長；馬上步戰一樣）、now = 現在遊戲裡的 [步戰, 馬上]
-## （玩家有的武器是玩家的距離，馬上含 MOUNTED_REACH_BONUS；玩家沒有的是士兵的）
+## 每一類的武器：id（WeaponDefs）、三種距離（短、正式、長；馬上步戰一樣）、old = 2027-01-01 改之前的 [步戰, 馬上]
+## （正式的那一欄就是正式武器的距離。玩家有的武器寫玩家以前的距離，玩家沒有的是士兵的）
 const SETS := [
 	{"name": "單手武器", "weapons": [
-		{"id": "test_cav_sword", "r": [1.45, 1.55, 1.7], "now": [1.5, 1.9]},
-		{"id": "sword", "r": [1.35, 1.45, 1.6], "now": [1.45, 2.2]},
-		{"id": "axe_hl", "r": [1.35, 1.5, 1.65], "now": [1.55, 2.3]},
-		{"id": "axe_hs", "r": [1.1, 1.25, 1.4], "now": [1.2, 2.0]},
-		{"id": "mace_hl", "r": [1.35, 1.5, 1.65], "now": [1.5, 2.25]},
-		{"id": "mace_hs", "r": [1.05, 1.2, 1.35], "now": [1.15, 1.9]},
-		{"id": "test_dagger", "r": [1.0, 1.25, 1.4], "now": [1.4, 1.4]}]},
+		{"id": "test_cav_sword", "r": [1.45, 1.55, 1.7], "old": [1.5, 1.9]},
+		{"id": "sword", "r": [1.35, 1.45, 1.6], "old": [1.45, 2.2]},
+		{"id": "axe_hl", "r": [1.35, 1.5, 1.65], "old": [1.55, 2.3]},
+		{"id": "axe_hs", "r": [1.1, 1.25, 1.4], "old": [1.2, 2.0]},
+		{"id": "mace_hl", "r": [1.35, 1.5, 1.65], "old": [1.5, 2.25]},
+		{"id": "mace_hs", "r": [1.05, 1.2, 1.35], "old": [1.15, 1.9]},
+		{"id": "test_dagger", "r": [1.0, 1.25, 1.4], "old": [1.4, 1.4]}]},
 	{"name": "雙手武器", "weapons": [
-		{"id": "test_cav_greatsword", "r": [1.85, 2.0, 2.15], "now": [2.0, 2.3]},
-		{"id": "greatsword", "r": [1.75, 1.9, 2.05], "now": [2.05, 2.7]},
-		{"id": "axe_ts", "r": [1.55, 1.7, 1.85], "now": [1.7, 2.4]},
-		{"id": "mace_ts", "r": [1.45, 1.6, 1.75], "now": [1.6, 2.3]},
-		{"id": "modao", "r": [2.05, 2.2, 2.35], "now": [2.35, 3.0]}]},
+		{"id": "test_cav_greatsword", "r": [1.85, 2.0, 2.15], "old": [2.0, 2.3]},
+		{"id": "greatsword", "r": [1.75, 1.9, 2.05], "old": [2.05, 2.7]},
+		{"id": "axe_ts", "r": [1.55, 1.7, 1.85], "old": [1.7, 2.4]},
+		{"id": "mace_ts", "r": [1.45, 1.6, 1.75], "old": [1.6, 2.3]},
+		{"id": "modao", "r": [2.05, 2.2, 2.35], "old": [2.35, 3.0]}]},
 	{"name": "長柄武器", "weapons": [
-		{"id": "spear", "r": [2.1, 2.4, 2.7], "now": [2.7, 3.6]},
-		{"id": "axe_tl", "r": [2.2, 2.4, 2.6], "now": [2.6, 3.3]},
-		{"id": "mace_tl", "r": [2.0, 2.15, 2.3], "now": [2.3, 3.0]}]},
+		{"id": "spear", "r": [2.1, 2.4, 2.7], "old": [2.7, 3.6]},
+		{"id": "axe_tl", "r": [2.2, 2.4, 2.6], "old": [2.6, 3.3]},
+		{"id": "mace_tl", "r": [2.0, 2.15, 2.3], "old": [2.3, 3.0]}]},
 ]
-const OPTIONS := ["短", "推薦", "長", "現在"]
+const OPTIONS := ["短", "正式", "長", "舊版"]
 
 static var set_i := 0                       # 重新載入場景後留在同一類
 static var opt := 1                         # 換武器時距離選項不變，方便比較
@@ -132,7 +132,7 @@ func _apply() -> void:
 	elif opt < 3:
 		bf.player.test_reach = Vector2.ONE * float(w["r"][opt])
 	else:
-		bf.player.test_reach = Vector2(w["now"][0], w["now"][1])
+		bf.player.test_reach = Vector2(w["old"][0], w["old"][1])
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -171,7 +171,7 @@ func info() -> String:
 	var row := PackedStringArray()
 	if not w.is_empty():
 		for k in 4:
-			var t: String = "%s %.2f" % [OPTIONS[k], w["r"][k]] if k < 3 else "現在 步%.2f／馬%.2f" % w["now"]
+			var t: String = "%s %.2f" % [OPTIONS[k], w["r"][k]] if k < 3 else "舊版 步%.2f／馬%.2f" % w["old"]
 			row.append("【%s】" % t if k == opt else t)
 	return "%s：%s\n%s，攻擊距離 %.2f 公尺（%s）\n%s\n最近的敵人：%s\n上次打中：%s\n（距離算到對方身體中心）\nQ 換武器　T 換距離　U 換單手、雙手、長柄" % [SETS[set_i]["name"], pl.weapon_name(),
 		"馬上" if pl.mounted else "步戰", pl.reach(), OPTIONS[opt], "　".join(row), "%.1f 公尺" % near if near < 99.0 else "沒有", _hit_text]

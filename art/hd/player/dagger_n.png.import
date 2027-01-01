@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://d2mhc7vgijhdh"
+path="res://.godot/imported/dagger_n.png-03fef0842676b5c77d68f891ce79e16d.ctex"
+
+[deps]
+
+source_file="res://art/hd/player/dagger_n.png"
+dest_files=["res://.godot/imported/dagger_n.png-03fef0842676b5c77d68f891ce79e16d.ctex"]
+
+[params]
+
