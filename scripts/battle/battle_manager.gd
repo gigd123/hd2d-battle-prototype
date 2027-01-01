@@ -3657,7 +3657,7 @@ func _think(i: int) -> void:
 		var cur_d := 1e9
 		if tg >= 0:
 			cur_d = p.distance_to(pos[tg])
-		if pd < radius and pd < cur_d and _player_att_n < max_attackers_player and (siege == null or _siege_can_target_player(i)):
+		if pd < radius and _player_closer(i, pd, tg, cur_d) and (siege == null or _siege_can_target_player(i)):
 			tg = TARGET_PLAYER
 	if _near_r > 0.0 and (utype[i] == UnitType.ARCHER or (_l_tags[lo[i]] & Tag.HORSE_ARCHER) != 0):
 		var nt := _near_threat(i, p, my_team)
@@ -3668,8 +3668,12 @@ func _think(i: int) -> void:
 	if tg != target[i]:
 		if target[i] >= 0:
 			attackers[target[i]] -= 1
+		elif target[i] == TARGET_PLAYER:
+			_player_att_n -= 1
 		if tg >= 0:
 			attackers[tg] += 1
+		elif tg == TARGET_PLAYER:
+			_player_att_n += 1
 	target[i] = tg
 
 	# 交戰中或靠近玩家 → 高頻決策；否則低頻
@@ -3714,6 +3718,19 @@ func _crowd_mult(i: int, j: int) -> float:
 	var over := float(attackers[j]) - (1.0 if mine else 0.0) - cap + 1.0
 	var m := 1.0 + CROWD_STEP * over if over > 0.0 else 1.0
 	return m * m * (CROWD_KEEP if mine else 1.0)
+
+
+## 玩家（距離 pd）是不是比目前選中的士兵 tg（距離 cur_d，沒有就很遠）更該打（C++ player_closer 同一套）。算人數時不算自己。
+## 野戰近戰兵：跟選士兵同一套，超過 max_attackers_player 人後每多一人看起來更遠，附近沒有別的對手就繼續圍上來；
+## 其他人（弓弩、騎射、攻城戰）：滿 max_attackers_player 人就不再加人
+func _player_closer(i: int, pd: float, tg: int, cur_d: float) -> bool:
+	var mine := target[i] == TARGET_PLAYER
+	var over := float(_player_att_n) - (1.0 if mine else 0.0) - float(max_attackers_player) + 1.0
+	if not _crowd_spread(i):
+		return pd < cur_d and over <= 0.0
+	var m := 1.0 + CROWD_STEP * over if over > 0.0 else 1.0
+	var a := pd * pd * m * m * (CROWD_KEEP if mine else 1.0)
+	return a < cur_d * cur_d * (_crowd_mult(i, tg) if tg >= 0 else 1.0)
 
 
 ## 往目標走時繞開擋路的友軍，回傳這一步要走的方向與速度（C++ crowd_steer 同一套）
