@@ -70,6 +70,9 @@ static func armor_id(armor: String, nation: String, look := "") -> String:
 ## 一個人身上有哪些東西
 static func kit(d: Dictionary) -> Array:
 	var made := str(d["id"]).get_slice(":", 1).get_slice("_", 0)      # 國家代號："tt:a:a_knight#1"、"ld:a_king"。faction 只有兵種的第一組裝備才有
+	if str(d["id"]).begins_with("ld:"):
+		var ld := LordDefs.by_id(str(d["id"]).get_slice(":", 1).get_slice("@", 0))      # 凌鎮嶽的代號是 guhong，沒有國家開頭
+		made = str(ld.get("fac", made))
 	var out: Array = ["weapon:" + str(ON_FOOT.get(d["weapon_id"], d["weapon_id"]))]
 	if d["sidearm_id"] != "":
 		out.append("weapon:" + str(ON_FOOT.get(d["sidearm_id"], d["sidearm_id"])))
