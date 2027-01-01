@@ -154,7 +154,7 @@ static func text(id: String) -> String:
 				return "你不會用，只能賣"
 			if d["kind"] == "bow":
 				return Lang.t("雙手　傷害 {0}～{1}", [int(d["arrow_dmg_min"]), int(d["arrow_dmg_max"])])
-			return Lang.t("{0}　傷害 {1}　距離 {2}", ["雙手" if int(d["hands"]) == 2 else "單手", int(d["damage"]), "%.1f" % float(d["reach_foot"])])
+			return Lang.t("{0}　傷害 {1}　距離 {2}", ["雙手" if int(d["hands"]) == 2 else "單手", int(d["damage"]), "%.2f" % float(d["reach"])])
 		"shield":
 			if not usable(id):
 				return "你不會用，只能賣"

@@ -41,8 +41,9 @@ var armor: Dictionary = UnitDefs.NO_ARMOR
 @export var mount_duration := 0.35
 @export var blade_radius := 0.15
 @export var blade_radius_mounted := 0.3   # 馬上揮砍的判定粗一點（高速下容錯）
-## 馬上攻擊的調整：攻擊距離加長、揮砍時間拉長一點，讓全速擦身而過時有足夠的出手時機
-const MOUNTED_REACH_BONUS := 0.3
+## 馬上攻擊的調整：揮砍時間拉長一點，讓全速擦身而過時有足夠的出手時機
+## 攻擊距離到這個長度的長兵器（陌刀、長柄、孤鴻斬），馬上迎面速度的加成多四成
+const LONG_REACH := 2.15
 const MOUNTED_SWING_MULT := 1.3
 ## 馬上攻擊時自動選邊與瞄準：在正前方這個角度內找最近的敵人
 const MOUNTED_ASSIST_DEG := 100.0
@@ -527,7 +528,7 @@ var test_reach := Vector2.ZERO
 func reach() -> float:
 	if test_reach != Vector2.ZERO:
 		return test_reach.y if mounted else test_reach.x
-	return float(wdef["reach_mounted"]) + MOUNTED_REACH_BONUS if mounted else float(wdef["reach_foot"])
+	return float(wdef["reach"])            # 馬上、步戰一樣（Leo 2027-01-01）
 
 
 ## 揮擊進度 0..1（含蓄力與收招），給預渲染動畫選幀：蓄力 = 前 1/3，揮出 = 中段，收招 = 最後 1/6
@@ -1452,7 +1453,7 @@ func _sweep(prev_base: Vector3, prev_tip: Vector3, base: Vector3, tip: Vector3) 
 	var landed := 0
 	var stuck := false
 	var bounced := false
-	var long_bonus := 1.4 if mounted and (wdef["kind"] == "thrust" or float(wdef["reach_foot"]) >= 2.2) else 1.0
+	var long_bonus := 1.4 if mounted and (wdef["kind"] == "thrust" or float(wdef["reach"]) >= LONG_REACH) else 1.0
 	for e in order:
 		if _swing_hit.size() >= max_t:
 			break
