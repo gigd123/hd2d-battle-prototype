@@ -1,12 +1,37 @@
 class_name WeaponTest
 extends TroopParade
-## 測試武器的場景（測試功能；Leo 2027-01-01）：試馬上、步戰攻擊距離一樣的武器（WeaponDefs 裡 test = true 的）。
+## 測試武器的場景（測試功能；Leo 2027-01-01）：試各種近戰武器馬上、步戰同一個攻擊距離，每把有幾種距離可以切。
 ## GameConfig.weapon_test = "yard" 打木人：敵人站著不還手、打不死，騎過去或走過去砍都可以，右上角寫打中時離多遠；
 ## "fight" 跟士兵實戰：各 24 人，玩家開局騎馬，倒下會重生。
+## 按鍵：Q 換同類的下一把、T 換距離、U 換單手／雙手／長柄。
 ## 木人借用閱兵場的排法（BattleManager.spawn_parade），只是站在敵方。
 
-## 玩家帶的武器，Q 依序換。最後一把是現在遊戲裡的單手劍，當對照（馬上會自動加長）
-const WEAPONS := ["test_cav_sword1", "test_cav_sword2", "test_sword", "test_cav_greatsword", "test_greatsword", "test_dagger", "sword"]
+## 每一類的武器：id（WeaponDefs）、三種距離（短、推薦、長；馬上步戰一樣）、now = 現在遊戲裡的 [步戰, 馬上]
+## （玩家有的武器是玩家的距離，馬上含 MOUNTED_REACH_BONUS；玩家沒有的是士兵的）
+const SETS := [
+	{"name": "單手武器", "weapons": [
+		{"id": "test_cav_sword", "r": [1.45, 1.55, 1.7], "now": [1.5, 1.9]},
+		{"id": "sword", "r": [1.35, 1.45, 1.6], "now": [1.45, 2.2]},
+		{"id": "axe_hl", "r": [1.35, 1.5, 1.65], "now": [1.55, 2.3]},
+		{"id": "axe_hs", "r": [1.1, 1.25, 1.4], "now": [1.2, 2.0]},
+		{"id": "mace_hl", "r": [1.35, 1.5, 1.65], "now": [1.5, 2.25]},
+		{"id": "mace_hs", "r": [1.05, 1.2, 1.35], "now": [1.15, 1.9]},
+		{"id": "test_dagger", "r": [1.0, 1.25, 1.4], "now": [1.4, 1.4]}]},
+	{"name": "雙手武器", "weapons": [
+		{"id": "test_cav_greatsword", "r": [1.85, 2.0, 2.15], "now": [2.0, 2.3]},
+		{"id": "greatsword", "r": [1.75, 1.9, 2.05], "now": [2.05, 2.7]},
+		{"id": "axe_ts", "r": [1.55, 1.7, 1.85], "now": [1.7, 2.4]},
+		{"id": "mace_ts", "r": [1.45, 1.6, 1.75], "now": [1.6, 2.3]},
+		{"id": "modao", "r": [2.05, 2.2, 2.35], "now": [2.35, 3.0]}]},
+	{"name": "長柄武器", "weapons": [
+		{"id": "spear", "r": [2.1, 2.4, 2.7], "now": [2.7, 3.6]},
+		{"id": "axe_tl", "r": [2.2, 2.4, 2.6], "now": [2.6, 3.3]},
+		{"id": "mace_tl", "r": [2.0, 2.15, 2.3], "now": [2.3, 3.0]}]},
+]
+const OPTIONS := ["短", "推薦", "長", "現在"]
+
+static var set_i := 0                       # 重新載入場景後留在同一類
+static var opt := 1                         # 換武器時距離選項不變，方便比較
 const DUMMY_HP := 100000.0
 const DUMMY_FOOT := "tt:b:b_modao"          # 不拿盾，不會把刀彈開
 const DUMMY_CAV := "tt:b:b_light_cav"
@@ -36,7 +61,7 @@ func make_setup() -> BattleSetup:
 	s.terrain_type = BattleTerrain.Type.PLAINS
 	s.player_side = 0
 	s.player_mounted = true
-	s.player_weapons = WEAPONS.duplicate()
+	s.player_weapons = SETS[set_i]["weapons"].map(func(w): return w["id"])
 	s.player_respawn = true
 	s.player_counts = false
 	s.player_hero = false
@@ -73,6 +98,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if not bf.player.hit_detail.is_connected(_on_hit):
 		bf.player.hit_detail.connect(_on_hit)
+	_apply()
 	if bf.parade != self:
 		return
 	var b := bf.battle
@@ -88,6 +114,41 @@ func _physics_process(delta: float) -> void:
 				b.stun[i] = 0.0
 		elif b.stun[i] > 0.0:
 			_hurt[i] = 0.35
+
+
+## 目前這把武器在 SETS 的資料
+func _cur() -> Dictionary:
+	var id: String = WeaponDefs.ALL[bf.player.weapon]["id"]
+	for w: Dictionary in SETS[set_i]["weapons"]:
+		if w["id"] == id:
+			return w
+	return {}
+
+
+func _apply() -> void:
+	var w := _cur()
+	if w.is_empty() or bf.player.hero:
+		bf.player.test_reach = Vector2.ZERO
+	elif opt < 3:
+		bf.player.test_reach = Vector2.ONE * float(w["r"][opt])
+	else:
+		bf.player.test_reach = Vector2(w["now"][0], w["now"][1])
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var k := event as InputEventKey
+	if k == null or not k.pressed or k.echo or bf == null or bf.player == null:
+		return
+	if k.physical_keycode == KEY_T:
+		opt = (opt + 1) % OPTIONS.size()
+	elif k.physical_keycode == KEY_U:
+		set_i = (set_i + 1) % SETS.size()
+		bf.player.configure(bf.player.team, SETS[set_i]["weapons"].map(func(w): return w["id"]))
+		bf.player.weapon_changed.emit(bf.player.weapon_name())
+	else:
+		return
+	_apply()
+	get_viewport().set_input_as_handled()
 
 
 func _on_hit(point: Vector3, damage: float, _killed: bool, _closing: float) -> void:
@@ -106,5 +167,11 @@ func info() -> String:
 		if bf.battle.team[i] != pl.team and bf.battle.state[i] != BattleManager.State.DEAD:
 			var q := bf.battle.pos[i]
 			near = minf(near, Vector2(q.x - pl.global_position.x, q.z - pl.global_position.z).length())
-	return "%s\n%s，攻擊距離 %.2f 公尺\n最近的敵人：%s\n上次打中：%s\n（距離算到對方身體中心）" % [pl.weapon_name(), "馬上" if pl.mounted else "步戰", pl.reach(),
-		"%.1f 公尺" % near if near < 99.0 else "沒有", _hit_text]
+	var w := _cur()
+	var row := PackedStringArray()
+	if not w.is_empty():
+		for k in 4:
+			var t: String = "%s %.2f" % [OPTIONS[k], w["r"][k]] if k < 3 else "現在 步%.2f／馬%.2f" % w["now"]
+			row.append("【%s】" % t if k == opt else t)
+	return "%s：%s\n%s，攻擊距離 %.2f 公尺（%s）\n%s\n最近的敵人：%s\n上次打中：%s\n（距離算到對方身體中心）\nQ 換武器　T 換距離　U 換單手、雙手、長柄" % [SETS[set_i]["name"], pl.weapon_name(),
+		"馬上" if pl.mounted else "步戰", pl.reach(), OPTIONS[opt], "　".join(row), "%.1f 公尺" % near if near < 99.0 else "沒有", _hit_text]

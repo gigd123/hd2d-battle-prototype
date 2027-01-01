@@ -520,8 +520,14 @@ func draw_power() -> float:
 	return clampf(draw_t / (float(wdef["draw_time"]) * _prof_t()), 0.0, 1.0)
 
 
+## 測試武器場景（WeaponTest）指定的攻擊距離：x 步戰、y 馬上；0 = 照武器表
+var test_reach := Vector2.ZERO
+
+
 func reach() -> float:
-	return float(wdef["reach_mounted"]) + (0.0 if wdef.get("test", false) else MOUNTED_REACH_BONUS) if mounted else float(wdef["reach_foot"])
+	if test_reach != Vector2.ZERO:
+		return test_reach.y if mounted else test_reach.x
+	return float(wdef["reach_mounted"]) + MOUNTED_REACH_BONUS if mounted else float(wdef["reach_foot"])
 
 
 ## 揮擊進度 0..1（含蓄力與收招），給預渲染動畫選幀：蓄力 = 前 1/3，揮出 = 中段，收招 = 最後 1/6

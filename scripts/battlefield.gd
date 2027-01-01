@@ -235,7 +235,7 @@ func _ready() -> void:
 		hud.toast("觀戰模式：雙方 AI 對打（滑鼠／滾輪調整鏡頭，Esc 暫停）", 5.0)
 	elif wtest:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		hud.toast("測試武器：馬上、步戰攻擊距離一樣。Q 換武器，F 上下馬（下馬時鏡頭要往下看）\nEsc → 測試功能：換場景、離開", 8.0)
+		hud.toast("Q 換武器，T 換攻擊距離，U 換單手、雙手、長柄，F 上下馬（下馬時鏡頭要往下看）\nEsc → 測試功能：換場景、離開", 8.0)
 	elif parade:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		hud.toast("兵種閱兵場：一國一排，騎近看裝備說明（Esc → 測試功能可離開）", 6.0)
