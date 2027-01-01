@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://2wdtkg56wq8b"
+path="res://.godot/imported/greatsword.png-862b84739a2c608aa19402340ea8cc78.ctex"
+
+[deps]
+
+source_file="res://art/hd/look_h_guhong/greatsword.png"
+dest_files=["res://.godot/imported/greatsword.png-862b84739a2c608aa19402340ea8cc78.ctex"]
+
+[params]
+

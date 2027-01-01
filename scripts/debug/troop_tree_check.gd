@@ -293,6 +293,7 @@ func _ready() -> void:
 		and not TroopTree.army_rows("d", 100).any(func(r: Dictionary) -> bool: return r["loadout"] == "tt:d:d_shieldmaiden"))
 	_check_lynx()
 	_check_gale_ironrock()
+	_check_guhong()
 	_check_hanshu()
 	_check_cheff_ttt()
 	for nid in ["a", "b", "d", "c", "e"]:
@@ -316,6 +317,21 @@ func _check_hanshu() -> void:
 	chk("韓書：騎馬拿巨錘、換單手錘加盾，騎鴻翼戰馬", m["weapon_id"] == "cav_great_hammer" and not m["shield"] and c["weapon_id"] == "cav_mace" and c["shield"] and c["horse"] == "royal_horse_b_hongyi"
 		and m["ws_cover"] and c["ws_cover"] and int(c["ws_main"]) == UnitDefs.index_of("ld:b_shenyue"), "%s %s" % [m["weapon_id"], c["weapon_id"]])
 	chk("韓書：落馬後同一套，兩種拿法落馬都接得上", f["weapon_id"] == "great_hammer" and fc["weapon_id"] == "mace_hs" and fc["shield"] and int(c["dismount"]) == int(f["ws_close"]) and int(fc["ws_main"]) == int(m["dismount"]), str(fc["weapon_id"]))
+
+
+## 凌鎮嶽由電腦操控（Leo 2026-12-31）：血量 300、孤鴻斬加震天弓，馬上馬下都有；大地圖帶隊的是他
+func _check_guhong() -> void:
+	var m := UnitDefs.get_def(UnitDefs.index_of("ld:guhong"))
+	var b := UnitDefs.get_def(int(m["ws_bow"]))
+	var f := UnitDefs.get_def(int(m["dismount"]))
+	chk("凌鎮嶽：血量 300，孤鴻斬加震天弓，落馬後同一套，騎鴻翼戰馬", is_equal_approx(float(m["hp_mult"]) * TroopDefs.BASE_HP, 300.0) and m["weapon_id"] == "cav_guhong_zhan" and b["weapon_id"] == "zhentian_bow_troop"
+		and f["weapon_id"] == "guhong_zhan_foot" and UnitDefs.get_def(int(f["ws_bow"]))["weapon_id"] == "zhentian_bow_troop" and m["horse"] == "royal_horse_b_hongyi", "%s %s %s" % [m["weapon_id"], b["weapon_id"], f["weapon_id"]])
+	var own := {"run": 7, "riding": 9, "archery": 10, "horse_archery": 8, "physique": 10, "shield": 10, "power": 10}
+	var able := func(d: Dictionary) -> bool: return int(d["prof"]["two_hand"]) == 200 and int(d["prof"]["bow"]) == 190 and d["skills"] == own
+	chk("凌鎮嶽：雙手 200、弓 190，技能照 Leo 定的，換武器、落馬都一樣", [m, b, f].all(able) and is_equal_approx(float(m["dmg_max"]), 30.0 * 1.3), str(m["skills"]))
+	var set_art := BakedSpriteSet.get_set("look_h_guhong", true)
+	chk("凌鎮嶽：下馬站著射箭也是自己的外型", set_art.hd_has("body", "bow_shoot") and set_art.hd_has("bow", "bow_shoot"))
+	chk("五國領主都有自己的上場配置", WorldDefs.FIVE_LORDS.all(func(l: Dictionary) -> bool: return not LordDefs.by_id(l.get("look", "")).is_empty()))
 
 
 ## 謝弗、泰特（Leo 2026-12-31）：三種武器都用得到、斧與弩馬上馬下都有；步弓騎比例；讓位的兩位不在地圖上
@@ -390,9 +406,9 @@ func _check_lynx() -> void:
 	chk("稱號寫法", LordDefs.full_name(LordDefs.by_id("d_bengt")) == "「山貓」本特雅爾")
 
 
-## 國王與領主（LordDefs，2026-12-24）：只換外觀，數值跟底子兵種那一組裝備逐欄位相同（自己拼裝備的國王只比盔甲、生命、熟練度、馬）；圖都有烘；不在兵種選單
+## 國王與領主（LordDefs，2026-12-24）：只換外觀，數值跟底子兵種那一組裝備逐欄位相同（自己拼裝備的國王只比盔甲、熟練度、馬）；血量是 LordDefs 的 hp；圖都有烘；不在兵種選單
 func _check_lords() -> void:
-	var skip := ["id", "name", "tree", "look", "mix"]
+	var skip := ["id", "name", "tree", "look", "mix", "hp_mult"]
 	var bad: Array[String] = []
 	var no_art: Array[String] = []
 	for l: Dictionary in LordDefs.LORDS:
@@ -410,8 +426,10 @@ func _check_lords() -> void:
 			if a["id"] != p[0] or (not own_kit and b["id"] != p[1]):
 				bad.append("%s 找不到對應的 %s" % p)
 				continue
+			if not is_equal_approx(float(a["hp_mult"]) * TroopDefs.BASE_HP, float(l["hp"])):
+				bad.append("%s 的血量" % p[0])
 			for k: String in a:
-				if skip.has(k) or (l.get("own", []) as Array).has(k) or (own_kit and not k in ["armor_reduce", "hp_mult", "prof", "horse", "skills", "tier"]):
+				if skip.has(k) or (k in ["prof", "skills"] and l.has(k)) or (l.get("own", []) as Array).has(k) or (own_kit and not k in ["armor_reduce", "prof", "horse", "skills", "tier"]):
 					continue
 				if k == "horse":
 					var ha: Dictionary = TroopDefs.HORSES.get(a[k], {}).duplicate()
@@ -437,7 +455,7 @@ func _check_lords() -> void:
 		if UnitDefs.resolve(cid, int(UnitDefs.get_def(UnitDefs.index_of(cid))["unit"])) != UnitDefs.index_of(cid) \
 				or Array(UnitDefs.tree_options_for(int(UnitDefs.get_def(UnitDefs.index_of(cid))["unit"]))).has(UnitDefs.index_of(cid)):
 			bad.append("%s 要能指定、但不在兵種選單" % cid)
-	chk("%d 位領主只換外觀，數值跟底子兵種相同" % LordDefs.LORDS.size(), bad.is_empty(), "、".join(bad.slice(0, 12)))
+	chk("%d 位領主只換外觀與血量，其他數值跟底子兵種相同" % LordDefs.LORDS.size(), bad.is_empty(), "、".join(bad.slice(0, 12)))
 	chk("領主的外型、每種武器與坐騎的圖都有", no_art.is_empty(), "、".join(no_art))
 	# 境外蠻族：18 個部落各一位首領（盟主也算），部落屬於自己那一群，盟主只有一位
 	var tribal := LordDefs.LORDS.filter(func(l: Dictionary) -> bool: return l.has("tribe"))

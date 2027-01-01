@@ -23,7 +23,7 @@ const STORY := ["user://world_story.json", "res://private/world_story.json"]
 const TRAITS := {
 	"upright": "正直", "loyal": "忠誠", "kind": "溫厚", "warlike": "好戰", "proud": "高傲", "wary": "多疑", "greedy": "貪利", "pragmatic": "務實",
 }
-## 每位領主 1～2 種。Leo 設定過的照設定，其餘是 Claude 排的。鍵是 look，凌鎮嶽是 guhong；境外部落的領主沒有
+## 每位領主 1～2 種。Leo 設定過的照設定，其餘是 Claude 排的。鍵是 look；境外部落的領主沒有
 const NATURE := {
 	"a_king": ["warlike", "proud"], "a_marshal": ["upright", "loyal"], "a_edwin": ["kind"], "a_cheff": ["pragmatic"], "a_gerwin": ["upright"], "a_clement": ["pragmatic"],
 	"a_grant": ["warlike", "loyal"], "a_hesser": ["proud"], "a_reynard": ["pragmatic"], "a_corwin": ["wary"], "a_rupert": ["loyal"], "a_beaumont": ["greedy", "proud"],
@@ -133,13 +133,13 @@ static func is_lord(id: String) -> bool:
 
 
 static func key(id: String) -> String:
-	return WorldDefs.party_def(id).get("look", "guhong")
+	return WorldDefs.party_def(id).get("look", "")
 
 
 ## 代號 → 領主 id（"" = 不在地圖上）
 static func id_of(look: String) -> String:
 	for d in WorldDefs.parties:
-		if d["id"] != WorldDefs.PLAYER and d.get("look", "guhong") == look:
+		if d["id"] != WorldDefs.PLAYER and d.get("look", "") == look:
 			return d["id"]
 	return ""
 

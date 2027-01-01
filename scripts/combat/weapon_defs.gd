@@ -354,6 +354,17 @@ const ALL := [
 	{"id": "cav_great_axe", "prof": "two_hand", "name": "開山斧", "shield_dmg": 2.2, "armor_pierce": 0.2, "break_dmg": 0.6, "break_react": "heavy", "layer": "axe_ts", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "player": false,
 		"troop": {"reach": 2.2, "dmg_min": 17.0, "dmg_max": 24.0, "cd_min": 1.8, "cd_max": 2.4, "arc_deg": 130.0, "max_targets": 2, "knock": 1.5}},
+	# ===== 2026-12-31 凌鎮嶽由電腦操控時的武器（Leo：沿用玩家操控的模型）。玩家那把在 HeroDefs；這裡照「孤鴻斬比玩家大劍、震天弓比玩家的弓」的差距，套到士兵的大劍與弓上；
+	# 孤鴻斬再加重、揮快、破甲 25%，讓他單挑是最強的領主之一（Leo：全遊戲最強領主之一），量測見 README。=====
+	{"id": "cav_guhong_zhan", "prof": "two_hand", "name": "孤鴻斬", "shield_dmg": 1.3, "armor_pierce": 0.25, "break_dmg": 0.5, "break_react": "heavy", "layer": "greatsword", "anim": "heavy", "hands": 2,
+		"shield": false, "block": "weapon", "player": false,
+		"troop": {"reach": 2.6, "dmg_min": 22.0, "dmg_max": 30.0, "cd_min": 1.2, "cd_max": 1.6, "arc_deg": 210.0, "max_targets": 3, "knock": 1.7}},
+	{"id": "guhong_zhan_foot", "prof": "two_hand", "name": "孤鴻斬", "shield_dmg": 1.3, "armor_pierce": 0.25, "break_dmg": 0.5, "break_react": "heavy", "layer": "greatsword", "anim": "heavy", "hands": 2,
+		"shield": false, "block": "weapon", "player": false,
+		"troop": {"reach": 2.25, "dmg_min": 22.0, "dmg_max": 30.0, "cd_min": 1.2, "cd_max": 1.6, "arc_deg": 210.0, "max_targets": 5, "knock": 1.7, "set_spear": 1.0, "set_slow": 0.5}},
+	{"id": "zhentian_bow_troop", "prof": "bow", "name": "震天弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
+		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
+		"troop": {"range": 46.0, "proj_dmg": 1.6, "pcrit": 0.02, "pierce": 0.15, "spread": 0.03, "ammo": 20}},
 	# 騎戟（夥伴彭季楚，Leo 2026-12-31）：馬上掄的戟，跟騎兵大劍同一級，長一點、慢一點、一次掃的範圍窄（起始值，待量測）。落馬後他改拿雙手劍
 	{"id": "cav_ji", "prof": "polearm", "name": "騎戟", "shield_dmg": 1.6, "armor_pierce": 0.05, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_tl", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "player": false,
