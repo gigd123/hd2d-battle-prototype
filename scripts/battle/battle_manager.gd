@@ -1197,9 +1197,10 @@ func spawn_parade(p: TroopParade) -> void:
 	parade = p
 	ai_team = [false, false]
 	for g in p.groups:
-		var sq := _add_squad(0, g["anchor"], TroopParade.FACE, g["unit"], g["loadout"])
+		var tm := int(g.get("team", 0))
+		var sq := _add_squad(tm, g["anchor"], TroopParade.FACE, g["unit"], g["loadout"])
 		for m in g["count"]:
-			_add_soldier(0, sq, m)
+			_add_soldier(tm, sq, m)
 		if g["count"] == 1:             # 只有一頭（一人）：站到名牌正下方（隊形的第一格在最邊邊）
 			pos[count - 1].x = g["anchor"].x
 			prev_pos[count - 1].x = g["anchor"].x

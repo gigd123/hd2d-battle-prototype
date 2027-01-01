@@ -77,7 +77,12 @@ var siege_id := SiegeLayout.PROTO
 var siege_engines := ""
 const ENGINE_KITS := [["", "沒有（照這座城）"], ["belfry:0", "攻城塔"], ["moat", "護城河"], ["catapult", "投石機"], ["belfry:0,belfry:1", "兩座攻城塔"], ["belfry:0,fast_catapult", "攻城塔與投石機"], ["belfry:0,belfry:1,fast_catapult", "兩座攻城塔與投石機"], ["belfry:0,moat,catapult", "三種都有"]]
 ## 兵種閱兵場（TroopParade，測試功能選單；啟動參數 --parade）：平原上排好各國所有兵種，不打仗
-var parade := false
+var parade := false:
+	set(v):
+		parade = v
+		weapon_test = ""             # 離開閱兵場、開別的戰鬥都會設這個，測試武器的場景一起結束
+## 測試武器的場景（WeaponTest；啟動參數 --weapon-test=yard／fight）："yard" 打木人、"fight" 跟士兵實戰、"" 沒有
+var weapon_test := ""
 ## 雲梯由攻方扛去架設（--no-ladder-carry：開局就架好，比較用）
 var ladder_carry := true
 ## 攻城守方遠程優先射梯上、梯腳、扛梯的人（--no-arc-ladder：照舊射最近的，比較用）
@@ -529,6 +534,8 @@ func _parse_dev_args() -> void:
 			death_stats = true
 		elif a == "--parade":
 			parade = true
+		elif a.begins_with("--weapon-test="):
+			weapon_test = a.get_slice("=", 1)
 		elif a == "--no-ladder-carry":
 			ladder_carry = false
 		elif a == "--no-arc-ladder":

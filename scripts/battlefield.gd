@@ -13,6 +13,7 @@ var hud: BattleHUD
 var debug_draw: DebugDraw
 var battle: BattleManager
 var parade: TroopParade = null          # 兵種閱兵場才有
+var wtest: WeaponTest = null            # 測試武器的場景才有
 var siege_map: SiegeMap = null          # 攻城戰時才有
 var siege_lay: SiegeLayout = null       # 這座城的攻城配置（攻城戰時才有）
 
@@ -41,7 +42,13 @@ func _ready() -> void:
 		GameConfig.terrain_type = setup.terrain_type
 		spectator = setup.player_side < 0
 	elif not (stress_mode or GameConfig.siege_mode or GameConfig.legacy_layout):
-		if GameConfig.parade:
+		if GameConfig.weapon_test != "":
+			wtest = WeaponTest.new()
+			add_child(wtest)
+			if GameConfig.weapon_test == "yard":
+				parade = wtest
+			setup = wtest.make_setup()
+		elif GameConfig.parade:
 			parade = TroopParade.new()
 			setup = parade.make_setup()
 			add_child(parade)
@@ -226,6 +233,9 @@ func _ready() -> void:
 	if spectator:
 		cam_rig.toggle_spectate(battle_center())
 		hud.toast("觀戰模式：雙方 AI 對打（滑鼠／滾輪調整鏡頭，Esc 暫停）", 5.0)
+	elif wtest:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		hud.toast("測試武器：馬上、步戰攻擊距離一樣。Q 換武器，F 上下馬（下馬時鏡頭要往下看）\nEsc → 測試功能：換場景、離開", 8.0)
 	elif parade:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		hud.toast("兵種閱兵場：一國一排，騎近看裝備說明（Esc → 測試功能可離開）", 6.0)
@@ -365,6 +375,12 @@ func run_test(id: String) -> bool:
 				_reload_scene()
 			else:
 				TroopParade.enter(get_tree())
+			return true
+		"weapon_yard", "weapon_fight", "weapon_off":
+			GameConfig.siege_mode = false
+			GameConfig.parade = false
+			GameConfig.weapon_test = {"weapon_yard": "yard", "weapon_fight": "fight"}.get(id, "")
+			_reload_scene()
 			return true
 		"next_terrain":
 			GameConfig.parade = false
@@ -974,6 +990,8 @@ func _process(delta: float) -> void:
 		hud.command_text = Lang.t("指揮（{0}）\n{1}", [sel_name(), battle.command_status(player.team, sel_mask)])
 	elif hud:
 		hud.command_text = parade.info_at(player.global_position) if parade else ""
+	if hud and wtest:
+		hud.command_text = wtest.info()
 	# 遮擋淡化：玩家（或騎乘中的馬上騎士）被樹、岩石擋住時，擋住的部分變成點陣半透明
 	if terrain and player and not stress_mode and not spectator:
 		var vp: Vector3 = horse.visual_position() if player.mounted else player.visual_position()

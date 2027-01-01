@@ -413,6 +413,18 @@ const ALL := [
 	# 2026-12-24 Leo：原本是破甲 65%、傷害 19～26
 	{"id": "piercing_blade", "name": "暗殺短刃", "layer": "sword", "player": false, "crit": 0.35,
 		"troop": {"reach": 1.4, "dmg_min": 14.0, "dmg_max": 15.0, "cd_min": 0.75, "cd_max": 1.05, "arc_deg": 90.0, "max_targets": 1}},
+	# ===== 測試武器（2027-01-01 Leo）：馬上、步戰攻擊距離一樣，只有「測試武器」場景（WeaponTest）拿得到 =====
+	# test = 距離照寫的，騎馬不再加 PlayerController.MOUNTED_REACH_BONUS。除了距離，其他數值同現在玩家的單手劍、大劍，才比得出距離的差別
+	{"id": "test_cav_sword1", "name": "測試騎兵劍1", "layer": "sword", "player": false, "test": true, "reach_foot": 2.0, "reach_mounted": 2.0},
+	{"id": "test_cav_sword2", "name": "測試騎兵劍2", "layer": "sword", "player": false, "test": true, "reach_foot": 1.7, "reach_mounted": 1.7},
+	{"id": "test_sword", "name": "測試單手劍", "layer": "sword", "player": false, "test": true, "reach_foot": 1.45, "reach_mounted": 1.45},
+	{"id": "test_cav_greatsword", "prof": "two_hand", "name": "測試騎兵大劍", "shield_dmg": 1.3, "break_dmg": 0.5, "break_react": "heavy", "layer": "greatsword", "anim": "heavy", "hands": 2,
+		"shield": false, "block": "weapon", "block_reduce": 0.7, "block_angle_deg": 60.0, "player": false, "test": true, "reach_foot": 2.3, "reach_mounted": 2.3, "damage": 32.0,
+		"windup": 0.28, "swing": 0.20, "recover": 0.32, "arc_deg": 170.0, "max_targets": 5, "knockback": 1.3, "attack_move": 0.4, "intercept_slow": 0.5},
+	{"id": "test_greatsword", "prof": "two_hand", "name": "測試大劍", "shield_dmg": 1.3, "break_dmg": 0.5, "break_react": "heavy", "layer": "greatsword", "anim": "heavy", "hands": 2,
+		"shield": false, "block": "weapon", "block_reduce": 0.7, "block_angle_deg": 60.0, "player": false, "test": true, "reach_foot": 2.05, "reach_mounted": 2.05, "damage": 32.0,
+		"windup": 0.28, "swing": 0.20, "recover": 0.32, "arc_deg": 170.0, "max_targets": 5, "knockback": 1.3, "attack_move": 0.4, "intercept_slow": 0.5},
+	{"id": "test_dagger", "name": "測試短刀", "layer": "sword", "player": false, "test": true, "reach_foot": 1.0, "reach_mounted": 1.0},
 ]
 static var _resolved: Array = []
 

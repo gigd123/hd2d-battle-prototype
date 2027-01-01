@@ -434,7 +434,7 @@ func configure(p_team: int, weapon_ids: Array) -> void:
 	weapon_set.clear()
 	for w in weapon_ids:
 		var k := WeaponDefs.index_of(str(w))
-		if WeaponDefs.is_player(k) and WeaponDefs.ALL[k]["id"] == str(w) and not weapon_set.has(k):
+		if (WeaponDefs.is_player(k) or (GameConfig.weapon_test != "" and WeaponDefs.ALL[k].get("test", false))) and WeaponDefs.ALL[k]["id"] == str(w) and not weapon_set.has(k):
 			weapon_set.append(k)
 	if not weapon_set.is_empty():
 		weapon = weapon_set[0]
@@ -521,7 +521,7 @@ func draw_power() -> float:
 
 
 func reach() -> float:
-	return float(wdef["reach_mounted"]) + MOUNTED_REACH_BONUS if mounted else float(wdef["reach_foot"])
+	return float(wdef["reach_mounted"]) + (0.0 if wdef.get("test", false) else MOUNTED_REACH_BONUS) if mounted else float(wdef["reach_foot"])
 
 
 ## 揮擊進度 0..1（含蓄力與收招），給預渲染動畫選幀：蓄力 = 前 1/3，揮出 = 中段，收招 = 最後 1/6
