@@ -44,6 +44,11 @@ var armor: Dictionary = UnitDefs.NO_ARMOR
 ## 馬上攻擊的調整：揮砍時間拉長一點，讓全速擦身而過時有足夠的出手時機
 ## 攻擊距離到這個長度的長兵器（陌刀、長柄、孤鴻斬），馬上迎面速度的加成多四成
 const LONG_REACH := 2.15
+## 揮砍掃過的判定比刀尖多伸這麼多，再用士兵的距離規則（BattleManager.STRIKE_SLACK）收回來：打不打得到只看攻擊距離，不看體型、馬上刀比較粗
+const SWEEP_EXTRA := 0.35
+## 玩家騎馬時把旁邊的人推到 1.3 m 外（BattleManager 的 pl_radius），士兵的馬是 0.75：攻擊距離補上這個差，
+## 從馬身邊緣算起就跟士兵騎兵一樣。不補的話單手劍砍不到並排的騎兵（兩人中心隔 2.05 m，劍只到 1.85）。
+const RIDE_EXTRA := 0.55
 const MOUNTED_SWING_MULT := 1.3
 ## 馬上攻擊時自動選邊與瞄準：在正前方這個角度內找最近的敵人
 const MOUNTED_ASSIST_DEG := 100.0
@@ -1439,14 +1444,21 @@ func _sweep(prev_base: Vector3, prev_tip: Vector3, base: Vector3, tip: Vector3) 
 	var max_t: int = wdef["max_targets"]
 	if _swing_hit.size() >= max_t:
 		return                         # 這一刀已經砍滿人數，後面掃到的都不算
-	var hits: PackedInt32Array = battle.call("sweep_query", prev_base, prev_tip, base, tip, blade_radius_mounted if mounted else blade_radius, team, _swing_hit)
+	var ride := RIDE_EXTRA if mounted else 0.0
+	var flat := Vector3(tip.x - base.x, 0, tip.z - base.z).normalized() * (SWEEP_EXTRA + ride)
+	var prev_flat := Vector3(prev_tip.x - prev_base.x, 0, prev_tip.z - prev_base.z).normalized() * (SWEEP_EXTRA + ride)
+	var hits: PackedInt32Array = battle.call("sweep_query", prev_base, prev_tip + prev_flat, base, tip + flat, blade_radius_mounted if mounted else blade_radius, team, _swing_hit)
 	if hits.is_empty():
 		return
 	# 同一步掃到多人時，近的先算
 	var order: Array = []
+	# 攻擊距離跟士兵同一個算法（2027-01-01 Leo）：兩人中心的水平距離 ≤ 武器距離 + STRIKE_SLACK（BattleManager._resolve_strike）
+	var far := reach() + BattleManager.STRIKE_SLACK + ride
 	for idx in hits:
 		var sp: Vector3 = battle.call("soldier_position", idx)
-		order.append([Vector2(sp.x - global_position.x, sp.z - global_position.z).length(), idx])
+		var gap := Vector2(sp.x - global_position.x, sp.z - global_position.z).length()
+		if gap <= far:
+			order.append([gap, idx])
 	order.sort_custom(func(x, y): return x[0] < y[0])
 	var my_vel := move_velocity()
 	var total := 0.0

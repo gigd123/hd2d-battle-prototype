@@ -559,6 +559,8 @@ func _shop_rules() -> void:
 	chk("穿盔甲、換一件舊的回到行李", WorldGear.wear(w, "armor:mail") and WorldGear.wear(w, "armor:plate") and g["body"] == "armor:plate" and w.eco["goods"]["armor:mail"] == 1 and not w.eco["goods"].has("armor:plate") and WorldGear.reduce(w) == 40)
 	chk("換盾、換馬；方盾、戰象、騎槍不能用", WorldGear.wear(w, "shield:large_shield") and WorldGear.wear(w, "horse:snow_deer") and w.eco["goods"]["horse:warhorse"] == 1
 		and not WorldGear.wear(w, "shield:pavise") and not WorldGear.wear(w, "horse:war_elephant") and not WorldGear.wear(w, "weapon:lance"))
+	var cav := ["cav_sword", "cav_axe", "cav_mace", "cav_greatsword"]
+	chk("騎兵武器撿到還是同一把，玩家能用", cav.all(func(k): return range(UnitDefs.count()).any(func(u): return WorldLoot.kit(UnitDefs.get_def(u)).has("weapon:" + k)) and WorldGear.usable("weapon:" + k)))
 	chk("武器滿了、重複的不能帶，放下一把才行", not WorldGear.wear(w, "weapon:modao") and WorldGear.remove(w, "weapon:bow") and not WorldGear.wear(w, "weapon:sword") and WorldGear.wear(w, "weapon:modao") and w.eco["goods"]["weapon:bow"] == 1)
 	WorldGear.first(w, "weapon:modao")
 	chk("先拿陌刀", WorldGear.weapons(w) == ["modao", "sword", "spear"])
