@@ -376,13 +376,15 @@ static func build_configs(base_all: Array) -> Array:
 		var t: Dictionary = job[1]
 		var cid: String = job[3]
 		var lord: Dictionary = job[4]
-		var st := stats_of(fac, fac["troops"][job[2]])      # 領主只留一組裝備，熟練度仍照整個兵種算
+		var st := stats_of(fac, t if lord.is_empty() else LordDefs.stats_troop(fac, lord))      # 領主只留一組裝備，熟練度仍照整個兵種算
 		var label := "T%d %s" % [int(t["tier"]), t["name"]]
 		# 兵種名稱已經帶國名（艾森哈特騎士）就不再加一次；沒帶國名的特殊單位（雪熊戰士）、蠻族照舊加在前面
 		if fac["id"] != GENERIC_ID and (fac["short"] == "" or not str(t["name"]).begins_with(fac["short"])):
 			label = "%s %s" % [fac["name"], label]
 		if not lord.is_empty():
 			label = "%s %s" % [fac["name"], LordDefs.full_name(lord)]
+		if not lord.is_empty():
+			st["hp_mult"] = float(lord["hp"]) / TroopDefs.BASE_HP      # 領主的血量是寫死的數字（LordDefs 的 hp），不照體魄
 		var main := make_config(fac, t, cid, st, by_id, out)
 		# 主配置：可以在選單選、帶兵種資訊
 		main["name"] = label
@@ -480,7 +482,7 @@ static func _finish_extra(c: Dictionary) -> void:
 
 
 ## 騎兵武器落馬後換成的步兵武器
-const FOOT_OF := {"cav_sword": "sword", "cav_greatsword": "greatsword", "cav_axe": "axe_hl", "lynx_axe": "axe_hl", "ironrock_mace": "ironrock_mace_foot", "cav_great_axe": "axe_ts_fine", "cav_ji": "greatsword", "cav_mace": "mace_hs", "cav_great_hammer": "great_hammer"}
+const FOOT_OF := {"cav_sword": "sword", "cav_greatsword": "greatsword", "cav_axe": "axe_hl", "lynx_axe": "axe_hl", "ironrock_mace": "ironrock_mace_foot", "cav_great_axe": "axe_ts_fine", "cav_ji": "greatsword", "cav_mace": "mace_hs", "cav_great_hammer": "great_hammer", "cav_guhong_zhan": "guhong_zhan_foot"}
 
 
 ## 騎射手、配弓弩的騎兵自己下馬後改拿的弓弩（2026-12-28 Leo）：同一級的步弓，射得比騎弓遠、準；沒列的照拿原本那把

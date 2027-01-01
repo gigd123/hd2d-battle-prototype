@@ -71,7 +71,7 @@ static func lord_of(town: String) -> Dictionary:
 	for key: String in ["seat", "also"]:
 		for l: Dictionary in WorldDefs.FIVE_LORDS:
 			if seat != "" and l.get(key, "") == seat:
-				return {"id": l.get("look", "guhong"), "name": l["name"], "away": key == "also"}
+				return {"id": l["look"], "name": l["name"], "away": key == "also"}
 	for l: Dictionary in LordDefs.LORDS:
 		if l.get("home", "") == town:
 			return {"id": l["id"], "name": LordDefs.full_name(l)}

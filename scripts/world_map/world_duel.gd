@@ -3,7 +3,7 @@ extends WorldBattle
 ## 單挑（2026-12-28，最小版）：平地上玩家一個人對一位名將，用自己身上的武器與馬。誰先倒下誰輸，不會死、不會被俘、不影響部隊。
 ## 借大地圖與戰場的接口（WorldBattle）：玩家是藍軍、我方沒有士兵；分勝負的規則在 BattleManager.duel。
 
-const TOUGH := 1.2                         # 對手的血量倍率；電腦主將另外 × 3（BattleSkills），20 級約 420
+const TOUGH := 1.2                         # 對手的血量 = 他自己的 hp（WorldCompanions）× 這個；電腦主將另外 × 2（BattleMorale.LORD_HP），祁照野約 420
 const STYLE := "charger"
 
 var foe := ""

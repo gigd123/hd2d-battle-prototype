@@ -21,7 +21,6 @@ const WAGE := Vector2i(2, 1)               # 日薪：底、每級
 const UNPAID_DAYS := 3                     # 連續幾天軍餉發不齊開始有人走，之後每天走一位，薪水最高的先
 # --- 傷 ---
 const HURT_DAYS := 5.0                     # 重傷養幾天；醫術照樣加快
-const TOUGH := 2.0                         # 血量是同體魄士兵的幾倍（士兵 100、玩家 250）
 # --- 在哪裡 ---
 const STAY_DAYS := 6.5                     # 新人、老手每幾天換一座城
 const NEAR_HOME := 0.65                    # 有幾成機會在玩家自己國家的城
@@ -32,65 +31,67 @@ const GRADES := {"novice": "新人", "veteran": "老手", "famous": "名將"}
 const ROLES := {"scouting": "斥侯", "medicine": "軍醫", "supply": "軍需官", "engineering": "工程師"}
 
 ## 名單。skills 已經花掉的點（其餘留給玩家）；stages 幾級起換哪個兵種的裝備 [等級, "國家:兵種", 盔甲（不寫就照兵種）]；lord = 用 LordDefs 那一位的外型與武器。
+## hp 剛加入時（體魄是 skills 寫的那幾點）的血量，要個別調整就直接改；之後體魄每加 1 點照比例多 4%（CharacterStats.HP_PER）。
+##   Leo 2026-12-31：同體魄士兵（100 × 體魄）的倍數，名將 1.5、老手 1.25、新人 1
 ## need 名將的條件：renown 聲望、level 玩家等級、duel 單挑贏過、feat 一場仗親手打倒幾人、riders 部隊裡有幾名騎兵。
 ## 人物背景要保密的不寫在這裡：放在劇情設定檔（WorldBonds.story 的 "companions"），沒有那個檔就用這裡的一般說法
 const ROSTER := [
-	{"id": "a_colette", "name": "柯蕾特", "nation": "a", "grade": "novice", "woman": true, "level": 1, "skills": {}, "prof": {"bow": 15},
+	{"id": "a_colette", "name": "柯蕾特", "nation": "a", "grade": "novice", "woman": true, "level": 1, "hp": 100, "skills": {}, "prof": {"bow": 15},
 		"stages": [[1, "a:a_militia_archer"], [6, "a:a_archer"], [13, "a:a_archer", TroopTree.A_ARCHER3]],
 		"story": "瓦爾德馬克護林人的女兒，從小替家裡趕野豬，箭射得比哥哥們都準，卻沒上過戰場。",
 		"join": "「林子裡的野豬我早就射膩了。帶我去看看外面的世界，酬勞少一點沒關係。」"},
-	{"id": "a_barnaby", "name": "巴納比", "nation": "a", "grade": "veteran", "level": 12, "skills": {"engineering": 6, "physique": 1, "power": 1}, "prof": {"one_hand": 60},
+	{"id": "a_barnaby", "name": "巴納比", "nation": "a", "grade": "veteran", "level": 12, "hp": 130, "skills": {"engineering": 6, "physique": 1, "power": 1}, "prof": {"one_hand": 60},
 		"stages": [[1, "a:a_swordsman"], [15, "a:a_heavy_inf"]],
 		"story": "蓋了二十年城牆的木匠頭，後來發現拆牆的工錢更高。哪根梁撐得住、哪根撐不住，敲兩下就知道。",
 		"join": "「城牆我蓋過也拆過。你要圍城，就別讓外行人搭梯子。」"},
-	{"id": "b_ahe", "name": "程阿禾", "nation": "b", "grade": "novice", "level": 4, "skills": {"medicine": 2}, "prof": {"one_hand": 10, "polearm": 10},
+	{"id": "b_ahe", "name": "程阿禾", "nation": "b", "grade": "novice", "level": 4, "hp": 100, "skills": {"medicine": 2}, "prof": {"one_hand": 10, "polearm": 10},
 		"stages": [[1, "b:b_levy"], [6, "b:b_dao_shield"], [13, "b:b_heavy_dao"], [18, "b:b_elite_dao"]],
 		"story": "承胤藥鋪的學徒，跟著商隊走到半路，商隊散了，只剩一箱藥材和半本抄來的藥方。",
 		"join": "「我會認藥、會包傷口，打架還在學。給我一口飯吃就好。」"},
-	{"id": "b_pengjichu", "name": "彭季楚", "nation": "b", "grade": "veteran", "level": 12, "lord": "b_pengjichu",
+	{"id": "b_pengjichu", "name": "彭季楚", "nation": "b", "grade": "veteran", "level": 12, "hp": 135, "lord": "b_pengjichu",
 		"skills": {"physique": 2, "power": 3, "riding": 3}, "prof": {"polearm": 75, "two_hand": 65},
 		"stages": [[1, "b:b_elite_cav"]],
 		"story": "承胤富裕人家的么子，家業有兄姊操持，便自己提著一把戟出來掙錢。為人敦厚，有話直說，就是見了錢眼睛會亮，專挑盜賊的窩下手。",
 		"join": "「盜賊搶來的錢，我再搶回來，睡得很安穩。酬勞先講清楚，要衝鋒的時候我走第一個。」"},
-	{"id": "b_qi", "name": "祁照野", "nation": "b", "grade": "famous", "level": 20,
+	{"id": "b_qi", "name": "祁照野", "nation": "b", "grade": "famous", "level": 20, "hp": 174,
 		"skills": {"physique": 4, "power": 5, "riding": 4, "shield": 2, "horse_archery": 3}, "prof": {"polearm": 120, "one_hand": 110, "bow": 100},
 		"stages": [[1, "b:b_hongyi_rider"]], "need": {"renown": 500, "level": 10, "duel": true},
 		"story": "承胤帝國的前騎兵軍官，離開軍中以後輾轉到了這裡，不提自己的過去。",
 		"join": "「願賭服輸。從今天起，我的馬跟著你的旗走。」"},
-	{"id": "f_darovik", "name": "達羅維克", "nation": "f", "grade": "famous", "level": 20,
+	{"id": "f_darovik", "name": "達羅維克", "nation": "f", "grade": "famous", "level": 20, "hp": 180,
 		"skills": {"physique": 5, "power": 5, "riding": 6, "shield": 2}, "prof": {"polearm": 125, "one_hand": 115},
 		"stages": [[1, "f:f_iron_horn"]], "need": {"renown": 600, "level": 12, "riders": 20},
 		"story": "長城外鐵角部的貴族，戴著有角的鐵盔，牽著一匹披甲的馬，獨自來到五國境內。旅店裡的人都不敢坐同一張桌子。",
 		"join": "「你的騎兵騎得不錯，還不夠好。我來教他們怎麼把一面牆撞開。」"},
-	{"id": "c_nisha", "name": "尼莎", "nation": "c", "grade": "novice", "woman": true, "level": 6, "skills": {"scouting": 2, "riding": 1}, "prof": {"bow": 25, "one_hand": 10},
+	{"id": "c_nisha", "name": "尼莎", "nation": "c", "grade": "novice", "woman": true, "level": 6, "hp": 100, "skills": {"scouting": 2, "riding": 1}, "prof": {"bow": 25, "one_hand": 10},
 		"stages": [[1, "c:c_reindeer_scout"], [12, "c:c_snow_deer"]],
 		"story": "伊斯卡爾的牧鹿人，為了找走失的鹿群越走越南，乾脆一路走到了雪化掉的地方。",
 		"join": "「我的鹿跑得比你們的馬久。你要知道前面有誰，問我就對了。」"},
-	{"id": "c_talvi", "name": "塔爾維", "nation": "c", "grade": "veteran", "level": 13, "skills": {"scouting": 4, "archery": 4, "run": 1}, "prof": {"bow": 75, "one_hand": 30},
+	{"id": "c_talvi", "name": "塔爾維", "nation": "c", "grade": "veteran", "level": 13, "hp": 125, "skills": {"scouting": 4, "archery": 4, "run": 1}, "prof": {"bow": 75, "one_hand": 30},
 		"stages": [[1, "c:c_strongbow"], [16, "c:c_royal_bow"]],
 		"story": "在雪線上追了半輩子獵物的老獵人，看腳印就說得出幾個人、幾匹馬、走了多久。",
 		"join": "「人比狼好追，人走路不看後面。酬勞照規矩給，我就替你看路。」"},
-	{"id": "d_solveig", "name": "索薇格", "nation": "d", "grade": "veteran", "woman": true, "level": 14, "skills": {"shield": 4, "physique": 3, "power": 3}, "prof": {"one_hand": 80},
+	{"id": "d_solveig", "name": "索薇格", "nation": "d", "grade": "veteran", "woman": true, "level": 14, "hp": 140, "skills": {"shield": 4, "physique": 3, "power": 3}, "prof": {"one_hand": 80},
 		"stages": [[1, "d:d_shieldmaiden"]],
 		"story": "斯卡德海姆的盾女，家裡的長屋分給了弟妹，自己帶著一面盾出來找仗打。",
 		"join": "「你站前面，我就站你旁邊。你站後面，我就另外找人。」"},
-	{"id": "d_eskil", "name": "艾斯基爾", "nation": "d", "grade": "famous", "level": 20, "lord": "d_eskil",
+	{"id": "d_eskil", "name": "艾斯基爾", "nation": "d", "grade": "famous", "level": 20, "hp": 186, "lord": "d_eskil",
 		"skills": {"physique": 6, "power": 6, "throwing": 3, "run": 4}, "prof": {"two_hand": 120, "one_hand": 90},
 		"stages": [[1, "d:d_elite_berserker"]], "need": {"renown": 400, "feat": 12},
 		"story": "斯卡德海姆的老雅爾，把領地交給了後輩，自己扛著斧頭離開，說是要找一場值得講給酒館聽的仗。",
 		"join": "「聽說有人一個下午放倒了一打人，原來就是你。算我一份！」"},
-	{"id": "e_hannes", "name": "漢內斯", "nation": "e", "grade": "novice", "level": 3, "skills": {"supply": 1}, "prof": {"one_hand": 5},
+	{"id": "e_hannes", "name": "漢內斯", "nation": "e", "grade": "novice", "level": 3, "hp": 100, "skills": {"supply": 1}, "prof": {"one_hand": 5},
 		"stages": [[1, "e:e_levy"], [6, "e:e_infantry"], [13, "e:e_heavy_inf"], [18, "e:e_royal_guard"]],
 		"story": "艾森哈特礦場的帳房，因為把少掉的鋼料照實寫進帳本，丟了差事。",
 		"join": "「糧食、鹽、鞋子，我都算得清楚。你們最好有人算得清楚。」"},
-	{"id": "e_dietmar", "name": "狄特瑪", "nation": "e", "grade": "veteran", "level": 11, "skills": {"medicine": 5, "physique": 2}, "prof": {"crossbow": 65, "one_hand": 30},
+	{"id": "e_dietmar", "name": "狄特瑪", "nation": "e", "grade": "veteran", "level": 11, "hp": 135, "skills": {"medicine": 5, "physique": 2}, "prof": {"crossbow": 65, "one_hand": 30},
 		"stages": [[1, "e:e_elite_xbow"], [14, "e:e_heavy_xbow"], [19, "e:e_royal_xbow"]],
 		"story": "在艾森哈特軍中縫了十五年傷口的軍醫，退伍後發現平民嫌自己手太重。",
 		"join": "「我的手重，但我縫過的人多半還站著。帶夠烈酒，不是給我喝的。」"},
 ]
 
 static var _helpers := {}                  # 職位 → 擔任的夥伴的技能點數（WorldSkills 讀這個）；沒有人擔任的不在裡面
-static var _want: Array = []               # 現在能上場的：[{"id", "tough", "stats", "stage"}]
+static var _want: Array = []               # 現在能上場的：[{"id", "hp", "stats", "stage"}]
 static var _guest: Array = []              # 單挑的對手
 static var _armed := ""                    # UnitDefs 現在接著的是哪一份
 
@@ -204,7 +205,7 @@ static func sync(w: WorldState) -> void:
 		pay += wage(st)
 		eat += 2 if _line(id, st) == "cavalry" else 1
 		if not hurt(w, id):
-			_want.append(_entry(id, st, TOUGH, worn(w, id)))
+			_want.append(_entry(id, st, 1.0, worn(w, id)))
 	if pay > 0:
 		me["mates_pay"] = pay
 		me["mates_eat"] = eat
@@ -517,9 +518,15 @@ static func look(w: WorldState, id: String) -> String:
 	return "as:look_" + str(troop(id, stats(w, id))["look"])
 
 
-static func _entry(id: String, st: CharacterStats, tough: float, wear := {}) -> Dictionary:
+## 這位現在的血量：名單上的 hp，體魄比名單上多的部分照比例加
+static func hp_of(id: String, st: CharacterStats) -> float:
+	var d := def(id)
+	return float(d["hp"]) * st.hp_mult() / (1.0 + CharacterStats.HP_PER * int(d["skills"].get("physique", 0)))
+
+
+static func _entry(id: String, st: CharacterStats, tough := 1.0, wear := {}) -> Dictionary:
 	var s := st.to_dict()
-	return {"id": id, "tough": tough, "stage": stage(id, st)[0], "skills": s["skills"], "prof": s["prof"], "line": _line(id, st), "wear": wear.duplicate()}
+	return {"id": id, "hp": hp_of(id, st) * tough, "stage": stage(id, st)[0], "skills": s["skills"], "prof": s["prof"], "line": _line(id, st), "wear": wear.duplicate()}
 
 
 ## 把能上場的夥伴（與單挑對手）接到 UnitDefs 後面。沒變就不動。只在大地圖上、開戰前呼叫：戰鬥進行中換掉，士兵的配置編號會亂
@@ -551,7 +558,7 @@ static func arm() -> void:
 		for d in CharacterStats.SKILLS:
 			if cs.skill(d["id"]) > 0:
 				skills[d["id"]] = cs.skill(d["id"])
-		var main := TroopTree.make_config(fac, t, "cp:" + e["id"], {"prof": e["prof"], "hp_mult": cs.hp_mult() * float(e["tough"]), "skills": skills, "cs": cs}, by_id, out)
+		var main := TroopTree.make_config(fac, t, "cp:" + e["id"], {"prof": e["prof"], "hp_mult": float(e["hp"]) / TroopDefs.BASE_HP, "skills": skills, "cs": cs}, by_id, out)
 		for c in out.slice(from):                  # 落馬、盾破、換武器之後也是同一身
 			if not wear.is_empty() and str(c.get("look", "")) != "":
 				c["look"] = outfit(e["id"], own, wear, c["look"]).trim_prefix("look_")

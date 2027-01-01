@@ -23,15 +23,20 @@ G={'swing':['attack_a','walk_attack_a','ride_attack_a'],'thrust':['thrust','walk
    'bow':['bow_shoot','ride_bow'],'xbow':['xbow_shoot'],'throw':['throw'],'block':['block','walk_block','ride_block'],'pavise':['pavise_block','walk_pavise_block']}
 W={'spear_b':('thrust','Weapon__*'),'sword':('swing','Weapon__*'),'dagger':('swing','Weapon__*'),'spear':('thrust','Spear__*'),'pike':('thrust','Spear__*'),'lance':('thrust','Lance__*'),'bow':('bow','Bow_*'),'crossbow':('xbow','Xbow_*'),
    'mace_hl':('swing','MaceHL_*'),'mace_hs':('swing','MaceHS_*'),'axe_hl':('swing','AxeHL_*'),'axe_hs':('swing','AxeHS_*'),'glaive':('heavy','Weapon__*'),'ji':('heavy','Ji__*'),'shenbi':('xbow','Xbow__*'),'javelin':('throw','Jav_*'),
-   'greatsword':('heavy','GSword_*'),'axe_ts':('heavy','AxeTS_*'),'modao':('heavy','Modao_*'),'mace_cav':('swing','MaceHS_*'),'mace_ts':('heavy','MaceTS_*')}
-OUT={'spear_b':'spear','pike':'spear','lance':'spear','dagger':'sword','ji':'axe_tl','shenbi':'crossbow','mace_cav':'mace_hl'}
+   'greatsword':('heavy','GSword_*'),'axe_ts':('heavy','AxeTS_*'),'modao':('heavy','Modao_*'),'mace_cav':('swing','MaceHS_*'),'mace_ts':('heavy','MaceTS_*'),
+   'guhong_zhan':('heavy','Weapon__*'),'zhentian':('bow','ZhenTian__*')}
+OUT={'spear_b':'spear','pike':'spear','lance':'spear','dagger':'sword','ji':'axe_tl','shenbi':'crossbow','mace_cav':'mace_hl','guhong_zhan':'greatsword','zhentian':'bow'}
+# 兵器特別長、格子要放大的外型（跟 hd_hero.json 一樣）
+FRAME={'h_guhong':{'frame_size':[272,264],'bottom_margin':84}}
+# 騎兵但下馬站著也射箭的外型（多烘 bow_shoot）
+FOOT_BOW={'h_guhong'}
 def look(n,ws,shield=None,horse=None,extra=(),scale=1.0,mount=True):
     """ws 武器；shield None/'block'/'pavise'；extra 身體與盾另外要的動作（G 的鍵，例如近戰兵帶投矛＝'throw'：出手時手上不拿劍）
     scale 整個人放大（領主）；mount False = 坐騎沿用別人已經有的設定檔，不重寫"""
     used={W[w][0] for w in ws}|({shield} if shield else set())|set(extra)
     base=ALWAYS+(RIDEX if horse else ['ride_*'])
     f=lambda gs:[a for g in G if g not in gs for a in G[g] if horse or not a.startswith('ride_')]
-    if horse and 'bow' in used: base=base+['bow_shoot']          # 落馬後不拿弓
+    if horse and 'bow' in used and n not in FOOT_BOW: base=base+['bow_shoot']          # 落馬後不拿弓
     L=[{'name':'body','include':['Body__*'],'team':['*Team*'],'skip_actions':base+f(used)}]
     if shield:
         no={'heavy','bow','xbow'}
@@ -44,7 +49,7 @@ def look(n,ws,shield=None,horse=None,extra=(),scale=1.0,mount=True):
         for l in L:
             if l['name']=='mace_hs': l['copy']=l['include']
     for l in L: l['skip_actions']=list(dict.fromkeys(l['skip_actions']))
-    dump({'extends':'hd_knight.json','name':'look_'+n,'source':'hd:'+n,**({'scale':scale} if scale!=1.0 else {}),'holdouts':[{'source':'hd:'+horse,'anim':'idle','time':0.0,'align':['Seat','Saddle'],'actions':['ride_*']}] if horse else [],'layers':L},D+f'look_{n}.json')
+    dump({'extends':'hd_knight.json','name':'look_'+n,'source':'hd:'+n,**({'scale':scale} if scale!=1.0 else {}),**FRAME.get(n,{}),'holdouts':[{'source':'hd:'+horse,'anim':'idle','time':0.0,'align':['Seat','Saddle'],'actions':['ride_*']}] if horse else [],'layers':L},D+f'look_{n}.json')
     if horse and mount: dump({'extends':'hd_horse.json','name':horse,'source':'hd:'+horse,**MOUNT.get(horse,{})},D+f'hd_{horse}.json')
     return [f"look_{n} {l['name']}" for l in L]
 def civil(n):
@@ -213,6 +218,8 @@ LORDS = [
     ('w_a_edward', KN, 'block', 'horse_l_a_edward', 1.05),
     ('w_b_xiedong', ['axe_ts'], None, 'horse_l_b_xiedong', 1.10),
     ('w_b_xuzhong', ['bow', 'sword'], 'block', 'horse_b_hongyi', 1.03),
+    # 凌鎮嶽：跟玩家操控的英雄同一個模型（hero_parts.gd、hd_hero.json），照士兵的動作表再烘一份
+    ('h_guhong', ['guhong_zhan', 'zhentian'], None, 'horse_b_hongyi', 1.04),
     ('w_c_anselm', KN, 'block', 'horse_c_light', 1.04),
     ('w_c_tibor', KN, 'block', 'horse_c_cav', 1.04),
     ('w_c_herbert', ['spear'], 'block', None, 1.05),

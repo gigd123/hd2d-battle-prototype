@@ -106,7 +106,7 @@ static func _prof(st: CharacterStats) -> String:
 ## 穿的裝備、幾級會換更好的
 static func _gear(id: String, st: CharacterStats, wear := {}) -> String:
 	var t := WorldCompanions.troop(id, st)
-	var out := Lang.t("裝備：{0}，生命 {1}，盔甲減傷 {2}%", [_kit(t), roundi(TroopDefs.BASE_HP * WorldCompanions.TOUGH * st.hp_mult()), roundi(WorldCompanions.reduce(t, wear) * 100.0)])
+	var out := Lang.t("裝備：{0}，生命 {1}，盔甲減傷 {2}%", [_kit(t), roundi(WorldCompanions.hp_of(id, st)), roundi(WorldCompanions.reduce(t, wear) * 100.0)])
 	for s in WorldCompanions.def(id)["stages"]:
 		if int(s[0]) > st.level:
 			return out + Lang.t("；{0} 級換更好的裝備", [s[0]])

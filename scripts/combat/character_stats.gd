@@ -38,7 +38,7 @@ extends RefCounted
 ##   存檔     user://character_progress.json（騎士、英雄各一份），戰後結算時存、開遊戲時讀；headless 批次測試不讀不寫
 
 const SKILL_MAX := 10
-const PROF_MAX := 150          # 2026-12-13：100 → 120；2026-12-24 Leo：→ 150
+const PROF_MAX := 200          # 2026-12-13：100 → 120；2026-12-24 Leo：→ 150；2026-12-31 Leo：→ 200（現有兵種的熟練度不動）
 const PROF_STEP := 10
 
 const RUN_PER := 0.015          # 10 點：步行 5.0 → 5.75、奔跑 8.5 → 9.8 m/s
@@ -85,7 +85,7 @@ const PROF_RAW_HIT := 1.0       # 每有效打中一人（一刀掃到兩人算�
 const PROF_RAW_KILL := 10.0     # 每打死一人再加（主要來源）
 const PROF_COST := 20.9         # 熟練度 0 時，升 1 點要的練習量
 const PROF_SOFT := 3.6          # 需求 ≈ 跟熟練度成正比：0→50 共 8160、0→100 共 30840
-const PROF_HIGH_FROM := 100     # 100 以上（大師段）每點需求再 × PROF_HIGH_MULT：0→120 共 57110、0→150 約 105000
+const PROF_HIGH_FROM := 100     # 100 以上（大師段）每點需求再 × PROF_HIGH_MULT：0→120 共 57110、0→150 約 105000、0→200 約 209000
 const PROF_HIGH_MULT := 2.0
 const PROF_GROW_MAX := PROF_MAX # 戰鬥中自然成長的上限
 const XP_PER_DMG := 0.0         # 第四版：傷害不給經驗（舊 0.2）
