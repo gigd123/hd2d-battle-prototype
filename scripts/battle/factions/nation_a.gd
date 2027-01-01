@@ -92,7 +92,7 @@ const FACTION := {
 			"mix": MIX_GALE, "armor": TroopTree.A_GALE, "horse": "gale_horse", "tags": ["avoid_spears"], "origin": "領主的私兵（不從民兵開始，沒有更高階）", "upgrades": []},
 		# 鐵岩騎士：慢而硬，沒有騎槍。馬上先射兩支弩再衝，下馬步戰時也先射弩再近戰；鐵岩錘專打重甲
 		{"id": "a_ironrock", "name": "鐵岩騎士", "look": "k_a_ironrock", "line": "cavalry", "tier": 4, "start": true, "lord_only": "克里斯、葛爾文與謝弗",
-			"kit": {"weapon": "ironrock_mace", "shield": "cav_fine", "ranged": "cav_xbow", "volley": 2, "foot_ranged": "crossbow", "over": {"armor_reduce": 0.75}},
+			"kit": {"weapon": "ironrock_mace", "shield": "cav_fine", "ranged": "cav_xbow", "volley": 2, "foot_ranged": "cav_xbow", "over": {"armor_reduce": 0.75}},
 			"armor": TroopTree.A_IRONROCK, "horse": "ironrock_horse", "tags": ["avoid_spears"], "origin": "領主的私兵（不從民兵開始，沒有更高階）", "upgrades": []},
 	],
 	# 預設混合軍團（測試選單「套用」時依比例分人數；玩家之後可以自己改各列人數）

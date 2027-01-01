@@ -60,7 +60,7 @@ const FACTION := {
 			"horse": "light_horse_b_levy", "upgrades": ["b_light_cav", "b_armored_cav"]},
 		{"id": "b_light_cav", "name": "承胤輕裝騎兵", "look": "b_light_cav", "line": "cavalry", "tier": 2, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_LIGHT,
 			"horse": "light_horse_b", "tags": ["skirmish"], "upgrades": []},
-		{"id": "b_armored_cav", "name": "承胤裝甲騎兵", "look": "b_armored_cav", "line": "cavalry", "tier": 2, "loadout": "lance", "armor": TroopTree.A_HEAVY, "horse": "warhorse_b",
+		{"id": "b_armored_cav", "name": "承胤裝甲騎兵", "look": "b_armored_cav", "line": "cavalry", "tier": 2, "kit": {"lance": "lance", "weapon": "cav_sword", "shield": "cav_shield"}, "armor": TroopTree.A_HEAVY, "horse": "warhorse_b",
 			"tags": ["avoid_spears"], "upgrades": ["b_elite_cav"]},
 		# 騎兵線的最高階（Leo 2026-12-23，不做第 4 階）：盔甲刻意停在 55%，不搶 A 國騎士的位置；重型戰馬比一般戰馬慢一點
 		{"id": "b_elite_cav", "name": "承胤重騎兵", "look": "b_elite_cav", "line": "cavalry", "tier": 3, "kit": {"lance": "lance_heavy", "weapon": "cav_sword", "shield": "cav_large"},

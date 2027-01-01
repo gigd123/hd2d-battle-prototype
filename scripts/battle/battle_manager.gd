@@ -557,7 +557,7 @@ var _l_move_spread := PackedFloat64Array()  # 騎射：全速時多出來的散�
 var _l_cav_pierce := PackedFloat64Array()   # 近戰打騎兵的破甲（長戟的槍尖；和 armor_pierce 取大的）
 var _l_spread := PackedFloat64Array()       # 散布（每公尺距離）
 var _l_ammo := PackedInt32Array()           # 彈藥數（0 = 不限）；丟了幾支記在 engage_t（遠程兵不用那個欄位）
-var _l_foot_bow := PackedInt32Array()       # 騎射手自己下馬後拿步弓的配置（-1 = 沒有）
+var _l_foot_bow := PackedInt32Array()       # 騎射手自己下馬後拿弓步戰的配置（-1 = 沒有）
 var _l_spent := PackedInt32Array()          # 彈藥用完換成的配置（-1 = 沒有）
 var _l_pshield := PackedFloat64Array()      # 投射物打在盾上的破盾係數
 var _l_alt := PackedInt32Array()            # 騎槍 ⇄ 近戰武器（同一個人；-1 = 沒有）：見 _lance_swap
@@ -6158,7 +6158,7 @@ func _squad_check_dismounted(s: int, nl: int) -> void:
 	if _l_foot_bow[squad_lo[s]] >= 0:
 		for k in count:
 			if squad[k] == s and state[k] != State.DEAD and utype[k] == UnitType.ARCHER:
-				squad_type[s] = UnitType.ARCHER      # 騎射手自己下馬：拿步弓，當弓兵隊
+				squad_type[s] = UnitType.ARCHER      # 騎射手自己下馬：拿著弓，當弓兵隊
 				squad_lo[s] = _l_foot_bow[squad_lo[s]]
 				return
 	squad_type[s] = UnitType.INFANTRY
@@ -7241,7 +7241,7 @@ func _spawn_siege_armies(attacker: int, armies: Array) -> void:
 	var plan: Array = []          # [type, anchor, role, ladder/offset, order, zone, loadout, 人數]
 	var inf: Array = ga[0]
 	# 攻方沒有步兵（蒼原遊牧這種純騎兵部落，2026-12-24 Leo）：下馬的騎兵照步兵的位置推攻城槌、扛雲梯，拿近戰武器打
-	var ha := _siege_horse_archers(ga)      # 騎射手下馬拿步弓，跟弓兵站一起
+	var ha := _siege_horse_archers(ga)      # 騎射手下馬拿弓，跟弓兵站一起
 	var on_foot: bool = inf.is_empty() and not (ga[2].is_empty() and ha.is_empty())
 	var foot_ut: int = UnitType.CAVALRY if on_foot else UnitType.INFANTRY
 	if on_foot:
@@ -7361,7 +7361,7 @@ func _siege_gate_first(arc: Array) -> Array:
 	return rest + jav
 
 
-## 把騎射手的小隊從騎兵清單拿出來：[配置, 人數, true]（true = 生成時是騎兵，_cav_on_foot 再下馬拿步弓）
+## 把騎射手的小隊從騎兵清單拿出來：[配置, 人數, true]（true = 生成時是騎兵，_cav_on_foot 再下馬拿弓步戰）
 func _siege_horse_archers(groups: Array) -> Array:
 	var out: Array = []
 	var rest: Array = []
