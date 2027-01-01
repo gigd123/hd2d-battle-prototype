@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://5du5vceymyt2"
+path="res://.godot/imported/helm_e_great_helm_n.png-e2ebecf77c7034ffd88e3e8944504e08.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_e_great_helm_n.png"
+dest_files=["res://.godot/imported/helm_e_great_helm_n.png-e2ebecf77c7034ffd88e3e8944504e08.ctex"]
+
+[params]
+

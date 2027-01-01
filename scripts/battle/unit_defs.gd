@@ -34,7 +34,7 @@ extends RefCounted
 ##   set_spear     長槍截停：衝鋒的騎兵從正面（面向左右各 60° 內）衝進攻擊距離時，被刺中的傷害倍率（0 = 不會截停；攻擊距離還要至少 1.9）
 ##   set_slow      長槍截停：截停後馬速剩多少（長槍 0.25、大劍 0.5）
 ##   armor_reduce  盔甲總減傷（0～ARMOR_CAP）：這個人受到的所有傷害（近戰、箭、衝撞、玩家）× (1 − armor_reduce)
-##   foot_bow      騎射手自己下馬後拿步弓的配置（-1 = 沒有）；落馬照 dismount
+##   foot_bow      騎射手自己下馬後拿弓步戰的配置（-1 = 沒有）；落馬照 dismount
 ##   dismount      落馬後換成哪個配置的編號（-1 = 沒有；騎兵配置才有，見 ALL 的 "dismount"）
 ##   broken        盾被打破後換成哪個配置的編號（-1 = 沒有盾或不會破；同一把武器、沒有盾，見 ALL 的 "broken"）
 ##   shield_hp     盾牌最大耐久（0 = 沒有盾或不會破；攻城戰也算耐久，2026-12-16 起）
@@ -145,6 +145,17 @@ const ARMORS := {
 	"steel_great_helm": {"name": "鋼鐵大盔", "part": "head", "reduce": 0.17},
 	"steel_gauntlets": {"name": "鋼鐵手甲", "part": "hands", "reduce": 0.08},
 	"steel_greaves": {"name": "鋼鐵護脛", "part": "legs", "reduce": 0.11},
+	# 2026-12-31 減傷跟同名的不一樣的，各自成一件（Leo）。own = 名字本身就看得出是誰的，前面不加國名（WorldLoot.title）
+	"heavy_plate": {"name": "重裝板甲", "part": "body", "reduce": 0.43},
+	"gale_plate": {"name": "疾風板甲", "part": "body", "reduce": 0.36, "own": true},
+	"ironrock_plate": {"name": "鐵岩板甲", "part": "body", "reduce": 0.43, "own": true},
+	"hongyi_foot": {"name": "鴻翼戟衛甲", "part": "body", "reduce": 0.34, "own": true},
+	"hongyi_cav": {"name": "鴻翼驍騎甲", "part": "body", "reduce": 0.40, "own": true},
+	"noble_scale": {"name": "貴族鱗甲", "part": "body", "reduce": 0.35},
+	"bear_mail": {"name": "雪熊鎖子甲", "part": "body", "reduce": 0.31, "own": true},
+	"snow_coat": {"name": "雪鹿騎裝", "part": "body", "reduce": 0.15, "own": true},
+	"berserker_mail": {"name": "狂戰士鎖子甲", "part": "body", "reduce": 0.27, "own": true},
+	"lynx_plate": {"name": "山貓騎士甲", "part": "body", "reduce": 0.31, "own": true},
 }
 ## 四個部位都沒穿
 const NO_ARMOR := {"head": "none", "body": "none", "hands": "none", "legs": "none"}
@@ -252,7 +263,10 @@ const PLAYER_SHIELD := "inf_shield"
 
 
 ## 四部位盔甲的總減傷：各部位 reduce 加起來，最多 ARMOR_CAP（玩家也用這個）
+## 盔甲可以多一欄 total：這個兵種的總減傷不等於四件相加時直接寫
 static func armor_reduce(armor: Dictionary) -> float:
+	if armor.has("total"):
+		return minf(float(armor["total"]), ARMOR_CAP)
 	var total := 0.0
 	for part in ARMOR_PARTS:
 		var a: Dictionary = ARMORS.get(armor.get(part, "none"), ARMORS["none"])
@@ -263,13 +277,21 @@ static func armor_reduce(armor: Dictionary) -> float:
 	return minf(total, ARMOR_CAP)
 
 
+## 武器的士兵數值；不在馬上的配置再套 foot（騎兵武器下馬後同一把，只換距離、間隔等，見 WeaponDefs）
+static func _merge_troop(r: Dictionary, w: Dictionary, c: Dictionary) -> void:
+	r.merge(w["troop"], true)
+	r.erase("foot")
+	if int(c["unit"]) != 2:
+		r.merge(w["troop"].get("foot", {}), true)
+
+
 ## 把一個配置攤平成戰鬥程式用的欄位：DEFAULT ← 副武器（遠程武器的近戰）← 主武器 ← 盾 ← 盔甲 ← 覆寫
 static func _flatten(c: Dictionary) -> Dictionary:
 	var r: Dictionary = DEFAULT.duplicate()
 	var w: Dictionary = WeaponDefs.by_id(c["weapon"])
 	var side: String = c.get("sidearm", "")
 	if side != "" and w["kind"] == "bow":
-		r.merge(WeaponDefs.by_id(side)["troop"], true)
+		_merge_troop(r, WeaponDefs.by_id(side), c)
 	r["layer"] = w["layer"]
 	r["anim"] = w["anim"]
 	# 破盾能力：近戰用的那把武器（弓兵用副武器）
@@ -278,7 +300,7 @@ static func _flatten(c: Dictionary) -> Dictionary:
 		r[k] = mw[k]
 	for k in ["charge_shield", "charge_break", "couch_dmg", "couch_per_speed", "couch_shield", "couch_break"]:
 		r[k] = w[k]
-	r.merge(w["troop"], true)
+	_merge_troop(r, w, c)
 	# 近戰兵帶投擲武器（2026-12-13 第三輪，狂戰士的投擲斧）：只取那把的遠程欄位，近戰照主武器
 	var thr := str(c.get("throw", ""))
 	if thr != "":
@@ -317,6 +339,7 @@ static func _flatten(c: Dictionary) -> Dictionary:
 	r["ws_volley"] = int(ws.get("volley", 0))
 	r["ws_led"] = bool(ws.get("led", false))        # 弓弩只有自己下馬的騎兵拿得到，被打落馬的沒有
 	r["ws_cover"] = bool(ws.get("cover", false))
+	r["ws_duo"] = bool(ws.get("duo", false))
 	# 同一個兵種每人隨機配不同武器（2026-12-13 第二輪）：[[配置 id, 比重], ...]，攤平成依比重交錯排好的配置編號表
 	r["mix"] = _mix_pattern(c.get("mix", []))
 	# 一般兵種的技能點數（2026-12-13 第二輪，TroopTree 依階級算好的倍率；手寫配置全 1 ＝ 不變）

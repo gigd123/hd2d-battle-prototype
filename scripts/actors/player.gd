@@ -91,6 +91,7 @@ var weapon_set: Array[int] = []
 ## 陣亡後 4 秒在出生點重生；關掉的話陣亡就一直倒著（戰場改成觀戰）
 var respawn_enabled := true
 ## 在城鎮、城堡、村莊裡走動（TownScene）：不能出手、舉盾、換武器
+var outfit := ""                      # 身上穿的盔甲、頭盔畫成哪一套圖（WearSet）；"" = 預設的騎士
 var peaceful := false
 ## 戰後統計
 var dmg_dealt := 0.0
@@ -221,10 +222,22 @@ func _build_visual() -> void:
 ## 預渲染圖集名稱：英雄用自己的圖集，其餘是騎士（馬上的騎士圖也跟著換）
 func art_set_name() -> String:
 	if not hero:
+		if outfit != "" and GameConfig.hd_units() and GameConfig.baked_set(outfit):
+			return outfit
 		return "player" if GameConfig.hd_units() else "knight"       # 舊美術沒有玩家專屬的圖
 	if peaceful and GameConfig.baked_set(HeroDefs.HERO["art_bare"]):
 		return HeroDefs.HERO["art_bare"]          # 城鎮裡不戴盔
 	return HeroDefs.HERO["art"]
+
+
+## 換上一套穿著（WearSet 的名字，WorldGear.outfit 給的；"" = 預設的騎士），自己與馬上的自己都重畫
+func set_outfit(set_name: String) -> void:
+	if outfit == set_name:
+		return
+	outfit = set_name
+	_build_visual()
+	if horse:
+		horse.call("_build_visual")
 
 
 ## 設定指揮官血量倍率：目前形態（騎士或英雄）的原始血量 × m，之後切換形態也一直乘著。重複呼叫不會疊乘
@@ -421,7 +434,7 @@ func configure(p_team: int, weapon_ids: Array) -> void:
 	weapon_set.clear()
 	for w in weapon_ids:
 		var k := WeaponDefs.index_of(str(w))
-		if WeaponDefs.is_player(k) and WeaponDefs.ALL[k]["id"] == str(w) and not weapon_set.has(k):
+		if (WeaponDefs.is_player(k) or (GameConfig.weapon_test != "" and WeaponDefs.ALL[k].get("test", false))) and WeaponDefs.ALL[k]["id"] == str(w) and not weapon_set.has(k):
 			weapon_set.append(k)
 	if not weapon_set.is_empty():
 		weapon = weapon_set[0]
@@ -507,7 +520,13 @@ func draw_power() -> float:
 	return clampf(draw_t / (float(wdef["draw_time"]) * _prof_t()), 0.0, 1.0)
 
 
+## 測試武器場景（WeaponTest）指定的攻擊距離：x 步戰、y 馬上；0 = 照武器表
+var test_reach := Vector2.ZERO
+
+
 func reach() -> float:
+	if test_reach != Vector2.ZERO:
+		return test_reach.y if mounted else test_reach.x
 	return float(wdef["reach_mounted"]) + MOUNTED_REACH_BONUS if mounted else float(wdef["reach_foot"])
 
 

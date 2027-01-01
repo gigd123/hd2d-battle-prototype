@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://ekgsxy8g625r"
+path="res://.godot/imported/body_c_quilted_coat_n.png-572dcfd3b6512bf1baff5fe1f8b8bca3.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_c_quilted_coat_n.png"
+dest_files=["res://.godot/imported/body_c_quilted_coat_n.png-572dcfd3b6512bf1baff5fe1f8b8bca3.ctex"]
+
+[params]
+

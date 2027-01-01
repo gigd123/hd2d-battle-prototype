@@ -69,7 +69,8 @@ static func one(ui: WorldMapUi, id: String, back: Callable, sure := false) -> vo
 	var box := ui._open_window(WorldCompanions.def(id)["name"])
 	box.add_theme_constant_override("separation", 6)
 	ui._label(box, 18).text = Lang.t("等級 {0}（經驗 {1}/{2}）　｜　還有 {3} 點可以加　｜　{4}", [st.level, floori(st.xp), roundi(CharacterStats.xp_need(st.level)), st.points, _prof(st)])
-	ui._label(box, 16).text = _gear(id, st)
+	ui._label(box, 16).text = _gear(id, st, WorldCompanions.worn(w, id))
+	ui._button(box, "換盔甲", func(): armor(ui, id, back), 200)
 	var g := WorldEcoUi._grid(ui, box, ["技能", "點數", "", "效果"])
 	g.add_theme_constant_override("h_separation", 24)
 	g.add_theme_constant_override("v_separation", 2)
@@ -103,13 +104,63 @@ static func _prof(st: CharacterStats) -> String:
 
 
 ## 穿的裝備、幾級會換更好的
-static func _gear(id: String, st: CharacterStats) -> String:
+static func _gear(id: String, st: CharacterStats, wear := {}) -> String:
 	var t := WorldCompanions.troop(id, st)
-	var out := Lang.t("裝備：{0}，生命 {1}", [_kit(t), roundi(WorldCompanions.hp_of(id, st))])
+	var out := Lang.t("裝備：{0}，生命 {1}，盔甲減傷 {2}%", [_kit(t), roundi(WorldCompanions.hp_of(id, st)), roundi(WorldCompanions.reduce(t, wear) * 100.0)])
 	for s in WorldCompanions.def(id)["stages"]:
 		if int(s[0]) > st.level:
 			return out + Lang.t("；{0} 級換更好的裝備", [s[0]])
 	return out
+
+
+## 給這位換盔甲：左邊四個部位，右邊行李裡的盔甲
+static func armor(ui: WorldMapUi, id: String, back: Callable) -> void:
+	var w: WorldState = ui.view.world
+	var t := WorldCompanions.troop(id, WorldCompanions.stats(w, id))
+	var wear := WorldCompanions.worn(w, id)
+	var again := func(): armor(ui, id, back)
+	var box := ui._open_window(Lang.t("{0}的盔甲", [WorldCompanions.def(id)["name"]]))
+	ui._label(box, 18).text = Lang.t("盔甲總減傷 {0}%（最多 {1}%）", [roundi(WorldCompanions.reduce(t, wear) * 100.0), roundi(UnitDefs.ARMOR_CAP * 100.0)])
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 48)
+	box.add_child(cols)
+	var left := VBoxContainer.new()
+	cols.add_child(left)
+	ui._label(left, 18).text = "身上"
+	var g := WorldEcoUi._grid(ui, left, ["", "名稱", "說明", ""])
+	for part in UnitDefs.ARMOR_PARTS:
+		var own: String = t["armor"][part]
+		var item := str(wear.get(part, WorldLoot.armor_id(own, WorldCompanions.def(id)["nation"], str(t.get("look", ""))) if own != "none" else ""))
+		ui._label(g, 16).text = WorldGear.SLOT_NAMES[part]
+		ui._label(g, 16).text = "（沒穿）" if item == "" else (WorldLoot.title(item) if wear.has(part) else Lang.t("{0}，自己的", [WorldLoot.title(item)]))
+		ui._label(g, 16).text = WorldGear.text(item) if item != "" else ""
+		if wear.has(part):
+			WorldEcoUi._small(ui, g, "拿回來", false, func():
+				WorldCompanions.unwear(w, id, part)
+				again.call(), 80.0)
+		else:
+			ui._label(g, 16)
+	var right := VBoxContainer.new()
+	cols.add_child(right)
+	ui._label(right, 18).text = "行李裡的盔甲"
+	var bag := WorldShopUi._bag(w, "armor")
+	if bag.is_empty():
+		ui._label(right, 16).text = "沒有盔甲。商店買得到，打贏仗也撿得到。"
+	else:
+		g = WorldEcoUi._grid(ui, WorldShopUi._scroll(right, bag.size()), ["名稱", "說明", "件數", ""])
+		var now := WorldCompanions.armor(t, wear)
+		for item: String in bag:
+			var part := WorldGear.slot(item)
+			for v in [WorldLoot.title(item), WorldGear.text(item), str(w.eco["goods"][item])]:
+				var l := ui._label(g, 16)
+				l.text = v
+				if v == WorldLoot.title(item) and float(WorldLoot.info(item)["reduce"]) > float(UnitDefs.ARMORS[now[part]]["reduce"]):
+					l.add_theme_color_override("font_color", WorldShopUi.GOOD)
+			WorldEcoUi._small(ui, g, "給對方穿", wear.get(part, "") == item, func():
+				WorldCompanions.wear_item(w, id, item)
+				again.call(), 90.0)
+	ui._label(box, 16).text = "給了盔甲，外觀會跟著變。升級換的裝備不會蓋掉你給的，拿回來就換回自己的。武器、盾、馬照自己的。"
+	ui._button(box, "返回", func(): one(ui, id, back), 420)
 
 
 static func _kit(t: Dictionary) -> String:

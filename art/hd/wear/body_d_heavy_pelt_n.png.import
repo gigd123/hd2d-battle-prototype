@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b45nwc07b1v44"
+path="res://.godot/imported/body_d_heavy_pelt_n.png-594a739bb334031f942c55061d2ad5f0.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_d_heavy_pelt_n.png"
+dest_files=["res://.godot/imported/body_d_heavy_pelt_n.png-594a739bb334031f942c55061d2ad5f0.ctex"]
+
+[params]
+

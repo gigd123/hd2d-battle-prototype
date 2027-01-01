@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dcurng6d3v7"
+path="res://.godot/imported/body_b_buren.png-62ea2a2e29ff78d13979c9b453e0662c.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_b_buren.png"
+dest_files=["res://.godot/imported/body_b_buren.png-62ea2a2e29ff78d13979c9b453e0662c.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://djbputah5sl3o"
+path="res://.godot/imported/body_a_riveted.png-b8bb529116057d5dc8b16d6fb6cb4f20.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_a_riveted.png"
+dest_files=["res://.godot/imported/body_a_riveted.png-b8bb529116057d5dc8b16d6fb6cb4f20.ctex"]
+
+[params]
+

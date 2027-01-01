@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bme4cp0got6gv"
+path="res://.godot/imported/face_a_colette.png-7a066f1556a00bcc9d6cb07a042a2bad.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/face_a_colette.png"
+dest_files=["res://.godot/imported/face_a_colette.png-7a066f1556a00bcc9d6cb07a042a2bad.ctex"]
+
+[params]
+

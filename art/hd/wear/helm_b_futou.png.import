@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://behmfutuhk5ru"
+path="res://.godot/imported/helm_b_futou.png-2e453b35adc23caf1312e109088bd79f.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_b_futou.png"
+dest_files=["res://.godot/imported/helm_b_futou.png-2e453b35adc23caf1312e109088bd79f.ctex"]
+
+[params]
+

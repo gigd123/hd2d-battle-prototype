@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dsul6b00k4ohd"
+path="res://.godot/imported/body_c_ranger_n.png-bbdf1dd8ab6b62bd1e3e03d19e0712e5.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_c_ranger_n.png"
+dest_files=["res://.godot/imported/body_c_ranger_n.png-bbdf1dd8ab6b62bd1e3e03d19e0712e5.ctex"]
+
+[params]
+

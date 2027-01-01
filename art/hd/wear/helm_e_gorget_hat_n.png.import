@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://duoc7mex3mgms"
+path="res://.godot/imported/helm_e_gorget_hat_n.png-93d8dec74a3f63214c03680b34372630.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_e_gorget_hat_n.png"
+dest_files=["res://.godot/imported/helm_e_gorget_hat_n.png-93d8dec74a3f63214c03680b34372630.ctex"]
+
+[params]
+

@@ -6,6 +6,8 @@ extends RefCounted
 ##   上層欄位  玩家用：真的算武器軌跡掃過誰、準備／揮出／收招時間
 ##   troop     士兵用（UnitDefs 的武器配置會讀它）：攻擊距離、傷害範圍、出手間隔、扇形角度、命中人數等，
 ##             欄位說明見 UnitDefs。沒有 troop 的武器士兵不能用。
+##             troop 的 foot：騎兵武器下馬後還是同一把（2027-01-01 Leo），只有這裡寫的欄位換掉（攻擊距離變短、出手間隔、最多打幾人），
+##             傷害、破甲、破盾都不變。UnitDefs._flatten 給不在馬上的配置用
 ##   player    false = 只有士兵用（不出現在玩家的武器選單、不能切換到）；大多放在表的最後面。
 ##             玩家武器不一定連號（陌刀在士兵區中間，2026-12-19 開放給玩家；不搬位置以免動到士兵配置編號），一律用 player_indices()
 ##
@@ -167,7 +169,8 @@ const ALL := [
 	# 騎兵的劍：馬上揮砍，距離比步兵的劍長
 	{"id": "cav_sword", "name": "騎兵劍", "layer": "sword", "player": false,
 		"troop": {"reach": 1.9, "dmg_min": 11.0, "dmg_max": 16.0, "cd_min": 0.9, "cd_max": 1.3,
-			"arc_deg": 110.0, "max_targets": 2}},
+			"arc_deg": 110.0, "max_targets": 2,
+			"foot": {"reach": 1.5, "cd_min": 0.85, "cd_max": 1.25}}},
 	# ===== 2026-12-13 三國兵種樹（A 瓦爾德馬克王國、B 承胤帝國、D 斯卡德海姆王國）新增，只有士兵用 =====
 	# 遠程武器的士兵欄位（troop；沒寫的用 UnitDefs.DEFAULT，等於原本的弓）：
 	#   range           射程（公尺）
@@ -271,19 +274,22 @@ const ALL := [
 	# 騎兵在馬上用的單手、雙手武器（A 國騎士線；落馬後換成步兵版：劍、大劍、單手長柄斧、單手錘）
 	{"id": "cav_greatsword", "prof": "two_hand", "name": "騎兵大劍", "shield_dmg": 1.3, "break_dmg": 0.5, "break_react": "heavy", "layer": "greatsword", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "player": false,
-		"troop": {"reach": 2.3, "dmg_min": 15.0, "dmg_max": 21.0, "cd_min": 1.6, "cd_max": 2.2, "arc_deg": 160.0, "max_targets": 2, "knock": 1.3}},
+		"troop": {"reach": 2.3, "dmg_min": 15.0, "dmg_max": 21.0, "cd_min": 1.6, "cd_max": 2.2, "arc_deg": 160.0, "max_targets": 2, "knock": 1.3,
+			"foot": {"reach": 2.0, "max_targets": 4, "set_spear": 1.0, "set_slow": 0.5}}},
 	{"id": "cav_axe", "name": "騎兵戰斧", "shield_dmg": 1.6, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_hl", "player": false,
-		"troop": {"reach": 1.95, "dmg_min": 12.0, "dmg_max": 17.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 100.0, "max_targets": 2, "knock": 1.2}},
+		"troop": {"reach": 1.95, "dmg_min": 12.0, "dmg_max": 17.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 100.0, "max_targets": 2, "knock": 1.2,
+			"foot": {"reach": 1.55}}},
 	# 2026-12-27 D 斯卡德海姆山貓騎士：騎兵戰斧的長柄版，只長 15 公分
 	{"id": "lynx_axe", "name": "山貓爪斧", "shield_dmg": 1.6, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_hl", "player": false,
-		"troop": {"reach": 2.1, "dmg_min": 12.0, "dmg_max": 17.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 100.0, "max_targets": 2, "knock": 1.2}},
+		"troop": {"reach": 2.1, "dmg_min": 12.0, "dmg_max": 17.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 100.0, "max_targets": 2, "knock": 1.2,
+			"foot": {"reach": 1.55}}},
 	# 2026-12-27 A 鐵岩騎士專屬：錘頭更重的單手錘，專門對付重甲（破甲 0.33 同雙手錘，騎兵錘是 0.18）；出手慢一點。落馬後拿同一把
 	{"id": "ironrock_mace", "name": "鐵岩錘", "shield_dmg": 1.3, "armor_pierce": 0.33, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hl", "player": false,
-		"troop": {"reach": 1.9, "dmg_min": 14.0, "dmg_max": 18.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 100.0, "max_targets": 2, "knock": 2.2}},
-	{"id": "ironrock_mace_foot", "name": "鐵岩錘", "shield_dmg": 1.3, "armor_pierce": 0.33, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hl", "player": false,
-		"troop": {"reach": 1.55, "dmg_min": 14.0, "dmg_max": 18.0, "cd_min": 1.05, "cd_max": 1.45, "arc_deg": 100.0, "max_targets": 2, "knock": 2.2}},
+		"troop": {"reach": 1.9, "dmg_min": 14.0, "dmg_max": 18.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 100.0, "max_targets": 2, "knock": 2.2,
+			"foot": {"reach": 1.55, "cd_min": 1.05, "cd_max": 1.45}}},
 	{"id": "cav_mace", "name": "騎兵錘", "shield_dmg": 1.2, "armor_pierce": 0.18, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hl", "player": false,
-		"troop": {"reach": 1.9, "dmg_min": 11.0, "dmg_max": 15.0, "cd_min": 0.9, "cd_max": 1.3, "arc_deg": 100.0, "max_targets": 2, "knock": 2.0}},
+		"troop": {"reach": 1.9, "dmg_min": 11.0, "dmg_max": 15.0, "cd_min": 0.9, "cd_max": 1.3, "arc_deg": 100.0, "max_targets": 2, "knock": 2.0,
+			"foot": {"reach": 1.55, "cd_min": 0.95, "cd_max": 1.35}}},
 	# ===== 2026-12-16 C 伊斯卡爾王國、E 艾森哈特王國（品質用新的裝備條目表現，不用倍率；畫面沿用同類武器的圖層；示意數值，待量測）=====
 	# 優質弓（C 伊斯卡爾弓箭手）：比普通弓遠一點、重一點
 	{"id": "bow_fine", "prof": "bow", "name": "優質弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
@@ -313,9 +319,11 @@ const ALL := [
 		"troop": {"reach": 1.55, "dmg_min": 13.0, "dmg_max": 18.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 100.0, "max_targets": 2, "knock": 1.1}},
 	# 鋼鐵騎兵長劍（E 艾森哈特重裝騎士）／頂級鋼鐵長劍（E 艾森哈特禁衛騎士）
 	{"id": "cav_steel_sword", "name": "鋼鐵騎兵長劍", "layer": "sword", "player": false, "shield_dmg": 1.1, "armor_pierce": 0.1,
-		"troop": {"reach": 2.0, "dmg_min": 13.0, "dmg_max": 18.0, "cd_min": 0.9, "cd_max": 1.3, "arc_deg": 110.0, "max_targets": 2}},
+		"troop": {"reach": 2.0, "dmg_min": 13.0, "dmg_max": 18.0, "cd_min": 0.9, "cd_max": 1.3, "arc_deg": 110.0, "max_targets": 2,
+			"foot": {"reach": 1.55, "cd_min": 0.85, "cd_max": 1.25}}},
 	{"id": "cav_steel_master", "name": "頂級鋼鐵長劍", "layer": "sword", "player": false, "shield_dmg": 1.2, "armor_pierce": 0.15,
-		"troop": {"reach": 2.0, "dmg_min": 14.0, "dmg_max": 20.0, "cd_min": 0.9, "cd_max": 1.3, "arc_deg": 110.0, "max_targets": 2}},
+		"troop": {"reach": 2.0, "dmg_min": 14.0, "dmg_max": 20.0, "cd_min": 0.9, "cd_max": 1.3, "arc_deg": 110.0, "max_targets": 2,
+			"foot": {"reach": 1.55, "cd_min": 0.85, "cd_max": 1.25}}},
 	# 頂級鋼鐵重騎槍（E 艾森哈特禁衛騎士）：平舉刺得最重
 	{"id": "steel_lance", "prof": "polearm", "name": "頂級鋼鐵重騎槍", "layer": "spear", "player": false,
 		"couch_dmg": 22.0, "couch_per_speed": 3.8, "couch_shield": 3.4, "couch_break": 0.4, "kind": "thrust", "anim": "thrust",
@@ -353,33 +361,32 @@ const ALL := [
 	# 開山斧：馬上掄的雙手大斧。跟騎兵大劍同一級，揮得慢一點、範圍小一點，換來雙手斧的破盾與破甲
 	{"id": "cav_great_axe", "prof": "two_hand", "name": "開山斧", "shield_dmg": 2.2, "armor_pierce": 0.2, "break_dmg": 0.6, "break_react": "heavy", "layer": "axe_ts", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "player": false,
-		"troop": {"reach": 2.2, "dmg_min": 17.0, "dmg_max": 24.0, "cd_min": 1.8, "cd_max": 2.4, "arc_deg": 130.0, "max_targets": 2, "knock": 1.5}},
+		"troop": {"reach": 2.2, "dmg_min": 17.0, "dmg_max": 24.0, "cd_min": 1.8, "cd_max": 2.4, "arc_deg": 130.0, "max_targets": 2, "knock": 1.5,
+			"foot": {"reach": 1.7, "cd_min": 1.7, "cd_max": 2.3, "max_targets": 3}}},
 	# ===== 2026-12-31 凌鎮嶽由電腦操控時的武器（Leo：沿用玩家操控的模型）。玩家那把在 HeroDefs；這裡照「孤鴻斬比玩家大劍、震天弓比玩家的弓」的差距，套到士兵的大劍與弓上；
 	# 孤鴻斬再加重、揮快、破甲 25%，讓他單挑是最強的領主之一（Leo：全遊戲最強領主之一），量測見 README。=====
 	{"id": "cav_guhong_zhan", "prof": "two_hand", "name": "孤鴻斬", "shield_dmg": 1.3, "armor_pierce": 0.25, "break_dmg": 0.5, "break_react": "heavy", "layer": "greatsword", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "player": false,
-		"troop": {"reach": 2.6, "dmg_min": 22.0, "dmg_max": 30.0, "cd_min": 1.2, "cd_max": 1.6, "arc_deg": 210.0, "max_targets": 3, "knock": 1.7}},
-	{"id": "guhong_zhan_foot", "prof": "two_hand", "name": "孤鴻斬", "shield_dmg": 1.3, "armor_pierce": 0.25, "break_dmg": 0.5, "break_react": "heavy", "layer": "greatsword", "anim": "heavy", "hands": 2,
-		"shield": false, "block": "weapon", "player": false,
-		"troop": {"reach": 2.25, "dmg_min": 22.0, "dmg_max": 30.0, "cd_min": 1.2, "cd_max": 1.6, "arc_deg": 210.0, "max_targets": 5, "knock": 1.7, "set_spear": 1.0, "set_slow": 0.5}},
+		"troop": {"reach": 2.6, "dmg_min": 22.0, "dmg_max": 30.0, "cd_min": 1.2, "cd_max": 1.6, "arc_deg": 210.0, "max_targets": 3, "knock": 1.7,
+			"foot": {"reach": 2.25, "max_targets": 5}}},
 	{"id": "zhentian_bow_troop", "prof": "bow", "name": "震天弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
 		"troop": {"range": 46.0, "proj_dmg": 1.6, "pcrit": 0.02, "pierce": 0.15, "spread": 0.03, "ammo": 20}},
-	# 騎戟（夥伴彭季楚，Leo 2026-12-31）：馬上掄的戟，跟騎兵大劍同一級，長一點、慢一點、一次掃的範圍窄（起始值，待量測）。落馬後他改拿雙手劍
+	# 騎戟（夥伴彭季楚，Leo 2026-12-31）：馬上掄的戟，跟騎兵大劍同一級，長一點、慢一點、一次掃的範圍窄（起始值，待量測）。他另外帶一把騎兵大劍，馬上步戰都會換（TroopTree 的 second）
 	{"id": "cav_ji", "prof": "polearm", "name": "騎戟", "shield_dmg": 1.6, "armor_pierce": 0.05, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_tl", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "player": false,
-		"troop": {"reach": 2.45, "dmg_min": 15.0, "dmg_max": 21.0, "cd_min": 1.7, "cd_max": 2.3, "arc_deg": 100.0, "max_targets": 2, "knock": 1.4}},
+		"troop": {"reach": 2.45, "dmg_min": 15.0, "dmg_max": 21.0, "cd_min": 1.7, "cd_max": 2.3, "arc_deg": 100.0, "max_targets": 2, "knock": 1.4,
+			"foot": {"reach": 2.1}}},
 	# 雙手巨錘（韓書，Leo 2026-12-27）：馬上掄的長柄大錘。跟開山斧同一級，慢一點，不破盾改破甲、擊退多（起始值，待量測）
 	{"id": "cav_great_hammer", "prof": "two_hand", "name": "巨錘", "shield_dmg": 1.5, "armor_pierce": 0.33, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_ts", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "player": false,
-		"troop": {"reach": 2.15, "dmg_min": 17.0, "dmg_max": 24.0, "cd_min": 1.9, "cd_max": 2.5, "arc_deg": 130.0, "max_targets": 2, "knock": 3.2}},
-	{"id": "great_hammer", "prof": "two_hand", "name": "巨錘", "shield_dmg": 1.5, "armor_pierce": 0.33, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_ts", "anim": "heavy", "hands": 2,
-		"shield": false, "block": "weapon", "player": false,
-		"troop": {"reach": 1.75, "dmg_min": 16.0, "dmg_max": 23.0, "cd_min": 1.7, "cd_max": 2.3, "arc_deg": 130.0, "max_targets": 2, "knock": 3.2}},
+		"troop": {"reach": 2.15, "dmg_min": 17.0, "dmg_max": 24.0, "cd_min": 1.9, "cd_max": 2.5, "arc_deg": 130.0, "max_targets": 2, "knock": 3.2,
+			"foot": {"reach": 1.75, "cd_min": 1.7, "cd_max": 2.3}}},
 	# 騎弩：馬上用的輕弩，射得準、能穿甲，上弦比弓慢很多，箭帶得少。動作與圖層借用騎射的弓（馬背上沒有踩鐙上弦的動作）
 	{"id": "cav_xbow", "prof": "crossbow", "name": "騎弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 42.0, "shot_cd_min": 4.4, "shot_cd_max": 5.4, "proj_dmg": 1.7, "pcrit": 0.03, "pierce": 0.5, "spread": 0.012, "ammo": 12, "proj_shield": 1.0, "proj": "bolt"}},
+		"troop": {"range": 42.0, "shot_cd_min": 4.4, "shot_cd_max": 5.4, "proj_dmg": 1.7, "pcrit": 0.03, "pierce": 0.5, "spread": 0.012, "ammo": 12, "proj_shield": 1.0, "proj": "bolt",
+			"foot": {"layer": "crossbow", "anim": "xbow", "reload": true, "shot_anim": 3.6}}},
 	# 精製戟：長戟的好鋼版。截得住騎兵但沒有反騎兵加成（專剋騎兵的是長槍兵），打步兵、騎兵都行
 	{"id": "ji_fine", "prof": "polearm", "name": "精製長戟", "shield_dmg": 1.6, "break_dmg": 0.5, "break_react": "heavy", "armor_pierce": 0.05, "layer": "axe_tl", "anim": "heavy", "hands": 2,
 		"shield": false, "block": "weapon", "player": false,
@@ -406,6 +413,13 @@ const ALL := [
 	# 2026-12-24 Leo：原本是破甲 65%、傷害 19～26
 	{"id": "piercing_blade", "name": "暗殺短刃", "layer": "sword", "player": false, "crit": 0.35,
 		"troop": {"reach": 1.4, "dmg_min": 14.0, "dmg_max": 15.0, "cd_min": 0.75, "cd_max": 1.05, "arc_deg": 90.0, "max_targets": 1}},
+	# ===== 測試武器（2027-01-01 Leo）：玩家還沒有的近戰武器，只有「測試武器」場景（WeaponTest）拿得到，攻擊距離由那裡決定 =====
+	# 其他數值同玩家的單手劍、大劍，才比得出距離的差別
+	{"id": "test_cav_sword", "name": "騎兵劍", "layer": "sword", "player": false, "test": true},
+	{"id": "test_cav_greatsword", "prof": "two_hand", "name": "騎兵大劍", "shield_dmg": 1.3, "break_dmg": 0.5, "break_react": "heavy", "layer": "greatsword", "anim": "heavy", "hands": 2,
+		"shield": false, "block": "weapon", "block_reduce": 0.7, "block_angle_deg": 60.0, "player": false, "test": true, "reach_foot": 2.0, "reach_mounted": 2.3, "damage": 32.0,
+		"windup": 0.28, "swing": 0.20, "recover": 0.32, "arc_deg": 170.0, "max_targets": 5, "knockback": 1.3, "attack_move": 0.4, "intercept_slow": 0.5},
+	{"id": "test_dagger", "name": "短刀", "layer": "sword", "player": false, "test": true, "damage": 14.0, "max_targets": 1, "arc_deg": 90.0},
 ]
 static var _resolved: Array = []
 

@@ -13,8 +13,8 @@ const TOP := {"castle": 2, "city": 3, "capital": 5}
 ## 一批有幾種貨（最少、最多），每種 STOCK 件
 const VARIETY := {
 	"castle": {"weapon": Vector2i(2, 3), "shield": Vector2i(1, 2), "armor": Vector2i(2, 4), "horse": Vector2i(0, 1)},
-	"city": {"weapon": Vector2i(3, 5), "shield": Vector2i(2, 3), "armor": Vector2i(5, 7), "horse": Vector2i(1, 2)},
-	"capital": {"weapon": Vector2i(4, 6), "shield": Vector2i(3, 4), "armor": Vector2i(8, 11), "horse": Vector2i(2, 4)},
+	"city": {"weapon": Vector2i(3, 5), "shield": Vector2i(2, 3), "armor": Vector2i(6, 9), "horse": Vector2i(1, 2)},
+	"capital": {"weapon": Vector2i(4, 6), "shield": Vector2i(3, 4), "armor": Vector2i(11, 15), "horse": Vector2i(2, 4)},
 }
 const STOCK := Vector2i(1, 2)
 ## 全新的賣 WorldLoot.price 的幾倍。撿來的舊貨照原本的價錢收（WorldLoot.SELL），所以買了再賣一定虧

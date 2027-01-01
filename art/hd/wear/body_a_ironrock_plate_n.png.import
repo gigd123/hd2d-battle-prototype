@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bxunmafc1t6ep"
+path="res://.godot/imported/body_a_ironrock_plate_n.png-f59539fdae010e5b9aade5424008602b.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_a_ironrock_plate_n.png"
+dest_files=["res://.godot/imported/body_a_ironrock_plate_n.png-f59539fdae010e5b9aade5424008602b.ctex"]
+
+[params]
+

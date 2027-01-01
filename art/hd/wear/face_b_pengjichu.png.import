@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bys1tgf3spooa"
+path="res://.godot/imported/face_b_pengjichu.png-1e1e0e7a1cc7e1dd8375e8e28cd8182c.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/face_b_pengjichu.png"
+dest_files=["res://.godot/imported/face_b_pengjichu.png-1e1e0e7a1cc7e1dd8375e8e28cd8182c.ctex"]
+
+[params]
+

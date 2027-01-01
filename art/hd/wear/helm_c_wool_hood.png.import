@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dfwq4x3ajmcg5"
+path="res://.godot/imported/helm_c_wool_hood.png-7d9f30d91cba8570108166d2b114fc81.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_c_wool_hood.png"
+dest_files=["res://.godot/imported/helm_c_wool_hood.png-7d9f30d91cba8570108166d2b114fc81.ctex"]
+
+[params]
+

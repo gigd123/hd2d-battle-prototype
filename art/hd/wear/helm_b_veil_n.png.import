@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://d4arq7ci2skub"
+path="res://.godot/imported/helm_b_veil_n.png-27a237f22f7c6b948be9a558c588384e.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_b_veil_n.png"
+dest_files=["res://.godot/imported/helm_b_veil_n.png-27a237f22f7c6b948be9a558c588384e.ctex"]
+
+[params]
+

@@ -22,6 +22,9 @@ extends RefCounted
 ## 遇到弓弩舉盾（kit 的 cover，馬上、步戰、攻守城都一樣）：
 ##   主武器 → 單手武器加盾  進到敵方弓弩隊的射程（COVER_RANGE）、附近沒有敵人；盾還沒破
 ##   單手武器加盾 → 主武器  敵人進到 COVER_FOOT（騎馬 COVER_CAV）、盾破了，或已經離開弓弩隊的射程
+## 帶兩把近戰武器（kit 的 second，彭季楚的騎戟與大劍，馬上、步戰都一樣；2027-01-01 Leo）：
+##   主武器 → 另一把  身邊 DUO_R 內有 DUO_N 個以上步行的敵人、沒有騎兵：大劍掃得寬、一次打得多
+##   另一把 → 主武器  人變少了，或有騎兵靠近：戟比較長
 ## 換武器要 SWITCH 秒，這段時間不能出手。射掉的箭、弩上弦的進度、盾的耐久都記在這裡，換來換去不會補滿。
 ## 不用亂數。
 
@@ -45,6 +48,10 @@ const COVER_RANGE := 50.0
 const COVER_FOOT := 5.0
 const COVER_CAV := 10.0          # 馬快，要早一點換回來
 const COVER_MARGIN := 3.0
+const DUO_R := 2.5
+const DUO_N := 3
+const DUO_CAV := 6.0
+const DUO_BACK_T := 1.0
 const COVER_T := 1.0            # 附近沒有敵人要連續這麼久才拿盾（人群裡一進一退不要一直換）
 
 enum Role { NONE, MAIN, BOW, CLOSE }
@@ -58,6 +65,7 @@ var _close := PackedInt32Array()
 var _volley := PackedInt32Array()     # 騎兵一次射幾支就收弓
 var _led := PackedByteArray()         # 1 = 弓弩只有自己下馬的騎兵拿得到
 var _cover := PackedByteArray()       # 1 = 遇到弓弩改拿盾的那一種（主武器與拿盾的配置都是 1）
+var _duo := PackedByteArray()         # 1 = 帶兩把近戰武器，依身邊的敵人換
 var _men := PackedInt32Array()        # 帶好幾種武器的士兵
 var _foot_ut := {}                    # 步兵 → 原本的類型（守城的步兵是 SWORDSMAN），拿弩時暫時換成弓兵
 var _seen := 0                        # 看過幾個士兵（援軍加進來時接著看）
@@ -94,6 +102,7 @@ func _init(m: BattleManager) -> void:
 		_bow.append(int(d["ws_bow"]))
 		_close.append(int(d["ws_close"]))
 		_cover.append(int(d["ws_cover"]))
+		_duo.append(int(d["ws_duo"]))
 		_led.append(int(d["ws_led"]))
 		_volley.append(int(d["ws_volley"]) if int(d["ws_volley"]) > 0 else CAV_VOLLEY)
 
@@ -129,6 +138,8 @@ func tick() -> void:
 			continue
 		if _cover[bm.lo[i]] == 1:
 			_guard_or_strike(i, r)
+		elif _duo[bm.lo[i]] == 1:
+			_pick_melee(i, r)
 		elif bm.utype[i] == BattleManager.UnitType.CAVALRY:
 			_cavalry(i, r)
 		else:
@@ -207,6 +218,22 @@ func _guard_or_strike(i: int, r: int) -> void:
 			_to_close(i)
 	elif bm.shield_hp[i] == 0.0 or _enemy_near(i, near, near) or not _under_fire(i):
 		_from_close(i)
+
+
+## 帶兩把近戰武器：被步兵圍住拿另一把，其他時候拿主武器
+func _pick_melee(i: int, r: int) -> void:
+	if r == Role.MAIN and _close[bm.lo[i]] < 0:
+		return                       # 正拿著騎槍衝鋒
+	var n := _count_foot(i, DUO_R)
+	var cav := _enemy_near(i, 0.0, DUO_CAV)
+	if r == Role.MAIN:
+		_hold[i] = float(_hold.get(i, 0.0)) + PERIOD if n >= DUO_N and not cav else 0.0
+		if float(_hold[i]) >= CROWD_T:
+			_to_close(i)
+	else:
+		_hold[i] = float(_hold.get(i, 0.0)) + PERIOD if cav or n < DUO_N - 1 else 0.0
+		if float(_hold[i]) >= DUO_BACK_T:
+			_from_close(i)
 
 
 ## 在哪一隊敵方弓弩（騎射也算）的射程裡

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://c328li151ucje"
+path="res://.godot/imported/hair_e_dietmar.png-9ecd8b3242cc33147e3556d7e98b6d36.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/hair_e_dietmar.png"
+dest_files=["res://.godot/imported/hair_e_dietmar.png-9ecd8b3242cc33147e3556d7e98b6d36.ctex"]
+
+[params]
+

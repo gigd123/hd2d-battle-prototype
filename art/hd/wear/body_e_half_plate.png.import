@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bwkqt03qek4k5"
+path="res://.godot/imported/body_e_half_plate.png-48381d484d4e0666eab9c1d295c2da3f.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_e_half_plate.png"
+dest_files=["res://.godot/imported/body_e_half_plate.png-48381d484d4e0666eab9c1d295c2da3f.ctex"]
+
+[params]
+

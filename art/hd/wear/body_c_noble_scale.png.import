@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://buj4rd6s58xy8"
+path="res://.godot/imported/body_c_noble_scale.png-662d4b2d23f836afd4e0aa59f9d4a1d8.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_c_noble_scale.png"
+dest_files=["res://.godot/imported/body_c_noble_scale.png-662d4b2d23f836afd4e0aa59f9d4a1d8.ctex"]
+
+[params]
+

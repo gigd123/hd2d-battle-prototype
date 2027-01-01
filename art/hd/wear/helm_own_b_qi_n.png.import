@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cweid3c80mxv"
+path="res://.godot/imported/helm_own_b_qi_n.png-879dce4abd6ae037a736152775796d4c.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_own_b_qi_n.png"
+dest_files=["res://.godot/imported/helm_own_b_qi_n.png-879dce4abd6ae037a736152775796d4c.ctex"]
+
+[params]
+

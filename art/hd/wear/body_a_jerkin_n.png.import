@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://c6nt235a53m6o"
+path="res://.godot/imported/body_a_jerkin_n.png-80c1be875bb995d6dc72e2b0d7d90b74.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_a_jerkin_n.png"
+dest_files=["res://.godot/imported/body_a_jerkin_n.png-80c1be875bb995d6dc72e2b0d7d90b74.ctex"]
+
+[params]
+

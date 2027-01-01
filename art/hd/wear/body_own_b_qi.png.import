@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://m0tdgnfwuga"
+path="res://.godot/imported/body_own_b_qi.png-d8b62ec281dcc583c5c9a6786046cb0e.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_own_b_qi.png"
+dest_files=["res://.godot/imported/body_own_b_qi.png-d8b62ec281dcc583c5c9a6786046cb0e.ctex"]
+
+[params]
+

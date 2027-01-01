@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cl8ysxvw8f81q"
+path="res://.godot/imported/body_c_rider_scale_n.png-28692bb801944bf27e471b6f7f3c7f64.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_c_rider_scale_n.png"
+dest_files=["res://.godot/imported/body_c_rider_scale_n.png-28692bb801944bf27e471b6f7f3c7f64.ctex"]
+
+[params]
+

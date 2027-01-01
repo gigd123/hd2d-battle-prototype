@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dpem80vj04pk1"
+path="res://.godot/imported/helm_c_masked_n.png-7aad52df730199c903ebcc246ce1f0b8.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_c_masked_n.png"
+dest_files=["res://.godot/imported/helm_c_masked_n.png-7aad52df730199c903ebcc246ce1f0b8.ctex"]
+
+[params]
+

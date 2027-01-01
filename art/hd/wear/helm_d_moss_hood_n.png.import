@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cpw7815btia5s"
+path="res://.godot/imported/helm_d_moss_hood_n.png-4e318e9ce6ce6aafa43846f89767509f.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_d_moss_hood_n.png"
+dest_files=["res://.godot/imported/helm_d_moss_hood_n.png-4e318e9ce6ce6aafa43846f89767509f.ctex"]
+
+[params]
+

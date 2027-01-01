@@ -9,6 +9,8 @@ extends RefCounted
 const ART_ROOT := "res://art/baked/"
 ## 新美術（tools/sprite_baker/hd_baker 烘的）：每個圖層是裁掉空白後排緊的顏色圖＋法線圖＋每格位置表
 const HD_ROOT := "res://art/hd/"
+## 這樣開頭的名字是換裝的外觀，由 WearSet 現場合成（子類別，這裡不能直接寫它的名字）
+const WEAR := "look_wear~"
 
 var set_name := ""
 var hd := false
@@ -42,6 +44,9 @@ var _cells: Dictionary = {}
 static func get_set(name: String, p_hd := false) -> BakedSpriteSet:
 	var key := ("hd/" if p_hd else "") + name
 	if _cache.has(key):
+		return _cache[key]
+	if p_hd and name.begins_with(WEAR):      # 換裝：現場把臉、盔甲、頭盔疊成一套
+		_cache[key] = (load("res://scripts/visual/wear_set.gd") as GDScript).call("make", name)
 		return _cache[key]
 	var s := BakedSpriteSet.new()
 	s.hd = p_hd

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b367kwp2icgrh"
+path="res://.godot/imported/face_player.png-7f42d65ccf68e2aabe31cda5eca95992.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/face_player.png"
+dest_files=["res://.godot/imported/face_player.png-7f42d65ccf68e2aabe31cda5eca95992.ctex"]
+
+[params]
+

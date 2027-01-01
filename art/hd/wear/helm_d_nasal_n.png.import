@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://c031uks4cvuul"
+path="res://.godot/imported/helm_d_nasal_n.png-2e6b63f294c09e6b2d345759b8e5b4c9.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_d_nasal_n.png"
+dest_files=["res://.godot/imported/helm_d_nasal_n.png-2e6b63f294c09e6b2d345759b8e5b4c9.ctex"]
+
+[params]
+

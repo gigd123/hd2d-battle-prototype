@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bafk8pad4y80x"
+path="res://.godot/imported/hair_player_n.png-dea7ba70ee9062c5a06cb929df8ee633.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/hair_player_n.png"
+dest_files=["res://.godot/imported/hair_player_n.png-dea7ba70ee9062c5a06cb929df8ee633.ctex"]
+
+[params]
+

@@ -128,6 +128,13 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 		TownScene.enter(parent.get_tree(), id)
 		after.call(true))
 	if bf == null:
+		for k: Array in [["yard", "測試武器：打木人（不還手）"], ["fight", "測試武器：跟士兵實戰"]]:
+			add.call(k[1], func():
+				GameConfig.siege_mode = false
+				GameConfig.parade = false
+				GameConfig.weapon_test = k[0]
+				after.call(true)
+				parent.get_tree().change_scene_to_file("res://scenes/battlefield.tscn"))
 		add.call("兵種閱兵場（各國所有兵種）", func():
 			TroopParade.enter(parent.get_tree())
 			after.call(true))
@@ -164,7 +171,11 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 		return
 	if bf.player and not bf.spectator:
 		add.call(Lang.t("英雄{0}（{1}）：{2}", [HeroDefs.full_name(), HeroDefs.weapon()["name"], _on_off(bf.player.hero)]), run.bind("hero"))
-	add.call("離開閱兵場" if bf.parade else "兵種閱兵場（各國所有兵種）", run.bind("parade"))
+	add.call("測試武器：打木人（不還手）", run.bind("weapon_yard"))
+	add.call("測試武器：跟士兵實戰", run.bind("weapon_fight"))
+	if bf.wtest:
+		add.call("離開測試武器", run.bind("weapon_off"))
+	add.call("離開閱兵場" if bf.parade and bf.wtest == null else "兵種閱兵場（各國所有兵種）", run.bind("parade"))
 	add.call(Lang.t("下一個場地（目前：{0}）", [bf.terrain.type_name()]), run.bind("next_terrain"))
 	add.call("隨機場地", run.bind("random_terrain"))
 	if GameConfig.siege_mode:

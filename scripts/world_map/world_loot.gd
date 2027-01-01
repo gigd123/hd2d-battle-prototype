@@ -1,11 +1,13 @@
 class_name WorldLoot
 extends RefCounted
 ## 掉落的裝備（2026-12-27）：倒下的敵人身上穿的、拿的、騎的，有機會撿到，放進 WorldState.eco.goods，到據點賣錢。
-## 物品 id = "種類:編號"：weapon（WeaponDefs）、shield、armor（UnitDefs）、horse（TroopDefs.HORSES）。商店（WorldShop）、玩家穿戴（WorldGear）用同一套 id 與 price()。
+## 物品 id = "種類:編號"：weapon（WeaponDefs）、shield、armor（UnitDefs）、horse（TroopDefs.HORSES）。
+## 盔甲多一段是哪一國做的（"armor:mail:b"），名字前面加國名、樣子不同（「瓦爾德馬克板甲」）；同一國同一種還有不同外觀的再多一段（ArmorStyles）；手套、靴子各國一樣，部落與舊存檔的沒有這一段。商店（WorldShop）、玩家穿戴（WorldGear）用同一套 id 與 price()。
 
 const CHANCE := {"weapon": 0.30, "shield": 0.30, "armor": 0.25, "horse": 0.20}      # 每件撿得到的機會（其他壞了、跑了）
 const BANDIT := 2.5                        # 強盜身上帶著搶來的東西，機會乘這個
 const SELL := {"village": 0.25, "castle": 0.4, "city": 0.4}      # 賣出是買價的幾成
+const MADE := {"a": "瓦爾德馬克", "b": "承胤", "c": "伊斯卡爾", "d": "斯卡德海姆", "e": "艾森哈特"}
 const KINDS := ["weapon", "shield", "armor", "horse"]
 ## 武器買價；沒列的單手 40、雙手與長桿 60。名字有精製、優質、重型的 ×2，頂級、鋼鐵的 ×3
 const WEAPON := {"dagger": 10, "short_sword": 15, "javelin": 15, "throwing_axe": 15, "spear": 25, "pike": 30, "axe_hs": 30, "bow": 30, "lance": 35}
@@ -24,7 +26,14 @@ static func info(id: String) -> Dictionary:
 
 
 static func title(id: String) -> String:
-	return info(id)["name"]
+	var made := id.get_slice(":", 2)          # 哪一國做的，只有盔甲有
+	var style := id.get_slice(":", 3)
+	if ArmorStyles.has(made, style):
+		var n := ArmorStyles.name_of(made, style)
+		return n if ArmorStyles.own(made, style) else Lang.t("{0}{1}", [MADE[made], n])
+	if made != "" and ArmorStyles.BASE.get(made, {}).has(id.get_slice(":", 1)):
+		return Lang.t("{0}{1}", [MADE[made], ArmorStyles.BASE[made][id.get_slice(":", 1)]])
+	return Lang.t("{0}{1}", [MADE[made], info(id)["name"]]) if made != "" and not info(id).has("own") else str(info(id)["name"])
 
 
 static func price(id: String) -> int:
@@ -48,8 +57,22 @@ static func sell_price(id: String, s: Dictionary) -> int:
 const ON_FOOT := {"cav_sword": "sword", "cav_axe": "axe_hl", "cav_mace": "mace_hl", "cav_greatsword": "greatsword"}
 
 
+## 一件盔甲的物品 id。頭、身體記得是哪一國做的、什麼外觀（look = 穿的人的外型，見 ArmorStyles），手套、靴子各國一樣
+static func armor_id(armor: String, nation: String, look := "") -> String:
+	var part: String = UnitDefs.ARMORS[armor]["part"]
+	if not nation in WearSet.NATIONS or not part in ["head", "body"]:
+		return "armor:" + armor
+	var style := ArmorStyles.of_look(look, nation, part)
+	style = ArmorStyles.HEAVIER.get(armor, {}).get(style, style)
+	return "armor:%s:%s" % [armor, nation] + (":" + style if style != "" else "")
+
+
 ## 一個人身上有哪些東西
 static func kit(d: Dictionary) -> Array:
+	var made := str(d["id"]).get_slice(":", 1).get_slice("_", 0)      # 國家代號："tt:a:a_knight#1"、"ld:a_king"。faction 只有兵種的第一組裝備才有
+	if str(d["id"]).begins_with("ld:"):
+		var ld := LordDefs.by_id(str(d["id"]).get_slice(":", 1).get_slice("@", 0))      # 凌鎮嶽的代號是 guhong，沒有國家開頭
+		made = str(ld.get("fac", made))
 	var out: Array = ["weapon:" + str(ON_FOOT.get(d["weapon_id"], d["weapon_id"]))]
 	if d["sidearm_id"] != "":
 		out.append("weapon:" + str(ON_FOOT.get(d["sidearm_id"], d["sidearm_id"])))
@@ -57,7 +80,7 @@ static func kit(d: Dictionary) -> Array:
 		out.append("shield:" + str(d["shield_id"]))
 	for part in UnitDefs.ARMOR_PARTS:
 		if d["armor"][part] != "none":
-			out.append("armor:" + str(d["armor"][part]))
+			out.append(armor_id(d["armor"][part], made, str(d["look"])))
 	if int(d["unit"]) == 2 and str(d["horse"]) != "":
 		out.append("horse:" + _plain_horse(d["horse"]))
 	return out

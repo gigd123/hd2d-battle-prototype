@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://8n17q8w5xhut"
+path="res://.godot/imported/helm_a_skullcap_n.png-97514acbd836fa41b016d2dbe149466b.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_a_skullcap_n.png"
+dest_files=["res://.godot/imported/helm_a_skullcap_n.png-97514acbd836fa41b016d2dbe149466b.ctex"]
+
+[params]
+

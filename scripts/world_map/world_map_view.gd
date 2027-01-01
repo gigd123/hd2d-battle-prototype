@@ -415,7 +415,7 @@ func roster_changed(before: Array) -> void:
 ## 玩家換了裝備：開戰要用的圖跟著換
 func gear_changed() -> void:
 	if world.eco.has("gear"):
-		_preload.set_gear(WorldGear.weapons(world), world.eco["gear"]["horse"].get_slice(":", 1))
+		_preload.set_gear(WorldGear.weapons(world), world.eco["gear"]["horse"].get_slice(":", 1), WorldGear.outfit(world))
 
 
 ## 領主換了國家：地圖上的旗子與顏色重做

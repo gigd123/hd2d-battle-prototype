@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://qp75st75dfy0"
+path="res://.godot/imported/body_d_lynx_plate.png-723e18d14a5648eb75b30ae81eea388b.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_d_lynx_plate.png"
+dest_files=["res://.godot/imported/body_d_lynx_plate.png-723e18d14a5648eb75b30ae81eea388b.ctex"]
+
+[params]
+

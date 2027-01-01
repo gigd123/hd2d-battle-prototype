@@ -25,6 +25,10 @@ var map_size := 240
 
 func _init() -> void:
 	name = "TroopParade"
+	_build()
+
+
+func _build() -> void:
 	var nations := TroopTree.nations()
 	nations.sort_custom(func(a, b): return a["name"] < b["name"])     # A、B、C、D、E
 	var longest := 0.0

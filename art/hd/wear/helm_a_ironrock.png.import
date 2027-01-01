@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://yafmg6jwnqhs"
+path="res://.godot/imported/helm_a_ironrock.png-a290e16fe9716448ceea5bea0522c650.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_a_ironrock.png"
+dest_files=["res://.godot/imported/helm_a_ironrock.png-a290e16fe9716448ceea5bea0522c650.ctex"]
+
+[params]
+

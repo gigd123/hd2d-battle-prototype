@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cv6sldbh8ah5a"
+path="res://.godot/imported/helm_d_wolf_mask.png-fd96d77f1691233c8955bfb3db5e0b29.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_d_wolf_mask.png"
+dest_files=["res://.godot/imported/helm_d_wolf_mask.png-fd96d77f1691233c8955bfb3db5e0b29.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cwi4prm05vy2r"
+path="res://.godot/imported/helm_b_iron_hat.png-cf7aeac3b18eee4e015c0fe0d834acc6.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_b_iron_hat.png"
+dest_files=["res://.godot/imported/helm_b_iron_hat.png-cf7aeac3b18eee4e015c0fe0d834acc6.ctex"]
+
+[params]
+

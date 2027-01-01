@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://8lxdck5cs6f6"
+path="res://.godot/imported/helm_b_phoenix_n.png-ce605c67202f706035fc7aa2ff90b0b9.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_b_phoenix_n.png"
+dest_files=["res://.godot/imported/helm_b_phoenix_n.png-ce605c67202f706035fc7aa2ff90b0b9.ctex"]
+
+[params]
+

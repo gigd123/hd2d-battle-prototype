@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cxgcd7ja1k5ti"
+path="res://.godot/imported/body_d_rider_leather_n.png-86b0d74d4e0c137bfd6020ef7b51ba55.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_d_rider_leather_n.png"
+dest_files=["res://.godot/imported/body_d_rider_leather_n.png-86b0d74d4e0c137bfd6020ef7b51ba55.ctex"]
+
+[params]
+

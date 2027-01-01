@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cu7edowelxcxs"
+path="res://.godot/imported/body_e_knight.png-aa3c8ade921325b9576bfb74e9433317.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_e_knight.png"
+dest_files=["res://.godot/imported/body_e_knight.png-aa3c8ade921325b9576bfb74e9433317.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://by5iyxpvsxgl5"
+path="res://.godot/imported/face_e_hannes.png-8e05b02f39e18b457ca69f62c0c3c317.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/face_e_hannes.png"
+dest_files=["res://.godot/imported/face_e_hannes.png-8e05b02f39e18b457ca69f62c0c3c317.ctex"]
+
+[params]
+

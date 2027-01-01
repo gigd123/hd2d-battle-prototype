@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dx0ojisbqqd6y"
+path="res://.godot/imported/helm_d_lynx_n.png-3a9371112938cc3dd20bd377c6ba0694.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_d_lynx_n.png"
+dest_files=["res://.godot/imported/helm_d_lynx_n.png-3a9371112938cc3dd20bd377c6ba0694.ctex"]
+
+[params]
+

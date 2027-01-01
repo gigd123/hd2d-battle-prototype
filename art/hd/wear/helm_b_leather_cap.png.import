@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bi1j0d8xwse8n"
+path="res://.godot/imported/helm_b_leather_cap.png-cb2c46bf58f4a9578628b6e2bcfb1851.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_b_leather_cap.png"
+dest_files=["res://.godot/imported/helm_b_leather_cap.png-cb2c46bf58f4a9578628b6e2bcfb1851.ctex"]
+
+[params]
+

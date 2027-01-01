@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cmmrlmc5qemij"
+path="res://.godot/imported/body_b_rider_vest.png-8cf56767db2f0d0d7b92f5274134fc38.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_b_rider_vest.png"
+dest_files=["res://.godot/imported/body_b_rider_vest.png-8cf56767db2f0d0d7b92f5274134fc38.ctex"]
+
+[params]
+

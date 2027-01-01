@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cthk3a3720brr"
+path="res://.godot/imported/face_d_eskil.png-a8c5a2da2d8f764da353d16be0845422.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/face_d_eskil.png"
+dest_files=["res://.godot/imported/face_d_eskil.png-a8c5a2da2d8f764da353d16be0845422.ctex"]
+
+[params]
+

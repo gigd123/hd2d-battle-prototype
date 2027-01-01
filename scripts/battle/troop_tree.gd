@@ -83,8 +83,17 @@ const A_LIGHT_MED := {"head": "helmet", "body": "gambeson", "hands": "gloves", "
 const A_MAIL_LIGHT := {"head": "helmet", "body": "mail", "hands": "gloves", "legs": "none"}           # 40%（精銳狂戰士的外觀；數值 2026-12-16 改 42%，見 nation_d.gd）
 const A_MED_HEAVY := {"head": "helmet", "body": "brigandine", "hands": "gauntlets", "legs": "boots"} # 55%
 const A_PLATE := {"head": "helmet", "body": "plate", "hands": "gauntlets", "legs": "greaves"}         # 69%（極重型）
-const A_ROYAL := {"head": "great_helm", "body": "plate", "hands": "gauntlets", "legs": "greaves"}     # 72%（頂級重型）
+const A_ROYAL := {"head": "great_helm", "body": "heavy_plate", "hands": "gauntlets", "legs": "greaves", "total": 0.72}     # 72%（頂級重型；四件相加是 75%，兵種維持原本的 72%）
 # 2026-12-16 C 伊斯卡爾王國、E 艾森哈特王國（Leo：E 的盔甲比其他國家多一些；C 精銳步兵不超過 D 精銳重裝 69%）
+## 特殊兵種自己的身體盔甲（2026-12-31），四件相加就是那個兵種的總減傷
+const A_GALE := {"head": "helmet", "body": "gale_plate", "hands": "gauntlets", "legs": "greaves"}          # 65%
+const A_IRONROCK := {"head": "great_helm", "body": "ironrock_plate", "hands": "gauntlets", "legs": "greaves"}  # 75%
+const A_LYNX := {"head": "helmet", "body": "lynx_plate", "hands": "gauntlets", "legs": "greaves"}          # 60%
+const A_BERSERKER := {"head": "helmet", "body": "berserker_mail", "hands": "gloves", "legs": "none"}       # 42%
+const A_BEAR := {"head": "helmet", "body": "bear_mail", "hands": "gloves", "legs": "boots"}                # 50%
+const A_SNOW_SCOUT := {"head": "leather_cap", "body": "snow_coat", "hands": "none", "legs": "none"}        # 20%
+const A_SNOW_RIDER := {"head": "helmet", "body": "snow_coat", "hands": "gloves", "legs": "none"}           # 30%
+const A_C_NOBLE := {"head": "great_helm", "body": "noble_scale", "hands": "gauntlets", "legs": "greaves"}  # 67%
 const A_C_ELITE := {"head": "great_helm", "body": "brigandine", "hands": "gauntlets", "legs": "greaves"}  # 64%（C 伊斯卡爾精銳衛士、貴族騎士）
 const A_E1 := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "boots"}             # 29%（E 金屬輕甲）
 const A_E2 := {"head": "helmet", "body": "steel_mail", "hands": "gloves", "legs": "boots"}           # 49%（E 中重甲）
@@ -472,14 +481,6 @@ static func _finish_extra(c: Dictionary) -> void:
 		c.erase("spd_mult")
 
 
-## 騎兵武器落馬後換成的步兵武器
-const FOOT_OF := {"cav_sword": "sword", "cav_greatsword": "greatsword", "cav_axe": "axe_hl", "lynx_axe": "axe_hl", "ironrock_mace": "ironrock_mace_foot", "cav_great_axe": "axe_ts_fine", "cav_ji": "greatsword", "cav_mace": "mace_hs", "cav_great_hammer": "great_hammer", "cav_guhong_zhan": "guhong_zhan_foot"}
-
-
-## 騎射手、配弓弩的騎兵自己下馬後改拿的弓弩（2026-12-28 Leo）：同一級的步弓，射得比騎弓遠、準；沒列的照拿原本那把
-const FOOT_BOW_OF := {"horse_bow": "bow_fine", "horse_bow_fine": "bow_strong", "horse_bow_long": "bow_strong_fine"}
-
-
 ## 一組裝備（kit）生成這組要用的所有配置，回傳主配置。kit 欄位：
 ##   weapon   主武器（騎兵是近戰武器；遠程兵是弓、弩、投矛）
 ##   shield   盾（UnitDefs.SHIELDS；沒寫 = "none"）
@@ -491,12 +492,13 @@ const FOOT_BOW_OF := {"horse_bow": "bow_fine", "horse_bow_fine": "bow_strong", "
 ##   ranged   另外背著的弓弩（步兵線、騎兵線）：遠的時候射，敵人逼近收起來拿 weapon（騎兵拿 lance）。見 BattleWeaponSets
 ##   volley   騎兵每次拿出 ranged 射幾支就收起來（沒寫 = BattleWeaponSets.CAV_VOLLEY）
 ##   foot_ranged 騎兵下馬、落馬後步戰用的弓弩（2026-12-27 鐵岩騎士）：規則同步兵的 ranged。
-##            沒寫但有 ranged = 自己下馬時照 FOOT_BOW_OF 帶著（2026-12-28 Leo），被打落馬就沒有
+##            沒寫但有 ranged = 自己下馬時帶著原本那把，被打落馬就沒有
 ##   close    步兵線：被貼身、在雲梯與城牆上換成的 {weapon, shield}。見 BattleWeaponSets
 ##   cover    騎兵線：主武器沒有盾時，遇到弓弩改拿的 {weapon, shield}，近身再換回主武器；下馬後照樣換（韓書）。見 BattleWeaponSets
+##   second   騎兵線：另外帶的一把近戰武器，馬上、步戰都由 AI 依身邊的敵人換（彭季楚）。不能跟 cover 一起用。見 BattleWeaponSets
 ##   look     這一組專屬的外型（蓋過兵種的 look）：同一個兵種混著幾種外觀，例如 D 國盾女
 ##   w        mix 裡的比重
-## 自動生成：盾破了（沒有盾）、落馬（步兵版武器）、盾破了又落馬
+## 自動生成：盾破了（沒有盾）、落馬（同一把武器，數值換成 WeaponDefs 的 foot）、盾破了又落馬
 static func _gen_kit(cid: String, line: String, kit: Dictionary, extra: Dictionary, out: Array) -> Dictionary:
 	var sh := str(kit.get("shield", "none"))
 	var w := str(kit["weapon"])
@@ -519,27 +521,29 @@ static func _gen_kit(cid: String, line: String, kit: Dictionary, extra: Dictiona
 	if line == "cavalry" and WeaponDefs.by_id(w).get("kind", "") == "bow":
 		return _gen_horse_archer(cid, kit, sh, w, mk)
 	if line == "cavalry":
-		var fw: String = FOOT_OF.get(w, w)
 		var lance := str(kit.get("lance", ""))
 		var pre := cid + "@melee" if lance != "" else cid
 		var m: Dictionary = mk.call(pre, 2, w, sh, "")
-		var md: Dictionary = mk.call(cid + "@dis", 0, fw, sh, "")
+		var md: Dictionary = mk.call(cid + "@dis", 0, w, sh, "")
 		m["dismount"] = md["id"]
 		var rg := str(kit.get("ranged", ""))
 		var mb := {}
 		var mbd := {}
 		if sh != "none":
 			mb = mk.call(cid + "@br", 2, w, "none", "")
-			mbd = mk.call(cid + "@br_dis", 0, fw, "none", "")
+			mbd = mk.call(cid + "@br_dis", 0, w, "none", "")
 			m["broken"] = mb["id"]
 			md["broken"] = mbd["id"]
 			mb["dismount"] = mbd["id"]
 		if kit.has("cover"):
 			_add_cover(cid, kit["cover"], m, md, mk)
+		var duo := {}
+		if kit.has("second"):
+			duo = _add_second(cid, str(kit["second"]), m, md, mk)
 		if str(kit.get("foot_ranged", "")) != "":
 			_add_foot_bow(cid, str(kit["foot_ranged"]), sh, md, mbd, mk)
 		elif rg != "":
-			_add_foot_bow(cid, FOOT_BOW_OF.get(rg, rg), sh, md, mbd, mk, true)
+			_add_foot_bow(cid, rg, sh, md, mbd, mk, true)
 		if lance == "":
 			if rg != "":
 				_add_cav_bow(cid, rg, sh, [m], [mb], mk, int(kit.get("volley", 0)))
@@ -548,6 +552,9 @@ static func _gen_kit(cid: String, line: String, kit: Dictionary, extra: Dictiona
 		l["dismount"] = md["id"]
 		l["alt"] = m["id"]
 		m["alt"] = l["id"]
+		if not duo.is_empty():
+			duo["alt"] = l["id"]
+			l["ws"] = {"role": "main", "main": m["id"], "duo": true}      # 拿騎槍時不換，撞上後換成主武器才開始判斷
 		if sh != "none":
 			var lb: Dictionary = mk.call(cid + "@lance_br", 2, lance, "none", "")
 			lb["dismount"] = mbd["id"]
@@ -604,10 +611,9 @@ static func _gen_kit(cid: String, line: String, kit: Dictionary, extra: Dictiona
 ## 擋箭用的單手武器加盾（kit 的 cover）：馬上、步戰各一個，盾破了再各一個。角色是 close，cover = 照「遇到弓弩」的規則換
 static func _add_cover(cid: String, cover: Dictionary, mounted: Dictionary, foot: Dictionary, mk: Callable) -> void:
 	var w := str(cover["weapon"])
-	var fw: String = FOOT_OF.get(w, w)
 	var sh := str(cover["shield"])
 	var on_foot := []
-	for q in [["@dis_", 0, fw, foot], ["@", 2, w, mounted]]:
+	for q in [["@dis_", 0, w, foot], ["@", 2, w, mounted]]:
 		var good: Dictionary = mk.call(cid + q[0] + "cover", q[1], q[2], sh, "")
 		var bare: Dictionary = mk.call(cid + q[0] + "cover_br", q[1], q[2], "none", "")
 		good["broken"] = bare["id"]
@@ -622,6 +628,18 @@ static func _add_cover(cid: String, cover: Dictionary, mounted: Dictionary, foot
 			bare["dismount"] = on_foot[1]["id"]
 
 
+## 另外帶的近戰武器（kit 的 second）：馬上、步戰各一個。角色是 close，duo = 依身邊的敵人換。回傳馬上的那個
+static func _add_second(cid: String, w: String, mounted: Dictionary, foot: Dictionary, mk: Callable) -> Dictionary:
+	var a: Dictionary = mk.call(cid + "@second", 2, w, "none", "")
+	var b: Dictionary = mk.call(cid + "@dis_second", 0, w, "none", "")
+	a["dismount"] = b["id"]
+	for q in [[mounted, a], [foot, b]]:
+		var ws := {"main": q[0]["id"], "close": q[1]["id"], "duo": true}
+		q[0]["ws"] = ws.merged({"role": "main"})
+		q[1]["ws"] = ws.merged({"role": "close"})
+	return a
+
+
 ## 騎兵下馬後步戰用的弓弩（kit 的 foot_ranged）：好盾、破盾各一個。盾背著，換回近戰武器時耐久照舊。led = 自己下馬的才有（落馬的沒有）
 static func _add_foot_bow(cid: String, rg: String, sh: String, good: Dictionary, broken: Dictionary, mk: Callable, led := false) -> void:
 	var ok := {}
@@ -630,6 +648,10 @@ static func _add_foot_bow(cid: String, rg: String, sh: String, good: Dictionary,
 		if main.is_empty():
 			continue
 		var b: Dictionary = mk.call(q[0], int(LINES["archer"]), rg, q[1], "")
+		var rw := WeaponDefs.by_id(rg)
+		if led and rw["troop"].get("foot", {}).has("layer"):
+			# 帶騎弩的領主（許忠、本特雅爾）沒有步戰踩弩上弦的圖，沿用馬上的動作；要用弩的動作就寫 foot_ranged
+			b["over"] = (b.get("over", {}) as Dictionary).merged({"layer": rw["layer"], "anim": rw["anim"], "reload": false, "shot_anim": UnitDefs.DEFAULT["shot_anim"]})
 		b["spent"] = main["id"]
 		if ok.is_empty():
 			ok = b
@@ -663,30 +685,29 @@ static func _add_cav_bow(cid: String, rg: String, sh: String, good: Array, broke
 
 ## 騎射手（2026-12-17，騎兵線的主武器是弓）：弓＋副武器（騎兵劍）騎在馬上。
 ## 箭用完 → spent：拿副武器的一般騎兵（還騎著馬）；馬死了 → dismount：拿副武器的步行版（落馬不帶弓，簡化）；
-## 自己下馬（攻守城、M 鍵）→ foot_bow：拿步弓的弓兵，箭用完再換成拿副武器的步行版
+## 自己下馬（攻守城、M 鍵）→ foot_bow：拿原本騎弓的弓兵，箭用完再換成拿副武器的步行版
 static func _gen_horse_archer(cid: String, kit: Dictionary, sh: String, w: String, mk: Callable) -> Dictionary:
 	var side := str(kit.get("sidearm", "cav_sword"))
-	var fw: String = FOOT_OF.get(side, side)
 	var c: Dictionary = mk.call(cid, 2, w, sh, side)
 	var sp: Dictionary = mk.call(cid + "@spent", 2, side, sh, "")
-	var dis: Dictionary = mk.call(cid + "@dis", 0, fw, sh, "")
+	var dis: Dictionary = mk.call(cid + "@dis", 0, side, sh, "")
 	c["spent"] = sp["id"]
 	c["dismount"] = dis["id"]
 	sp["dismount"] = dis["id"]
-	var fb: Dictionary = mk.call(cid + "@dis_arc", int(LINES["archer"]), FOOT_BOW_OF.get(w, w), sh, fw)
+	var fb: Dictionary = mk.call(cid + "@dis_arc", int(LINES["archer"]), w, sh, side)
 	fb["spent"] = dis["id"]
 	c["foot_bow"] = fb["id"]
 	if sh != "none":
 		var cb: Dictionary = mk.call(cid + "@br", 2, w, "none", side)
 		var spb: Dictionary = mk.call(cid + "@spent_br", 2, side, "none", "")
-		var disb: Dictionary = mk.call(cid + "@br_dis", 0, fw, "none", "")
+		var disb: Dictionary = mk.call(cid + "@br_dis", 0, side, "none", "")
 		c["broken"] = cb["id"]
 		sp["broken"] = spb["id"]
 		dis["broken"] = disb["id"]
 		cb["spent"] = spb["id"]
 		cb["dismount"] = disb["id"]
 		spb["dismount"] = disb["id"]
-		var fbb: Dictionary = mk.call(cid + "@br_dis_arc", int(LINES["archer"]), FOOT_BOW_OF.get(w, w), "none", fw)
+		var fbb: Dictionary = mk.call(cid + "@br_dis_arc", int(LINES["archer"]), w, "none", side)
 		fb["broken"] = fbb["id"]
 		fbb["spent"] = disb["id"]
 		cb["foot_bow"] = fbb["id"]
@@ -742,6 +763,8 @@ static func validate() -> Array:
 					ws.append(str(k["foot_ranged"]))
 				if k.has("close"):
 					ws.append(str(k["close"]["weapon"]))
+				if k.has("second"):
+					ws.append(str(k["second"]))
 				for wid in ws:
 					if WeaponDefs.index_of(wid) < 0:
 						errs.append("%s：武器 %s 不存在" % [tag, wid])
@@ -758,6 +781,8 @@ static func validate() -> Array:
 					errs.append("%s：背著的弓弩 %s 不對" % [tag, k["ranged"]])
 				if k.has("foot_ranged") and (t["line"] != "cavalry" or WeaponDefs.by_id(str(k["foot_ranged"]))["kind"] != "bow"):
 					errs.append("%s：下馬後的弓弩 %s 不對" % [tag, k["foot_ranged"]])
+				if k.has("second") and (t["line"] != "cavalry" or k.has("cover") or str(k.get("shield", "none")) != "none"):
+					errs.append("%s：另一把近戰武器 %s 不對（只有騎兵、不拿盾、沒有 cover）" % [tag, k["second"]])
 				if k.has("close") and t["line"] != "infantry":
 					errs.append("%s：只有步兵帶貼身武器" % tag)
 				if str(k.get("throw", "")) != "":
@@ -767,6 +792,10 @@ static func validate() -> Array:
 					elif t["line"] == "archer":
 						errs.append("%s：遠程兵不另外帶投擲武器" % tag)
 			for part in t.get("armor", {}):
+				if part == "total":      # 總減傷直接寫的（UnitDefs.armor_reduce）
+					if float(t["armor"][part]) > UnitDefs.ARMOR_CAP:
+						errs.append("%s：盔甲總減傷 %s 超過上限" % [tag, t["armor"][part]])
+					continue
 				var a: Dictionary = UnitDefs.ARMORS.get(t["armor"][part], {})
 				if a.is_empty() or (a["part"] != "" and a["part"] != part):
 					errs.append("%s：%s 部位的盔甲 %s 不對" % [tag, part, t["armor"][part]])

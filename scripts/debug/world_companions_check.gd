@@ -19,6 +19,7 @@ func _ready() -> void:
 		_roles()
 		_money()
 		_after()
+		_wear()
 	if parts.is_empty() or "battle" in parts:
 		await _field()
 		await _storm()
@@ -175,6 +176,37 @@ func _after() -> void:
 	chk("自動結算也有夥伴經驗", b.won() and b.report.any(func(l): return l.begins_with("夥伴經驗")) and WorldCompanions.stats(w, "a_colette").level > 1, " ／ ".join(b.report))
 
 
+## 給夥伴換盔甲：行李進出、減傷、外觀、存檔
+func _wear() -> void:
+	var w := _new()
+	w.mates["won"] = ["b_qi"]
+	w.eco["renown"] = 500
+	GameConfig.char_stats["knight"].level = 10
+	for id in ["a_colette", "b_qi"]:
+		WorldCompanions.hire(w, id)
+	w.eco["goods"] = {"armor:plate:a": 1, "armor:mail:b": 1, "armor:helmet:a": 1, "armor:leather_cap": 1, "weapon:sword": 1}
+	var own := WorldCompanions.look(w, "a_colette")
+	chk("給盔甲、換一件舊的回到行李；武器、沒有的東西不能給", WorldCompanions.wear_item(w, "a_colette", "armor:mail:b") and WorldCompanions.wear_item(w, "a_colette", "armor:plate:a")
+		and w.eco["goods"].get("armor:mail:b", 0) == 1 and not w.eco["goods"].has("armor:plate:a") and not WorldCompanions.wear_item(w, "a_colette", "weapon:sword")
+		and not WorldCompanions.wear_item(w, "a_colette", "armor:plate:a"))
+	WorldCompanions.wear_item(w, "b_qi", "armor:leather_cap")
+	WorldCompanions.arm()
+	var at := {}
+	for l in range(UnitDefs.base_count(), UnitDefs.count()):
+		var d := UnitDefs.get_def(l)
+		at[d["id"]] = d
+	var got: Dictionary = at["cp:a_colette"]
+	chk("減傷照穿的算；直接寫減傷的兵種加減差額", absf(got["armor_reduce"] - 0.4) < 0.001 and absf(at["cp:b_qi"]["armor_reduce"] - (0.72 - 0.10)) < 0.001, "%.2f、%.2f" % [got["armor_reduce"], at["cp:b_qi"]["armor_reduce"]])
+	chk("外觀跟著變，落馬、換武器也是同一身", got["look"] == "wear~look_a_militia_archer~face_a_colette+body_a_plate+hair_a_colette+tail_a_colette+quiver"
+		and at.keys().filter(func(k): return k.begins_with("cp:b_qi")).all(func(k): return "body_own_b_qi+helm_a_leather_cap" in at[k]["look"]), str(got["look"]))
+	chk("大廳、旅店裡看到的也是這一身", WorldCompanions.look(w, "a_colette").contains("body_a_plate") and own != WorldCompanions.look(w, "a_colette"))
+	var v := WorldState.from_dict(JSON.parse_string(JSON.stringify(w.to_dict())))
+	chk("存檔記得給過的盔甲", v.mates["on"]["a_colette"]["wear"] == {"body": "armor:plate:a"} and v.mates["on"]["b_qi"]["wear"] == {"head": "armor:leather_cap"})
+	WorldCompanions.unwear(w, "b_qi", "head")
+	WorldCompanions.leave(w, "a_colette")
+	chk("拿回來、離隊時盔甲都回到行李", w.eco["goods"] == {"armor:plate:a": 1, "armor:mail:b": 1, "armor:helmet:a": 1, "armor:leather_cap": 1, "weapon:sword": 1})
+
+
 ## 進一場戰場，回傳 [戰場, 夥伴 id → 士兵編號]
 func _open(b: WorldBattle) -> Battlefield:
 	b.can_save = false
@@ -307,7 +339,13 @@ func _view() -> void:
 	_press(map.ui, "請對方加入")
 	chk("從旅店招得到人", w.mates["on"].has("a_colette"))
 	WorldCompanionsUi.show(map.ui)
+	w.eco["goods"] = {"armor:mail:b": 1}
 	_press(map.ui, "看能力")
+	_press(map.ui, "換盔甲")
+	_press(map.ui, "給對方穿")
+	chk("視窗裡換得了盔甲", WorldCompanions.worn(w, "a_colette").get("body", "") == "armor:mail:b")
+	_press(map.ui, "拿回來")
+	_press(map.ui, "返回")
 	_press(map.ui, "返回")
 	_press(map.ui, "換人")
 	_press(map.ui, "你自己")

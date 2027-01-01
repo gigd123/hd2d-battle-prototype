@@ -84,8 +84,8 @@ const LORDS := [
 	{"id": "b_tian", "fac": "b", "name": "田大成", "title": "莊主", "hp": 216, "troop": "b_spearman", "kit": 0, "look": "w_b_tian", "village": true},
 	{"id": "b_du", "fac": "b", "name": "杜九", "title": "寨主", "hp": 216, "troop": "b_light_cav", "kit": 0, "look": "w_b_du", "village": true},
 	# 彭季楚（Leo 2026-12-31）：可招募的夥伴（WorldCompanions），還不是領主；先放在這裡，之後分封就能直接用。
-	# 馬上用戟（平舉衝鋒、掄砍都是同一把），下馬用雙手劍，不帶遠程武器
-	{"id": "b_pengjichu", "fac": "b", "name": "彭季楚", "title": "游俠", "hp": 240, "troop": "b_elite_cav", "kit": {"lance": "lance_heavy", "weapon": "cav_ji"}, "look": "z_b_pengjichu", "reserve": true},
+	# 馬上用戟（平舉衝鋒、掄砍都是同一把），另外帶騎兵大劍，馬上步戰都由 AI 換，不帶遠程武器
+	{"id": "b_pengjichu", "fac": "b", "name": "彭季楚", "title": "游俠", "hp": 240, "troop": "b_elite_cav", "kit": {"lance": "lance_heavy", "weapon": "cav_ji", "second": "cav_greatsword"}, "look": "z_b_pengjichu", "reserve": true},
 	# C 伊斯卡爾王國
 	{"id": "c_king", "fac": "c", "name": "伊瓦爾", "title": "國王", "hp": 256, "troop": "c_noble_knight", "kit": {"weapon": "horse_bow_fine", "sidearm": "cav_greatsword", "over": {"armor_reduce": 0.67}}, "horse": "heavy_horse_c_king"},
 	{"id": "c_haakon", "fac": "c", "name": "哈康", "title": "領主", "hp": 256, "troop": "c_noble_knight", "kit": 0},
@@ -101,7 +101,7 @@ const LORDS := [
 	{"id": "c_jorg", "fac": "c", "name": "尤爾格", "title": "男爵", "hp": 240, "troop": "c_knight", "kit": 0, "home": "c_castle_ring"},
 	# 泰特（Leo 2026-12-31）：務實溫厚的胖大貴族，跟雪境部落的領主也處得來。騎馬拿雙手斧，遠的時候先射弩
 	{"id": "c_ttt1619", "fac": "c", "name": "泰特", "title": "男爵", "hp": 256, "troop": "c_noble_knight",
-		"kit": {"weapon": "cav_great_axe", "ranged": "cav_xbow", "foot_ranged": "crossbow", "over": {"armor_reduce": 0.67}}, "look": "z_c_ttt1619"},
+		"kit": {"weapon": "cav_great_axe", "ranged": "cav_xbow", "foot_ranged": "cav_xbow", "over": {"armor_reduce": 0.67}}, "look": "z_c_ttt1619"},
 	{"id": "c_anselm", "fac": "c", "name": "安塞姆", "title": "騎士", "hp": 200, "troop": "c_light_cav", "kit": 0, "look": "w_c_anselm", "village": true},
 	{"id": "c_tibor", "fac": "c", "name": "提伯", "title": "騎士", "hp": 216, "troop": "c_cav", "kit": 0, "look": "w_c_tibor", "village": true},
 	{"id": "c_herbert", "fac": "c", "name": "赫伯", "title": "騎士", "hp": 240, "troop": "c_heavy_inf", "kit": 1, "look": "w_c_herbert", "village": true},

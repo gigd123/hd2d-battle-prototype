@@ -33,6 +33,7 @@ var _lists := {}                           # 軍隊 id → 開戰時會用到的
 var _since_release := 0.0
 var _hero := false                         # 玩家開戰時是不是英雄、帶哪些武器（沿用「戰鬥設定」上次的選擇）
 var _weapons: Array = []
+var _outfit := "player"                   # 玩家身上這一套的圖（WorldGear.outfit）
 var _mount := ""                          # 玩家的馬的圖
 
 
@@ -48,7 +49,10 @@ func _init() -> void:
 
 
 ## 玩家開戰會帶的武器（WeaponDefs 的 id）與馬；五國地圖換裝備時重設（WorldMapView.gear_changed）
-func set_gear(ids: Array, horse: String) -> void:
+func set_gear(ids: Array, horse: String, outfit := "player") -> void:
+	if outfit != _outfit:
+		_held.erase(PLAYER_ART)
+	_outfit = outfit
 	_mount = TroopDefs.mount_art(horse)
 	_weapons = ids.map(func(id): return WeaponDefs.get_def(WeaponDefs.index_of(str(id)))["layer"])
 
@@ -300,11 +304,11 @@ func _mark_loaded() -> void:
 ## 通用騎士也要：馬剛放進戰場、還沒有主人時先用它（Horse._build_visual）
 func _player_art() -> Array:
 	var out: Array = []
-	for name: String in ["player", "knight", _mount] + ([HeroDefs.HERO["art"]] if _hero else []):
+	for name: String in [_outfit, "knight", _mount] + ([HeroDefs.HERO["art"]] if _hero else []):
 		var bs := GameConfig.baked_set(name)
 		if bs == null or not bs.hd:
 			continue
 		for layer: String in bs.layer_order:
-			if not name in ["player", "knight"] or layer in ["body", "shield", "sword"] or _weapons.has(layer):
+			if not name in [_outfit, "knight"] or layer in ["body", "shield", "sword"] or _weapons.has(layer):
 				out.append(bs.hd_atlas(layer))
 	return out

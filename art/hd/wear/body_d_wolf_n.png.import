@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://7vq04piwgb7s"
+path="res://.godot/imported/body_d_wolf_n.png-1d73a9f667777f65fff46272262279f6.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_d_wolf_n.png"
+dest_files=["res://.godot/imported/body_d_wolf_n.png-1d73a9f667777f65fff46272262279f6.ctex"]
+
+[params]
+

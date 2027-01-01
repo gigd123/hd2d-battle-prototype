@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dy5ddkmjv454e"
+path="res://.godot/imported/body_b_mail.png-5d86d356cb731671e4e5814a864071fd.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_b_mail.png"
+dest_files=["res://.godot/imported/body_b_mail.png-5d86d356cb731671e4e5814a864071fd.ctex"]
+
+[params]
+

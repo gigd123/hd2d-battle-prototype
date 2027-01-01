@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://ca7oscxaun32n"
+path="res://.godot/imported/body_b_mirror_n.png-0b169c106c30b725ec7b1e991281d6cc.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_b_mirror_n.png"
+dest_files=["res://.godot/imported/body_b_mirror_n.png-0b169c106c30b725ec7b1e991281d6cc.ctex"]
+
+[params]
+

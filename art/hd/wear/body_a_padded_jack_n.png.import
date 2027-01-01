@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dfmksfgjwajo6"
+path="res://.godot/imported/body_a_padded_jack_n.png-7aca76f0fbdc20db21a2be71cf0b8b71.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_a_padded_jack_n.png"
+dest_files=["res://.godot/imported/body_a_padded_jack_n.png-7aca76f0fbdc20db21a2be71cf0b8b71.ctex"]
+
+[params]
+

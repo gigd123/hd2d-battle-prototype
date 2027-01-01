@@ -134,7 +134,7 @@ func _ready() -> void:
 	chk("重裝騎士拿騎槍、另外帶劍（換過去再換回來是同一人）", float(royal["couch_dmg"]) > 0.0 and alt >= 0 and float(UnitDefs.get_def(alt)["couch_dmg"]) == 0.0
 		and int(UnitDefs.get_def(alt)["alt"]) == UnitDefs.index_of("tt:a:a_heavy_knight"), UnitDefs.get_def(maxi(alt, 0))["name"])
 	var rdis := UnitDefs.get_def(int(royal["dismount"]))
-	chk("騎槍騎士落馬後拿劍（不是騎槍）、盔甲還在", rdis["weapon_id"] == "sword" and is_equal_approx(rdis["armor_reduce"], 0.72), rdis["weapon_id"])
+	chk("騎槍騎士落馬後拿劍（不是騎槍）、盔甲還在", rdis["weapon_id"] == "cav_sword" and is_equal_approx(rdis["armor_reduce"], 0.72), rdis["weapon_id"])
 	var rbr := UnitDefs.get_def(int(royal["broken"]))
 	chk("騎槍騎士盾破了：換武器也沒有盾", not UnitDefs.get_def(int(rbr["alt"]))["shield"] and not rbr["shield"])
 	chk("重裝騎士技能：近戰 6（傷害 ×1.18）、騎術 6", is_equal_approx(float(royal["dmg_min"]), 13.0 * 1.18) and int(royal["skills"].get("riding", 0)) == 6,
@@ -296,6 +296,7 @@ func _ready() -> void:
 	_check_guhong()
 	_check_hanshu()
 	_check_cheff_ttt()
+	_check_same_weapon()
 	for nid in ["a", "b", "d", "c", "e"]:
 		print(TroopTree.dump(nid))
 
@@ -316,7 +317,7 @@ func _check_hanshu() -> void:
 	var fc := UnitDefs.get_def(int(f["ws_close"]))
 	chk("韓書：騎馬拿巨錘、換單手錘加盾，騎鴻翼戰馬", m["weapon_id"] == "cav_great_hammer" and not m["shield"] and c["weapon_id"] == "cav_mace" and c["shield"] and c["horse"] == "royal_horse_b_hongyi"
 		and m["ws_cover"] and c["ws_cover"] and int(c["ws_main"]) == UnitDefs.index_of("ld:b_shenyue"), "%s %s" % [m["weapon_id"], c["weapon_id"]])
-	chk("韓書：落馬後同一套，兩種拿法落馬都接得上", f["weapon_id"] == "great_hammer" and fc["weapon_id"] == "mace_hs" and fc["shield"] and int(c["dismount"]) == int(f["ws_close"]) and int(fc["ws_main"]) == int(m["dismount"]), str(fc["weapon_id"]))
+	chk("韓書：落馬後同一套，兩種拿法落馬都接得上", f["weapon_id"] == "cav_great_hammer" and fc["weapon_id"] == "cav_mace" and fc["shield"] and int(c["dismount"]) == int(f["ws_close"]) and int(fc["ws_main"]) == int(m["dismount"]), str(fc["weapon_id"]))
 
 
 ## 凌鎮嶽由電腦操控（Leo 2026-12-31）：血量 300、孤鴻斬加震天弓，馬上馬下都有；大地圖帶隊的是他
@@ -325,7 +326,7 @@ func _check_guhong() -> void:
 	var b := UnitDefs.get_def(int(m["ws_bow"]))
 	var f := UnitDefs.get_def(int(m["dismount"]))
 	chk("凌鎮嶽：血量 300，孤鴻斬加震天弓，落馬後同一套，騎鴻翼戰馬", is_equal_approx(float(m["hp_mult"]) * TroopDefs.BASE_HP, 300.0) and m["weapon_id"] == "cav_guhong_zhan" and b["weapon_id"] == "zhentian_bow_troop"
-		and f["weapon_id"] == "guhong_zhan_foot" and UnitDefs.get_def(int(f["ws_bow"]))["weapon_id"] == "zhentian_bow_troop" and m["horse"] == "royal_horse_b_hongyi", "%s %s %s" % [m["weapon_id"], b["weapon_id"], f["weapon_id"]])
+		and f["weapon_id"] == "cav_guhong_zhan" and UnitDefs.get_def(int(f["ws_bow"]))["weapon_id"] == "zhentian_bow_troop" and m["horse"] == "royal_horse_b_hongyi", "%s %s %s" % [m["weapon_id"], b["weapon_id"], f["weapon_id"]])
 	var own := {"run": 7, "riding": 9, "archery": 10, "horse_archery": 8, "physique": 10, "shield": 10, "power": 10}
 	var able := func(d: Dictionary) -> bool: return int(d["prof"]["two_hand"]) == 200 and int(d["prof"]["bow"]) == 190 and d["skills"] == own
 	chk("凌鎮嶽：雙手 200、弓 190，技能照 Leo 定的，換武器、落馬都一樣", [m, b, f].all(able) and is_equal_approx(float(m["dmg_max"]), 30.0 * 1.3), str(m["skills"]))
@@ -341,11 +342,11 @@ func _check_cheff_ttt() -> void:
 	var c := UnitDefs.get_def(int(m["ws_close"]))
 	var f := UnitDefs.get_def(int(m["dismount"]))
 	chk("謝弗：騎槍衝鋒、雙手劍、遇到弓弩換單手劍加騎兵盾，下馬也是", l["weapon_id"] == "lance_fine" and m["weapon_id"] == "cav_greatsword" and c["weapon_id"] == "cav_sword" and c["shield"] and m["ws_cover"]
-		and int(c["ws_main"]) == int(l["alt"]) and f["weapon_id"] == "greatsword" and UnitDefs.get_def(int(f["ws_close"]))["shield"], "%s %s %s" % [l["weapon_id"], m["weapon_id"], c["weapon_id"]])
+		and int(c["ws_main"]) == int(l["alt"]) and f["weapon_id"] == "cav_greatsword" and UnitDefs.get_def(int(f["ws_close"]))["shield"], "%s %s %s" % [l["weapon_id"], m["weapon_id"], c["weapon_id"]])
 	var t := UnitDefs.get_def(UnitDefs.index_of("ld:c_ttt1619"))
 	var tf := UnitDefs.get_def(int(t["dismount"]))
 	chk("泰特：騎馬拿雙手斧、帶弩，下馬也有", t["weapon_id"] == "cav_great_axe" and UnitDefs.get_def(int(t["ws_bow"]))["weapon_id"] == "cav_xbow" and int(t["unit"]) == 2
-		and tf["weapon_id"] == "axe_ts_fine" and UnitDefs.get_def(int(tf["ws_bow"]))["weapon_id"] == "crossbow", "%s %s" % [t["weapon_id"], tf["weapon_id"]])
+		and tf["weapon_id"] == "cav_great_axe" and UnitDefs.get_def(int(tf["ws_bow"]))["weapon_id"] == "cav_xbow", "%s %s" % [t["weapon_id"], tf["weapon_id"]])
 	var n := [0, 0, 0]
 	for r: Dictionary in TroopTree.army_rows("c:ttt1619", 100):
 		n[int(r["unit"])] += int(r["count"])
@@ -353,7 +354,7 @@ func _check_cheff_ttt() -> void:
 	var p := UnitDefs.get_def(UnitDefs.index_of("ld:b_pengjichu"))
 	var pm := UnitDefs.get_def(int(p["alt"]))
 	var pf := UnitDefs.get_def(int(p["dismount"]))
-	chk("彭季楚：馬上平舉與掄砍都是戟，下馬雙手劍，沒有遠程", p["weapon_id"] == "lance_heavy" and pm["weapon_id"] == "cav_ji" and pf["weapon_id"] == "greatsword" and int(p.get("ws_bow", -1)) < 0 and int(pf.get("ws_bow", -1)) < 0, "%s %s %s" % [p["weapon_id"], pm["weapon_id"], pf["weapon_id"]])
+	chk("彭季楚：馬上、下馬都帶著騎戟和騎兵大劍，沒有遠程", p["weapon_id"] == "lance_heavy" and pm["weapon_id"] == "cav_ji" and pf["weapon_id"] == "cav_ji" and [pm, pf].all(func(q: Dictionary) -> bool: return UnitDefs.get_def(int(q["ws_close"]))["weapon_id"] == "cav_greatsword" and q["ws_duo"]) and int(p.get("ws_bow", -1)) < 0 and int(pf.get("ws_bow", -1)) < 0, "%s %s %s" % [p["weapon_id"], pm["weapon_id"], pf["weapon_id"]])
 	chk("世界地圖有謝弗、泰特，馬塞爾、托爾本讓位", ["a_cheff", "c_ttt1619"].all(func(k: String) -> bool: return WorldBonds.NATURE.has(k))
 		and ["a_marcel", "c_torben"].all(func(k: String) -> bool: return LordDefs.by_id(k).get("reserve", false)))
 
@@ -371,7 +372,7 @@ func _check_gale_ironrock() -> void:
 	var foot := UnitDefs.get_def(int(r["dismount"]))
 	var fb := UnitDefs.get_def(int(foot["ws_bow"]))
 	chk("鐵岩騎士：馬上一次射 2 支騎弩；下馬後先射弩再拿同一把錘", UnitDefs.get_def(int(r["ws_bow"]))["weapon_id"] == "cav_xbow" and int(r["ws_volley"]) == 2
-		and foot["weapon_id"] == "ironrock_mace_foot" and foot["shield"] and fb["weapon_id"] == "crossbow" and fb["ws_role"] == "bow" and int(fb["ws_main"]) == int(r["dismount"]), str(fb["weapon_id"]))
+		and foot["weapon_id"] == "ironrock_mace" and foot["shield"] and fb["weapon_id"] == "cav_xbow" and fb["ws_role"] == "bow" and int(fb["ws_main"]) == int(r["dismount"]), str(fb["weapon_id"]))
 	for id in ["a_gale", "a_ironrock"]:
 		chk("%s 不在 A 國預設軍團" % id, not TroopTree.army_rows("a", 100).any(func(q: Dictionary) -> bool: return q["loadout"] == "tt:a:" + id))
 	for q in [["a:edward", "a_gale", 20], ["a:grant", "a_gale", 10], ["a:chris", "a_ironrock", 20], ["a:gerwin", "a_ironrock", 10], ["a:cheff", "a_ironrock", 15]]:
@@ -476,3 +477,22 @@ func _all_armor(mix: PackedInt32Array, a: float) -> bool:
 			if int(d[f]) >= 0 and not is_equal_approx(UnitDefs.get_def(int(d[f]))["armor_reduce"], a):
 				return false
 	return true
+
+
+## 騎兵下馬後武器不變（2027-01-01 Leo）：傷害、破甲、破盾相同，近戰的攻擊距離變短
+func _check_same_weapon() -> void:
+	var bad: Array = []
+	var n := 0
+	for l in range(UnitDefs.ALL.size(), UnitDefs.count()):
+		var d := UnitDefs.get_def(l)
+		if int(d["unit"]) != 2 or str(d["id"]).begins_with("tt:generic") or str(d["id"]).begins_with("tt:example"):
+			continue
+		for key in ["dismount", "foot_bow"]:
+			if int(d[key]) < 0 or (key == "dismount" and str(WeaponDefs.by_id(d["weapon_id"])["kind"]) == "bow") or (key == "dismount" and float(d["couch_dmg"]) > 0.0):
+				continue
+			var f := UnitDefs.get_def(int(d[key]))
+			n += 1
+			var same: bool = f["weapon_id"] == d["weapon_id"] and ["armor_pierce", "shield_dmg", "dmg_min", "dmg_max"].all(func(k: String) -> bool: return is_equal_approx(f[k], d[k]))
+			if not same or (key == "dismount" and float(f["reach"]) >= float(d["reach"])):
+				bad.append("%s→%s" % [d["id"], f["id"]])
+	chk("騎兵下馬後同一把武器、傷害不變、距離變短（%d 組）" % n, n > 100 and bad.is_empty(), str(bad.slice(0, 6)))

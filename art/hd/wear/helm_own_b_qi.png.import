@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dyowpoimviwmv"
+path="res://.godot/imported/helm_own_b_qi.png-7b15c57e76ce79ee0addfff02ad97a72.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_own_b_qi.png"
+dest_files=["res://.godot/imported/helm_own_b_qi.png-7b15c57e76ce79ee0addfff02ad97a72.ctex"]
+
+[params]
+

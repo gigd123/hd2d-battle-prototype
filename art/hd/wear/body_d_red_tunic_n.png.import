@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://mximuioqg3a5"
+path="res://.godot/imported/body_d_red_tunic_n.png-623b74eca1fbba612470730211de0fa5.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_d_red_tunic_n.png"
+dest_files=["res://.godot/imported/body_d_red_tunic_n.png-623b74eca1fbba612470730211de0fa5.ctex"]
+
+[params]
+

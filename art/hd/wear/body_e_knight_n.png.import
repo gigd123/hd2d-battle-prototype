@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cgbjiddy4af1t"
+path="res://.godot/imported/body_e_knight_n.png-1046fd4b6849da13e4507d77af6e0aba.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_e_knight_n.png"
+dest_files=["res://.godot/imported/body_e_knight_n.png-1046fd4b6849da13e4507d77af6e0aba.ctex"]
+
+[params]
+

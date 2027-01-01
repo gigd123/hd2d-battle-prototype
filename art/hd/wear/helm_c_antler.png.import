@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b2yhuch6r6w4h"
+path="res://.godot/imported/helm_c_antler.png-060da7e2ffa54227f4ce7aa8504cbb6b.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_c_antler.png"
+dest_files=["res://.godot/imported/helm_c_antler.png-060da7e2ffa54227f4ce7aa8504cbb6b.ctex"]
+
+[params]
+

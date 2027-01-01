@@ -5,10 +5,13 @@ extends RefCounted
 ## 其餘數值都在最上面，全部暫定。視窗在 WorldCompanionsUi，戰場上的紀錄在 BattleCompanions，單挑在 WorldDuel。
 ##
 ## 資料在 WorldState.mates：
-##   on     在隊裡的 {id: {"st": CharacterStats, "hurt": 還要養幾小時傷（0 = 健康）}}
+##   on     在隊裡的 {id: {"st": CharacterStats, "hurt": 還要養幾小時傷（0 = 健康）, "wear": {部位: 玩家給的盔甲（WorldLoot 的 id）}}}
 ##   off    離隊的人的 {id: CharacterStats}：等級留著，之後可以再招回來
 ##   roles  {職位: "" 自動排｜"me" 玩家自己｜夥伴 id}
 ##   feat   玩家一場仗最多親手打倒幾人　　retry  {id: 到第幾個 tick 才能再單挑}　　won  單挑贏過的 id
+##
+## 裝備跟等級換（stages）；玩家可以從行李拿盔甲給夥伴穿（wear_item），那個部位就照給的算，減傷與外觀都跟著變（WearSet），武器照舊。
+## 沒給過東西的人外觀照原本的兵種。離隊時還給玩家。
 ##
 ## 戰場上每位夥伴是一個士兵，配置 "cp:<id>" 由 arm() 現做（借一個兵種的裝備與外型，能力用自己的），接在 UnitDefs 最後面。
 
@@ -122,7 +125,7 @@ static func fresh() -> Dictionary:
 static func write(m: Dictionary) -> Dictionary:
 	var out := m.duplicate(true)
 	for id in m["on"]:
-		out["on"][id] = {"st": m["on"][id]["st"].to_dict(), "hurt": m["on"][id]["hurt"]}
+		out["on"][id] = {"st": m["on"][id]["st"].to_dict(), "hurt": m["on"][id]["hurt"], "wear": m["on"][id]["wear"].duplicate()}
 	for id in m["off"]:
 		out["off"][id] = m["off"][id].to_dict()
 	return out
@@ -132,7 +135,11 @@ static func read(d: Dictionary) -> Dictionary:
 	var out := fresh()
 	for id in d.get("on", {}):
 		if not def(id).is_empty():
-			out["on"][id] = {"st": _load(d["on"][id]["st"]), "hurt": snappedf(d["on"][id]["hurt"], WorldState.GRAIN)}
+			out["on"][id] = {"st": _load(d["on"][id]["st"]), "hurt": snappedf(d["on"][id]["hurt"], WorldState.GRAIN), "wear": {}}
+			var gave: Dictionary = d["on"][id].get("wear", {})
+			for part in UnitDefs.ARMOR_PARTS:      # 已經從遊戲拿掉的東西不要
+				if WorldGear._known(str(gave.get(part, ""))) and WorldGear.slot(gave[part]) == part:
+					out["on"][id]["wear"][part] = str(gave[part])
 	for id in d.get("off", {}):
 		if not def(id).is_empty():
 			out["off"][id] = _load(d["off"][id])
@@ -198,7 +205,7 @@ static func sync(w: WorldState) -> void:
 		pay += wage(st)
 		eat += 2 if _line(id, st) == "cavalry" else 1
 		if not hurt(w, id):
-			_want.append(_entry(id, st))
+			_want.append(_entry(id, st, 1.0, worn(w, id)))
 	if pay > 0:
 		me["mates_pay"] = pay
 		me["mates_eat"] = eat
@@ -348,14 +355,16 @@ static func hire(w: WorldState, id: String) -> bool:
 	if w.mates["on"].has(id) or int(w.eco["gold"]) < cost or needs(w, id).any(func(e): return not e["ok"]):
 		return false
 	w.eco["gold"] = int(w.eco["gold"]) - cost
-	w.mates["on"][id] = {"st": stats(w, id), "hurt": 0.0}
+	w.mates["on"][id] = {"st": stats(w, id), "hurt": 0.0, "wear": {}}
 	w.mates["off"].erase(id)
 	sync(w)
 	return true
 
 
-## 離隊：能力留著，回去各地旅店，之後可以再招
+## 離隊：能力留著，回去各地旅店，之後可以再招；玩家給的盔甲放回行李
 static func leave(w: WorldState, id: String) -> void:
+	for part in worn(w, id):
+		WorldLoot.add(w, {worn(w, id)[part]: 1})
 	w.mates["off"][id] = stats(w, id)
 	w.mates["on"].erase(id)
 	for r in ROLES:
@@ -395,6 +404,75 @@ static func words(id: String, key: String) -> String:
 
 
 # ---------------------------------------------------------------------------
+# 換盔甲
+# ---------------------------------------------------------------------------
+## 玩家給這位穿的 {部位: 物品 id}；沒有的部位穿自己的
+static func worn(w: WorldState, id: String) -> Dictionary:
+	return w.mates["on"][id]["wear"] if w.mates["on"].has(id) else {}
+
+
+## 從行李拿一件盔甲給這位穿上，原本給的那一件放回行李
+static func wear_item(w: WorldState, id: String, item: String) -> bool:
+	if not item.begins_with("armor:") or int(w.eco["goods"].get(item, 0)) <= 0 or not w.mates["on"].has(id):
+		return false
+	var part := WorldGear.slot(item)
+	var old := str(worn(w, id).get(part, ""))
+	if old == item:
+		return false
+	WorldLoot.take(w, item, 1)
+	worn(w, id)[part] = item
+	if old != "":
+		WorldLoot.add(w, {old: 1})
+	sync(w)
+	return true
+
+
+## 拿回來，那個部位換回自己的
+static func unwear(w: WorldState, id: String, part: String) -> void:
+	if worn(w, id).has(part):
+		WorldLoot.add(w, {worn(w, id)[part]: 1})
+		worn(w, id).erase(part)
+		sync(w)
+
+
+## 四部位盔甲（UnitDefs.ARMORS 的 id）：自己的，加上玩家給的
+static func armor(t: Dictionary, wear: Dictionary) -> Dictionary:
+	var out: Dictionary = (t["armor"] as Dictionary).duplicate()
+	if not wear.is_empty():
+		out.erase("total")
+	for part in wear:
+		out[part] = (wear[part] as String).get_slice(":", 1)
+	return out
+
+
+## 現在總共減傷幾成。有些兵種的減傷是直接寫的（kit 的 over），換掉幾件就加減幾件的差
+static func reduce(t: Dictionary, wear: Dictionary) -> float:
+	var own := UnitDefs.armor_reduce(t["armor"])
+	var kit = t.get("kit", {})
+	if kit is Dictionary and kit.get("over", {}).has("armor_reduce"):
+		return clampf(float(kit["over"]["armor_reduce"]) + UnitDefs.armor_reduce(armor(t, wear)) - own, 0.0, UnitDefs.ARMOR_CAP)
+	return UnitDefs.armor_reduce(armor(t, wear))
+
+
+## 有給盔甲時畫成哪一套圖（WearSet 的名字）；base = 原本的外型。頭、身體都沒換就照原本的
+static func outfit(id: String, t: Dictionary, wear: Dictionary, base: String, bare := false) -> String:
+	if not (wear.has("body") or wear.has("head")):
+		return "look_" + base
+	var home: String = def(id)["nation"]
+	var art := BakedSpriteSet.get_set(WearSet.ART, true)
+	var fam := art != null and art.has_layer("body_own_" + id)          # 名將、彭季楚自己的盔甲有專屬的圖
+	var hat := art != null and art.has_layer("helm_own_" + id)
+	var own := {}
+	for part in ["head", "body"]:
+		own[part] = str(wear.get(part, WorldLoot.armor_id(t["armor"][part], home, base) if t["armor"][part] != "none" else ""))
+	if fam and not hat and not wear.has("head"):          # 彭季楚本來就不戴頭盔
+		own["head"] = ""
+	var from: String = WearSet.WEAPONS_FROM.get(base, base) if wear.has("body") or not fam else base
+	return WearSet.name_of(id, own["body"], own["head"], home, "look_" + from, bare,
+		t["line"] == "archer" or "bow" in str(t.get("kit", {}).get("weapon", "")), fam and not wear.has("body"), hat and not wear.has("head"))
+
+
+# ---------------------------------------------------------------------------
 # 戰場上的配置
 # ---------------------------------------------------------------------------
 ## 現在這個等級穿哪一套
@@ -430,6 +508,9 @@ static func _line(id: String, st: CharacterStats) -> String:
 ## 站在旅店裡的樣子（TownFolk 的 kind）：新人穿便服，其他人穿自己的裝備
 static func look(w: WorldState, id: String) -> String:
 	var d := def(id)
+	if worn(w, id).has("body") or worn(w, id).has("head"):
+		var t := troop(id, stats(w, id))
+		return "as:" + outfit(id, t, worn(w, id), str(t["look"]), true)
 	if d.has("lord"):
 		return "lord:" + d["lord"]
 	if d["grade"] == "novice":
@@ -443,9 +524,9 @@ static func hp_of(id: String, st: CharacterStats) -> float:
 	return float(d["hp"]) * st.hp_mult() / (1.0 + CharacterStats.HP_PER * int(d["skills"].get("physique", 0)))
 
 
-static func _entry(id: String, st: CharacterStats, tough := 1.0) -> Dictionary:
+static func _entry(id: String, st: CharacterStats, tough := 1.0, wear := {}) -> Dictionary:
 	var s := st.to_dict()
-	return {"id": id, "hp": hp_of(id, st) * tough, "stage": stage(id, st)[0], "skills": s["skills"], "prof": s["prof"], "line": _line(id, st)}
+	return {"id": id, "hp": hp_of(id, st) * tough, "stage": stage(id, st)[0], "skills": s["skills"], "prof": s["prof"], "line": _line(id, st), "wear": wear.duplicate()}
 
 
 ## 把能上場的夥伴（與單挑對手）接到 UnitDefs 後面。沒變就不動。只在大地圖上、開戰前呼叫：戰鬥進行中換掉，士兵的配置編號會亂
@@ -465,11 +546,22 @@ static func arm() -> void:
 		cs.level = int(e["stage"])
 		var t := troop(e["id"], cs)
 		var fac := TroopTree.faction(def(e["id"])["nation"])
+		var wear: Dictionary = e["wear"]
+		var from := out.size()
+		var own := t.duplicate()
+		if not wear.is_empty():
+			if t.get("kit") is Dictionary and t["kit"].get("over", {}).has("armor_reduce"):
+				t["kit"] = t["kit"].duplicate(true)
+				t["kit"]["over"]["armor_reduce"] = reduce(own, wear)
+			t["armor"] = armor(own, wear)
 		var skills := {}
 		for d in CharacterStats.SKILLS:
 			if cs.skill(d["id"]) > 0:
 				skills[d["id"]] = cs.skill(d["id"])
 		var main := TroopTree.make_config(fac, t, "cp:" + e["id"], {"prof": e["prof"], "hp_mult": float(e["hp"]) / TroopDefs.BASE_HP, "skills": skills, "cs": cs}, by_id, out)
+		for c in out.slice(from):                  # 落馬、盾破、換武器之後也是同一身
+			if not wear.is_empty() and str(c.get("look", "")) != "":
+				c["look"] = outfit(e["id"], own, wear, c["look"]).trim_prefix("look_")
 		main["name"] = def(e["id"])["name"]
 		main["named"] = true
 		main["tier"] = int(t["tier"])

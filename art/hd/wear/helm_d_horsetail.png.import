@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://bk6wapgkjmn83"
+path="res://.godot/imported/helm_d_horsetail.png-7ef34b97d614fbf0712b5800c70cb46a.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_d_horsetail.png"
+dest_files=["res://.godot/imported/helm_d_horsetail.png-7ef34b97d614fbf0712b5800c70cb46a.ctex"]
+
+[params]
+

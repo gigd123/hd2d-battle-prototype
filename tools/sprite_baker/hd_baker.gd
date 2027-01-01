@@ -3,6 +3,7 @@ extends Node
 ##
 ## 用法（需要顯示卡或軟體繪圖，不能 --headless）：
 ##   godot --path . res://tools/sprite_baker/hd_baker.tscn -- --config=res://tools/sprite_baker/configs/hd_knight.json
+##       圖層寫 "holdout_only": true = 只當遮擋物、不輸出（換穿用的假人，wear_rigs.gd）
 ##       可用逗號分隔多份設定；--layers=sword,spear 只烘其中幾個圖層（可開好幾個程式分頭烘）
 ## 烘完跑一次 godot --headless --path . --import，產生的 .import 檔要一起提交；再跑 res://scenes/hd_import_check.tscn 確認。
 ##
@@ -163,7 +164,7 @@ func _bake(path: String) -> void:
 				continue
 			var metal := String(mi.name).contains("Metal") or metals.has(c.to_html())
 			mi.material_override = _material(c, mode, _matches(mi.name, layers[li].get("team", [])), metal, false, int(mi.get_meta("pattern", 0)))
-			by_layer[li].append([mi, mi.material_override, _material(Color.MAGENTA, mode, false, false, true)])
+			by_layer[li].append([mi, mi.material_override, _material(Color.MAGENTA, mode, layers[li].get("holdout_only", false), false, true)])
 			for i in layers.size():        # copy：這些零件除了自己那層，另外再單獨烘一份
 				if _matches(mi.name, layers[i].get("copy", [])):
 					by_layer[i].append(by_layer[li].back())
@@ -200,7 +201,7 @@ func _bake(path: String) -> void:
 	var first := true
 	for li in layers.size():
 		var ln: String = layers[li]["name"]
-		if not _only.is_empty() and not _only.has(ln):
+		if layers[li].get("holdout_only", false) or (not _only.is_empty() and not _only.has(ln)):
 			continue
 		var t0 := Time.get_ticks_msec()
 		for j in layers.size():
@@ -211,6 +212,7 @@ func _bake(path: String) -> void:
 				var mi: MeshInstance3D = e[0]
 				mi.visible = j == li or occ
 				mi.material_override = e[2] if occ else e[1]
+		rm.set_shader_parameter("hold_gap", float(layers[li].get("hold_gap", -0.02)))
 		var cells: Array = []         # [顏色圖, 法線圖, 左上角]；沒圖 = null
 		cells.resize(rows * 8)
 		for act in actions:
@@ -263,7 +265,7 @@ func _bake(path: String) -> void:
 			for a in actions:
 				am[a["name"]] = {"row": a["row"], "frames": a["frames"], "fps": a["fps"], "loop": a["loop"]}
 			var meta := {"format": "hd2d-hd-sprites", "name": set_name, "frame_size": [fw, fh], "pixel_size": ps, "origin": [origin.x, origin.y],
-				"rows": rows, "layers": layers.map(func(l): return {"name": l["name"]}), "actions": am, "anchors": anchors}
+				"rows": rows, "layers": layers.filter(func(l): return not l.get("holdout_only", false)).map(func(l): return {"name": l["name"]}), "actions": am, "anchors": anchors}
 			_store(dir.path_join("sprites.json"), JSON.stringify(meta))
 	for c in _stage.get_children():
 		_stage.remove_child(c)

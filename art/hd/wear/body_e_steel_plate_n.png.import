@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://d380axxgry6gj"
+path="res://.godot/imported/body_e_steel_plate_n.png-04cf829cdb341897aae6d0452dd94ee9.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_e_steel_plate_n.png"
+dest_files=["res://.godot/imported/body_e_steel_plate_n.png-04cf829cdb341897aae6d0452dd94ee9.ctex"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dq7rim2a3e4bt"
+path="res://.godot/imported/face_a_barnaby.png-34f23c6eeaf318a98020553d25f9c75a.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/face_a_barnaby.png"
+dest_files=["res://.godot/imported/face_a_barnaby.png-34f23c6eeaf318a98020553d25f9c75a.ctex"]
+
+[params]
+

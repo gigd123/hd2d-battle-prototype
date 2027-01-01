@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://cl2m7f1oq2dxd"
+path="res://.godot/imported/body_e_xbow_plate_n.png-cafd2f4b3c28dbbab63696f31d2a8c2c.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_e_xbow_plate_n.png"
+dest_files=["res://.godot/imported/body_e_xbow_plate_n.png-cafd2f4b3c28dbbab63696f31d2a8c2c.ctex"]
+
+[params]
+

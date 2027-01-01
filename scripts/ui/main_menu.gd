@@ -5,7 +5,7 @@ extends Control
 ## 以啟動參數直接指定戰場（--scenario、--setup、--siege、--per-side、--side、--screenshot）時跳過選單。
 
 const BATTLE_SCENE := "res://scenes/battlefield.tscn"
-const SKIP_ARGS := ["--scenario=", "--setup=", "--siege=", "--per-side=", "--side=", "--screenshot=", "--parade", "--battle"]
+const SKIP_ARGS := ["--scenario=", "--setup=", "--siege=", "--per-side=", "--side=", "--screenshot=", "--parade", "--weapon-test=", "--battle"]
 
 var setup: BattleSetup
 var _army_boxes: Array[VBoxContainer] = [null, null]

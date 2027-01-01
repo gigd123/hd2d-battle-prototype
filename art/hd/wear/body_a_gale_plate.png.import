@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://deqmkpt72xmuh"
+path="res://.godot/imported/body_a_gale_plate.png-d9a5f7b2d1a98bf2a1338fc1c6a21345.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_a_gale_plate.png"
+dest_files=["res://.godot/imported/body_a_gale_plate.png-d9a5f7b2d1a98bf2a1338fc1c6a21345.ctex"]
+
+[params]
+

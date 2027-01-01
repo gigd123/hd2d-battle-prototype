@@ -3,6 +3,7 @@ extends RefCounted
 ## 玩家自己穿戴的裝備（2026-12-28，只有五國地圖）：從行李（eco.goods）換上去，帶進戰場。
 ## eco.gear = {"weapons": [物品 id...] 第一把是開戰時拿的, "shield", "head", "body", "hands", "legs", "horse"}，沒穿 = ""。
 ## 盾和馬只能換不能空著（單手武器都帶盾，野戰都從馬上開始）；武器至少留一把。
+## 盔甲記得是哪一國做的（id 最後一段，"armor:mail:b"），名字、樣子不同（WearSet）。
 ## 身上的東西不會壞、不會掉：馬戰死、盾破了，下一場又是好的；被俘也留著（行李會被拿走，見 WorldEco.captured）。
 
 const MAX_WEAPONS := 3
@@ -101,13 +102,21 @@ static func armor(w: WorldState) -> Dictionary:
 	return out
 
 
-## 戰場上的玩家換上這一身（武器由 BattleSetup.player_weapons 給）
+## 身上這一套畫成什麼樣子（WearSet 的名字）：頭、身體照穿的那一件，手、腳跟著身體。bare = 不戴頭盔（城裡）
+static func outfit(w: WorldState, bare := false) -> String:
+	var g: Dictionary = w.eco["gear"]
+	return WearSet.name_of("player", g["body"], g["head"], w.player()["nation"], "player", bare, "weapon:bow" in g["weapons"])
+
+
+## 玩家換上這一身（武器由 BattleSetup.player_weapons 給）；室內沒有馬
 static func dress(p: PlayerController, w: WorldState) -> void:
 	if not w.eco.has("gear"):
 		return
 	p.armor = armor(w)
 	p.set_shield(w.eco["gear"]["shield"].get_slice(":", 1))
-	p.horse.set_own(w.eco["gear"]["horse"].get_slice(":", 1))
+	if p.horse:
+		p.horse.set_own(w.eco["gear"]["horse"].get_slice(":", 1))
+	p.set_outfit(outfit(w, p.peaceful))
 
 
 # ---------------------------------------------------------------------------
