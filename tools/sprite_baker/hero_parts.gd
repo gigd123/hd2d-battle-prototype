@@ -11,7 +11,7 @@ extends NationRigs
 const SETS := {
 	"h_guhong": ["armor_guhong", "cape_guhong", "helm_guhong", "quiver_guhong", "weapon_guhong_zhan", "bow_zhentian"],
 	"h_guhong_bare": ["armor_guhong", "cape_guhong", "head_guhong", "weapon_guhong_zhan"],
-	"h_player": ["armor_player", "helm_player", "shield_player"],
+	"h_player": ["armor_player", "helm_player", "shield_player", "dagger_player"],
 }
 ## 玩家（預設的騎士）拿得到所有兵器，兵器沿用通用模型
 const KEEP_PARTS := {"h_player": ["Sword_", "Spear_", "GSword_", "AxeHS_", "AxeHL_", "AxeTS_", "AxeTL_", "MaceHS_", "MaceHL_", "MaceTS_", "MaceTL_", "Bow_", "Xbow_", "Jav_", "Glaive_", "Modao_"]}
@@ -390,3 +390,11 @@ static func shield_player(root: Node3D) -> void:
 	_slab(mt, "TeamFace", _scaled(heater, 0.86), PLAYER_CLOTH, "shield", 0.045, 0.03)
 	_box(mt, "HaftPale", Vector3(0.02, 0.10, 0.62), Vector3(0.074, 0, -0.03), LEATHER)
 	_ball(mt, "MetalBoss", Vector3(0.05, 0.15, 0.15), Vector3(0.080, 0, 0.03), A_PLATE)
+
+
+## 短刀（2027-01-01）：刀身約 47 公分，從背後看得到一點刀尖，明顯比長劍短。圖層 dagger，其他兵器沿用通用模型
+static func dagger_player(root: Node3D) -> void:
+	var w := _j(root, "WeaponMount")
+	_cyl(w, "Dagger__Grip", 0.021, 0.021, 0.13, Vector3(0, -0.02, 0), LEATHER_D)
+	_box(w, "Dagger__MetalGuard", Vector3(0.12, 0.03, 0.045), Vector3(0, 0.055, 0), STEEL_D)
+	_slab(w, "Dagger__MetalBlade", [[-0.030, 0.07], [0.030, 0.07], [0.027, 0.43], [0.0, 0.54], [-0.027, 0.43]], BLADE, "blade", 0.0, 0.014)

@@ -479,7 +479,7 @@ func _all_armor(mix: PackedInt32Array, a: float) -> bool:
 	return true
 
 
-## 騎兵下馬後武器不變（2027-01-01 Leo）：傷害、破甲、破盾相同，近戰的攻擊距離變短
+## 騎兵下馬後武器不變（2027-01-01 Leo）：傷害、破甲、破盾、攻擊距離都相同
 func _check_same_weapon() -> void:
 	var bad: Array = []
 	var n := 0
@@ -493,6 +493,6 @@ func _check_same_weapon() -> void:
 			var f := UnitDefs.get_def(int(d[key]))
 			n += 1
 			var same: bool = f["weapon_id"] == d["weapon_id"] and ["armor_pierce", "shield_dmg", "dmg_min", "dmg_max"].all(func(k: String) -> bool: return is_equal_approx(f[k], d[k]))
-			if not same or (key == "dismount" and float(f["reach"]) >= float(d["reach"])):
+			if not same or (key == "dismount" and not is_equal_approx(f["reach"], d["reach"])):
 				bad.append("%s→%s" % [d["id"], f["id"]])
-	chk("騎兵下馬後同一把武器、傷害不變、距離變短（%d 組）" % n, n > 100 and bad.is_empty(), str(bad.slice(0, 6)))
+	chk("騎兵下馬後同一把武器、傷害與距離不變（%d 組）" % n, n > 100 and bad.is_empty(), str(bad.slice(0, 6)))
