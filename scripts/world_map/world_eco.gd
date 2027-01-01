@@ -85,14 +85,12 @@ static func load_eco(w: WorldState, d: Dictionary) -> Dictionary:
 	e["renown"] = int(e.get("renown", 0))
 	for k in ["tab", "food"]:
 		e[k] = snappedf(e[k], WorldState.GRAIN)
-	for id in e["goods"]:
-		e["goods"][id] = int(e["goods"][id])
+	e["goods"] = WorldLoot.renamed(e["goods"])
 	e["gear"] = WorldGear.load_gear(e.get("gear", {}))
 	e["bought"] = e.get("bought", {})      # 有商店之前的存檔沒有
 	for book in ["hired", "bought"]:
 		for id in e[book]:
-			for k in e[book][id]:
-				e[book][id][k] = int(e[book][id][k])
+			e[book][id] = WorldLoot.renamed(e[book][id])
 	return e
 
 

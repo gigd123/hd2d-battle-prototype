@@ -60,13 +60,13 @@ const LORDS := [
 	{"id": "b_heshuo", "fac": "b", "name": "賀朔", "title": "將軍", "hp": 240, "troop": "b_elite_cav", "kit": 0},
 	# 凌鎮嶽（Leo 2026-12-31）：血量 300，用玩家操控的那個模型、孤鴻斬與震天弓。代號不加 b_，大地圖的性格、交情、統率、城主房間早就用 guhong
 	{"id": "guhong", "fac": "b", "name": "凌鎮嶽", "epithet": "「孤鴻」", "title": "將軍", "hp": 300, "troop": "b_hongyi_rider",
-		"kit": {"weapon": "cav_guhong_zhan", "ranged": "zhentian_bow_troop", "over": {"armor_reduce": 0.72}}, "look": "h_guhong",
+		"kit": {"weapon": "cav_guhong_zhan", "ranged": "zhentian_bow_troop", "over": {"armor_reduce": 0.75}}, "look": "h_guhong",
 		"prof": {"two_hand": 200, "bow": 190},
 		"skills": {"power": 10, "shield": 10, "run": 7, "riding": 9, "physique": 10, "horse_archery": 8, "archery": 10}},      # 熟練度、技能也是 Leo 2026-12-31 定
 	# 韓書（Leo 2026-12-27；原本叫沈淵，代號不改）：務實，會為國家著想但不死忠；主和、主戰兩派都不受重用，到長城才成為凌鎮嶽的親信。
 	# 衝鋒型：馬上、步戰都用雙手巨錘，遇到弓弩改拿單手錘加盾
 	{"id": "b_shenyue", "fac": "b", "name": "韓書", "title": "將軍", "hp": 272, "troop": "b_hongyi_rider",
-		"kit": {"weapon": "cav_great_hammer", "cover": {"weapon": "cav_mace", "shield": "cav_fine"}, "over": {"armor_reduce": 0.72}}},
+		"kit": {"weapon": "cav_great_hammer", "cover": {"weapon": "cav_mace", "shield": "cav_fine"}, "over": {"armor_reduce": 0.75}}},
 	{"id": "b_cao", "fac": "b", "name": "曹令則", "title": "節度使", "hp": 240, "troop": "b_heavy_dao", "kit": 0},
 	{"id": "b_wei", "fac": "b", "name": "衛長風", "title": "將軍", "hp": 240, "troop": "b_modao", "kit": 0},
 	{"id": "b_shi", "fac": "b", "name": "石崇山", "title": "將軍", "hp": 240, "troop": "b_heavy_spear", "kit": 0},
@@ -79,8 +79,8 @@ const LORDS := [
 	{"id": "b_xue", "fac": "b", "name": "薛鎮", "title": "將軍", "hp": 240, "troop": "b_modao", "kit": 0, "home": "b_castle_lock"},
 	{"id": "b_gu", "fac": "b", "name": "顧行遠", "title": "刺史", "hp": 216, "troop": "b_dao_shield", "kit": 0, "look": "w_b_gu"},
 	{"id": "b_qin", "fac": "b", "name": "秦牧野", "title": "將軍", "hp": 240, "troop": "b_elite_cav", "kit": 0, "look": "w_b_qin"},
-	{"id": "b_xiedong", "fac": "b", "name": "謝冬", "title": "將軍", "hp": 272, "troop": "b_hongyi_rider", "kit": {"weapon": "cav_great_axe", "over": {"armor_reduce": 0.72}}, "horse": "royal_horse_b_xiedong", "look": "w_b_xiedong"},
-	{"id": "b_xuzhong", "fac": "b", "name": "許忠", "title": "將軍", "hp": 272, "troop": "b_hongyi_rider", "kit": {"weapon": "cav_sword", "shield": "cav_fine", "ranged": "cav_xbow", "over": {"armor_reduce": 0.72}}, "look": "w_b_xuzhong"},
+	{"id": "b_xiedong", "fac": "b", "name": "謝冬", "title": "將軍", "hp": 272, "troop": "b_hongyi_rider", "kit": {"weapon": "cav_great_axe", "over": {"armor_reduce": 0.75}}, "horse": "royal_horse_b_xiedong", "look": "w_b_xiedong"},
+	{"id": "b_xuzhong", "fac": "b", "name": "許忠", "title": "將軍", "hp": 272, "troop": "b_hongyi_rider", "kit": {"weapon": "cav_sword", "shield": "cav_fine", "ranged": "cav_xbow", "over": {"armor_reduce": 0.75}}, "look": "w_b_xuzhong"},
 	{"id": "b_tian", "fac": "b", "name": "田大成", "title": "莊主", "hp": 216, "troop": "b_spearman", "kit": 0, "look": "w_b_tian", "village": true},
 	{"id": "b_du", "fac": "b", "name": "杜九", "title": "寨主", "hp": 216, "troop": "b_light_cav", "kit": 0, "look": "w_b_du", "village": true},
 	# 彭季楚（Leo 2026-12-31）：可招募的夥伴（WorldCompanions），還不是領主；先放在這裡，之後分封就能直接用。
@@ -192,6 +192,9 @@ static func troop_of(fac: Dictionary, l: Dictionary) -> Dictionary:
 	t["kit"] = l["kit"] if l["kit"] is Dictionary else TroopTree.kits_of(t)[l["kit"]]
 	t.erase("mix")
 	t["look"] = _look(l)
+	var body: String = fac.get("lord_body", {}).get(t["armor"]["body"], "")
+	if body != "":
+		t["armor"]["body"] = body
 	if l.has("horse"):
 		t["horse"] = l["horse"]
 	return t

@@ -141,21 +141,29 @@ const ARMORS := {
 	"brigandine": {"name": "鱗甲", "part": "body", "reduce": 0.32},
 	# 2026-12-16 E 艾森哈特王國專屬（鍛造品質較好，同部位比別國多一些；Leo：E 的盔甲減傷比其他國家多一些）
 	"steel_mail": {"name": "鋼鐵鎖子甲", "part": "body", "reduce": 0.30},
-	"steel_plate": {"name": "鋼鐵板甲", "part": "body", "reduce": 0.43},
+	"steel_plate": {"name": "禁衛騎士板甲", "part": "body", "reduce": 0.46},
 	"steel_great_helm": {"name": "鋼鐵大盔", "part": "head", "reduce": 0.17},
 	"steel_gauntlets": {"name": "鋼鐵手甲", "part": "hands", "reduce": 0.08},
 	"steel_greaves": {"name": "鋼鐵護脛", "part": "legs", "reduce": 0.11},
 	# 2026-12-31 減傷跟同名的不一樣的，各自成一件（Leo）。own = 名字本身就看得出是誰的，前面不加國名（WorldLoot.title）
 	"heavy_plate": {"name": "重裝板甲", "part": "body", "reduce": 0.43},
 	"gale_plate": {"name": "疾風板甲", "part": "body", "reduce": 0.36, "own": true},
-	"ironrock_plate": {"name": "鐵岩板甲", "part": "body", "reduce": 0.43, "own": true},
-	"hongyi_foot": {"name": "鴻翼戟衛甲", "part": "body", "reduce": 0.34, "own": true},
-	"hongyi_cav": {"name": "鴻翼驍騎甲", "part": "body", "reduce": 0.40, "own": true},
+	"ironrock_plate": {"name": "鐵岩板甲", "part": "body", "reduce": 0.45, "own": true},
+	"hongyi_foot": {"name": "鴻翼戟衛甲", "part": "body", "reduce": 0.36, "own": true},
+	"hongyi_cav": {"name": "鴻翼驍騎甲", "part": "body", "reduce": 0.43, "own": true},
 	"noble_scale": {"name": "貴族鱗甲", "part": "body", "reduce": 0.35},
 	"bear_mail": {"name": "雪熊鎖子甲", "part": "body", "reduce": 0.31, "own": true},
 	"snow_coat": {"name": "雪鹿騎裝", "part": "body", "reduce": 0.15, "own": true},
 	"berserker_mail": {"name": "狂戰士鎖子甲", "part": "body", "reduce": 0.27, "own": true},
 	"lynx_plate": {"name": "山貓騎士甲", "part": "body", "reduce": 0.31, "own": true},
+	# 2027-01-01 Leo：承胤第 3 階步兵的身體盔甲要比第 2 階（皮札甲、短札甲 25%）好，第 4 階跟著調
+	"shanwen": {"name": "山文甲", "part": "body", "reduce": 0.30},
+	"elite_shanwen": {"name": "精製山文甲", "part": "body", "reduce": 0.35},
+	"buren": {"name": "步人甲", "part": "body", "reduce": 0.30},
+	"elite_buren": {"name": "精製步人甲", "part": "body", "reduce": 0.33},
+	"modao": {"name": "陌刀衛士甲", "part": "body", "reduce": 0.28},
+	"elite_modao": {"name": "重型陌刀衛士甲", "part": "body", "reduce": 0.33},
+	"mirror": {"name": "精製明光甲", "part": "body", "reduce": 0.35},
 }
 ## 四個部位都沒穿
 const NO_ARMOR := {"head": "none", "body": "none", "hands": "none", "legs": "none"}

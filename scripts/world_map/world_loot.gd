@@ -17,6 +17,23 @@ const ARMOR_PER_REDUCE := 300.0            # 棉甲 30、鎖子甲 75、板甲 1
 const HORSE_BASE := 1.0                    # 血量 × (1 + 馬鎧 × 4)：輕馬 168、戰馬 240、重型 352
 
 
+## 舊存檔的物品 id：2027-01-01 承胤第 3、4 階步兵與重騎兵的盔甲改成各自一種（減傷不同了）
+const RENAMED := {"armor:mail:b": "armor:shanwen:b", "armor:brigandine:b": "armor:elite_shanwen:b", "armor:mail:b:buren": "armor:buren:b",
+	"armor:brigandine:b:elite_buren": "armor:elite_buren:b", "armor:mail:b:modao": "armor:modao:b", "armor:brigandine:b:mirror": "armor:mirror:b", "armor:mail:b:elite_modao": "armor:elite_modao:b"}
+
+
+static func current_id(id: String) -> String:
+	return RENAMED.get(id, id)
+
+
+## {物品 id: 件數} 換成現在的 id；JSON 的數字讀回來是小數，順便變整數
+static func renamed(items: Dictionary) -> Dictionary:
+	var out := {}
+	for id in items:
+		out[current_id(id)] = int(out.get(current_id(id), 0)) + int(items[id])
+	return out
+
+
 static func info(id: String) -> Dictionary:
 	var k := id.get_slice(":", 1)
 	match id.get_slice(":", 0):

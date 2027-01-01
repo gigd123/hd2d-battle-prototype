@@ -87,7 +87,7 @@ const A_ROYAL := {"head": "great_helm", "body": "heavy_plate", "hands": "gauntle
 # 2026-12-16 C 伊斯卡爾王國、E 艾森哈特王國（Leo：E 的盔甲比其他國家多一些；C 精銳步兵不超過 D 精銳重裝 69%）
 ## 特殊兵種自己的身體盔甲（2026-12-31），四件相加就是那個兵種的總減傷
 const A_GALE := {"head": "helmet", "body": "gale_plate", "hands": "gauntlets", "legs": "greaves"}          # 65%
-const A_IRONROCK := {"head": "great_helm", "body": "ironrock_plate", "hands": "gauntlets", "legs": "greaves"}  # 75%
+const A_IRONROCK := {"head": "great_helm", "body": "ironrock_plate", "hands": "gauntlets", "legs": "greaves"}  # 77%
 const A_LYNX := {"head": "helmet", "body": "lynx_plate", "hands": "gauntlets", "legs": "greaves"}          # 60%
 const A_BERSERKER := {"head": "helmet", "body": "berserker_mail", "hands": "gloves", "legs": "none"}       # 42%
 const A_BEAR := {"head": "helmet", "body": "bear_mail", "hands": "gloves", "legs": "boots"}                # 50%
@@ -100,7 +100,7 @@ const A_E2 := {"head": "helmet", "body": "steel_mail", "hands": "gloves", "legs"
 const A_E3 := {"head": "helmet", "body": "steel_mail", "hands": "gauntlets", "legs": "greaves"}      # 59%（E 重甲）
 const A_E3_KNIGHT := {"head": "steel_great_helm", "body": "steel_mail", "hands": "steel_gauntlets", "legs": "steel_greaves"}  # 66%（E 艾森哈特騎士）
 const A_E4 := {"head": "helmet", "body": "plate", "hands": "steel_gauntlets", "legs": "greaves"}      # 70%（E 艾森哈特王室衛士，比 D 精銳重裝 69% 多一點）
-const A_E5 := {"head": "steel_great_helm", "body": "steel_plate", "hands": "steel_gauntlets", "legs": "steel_greaves"}  # 79%（E 超重甲，上限 80%）
+const A_E5 := {"head": "steel_great_helm", "body": "steel_plate", "hands": "steel_gauntlets", "legs": "steel_greaves"}  # 80%（E 超重甲；四件相加 82%，卡在上限 80%）
 
 ## 通用樹
 const TREE := [

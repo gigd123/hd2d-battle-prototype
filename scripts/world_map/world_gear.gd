@@ -129,7 +129,7 @@ static func load_gear(d: Dictionary) -> Dictionary:
 	if not ws.is_empty():
 		out["weapons"] = ws
 	for k in SLOTS:
-		var id := str(d.get(k, out[k]))
+		var id := WorldLoot.current_id(str(d.get(k, out[k])))
 		if (id == "" and not k in ["shield", "horse"]) or (_known(id) and usable(id) and slot(id) == k):
 			out[k] = id
 	return out

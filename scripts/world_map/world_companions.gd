@@ -138,8 +138,9 @@ static func read(d: Dictionary) -> Dictionary:
 			out["on"][id] = {"st": _load(d["on"][id]["st"]), "hurt": snappedf(d["on"][id]["hurt"], WorldState.GRAIN), "wear": {}}
 			var gave: Dictionary = d["on"][id].get("wear", {})
 			for part in UnitDefs.ARMOR_PARTS:      # 已經從遊戲拿掉的東西不要
-				if WorldGear._known(str(gave.get(part, ""))) and WorldGear.slot(gave[part]) == part:
-					out["on"][id]["wear"][part] = str(gave[part])
+				var item := WorldLoot.current_id(str(gave.get(part, "")))
+				if WorldGear._known(item) and WorldGear.slot(item) == part:
+					out["on"][id]["wear"][part] = item
 	for id in d.get("off", {}):
 		if not def(id).is_empty():
 			out["off"][id] = _load(d["off"][id])

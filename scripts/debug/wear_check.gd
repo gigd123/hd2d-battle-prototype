@@ -24,6 +24,8 @@ func _ready() -> void:
 			var want := "%s_%s_%s" % ["helm" if WorldGear.slot(id) == "head" else "body", WearSet.style(id), id.get_slice(":", 1)]
 			if ArmorStyles.has(WearSet.style(id), id.get_slice(":", 3)):
 				want = ArmorStyles.layer(want.get_slice("_", 0), WearSet.style(id), id.get_slice(":", 3))
+			elif want in ["body_b_shanwen", "body_b_elite_shanwen"]:      # 圖是改名前烘的
+				want = {"body_b_shanwen": "body_b_mail", "body_b_elite_shanwen": "body_b_brigandine"}[want]
 			var got := WearSet.layer_of(want.get_slice("_", 0), id)
 			if not art.has_layer(got) or (got != want and id.get_slice(":", 2) != ""):
 				bad.append([id, got])
@@ -94,7 +96,7 @@ func _holes(bs: BakedSpriteSet) -> bool:
 	return false
 
 
-const SHEET := [["", ""], ["gambeson:a", "leather_cap:a"], ["plate:a", "helmet:a"], ["plate:a", "great_helm:a"], ["mail:b", "helmet:b"], ["brigandine:b", "great_helm:b"],
+const SHEET := [["", ""], ["gambeson:a", "leather_cap:a"], ["plate:a", "helmet:a"], ["plate:a", "great_helm:a"], ["shanwen:b", "helmet:b"], ["elite_shanwen:b", "great_helm:b"],
 	["gambeson:c", "leather_cap:c"], ["mail:c", "helmet:c"], ["brigandine:c", "great_helm:c"], ["mail:d", "helmet:d"], ["plate:d", ""], ["steel_mail:e", "helmet:e"], ["plate:e", "great_helm:e"], ["steel_plate:e", "steel_great_helm:e"]]
 
 
