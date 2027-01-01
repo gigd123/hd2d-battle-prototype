@@ -243,6 +243,18 @@ struct DecideRun {
 		return m * m * (mine ? b.cr_keep : 1.0);
 	}
 
+	// GDScript _player_closer：玩家是不是比目前選中的士兵更該打（人數不算自己）
+	bool player_closer(int i, double pd, int tg, double cur_d) const {
+		const bool mine = target[i] == TARGET_PLAYER;
+		const double over = (double)player_att_n - (mine ? 1.0 : 0.0) - (double)b.k_max_attackers_player + 1.0;
+		if (!crowd_spread(i)) {
+			return pd < cur_d && over <= 0.0;
+		}
+		const double m = over > 0.0 ? 1.0 + b.cr_step * over : 1.0;
+		const double a = pd * pd * m * m * (mine ? b.cr_keep : 1.0);
+		return a < cur_d * cur_d * (tg >= 0 ? crowd_mult(i, tg) : 1.0);
+	}
+
 	// GDScript _crowd_steer：往目標走時繞開擋路的友軍；五個方向都擠時步兵原地等
 	Vector3 crowd_steer(int i, const Vector3 &p, const Vector3 &dir, double spd) const {
 		const bool cav = utype[i] == b.ut_cav;
@@ -526,7 +538,7 @@ struct DecideRun {
 			if (tg >= 0) {
 				cur_d = (double)p.distance_to(pos[tg]);
 			}
-			if (pd < radius && pd < cur_d && player_att_n < b.k_max_attackers_player && (!siege || siege_can_target_player(i))) {
+			if (pd < radius && player_closer(i, pd, tg, cur_d) && (!siege || siege_can_target_player(i))) {
 				tg = TARGET_PLAYER;
 			}
 		}
@@ -542,9 +554,13 @@ struct DecideRun {
 		if (tg != target[i]) {
 			if (target[i] >= 0) {
 				attackers[target[i]] -= 1;
+			} else if (target[i] == TARGET_PLAYER) {
+				player_att_n -= 1;
 			}
 			if (tg >= 0) {
 				attackers[tg] += 1;
+			} else if (tg == TARGET_PLAYER) {
+				player_att_n += 1;
 			}
 		}
 		target[i] = tg;
