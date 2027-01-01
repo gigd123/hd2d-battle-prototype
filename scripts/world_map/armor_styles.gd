@@ -96,6 +96,10 @@ static func layer(kind: String, nation: String, style: String) -> String:
 	return s[1] if s.size() > 1 and s[1] != "" else "%s_%s_%s" % [kind, nation, style]
 
 
+## 同一個外型換穿較厚的頭盔時，改用那一件的名字（柯蕾特 13 級的鐵盔和弓手的皮帽不能同名）
+const HEAVIER := {"helmet": {"archer_kettle": "kettle"}}
+
+
 ## 這個外型的兵身上那一件是哪個編號；part = "body"、"head"
 static func of_look(look: String, nation: String, part: String) -> String:
 	var s: String = LOOKS.get(look, ["", ""])[0 if part == "body" else 1]

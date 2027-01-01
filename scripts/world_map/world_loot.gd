@@ -63,6 +63,7 @@ static func armor_id(armor: String, nation: String, look := "") -> String:
 	if not nation in WearSet.NATIONS or not part in ["head", "body"]:
 		return "armor:" + armor
 	var style := ArmorStyles.of_look(look, nation, part)
+	style = ArmorStyles.HEAVIER.get(armor, {}).get(style, style)
 	return "armor:%s:%s" % [armor, nation] + (":" + style if style != "" else "")
 
 
