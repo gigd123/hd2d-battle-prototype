@@ -300,6 +300,8 @@ func _ready() -> void:
 	for nid in ["a", "b", "d", "c", "e"]:
 		print(TroopTree.dump(nid))
 
+	var far := WeaponDefs.player_indices().map(WeaponDefs.get_def).filter(func(d): return d["kind"] != "bow" and not is_equal_approx(d["reach"], d["troop"]["reach"])).map(func(d): return d["name"])
+	chk("玩家與士兵同一把近戰武器，攻擊距離一樣", far.is_empty(), str(far))
 	print(TroopTree.describe("generic", "inf_spearman"))
 	print(TroopTree.describe("c", "c_ranger"))
 	print(TroopTree.describe("e", "e_grand_knight"))

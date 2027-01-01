@@ -20,8 +20,8 @@ extends RefCounted
 ##   shield      是否帶盾（右鍵舉盾，擋得住箭）
 ##   block       "shield" 舉盾｜"weapon" 用武器格擋（只擋近戰）｜"none"
 ##   block_reduce / block_angle_deg   擋下時減傷比例、正前方左右幾度內擋得下
-##   reach       攻擊距離（公尺，從肩膀算）。馬上、步戰一樣（2027-01-01 Leo；以前騎馬另外加長）。士兵的在 troop 裡，同一把武器跟玩家相同，
-##               只有長槍例外：士兵單手拿槍配盾，2.1；玩家 2.4
+##   reach       攻擊距離（公尺，從肩膀算）。馬上、步戰一樣，玩家與士兵也一樣（2027-01-01 Leo；士兵的在 troop 裡，
+##               troop_tree_check 會檢查兩邊相同）。打不打得到也同一個算法：兩人中心距離 ≤ reach + BattleManager.STRIKE_SLACK
 ##   damage      基礎傷害；speed_damage = 每 m/s 迎面相對速度加成
 ##   windup / swing / recover         蓄力、揮出、收招秒數（越短攻速越快）
 ##   arc_deg     揮砍掃過的角度（越大越容易一次砍到多人）
@@ -78,7 +78,7 @@ const ALL := [
 	# 傷害 9～14 → 10～15、出手間隔 1.2～1.8 → 1.0～1.4、貼身距離 1.0 → 1.5（敵人進到 1.5 m 內就邊退邊刺，保持長槍的距離優勢）、
 	# 貼身傷害 ×0.5 → ×0.75。劍盾輸的主因是劍出手快又一刀 2 人，長槍兵一直被打斷出手，所以只加傷害沒用，要靠保持距離。
 	{"id": "spear", "prof": "polearm", "name": "長槍", "layer": "spear", "kind": "thrust", "anim": "thrust",
-		"reach": 2.4, "damage": 22.0, "speed_damage": 4.2,
+		"reach": 2.1, "damage": 22.0, "speed_damage": 4.2,
 		"windup": 0.20, "swing": 0.14, "recover": 0.30, "max_targets": 2,
 		"min_dist": 1.1, "close_mult": 0.35, "stuck": true, "intercept_slow": 0.25,
 		# 玩家騎馬時長槍就當騎槍用：奔馳一陣子自動平舉騎槍衝刺（不用按鍵）（跟士兵的騎槍同一組數值）
@@ -168,8 +168,9 @@ const ALL := [
 	{"id": "lance", "prof": "polearm", "name": "騎槍", "layer": "spear",
 		"couch_dmg": 14.0, "couch_per_speed": 3.0, "couch_shield": 3.0, "couch_break": 0.3, "kind": "thrust", "anim": "thrust", "player": false,
 		"troop": {"reach": 2.0, "dmg_min": 11.0, "dmg_max": 16.0, "arc_deg": 40.0, "max_targets": 1, "charge_mult": 1.3}},
-	# 騎兵的劍：比步兵的劍長 10 公分
-	{"id": "cav_sword", "name": "騎兵劍", "layer": "sword", "player": false,
+	# 騎兵的劍：比步兵的劍長 10 公分、重一點。2027-01-01 Leo：玩家撿到就是這一把，不換成步兵的劍；
+	# 玩家的數值照步兵那把，差多少跟士兵的兩把差多少一樣（騎兵戰斧、騎兵錘、騎兵大劍同）
+	{"id": "cav_sword", "name": "騎兵劍", "layer": "sword", "reach": 1.55, "damage": 21.5,
 		"troop": {"reach": 1.55, "dmg_min": 11.0, "dmg_max": 16.0, "cd_min": 0.9, "cd_max": 1.3,
 			"arc_deg": 110.0, "max_targets": 2,
 			"foot": {"cd_min": 0.85, "cd_max": 1.25}}},
@@ -275,10 +276,12 @@ const ALL := [
 			"knock": 1.3, "set_spear": 1.4, "set_slow": 0.45, "vs_charge": 1.8, "charge_stop": 0.6}},
 	# 騎兵在馬上用的單手、雙手武器（A 國騎士線；落馬後換成步兵版：劍、大劍、單手長柄斧、單手錘）
 	{"id": "cav_greatsword", "prof": "two_hand", "name": "騎兵大劍", "shield_dmg": 1.3, "break_dmg": 0.5, "break_react": "heavy", "layer": "greatsword", "anim": "heavy", "hands": 2,
-		"shield": false, "block": "weapon", "player": false,
+		"shield": false, "block": "weapon", "block_reduce": 0.7, "block_angle_deg": 60.0, "reach": 2.0, "damage": 32.0,
+		"windup": 0.28, "swing": 0.20, "recover": 0.32, "arc_deg": 170.0, "max_targets": 5, "knockback": 1.3, "attack_move": 0.4, "intercept_slow": 0.5,
 		"troop": {"reach": 2.0, "dmg_min": 15.0, "dmg_max": 21.0, "cd_min": 1.6, "cd_max": 2.2, "arc_deg": 160.0, "max_targets": 2, "knock": 1.3,
 			"foot": {"max_targets": 4, "set_spear": 1.0, "set_slow": 0.5}}},
-	{"id": "cav_axe", "name": "騎兵戰斧", "shield_dmg": 1.6, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_hl", "player": false,
+	{"id": "cav_axe", "name": "騎兵戰斧", "shield_dmg": 1.6, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_hl",
+		"reach": 1.5, "damage": 27.0, "windup": 0.22, "swing": 0.16, "recover": 0.28, "arc_deg": 100.0, "max_targets": 2, "knockback": 1.2,
 		"troop": {"reach": 1.5, "dmg_min": 12.0, "dmg_max": 17.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 100.0, "max_targets": 2, "knock": 1.2}},
 	# 2026-12-27 D 斯卡德海姆山貓騎士：騎兵戰斧的長柄版，只長 15 公分
 	{"id": "lynx_axe", "name": "山貓爪斧", "shield_dmg": 1.6, "break_dmg": 0.5, "break_react": "heavy", "layer": "axe_hl", "player": false,
@@ -287,7 +290,8 @@ const ALL := [
 	{"id": "ironrock_mace", "name": "鐵岩錘", "shield_dmg": 1.3, "armor_pierce": 0.33, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hl", "player": false,
 		"troop": {"reach": 1.5, "dmg_min": 14.0, "dmg_max": 18.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 100.0, "max_targets": 2, "knock": 2.2,
 			"foot": {"cd_min": 1.05, "cd_max": 1.45}}},
-	{"id": "cav_mace", "name": "騎兵錘", "shield_dmg": 1.2, "armor_pierce": 0.18, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hl", "player": false,
+	{"id": "cav_mace", "name": "騎兵錘", "shield_dmg": 1.2, "armor_pierce": 0.18, "break_dmg": 0.5, "break_react": "blunt", "layer": "mace_hl",
+		"reach": 1.5, "damage": 20.0, "windup": 0.18, "swing": 0.15, "recover": 0.25, "arc_deg": 100.0, "max_targets": 2, "knockback": 2.0,
 		"troop": {"reach": 1.5, "dmg_min": 11.0, "dmg_max": 15.0, "cd_min": 0.9, "cd_max": 1.3, "arc_deg": 100.0, "max_targets": 2, "knock": 2.0,
 			"foot": {"cd_min": 0.95, "cd_max": 1.35}}},
 	# ===== 2026-12-16 C 伊斯卡爾王國、E 艾森哈特王國（品質用新的裝備條目表現，不用倍率；畫面沿用同類武器的圖層；示意數值，待量測）=====
@@ -414,10 +418,6 @@ const ALL := [
 		"troop": {"reach": 1.3, "dmg_min": 14.0, "dmg_max": 15.0, "cd_min": 0.75, "cd_max": 1.05, "arc_deg": 90.0, "max_targets": 1}},
 	# ===== 測試武器（2027-01-01 Leo）：玩家還沒有的近戰武器，只有「測試武器」場景（WeaponTest）拿得到，攻擊距離由那裡決定 =====
 	# 其他數值同玩家的單手劍、大劍，才比得出距離的差別
-	{"id": "test_cav_sword", "name": "騎兵劍", "layer": "sword", "player": false, "test": true, "reach": 1.55},
-	{"id": "test_cav_greatsword", "prof": "two_hand", "name": "騎兵大劍", "shield_dmg": 1.3, "break_dmg": 0.5, "break_react": "heavy", "layer": "greatsword", "anim": "heavy", "hands": 2,
-		"shield": false, "block": "weapon", "block_reduce": 0.7, "block_angle_deg": 60.0, "player": false, "test": true, "reach": 2.0, "damage": 32.0,
-		"windup": 0.28, "swing": 0.20, "recover": 0.32, "arc_deg": 170.0, "max_targets": 5, "knockback": 1.3, "attack_move": 0.4, "intercept_slow": 0.5},
 	{"id": "test_dagger", "name": "短刀", "layer": "dagger", "player": false, "test": true, "reach": 1.25, "damage": 14.0, "max_targets": 1, "arc_deg": 90.0},
 ]
 static var _resolved: Array = []

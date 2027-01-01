@@ -5427,6 +5427,10 @@ func _move_one(i: int, desired: Vector3, face: Vector3, climb: int, delta: float
 		state[i] = State.IDLE
 
 
+## 出手後目標可以退開多遠還算打中（C++ 的 resolve_strike 同一個數字；玩家的揮砍也用這個，PlayerController._sweep）
+const STRIKE_SLACK := 0.4
+
+
 ## 士兵出手結算（命中幀）：目標是玩家 → 只打玩家；否則在武器距離內、正前方揮砍角度內找敵人，
 ## 由近到遠最多 max_targets 人（主要目標優先）。每個目標各自擲命中率，正面有盾的有機率擋下。
 ## 這等於在命中那一刻對整段揮砍弧做一次扇形檢查，不會因為士兵移動快而漏判。
@@ -5439,7 +5443,7 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 	var acc := _l_acc[l]
 	if tg == TARGET_PLAYER:
 		var tp := _target_pos(tg)
-		var reach_p := _l_reach[l] + 0.4 + (0.9 if player.mounted else 0.0)
+		var reach_p := _l_reach[l] + STRIKE_SLACK + (0.9 if player.mounted else 0.0)
 		if Vector2(tp.x - p.x, tp.z - p.z).length() <= reach_p and rng.randf() < acc and (siege == null or (absf(tp.y - p.y) < 1.8 and not siege.strike_blocked(p, tp))):
 			var pd := rng.randf_range(_l_dmg_min[l], _l_dmg_max[l])
 			if _tslot(i) >= 0:
@@ -5454,7 +5458,7 @@ func _resolve_strike(i: int, p: Vector3, face: Vector3, tg: int) -> void:
 		else:
 			_fx_struck(fx_point, false)
 		return
-	var reach2 := _l_reach[l] + 0.4
+	var reach2 := _l_reach[l] + STRIKE_SLACK
 	var cos_half := _l_cos_half[l]
 	var my_team := team[i]
 	var cand: Array[Vector2] = []

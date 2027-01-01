@@ -10,7 +10,8 @@ const SELL := {"village": 0.25, "castle": 0.4, "city": 0.4}      # 賣出是買�
 const MADE := {"a": "瓦爾德馬克", "b": "承胤", "c": "伊斯卡爾", "d": "斯卡德海姆", "e": "艾森哈特"}
 const KINDS := ["weapon", "shield", "armor", "horse"]
 ## 武器買價；沒列的單手 40、雙手與長桿 60。名字有精製、優質、重型的 ×2，頂級、鋼鐵的 ×3
-const WEAPON := {"dagger": 10, "short_sword": 15, "javelin": 15, "throwing_axe": 15, "spear": 25, "pike": 30, "axe_hs": 30, "bow": 30, "lance": 35}
+const WEAPON := {"dagger": 10, "short_sword": 15, "javelin": 15, "throwing_axe": 15, "spear": 25, "pike": 30, "axe_hs": 30, "bow": 30, "lance": 35,
+	"cav_sword": 50, "cav_greatsword": 70}
 const SHIELD_PER_HP := 0.15
 const ARMOR_PER_REDUCE := 300.0            # 棉甲 30、鎖子甲 75、板甲 120
 const HORSE_BASE := 1.0                    # 血量 × (1 + 馬鎧 × 4)：輕馬 168、戰馬 240、重型 352
@@ -53,10 +54,6 @@ static func sell_price(id: String, s: Dictionary) -> int:
 	return maxi(int(price(id) * float(SELL[s["kind"]])), 1)
 
 
-## 騎兵在馬上用的那一版，拿下來就是一般的武器：玩家撿到能用，價錢一樣
-const ON_FOOT := {"cav_sword": "sword", "cav_axe": "axe_hl", "cav_mace": "mace_hl", "cav_greatsword": "greatsword"}
-
-
 ## 一件盔甲的物品 id。頭、身體記得是哪一國做的、什麼外觀（look = 穿的人的外型，見 ArmorStyles），手套、靴子各國一樣
 static func armor_id(armor: String, nation: String, look := "") -> String:
 	var part: String = UnitDefs.ARMORS[armor]["part"]
@@ -73,9 +70,9 @@ static func kit(d: Dictionary) -> Array:
 	if str(d["id"]).begins_with("ld:"):
 		var ld := LordDefs.by_id(str(d["id"]).get_slice(":", 1).get_slice("@", 0))      # 凌鎮嶽的代號是 guhong，沒有國家開頭
 		made = str(ld.get("fac", made))
-	var out: Array = ["weapon:" + str(ON_FOOT.get(d["weapon_id"], d["weapon_id"]))]
+	var out: Array = ["weapon:" + str(d["weapon_id"])]
 	if d["sidearm_id"] != "":
-		out.append("weapon:" + str(ON_FOOT.get(d["sidearm_id"], d["sidearm_id"])))
+		out.append("weapon:" + str(d["sidearm_id"]))
 	if d["shield_id"] != "none":
 		out.append("shield:" + str(d["shield_id"]))
 	for part in UnitDefs.ARMOR_PARTS:

@@ -22,11 +22,11 @@ const MARKUP := {"weapon": 3.0, "shield": 5.0, "armor": 5.0, "horse": 3.0}
 const FOOD_SELL := 0.4                     # 賣糧是當地糧價的幾成
 ## 各國店裡的武器（玩家能用的，WeaponDefs 的 player）與從第幾階開始有
 const WEAPONS := {
-	"a": {"sword": 1, "spear": 1, "bow": 1, "axe_hl": 1, "mace_hl": 2, "greatsword": 2, "mace_ts": 3},
-	"b": {"sword": 1, "spear": 1, "bow": 1, "mace_hs": 2, "axe_tl": 2, "mace_ts": 3, "modao": 3},
-	"c": {"sword": 1, "spear": 1, "bow": 1, "axe_hs": 1, "axe_hl": 2, "axe_ts": 2, "mace_ts": 2},
+	"a": {"sword": 1, "spear": 1, "bow": 1, "axe_hl": 1, "mace_hl": 2, "greatsword": 2, "mace_ts": 3, "cav_sword": 2, "cav_axe": 2, "cav_mace": 2, "cav_greatsword": 3},
+	"b": {"sword": 1, "spear": 1, "bow": 1, "mace_hs": 2, "axe_tl": 2, "mace_ts": 3, "modao": 3, "cav_sword": 2},
+	"c": {"sword": 1, "spear": 1, "bow": 1, "axe_hs": 1, "axe_hl": 2, "axe_ts": 2, "mace_ts": 2, "cav_sword": 2},
 	"d": {"sword": 1, "axe_hs": 1, "bow": 1, "axe_ts": 1, "greatsword": 2, "axe_hl": 2, "mace_tl": 3, "axe_tl": 3},
-	"e": {"sword": 1, "spear": 1, "mace_hs": 1, "bow": 1, "mace_hl": 2, "greatsword": 2, "mace_ts": 3, "mace_tl": 3},
+	"e": {"sword": 1, "spear": 1, "mace_hs": 1, "bow": 1, "mace_hl": 2, "greatsword": 2, "mace_ts": 3, "mace_tl": 3, "cav_sword": 2},
 }
 
 
