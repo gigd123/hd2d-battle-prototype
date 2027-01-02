@@ -169,9 +169,9 @@ const ARMORS := {
 	"heavy_xbow": {"name": "重札甲", "part": "body", "reduce": 0.22},
 	"elite_xbow": {"name": "精製重札甲", "part": "body", "reduce": 0.24},
 	"light_steel_mail": {"name": "輕鋼鎖子甲", "part": "body", "reduce": 0.27},      # 艾森哈特步兵三件（2～4 階）
-	"breast_jack": {"name": "鋼鐵胸甲衣", "part": "body", "reduce": 0.24},      # 艾森哈特弩兵三件（2～4 階）
-	"xbow_plate": {"name": "弩手板片甲", "part": "body", "reduce": 0.26},
-	"royal_xbow": {"name": "王室弩手甲", "part": "body", "reduce": 0.28},
+	"breast_jack": {"name": "鋼鐵胸甲衣", "part": "body", "reduce": 0.21},      # 艾森哈特弩兵三件（2～4 階）
+	"xbow_plate": {"name": "弩手板片甲", "part": "body", "reduce": 0.23},
+	"royal_xbow": {"name": "王室弩手甲", "part": "body", "reduce": 0.25},
 	"half_plate": {"name": "鋼鐵半身甲", "part": "body", "reduce": 0.31},
 	"royal_guard": {"name": "王室衛士甲", "part": "body", "reduce": 0.35},
 	"wolf": {"name": "狼皮戰甲", "part": "body", "reduce": 0.21, "own": true},
