@@ -910,8 +910,23 @@ msgstr "Cavalry halberd"
 msgid "精製長戟"
 msgstr "Fine halberd"
 
-msgid "精製橫刀"
-msgstr "Fine hengdao"
+msgid "鴻翼橫刀"
+msgstr "Hongyi hengdao"
+
+msgid "承胤長槍"
+msgstr "Chengyin spear"
+
+msgid "承胤精製長槍"
+msgstr "Fine Chengyin spear"
+
+msgid "承胤橫刀"
+msgstr "Chengyin hengdao"
+
+msgid "承胤精製橫刀"
+msgstr "Fine Chengyin hengdao"
+
+msgid "精製陌刀"
+msgstr "Fine modao"
 
 msgid "長距騎弓"
 msgstr "Long-range horse bow"

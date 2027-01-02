@@ -46,23 +46,23 @@ const FACTION := {
 	# 鍵 = 地形（plains、hills、forest、river、snow），值 = 取代地形本身的地面倍率：foot 步兵、弓兵，cav 騎兵。目前只填雪地
 	"terrain_speed": {"snow": {"foot": 0.85, "cav": 0.78}},
 	# 兵器外觀（Leo 2026-12-23，只換畫面、數值照舊）：武器 id → 新美術圖層（tools/sprite_baker/nation_rigs.gd 的 b_weapons）
-	"weapon_art": {"dao": "hengdao", "cav_sword": "hengdao", "sword": "hengdao", "axe_tl": "ji", "ji_fine": "ji", "cav_ji": "ji", "dao_fine": "hengdao"},
+	"weapon_art": {"dao": "hengdao", "cav_sword": "hengdao", "sword": "hengdao", "axe_tl": "ji", "ji_fine": "ji", "cav_ji": "ji", "dao_fine": "hengdao", "dao_b": "hengdao", "dao_b_fine": "hengdao"},
 	"add": [
 		# --- 步兵線（徵召兵起點）---
 		{"id": "b_levy", "name": "承胤徵召步兵", "look": "b_levy", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_STRAW,
 			"upgrades": ["b_spearman", "b_dao_shield"]},
 		{"id": "b_spearman", "name": "承胤長槍兵", "look": "b_spearman", "line": "infantry", "tier": 2, "kit": {"weapon": "spear", "shield": "large_shield"}, "armor": A_FOOT2,
 			"upgrades": ["b_heavy_spear"]},
-		{"id": "b_heavy_spear", "name": "承胤重裝長槍兵", "look": "b_heavy_spear", "line": "infantry", "tier": 3, "kit": {"weapon": "spear", "shield": "large_shield", "over": HEAVY_SPEAR_OVER}, "armor": A_BUREN, "upgrades": ["b_elite_spear"]},
-		# 第 4 階（Leo 2026-12-27）：長槍、大盾刀、陌刀、重弩各一種。武器跟第 3 階同一把（重弩例外：改拿神臂弓，2027-01-02 Leo），差在盔甲與階級的熟練度、體魄、技能；
+		{"id": "b_heavy_spear", "name": "承胤重裝長槍兵", "look": "b_heavy_spear", "line": "infantry", "tier": 3, "kit": {"weapon": "spear_b", "shield": "large_shield", "over": HEAVY_SPEAR_OVER}, "armor": A_BUREN, "upgrades": ["b_elite_spear"]},
+		# 第 4 階（Leo 2026-12-27）：長槍、大盾刀、陌刀、重弩各一種。武器是第 3 階的精製版（2027-01-03 Leo），重弩改拿神臂弓（2027-01-02 Leo）；
 		# 盔甲（2027-01-01）：長槍 65%、大盾刀 67%、陌刀 65%、重弩 53%（鴻翼戟衛 68%）。騎兵線刻意不做第 4 階
-		{"id": "b_elite_spear", "name": "承胤精銳重裝長槍兵", "look": "b_elite_spear", "line": "infantry", "tier": 4, "kit": {"weapon": "spear", "shield": "large_shield", "over": HEAVY_SPEAR_OVER}, "armor": A_ELITE_BUREN, "upgrades": []},
+		{"id": "b_elite_spear", "name": "承胤精銳重裝長槍兵", "look": "b_elite_spear", "line": "infantry", "tier": 4, "kit": {"weapon": "spear_b_fine", "shield": "large_shield", "over": HEAVY_SPEAR_OVER}, "armor": A_ELITE_BUREN, "upgrades": []},
 		{"id": "b_dao_shield", "name": "承胤刀盾兵", "look": "b_dao_shield", "line": "infantry", "tier": 2, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": A_FOOT2,
 			"upgrades": ["b_heavy_dao", "b_modao"]},
-		{"id": "b_heavy_dao", "name": "承胤大盾刀兵", "look": "b_heavy_dao", "line": "infantry", "tier": 3, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": A_SHANWEN, "upgrades": ["b_elite_dao"]},
-		{"id": "b_elite_dao", "name": "承胤精銳大盾刀兵", "look": "b_elite_dao", "line": "infantry", "tier": 4, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": A_ELITE_SHANWEN, "upgrades": []},
+		{"id": "b_heavy_dao", "name": "承胤大盾刀兵", "look": "b_heavy_dao", "line": "infantry", "tier": 3, "kit": {"weapon": "dao_b", "shield": "large_shield"}, "armor": A_SHANWEN, "upgrades": ["b_elite_dao"]},
+		{"id": "b_elite_dao", "name": "承胤精銳大盾刀兵", "look": "b_elite_dao", "line": "infantry", "tier": 4, "kit": {"weapon": "dao_b_fine", "shield": "large_shield"}, "armor": A_ELITE_SHANWEN, "upgrades": []},
 		{"id": "b_modao", "name": "承胤陌刀兵", "look": "b_modao", "line": "infantry", "tier": 3, "kit": {"weapon": "modao"}, "armor": A_MODAO, "upgrades": ["b_elite_modao"]},
-		{"id": "b_elite_modao", "name": "承胤精銳陌刀兵", "look": "b_elite_modao", "line": "infantry", "tier": 4, "kit": {"weapon": "modao"}, "armor": A_ELITE_MODAO, "upgrades": []},
+		{"id": "b_elite_modao", "name": "承胤精銳陌刀兵", "look": "b_elite_modao", "line": "infantry", "tier": 4, "kit": {"weapon": "modao_fine"}, "armor": A_ELITE_MODAO, "upgrades": []},
 		# --- 遠程線（徵召兵起點）：近身一律拿刀＋小盾（Leo 2026-12-16）。強弓手 2027-01-02 Leo 拿掉（沒有特點，換成弩兵戰績不變），圖 look_b_strongbow 留著 ---
 		{"id": "b_levy_archer", "name": "承胤徵召弓手", "look": "b_levy_archer", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_STRAW,
 			"upgrades": ["b_crossbow"]},
