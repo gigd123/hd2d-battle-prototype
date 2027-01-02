@@ -1025,9 +1025,7 @@ func spawn_from_setup(st: BattleSetup) -> void:
 	_clear()
 	_reset_arrows()
 	var size := terrain.size_m
-	# 雙方陣線距離 = 弓兵射程 + 緩衝；特大地圖（640 m）拉到約 180 m，開戰前有推進與調動的時間
-	var buffer := 20.0 if size <= 160 else (28.0 if size <= 240 else (38.0 if size <= 320 else 138.0))
-	deploy_gap = ARCHER_RANGE + buffer
+	deploy_gap = BattleSetup.start_gap(size)
 	ai_team = [st.player_side != 0, st.player_side != 1]
 	ai_mode = st.ai_mode.duplicate()
 	time_limit = st.time_limit

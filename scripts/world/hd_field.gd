@@ -161,6 +161,7 @@ func _build_ground() -> void:
 	_ground_mat.set_shader_parameter("dirt_tint", Color.WHITE.lerp(MOOD_DIRT, mood))
 	_ground_mat.set_shader_parameter("steep", _look["steep"])
 	_ground_mat.set_shader_parameter("road_on", _look["road"])
+	_ground_mat.set_shader_parameter("road_at", terrain.road_line())
 	_ground_mat.set_shader_parameter("alt_mode", _look["alt_mode"])
 	if terrain.siege_layout:
 		# 城內鋪石、城門前與牆腳踩成泥地（範圍見 siege_ground.gdshaderinc）
@@ -407,6 +408,7 @@ func _build_grass() -> void:
 		if terrain.moat_x.y > terrain.moat_x.x:
 			m.set_shader_parameter("water_level", terrain.water_level - 0.3)     # 護城河邊到城前的草照長
 		m.set_shader_parameter("road_on", _look["road"])
+		m.set_shader_parameter("road_at", terrain.road_line())
 		m.set_shader_parameter("shore_m", kind[4])
 		m.set_shader_parameter("siege", terrain.siege_layout)
 		m.set_shader_parameter("siege_at", terrain.siege_at)

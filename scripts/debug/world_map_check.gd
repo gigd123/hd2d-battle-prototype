@@ -468,7 +468,9 @@ func _melee() -> void:
 	# 分批進場：場上最多 JOIN_MEN 人，其餘在場外；空出位置就進場，人數一直對得起來
 	var late := [0, 1].map(func(t): return bm.waves.waiting(t) if bm.waves != null else 0)
 	var total := [b.us, b.them].map(func(t): return t.reduce(func(n, p): return n + WorldState.count(p, "n"), 0))
-	chk("超過 %d 人的在場外等" % WorldDefs.JOIN_MEN, late.max() > 0 and [0, 1].all(func(t): return bm.alive_count[t] <= WorldDefs.JOIN_MEN and bm.alive_count[t] + late[t] == total[t] and total[t] <= WorldDefs.JOIN_ALL), "場上 %s、場外 %s" % [bm.alive_count, late])
+	var caps := WorldFight.field_caps(b.us, b.them)
+	chk("場上合計不超過設定，照兵力比例分，多的在場外等", late.max() > 0 and caps[0] + caps[1] == GameConfig.field_men and absf(float(caps[0]) / caps[1] - float(total[0]) / total[1]) < 0.02
+		and [0, 1].all(func(t): return bm.alive_count[t] == caps[t] and bm.alive_count[t] + late[t] == total[t] and total[t] <= WorldDefs.JOIN_ALL), "場上 %s、場外 %s" % [bm.alive_count, late])
 	if late.max() > 0:
 		for t in 2:                            # 場上先少 200 人
 			var k := 0
@@ -489,7 +491,7 @@ func _melee() -> void:
 		var counted := [0, 0]
 		for i in bm.count:
 			counted[bm.team[i]] += int(bm.state[i] != BattleManager.State.DEAD)
-		chk("空出位置就進場一批", fine and [0, 1].all(func(t): return (came[t] > 0) == (late[t] > 0) and counted[t] == bm.alive_count[t] and bm.alive_count[t] <= WorldDefs.JOIN_MEN), "進場 %s" % [came])
+		chk("空出位置就進場一批", fine and [0, 1].all(func(t): return came[t] >= mini(late[t], 50) and counted[t] == bm.alive_count[t] and bm.alive_count[t] <= caps[t]), "進場 %s" % [came])
 		got = BattleResult.capture(bm)
 		chk("戰果：場外的算活著，總數不變", [0, 1].all(func(t): return got.total(t, "start") == total[t] and got.total(t, "dead") == 200 and got.total(t, "alive") == total[t] - 200))
 	field.free()
@@ -1092,7 +1094,7 @@ func _raids() -> void:
 		row["cap"] = int(row["cap"]) * 40
 	var b := WorldBattle.create(w, foe["id"])
 	b.can_save = false
-	chk("玩家對部落開戰：領主本人上場，附近的部落一起上", b.setup.nation[1] == foe["nation"] and b.setup.armies[1][0]["loadout"] == LordDefs.config_id(WorldTribes.lord(foe["id"])["look"]) and b.them.size() == tribal.call(w).size() and b.setup.side_total(1) == b.them.reduce(func(n, p): return n + WorldState.count(p, "n"), 0))
+	chk("玩家對部落開戰：領主本人上場，附近的部落一起上", b.setup.nation[1] == foe["nation"] and b.setup.armies[1][0]["loadout"] == LordDefs.config_id(WorldTribes.lord(foe["id"])["look"]) and b.them.size() == tribal.call(w).size() and b.setup.side_total(1) + b.setup.waves[1].reduce(func(n, r): return n + int(r["count"]), 0) == b.them.reduce(func(n, p): return n + WorldState.count(p, "n"), 0))
 	w.go_party("lord_b_wall_south", foe["id"])
 	b.auto_resolve()
 	w.tick()

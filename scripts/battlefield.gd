@@ -81,6 +81,9 @@ func _ready() -> void:
 	elif setup:
 		terrain.size_m = setup.resolved_map_size()
 		terrain.clear_field = parade != null
+		terrain.tree_share = setup.tree_share
+		if parade == null and wtest == null:
+			terrain.field = FieldLayout.create(setup.terrain_type, setup)
 	if GameConfig.siege_mode and GameConfig.siege_side < 0:
 		GameConfig.siege_side = 0
 		_show_side_picker()
@@ -256,7 +259,7 @@ func _ready() -> void:
 			var side := battle.town.role(setup.player_side)
 			hud.toast(Lang.t("{0}{1}：你是{2}（{3} 人）。{4}" if GameConfig.world_battle != null else "{0}{1}：你是{2}（{3} 人）。{4}（Esc → 測試功能可換邊）", [raid["name"], "街道戰" if GameConfig.street_mode() else "", ["攻方", "守方"][side], battle.alive_count[setup.player_side], ["部隊等你下令，路不通會自己繞過房子", "部隊守在各個路口等你下令"][side]]), 6.0)
 		else:
-			hud.toast(Lang.t("場地：{0}　{1}（{2} m）　Esc 暫停／回選單", [terrain.type_name(), BattleTerrain.TYPE_HINTS[terrain.terrain_type], terrain.size_m]), 4.0)
+			hud.toast(Lang.t("場地：{0}　{1}（{2} m）　Esc 暫停／回選單", [terrain.type_name(), terrain.hint(setup.player_side if setup else -1), terrain.size_m]), 6.0)
 
 
 func _spawn_player_and_horse(at: Vector3) -> void:
@@ -386,6 +389,14 @@ func run_test(id: String) -> bool:
 			GameConfig.parade = false
 			GameConfig.siege_mode = false
 			GameConfig.next_terrain()
+			_reload_scene()
+			return true
+		"new_ground":                       # 場地不變，換一個版型與種子
+			GameConfig.parade = false
+			GameConfig.siege_mode = false
+			GameConfig.setup.layout = FieldLayout.AUTO
+			GameConfig.setup.ground = FieldLayout.AUTO
+			GameConfig.setup.seed_value = randi() % 100000
 			_reload_scene()
 			return true
 		"random_terrain":

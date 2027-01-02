@@ -78,6 +78,42 @@ static func build_sound(parent: Control) -> void:
 		s.tree_exiting.connect(SoundSettings.save)     # 用鍵盤或點軌道調的也要記住
 
 
+## 戰場人數：野戰一次最多幾人在場上（雙方合計），下一場開始生效
+static func build_field_men(parent: Control) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	parent.add_child(row)
+	var l := Label.new()
+	l.text = "野戰上場人數（雙方合計）"
+	row.add_child(l)
+	var o := OptionButton.new()
+	for n: int in BattleSetup.FIELD_OPTIONS:
+		o.add_item(Lang.t("{0} 人", [n]))
+	o.select(maxi(BattleSetup.FIELD_OPTIONS.find(GameConfig.field_men), 0))
+	o.custom_minimum_size = Vector2(150, 0)
+	o.item_selected.connect(func(i: int): GameConfig.set_field_men(BattleSetup.FIELD_OPTIONS[i]))
+	row.add_child(o)
+	var note := Label.new()
+	note.text = "人數依兩軍兵力分配，多的人分批進場。電腦跑不順就調低，1500 人以上建議用好的電腦。\n下一場野戰開始生效；攻城和守城不受影響。"
+	note.modulate = Color(1, 1, 1, 0.6)
+	note.add_theme_font_size_override("font_size", 14)
+	parent.add_child(note)
+
+
+## 千人對千人測試場：看本機 FPS 用。trees = 樹放幾成
+static func thousand(trees: float) -> BattleSetup:
+	var s := BattleSetup.make_default()
+	s.apply_nation(0, "a", 1000)
+	s.apply_nation(1, "b", 1000)
+	s.terrain_type = BattleTerrain.Type.HILLS
+	s.layout = "valley"
+	s.ground = "even"
+	s.player_mounted = true
+	s.player_respawn = true
+	s.tree_share = trees
+	return s
+
+
 ## 測試功能按鈕。bf = 戰場（初始選單時是 null，只列全域設定與攻城戰入口）。
 ## after(reloaded) 在每次點選後呼叫：reloaded = true 表示場景要切換了，選單應該關掉；否則重建頁面更新文字。
 static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> void:
@@ -128,6 +164,15 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 		TownScene.enter(parent.get_tree(), id)
 		after.call(true))
 	if bf == null:
+		for e: Array in [["千人對千人測試場（樹木正常）", 1.0], ["千人對千人測試場（樹木一半）", 0.5]]:
+			add.call(e[0], func():
+				GameConfig.setup = thousand(e[1])
+				GameConfig.siege_mode = false
+				GameConfig.parade = false
+				GameConfig.from_menu = true
+				GameConfig.hud_debug = true        # 左下角直接看 FPS
+				after.call(true)
+				parent.get_tree().change_scene_to_file("res://scenes/battlefield.tscn"))
 		for k: Array in [["yard", "測試武器：打木人（不還手）"], ["fight", "測試武器：跟士兵實戰"]]:
 			add.call(k[1], func():
 				GameConfig.siege_mode = false
@@ -178,6 +223,7 @@ static func build_tests(parent: Control, bf: Battlefield, after: Callable) -> vo
 	add.call("離開閱兵場" if bf.parade and bf.wtest == null else "兵種閱兵場（各國所有兵種）", run.bind("parade"))
 	add.call(Lang.t("下一個場地（目前：{0}）", [bf.terrain.type_name()]), run.bind("next_terrain"))
 	add.call("隨機場地", run.bind("random_terrain"))
+	add.call("重抽地形（場地不變）", run.bind("new_ground"))
 	if GameConfig.siege_mode:
 		add.call("切換到野戰", run.bind("siege"))
 	for c: Array in SiegeLayout.choices():
