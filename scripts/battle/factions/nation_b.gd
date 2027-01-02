@@ -47,7 +47,7 @@ const FACTION := {
 		{"id": "b_spearman", "name": "承胤長槍兵", "look": "b_spearman", "line": "infantry", "tier": 2, "kit": {"weapon": "spear", "shield": "large_shield"}, "armor": A_FOOT2,
 			"upgrades": ["b_heavy_spear"]},
 		{"id": "b_heavy_spear", "name": "承胤重裝長槍兵", "look": "b_heavy_spear", "line": "infantry", "tier": 3, "kit": {"weapon": "spear", "shield": "large_shield", "over": HEAVY_SPEAR_OVER}, "armor": A_BUREN, "upgrades": ["b_elite_spear"]},
-		# 第 4 階（Leo 2026-12-27）：長槍、大盾刀、陌刀、重弩各一種。武器跟第 3 階同一把，差在盔甲與階級的熟練度、體魄、技能；
+		# 第 4 階（Leo 2026-12-27）：長槍、大盾刀、陌刀、重弩各一種。武器跟第 3 階同一把（重弩例外：改拿神臂弓，2027-01-02 Leo），差在盔甲與階級的熟練度、體魄、技能；
 		# 盔甲（2027-01-01）：長槍 65%、大盾刀 67%、陌刀 65%、重弩 54%（鴻翼戟衛 68%）。騎兵線刻意不做第 4 階
 		{"id": "b_elite_spear", "name": "承胤精銳重裝長槍兵", "look": "b_elite_spear", "line": "infantry", "tier": 4, "kit": {"weapon": "spear", "shield": "large_shield", "over": HEAVY_SPEAR_OVER}, "armor": A_ELITE_BUREN, "upgrades": []},
 		{"id": "b_dao_shield", "name": "承胤刀盾兵", "look": "b_dao_shield", "line": "infantry", "tier": 2, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": A_FOOT2,
@@ -64,7 +64,7 @@ const FACTION := {
 			"tags": ["anti_armor"], "upgrades": ["b_heavy_xbow"]},
 		{"id": "b_heavy_xbow", "name": "承胤重弩兵", "look": "b_heavy_xbow", "line": "archer", "tier": 3, "kit": {"weapon": "heavy_crossbow_b", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_MEDIUM,
 			"tags": ["anti_armor"], "upgrades": ["b_elite_xbow"]},
-		{"id": "b_elite_xbow", "name": "承胤精銳重弩兵", "look": "b_elite_xbow", "line": "archer", "tier": 4, "kit": {"weapon": "heavy_crossbow_b", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_HEAVY, "tags": ["anti_armor"], "upgrades": []},
+		{"id": "b_elite_xbow", "name": "承胤精銳重弩兵", "look": "b_elite_xbow", "line": "archer", "tier": 4, "kit": {"weapon": "shenbi_xbow", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_HEAVY, "tags": ["anti_armor"], "upgrades": []},
 		# --- 騎兵線（徵召兵起點）---
 		{"id": "b_levy_rider", "name": "承胤徵召騎手", "look": "b_levy_rider", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_NONE,
 			"horse": "light_horse_b_levy", "upgrades": ["b_light_cav", "b_armored_cav"]},

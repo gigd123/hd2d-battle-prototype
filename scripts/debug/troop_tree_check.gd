@@ -114,6 +114,8 @@ func _ready() -> void:
 		"%s %.2f %s" % [royal["prof"]["polearm"], royal["armor_reduce"], royal["horse"]])
 	var hx := UnitDefs.get_def(UnitDefs.index_of("tt:b:b_heavy_xbow"))
 	chk("B 國重弩兵：用 B 國的重弩、帶反重甲標籤", hx["weapon_id"] == "heavy_crossbow_b" and (hx["tags"] as Array).has("anti_armor"), "%s %s" % [hx["weapon_id"], hx["tags"]])
+	chk("承胤精銳重弩兵拿神臂弓，武器名沒有「東方」", UnitDefs.get_def(UnitDefs.index_of("tt:b:b_elite_xbow"))["weapon_id"] == "shenbi_xbow"
+		and WeaponDefs.ALL.all(func(w): return not str(w["name"]).contains("東方")))
 	# B 國第 4 階步兵與弩兵（Leo 2026-12-27）：熟練度 80、從第 3 階升上來；步兵每升一階，四個部位的盔甲都要變好（Leo 2027-01-02）；騎兵沒有第 4 階
 	for q in [["b_heavy_spear", "b_elite_spear", 0.65, "polearm"], ["b_heavy_dao", "b_elite_dao", 0.67, "one_hand"], ["b_modao", "b_elite_modao", 0.65, "two_hand"], ["b_heavy_xbow", "b_elite_xbow", 0.54, "crossbow"]]:
 		var e4 := UnitDefs.get_def(UnitDefs.index_of("tt:b:" + q[1]))

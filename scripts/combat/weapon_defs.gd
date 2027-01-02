@@ -341,18 +341,18 @@ const ALL := [
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
 		"troop": {"range": 54.0, "shot_cd_min": 7.0, "shot_cd_max": 8.4, "shot_anim": 5.8, "reload": true, "proj_dmg": 2.9, "pcrit": 0.01, "pierce": 0.6,
 			"spread": 0.02, "ammo": 30, "proj_shield": 1.5, "proj": "bolt"}},
-	# ===== 2026-12-23 B 國的弩（Leo：B 的弩跟 A 不同，射速較快；E 高階兵的弩傷害更高、射速略慢於 B。名字先隨意，之後再改）=====
+	# ===== 2026-12-23 B 國的弩（Leo：B 的弩跟 A 不同，射速較快；E 高階兵的弩傷害更高、射速略慢於 B；名字 2027-01-02 Leo 從「東方」改成「承胤」）=====
 	# 單發比同級的弩輕一點，上弦快約一成
-	{"id": "crossbow_b", "prof": "crossbow", "name": "東方弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
+	{"id": "crossbow_b", "prof": "crossbow", "name": "承胤弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
 		"troop": {"range": 46.0, "shot_cd_min": 4.0, "shot_cd_max": 5.0, "shot_anim": 3.3, "reload": true, "proj_dmg": 1.6, "pcrit": 0.02, "pierce": 0.5,
 			"spread": 0.02, "ammo": 30, "proj_shield": 1.0, "proj": "bolt"}},
-	{"id": "heavy_crossbow_b", "prof": "crossbow", "name": "東方重弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
+	{"id": "heavy_crossbow_b", "prof": "crossbow", "name": "承胤重弩", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
 		"troop": {"range": 52.0, "shot_cd_min": 6.1, "shot_cd_max": 7.3, "shot_anim": 5.0, "reload": true, "proj_dmg": 2.3, "pcrit": 0.01, "pierce": 0.5,
 			"spread": 0.022, "ammo": 30, "proj_shield": 1.4, "proj": "bolt"}},
-	# ===== 2026-12-24 鴻翼背嵬（B 國長城派系領主專屬；背在身上的第二把武器；箭數 Leo 2026-12-27：弩 20、弓 15）=====
-	# 神臂弓：腳踏上弦的強弩，射程、穿甲跟東方重弩同級，上弦快一點
+	# ===== 2026-12-24 鴻翼背嵬（B 國長城派系領主的兵；背在身上的第二把武器；箭數 Leo 2026-12-27：弩 20、弓 15）=====
+	# 神臂弓：腳踏上弦的強弩，射程跟承胤重弩一樣，穿甲高一點、單發輕一點、上弦慢一點。2027-01-02 起承胤精銳重弩兵也用（Leo）
 	{"id": "shenbi_xbow", "prof": "crossbow", "name": "神臂弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
 		"troop": {"range": 52.0, "shot_cd_min": 6.4, "shot_cd_max": 7.6, "shot_anim": 5.2, "reload": true, "proj_dmg": 2.0, "pcrit": 0.01, "pierce": 0.6,
