@@ -7,14 +7,14 @@ const SETS := {
 	# 步兵線
 	"b_levy": ["armor_hemp_coat", "helm_headcloth", "shield_rattan", "weapon_spear_plain"],
 	"b_spearman": ["armor_short_lamellar", "helm_iron_pot", "shield_six_corner", "weapon_spear_tassel"],
-	"b_heavy_spear": ["armor_buren", "helm_buren", "shield_tower", "weapon_spear_bronze"],
+	"b_heavy_spear": ["armor_buren", "helm_buren", "shield_tower", "weapon_spear_b"],
 	"b_halberd": ["armor_shanwen_long", "helm_wing_dome", "weapon_ji"],
 	"b_dao_shield": ["armor_hide_lamellar", "helm_leather_dome", "shield_round_red", "weapon_hengdao"],
-	"b_heavy_dao": ["armor_shanwen", "helm_dome_tassel", "shield_long_red", "weapon_shoudao"],
+	"b_heavy_dao": ["armor_shanwen", "helm_dome_tassel", "shield_long_red", "weapon_dao_b"],
 	"b_modao": ["armor_buren_half", "helm_high_plume"],
 	# 第 4 階（2026-12-27）：同一條線的甲再加一層，青銅與明光圓護變多、兩肩獸首、短披風；飛鴻與黑紅披風是鴻翼背嵬的，這裡不用
-	"b_elite_spear": ["armor_elite_buren", "helm_elite_veil", "shield_elite_tower", "weapon_spear_wing"],
-	"b_elite_dao": ["armor_elite_shanwen", "helm_elite_crest", "shield_elite_long", "weapon_shoudao_bronze"],
+	"b_elite_spear": ["armor_elite_buren", "helm_elite_veil", "shield_elite_tower", "weapon_spear_b_fine"],
+	"b_elite_dao": ["armor_elite_shanwen", "helm_elite_crest", "shield_elite_long", "weapon_dao_b_fine"],
 	"b_elite_modao": ["armor_elite_modao", "helm_elite_mask"],
 	# 弓弩線
 	"b_levy_archer": ["armor_hemp_coat", "helm_bamboo_hat", "quiver_hip", "shield_rattan", "weapon_hengdao"],
@@ -1087,3 +1087,50 @@ static func shield_elite_lacquer(root: Node3D) -> void:
 ## 青銅口的黑漆弩箭袋（精銳重弩兵）
 static func quiver_elite(root: Node3D) -> void:
 	_quiver(root, B_BLACK, 0.32, B_BRONZE)
+
+
+# ---------------------------------------------------------------------------
+# 承胤步兵線的兵器（Leo 2027-01-03：第 3 階換新模型、承胤長槍偏中式；精製版同一個模型，青銅換成金、多一節金箍）
+# ---------------------------------------------------------------------------
+const GILT := Color(0.80, 0.56, 0.16)
+
+
+## 承胤長槍：黑漆長桿纏紅繩、柳葉形長槍頭起脊、青銅吞口、一大把垂下來的紅纓
+static func weapon_spear_b(root: Node3D, trim := B_BRONZE, fine := false) -> void:
+	var w := _j(root, "WeaponMount")
+	_cyl(w, "Haft", 0.023, 0.026, 2.05, Vector3(0, 0.525, 0), B_BLACK)
+	_cyl(w, "MetalButt", 0.040, 0.016, 0.15, Vector3(0, -0.53, 0), trim)
+	for y in [-0.22, 0.30, 0.82]:
+		_cyl(w, "Wrap", 0.031, 0.031, 0.16, Vector3(0, y, 0), B_RED)
+	# 紅纓：上窄下寬的一束，往下散開
+	_loft(w, "Tassel", [[1.50, 0.040, 0.040], [1.42, 0.085, 0.085], [1.30, 0.105, 0.105], [1.12, 0.135, 0.135]], B_RED)
+	_loft(w, "TasselLow", [[1.15, 0.085, 0.085], [1.03, 0.060, 0.060]], B_RED_D)
+	_cyl(w, "MetalCollar", 0.036, 0.050, 0.10, Vector3(0, 1.53, 0), trim)
+	_ball(w, "MetalThroat", Vector3(0.12, 0.09, 0.09), Vector3(0, 1.60, 0), trim)
+	_slab(w, "MetalBlade", [[-0.026, 1.62], [0.026, 1.62], [0.082, 1.74], [0.064, 1.88], [0.0, 2.08], [-0.064, 1.88], [-0.082, 1.74]], BLADE, "blade", 0.0, 0.016)
+	_slab(w, "MetalRidge", [[-0.011, 1.63], [0.011, 1.63], [0.0, 1.95]], STEEL_D, "blade", 0.0, 0.026)
+	if fine:
+		for y in [0.10, 0.62, 1.06]:
+			_cyl(w, "MetalBand", 0.034, 0.034, 0.06, Vector3(0, y, 0), trim)
+
+
+static func weapon_spear_b_fine(root: Node3D) -> void:
+	weapon_spear_b(root, GILT, true)
+
+
+## 承胤橫刀：比一般的刀長而寬的直刃，斜切刀尖、深色刀背，圓盤護手，大環首繫紅穗
+static func weapon_dao_b(root: Node3D, trim := B_BRONZE, fine := false) -> void:
+	var w := _j(root, "WeaponMount")
+	_cyl(w, "Grip", 0.022, 0.024, 0.20, Vector3(0, -0.02, 0), B_BLACK)
+	_cyl(w, "Wrap", 0.027, 0.027, 0.05, Vector3(0, -0.02, 0), B_RED)
+	_cyl(w, "MetalGuard", 0.085, 0.085, 0.035, Vector3(0.005, 0.09, 0), trim)
+	_box(w, "MetalThroat", Vector3(0.095, 0.09, 0.040), Vector3(0.005, 0.145, 0), trim)
+	_ball(w, "MetalRingPommel", Vector3(0.11, 0.11, 0.045), Vector3(0, -0.16, 0), trim)
+	_slab(w, "MetalBlade", [[-0.050, 0.17], [0.064, 0.17], [0.064, 0.88], [-0.050, 1.06]], BLADE, "blade", 0.0, 0.012)
+	_slab(w, "MetalSpine", [[-0.056, 0.17], [-0.022, 0.17], [-0.022, 0.96], [-0.056, 1.00]], trim if fine else STEEL_D, "blade", 0.0, 0.020)
+	for k in 3:
+		_ball(w, "Tassel", Vector3(0.065, 0.10, 0.065) * (1.0 - 0.12 * k), Vector3(0, -0.24 - 0.075 * k, 0), B_RED)
+
+
+static func weapon_dao_b_fine(root: Node3D) -> void:
+	weapon_dao_b(root, GILT, true)

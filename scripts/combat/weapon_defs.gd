@@ -395,8 +395,8 @@ const ALL := [
 		"shield": false, "block": "weapon", "player": false,
 		"troop": {"reach": 2.4, "dmg_min": 14.0, "dmg_max": 19.0, "cd_min": 1.6, "cd_max": 2.1, "arc_deg": 70.0, "max_targets": 2,
 			"knock": 1.4, "min_dist": 1.0, "close_mult": 0.6, "backoff": true, "vs_cavalry": 1.0, "set_spear": 0.8, "set_slow": 0.55, "cav_pierce": 0.1}},
-	# 精製橫刀（步兵、騎兵）：比刀利一點、略能破甲
-	{"id": "dao_fine", "name": "精製橫刀", "layer": "sword", "player": false, "shield_dmg": 1.1, "break_dmg": 0.3, "crit": 0.01, "armor_pierce": 0.1,
+	# 鴻翼橫刀（鴻翼戟衛；2027-01-03 改名，原本叫精製橫刀）：比刀利一點、略能破甲
+	{"id": "dao_fine", "name": "鴻翼橫刀", "layer": "sword", "player": false, "shield_dmg": 1.1, "break_dmg": 0.3, "crit": 0.01, "armor_pierce": 0.1,
 		"troop": {"reach": 1.5, "dmg_min": 13.0, "dmg_max": 19.0, "cd_min": 0.95, "cd_max": 1.35, "arc_deg": 110.0, "max_targets": 2}},
 	# ===== 2026-12-24 蠻族（兵種線草案的起始值，待量測）=====
 	# 長距騎弓（蒼原遊牧的鷹眼騎射）：優質騎弓的射程再遠一點、準一點
@@ -419,6 +419,34 @@ const ALL := [
 	# ===== 測試武器（2027-01-01 Leo）：玩家還沒有的近戰武器，只有「測試武器」場景（WeaponTest）拿得到，攻擊距離由那裡決定 =====
 	# 其他數值同玩家的單手劍、大劍，才比得出距離的差別
 	{"id": "test_dagger", "name": "短刀", "layer": "dagger", "player": false, "test": true, "reach": 1.25, "damage": 14.0, "max_targets": 1, "arc_deg": 90.0},
+	# ===== 2027-01-03 承胤步兵線（Leo：升階要換武器；精製 = 同一個模型的升級版，只加數值與金飾）=====
+	# 出手、距離、人數都跟原本的長槍、刀、陌刀一樣，只加傷害，第 4 階再加 5% 破甲。反騎兵加成在兵種（nation_b.gd 的 HEAVY_SPEAR_OVER），不在武器
+	# 長槍與陌刀玩家撿到可以用（原本那把就能用），畫面沿用玩家的長槍、陌刀；刀跟原本一樣只能賣
+	{"id": "spear_b", "prof": "polearm", "name": "承胤長槍", "layer": "spear", "kind": "thrust", "anim": "thrust",
+		"reach": 2.1, "damage": 24.0, "speed_damage": 4.2,
+		"windup": 0.20, "swing": 0.14, "recover": 0.30, "max_targets": 2,
+		"min_dist": 1.1, "close_mult": 0.35, "stuck": true, "intercept_slow": 0.25,
+		"couch_dmg": 14.0, "couch_per_speed": 3.0, "couch_shield": 3.0, "couch_break": 0.3,
+		"troop": {"reach": 2.1, "dmg_min": 11.0, "dmg_max": 16.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 30.0, "max_targets": 1,
+			"min_dist": 1.5, "close_mult": 0.75, "backoff": true, "set_spear": 1.0, "set_slow": 0.25}},
+	{"id": "spear_b_fine", "prof": "polearm", "name": "承胤精製長槍", "layer": "spear", "kind": "thrust", "anim": "thrust",
+		"reach": 2.1, "damage": 25.5, "speed_damage": 4.2,
+		"windup": 0.20, "swing": 0.14, "recover": 0.30, "max_targets": 2,
+		"min_dist": 1.1, "close_mult": 0.35, "stuck": true, "intercept_slow": 0.25,
+		"couch_dmg": 14.0, "couch_per_speed": 3.0, "couch_shield": 3.0, "couch_break": 0.3,
+		"troop": {"reach": 2.1, "dmg_min": 12.0, "dmg_max": 17.0, "cd_min": 1.0, "cd_max": 1.4, "arc_deg": 30.0, "max_targets": 1,
+			"min_dist": 1.5, "close_mult": 0.75, "backoff": true, "set_spear": 1.0, "set_slow": 0.25}},
+	{"id": "dao_b", "name": "承胤橫刀", "layer": "sword", "player": false, "shield_dmg": 1.1, "break_dmg": 0.3, "crit": 0.01,
+		"troop": {"reach": 1.5, "dmg_min": 13.0, "dmg_max": 19.0, "cd_min": 1.0, "cd_max": 1.45, "arc_deg": 110.0, "max_targets": 2}},
+	{"id": "dao_b_fine", "name": "承胤精製橫刀", "layer": "sword", "player": false, "shield_dmg": 1.1, "break_dmg": 0.3, "crit": 0.01, "armor_pierce": 0.05,
+		"troop": {"reach": 1.5, "dmg_min": 13.0, "dmg_max": 19.0, "cd_min": 1.0, "cd_max": 1.45, "arc_deg": 110.0, "max_targets": 2}},
+	{"id": "modao_fine", "prof": "two_hand", "name": "精製陌刀", "shield_dmg": 1.4, "break_dmg": 0.5, "break_react": "heavy", "armor_pierce": 0.05, "layer": "modao", "anim": "heavy", "hands": 2,
+		"shield": false, "block": "weapon", "block_reduce": 0.65, "block_angle_deg": 60.0,
+		"reach": 2.2, "damage": 36.5, "speed_damage": 3.5,
+		"windup": 0.30, "swing": 0.20, "recover": 0.36, "arc_deg": 140.0, "max_targets": 3,
+		"knockback": 1.3, "min_dist": 0.9, "close_mult": 0.55, "attack_move": 0.4, "intercept_slow": 0.6, "player_vs_charge": 1.4,
+		"troop": {"reach": 2.2, "dmg_min": 18.0, "dmg_max": 26.0, "cd_min": 1.8, "cd_max": 2.4, "arc_deg": 140.0, "max_targets": 3,
+			"knock": 1.3, "set_spear": 1.4, "set_slow": 0.45, "vs_charge": 1.8, "charge_stop": 0.6}},
 ]
 static var _resolved: Array = []
 

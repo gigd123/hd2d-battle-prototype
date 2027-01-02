@@ -11,7 +11,7 @@ const MADE := {"a": "瓦爾德馬克", "b": "承胤", "c": "伊斯卡爾", "d": 
 const KINDS := ["weapon", "shield", "armor", "horse"]
 ## 武器買價；沒列的單手 40、雙手與長桿 60。名字有精製、優質、重型的 ×2，頂級、鋼鐵的 ×3
 const WEAPON := {"dagger": 10, "short_sword": 15, "javelin": 15, "throwing_axe": 15, "spear": 25, "pike": 30, "axe_hs": 30, "bow": 30, "lance": 35,
-	"cav_sword": 50, "cav_greatsword": 70}
+	"cav_sword": 50, "cav_greatsword": 70, "spear_b": 35, "spear_b_fine": 35, "dao_b": 50, "dao_b_fine": 50, "dao_fine": 120}
 const SHIELD_PER_HP := 0.15
 const ARMOR_PER_REDUCE := 300.0            # 棉甲 30、鎖子甲 75、板甲 120
 const HORSE_BASE := 1.0                    # 血量 × (1 + 馬鎧 × 4)：輕甲馬 168、戰馬 240、重型 352
