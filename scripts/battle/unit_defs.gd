@@ -160,11 +160,14 @@ const ARMORS := {
 	"wool_gloves": {"name": "毛線手套", "part": "hands", "reduce": 0.02},
 	"sheepskin": {"name": "羊皮背心", "part": "body", "reduce": 0.07},
 	"quilted_coat": {"name": "絎縫長衣", "part": "body", "reduce": 0.09},
+	"ranger": {"name": "雪境獵裝", "part": "body", "reduce": 0.09, "own": true},
 	"hide_chest": {"name": "硬皮胸甲", "part": "body", "reduce": 0.11},
 	"royal_archer": {"name": "王室弓手甲", "part": "body", "reduce": 0.13},
+	"red_tunic": {"name": "紅布短衣", "part": "body", "reduce": 0.09},      # 斯卡德海姆弓箭手
+	"long_mail": {"name": "長鎖子甲", "part": "body", "reduce": 0.22},      # 斯卡德海姆重裝投矛兵、精銳弓箭手（Leo 2027-01-02）
 	"light_scale": {"name": "輕札甲", "part": "body", "reduce": 0.15},      # 承胤弩兵三件（2～4 階）
-	"heavy_xbow": {"name": "重札甲", "part": "body", "reduce": 0.19},
-	"elite_xbow": {"name": "精製重札甲", "part": "body", "reduce": 0.20},
+	"heavy_xbow": {"name": "重札甲", "part": "body", "reduce": 0.22},
+	"elite_xbow": {"name": "精製重札甲", "part": "body", "reduce": 0.24},
 	"light_steel_mail": {"name": "輕鋼鎖子甲", "part": "body", "reduce": 0.27},      # 艾森哈特步兵三件（2～4 階）
 	"half_plate": {"name": "鋼鐵半身甲", "part": "body", "reduce": 0.31},
 	"royal_guard": {"name": "王室衛士甲", "part": "body", "reduce": 0.35},

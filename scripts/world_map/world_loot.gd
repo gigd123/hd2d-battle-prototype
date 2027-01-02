@@ -28,6 +28,8 @@ const RENAMED := {"armor:mail:b": "armor:shanwen:b", "armor:brigandine:b": "armo
 	"armor:mail:d:maiden_mail": "armor:maiden_armor:d:maiden_mail", "armor:mail:d:maiden_scale": "armor:maiden_armor:d:maiden_scale", "armor:mail:d:maiden_scarf": "armor:maiden_armor:d:maiden_scarf",
 	"armor:gambeson:c:sheepskin": "armor:sheepskin:c", "armor:gambeson:c:quilted_coat": "armor:quilted_coat:c", "armor:gambeson:c:royal_archer": "armor:royal_archer:c",
 	"armor:leather_cap:c:ice_hood": "armor:thick_hood:c:ice_hood", "armor:helmet:c:tall_fur": "armor:light_helm:c:tall_fur",
+	"armor:gambeson:c:ranger": "armor:ranger:c", "armor:leather_cap:c:ranger_hood": "armor:thick_hood:c:ranger_hood", "armor:gambeson:d:red_tunic": "armor:red_tunic:d", "armor:mail:d:long_mail": "armor:long_mail:d",
+	"armor:leather_cap:d:moss_hood": "armor:thick_hood:d:moss_hood", "armor:helmet:d:fur_hood": "armor:light_helm:d:fur_hood",
 	"armor:gambeson:b:xbow_scale": "armor:light_scale:b:xbow_scale", "armor:mail:b:heavy_xbow": "armor:heavy_xbow:b", "armor:mail:b:elite_xbow": "armor:elite_xbow:b",
 	"armor:helmet:b:iron_hat": "armor:light_helm:b:iron_hat", "armor:helmet:b:elite_hat": "armor:great_helm:b:elite_hat",
 	"armor:steel_mail:e:half_plate": "armor:half_plate:e", "armor:plate:e": "armor:royal_guard:e", "armor:helmet:e:sallet": "armor:great_helm:e:sallet", "armor:helmet:e:bucket": "armor:steel_great_helm:e:bucket",

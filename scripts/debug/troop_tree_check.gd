@@ -121,14 +121,14 @@ func _ready() -> void:
 	chk("承胤精銳重弩兵拿神臂弓，武器名沒有「東方」", UnitDefs.get_def(UnitDefs.index_of("tt:b:b_elite_xbow"))["weapon_id"] == "shenbi_xbow"
 		and WeaponDefs.ALL.all(func(w): return not str(w["name"]).contains("東方")))
 	# B 國第 4 階步兵與弩兵（Leo 2026-12-27）：熟練度 80、從第 3 階升上來；步兵每升一階，四個部位的盔甲都要變好（Leo 2027-01-02）；騎兵沒有第 4 階
-	for q in [["b_heavy_spear", "b_elite_spear", 0.65, "polearm"], ["b_heavy_dao", "b_elite_dao", 0.67, "one_hand"], ["b_modao", "b_elite_modao", 0.65, "two_hand"], ["b_heavy_xbow", "b_elite_xbow", 0.49, "crossbow"]]:
+	for q in [["b_heavy_spear", "b_elite_spear", 0.65, "polearm"], ["b_heavy_dao", "b_elite_dao", 0.67, "one_hand"], ["b_modao", "b_elite_modao", 0.65, "two_hand"], ["b_heavy_xbow", "b_elite_xbow", 0.53, "crossbow"]]:
 		var e4 := UnitDefs.get_def(UnitDefs.index_of("tt:b:" + q[1]))
 		chk("B 國%s：第 4 階、盔甲 %d%%、熟練度 80、由第 3 階升級" % [tb[q[1]]["name"], roundi(q[2] * 100)], int(tb[q[1]]["tier"]) == 4 and is_equal_approx(e4["armor_reduce"], q[2])
 			and int(e4["prof"][q[3]]) == 80 and (tb[q[0]]["upgrades"] as Array) == [q[1]] and tb[q[1]]["look"] == q[1])
 	for f in [ta, tb, TroopTree.faction("c")["troops"], td, TroopTree.faction("e")["troops"]]:
 		for id in f:
 			for up in f[id]["upgrades"]:
-				if f[id]["line"] == f[up]["line"] and (f[id]["line"] == "infantry" and up != "d_berserker" or id in ["b_crossbow", "b_heavy_xbow", "c_archer", "c_strongbow"]):      # 狂戰士身體變薄是刻意的
+				if f[id]["line"] == f[up]["line"] and (f[id]["line"] == "infantry" and up != "d_berserker" or id in ["b_crossbow", "b_heavy_xbow", "c_archer", "c_strongbow", "d_javelin", "d_archer"]):      # 狂戰士身體變薄是刻意的
 					var same := UnitDefs.ARMOR_PARTS.filter(func(p): return float(UnitDefs.ARMORS[f[up]["armor"][p]]["reduce"]) <= float(UnitDefs.ARMORS[f[id]["armor"][p]]["reduce"]))
 					chk("升階，頭、身體、手、腳都變好：%s → %s" % [f[id]["name"], f[up]["name"]], same.is_empty(), "沒變好的 %s" % [same])
 	var ar := func(id: String) -> float: return float(UnitDefs.get_def(UnitDefs.index_of("tt:" + id))["armor_reduce"])

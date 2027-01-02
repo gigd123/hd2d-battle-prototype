@@ -22,6 +22,11 @@ const BERSERKER := [
 const A_INF2 := {"head": "light_helm", "body": "mail", "hands": "gloves", "legs": "boots"}                       # 42%
 const A_INF3 := {"head": "helmet", "body": "heavy_pelt", "hands": "studded_gloves", "legs": "studded_greaves"}   # 53%
 const A_INF4 := {"head": "great_helm", "body": "guard_mail", "hands": "gauntlets", "legs": "greaves"}            # 64%
+## 遠程兵（Leo 2027-01-02）：同樣每階四個部位都變好；投矛兵要靠近才丟，比弓箭手厚
+const A_JAV2 := {"head": "light_helm", "body": "gambeson", "hands": "gloves", "legs": "leg_wraps"}               # 25%
+const A_JAV3 := {"head": "helmet", "body": "long_mail", "hands": "studded_gloves", "legs": "boots"}              # 43%
+const A_BOW2 := {"head": "thick_hood", "body": "red_tunic", "hands": "wool_gloves", "legs": "leg_wraps"}         # 20%
+const A_BOW3 := {"head": "light_helm", "body": "long_mail", "hands": "gloves", "legs": "boots"}                  # 39%
 const A_WOLF := {"head": "helmet", "body": "wolf", "hands": "studded_gloves", "legs": "studded_greaves"}         # 45%
 const A_MAIDEN := {"head": "helmet", "body": "maiden_armor", "hands": "studded_gloves", "legs": "studded_greaves"} # 53%
 const ELITE_BERSERKER := [
@@ -105,16 +110,16 @@ const FACTION := {
 		{"id": "d_skirmisher", "name": "斯卡德海姆部族投射兵", "look": "d_skirmisher", "line": "archer", "tier": 1, "armor": TroopTree.A_NONE,
 			"mix": SKIRMISHER_MIX,
 			"upgrades": ["d_javelin", "d_archer"]},
-		{"id": "d_javelin", "name": "斯卡德海姆投矛兵", "look": "d_javelin", "line": "archer", "tier": 2, "armor": TroopTree.A_LIGHT,
+		{"id": "d_javelin", "name": "斯卡德海姆投矛兵", "look": "d_javelin", "line": "archer", "tier": 2, "armor": A_JAV2,
 			"mix": JAVELIN_MIX,
 			"upgrades": ["d_heavy_javelin"]},
-		{"id": "d_heavy_javelin", "name": "斯卡德海姆重裝投矛兵", "look": "d_heavy_javelin", "line": "archer", "tier": 3, "armor": TroopTree.A_MEDIUM,
+		{"id": "d_heavy_javelin", "name": "斯卡德海姆重裝投矛兵", "look": "d_heavy_javelin", "line": "archer", "tier": 3, "armor": A_JAV3,
 			"mix": HEAVY_JAVELIN_MIX,
 			"upgrades": []},
-		{"id": "d_archer", "name": "斯卡德海姆弓箭手", "look": "d_archer", "line": "archer", "tier": 2, "mix": ARCHER_MIX, "armor": TroopTree.A_LIGHT,
+		{"id": "d_archer", "name": "斯卡德海姆弓箭手", "look": "d_archer", "line": "archer", "tier": 2, "mix": ARCHER_MIX, "armor": A_BOW2,
 			"upgrades": ["d_elite_archer"]},
 		{"id": "d_elite_archer", "name": "斯卡德海姆精銳弓箭手", "look": "d_elite_archer", "line": "archer", "tier": 3, "mix": ELITE_ARCHER_MIX,
-			"armor": TroopTree.A_LIGHT_MED, "upgrades": []},
+			"armor": A_BOW3, "upgrades": []},
 		# --- 騎兵線：只有一階（Leo 2026-12-24），少量貴族，直接從第 2 階起；中甲、騎兵劍＋盾、不拿騎槍 ---
 		# 招募金錢還沒做；之後費用訂得比其他國家的第 2 階騎兵略低
 		{"id": "d_clan_rider", "name": "斯卡德海姆輕騎兵", "look": "d_light_cav", "line": "cavalry", "tier": 2, "start": true, "kit": {"weapon": "cav_sword", "shield": "cav_shield"},

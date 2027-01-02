@@ -21,8 +21,8 @@ const A_MODAO := {"head": "helmet", "body": "modao", "hands": "studded_gloves", 
 const A_ELITE_MODAO := {"head": "great_helm", "body": "elite_modao", "hands": "gauntlets", "legs": "greaves"} # 65%
 ## 弩兵（Leo 2027-01-02：減傷每階不用差太多，第 4 階強在神臂弓）
 const A_XBOW2 := {"head": "light_helm", "body": "light_scale", "hands": "gloves", "legs": "leg_wraps"}        # 30%
-const A_XBOW3 := {"head": "helmet", "body": "heavy_xbow", "hands": "studded_gloves", "legs": "boots"}         # 40%
-const A_XBOW4 := {"head": "great_helm", "body": "elite_xbow", "hands": "gauntlets", "legs": "studded_greaves"} # 49%
+const A_XBOW3 := {"head": "helmet", "body": "heavy_xbow", "hands": "studded_gloves", "legs": "boots"}         # 43%
+const A_XBOW4 := {"head": "great_helm", "body": "elite_xbow", "hands": "gauntlets", "legs": "studded_greaves"} # 53%
 const A_MIRROR := {"head": "helmet", "body": "mirror", "hands": "gauntlets", "legs": "boots"}                # 58%（重騎兵）
 
 ## 鴻翼背嵬：精製札甲。減傷 2027-01-01 Leo 調高（戟衛 66 → 68%、驍騎 72 → 75%）。2026-12-27 Leo 指定生命、馬、箭數、熟練度與技能（體魄 9 = 136、8 = 132）
@@ -52,7 +52,7 @@ const FACTION := {
 			"upgrades": ["b_heavy_spear"]},
 		{"id": "b_heavy_spear", "name": "承胤重裝長槍兵", "look": "b_heavy_spear", "line": "infantry", "tier": 3, "kit": {"weapon": "spear", "shield": "large_shield", "over": HEAVY_SPEAR_OVER}, "armor": A_BUREN, "upgrades": ["b_elite_spear"]},
 		# 第 4 階（Leo 2026-12-27）：長槍、大盾刀、陌刀、重弩各一種。武器跟第 3 階同一把（重弩例外：改拿神臂弓，2027-01-02 Leo），差在盔甲與階級的熟練度、體魄、技能；
-		# 盔甲（2027-01-01）：長槍 65%、大盾刀 67%、陌刀 65%、重弩 49%（鴻翼戟衛 68%）。騎兵線刻意不做第 4 階
+		# 盔甲（2027-01-01）：長槍 65%、大盾刀 67%、陌刀 65%、重弩 53%（鴻翼戟衛 68%）。騎兵線刻意不做第 4 階
 		{"id": "b_elite_spear", "name": "承胤精銳重裝長槍兵", "look": "b_elite_spear", "line": "infantry", "tier": 4, "kit": {"weapon": "spear", "shield": "large_shield", "over": HEAVY_SPEAR_OVER}, "armor": A_ELITE_BUREN, "upgrades": []},
 		{"id": "b_dao_shield", "name": "承胤刀盾兵", "look": "b_dao_shield", "line": "infantry", "tier": 2, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": A_FOOT2,
 			"upgrades": ["b_heavy_dao", "b_modao"]},

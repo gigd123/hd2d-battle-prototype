@@ -22,6 +22,7 @@ const A_INF3 := {"head": "helmet", "body": "fur_scale", "hands": "studded_gloves
 ## 弓兵（Leo 2027-01-02）：同樣每階四個部位都變好；比承胤弩兵輕，靠射速與機動
 const A_BOW1 := {"head": "leather_cap", "body": "sheepskin", "hands": "none", "legs": "none"}                 # 12%
 const A_BOW2 := {"head": "thick_hood", "body": "quilted_coat", "hands": "wool_gloves", "legs": "leg_wraps"}   # 20%
+const A_RANGER := {"head": "thick_hood", "body": "ranger", "hands": "wool_gloves", "legs": "leg_wraps"}      # 20%（雪境射手）
 const A_BOW3 := {"head": "light_helm", "body": "hide_chest", "hands": "gloves", "legs": "boots"}              # 28%
 const A_BOW4 := {"head": "helmet", "body": "royal_archer", "hands": "studded_gloves", "legs": "studded_greaves"} # 37%
 const INF_T2 := [
@@ -75,7 +76,7 @@ const FACTION := {
 		{"id": "c_royal_bow", "name": "伊斯卡爾王室弓手", "look": "c_royal_bow", "line": "archer", "tier": 4, "kit": {"weapon": "bow_strong_fine", "sidearm": "axe_hs"}, "armor": A_BOW4,
 			"prof": {"bow": 100}, "skills": {"archery": 8}, "upgrades": []},
 		# 特殊：雪境射手（一次升級；比二階弓強；雪地約等於三階）
-		{"id": "c_ranger", "name": "雪境射手", "look": "c_ranger", "line": "archer", "tier": 2, "kit": {"weapon": "bow_strong", "sidearm": "axe_hs"}, "armor": TroopTree.A_LIGHT,
+		{"id": "c_ranger", "name": "雪境射手", "look": "c_ranger", "line": "archer", "tier": 2, "kit": {"weapon": "bow_strong", "sidearm": "axe_hs"}, "armor": A_RANGER,
 			"prof": {"bow": 75}, "skills": {"archery": 6, "run": 4},
 			"snow": {"move": 1.22, "shot": 0.69}, "origin": "民兵弓箭手升一次（特殊兵種，沒有更高階）", "upgrades": []},
 		# --- 騎兵線（貴族起點）：一般馬匹騎兵，B 級 ---
