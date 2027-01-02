@@ -5,7 +5,7 @@ extends RefCounted
 ## Leo 2026-12-16：盔甲減傷比其他國家多一些，武器跟盾也比較好；第 4 階騎兵跟 A 國第 4 階騎兵差不多。
 ##
 ##   步兵   徵召兵 25% → 步兵 48% → 重步兵 60% → 王室衛士 70%（2027-01-02 Leo；同階別國最高：0／42／54／67）
-##   弩兵   弩兵 → 精銳弩兵 → 重裝弩兵 → 王室重弩兵：單發重、穿甲；熟練度照階級（2026-12-24 Leo：以前壓在 30，太低）、沒有盾（近戰仍怕步兵）
+##   弩兵   弩兵 25% → 精銳弩兵 45% → 重裝弩兵 55% → 王室重弩兵 63%：單發重、穿甲；熟練度照階級（2026-12-24 Leo：以前壓在 30，太低）、沒有盾（近戰仍怕步兵）
 ##   騎兵   五階：輕騎兵 29% → 騎兵 49% → 騎士 59% → 重裝騎士 72%（＝A 第 4 階）→ 艾森哈特禁衛騎士 79%
 ##          艾森哈特禁衛騎士：超重甲 79%、鋼鐵披甲戰馬（140 血、馬鎧 38%）、頂級鋼鐵重騎槍與長劍、頂級鋼鐵騎兵盾。
 ##          速度與機動跟 A 國重裝騎士一樣：馬速 1.0（同優質重型戰馬）、騎術、近戰 8、熟練 110（2026-12-24 Leo：最高階騎士不能輸給低一階的騎兵；以前騎術固定 6）
@@ -16,6 +16,10 @@ const A_INF1 := {"head": "light_helm", "body": "gambeson", "hands": "gloves", "l
 const A_INF2 := {"head": "helmet", "body": "light_steel_mail", "hands": "studded_gloves", "legs": "boots"}               # 48%
 const A_INF3 := {"head": "great_helm", "body": "half_plate", "hands": "gauntlets", "legs": "studded_greaves"}            # 60%
 const A_INF4 := {"head": "steel_great_helm", "body": "royal_guard", "hands": "steel_gauntlets", "legs": "greaves"}       # 70%
+## 弩兵（Leo 2027-01-02）：第 1 階跟徵召兵一樣 25%；重防禦，近身也不輸別國同階步兵，但略低於自家步兵。承胤弩兵薄一點（43／53%）、輸出較高
+const A_XBOW2 := {"head": "helmet", "body": "breast_jack", "hands": "studded_gloves", "legs": "boots"}                   # 45%
+const A_XBOW3 := {"head": "great_helm", "body": "xbow_plate", "hands": "gauntlets", "legs": "studded_greaves"}           # 55%
+const A_XBOW4 := {"head": "steel_great_helm", "body": "royal_xbow", "hands": "steel_gauntlets", "legs": "greaves"}       # 63%
 
 const FACTION := {
 	"id": "e",
@@ -41,13 +45,13 @@ const FACTION := {
 		{"id": "e_royal_guard", "name": "艾森哈特王室衛士", "look": "e_royal_guard", "line": "infantry", "tier": 4, "kit": {"weapon": "sword_fine", "shield": "steel_large"}, "armor": A_INF4,
 			"upgrades": []},
 		# --- 弩兵線：弩兵軍團（沒有盾；近身拿劍）---
-		{"id": "e_xbow", "name": "艾森哈特弩兵", "look": "e_xbow", "line": "archer", "tier": 1, "kit": {"weapon": "crossbow", "sidearm": "sword"}, "armor": TroopTree.A_E1,
+		{"id": "e_xbow", "name": "艾森哈特弩兵", "look": "e_xbow", "line": "archer", "tier": 1, "kit": {"weapon": "crossbow", "sidearm": "sword"}, "armor": A_INF1,
 			"tags": ["anti_armor"], "upgrades": ["e_elite_xbow"]},
-		{"id": "e_elite_xbow", "name": "艾森哈特精銳弩兵", "look": "e_elite_xbow", "line": "archer", "tier": 2, "kit": {"weapon": "crossbow_fine", "sidearm": "sword_fine"}, "armor": TroopTree.A_E2,
+		{"id": "e_elite_xbow", "name": "艾森哈特精銳弩兵", "look": "e_elite_xbow", "line": "archer", "tier": 2, "kit": {"weapon": "crossbow_fine", "sidearm": "sword_fine"}, "armor": A_XBOW2,
 			"tags": ["anti_armor"], "upgrades": ["e_heavy_xbow"]},
-		{"id": "e_heavy_xbow", "name": "艾森哈特重裝弩兵", "look": "e_heavy_xbow", "line": "archer", "tier": 3, "kit": {"weapon": "heavy_crossbow", "sidearm": "sword_fine"}, "armor": TroopTree.A_HEAVY,
+		{"id": "e_heavy_xbow", "name": "艾森哈特重裝弩兵", "look": "e_heavy_xbow", "line": "archer", "tier": 3, "kit": {"weapon": "heavy_crossbow", "sidearm": "sword_fine"}, "armor": A_XBOW3,
 			"tags": ["anti_armor"], "upgrades": ["e_royal_xbow"]},
-		{"id": "e_royal_xbow", "name": "艾森哈特王室重弩兵", "look": "e_royal_xbow", "line": "archer", "tier": 4, "kit": {"weapon": "steel_heavy_crossbow", "sidearm": "steel_sword"}, "armor": TroopTree.A_E3,
+		{"id": "e_royal_xbow", "name": "艾森哈特王室重弩兵", "look": "e_royal_xbow", "line": "archer", "tier": 4, "kit": {"weapon": "steel_heavy_crossbow", "sidearm": "steel_sword"}, "armor": A_XBOW4,
 			"tags": ["anti_armor"], "upgrades": []},
 		# --- 騎兵線：黑甲騎士團（五階）---
 		{"id": "e_light_cav", "name": "艾森哈特輕騎兵", "look": "e_light_cav", "line": "cavalry", "tier": 1, "kit": {"lance": "lance", "weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_E1,
