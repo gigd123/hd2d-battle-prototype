@@ -48,8 +48,8 @@ func _ready() -> void:
 
 	# 階級規則
 	var sp := UnitDefs.get_def(UnitDefs.index_of("tt:generic:inf_spearman"))
-	chk("T2 長槍兵：熟練度 30、生命 ×1.08、盔甲 15%", int(sp["prof"]["polearm"]) == 30 and is_equal_approx(sp["hp_mult"], 1.08)
-		and is_equal_approx(sp["armor_reduce"], 0.15), "%s %.2f %.2f" % [sp["prof"]["polearm"], sp["hp_mult"], sp["armor_reduce"]])
+	chk("T2 長槍兵：熟練度 30、生命 ×1.08、盔甲 20%", int(sp["prof"]["polearm"]) == 30 and is_equal_approx(sp["hp_mult"], 1.08)
+		and is_equal_approx(sp["armor_reduce"], 0.20), "%s %.2f %.2f" % [sp["prof"]["polearm"], sp["hp_mult"], sp["armor_reduce"]])
 	var kn := UnitDefs.get_def(UnitDefs.index_of("tt:generic:cav_knight"))
 	chk("T3 重騎兵：熟練度 60、生命 ×1.2、盔甲 54%、披甲戰馬", int(kn["prof"]["polearm"]) == 60 and is_equal_approx(kn["hp_mult"], 1.2)
 		and is_equal_approx(kn["armor_reduce"], 0.54) and kn["horse"] == "barded_horse")
@@ -131,6 +131,14 @@ func _ready() -> void:
 				if f[id]["line"] == f[up]["line"] and (f[id]["line"] == "infantry" and up != "d_berserker" or id in ["b_crossbow", "b_heavy_xbow", "c_archer", "c_strongbow", "d_javelin", "d_archer", "e_xbow", "e_elite_xbow", "e_heavy_xbow", "b_levy_rider", "b_armored_cav", "c_cav", "c_knight"]):      # 狂戰士身體變薄是刻意的
 					var same := UnitDefs.ARMOR_PARTS.filter(func(p): return float(UnitDefs.ARMORS[f[up]["armor"][p]]["reduce"]) <= float(UnitDefs.ARMORS[f[id]["armor"][p]]["reduce"]))
 					chk("升階，頭、身體、手、腳都變好：%s → %s" % [f[id]["name"], f[up]["name"]], same.is_empty(), "沒變好的 %s" % [same])
+	# Leo 2027-01-02：所有兵種至少有鞋子，第 2 階起至少有皮手套（通用樹是測試用的，不算）
+	var bare := []
+	for nid in ["a", "b", "c", "d", "e", "n", "o", "f", "m"]:
+		var ts: Dictionary = TroopTree.faction(nid)["troops"]
+		for id in ts:
+			if ts[id]["armor"]["legs"] == "none" or int(ts[id]["tier"]) >= 2 and float(UnitDefs.ARMORS[ts[id]["armor"]["hands"]]["reduce"]) < 0.029:
+				bare.append(ts[id]["name"])
+	chk("五國與蠻族的兵種都有鞋子，第 2 階起都有手套", bare.is_empty(), str(bare))
 	var ar := func(id: String) -> float: return float(UnitDefs.get_def(UnitDefs.index_of("tt:" + id))["armor_reduce"])
 	chk("斯卡德海姆重步兵線的減傷：不低於伊斯卡爾、不高於承胤刀盾線", [["d_sword_warrior", "c_infantry", "b_dao_shield"], ["d_heavy_sword", "c_heavy_inf", "b_heavy_dao"], ["d_elite_heavy", "c_elite_guard", "b_elite_dao"]].all(func(q):
 		return ar.call("d:" + q[0]) > ar.call("c:" + q[1]) - 0.001 and ar.call("d:" + q[0]) < ar.call("b:" + q[2]) + 0.001))

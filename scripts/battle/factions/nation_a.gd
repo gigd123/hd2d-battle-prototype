@@ -9,6 +9,7 @@ extends RefCounted
 
 ## 騎士線的隨機武器組（每一階換成那一階的騎兵盾與騎槍）。比重：帶騎槍的 7、只拿近戰的 5（重裝騎士 13 比 7）；錘、斧各 1
 ## 步兵（Leo 2027-01-02）：每升一階，頭、身體、手、腳都比前一階好；同階的總減傷略低於承胤（42%、52～54%）
+const A_SQUIRE := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "leather_shoes"}              # 26%
 const A_SPEAR2 := {"head": "light_helm", "body": "gambeson", "hands": "gloves", "legs": "leg_wraps"}               # 25%
 const A_SWORD2 := {"head": "light_helm", "body": "light_mail", "hands": "gloves", "legs": "boots"}                 # 40%
 const A_HEAVY3 := {"head": "helmet", "body": "plate_tabard", "hands": "studded_gloves", "legs": "studded_greaves"} # 51%
@@ -65,25 +66,25 @@ const FACTION := {
 	"terrain_speed": {"snow": {"foot": 0.85, "cav": 0.78}},
 	"add": [
 		# --- 步兵線（民兵起點）---
-		{"id": "a_militia", "name": "瓦爾德馬克民兵步兵", "look": "a_militia", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_NONE,
+		{"id": "a_militia", "name": "瓦爾德馬克民兵步兵", "look": "a_militia", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_SHOES,
 			"upgrades": ["a_spearman", "a_swordsman"]},
 		{"id": "a_spearman", "name": "瓦爾德馬克長槍兵", "look": "a_spearman", "line": "infantry", "tier": 2, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": A_SPEAR2, "upgrades": []},
 		{"id": "a_swordsman", "name": "瓦爾德馬克劍盾兵", "look": "a_swordsman", "line": "infantry", "tier": 2, "kit": {"weapon": "sword", "shield": "large_shield"}, "armor": A_SWORD2,
 			"upgrades": ["a_heavy_inf"]},
 		{"id": "a_heavy_inf", "name": "瓦爾德馬克重裝步兵", "look": "a_heavy_inf", "line": "infantry", "tier": 3, "kit": {"weapon": "sword", "shield": "large_shield"}, "armor": A_HEAVY3, "upgrades": []},
 		# --- 遠程線（民兵起點）：近身一律拿單手劍（Leo 2026-12-16）---
-		{"id": "a_militia_archer", "name": "瓦爾德馬克民兵弓箭手", "look": "a_militia_archer", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "sidearm": "sword"}, "armor": TroopTree.A_NONE,
+		{"id": "a_militia_archer", "name": "瓦爾德馬克民兵弓箭手", "look": "a_militia_archer", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "sidearm": "sword"}, "armor": TroopTree.A_SHOES,
 			"upgrades": ["a_archer", "a_crossbow"]},
 		{"id": "a_archer", "name": "瓦爾德馬克弓箭手", "look": "a_archer", "line": "archer", "tier": 2, "kit": {"weapon": "bow", "sidearm": "sword"}, "armor": TroopTree.A_LIGHT, "upgrades": []},
 		{"id": "a_crossbow", "name": "瓦爾德馬克弩兵", "look": "a_crossbow", "line": "archer", "tier": 2, "kit": {"weapon": "crossbow", "sidearm": "sword"}, "armor": TroopTree.A_LIGHT_MED,
 			"tags": ["anti_armor"], "upgrades": []},
 		# --- 騎兵線（民兵起點）：民兵騎手 → 輕騎兵 ---
-		{"id": "a_militia_rider", "name": "瓦爾德馬克民兵騎手", "look": "a_militia_rider", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_NONE,
+		{"id": "a_militia_rider", "name": "瓦爾德馬克民兵騎手", "look": "a_militia_rider", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_SHOES,
 			"horse": "light_horse_a_militia", "upgrades": ["a_light_cav"]},
 		{"id": "a_light_cav", "name": "瓦爾德馬克輕騎兵", "look": "a_light_cav", "line": "cavalry", "tier": 2, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_LIGHT,
 			"horse": "light_horse_a", "tags": ["skirmish"], "upgrades": []},
 		# --- 騎士線（貴族起點）：貴族侍從 → 貴族騎兵 → 騎士 → 重裝騎士（武器每人隨機）---
-		{"id": "a_squire", "name": "瓦爾德馬克貴族侍從", "look": "a_squire", "line": "cavalry", "tier": 1, "mix": MIX_T1, "armor": TroopTree.A_LIGHT_MED,
+		{"id": "a_squire", "name": "瓦爾德馬克貴族侍從", "look": "a_squire", "line": "cavalry", "tier": 1, "mix": MIX_T1, "armor": A_SQUIRE,
 			"horse": "warhorse_a_squire", "origin": "貴族（騎士線不從民兵開始）", "upgrades": ["a_noble_cav"]},
 		{"id": "a_noble_cav", "name": "瓦爾德馬克貴族騎兵", "look": "a_noble_cav", "line": "cavalry", "tier": 2, "mix": MIX_T2, "armor": TroopTree.A_HEAVY,
 			"horse": "warhorse_a_noble", "tags": ["avoid_spears"], "upgrades": ["a_knight"]},

@@ -25,8 +25,8 @@ const A_INF4 := {"head": "great_helm", "body": "guard_mail", "hands": "gauntlets
 ## 遠程兵（Leo 2027-01-02）：同樣每階四個部位都變好；投矛兵要靠近才丟，比弓箭手厚
 const A_JAV2 := {"head": "light_helm", "body": "gambeson", "hands": "gloves", "legs": "leg_wraps"}               # 25%
 const A_JAV3 := {"head": "helmet", "body": "long_mail", "hands": "studded_gloves", "legs": "boots"}              # 43%
-const A_BOW2 := {"head": "thick_hood", "body": "red_tunic", "hands": "wool_gloves", "legs": "leg_wraps"}         # 20%
-const A_BOW3 := {"head": "light_helm", "body": "long_mail", "hands": "gloves", "legs": "boots"}                  # 39%
+const A_BOW2 := {"head": "thick_hood", "body": "red_tunic", "hands": "gloves", "legs": "leg_wraps"}              # 21%
+const A_BOW3 := {"head": "light_helm", "body": "long_mail", "hands": "studded_gloves", "legs": "boots"}          # 41%
 const A_NOBLE_CAV := {"head": "helmet", "body": "cav_mail", "hands": "studded_gloves", "legs": "studded_greaves"}   # 54%（貴族騎兵）
 const A_WOLF := {"head": "helmet", "body": "wolf", "hands": "studded_gloves", "legs": "studded_greaves"}         # 45%
 const A_MAIDEN := {"head": "helmet", "body": "maiden_armor", "hands": "studded_gloves", "legs": "studded_greaves"} # 53%
@@ -91,7 +91,7 @@ const FACTION := {
 	"terrain_speed": {"snow": {"foot": 0.85, "cav": 0.78}},
 	"add": [
 		# --- 步兵線（部族戰士起點）---
-		{"id": "d_tribal", "name": "斯卡德海姆部族戰士", "look": "d_tribal", "line": "infantry", "tier": 1, "kit": {"weapon": "sword", "shield": "small_shield", "throw": "throwing_axe"}, "armor": TroopTree.A_NONE,
+		{"id": "d_tribal", "name": "斯卡德海姆部族戰士", "look": "d_tribal", "line": "infantry", "tier": 1, "kit": {"weapon": "sword", "shield": "small_shield", "throw": "throwing_axe"}, "armor": TroopTree.A_SHOES,
 			"upgrades": ["d_sword_warrior"]},
 		{"id": "d_sword_warrior", "name": "斯卡德海姆劍盾戰士", "look": "d_sword_warrior", "line": "infantry", "tier": 2, "kit": {"weapon": "sword", "shield": "inf_shield", "throw": "throwing_axe"}, "armor": A_INF2,
 			"upgrades": ["d_heavy_sword", "d_berserker"]},
@@ -108,7 +108,7 @@ const FACTION := {
 			"mix": SHIELDMAIDEN, "armor": A_MAIDEN, "skills": {"shield": 6}, "tags": ["shield_advance"],
 			"origin": "希格麗德的私兵（不從民兵開始，沒有更高階）", "upgrades": []},
 		# --- 遠程線（部族投射兵起點）：近身副武器四種（見檔頭）---
-		{"id": "d_skirmisher", "name": "斯卡德海姆部族投射兵", "look": "d_skirmisher", "line": "archer", "tier": 1, "armor": TroopTree.A_NONE,
+		{"id": "d_skirmisher", "name": "斯卡德海姆部族投射兵", "look": "d_skirmisher", "line": "archer", "tier": 1, "armor": TroopTree.A_SHOES,
 			"mix": SKIRMISHER_MIX,
 			"upgrades": ["d_javelin", "d_archer"]},
 		{"id": "d_javelin", "name": "斯卡德海姆投矛兵", "look": "d_javelin", "line": "archer", "tier": 2, "armor": A_JAV2,

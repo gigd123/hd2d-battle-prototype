@@ -149,7 +149,11 @@ const ARMORS := {
 	"steel_greaves": {"name": "鋼鐵護脛", "part": "legs", "reduce": 0.11},
 	# 2027-01-02 Leo：每升一階，頭、身體、手、腳都要比前一階好。第 2 階 輕盔＋皮手套＋皮靴 → 第 3 階 鐵盔＋鑲鐵手套＋鑲鐵護脛 → 第 4 階 大盔＋鐵手甲＋鐵護脛
 	"light_helm": {"name": "輕盔", "part": "head", "reduce": 0.1},
-	"leg_wraps": {"name": "綁腿", "part": "legs", "reduce": 0.02},
+	"leg_wraps": {"name": "綁腿皮鞋", "part": "legs", "reduce": 0.02},
+	# 第 1 階的鞋子（Leo 2027-01-02：所有兵種至少都有鞋子）
+	"straw_sandals": {"name": "草鞋", "part": "legs", "reduce": 0.01},      # 承胤
+	"leather_shoes": {"name": "皮便鞋", "part": "legs", "reduce": 0.01},
+	"fur_boots": {"name": "毛皮鞋", "part": "legs", "reduce": 0.01},      # 北方（伊斯卡爾、黑林、蒼原）
 	"light_mail": {"name": "輕鎖子甲", "part": "body", "reduce": 0.23},      # 瓦爾德馬克步兵（Leo：同階要略低於承胤）
 	"plate_tabard": {"name": "胸甲罩袍", "part": "body", "reduce": 0.27},
 	"fur_scale": {"name": "毛邊鱗片甲", "part": "body", "reduce": 0.29},      # 伊斯卡爾重步兵

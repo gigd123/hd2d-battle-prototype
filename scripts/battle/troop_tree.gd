@@ -74,12 +74,16 @@ const TAGS := {
 ## 盔甲套組（示意數值；總減傷 = 四件加總，上限 UnitDefs.ARMOR_CAP）
 const A_NONE := {"head": "none", "body": "none", "hands": "none", "legs": "none"}
 const NO_ARMOR_REF := A_NONE
-const A_LIGHT := {"head": "leather_cap", "body": "gambeson", "hands": "none", "legs": "none"}          # 15%
+## 第 1 階至少有鞋子、第 2 階起至少有皮手套（Leo 2027-01-02）；通用樹是測試用的，第 1 階照舊什麼都不穿
+const A_SHOES := {"head": "none", "body": "none", "hands": "none", "legs": "leather_shoes"}            # 1%
+const A_STRAW := {"head": "none", "body": "none", "hands": "none", "legs": "straw_sandals"}            # 1%（承胤）
+const A_FUR := {"head": "none", "body": "none", "hands": "none", "legs": "fur_boots"}                  # 1%（北方）
+const A_LIGHT := {"head": "leather_cap", "body": "gambeson", "hands": "gloves", "legs": "leg_wraps"}   # 20%
 const A_MEDIUM := {"head": "helmet", "body": "mail", "hands": "gloves", "legs": "boots"}              # 44%
 const A_ARCHER3 := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "boots"}         # 29%
 const A_HEAVY := {"head": "helmet", "body": "mail", "hands": "gauntlets", "legs": "greaves"}          # 54%
 # 2026-12-13 三國兵種樹
-const A_LIGHT_MED := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "none"}       # 25%
+const A_LIGHT_MED := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "leg_wraps"}  # 27%
 const A_MAIL_LIGHT := {"head": "helmet", "body": "mail", "hands": "gloves", "legs": "none"}           # 40%（精銳狂戰士的外觀；數值 2026-12-16 改 42%，見 nation_d.gd）
 const A_MED_HEAVY := {"head": "helmet", "body": "brigandine", "hands": "gauntlets", "legs": "boots"} # 55%
 const A_PLATE := {"head": "helmet", "body": "plate", "hands": "gauntlets", "legs": "greaves"}         # 69%（極重型）

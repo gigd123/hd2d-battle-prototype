@@ -20,14 +20,15 @@ extends RefCounted
 const A_INF2 := {"head": "light_helm", "body": "mail", "hands": "gloves", "legs": "boots"}                    # 42%
 const A_INF3 := {"head": "helmet", "body": "fur_scale", "hands": "studded_gloves", "legs": "studded_greaves"} # 53%
 ## 弓兵（Leo 2027-01-02）：同樣每階四個部位都變好；比承胤弩兵輕，靠射速與機動
-const A_BOW1 := {"head": "leather_cap", "body": "sheepskin", "hands": "none", "legs": "none"}                 # 12%
-const A_BOW2 := {"head": "thick_hood", "body": "quilted_coat", "hands": "wool_gloves", "legs": "leg_wraps"}   # 20%
+const A_T1 := {"head": "leather_cap", "body": "gambeson", "hands": "none", "legs": "fur_boots"}              # 16%（民兵步兵、輕騎兵）
+const A_BOW1 := {"head": "leather_cap", "body": "sheepskin", "hands": "none", "legs": "fur_boots"}            # 13%
+const A_BOW2 := {"head": "thick_hood", "body": "quilted_coat", "hands": "gloves", "legs": "leg_wraps"}        # 21%
 ## 騎兵（Leo 2027-01-02）：每升一階，四個部位都變好；第 4 階在 TroopTree.A_C_NOBLE（67%），騎鹿的在 A_SNOW_*
 const A_CAV2 := {"head": "light_helm", "body": "rider_mail", "hands": "gloves", "legs": "boots"}             # 47%
 const A_CAV3 := {"head": "helmet", "body": "rider_scale", "hands": "studded_gloves", "legs": "studded_greaves"} # 57%
-const A_RANGER := {"head": "thick_hood", "body": "ranger", "hands": "wool_gloves", "legs": "leg_wraps"}      # 20%（雪境射手）
-const A_BOW3 := {"head": "light_helm", "body": "hide_chest", "hands": "gloves", "legs": "boots"}              # 28%
-const A_BOW4 := {"head": "helmet", "body": "royal_archer", "hands": "studded_gloves", "legs": "studded_greaves"} # 37%
+const A_RANGER := {"head": "thick_hood", "body": "ranger", "hands": "gloves", "legs": "leg_wraps"}           # 21%（雪境射手）
+const A_BOW3 := {"head": "light_helm", "body": "hide_chest", "hands": "studded_gloves", "legs": "boots"}      # 30%
+const A_BOW4 := {"head": "helmet", "body": "royal_archer", "hands": "gauntlets", "legs": "studded_greaves"}     # 39%
 const INF_T2 := [
 	{"weapon": "spear", "shield": "inf_shield", "w": 1},
 	{"weapon": "sword", "shield": "inf_shield", "w": 1},
@@ -57,7 +58,7 @@ const FACTION := {
 	"terrain_speed": {"snow": {"foot": 0.95, "cav": 0.9}},
 	"add": [
 		# --- 步兵線（民兵起點）---
-		{"id": "c_militia", "name": "伊斯卡爾民兵步兵", "look": "c_militia", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_LIGHT,
+		{"id": "c_militia", "name": "伊斯卡爾民兵步兵", "look": "c_militia", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": A_T1,
 			"upgrades": ["c_infantry", "c_bear"]},
 		{"id": "c_infantry", "name": "伊斯卡爾步兵", "look": "c_infantry", "line": "infantry", "tier": 2, "mix": INF_T2, "armor": A_INF2,
 			"upgrades": ["c_heavy_inf"]},
@@ -83,7 +84,7 @@ const FACTION := {
 			"prof": {"bow": 75}, "skills": {"archery": 6, "run": 4},
 			"snow": {"move": 1.22, "shot": 0.69}, "origin": "民兵弓箭手升一次（特殊兵種，沒有更高階）", "upgrades": []},
 		# --- 騎兵線（貴族起點）：一般馬匹騎兵，B 級 ---
-		{"id": "c_light_cav", "name": "伊斯卡爾輕騎兵", "look": "c_light_cav", "line": "cavalry", "tier": 1, "kit": {"lance": "lance", "weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_LIGHT,
+		{"id": "c_light_cav", "name": "伊斯卡爾輕騎兵", "look": "c_light_cav", "line": "cavalry", "tier": 1, "kit": {"lance": "lance", "weapon": "cav_sword", "shield": "cav_small"}, "armor": A_T1,
 			"horse": "light_horse_c", "origin": "貴族", "upgrades": ["c_cav", "c_reindeer_scout"]},
 		{"id": "c_cav", "name": "伊斯卡爾騎兵", "look": "c_cav", "line": "cavalry", "tier": 2, "kit": {"lance": "lance", "weapon": "cav_sword", "shield": "cav_shield"}, "armor": A_CAV2, "horse": "warhorse_c",
 			"upgrades": ["c_knight"]},

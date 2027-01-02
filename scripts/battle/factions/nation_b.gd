@@ -24,7 +24,7 @@ const A_XBOW2 := {"head": "light_helm", "body": "light_scale", "hands": "gloves"
 const A_XBOW3 := {"head": "helmet", "body": "heavy_xbow", "hands": "studded_gloves", "legs": "boots"}         # 43%
 const A_XBOW4 := {"head": "great_helm", "body": "elite_xbow", "hands": "gauntlets", "legs": "studded_greaves"} # 53%
 ## 騎兵（Leo 2027-01-02）：每升一階，四個部位都變好
-const A_CAV2L := {"head": "leather_cap", "body": "gambeson", "hands": "wool_gloves", "legs": "leg_wraps"}     # 19%（輕裝騎兵）
+const A_CAV2L := {"head": "leather_cap", "body": "gambeson", "hands": "gloves", "legs": "leg_wraps"}          # 20%（輕裝騎兵）
 const A_CAV2 := {"head": "helmet", "body": "mail", "hands": "studded_gloves", "legs": "boots"}               # 46%（裝甲騎兵）
 const A_MIRROR := {"head": "great_helm", "body": "mirror", "hands": "gauntlets", "legs": "greaves"}          # 64%（重騎兵）
 
@@ -49,7 +49,7 @@ const FACTION := {
 	"weapon_art": {"dao": "hengdao", "cav_sword": "hengdao", "sword": "hengdao", "axe_tl": "ji", "ji_fine": "ji", "cav_ji": "ji", "dao_fine": "hengdao"},
 	"add": [
 		# --- 步兵線（徵召兵起點）---
-		{"id": "b_levy", "name": "承胤徵召步兵", "look": "b_levy", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_NONE,
+		{"id": "b_levy", "name": "承胤徵召步兵", "look": "b_levy", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_STRAW,
 			"upgrades": ["b_spearman", "b_dao_shield"]},
 		{"id": "b_spearman", "name": "承胤長槍兵", "look": "b_spearman", "line": "infantry", "tier": 2, "kit": {"weapon": "spear", "shield": "large_shield"}, "armor": A_FOOT2,
 			"upgrades": ["b_heavy_spear"]},
@@ -64,7 +64,7 @@ const FACTION := {
 		{"id": "b_modao", "name": "承胤陌刀兵", "look": "b_modao", "line": "infantry", "tier": 3, "kit": {"weapon": "modao"}, "armor": A_MODAO, "upgrades": ["b_elite_modao"]},
 		{"id": "b_elite_modao", "name": "承胤精銳陌刀兵", "look": "b_elite_modao", "line": "infantry", "tier": 4, "kit": {"weapon": "modao"}, "armor": A_ELITE_MODAO, "upgrades": []},
 		# --- 遠程線（徵召兵起點）：近身一律拿刀＋小盾（Leo 2026-12-16）。強弓手 2027-01-02 Leo 拿掉（沒有特點，換成弩兵戰績不變），圖 look_b_strongbow 留著 ---
-		{"id": "b_levy_archer", "name": "承胤徵召弓手", "look": "b_levy_archer", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_NONE,
+		{"id": "b_levy_archer", "name": "承胤徵召弓手", "look": "b_levy_archer", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_STRAW,
 			"upgrades": ["b_crossbow"]},
 		{"id": "b_crossbow", "name": "承胤弩兵", "look": "b_crossbow", "line": "archer", "tier": 2, "kit": {"weapon": "crossbow_b", "shield": "small_shield", "sidearm": "dao"}, "armor": A_XBOW2,
 			"tags": ["anti_armor"], "upgrades": ["b_heavy_xbow"]},
@@ -72,7 +72,7 @@ const FACTION := {
 			"tags": ["anti_armor"], "upgrades": ["b_elite_xbow"]},
 		{"id": "b_elite_xbow", "name": "承胤精銳重弩兵", "look": "b_elite_xbow", "line": "archer", "tier": 4, "kit": {"weapon": "shenbi_xbow", "shield": "small_shield", "sidearm": "dao", "bags_add": 1}, "armor": A_XBOW4, "tags": ["anti_armor"], "upgrades": []},
 		# --- 騎兵線（徵召兵起點）---
-		{"id": "b_levy_rider", "name": "承胤徵召騎手", "look": "b_levy_rider", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_NONE,
+		{"id": "b_levy_rider", "name": "承胤徵召騎手", "look": "b_levy_rider", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_STRAW,
 			"horse": "light_horse_b_levy", "upgrades": ["b_light_cav", "b_armored_cav"]},
 		{"id": "b_light_cav", "name": "承胤輕裝騎兵", "look": "b_light_cav", "line": "cavalry", "tier": 2, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": A_CAV2L,
 			"horse": "light_horse_b", "tags": ["skirmish"], "upgrades": []},
