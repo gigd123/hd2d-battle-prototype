@@ -1,7 +1,7 @@
 class_name ArmorStyles
 extends RefCounted
 ## 同一國、減傷一樣但外觀不同的頭盔與盔甲（Leo 2026-12-31：每種外觀都分成一件）。兵種身上穿什麼樣子，撿到、買到的就是那一件。
-## 物品 id 的第四段就是這裡的編號："armor:mail:b:buren" = 承胤步人甲，減傷、價錢照第二段（UnitDefs.ARMORS 的 mail）。
+## 物品 id 的第四段就是這裡的編號："armor:mail:b:hide_scale" = 承胤皮札甲，減傷、價錢照第二段（UnitDefs.ARMORS 的 mail）。
 ## 沒有第四段的 = 那一國那一種盔甲的基本款（"armor:plate:a" 瓦爾德馬克板甲）。
 ## 加一件：STYLES、LOOKS 各加一行，tools/sprite_baker/wear_rigs.gd 的 PIECES 加圖層（body_國_編號、helm_國_編號）再烘。
 
@@ -16,9 +16,8 @@ const STYLES := {
 	},
 	"b": {
 		"xbow_scale": ["弩手短札甲", "body_b_short_scale"], "rider_vest": ["騎手皮背心"],
-		"short_scale": ["短札甲"], "buren": ["步人甲"], "hide_scale": ["皮札甲"], "modao": ["陌刀手甲"],
-		"elite_modao": ["精銳陌刀手甲"], "heavy_xbow": ["重弩手甲"], "elite_xbow": ["精銳重弩手甲"], "plain_mirror": ["素面明光甲"],
-		"elite_buren": ["精製步人甲"], "mirror": ["明光甲"],
+		"short_scale": ["短札甲"], "hide_scale": ["皮札甲"],
+		"heavy_xbow": ["重弩手甲"], "elite_xbow": ["精銳重弩手甲"], "plain_mirror": ["明光甲"],
 		"iron_pot": ["鐵缽盔"], "buren_helm": ["步人盔"], "hide_dome": ["皮頂盔", "helm_b_leather_cap"], "plume": ["高纓盔"], "mask": ["覆面盔"],
 		"iron_hat": ["鐵笠盔"], "elite_hat": ["精製鐵笠盔"], "phoenix": ["鳳翅盔"], "veil": ["垂簾盔"],
 		"futou": ["軟腳幞頭"], "rider_pot": ["輕騎鐵缽盔", "helm_b_iron_pot"], "hongyi": ["鴻翼盔", "", true],
@@ -49,7 +48,6 @@ const STYLES := {
 }
 ## 基本款在這一國的樣子有自己的叫法時，用這個名字（減傷、圖都不變）
 const BASE := {
-	"b": {"mail": "山文甲", "brigandine": "精製山文甲"},
 	"c": {"gambeson": "皮胸甲"},
 }
 ## 兵種外型（UnitDefs 的 look）→ [身體, 頭] 的編號；"" 或沒列 = 基本款
@@ -58,9 +56,9 @@ const LOOKS := {
 	"a_spearman": ["", "skullcap"], "a_swordsman": ["", "kettle"], "a_heavy_inf": ["plate_tabard", "beaked"], "a_noble_cav": ["breast_mail", "nasal"],
 	"k_a_gale": ["", "gale"], "k_a_ironrock": ["", "ironrock"],
 	"b_crossbow": ["xbow_scale", "iron_hat"], "b_light_cav": ["rider_vest", "rider_pot"], "b_strongbow": ["", "futou"],
-	"b_spearman": ["short_scale", "iron_pot"], "b_heavy_spear": ["buren", "buren_helm"], "b_dao_shield": ["hide_scale", "hide_dome"],
-	"b_modao": ["modao", "plume"], "b_elite_modao": ["elite_modao", "mask"], "b_heavy_xbow": ["heavy_xbow", "buren_helm"], "b_elite_xbow": ["elite_xbow", "elite_hat"],
-	"b_armored_cav": ["plain_mirror", ""], "b_elite_spear": ["elite_buren", "veil"], "b_elite_cav": ["mirror", "phoenix"],
+	"b_spearman": ["short_scale", "iron_pot"], "b_heavy_spear": ["", "buren_helm"], "b_dao_shield": ["hide_scale", "hide_dome"],
+	"b_modao": ["", "plume"], "b_elite_modao": ["", "mask"], "b_heavy_xbow": ["heavy_xbow", "buren_helm"], "b_elite_xbow": ["elite_xbow", "elite_hat"],
+	"b_armored_cav": ["plain_mirror", ""], "b_elite_spear": ["", "veil"], "b_elite_cav": ["", "phoenix"],
 	"b_hongyi_guard": ["", "hongyi"], "b_hongyi_rider": ["", "hongyi"],
 	"c_militia": ["wool_coat", ""], "c_militia_archer": ["sheepskin", "wool_hood"], "c_archer": ["quilted_coat", "ice_hood"], "c_strongbow": ["", "tall_fur"],
 	"c_royal_bow": ["royal_archer", "royal_hood"], "c_ranger": ["ranger", "ranger_hood"], "c_light_cav": ["noble_coat", ""],

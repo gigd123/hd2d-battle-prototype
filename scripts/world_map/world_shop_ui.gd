@@ -140,7 +140,7 @@ static func show_gear(ui: WorldMapUi) -> void:
 	var gear: Dictionary = w.eco["gear"]
 	var box := ui._open_window("你的裝備")
 	var again := func(): show_gear(ui)
-	ui._label(box, 18).text = Lang.t("盔甲總減傷 {0}%（最多 {1}%）　｜　武器最多帶 {2} 把，戰場上按 Q 換", [WorldGear.reduce(w), roundi(UnitDefs.ARMOR_CAP * 100.0), WorldGear.MAX_WEAPONS])
+	ui._label(box, 18).text = Lang.t("盔甲總減傷 {0}%（最多 {1}%）　｜　武器最多帶 {2} 把，戰場上按 Q 換", [WorldGear.reduce(w), roundi(UnitDefs.ARMOR_CAP_HERO * 100.0), WorldGear.MAX_WEAPONS])
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 48)
 	box.add_child(cols)

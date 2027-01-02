@@ -687,7 +687,7 @@ func take_damage(amount: float, from_pos = null, ranged := false, horse_ch := 0.
 			return
 	# 盔甲減傷（跟士兵同一套：先盾、再盔甲）；sh 第 4 個 = 攻擊的近戰破甲（雙手斧的重擊），盔甲減傷只剩 (1 − 破甲)
 	var pierce: float = float(sh[3]) if sh.size() > 3 else 0.0
-	amount *= 1.0 - UnitDefs.armor_reduce(armor) * (1.0 - pierce)
+	amount *= 1.0 - UnitDefs.armor_reduce(armor, UnitDefs.ARMOR_CAP_HERO) * (1.0 - pierce)
 	var away := -facing
 	if from_pos != null:
 		away = global_position - (from_pos as Vector3)
@@ -781,7 +781,7 @@ func _guard_angle() -> float:
 func _break_own_shield(raw: float, sh: Array, away: Vector3, point: Vector3) -> void:
 	shield_hp = 0.0
 	var react: int = int(sh[2]) if sh.size() > 2 else BattleManager.BreakReact.LIGHT
-	var bonus: float = raw * (float(sh[1]) if sh.size() > 2 else 0.2) * (1.0 - UnitDefs.armor_reduce(armor))
+	var bonus: float = raw * (float(sh[1]) if sh.size() > 2 else 0.2) * (1.0 - UnitDefs.armor_reduce(armor, UnitDefs.ARMOR_CAP_HERO))
 	blocking = false
 	_build_visual()
 	if horse:

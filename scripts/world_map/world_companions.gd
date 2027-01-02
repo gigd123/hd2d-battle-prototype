@@ -138,8 +138,9 @@ static func read(d: Dictionary) -> Dictionary:
 			out["on"][id] = {"st": _load(d["on"][id]["st"]), "hurt": snappedf(d["on"][id]["hurt"], WorldState.GRAIN), "wear": {}}
 			var gave: Dictionary = d["on"][id].get("wear", {})
 			for part in UnitDefs.ARMOR_PARTS:      # 已經從遊戲拿掉的東西不要
-				if WorldGear._known(str(gave.get(part, ""))) and WorldGear.slot(gave[part]) == part:
-					out["on"][id]["wear"][part] = str(gave[part])
+				var item := WorldLoot.current_id(str(gave.get(part, "")))
+				if WorldGear._known(item) and WorldGear.slot(item) == part:
+					out["on"][id]["wear"][part] = item
 	for id in d.get("off", {}):
 		if not def(id).is_empty():
 			out["off"][id] = _load(d["off"][id])
@@ -447,11 +448,11 @@ static func armor(t: Dictionary, wear: Dictionary) -> Dictionary:
 
 ## 現在總共減傷幾成。有些兵種的減傷是直接寫的（kit 的 over），換掉幾件就加減幾件的差
 static func reduce(t: Dictionary, wear: Dictionary) -> float:
-	var own := UnitDefs.armor_reduce(t["armor"])
+	var own := UnitDefs.armor_reduce(t["armor"], UnitDefs.ARMOR_CAP_HERO)
 	var kit = t.get("kit", {})
 	if kit is Dictionary and kit.get("over", {}).has("armor_reduce"):
-		return clampf(float(kit["over"]["armor_reduce"]) + UnitDefs.armor_reduce(armor(t, wear)) - own, 0.0, UnitDefs.ARMOR_CAP)
-	return UnitDefs.armor_reduce(armor(t, wear))
+		return clampf(float(kit["over"]["armor_reduce"]) + UnitDefs.armor_reduce(armor(t, wear), UnitDefs.ARMOR_CAP_HERO) - own, 0.0, UnitDefs.ARMOR_CAP_HERO)
+	return UnitDefs.armor_reduce(armor(t, wear), UnitDefs.ARMOR_CAP_HERO)
 
 
 ## 有給盔甲時畫成哪一套圖（WearSet 的名字）；base = 原本的外型。頭、身體都沒換就照原本的

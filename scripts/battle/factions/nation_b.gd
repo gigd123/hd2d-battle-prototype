@@ -4,18 +4,27 @@ extends RefCounted
 ## 成熟均衡的軍事體系：步兵種類完整，弓與弩都發達，騎兵負責支援。所有線都從徵召兵（民兵）開始。
 ## 第二輪（Leo 2026-12-13）：長槍兵 → 重裝長槍兵（有盾）／長戟兵；長柄刀線拿掉；劍盾兵改刀盾兵 → 大盾刀兵／陌刀兵
 ## 2026-12-24 Leo：長戟兵拿掉（跟重裝長槍兵、陌刀兵重複；戟的圖 look_b_halberd 與武器 axe_tl 留著給之後的兵種），
-## 重裝長槍兵接手反騎兵：對騎兵傷害加強（HEAVY_SPEAR_OVER）。盔甲試過 60%，B 打 A 會贏太多，Leo 決定維持 54%。
+## 重裝長槍兵接手反騎兵：對騎兵傷害加強（HEAVY_SPEAR_OVER）。盔甲試過 60%，B 打 A 會贏太多，Leo 決定維持 54%；2027-01-01 Leo 把步人甲調好，變 59%。
 ## （陌刀：雙手，範圍比大劍大、比戟小；刀比劍慢、傷害高；陌刀兵盔甲普通、以輸出為主）。遠程兵近身一律用刀，弓弩兵都帶小盾（Leo 2026-12-16）。
 
 ## 重裝長槍兵的數值覆寫：三項都只對騎兵有效（打騎兵、截停衝鋒的傷害倍率、對騎士破甲），打步兵不變。
 ## 比原本的長戟兵（1.6／1.6／0.35）低，因為他有大盾
 const HEAVY_SPEAR_OVER := {"vs_cavalry": 1.3, "set_spear": 1.3, "cav_pierce": 0.2}
 
-## 鴻翼背嵬：精製札甲。2026-12-27 Leo 指定減傷、生命、馬、箭數、熟練度與技能（體魄 9 = 136、8 = 132）
+## 第 3、4 階步兵（Leo 2027-01-01）：身體盔甲各自成一件，比第 2 階的 25% 好；頭、手、腳照舊
+const A_BUREN := {"head": "helmet", "body": "buren", "hands": "gauntlets", "legs": "greaves"}                 # 59%
+const A_ELITE_BUREN := {"head": "great_helm", "body": "elite_buren", "hands": "gauntlets", "legs": "greaves"}     # 65%
+const A_SHANWEN := {"head": "helmet", "body": "shanwen", "hands": "gauntlets", "legs": "greaves"}             # 59%
+const A_ELITE_SHANWEN := {"head": "great_helm", "body": "elite_shanwen", "hands": "gauntlets", "legs": "greaves"} # 67%
+const A_MODAO := {"head": "helmet", "body": "modao", "hands": "gloves", "legs": "boots"}                      # 47%
+const A_ELITE_MODAO := {"head": "helmet", "body": "elite_modao", "hands": "gauntlets", "legs": "greaves"}     # 62%
+const A_MIRROR := {"head": "helmet", "body": "mirror", "hands": "gauntlets", "legs": "boots"}                # 58%（重騎兵）
+
+## 鴻翼背嵬：精製札甲。減傷 2027-01-01 Leo 調高（戟衛 66 → 68%、驍騎 72 → 75%）。2026-12-27 Leo 指定生命、馬、箭數、熟練度與技能（體魄 9 = 136、8 = 132）
 const A_HONGYI_FOOT := {"head": "great_helm", "body": "hongyi_foot", "hands": "gauntlets", "legs": "greaves"}
 const A_HONGYI_CAV := {"head": "great_helm", "body": "hongyi_cav", "hands": "gauntlets", "legs": "greaves"}
-const HONGYI_OVER := {"armor_reduce": 0.66}    # 跟四件相加一樣；領主沿用這個兵種時也要
-const HONGYI_CAV_OVER := {"armor_reduce": 0.72}
+const HONGYI_OVER := {"armor_reduce": 0.68}    # 跟四件相加一樣；領主沿用這個兵種時也要
+const HONGYI_CAV_OVER := {"armor_reduce": 0.75}
 const WALL_LORDS := "凌鎮嶽與長城派系的領主"
 
 const FACTION := {
@@ -24,6 +33,8 @@ const FACTION := {
 	"short": "承胤",
 	"desc": "均衡的混合軍團：步兵種類完整、弓弩都強（步兵 A、遠程 A），騎兵負責偵察、側翼與支援（騎兵 B+）。",
 	"own_tree": true,
+	# 領主穿的是山文甲、精製山文甲，不是底子兵種那一件（LordDefs.troop_of）
+	"lord_body": {"mail": "shanwen", "buren": "shanwen", "modao": "shanwen", "mirror": "elite_shanwen"},
 	"flag": {"base": Color(0.62, 0.10, 0.07), "ink": Color(0.93, 0.72, 0.30)},      # 旗面底色、家徽顏色（只管畫面）
 	# 地形移動倍率（2026-12-18 Leo：國家 × 地形表，依兵種原屬國家；沒寫的地形照地形預設；雪地特殊兵種另算，見兵種的 snow）。
 	# 鍵 = 地形（plains、hills、forest、river、snow），值 = 取代地形本身的地面倍率：foot 步兵、弓兵，cav 騎兵。目前只填雪地
@@ -36,16 +47,16 @@ const FACTION := {
 			"upgrades": ["b_spearman", "b_dao_shield"]},
 		{"id": "b_spearman", "name": "承胤長槍兵", "look": "b_spearman", "line": "infantry", "tier": 2, "kit": {"weapon": "spear", "shield": "large_shield"}, "armor": TroopTree.A_MEDIUM,
 			"upgrades": ["b_heavy_spear"]},
-		{"id": "b_heavy_spear", "name": "承胤重裝長槍兵", "look": "b_heavy_spear", "line": "infantry", "tier": 3, "kit": {"weapon": "spear", "shield": "large_shield", "over": HEAVY_SPEAR_OVER}, "armor": TroopTree.A_HEAVY, "upgrades": ["b_elite_spear"]},
+		{"id": "b_heavy_spear", "name": "承胤重裝長槍兵", "look": "b_heavy_spear", "line": "infantry", "tier": 3, "kit": {"weapon": "spear", "shield": "large_shield", "over": HEAVY_SPEAR_OVER}, "armor": A_BUREN, "upgrades": ["b_elite_spear"]},
 		# 第 4 階（Leo 2026-12-27）：長槍、大盾刀、陌刀、重弩各一種。武器跟第 3 階同一把，差在盔甲與階級的熟練度、體魄、技能；
-		# 盔甲都比鴻翼戟衛（66%）低：長槍、大盾刀 64%，陌刀、重弩 54%。騎兵線刻意不做第 4 階
-		{"id": "b_elite_spear", "name": "承胤精銳重裝長槍兵", "look": "b_elite_spear", "line": "infantry", "tier": 4, "kit": {"weapon": "spear", "shield": "large_shield", "over": HEAVY_SPEAR_OVER}, "armor": TroopTree.A_C_ELITE, "upgrades": []},
+		# 盔甲（2027-01-01）：長槍 65%、大盾刀 67%、陌刀 62%、重弩 54%（鴻翼戟衛 68%）。騎兵線刻意不做第 4 階
+		{"id": "b_elite_spear", "name": "承胤精銳重裝長槍兵", "look": "b_elite_spear", "line": "infantry", "tier": 4, "kit": {"weapon": "spear", "shield": "large_shield", "over": HEAVY_SPEAR_OVER}, "armor": A_ELITE_BUREN, "upgrades": []},
 		{"id": "b_dao_shield", "name": "承胤刀盾兵", "look": "b_dao_shield", "line": "infantry", "tier": 2, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": TroopTree.A_MEDIUM,
 			"upgrades": ["b_heavy_dao", "b_modao"]},
-		{"id": "b_heavy_dao", "name": "承胤大盾刀兵", "look": "b_heavy_dao", "line": "infantry", "tier": 3, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": TroopTree.A_HEAVY, "upgrades": ["b_elite_dao"]},
-		{"id": "b_elite_dao", "name": "承胤精銳大盾刀兵", "look": "b_elite_dao", "line": "infantry", "tier": 4, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": TroopTree.A_C_ELITE, "upgrades": []},
-		{"id": "b_modao", "name": "承胤陌刀兵", "look": "b_modao", "line": "infantry", "tier": 3, "kit": {"weapon": "modao"}, "armor": TroopTree.A_MEDIUM, "upgrades": ["b_elite_modao"]},
-		{"id": "b_elite_modao", "name": "承胤精銳陌刀兵", "look": "b_elite_modao", "line": "infantry", "tier": 4, "kit": {"weapon": "modao"}, "armor": TroopTree.A_HEAVY, "upgrades": []},
+		{"id": "b_heavy_dao", "name": "承胤大盾刀兵", "look": "b_heavy_dao", "line": "infantry", "tier": 3, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": A_SHANWEN, "upgrades": ["b_elite_dao"]},
+		{"id": "b_elite_dao", "name": "承胤精銳大盾刀兵", "look": "b_elite_dao", "line": "infantry", "tier": 4, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": A_ELITE_SHANWEN, "upgrades": []},
+		{"id": "b_modao", "name": "承胤陌刀兵", "look": "b_modao", "line": "infantry", "tier": 3, "kit": {"weapon": "modao"}, "armor": A_MODAO, "upgrades": ["b_elite_modao"]},
+		{"id": "b_elite_modao", "name": "承胤精銳陌刀兵", "look": "b_elite_modao", "line": "infantry", "tier": 4, "kit": {"weapon": "modao"}, "armor": A_ELITE_MODAO, "upgrades": []},
 		# --- 遠程線（徵召兵起點）：近身一律拿刀＋小盾（Leo 2026-12-16）---
 		{"id": "b_levy_archer", "name": "承胤徵召弓手", "look": "b_levy_archer", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "shield": "small_shield", "sidearm": "dao"}, "armor": TroopTree.A_NONE,
 			"upgrades": ["b_strongbow", "b_crossbow"]},
@@ -62,9 +73,9 @@ const FACTION := {
 			"horse": "light_horse_b", "tags": ["skirmish"], "upgrades": []},
 		{"id": "b_armored_cav", "name": "承胤裝甲騎兵", "look": "b_armored_cav", "line": "cavalry", "tier": 2, "kit": {"lance": "lance", "weapon": "cav_sword", "shield": "cav_shield"}, "armor": TroopTree.A_HEAVY, "horse": "warhorse_b",
 			"tags": ["avoid_spears"], "upgrades": ["b_elite_cav"]},
-		# 騎兵線的最高階（Leo 2026-12-23，不做第 4 階）：盔甲刻意停在 55%，不搶 A 國騎士的位置；重型戰馬比一般戰馬慢一點
+		# 騎兵線的最高階（Leo 2026-12-23，不做第 4 階）：盔甲 58%（2027-01-01 Leo，原本 55%），不搶 A 國騎士的位置；重型戰馬比一般戰馬慢一點
 		{"id": "b_elite_cav", "name": "承胤重騎兵", "look": "b_elite_cav", "line": "cavalry", "tier": 3, "kit": {"lance": "lance_heavy", "weapon": "cav_sword", "shield": "cav_large"},
-			"armor": TroopTree.A_MED_HEAVY, "horse": "heavy_horse_b", "tags": ["avoid_spears"], "upgrades": []},
+			"armor": A_MIRROR, "horse": "heavy_horse_b", "tags": ["avoid_spears"], "upgrades": []},
 		# --- 鴻翼背嵬（Leo 2026-12-24）：獨立兵種線、直接就是頂級，只屬於孤鴻與長城派系的領主，不進一般預設軍團 ---
 		# 步兵：遠用神臂弓、逼近換長戟、被貼身或在城牆上換刀盾。拿弩、拿戟時沒有盾，怕箭雨
 		{"id": "b_hongyi_guard", "name": "鴻翼戟衛", "look": "b_hongyi_guard", "line": "infantry", "tier": 4, "start": true, "lord_only": WALL_LORDS,

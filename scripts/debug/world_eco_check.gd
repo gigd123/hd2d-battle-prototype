@@ -529,7 +529,7 @@ func _shop_rules() -> void:
 		full[n] = "%d／%d" % [seen[n].size(), WorldShop.pool(n).size()]
 		good = good and seen[n].size() == WorldShop.pool(n).size()
 	chk("每國做得出來的東西遲早都會上架", good, str(full))
-	chk("各國有特色：陌刀只在承胤、鹿只在伊斯卡爾、鋼鐵板甲只在艾森哈特", ["weapon:modao", "horse:snow_deer", "armor:steel_plate:e"].map(func(id): return "".join(["a", "b", "c", "d", "e"].filter(func(n): return WorldShop.pool(n).has(id)))) == ["b", "c", "e"])
+	chk("各國有特色：陌刀只在承胤、鹿只在伊斯卡爾、禁衛騎士板甲只在艾森哈特", ["weapon:modao", "horse:snow_deer", "armor:steel_plate:e"].map(func(id): return "".join(["a", "b", "c", "d", "e"].filter(func(n): return WorldShop.pool(n).has(id)))) == ["b", "c", "e"])
 	var weapons := {}
 	for n in WorldShop.WEAPONS:
 		weapons.merge(WorldShop.WEAPONS[n])
@@ -557,6 +557,12 @@ func _shop_rules() -> void:
 	var g: Dictionary = w.eco["gear"]
 	w.eco["goods"] = {"armor:mail": 1, "armor:plate": 1, "shield:large_shield": 1, "shield:pavise": 1, "horse:snow_deer": 1, "horse:war_elephant": 1, "weapon:modao": 1, "weapon:sword": 1, "weapon:lance": 1}
 	chk("穿盔甲、換一件舊的回到行李", WorldGear.wear(w, "armor:mail") and WorldGear.wear(w, "armor:plate") and g["body"] == "armor:plate" and w.eco["goods"]["armor:mail"] == 1 and not w.eco["goods"].has("armor:plate") and WorldGear.reduce(w) == 40)
+	var old_gear: Dictionary = g.duplicate(true)
+	g.merge({"head": "armor:steel_great_helm", "body": "armor:steel_plate", "hands": "armor:steel_gauntlets", "legs": "armor:steel_greaves"}, true)
+	var best := ["steel_great_helm", "steel_plate", "steel_gauntlets", "steel_greaves"].reduce(func(a, k): return a + float(UnitDefs.ARMORS[k]["reduce"]), 0.0) as float
+	chk("玩家、夥伴穿齊最好的四件可以超過士兵的 80%，最多 90%", WorldGear.reduce(w) == roundi(minf(best, 0.9) * 100.0)
+		and is_equal_approx(WorldCompanions.reduce({"armor": {}}, {"head": g["head"], "body": g["body"], "hands": g["hands"], "legs": g["legs"]}), minf(best, 0.9)), "%d%%" % WorldGear.reduce(w))
+	g.merge(old_gear, true)
 	chk("換盾、換馬；方盾、戰象、騎槍不能用", WorldGear.wear(w, "shield:large_shield") and WorldGear.wear(w, "horse:snow_deer") and w.eco["goods"]["horse:warhorse"] == 1
 		and not WorldGear.wear(w, "shield:pavise") and not WorldGear.wear(w, "horse:war_elephant") and not WorldGear.wear(w, "weapon:lance"))
 	var cav := ["cav_sword", "cav_axe", "cav_mace", "cav_greatsword"]
@@ -574,6 +580,11 @@ func _shop_rules() -> void:
 	old["eco"].erase("bought")
 	v = WorldState.from_dict(JSON.parse_string(JSON.stringify(old, "", true, true)))
 	chk("沒有商店的舊存檔：給開局那一身", v.eco["gear"] == WorldGear.START and v.eco["bought"].is_empty())
+	w.eco["goods"]["armor:mail:b:buren"] = 2      # 2027-01-01 承胤盔甲改成各自一種
+	w.eco["goods"]["armor:buren:b"] = 1
+	v = WorldState.from_dict(JSON.parse_string(JSON.stringify(w.to_dict())))
+	chk("舊存檔的承胤盔甲換成新的那一件", v.eco["goods"].get("armor:buren:b", 0) == 3 and not v.eco["goods"].has("armor:mail:b:buren")
+		and WorldGear.load_gear({"body": "armor:brigandine:b"})["body"] == "armor:elite_shanwen:b")
 	chk("壞掉的裝備紀錄也讀得進來", WorldGear.load_gear({"weapons": ["weapon:沒有"], "body": "armor:helmet", "shield": "", "horse": "horse:沒有"}) == WorldGear.START)
 	WorldEco.captured(w)
 	chk("被俘：行李沒了、身上的還在", w.eco["goods"].is_empty() and w.eco["gear"]["body"] == "armor:plate")

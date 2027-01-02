@@ -14,6 +14,7 @@ const LIKE := {
 	"heavy_plate": ["plate"], "gale_plate": ["plate"], "ironrock_plate": ["plate"], "lynx_plate": ["plate"], "noble_scale": ["brigandine"],
 	"hongyi_foot": ["brigandine"], "hongyi_cav": ["brigandine"], "bear_mail": ["mail"], "berserker_mail": ["mail"], "snow_coat": ["gambeson"],
 	"steel_mail": ["mail"], "steel_plate": ["plate", "brigandine"],
+	"shanwen": ["mail"], "elite_shanwen": ["brigandine"], "buren": ["mail"], "elite_buren": ["brigandine"], "modao": ["mail"], "elite_modao": ["mail"], "mirror": ["brigandine"],
 }
 ## 這些外型的武器照自己的披風、體型烘的，換了身體盔甲就對不上，改拿同國沒有披風的那一套（沒有的武器用通用的）
 const WEAPONS_FROM := {"b_elite_dao": "b_heavy_dao", "b_hongyi_rider": "b_armored_cav", "f_iron_horn": "f_heavy_cav",

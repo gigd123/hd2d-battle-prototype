@@ -102,8 +102,8 @@ func _ready() -> void:
 		and int(td["d_clan_rider"]["tier"]) == 2, str(d_cav))
 	var hs := UnitDefs.get_def(UnitDefs.index_of("tt:b:b_heavy_spear"))
 	var hsb := UnitDefs.get_def(int(hs["broken"]))
-	chk("B 重裝長槍兵：盔甲 54%、對騎兵加強（盾破後也是）", is_equal_approx(hs["armor_reduce"], 0.54) and float(hs["vs_cavalry"]) > 1.0
-		and is_equal_approx(hsb["armor_reduce"], 0.54) and hsb["vs_cavalry"] == hs["vs_cavalry"])
+	chk("B 重裝長槍兵：盔甲 59%、對騎兵加強（盾破後也是）", is_equal_approx(hs["armor_reduce"], 0.59) and float(hs["vs_cavalry"]) > 1.0
+		and is_equal_approx(hsb["armor_reduce"], 0.59) and hsb["vs_cavalry"] == hs["vs_cavalry"])
 	for old in TroopTree.REPLACED:
 		var ni := UnitDefs.index_of(TroopTree.REPLACED[old])
 		chk("舊兵種 %s 換成接手的兵種" % old, UnitDefs.index_of(old) < 0 and ni >= 0 and UnitDefs.resolve(old, int(UnitDefs.get_def(ni)["unit"])) == ni)
@@ -114,12 +114,17 @@ func _ready() -> void:
 		"%s %.2f %s" % [royal["prof"]["polearm"], royal["armor_reduce"], royal["horse"]])
 	var hx := UnitDefs.get_def(UnitDefs.index_of("tt:b:b_heavy_xbow"))
 	chk("B 國重弩兵：用 B 國的重弩、帶反重甲標籤", hx["weapon_id"] == "heavy_crossbow_b" and (hx["tags"] as Array).has("anti_armor"), "%s %s" % [hx["weapon_id"], hx["tags"]])
-	# B 國第 4 階步兵與弩兵（Leo 2026-12-27）：熟練度 80、盔甲都比鴻翼戟衛低、從第 3 階升上來；騎兵沒有第 4 階
-	var hy_armor: float = UnitDefs.get_def(UnitDefs.index_of("tt:b:b_hongyi_guard"))["armor_reduce"]
-	for q in [["b_heavy_spear", "b_elite_spear", 0.64, "polearm"], ["b_heavy_dao", "b_elite_dao", 0.64, "one_hand"], ["b_modao", "b_elite_modao", 0.54, "two_hand"], ["b_heavy_xbow", "b_elite_xbow", 0.54, "crossbow"]]:
+	# B 國第 4 階步兵與弩兵（Leo 2026-12-27）：熟練度 80、從第 3 階升上來；步兵每升一階，身體盔甲一定變好（Leo 2027-01-01）；騎兵沒有第 4 階
+	for q in [["b_heavy_spear", "b_elite_spear", 0.65, "polearm"], ["b_heavy_dao", "b_elite_dao", 0.67, "one_hand"], ["b_modao", "b_elite_modao", 0.62, "two_hand"], ["b_heavy_xbow", "b_elite_xbow", 0.54, "crossbow"]]:
 		var e4 := UnitDefs.get_def(UnitDefs.index_of("tt:b:" + q[1]))
 		chk("B 國%s：第 4 階、盔甲 %d%%、熟練度 80、由第 3 階升級" % [tb[q[1]]["name"], roundi(q[2] * 100)], int(tb[q[1]]["tier"]) == 4 and is_equal_approx(e4["armor_reduce"], q[2])
-			and e4["armor_reduce"] < hy_armor and int(e4["prof"][q[3]]) == 80 and (tb[q[0]]["upgrades"] as Array) == [q[1]] and tb[q[1]]["look"] == q[1])
+			and int(e4["prof"][q[3]]) == 80 and (tb[q[0]]["upgrades"] as Array) == [q[1]] and tb[q[1]]["look"] == q[1])
+	for id in tb:
+		for up in tb[id]["upgrades"]:
+			if tb[id]["line"] == "infantry" and tb[up]["line"] == "infantry":
+				var was := float(UnitDefs.ARMORS[tb[id]["armor"]["body"]]["reduce"])
+				var now := float(UnitDefs.ARMORS[tb[up]["armor"]["body"]]["reduce"])
+				chk("B 國步兵升階，身體盔甲變好：%s → %s" % [tb[id]["name"], tb[up]["name"]], now > was, "%.2f → %.2f" % [was, now])
 	chk("B 國一般騎兵沒有第 4 階", tb.values().all(func(t): return t["line"] != "cavalry" or int(t["tier"]) < 4 or t.has("lord_only")))
 	var jv := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_javelin"))
 	var jsp: int = jv["spent"]
@@ -228,8 +233,15 @@ func _ready() -> void:
 	var de := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_elite_heavy"))
 	chk("C 精銳衛士盔甲低於 D 精銳重裝（不超過 D 成為最強重步兵）", float(cg["armor_reduce"]) < float(de["armor_reduce"]), "%.2f < %.2f" % [cg["armor_reduce"], de["armor_reduce"]])
 	var gk := UnitDefs.get_def(UnitDefs.index_of("tt:e:e_grand_knight"))
-	chk("E 艾森哈特禁衛騎士：第 5 階、盔甲 79%、鋼鐵披甲戰馬", int(gk["tier"]) == 5 and is_equal_approx(gk["armor_reduce"], 0.79) and gk["horse"] == "steel_horse",
+	chk("E 艾森哈特禁衛騎士：第 5 階、盔甲 80%（上限）、鋼鐵披甲戰馬", int(gk["tier"]) == 5 and is_equal_approx(gk["armor_reduce"], 0.80) and gk["horse"] == "steel_horse",
 		"%d %.2f %s" % [gk["tier"], gk["armor_reduce"], gk["horse"]])
+	# 減傷上限（Leo 2027-01-02）：士兵 80%，玩家、領主、夥伴 90%
+	var ek := UnitDefs.get_def(UnitDefs.index_of("ld:e_king"))
+	var full := {"head": "steel_great_helm", "body": "steel_plate", "hands": "steel_gauntlets", "legs": "steel_greaves"}
+	var full_sum: float = ["head", "body", "hands", "legs"].reduce(func(a, p): return a + float(UnitDefs.ARMORS[full[p]]["reduce"]), 0.0)
+	chk("減傷上限：士兵都不超過 80%，穿同一套的國王可以超過、最多 90%（落馬後一樣）", range(UnitDefs.count()).all(func(i): return UnitDefs.is_hero(UnitDefs.get_def(i)["id"]) or float(UnitDefs.get_def(i)["armor_reduce"]) <= 0.8001)
+		and is_equal_approx(ek["armor_reduce"], minf(full_sum, 0.9)) and is_equal_approx(UnitDefs.get_def(int(ek["dismount"]))["armor_reduce"], minf(full_sum, 0.9))
+		and is_equal_approx(UnitDefs.armor_reduce({"total": 0.95}, UnitDefs.ARMOR_CAP_HERO), 0.9), "%.2f" % ek["armor_reduce"])
 	# 2026-12-24 Leo：大騎士的技能、熟練度不能輸給低一階的騎兵，騎術 6 → 8，所以比 A 重裝騎士快一點點
 	var gs := float(TroopDefs.HORSES[gk["horse"]].get("speed", 1.0)) * float(gk["spd_mult"])
 	var rs := float(TroopDefs.HORSES[royal["horse"]].get("speed", 1.0)) * float(royal["spd_mult"])
@@ -369,7 +381,7 @@ func _check_gale_ironrock() -> void:
 		and TroopTree.faction("a")["troops"]["a_gale"]["mix"].map(func(k: Dictionary) -> int: return k["w"]) == [7, 3], "%.2f %s" % [g["armor_reduce"], gh])
 	var r := UnitDefs.get_def(UnitDefs.index_of("tt:a:a_ironrock"))
 	var rh: Dictionary = TroopDefs.HORSES[r["horse"]]
-	chk("鐵岩騎士：裝甲 75%、馬甲 38%、馬速 0.95、鐵岩錘加盾、沒有騎槍", is_equal_approx(r["armor_reduce"], 0.75) and rh["armor_reduce"] == 0.38 and rh["speed"] == 0.95
+	chk("鐵岩騎士：裝甲 77%、馬甲 38%、馬速 0.95、鐵岩錘加盾、沒有騎槍", is_equal_approx(r["armor_reduce"], 0.77) and rh["armor_reduce"] == 0.38 and rh["speed"] == 0.95
 		and r["weapon_id"] == "ironrock_mace" and r["shield"] and int(r["alt"]) < 0, "%.2f %s" % [r["armor_reduce"], rh])
 	var foot := UnitDefs.get_def(int(r["dismount"]))
 	var fb := UnitDefs.get_def(int(foot["ws_bow"]))
@@ -446,6 +458,8 @@ func _check_lords() -> void:
 						bad.append("%s %s" % [p[0], k])
 				elif k != "ws" and p[0] == cid and k in ["faction", "troop", "tier"] and kit > 0:
 					continue                            # 隨機裝備的第二組以後沒有帶兵種資訊
+				elif k == "armor_reduce" and is_equal_approx(minf(float(a[k]), UnitDefs.ARMOR_CAP), float(b[k])):
+					continue                            # 同一套盔甲，領主的減傷上限比士兵高（ARMOR_CAP_HERO）
 				elif k != "ws" and str(a[k]) != str(b[k]):
 					bad.append("%s %s：%s≠%s" % [p[0], k, a[k], b[k]])
 			if not FileAccess.file_exists("res://art/hd/look_%s/%s.json" % [a["look"], a["layer"]]):
