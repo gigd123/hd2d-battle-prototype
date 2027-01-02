@@ -19,6 +19,11 @@ extends RefCounted
 ## 步兵（Leo 2027-01-02）：每升一階，頭、身體、手、腳都比前一階好
 const A_INF2 := {"head": "light_helm", "body": "mail", "hands": "gloves", "legs": "boots"}                    # 42%
 const A_INF3 := {"head": "helmet", "body": "fur_scale", "hands": "studded_gloves", "legs": "studded_greaves"} # 53%
+## 弓兵（Leo 2027-01-02）：同樣每階四個部位都變好；比承胤弩兵輕，靠射速與機動
+const A_BOW1 := {"head": "leather_cap", "body": "sheepskin", "hands": "none", "legs": "none"}                 # 12%
+const A_BOW2 := {"head": "thick_hood", "body": "quilted_coat", "hands": "wool_gloves", "legs": "leg_wraps"}   # 20%
+const A_BOW3 := {"head": "light_helm", "body": "hide_chest", "hands": "gloves", "legs": "boots"}              # 28%
+const A_BOW4 := {"head": "helmet", "body": "royal_archer", "hands": "studded_gloves", "legs": "studded_greaves"} # 37%
 const INF_T2 := [
 	{"weapon": "spear", "shield": "inf_shield", "w": 1},
 	{"weapon": "sword", "shield": "inf_shield", "w": 1},
@@ -61,13 +66,13 @@ const FACTION := {
 			"prof_level": 70, "skills": {"power": 5, "run": 4, "shield": 3},
 			"snow": {"move": 1.22, "atk": 0.77}, "tags": ["assault"], "origin": "民兵步兵升一次（特殊兵種，沒有更高階）", "upgrades": []},
 		# --- 弓兵線（民兵起點）：近身拿短刀（民兵）／短柄斧 ---
-		{"id": "c_militia_archer", "name": "伊斯卡爾民兵弓箭手", "look": "c_militia_archer", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "sidearm": "dagger"}, "armor": TroopTree.A_LIGHT,
+		{"id": "c_militia_archer", "name": "伊斯卡爾民兵弓箭手", "look": "c_militia_archer", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "sidearm": "dagger"}, "armor": A_BOW1,
 			"upgrades": ["c_archer", "c_ranger"]},
-		{"id": "c_archer", "name": "伊斯卡爾弓箭手", "look": "c_archer", "line": "archer", "tier": 2, "kit": {"weapon": "bow_fine", "sidearm": "axe_hs"}, "armor": TroopTree.A_LIGHT,
+		{"id": "c_archer", "name": "伊斯卡爾弓箭手", "look": "c_archer", "line": "archer", "tier": 2, "kit": {"weapon": "bow_fine", "sidearm": "axe_hs"}, "armor": A_BOW2,
 			"prof": {"bow": 50}, "skills": {"archery": 3}, "upgrades": ["c_strongbow"]},
-		{"id": "c_strongbow", "name": "伊斯卡爾強弓射手", "look": "c_strongbow", "line": "archer", "tier": 3, "kit": {"weapon": "bow_strong", "sidearm": "axe_hs"}, "armor": TroopTree.A_LIGHT_MED,
+		{"id": "c_strongbow", "name": "伊斯卡爾強弓射手", "look": "c_strongbow", "line": "archer", "tier": 3, "kit": {"weapon": "bow_strong", "sidearm": "axe_hs"}, "armor": A_BOW3,
 			"prof": {"bow": 80}, "skills": {"archery": 6}, "upgrades": ["c_royal_bow"]},
-		{"id": "c_royal_bow", "name": "伊斯卡爾王室弓手", "look": "c_royal_bow", "line": "archer", "tier": 4, "kit": {"weapon": "bow_strong_fine", "sidearm": "axe_hs"}, "armor": TroopTree.A_ARCHER3,
+		{"id": "c_royal_bow", "name": "伊斯卡爾王室弓手", "look": "c_royal_bow", "line": "archer", "tier": 4, "kit": {"weapon": "bow_strong_fine", "sidearm": "axe_hs"}, "armor": A_BOW4,
 			"prof": {"bow": 100}, "skills": {"archery": 8}, "upgrades": []},
 		# 特殊：雪境射手（一次升級；比二階弓強；雪地約等於三階）
 		{"id": "c_ranger", "name": "雪境射手", "look": "c_ranger", "line": "archer", "tier": 2, "kit": {"weapon": "bow_strong", "sidearm": "axe_hs"}, "armor": TroopTree.A_LIGHT,

@@ -156,6 +156,12 @@ const ARMORS := {
 	# 斯卡德海姆步兵：減傷略高於或等於伊斯卡爾、略低於承胤（Leo 2027-01-02；強在技能與斧頭）
 	"heavy_pelt": {"name": "毛皮重鎖甲", "part": "body", "reduce": 0.29},
 	"guard_mail": {"name": "侍衛甲", "part": "body", "reduce": 0.32},
+	"thick_hood": {"name": "厚兜帽", "part": "head", "reduce": 0.07},      # 伊斯卡爾弓兵（1～4 階）
+	"wool_gloves": {"name": "毛線手套", "part": "hands", "reduce": 0.02},
+	"sheepskin": {"name": "羊皮背心", "part": "body", "reduce": 0.07},
+	"quilted_coat": {"name": "絎縫長衣", "part": "body", "reduce": 0.09},
+	"hide_chest": {"name": "硬皮胸甲", "part": "body", "reduce": 0.11},
+	"royal_archer": {"name": "王室弓手甲", "part": "body", "reduce": 0.13},
 	"light_scale": {"name": "輕札甲", "part": "body", "reduce": 0.15},      # 承胤弩兵三件（2～4 階）
 	"heavy_xbow": {"name": "重札甲", "part": "body", "reduce": 0.19},
 	"elite_xbow": {"name": "精製重札甲", "part": "body", "reduce": 0.20},
