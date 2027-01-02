@@ -36,6 +36,7 @@ var fights: Array = []
 ##   {"kind": "news", "text": 發生什麼事}
 ##   {"kind": "eco", "party": 玩家, "text"}：缺糧、發不出軍餉（WorldEco）；{"kind": "gone", "id"}：強盜被打散（WorldBandits）
 ##   {"kind": "raid", "text" 消息｜"", "toast" 跳出來的提示｜""}：境外部落入侵的消息
+##   {"kind": "pact", "nations": [兩國], "text"}：宣戰、停戰、訂和約
 ##   {"kind": "call", "nation", "text", "target"}：國王召集領主
 ##   {"kind": "siege", "party": 玩家, "id": 據點}：玩家圍的城準備好了
 ##   {"kind": "besieged"｜"defend", "party": 玩家, "id": 據點}：玩家待的據點被圍、敵軍要攻城了
@@ -47,6 +48,8 @@ var guards := {}
 var sieges: Array = []
 ## 國王召集（WorldCampaign）
 var campaigns: Array = []
+## 五國之間交戰、停戰、和平（WorldDiplomacy）；空的 = 沒有外交，都是敵人
+var diplomacy := WorldDiplomacy.fresh()
 var calls := {}
 ## 玩家的錢、糧、徵兵紀錄（WorldEco，只有五國地圖）
 var eco := {}
@@ -235,6 +238,7 @@ func tick() -> void:
 			if won >= 0:
 				_end_fight(f, won == 0)
 	if WorldSiege.on():
+		WorldDiplomacy.tick(self)              # 在圍城前面：剛停戰的那一步就不會再攻打
 		WorldSiege.tick(self)
 		WorldCampaign.tick(self)
 		WorldTribes.tick(self)
@@ -275,6 +279,7 @@ func _end_fight(f: Dictionary, won: bool) -> void:
 	for p in lose:
 		var s := fall_back(p["id"], WorldDefs.REST_HOURS)
 		t = s if t.is_empty() else t
+	WorldDiplomacy.battle(self, win[0]["nation"], lose[0]["nation"])
 	events.append({"kind": "news", "text": "%s 擊敗 %s，%s 退回%s" % [WorldFight.title(win, _who), WorldFight.title(lose, _who), lose[0]["name"], t["name"]]})
 
 
@@ -404,14 +409,14 @@ func _move(p: Dictionary, steps: int) -> void:
 			var q := party(go["id"])
 			if p["id"] != WorldDefs.PLAYER and q["fight"] == "" and WorldSiege.help(self, p, q["siege"]):
 				pass                           # 攻城打到一半，從城外殺過去
-			elif p["id"] == WorldDefs.PLAYER and q["fight"] == "" and WorldSiege.storming(self, q) and WorldDefs.hostile(p["nation"], q["nation"]):
+			elif p["id"] == WorldDefs.PLAYER and q["fight"] == "" and WorldSiege.storming(self, q) and WorldDiplomacy.foes(self, p, q):
 				WorldSiege.halt(self, q["siege"])      # 停下攻城，回頭迎戰玩家
 				events.append({"kind": "meet", "party": p["id"], "id": q["id"]})
 			elif q["fight"] != "" or WorldSiege.storming(self, q):
 				events.append({"kind": "busy", "party": p["id"], "id": q["id"]})
 			elif p["id"] == WorldDefs.PLAYER or q["id"] == WorldDefs.PLAYER:
 				events.append({"kind": "meet", "party": p["id"], "id": q["id"]})
-			elif WorldDefs.hostile(p["nation"], q["nation"]):
+			elif WorldDiplomacy.foes(self, p, q):
 				_begin_fight(p, q)
 
 
@@ -499,7 +504,7 @@ func to_dict() -> Dictionary:
 		out.append(d)
 	return {"version": VERSION, "map": WorldDefs.map, "size": [WorldDefs.size.x, WorldDefs.size.y], "ticks": ticks, "parties": out, "fights": fights.duplicate(true),
 		"owners": owners.duplicate(true), "guards": guards.duplicate(), "sieges": sieges.duplicate(true),
-		"campaigns": campaigns.duplicate(true), "calls": calls.duplicate(), "raids": raids.duplicate(true), "eco": eco.duplicate(true), "bonds": bonds.duplicate(true),
+		"campaigns": campaigns.duplicate(true), "calls": calls.duplicate(), "raids": raids.duplicate(true), "diplomacy": diplomacy.duplicate(true), "eco": eco.duplicate(true), "bonds": bonds.duplicate(true),
 		"quests": quests.duplicate(true), "mates": WorldCompanions.write(mates)}
 
 
@@ -564,6 +569,7 @@ static func from_dict(d: Dictionary) -> WorldState:
 		return null
 	w.eco = WorldEco.load_eco(w, d.get("eco", {}))
 	w.bonds = WorldBonds.read(d.get("bonds", {}))
+	w.diplomacy = WorldDiplomacy.read(d.get("diplomacy", {}), w.ticks)
 	w.quests = WorldQuests.read(d.get("quests", {}))
 	w.mates = WorldCompanions.read(d.get("mates", {}))
 	WorldCompanions.sync(w)
@@ -575,6 +581,8 @@ static func from_dict(d: Dictionary) -> WorldState:
 			w.fall_back(p["id"], 0.0)
 		if p["go"]["kind"] == "town" and WorldDefs.settlement(p["go"]["id"]).is_empty():
 			p["go"] = _no_go()
+	if not d.has("diplomacy"):                 # 做外交之前存的檔：現在不交戰的停手
+		WorldDiplomacy.settle(w)
 	return w
 
 

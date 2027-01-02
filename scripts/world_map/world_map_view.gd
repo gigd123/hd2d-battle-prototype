@@ -262,6 +262,11 @@ func _read_events() -> void:
 			if e["toast"] != "":
 				ui.toast(e["toast"], 6.0)
 			continue
+		if e["kind"] == "pact":
+			ui.add_news(world.date_text().get_slice("　", 0) + "　" + e["text"])
+			if world.player()["nation"] in e["nations"]:
+				ui.toast(e["text"], 6.0)
+			continue
 		if e["kind"] == "call":
 			ui.add_news(world.date_text().get_slice("　", 0) + "　" + e["text"])
 			if e["nation"] == world.player()["nation"]:      # 自己的國王：順便告訴你要打哪裡
@@ -301,6 +306,8 @@ func _read_events() -> void:
 					WorldEcoUi.show(ui, s["id"])
 				elif s["kind"] == "village":
 					ui.toast("抵達%s，別國的村莊不會賣東西給你" % s["name"] if WorldEco.on() else "抵達%s（進村之後才做）" % s["name"])
+				elif WorldDefs.grid and not WorldDiplomacy.hostile(world, WorldSiege.nation(world, s), world.player()["nation"]):
+					ui.toast(WorldSiege.why_not(world, s) + "。開戰要由國王決定", 4.0)
 				elif WorldDefs.grid:
 					ui.show_siege(e["id"])
 				else:
@@ -320,6 +327,8 @@ func _read_events() -> void:
 					WorldBondsUi.talk(ui, q["id"])
 				elif q["nation"] == world.player()["nation"]:
 					ui.toast("與 %s 會合" % q["name"])
+				elif WorldBonds.is_lord(q["id"]) and not WorldDiplomacy.foes(world, world.player(), q):
+					WorldBondsUi.talk(ui, q["id"])     # 停戰、和平的國家：先說話，要打也可以
 				else:
 					ui.show_encounter(e["id"])
 			"busy":
@@ -347,9 +356,9 @@ func toggle_wait() -> void:
 
 
 ## 開戰：先存檔（戰鬥途中離開就回到這裡），再進戰場
-func fight(enemy: String, friend := "") -> void:
+func fight(enemy: String, friend := "", caught := false) -> void:
 	save()
-	_enter(WorldBattle.create(world, enemy, friend))
+	_enter(WorldBattle.create(world, enemy, friend, caught))
 
 
 ## 攻城：進那座據點的實景打
@@ -392,8 +401,8 @@ func withdraw(enemy: String, caught: bool) -> void:
 		ui.toast("對方追得上你，撤離時走散 %d 人" % lost if lost > 0 else "你跑得比較快，全身而退", 4.0)
 
 
-func auto_fight(enemy: String, friend := "") -> void:
-	_auto(WorldBattle.create(world, enemy, friend))
+func auto_fight(enemy: String, friend := "", caught := false) -> void:
+	_auto(WorldBattle.create(world, enemy, friend, caught))
 
 
 func _auto(b: WorldBattle) -> void:
@@ -522,6 +531,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_J: ui.show_quests()
 			KEY_I: ui.show_gear()
 			KEY_P: ui.show_mates()
+			KEY_N: ui.show_diplomacy()
 
 
 func _click(at: Vector2) -> void:

@@ -204,6 +204,7 @@ const STANCE := {
 	"n": {"field": 2, "guard": 2, "out": true}, "o": {"field": 2, "guard": 2, "out": true}, "f": {"field": 2, "guard": 2, "out": true}, "m": {"field": 2, "guard": 2, "out": true},
 }
 const GUARD_MIN := 4                       # 直直走得到的巡邏點少於幾個，就加上要繞路的
+const RAID_FAR := 240.0                    # 只去多遠以內（換算成平原）的敵國據點騷擾；附近的鄰國都停戰時就留在國內
 const BORDER_SPOTS := 6                    # 機動的領主輪流去最靠近敵國的幾座己方據點
 const HOME_SHARE := 4                      # 每幾段巡邏回駐地一次，中間那段去騷擾敵國
 const HOME_HOURS := 12.0                   # 回駐地待幾小時
@@ -394,7 +395,7 @@ static func party_def(id: String) -> Dictionary:
 	return WorldTribes.lord(id)
 
 
-## 兩國是不是敵人。目前五國互相敵對（外交還沒做），之後的停戰、結盟改這裡；境外部落彼此不打
+## 沒有外交時兩國是不是敵人：不同國就是，境外部落彼此不打。遊戲裡判斷敵我用 WorldDiplomacy.hostile，停戰、和平在那裡
 static func hostile(a: String, b: String) -> bool:
 	return a != b and not (WorldTribes.has(a) and WorldTribes.has(b))
 

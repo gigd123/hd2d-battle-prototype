@@ -21,6 +21,7 @@ var end := -1                              # 怎麼收場（End），-1 = 還沒
 var done := false                          # 已經寫回名冊（同一場不會寫兩次）
 var relief := false                       # 這一仗是守城，或打跑圍城的敵軍
 var saved_town := ""                      # 替哪座據點解圍、守城
+var _broke := ""                           # 在停戰、和平時攻擊對方：戰報要加的一行
 var _spoils := {}                          # 打贏時的戰利品（WorldEco.spoils）
 var _drill := 0.0                          # 這一場每個士兵分到的經驗（WorldUpgrade.per_head）
 var auto := false                          # 自動結算，沒有開戰場
@@ -31,15 +32,20 @@ var lord_stats: Array[CharacterStats] = [CharacterStats.from_profile("lord"), Ch
 
 
 ## friend = 走過去參戰時要幫的那位領主。附近的友軍會一起上，兩邊都是（WorldFight.team）
-static func create(w: WorldState, enemy: String, friend := "") -> WorldBattle:
+## caught = 對方追上來的，還手不算破壞停戰
+static func create(w: WorldState, enemy: String, friend := "", caught := false) -> WorldBattle:
 	var b := WorldBattle.new()
+	var foe := w.party(enemy)
+	var peace := not WorldDiplomacy.hostile(w, w.player()["nation"], foe["nation"])
 	b.world = w
 	b.enemy_id = enemy
 	b.friend_id = friend
-	b.us = our_side(w, friend)
+	b.us = our_side(w, friend, peace)
 	b.them = WorldFight.team(w, enemy, w.player()["pos"], 0, WorldDefs.JOIN_ALL)
 	b.setup = make_setup(w, b.us, b.them)
 	b._edge_at_start = WorldFight.edge(b.us, b.them, b.setup.terrain_type)
+	if peace and not caught:
+		b._broke = WorldDiplomacy.violate(w, foe)
 	return b
 
 
@@ -128,9 +134,11 @@ func _whole(res: BattleResult) -> BattleResult:
 	return res
 
 
-## 玩家這一邊有誰
-static func our_side(w: WorldState, friend := "") -> Array:
+## 玩家這一邊有誰。alone = 對方跟我國不在交戰：自己國家的領主不會跟著打
+static func our_side(w: WorldState, friend := "", alone := false) -> Array:
 	var me := w.player()
+	if alone and friend == "":
+		return [me]
 	var n: int = WorldState.count(me, "n")
 	return [me] + (WorldFight.mates(w, me, me["pos"], [], n, WorldDefs.JOIN_ALL) if friend == "" else WorldFight.team(w, friend, me["pos"], n, WorldDefs.JOIN_ALL))
 
@@ -508,6 +516,12 @@ func _close(how: End, res: BattleResult) -> void:
 
 
 func _after() -> void:
+	if end == End.WIN:
+		WorldDiplomacy.battle(world, us[0]["nation"], them[0]["nation"])
+	else:
+		WorldDiplomacy.battle(world, them[0]["nation"], us[0]["nation"])
+	if _broke != "":
+		report.append(_broke)
 	if WorldEco.on():
 		if not _spoils.is_empty():
 			report.append_array(WorldEco.take_spoils(world, _spoils))
