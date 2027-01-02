@@ -192,9 +192,8 @@ static func troop_of(fac: Dictionary, l: Dictionary) -> Dictionary:
 	t["kit"] = l["kit"] if l["kit"] is Dictionary else TroopTree.kits_of(t)[l["kit"]]
 	t.erase("mix")
 	t["look"] = _look(l)
-	var body: String = fac.get("lord_body", {}).get(t["armor"]["body"], "")
-	if body != "":
-		t["armor"]["body"] = body
+	for part in ["head", "body"]:
+		t["armor"][part] = fac.get("lord_body", {}).get(t["armor"][part], t["armor"][part])
 	if l.has("horse"):
 		t["horse"] = l["horse"]
 	return t

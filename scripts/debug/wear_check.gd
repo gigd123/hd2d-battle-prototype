@@ -24,11 +24,11 @@ func _ready() -> void:
 			var want := "%s_%s_%s" % ["helm" if WorldGear.slot(id) == "head" else "body", WearSet.style(id), id.get_slice(":", 1)]
 			if ArmorStyles.has(WearSet.style(id), id.get_slice(":", 3)):
 				want = ArmorStyles.layer(want.get_slice("_", 0), WearSet.style(id), id.get_slice(":", 3))
-			elif want in ["body_b_shanwen", "body_b_elite_shanwen", "body_e_steel_heavy_plate"]:      # 圖是改名前烘的
-				want = {"body_b_shanwen": "body_b_mail", "body_b_elite_shanwen": "body_b_brigandine", "body_e_steel_heavy_plate": "body_e_heavy_plate"}[want]
+			elif want in ["body_b_shanwen", "body_b_elite_shanwen", "body_e_steel_heavy_plate", "helm_b_light_helm"]:      # 圖是改名前烘的
+				want = {"body_b_shanwen": "body_b_mail", "body_b_elite_shanwen": "body_b_brigandine", "body_e_steel_heavy_plate": "body_e_heavy_plate", "helm_b_light_helm": "helm_b_helmet"}[want]
 			var got := WearSet.layer_of(want.get_slice("_", 0), id)
 			if not art.has_layer(got) or (got != want and id.get_slice(":", 2) != ""):
-				bad.append([id, got])
+				bad.append([id, got, UnitDefs.get_def(l)["id"]])
 	chk("士兵身上的盔甲、頭盔每一件都有自己那一國的圖", bad.is_empty() and n > 100, "%d 件 %s" % [n, str(bad)])
 	# Leo 2026-12-31：外觀或減傷不同的，名字就要不同
 	bad = []

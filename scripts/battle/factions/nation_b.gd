@@ -11,13 +11,14 @@ extends RefCounted
 ## 比原本的長戟兵（1.6／1.6／0.35）低，因為他有大盾
 const HEAVY_SPEAR_OVER := {"vs_cavalry": 1.3, "set_spear": 1.3, "cav_pierce": 0.2}
 
-## 第 3、4 階步兵（Leo 2027-01-01）：身體盔甲各自成一件，比第 2 階的 25% 好；頭、手、腳照舊
-const A_BUREN := {"head": "helmet", "body": "buren", "hands": "gauntlets", "legs": "greaves"}                 # 59%
+## 步兵（Leo 2027-01-01、01-02）：每升一階，頭、身體、手、腳都比前一階好
+const A_FOOT2 := {"head": "light_helm", "body": "mail", "hands": "gloves", "legs": "boots"}                   # 42%
+const A_BUREN := {"head": "helmet", "body": "buren", "hands": "studded_gloves", "legs": "studded_greaves"}     # 54%
 const A_ELITE_BUREN := {"head": "great_helm", "body": "elite_buren", "hands": "gauntlets", "legs": "greaves"}     # 65%
-const A_SHANWEN := {"head": "helmet", "body": "shanwen", "hands": "gauntlets", "legs": "greaves"}             # 59%
+const A_SHANWEN := {"head": "helmet", "body": "shanwen", "hands": "studded_gloves", "legs": "studded_greaves"} # 54%
 const A_ELITE_SHANWEN := {"head": "great_helm", "body": "elite_shanwen", "hands": "gauntlets", "legs": "greaves"} # 67%
-const A_MODAO := {"head": "helmet", "body": "modao", "hands": "gloves", "legs": "boots"}                      # 47%
-const A_ELITE_MODAO := {"head": "helmet", "body": "elite_modao", "hands": "gauntlets", "legs": "greaves"}     # 62%
+const A_MODAO := {"head": "helmet", "body": "modao", "hands": "studded_gloves", "legs": "studded_greaves"}     # 52%
+const A_ELITE_MODAO := {"head": "great_helm", "body": "elite_modao", "hands": "gauntlets", "legs": "greaves"} # 65%
 const A_MIRROR := {"head": "helmet", "body": "mirror", "hands": "gauntlets", "legs": "boots"}                # 58%（重騎兵）
 
 ## 鴻翼背嵬：精製札甲。減傷 2027-01-01 Leo 調高（戟衛 66 → 68%、驍騎 72 → 75%）。2026-12-27 Leo 指定生命、馬、箭數、熟練度與技能（體魄 9 = 136、8 = 132）
@@ -33,8 +34,8 @@ const FACTION := {
 	"short": "承胤",
 	"desc": "均衡的混合軍團：步兵種類完整、弓弩都強（步兵 A、遠程 A），騎兵負責偵察、側翼與支援（騎兵 B+）。",
 	"own_tree": true,
-	# 領主穿的是山文甲、精製山文甲，不是底子兵種那一件（LordDefs.troop_of）
-	"lord_body": {"mail": "shanwen", "buren": "shanwen", "modao": "shanwen", "mirror": "elite_shanwen"},
+	# 領主穿的是山文甲、精製山文甲、鐵盔，不是底子兵種那一件（LordDefs.troop_of）
+	"lord_body": {"mail": "shanwen", "buren": "shanwen", "modao": "shanwen", "mirror": "elite_shanwen", "light_helm": "helmet"},
 	"flag": {"base": Color(0.62, 0.10, 0.07), "ink": Color(0.93, 0.72, 0.30)},      # 旗面底色、家徽顏色（只管畫面）
 	# 地形移動倍率（2026-12-18 Leo：國家 × 地形表，依兵種原屬國家；沒寫的地形照地形預設；雪地特殊兵種另算，見兵種的 snow）。
 	# 鍵 = 地形（plains、hills、forest、river、snow），值 = 取代地形本身的地面倍率：foot 步兵、弓兵，cav 騎兵。目前只填雪地
@@ -45,13 +46,13 @@ const FACTION := {
 		# --- 步兵線（徵召兵起點）---
 		{"id": "b_levy", "name": "承胤徵召步兵", "look": "b_levy", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_NONE,
 			"upgrades": ["b_spearman", "b_dao_shield"]},
-		{"id": "b_spearman", "name": "承胤長槍兵", "look": "b_spearman", "line": "infantry", "tier": 2, "kit": {"weapon": "spear", "shield": "large_shield"}, "armor": TroopTree.A_MEDIUM,
+		{"id": "b_spearman", "name": "承胤長槍兵", "look": "b_spearman", "line": "infantry", "tier": 2, "kit": {"weapon": "spear", "shield": "large_shield"}, "armor": A_FOOT2,
 			"upgrades": ["b_heavy_spear"]},
 		{"id": "b_heavy_spear", "name": "承胤重裝長槍兵", "look": "b_heavy_spear", "line": "infantry", "tier": 3, "kit": {"weapon": "spear", "shield": "large_shield", "over": HEAVY_SPEAR_OVER}, "armor": A_BUREN, "upgrades": ["b_elite_spear"]},
 		# 第 4 階（Leo 2026-12-27）：長槍、大盾刀、陌刀、重弩各一種。武器跟第 3 階同一把，差在盔甲與階級的熟練度、體魄、技能；
-		# 盔甲（2027-01-01）：長槍 65%、大盾刀 67%、陌刀 62%、重弩 54%（鴻翼戟衛 68%）。騎兵線刻意不做第 4 階
+		# 盔甲（2027-01-01）：長槍 65%、大盾刀 67%、陌刀 65%、重弩 54%（鴻翼戟衛 68%）。騎兵線刻意不做第 4 階
 		{"id": "b_elite_spear", "name": "承胤精銳重裝長槍兵", "look": "b_elite_spear", "line": "infantry", "tier": 4, "kit": {"weapon": "spear", "shield": "large_shield", "over": HEAVY_SPEAR_OVER}, "armor": A_ELITE_BUREN, "upgrades": []},
-		{"id": "b_dao_shield", "name": "承胤刀盾兵", "look": "b_dao_shield", "line": "infantry", "tier": 2, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": TroopTree.A_MEDIUM,
+		{"id": "b_dao_shield", "name": "承胤刀盾兵", "look": "b_dao_shield", "line": "infantry", "tier": 2, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": A_FOOT2,
 			"upgrades": ["b_heavy_dao", "b_modao"]},
 		{"id": "b_heavy_dao", "name": "承胤大盾刀兵", "look": "b_heavy_dao", "line": "infantry", "tier": 3, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": A_SHANWEN, "upgrades": ["b_elite_dao"]},
 		{"id": "b_elite_dao", "name": "承胤精銳大盾刀兵", "look": "b_elite_dao", "line": "infantry", "tier": 4, "kit": {"weapon": "dao", "shield": "large_shield"}, "armor": A_ELITE_SHANWEN, "upgrades": []},

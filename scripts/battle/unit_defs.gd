@@ -147,6 +147,10 @@ const ARMORS := {
 	"steel_great_helm": {"name": "鋼鐵大盔", "part": "head", "reduce": 0.17},
 	"steel_gauntlets": {"name": "鋼鐵手甲", "part": "hands", "reduce": 0.08},
 	"steel_greaves": {"name": "鋼鐵護脛", "part": "legs", "reduce": 0.11},
+	# 2027-01-02 Leo：每升一階，頭、身體、手、腳都要比前一階好。第 2 階 輕盔＋皮手套＋皮靴 → 第 3 階 鐵盔＋鑲鐵手套＋鑲鐵護脛 → 第 4 階 大盔＋鐵手甲＋鐵護脛
+	"light_helm": {"name": "輕盔", "part": "head", "reduce": 0.1},
+	"studded_gloves": {"name": "鑲鐵手套", "part": "hands", "reduce": 0.05},
+	"studded_greaves": {"name": "鑲鐵護脛", "part": "legs", "reduce": 0.07},
 	# 2026-12-31 減傷跟同名的不一樣的，各自成一件（Leo）。own = 名字本身就看得出是誰的，前面不加國名（WorldLoot.title）
 	"heavy_plate": {"name": "重裝板甲", "part": "body", "reduce": 0.43},
 	"steel_heavy_plate": {"name": "重裝板甲", "part": "body", "reduce": 0.42},      # 艾森哈特重裝騎士的（Leo 2027-01-02：比禁衛騎士板甲低）；heavy_plate 是瓦爾德馬克的
