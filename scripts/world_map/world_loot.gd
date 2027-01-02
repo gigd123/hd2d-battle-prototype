@@ -23,6 +23,9 @@ const RENAMED := {"armor:mail:b": "armor:shanwen:b", "armor:brigandine:b": "armo
 	"armor:helmet:b:iron_pot": "armor:light_helm:b:iron_pot", "armor:helmet:b:hide_dome": "armor:light_helm:b:hide_dome", "armor:helmet:b:mask": "armor:great_helm:b:mask",      # 2027-01-02 步兵的頭盔每階變好
 	"armor:helmet:a:kettle": "armor:light_helm:a:kettle", "armor:mail:a:plate_tabard": "armor:plate_tabard:a",
 	"armor:mail:c:fur_scale": "armor:fur_scale:c", "armor:helmet:c:bear": "armor:great_helm:c:bear",
+	"armor:mail:d:heavy_pelt": "armor:heavy_pelt:d", "armor:plate:d": "armor:guard_mail:d", "armor:gambeson:d:wolf": "armor:wolf:d",
+	"armor:helmet:d:gilded": "armor:great_helm:d:gilded", "armor:helmet:d:wolf_head": "armor:light_helm:d:wolf_head",
+	"armor:mail:d:maiden_mail": "armor:maiden_armor:d:maiden_mail", "armor:mail:d:maiden_scale": "armor:maiden_armor:d:maiden_scale", "armor:mail:d:maiden_scarf": "armor:maiden_armor:d:maiden_scarf",
 	"armor:heavy_plate:e": "armor:steel_heavy_plate:e"}      # 2027-01-02 艾森哈特的重裝板甲減傷跟瓦爾德馬克的不同了
 
 

@@ -4,7 +4,7 @@ extends RefCounted
 ## 第二輪（Leo 2026-12-13）：雙手斧兵、雙手劍兵、原本的狂戰士線拿掉；劍盾戰士分成重裝劍盾兵、狂戰士兩條線。
 ## 狂戰士武器每人隨機：雙手斧、雙手劍、長柄槌，或單手武器加盾（沒有狂暴）。投矛兵多一個重裝投矛兵。
 ## 狂戰士例外（Leo 2026-12-13 第三輪）：熟練度 110／130、體魄 8／10（生命 132／140）、近戰 7／8、投擲 6／7（狂戰士／精銳狂戰士；Leo 2026-12-28 調高、人數減少），比同階的兵高；
-## 盔甲中甲 44%／中重甲 55%（Leo 選的方案二）。每人帶 3 把投擲斧，衝鋒途中在中距離先丟。
+## 盔甲 35%／50%（Leo 2027-01-02）。每人帶 3 把投擲斧，衝鋒途中在中距離先丟。
 ## 所有步兵（含盾女）都帶投擲斧（Leo 2026-12-27）：一袋 5 把，投擲技能照階級自動給（TIER_RULES 的 skill：1～4 階 0／2／4／6）；
 ## 狂戰士、精銳狂戰士照上面的例外（6／7）。弓兵、投矛兵不是步兵線，不帶。
 ## 投擲斧三種（Leo 2026-12-28）：1～2 階投擲斧、3 階精製、4 階頂級，投矛照階級分三級，數值在 WeaponDefs；山貓騎士、盾女是三階，用精製。
@@ -18,13 +18,17 @@ const BERSERKER := [
 	{"weapon": "mace_tl", "w": 2, "throw": "throwing_axe_fine"},
 	{"weapon": "axe_hl", "shield": "small_shield", "w": 2, "throw": "throwing_axe_fine"},
 ]
-## 精銳狂戰士盔甲減傷 42%（2026-12-16 Leo；盔甲部件湊不出 42%，畫面上仍是鐵盔＋鎖子甲＋皮手套，數值直接覆寫）
-const ELITE_BERSERKER_ARMOR := {"armor_reduce": 0.42}
+## 步兵（Leo 2027-01-02）：每升一階，頭、身體、手、腳都比前一階好。狂戰士從劍盾戰士升上來盔甲會變薄，是刻意的
+const A_INF2 := {"head": "light_helm", "body": "mail", "hands": "gloves", "legs": "boots"}                       # 42%
+const A_INF3 := {"head": "helmet", "body": "heavy_pelt", "hands": "studded_gloves", "legs": "studded_greaves"}   # 53%
+const A_INF4 := {"head": "great_helm", "body": "guard_mail", "hands": "gauntlets", "legs": "greaves"}            # 64%
+const A_WOLF := {"head": "light_helm", "body": "wolf", "hands": "gloves", "legs": "boots"}                       # 35%
+const A_MAIDEN := {"head": "helmet", "body": "maiden_armor", "hands": "studded_gloves", "legs": "studded_greaves"} # 53%
 const ELITE_BERSERKER := [
-	{"weapon": "axe_ts_fine", "w": 3, "throw": "throwing_axe_master", "over": ELITE_BERSERKER_ARMOR},
-	{"weapon": "greatsword", "w": 2, "throw": "throwing_axe_master", "over": ELITE_BERSERKER_ARMOR},
-	{"weapon": "mace_tl", "w": 2, "throw": "throwing_axe_master", "over": ELITE_BERSERKER_ARMOR},
-	{"weapon": "axe_hl", "shield": "small_shield", "w": 2, "throw": "throwing_axe_master", "over": ELITE_BERSERKER_ARMOR},
+	{"weapon": "axe_ts_fine", "w": 3, "throw": "throwing_axe_master"},
+	{"weapon": "greatsword", "w": 2, "throw": "throwing_axe_master"},
+	{"weapon": "mace_tl", "w": 2, "throw": "throwing_axe_master"},
+	{"weapon": "axe_hl", "shield": "small_shield", "w": 2, "throw": "throwing_axe_master"},
 ]
 
 ## 盾女（Leo 2026-12-25）：領主希格麗德私兵裡的三階重裝步兵，獨立一條線。三種外觀混著站，兩種拿斧、一種拿劍
@@ -83,19 +87,19 @@ const FACTION := {
 		# --- 步兵線（部族戰士起點）---
 		{"id": "d_tribal", "name": "斯卡德海姆部族戰士", "look": "d_tribal", "line": "infantry", "tier": 1, "kit": {"weapon": "sword", "shield": "small_shield", "throw": "throwing_axe"}, "armor": TroopTree.A_NONE,
 			"upgrades": ["d_sword_warrior"]},
-		{"id": "d_sword_warrior", "name": "斯卡德海姆劍盾戰士", "look": "d_sword_warrior", "line": "infantry", "tier": 2, "kit": {"weapon": "sword", "shield": "inf_shield", "throw": "throwing_axe"}, "armor": TroopTree.A_MEDIUM,
+		{"id": "d_sword_warrior", "name": "斯卡德海姆劍盾戰士", "look": "d_sword_warrior", "line": "infantry", "tier": 2, "kit": {"weapon": "sword", "shield": "inf_shield", "throw": "throwing_axe"}, "armor": A_INF2,
 			"upgrades": ["d_heavy_sword", "d_berserker"]},
-		{"id": "d_heavy_sword", "name": "斯卡德海姆重裝劍盾兵", "look": "d_heavy_sword", "line": "infantry", "tier": 3, "kit": {"weapon": "axe_hl", "shield": "large_shield", "throw": "throwing_axe_fine"}, "armor": TroopTree.A_HEAVY,
+		{"id": "d_heavy_sword", "name": "斯卡德海姆重裝劍盾兵", "look": "d_heavy_sword", "line": "infantry", "tier": 3, "kit": {"weapon": "axe_hl", "shield": "large_shield", "throw": "throwing_axe_fine"}, "armor": A_INF3,
 			"tags": ["shield_advance"], "upgrades": ["d_elite_heavy"]},
-		{"id": "d_elite_heavy", "name": "斯卡德海姆精銳重裝步兵", "look": "d_elite_heavy", "line": "infantry", "tier": 4, "kit": {"weapon": "axe_hl", "shield": "large_shield", "throw": "throwing_axe_master"}, "armor": TroopTree.A_PLATE,
+		{"id": "d_elite_heavy", "name": "斯卡德海姆精銳重裝步兵", "look": "d_elite_heavy", "line": "infantry", "tier": 4, "kit": {"weapon": "axe_hl", "shield": "large_shield", "throw": "throwing_axe_master"}, "armor": A_INF4,
 			"tags": ["shield_advance"], "upgrades": []},
-		{"id": "d_berserker", "name": "狂戰士", "look": "d_berserker", "line": "infantry", "tier": 3, "mix": BERSERKER, "armor": TroopTree.A_LIGHT_MED,
+		{"id": "d_berserker", "name": "狂戰士", "look": "d_berserker", "line": "infantry", "tier": 3, "mix": BERSERKER, "armor": A_WOLF,
 			"prof_level": 110, "physique": 8, "skills": {"power": 7, "throwing": 6}, "tags": ["assault"], "upgrades": ["d_elite_berserker"]},
 		{"id": "d_elite_berserker", "name": "精銳狂戰士", "look": "d_elite_berserker", "line": "infantry", "tier": 4, "mix": ELITE_BERSERKER, "armor": TroopTree.A_BERSERKER,
 			"prof_level": 130, "physique": 10, "skills": {"power": 8, "throwing": 7}, "tags": ["assault"], "upgrades": []},
 		# --- 盾女：獨立線，只有希格麗德的私兵有；不進國家預設軍團 ---
 		{"id": "d_shieldmaiden", "name": "盾女", "look": "s_maiden_axe", "line": "infantry", "tier": 3, "start": true, "lord_only": "希格麗德",
-			"mix": SHIELDMAIDEN, "armor": TroopTree.A_HEAVY, "skills": {"shield": 6}, "tags": ["shield_advance"],
+			"mix": SHIELDMAIDEN, "armor": A_MAIDEN, "skills": {"shield": 6}, "tags": ["shield_advance"],
 			"origin": "希格麗德的私兵（不從民兵開始，沒有更高階）", "upgrades": []},
 		# --- 遠程線（部族投射兵起點）：近身副武器四種（見檔頭）---
 		{"id": "d_skirmisher", "name": "斯卡德海姆部族投射兵", "look": "d_skirmisher", "line": "archer", "tier": 1, "armor": TroopTree.A_NONE,

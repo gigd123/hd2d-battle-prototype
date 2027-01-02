@@ -214,13 +214,15 @@ static func armor_lamellar_mantle(root: Node3D) -> void:
 	_box(spine, "TeamSash", Vector3(0.14, 0.40, 0.03), Vector3(0, -0.04, -0.36), TEAM, Vector3(7, 0, 0))
 
 
-## 狼皮：光著上身，交叉皮帶扣一枚鐵環，鎖甲裙，狼皮披在背後（狂戰士）
+## 狼皮戰甲：硬皮甲片、皮袖，交叉皮帶扣一枚鐵環，鎖甲裙，狼皮披在背後（狂戰士）
 static func armor_wolf_harness(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
-	_limbs(root, {"arm": TAN, "fore": LEATHER_D, "glove": TAN, "thigh": RED_D, "shin": HEMP_D, "boot": LEATHER_D, "w": 1.16})
+	_limbs(root, {"arm": LEATHER_D, "fore": LEATHER_D, "glove": TAN, "thigh": RED_D, "shin": HEMP_D, "boot": LEATHER_D, "w": 1.16})
 	_wraps(root, LEATHER)
-	_loft(spine, "Chest", [[0.48, 0.12, 0.11], [0.41, 0.225, 0.15], [0.26, 0.23, 0.18], [0.0, 0.19, 0.16]], TAN)
+	# 一圈圈硬皮甲片蓋住胸腹，肩頭一截皮袖（Leo 2027-01-02：要看得出穿了皮甲）
+	_loft(spine, "Chest", [[0.48, 0.12, 0.11], [0.41, 0.205, 0.14], [0.26, 0.21, 0.165], [0.0, 0.18, 0.15]], LEATHER_D)
+	_lames(spine, "PadPlates", [0.43, 0.212, 0.156], [0.0, 0.206, 0.174], 5, LEATHER, LEATHER_D)
 	for m in [1.0, -1.0]:
 		_box(spine, "Strap", Vector3(0.07, 0.60, 0.385), Vector3(0, 0.21, 0), LEATHER_D, Vector3(0, 0, 35 * m))
 	_cyl(spine, "MetalRing", 0.07, 0.07, 0.04, Vector3(0, 0.21, 0.20), D_IRON, Vector3(90, 0, 0))
@@ -232,6 +234,7 @@ static func armor_wolf_harness(root: Node3D) -> void:
 		for m in [1.0, -1.0]:
 			_ball(spine, "Pelt", Vector3(q[3], q[3] * 0.85, q[3]), Vector3(q[0] * m, q[1], q[2]), WOLF if q[2] > 0.0 else WOLF_D)
 	for s in ["L", "R"]:
+		_loft(_j(root, "Shoulder" + s), "Sleeve", [[0.05, 0.082, 0.082], [0.0, 0.116, 0.116], [-0.17, 0.108, 0.108]], LEATHER)
 		_loft(_j(root, "Elbow" + s), "Cuff", [[-0.04, 0.08, 0.08], [-0.10, 0.108, 0.108], [-0.17, 0.08, 0.08]], WOLF_D)
 
 

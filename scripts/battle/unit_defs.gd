@@ -153,6 +153,11 @@ const ARMORS := {
 	"light_mail": {"name": "輕鎖子甲", "part": "body", "reduce": 0.23},      # 瓦爾德馬克步兵（Leo：同階要略低於承胤）
 	"plate_tabard": {"name": "胸甲罩袍", "part": "body", "reduce": 0.27},
 	"fur_scale": {"name": "毛邊鱗片甲", "part": "body", "reduce": 0.29},      # 伊斯卡爾重步兵
+	# 斯卡德海姆步兵：減傷略高於或等於伊斯卡爾、略低於承胤（Leo 2027-01-02；強在技能與斧頭）
+	"heavy_pelt": {"name": "毛皮重鎖甲", "part": "body", "reduce": 0.29},
+	"guard_mail": {"name": "侍衛甲", "part": "body", "reduce": 0.32},
+	"wolf": {"name": "狼皮戰甲", "part": "body", "reduce": 0.18, "own": true},
+	"maiden_armor": {"name": "盾女戰甲", "part": "body", "reduce": 0.29, "own": true},      # 三種外觀各有名字（ArmorStyles）
 	"studded_gloves": {"name": "鑲鐵手套", "part": "hands", "reduce": 0.05},
 	"studded_greaves": {"name": "鑲鐵護脛", "part": "legs", "reduce": 0.07},
 	# 2026-12-31 減傷跟同名的不一樣的，各自成一件（Leo）。own = 名字本身就看得出是誰的，前面不加國名（WorldLoot.title）
@@ -165,7 +170,7 @@ const ARMORS := {
 	"noble_scale": {"name": "貴族鱗甲", "part": "body", "reduce": 0.35},
 	"bear_mail": {"name": "雪熊鎖子甲", "part": "body", "reduce": 0.28, "own": true},
 	"snow_coat": {"name": "雪鹿騎裝", "part": "body", "reduce": 0.15, "own": true},
-	"berserker_mail": {"name": "狂戰士鎖子甲", "part": "body", "reduce": 0.27, "own": true},
+	"berserker_mail": {"name": "狂戰士鎖子甲", "part": "body", "reduce": 0.26, "own": true},
 	"lynx_plate": {"name": "山貓騎士甲", "part": "body", "reduce": 0.31, "own": true},
 	# 2027-01-01 Leo：承胤第 3 階步兵的身體盔甲要比第 2 階（皮札甲、短札甲 25%）好，第 4 階跟著調
 	"shanwen": {"name": "山文甲", "part": "body", "reduce": 0.30},
