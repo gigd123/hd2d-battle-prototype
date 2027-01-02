@@ -7,11 +7,17 @@ extends RefCounted
 const SIDE_NAMES := ["藍軍", "紅軍"]
 const UNIT_NAMES := ["步兵", "弓兵", "騎兵"]
 ## 地圖尺寸檔位（公尺，正方形邊長）。0 = 依人數自動選
-## 特大 640 m 只能手動選（自動最大到 320 m）：開戰距離也跟著拉到約 180 m，留出推進、佈陣、繞側翼的空間
-const MAP_SIZES := [0, 160, 240, 320, 640]
-const MAP_SIZE_NAMES := ["自動（依人數）", "小 160 m", "中 240 m", "大 320 m", "特大 640 m"]
-## 已在雲端測過的總人數；超過只提醒、不阻擋
-const TESTED_TOTAL := 400
+## 大的地圖開戰距離也跟著拉長（start_gap），留出推進、佈陣、繞側翼的空間
+const MAP_SIZES := [0, 160, 240, 320, 480, 640]
+const MAP_SIZE_NAMES := ["自動（依人數）", "小 160 m", "中 240 m", "大 320 m", "寬廣 480 m", "特大 640 m"]
+## 自動尺寸：場上人數較多的一方幾人以內用多大（Leo 2027-01-02：300 人以上 480 m、600 人以上 640 m）
+const AUTO_SIZES := [[50, 160], [120, 240], [300, 320], [600, 480]]
+## 測過跑得順的總人數（Leo 本機 500 對 500）；超過只提醒、不阻擋
+const TESTED_TOTAL := 1000
+## 上場人數設定的選項（雙方合計，GameConfig.field_men）
+const FIELD_OPTIONS := [200, 400, 600, 800, 1000, 1500, 2000]
+const FIELD_LEAST := 20          # 人再少的一方也至少讓這麼多人上場
+const WAVE_BATCH := 200          # 場外的人每幾人湊一組，每組各兵種照比例，不會先來的全是步兵
 
 ## 非玩家控制的一方怎麼打
 enum AiMode { NORMAL, CHARGE, HOLD, STAND }
@@ -62,6 +68,15 @@ var siege := false
 var siege_id := SiegeLayout.PROTO
 ## 分批進場：每方還在場外等的編成列，格式同 armies（BattleWaves，只在野戰）
 var waves: Array = [[], []]
+## 分批進場時兩方場上各最多幾人
+var field_men := [BattleWaves.FIELD, BattleWaves.FIELD]
+## 野戰地形的版型與地利（FieldLayout）："classic" = 固定的舊地形（沒寫的設定檔、批次測試），選單與大地圖用 "auto"
+var layout := FieldLayout.CLASSIC
+var ground := FieldLayout.AUTO
+## 地形的形狀用哪個種子，-1 = 跟 seed_value 一樣；大地圖同一個地方用同一個
+var ground_seed := -1
+## 樹放幾成（千人測試場用，不存檔）
+var tree_share := 1.0
 var siege_engines := ""          # 額外的攻城器械（GameConfig.siege_engines）
 
 
@@ -123,11 +138,82 @@ func resolved_map_size() -> int:
 	if map_size > 0:
 		return map_size
 	var biggest := maxi(side_total(0), side_total(1))
-	if biggest <= 50:
-		return 160
-	if biggest <= 120:
-		return 240
-	return 320
+	for e in AUTO_SIZES:
+		if biggest <= e[0]:
+			return e[1]
+	return 640
+
+
+## 開戰時兩軍陣線的距離 = 弓兵射程＋緩衝：480 m 約 120 m、640 m 約 180 m，開戰前有推進與調動的時間
+static func start_gap(size: int) -> float:
+	return BattleManager.ARCHER_RANGE + (20.0 if size <= 160 else (28.0 if size <= 240 else (38.0 if size <= 320 else (78.0 if size <= 480 else 138.0))))
+
+
+# ---------------------------------------------------------------------------
+# 上場人數（Leo 2027-01-02）：雙方合計有上限，依兵力比例分；多的人分批進場（BattleWaves）
+# ---------------------------------------------------------------------------
+## 兩方各 a、b 人，合計最多 cap 人在場上：各能上幾人
+static func field_caps(a: int, b: int, cap: int) -> Array:
+	if a + b <= cap:
+		return [a, b]
+	var x := roundi(float(cap) * a / (a + b))
+	x = clampi(x, mini(a, FIELD_LEAST), cap - mini(b, FIELD_LEAST))
+	return [x, cap - x]
+
+
+## 編成列拆成 [先上場的 n 人, 其他]：各兵種照比例，領主一定先上
+static func split_rows(rows: Array, n: int) -> Array:
+	var out := [[], []]
+	var rest: Array = []
+	for r in rows:
+		if LordDefs.is_lord(str(r["loadout"])) and int(r["count"]) <= n:
+			out[0].append(r)
+			n -= int(r["count"])
+		elif int(r["count"]) > 0:
+			rest.append(r)
+	var all: int = rest.reduce(func(s, r): return s + int(r["count"]), 0)
+	var up := WorldFight._split(mini(n, all), rest.map(func(r): return int(r["count"])))
+	for i in rest.size():
+		for e in [[0, up[i]], [1, int(rest[i]["count"]) - up[i]]]:
+			if e[1] > 0:
+				var r: Dictionary = rest[i].duplicate()
+				r["count"] = e[1]
+				out[e[0]].append(r)
+	return out
+
+
+## 場外的人分成一組一組，每組各兵種照比例
+static func batches(rows: Array) -> Array:
+	var out: Array = []
+	while not rows.is_empty():
+		var p := split_rows(rows, WAVE_BATCH)
+		out.append_array(p[0])
+		rows = p[1]
+	return out
+
+
+## 這份設定套上上場人數的上限；沒有超過就原樣回傳
+func fielded(cap: int) -> BattleSetup:
+	if siege or total() <= cap:
+		return self
+	var s := duplicate_setup()
+	s.tree_share = tree_share
+	s.field_men = field_caps(side_total(0), side_total(1), cap)
+	for t in 2:
+		var p := split_rows(armies[t], s.field_men[t])
+		s.armies[t] = p[0]
+		s.waves[t] = batches(p[1])
+	return s
+
+
+## 一方全部的編成列（場上＋場外），同兵種合成一列
+func all_rows(side: int) -> Array:
+	if waves[side].is_empty():
+		return armies[side]
+	var out: Array = []
+	for r in armies[side] + waves[side]:
+		WorldFight._add(out, r.duplicate(), ["count"])
+	return out
 
 
 ## 玩家算進人數時，要從哪一列扣 1 人：騎馬→騎兵列，拿弓→弓兵列，其他→步兵列；找不到就扣人最多的一列
@@ -160,6 +246,8 @@ func to_dict() -> Dictionary:
 		"version": 1,
 		"terrain": BattleTerrain.TYPE_KEYS[terrain_type],
 		"map_size": map_size,
+		"layout": layout,
+		"ground": ground,
 		"seed": seed_value,
 		"random_seed": random_seed,
 		"armies": armies.duplicate(true),
@@ -182,6 +270,9 @@ func to_dict() -> Dictionary:
 	}
 	if waves != [[], []]:
 		d["waves"] = waves.duplicate(true)
+		d["field_men"] = field_men.duplicate()
+	if ground_seed >= 0:
+		d["ground_seed"] = ground_seed
 	if morale_on:
 		d["morale"] = morale      # 隱藏期間不寫，之後重新啟用時才不會留下「關」
 	return d
@@ -195,6 +286,11 @@ static func from_dict(d: Dictionary) -> BattleSetup:
 	s.map_size = int(d.get("map_size", 0))
 	if not MAP_SIZES.has(s.map_size):
 		s.map_size = 0
+	s.layout = str(d.get("layout", FieldLayout.CLASSIC))
+	s.ground = str(d.get("ground", FieldLayout.AUTO))
+	if not FieldLayout.GROUNDS.has(s.ground):
+		s.ground = FieldLayout.AUTO
+	s.ground_seed = int(d.get("ground_seed", -1))
 	s.seed_value = int(d.get("seed", 12345))
 	s.random_seed = bool(d.get("random_seed", false))
 	var arm = d.get("armies", null)
@@ -212,6 +308,9 @@ static func from_dict(d: Dictionary) -> BattleSetup:
 	if wv is Array and (wv as Array).size() == 2:
 		for side in 2:
 			s.waves[side] = (wv[side] as Array).map(func(r): return {"unit": int(r["unit"]), "loadout": str(r["loadout"]), "count": int(r["count"])})
+	var fm = d.get("field_men", null)
+	if fm is Array and (fm as Array).size() == 2:
+		s.field_men = [maxi(int(fm[0]), 1), maxi(int(fm[1]), 1)]
 	s.siege = bool(d.get("siege", false))
 	s.siege_id = str(d.get("siege_id", SiegeLayout.PROTO))
 	s.siege_engines = str(d.get("siege_engines", ""))
@@ -266,17 +365,25 @@ static func load_json(path: String) -> BattleSetup:
 	return BattleSetup.from_dict(d)
 
 
+## 場地名稱，有版型的連版型一起寫
+func field_name() -> String:
+	var got := {} if siege else FieldLayout.pick(terrain_type, layout, ground, seed_value)
+	return Lang.t(BattleTerrain.TYPE_NAMES[terrain_type]) if got.is_empty() else Lang.t("{0}・{1}", [BattleTerrain.TYPE_NAMES[terrain_type], FieldLayout.find(terrain_type, got["id"])["name"]])
+
+
 ## 一行摘要（結算畫面、複製結果用）
 func summary() -> String:
 	var parts: Array[String] = []
 	for side in 2:
 		var rows: Array[String] = []
-		for r in (armies[side] if siege else BattleElephants.cap_rows(armies[side])):
+		var men := 0
+		for r in (armies[side] if siege else BattleElephants.cap_rows(all_rows(side))):
+			men += int(r["count"])
 			if int(r["count"]) <= 0:
 				continue
 			var lo := UnitDefs.resolve(str(r["loadout"]), int(r["unit"]))
 			rows.append(Lang.t("{0}({1}){2}", [UNIT_NAMES[int(r["unit"])], UnitDefs.get_def(lo)["name"], int(r["count"])]))
-		parts.append(Lang.t("{0} {1}：{2}", [SIDE_NAMES[side], side_total(side), Lang.list(rows)]))
+		parts.append(Lang.t("{0} {1}：{2}", [SIDE_NAMES[side], men if not waves[side].is_empty() else side_total(side), Lang.list(rows)]))
 	var who := "觀戰"
 	if player_side >= 0:
 		var ws: Array[String] = []
@@ -285,4 +392,4 @@ func summary() -> String:
 		if player_hero:
 			ws = [str(HeroDefs.HERO["title"])]
 		who = Lang.t("{0}・{1}・{2}{3}", [SIDE_NAMES[player_side], "騎馬" if player_mounted else "步行", Lang.list(ws, "／"), "（計入人數）" if player_counts else ""])
-	return Lang.t("{0}　{1}　地圖 {2} m{3}　｜　{4}　｜　玩家：{5}", [BattleTerrain.TYPE_NAMES[terrain_type], Lang.t("種子 {0}", [seed_value]), resolved_map_size(), ("" if morale or not morale_on else Lang.t("　不計士氣")) + ("" if formation else Lang.t("　不計陣型完整性")), "　".join(parts), who])
+	return Lang.t("{0}　{1}　地圖 {2} m{3}　｜　{4}　｜　玩家：{5}", [field_name(), Lang.t("種子 {0}", [seed_value]), resolved_map_size(), ("" if morale or not morale_on else Lang.t("　不計士氣")) + ("" if formation else Lang.t("　不計陣型完整性")), "　".join(parts), who])

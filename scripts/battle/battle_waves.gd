@@ -6,8 +6,8 @@ extends RefCounted
 ## 等待的人開戰時就生成好（陣列大小、亂數、士氣與主將都不用中途重算），但先當成不在場：state = DEAD、
 ## 不算進 squad_alive 與 alive_count、人放在地底下。戰果（BattleResult）把他們算成活著。
 
-const FIELD := 500                 # 一方場上最多幾人
-const CHUNK := 100                 # 場上少了這麼多人才進場一批（剩下的不到一批就等空位夠）
+const FIELD := 500                 # 一方場上最多幾人：沒有寫在設定裡（BattleSetup.field_men）時用這個
+const CHUNK := 100                 # 場上少了這麼多人才進場一批（剩下的不到一批就等空位夠）；上場人數少時是上限的五分之一
 const FIRST := 20.0                # 開戰幾秒後才會有第一批
 const EVERY := 15.0                # 兩批之間至少隔幾秒
 const SAFE := 45.0                 # 進場的地方離敵軍小隊至少這麼遠，不夠就換旁邊
@@ -15,6 +15,7 @@ const DEPTH := -400.0              # 等待的人放在地底下多深（畫面�
 
 var bm: BattleManager
 var queue: Array = [[], []]        # 每方還在場外的小隊，照進場順序
+var cap := [FIELD, FIELD]          # 兩方場上最多幾人
 var men := {}                      # 場外的小隊 → 士兵編號
 var _next := [FIRST, FIRST]
 var _keep_t := 0.0
@@ -28,6 +29,7 @@ static func any(st: BattleSetup) -> bool:
 func spawn(p_bm: BattleManager, st: BattleSetup) -> void:
 	bm = p_bm
 	for t in 2:
+		cap[t] = int(st.field_men[t])
 		var fwd := Vector3(1.0 if t == 0 else -1.0, 0, 0)
 		for r in BattleElephants.cap_rows(st.waves[t]):
 			var u := clampi(int(r["unit"]), 0, 2)
@@ -58,6 +60,11 @@ func hide_all() -> void:
 			bm.prev_pos[i].y = DEPTH
 
 
+## 一批幾人
+func chunk(t: int) -> int:
+	return clampi(int(cap[t]) / 5, 20, CHUNK)
+
+
 func waiting(t: int) -> int:
 	return queue[t].reduce(func(n, sq): return n + men[sq].size(), 0)
 
@@ -79,12 +86,14 @@ func tick(delta: float) -> void:
 	for t in 2:
 		if queue[t].is_empty() or bm.battle_time < _next[t]:
 			continue
-		var room := FIELD - bm.alive_count[t]
-		if room < mini(CHUNK, waiting(t)):
+		var room: int = cap[t] - bm.alive_count[t]
+		if room < mini(chunk(t), waiting(t)):
 			continue
 		var come: Array[int] = []
-		while not queue[t].is_empty() and room >= men[queue[t][0]].size() and come.size() * bm.squad_size < CHUNK:
+		var n := 0
+		while not queue[t].is_empty() and room >= men[queue[t][0]].size() and n < chunk(t):
 			room -= men[queue[t][0]].size()
+			n += men[queue[t][0]].size()
 			come.append(queue[t].pop_front())
 		if not come.is_empty():
 			_next[t] = bm.battle_time + EVERY
@@ -94,7 +103,9 @@ func tick(delta: float) -> void:
 ## 場上沒有人了：不等時間，下一批直接進場
 func rush(t: int) -> void:
 	var come: Array[int] = []
-	while not queue[t].is_empty() and come.size() * bm.squad_size < CHUNK:
+	var n := 0
+	while not queue[t].is_empty() and n < chunk(t):
+		n += men[queue[t][0]].size()
 		come.append(queue[t].pop_front())
 	_next[t] = bm.battle_time + EVERY
 	_arrive(t, come)

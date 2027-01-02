@@ -150,13 +150,14 @@ static func make_setup(w: WorldState, ours: Array, theirs: Array) -> BattleSetup
 	s.map_size = 0
 	s.random_seed = false
 	s.seed_value = absi(hash([w.ticks, foe["id"]])) % 100000
-	var ranks := [WorldFight.split(ours), WorldFight.split(theirs)]
-	s.armies = [WorldFight.rows(ranks[0][0]) + WorldCompanions.rows(), WorldFight.rows(ranks[1][0])]
-	s.waves = ranks.map(func(e):                # 場外的照軍隊一支一支進場，不要合併兵種
-		var rows: Array = []
-		for p in e[1]:
-			rows.append_array(WorldFight.rows([p]))
-		return rows)
+	s.field_men = WorldFight.field_caps(ours, theirs)
+	var ranks := [WorldFight.split(ours, s.field_men[0]), WorldFight.split(theirs, s.field_men[1])]
+	s.armies = [ranks[0][0] + WorldCompanions.rows(), ranks[1][0]]
+	s.waves = [ranks[0][1], ranks[1][1]]
+	var f := field_of(w, me["pos"], foe["id"])
+	s.layout = f.get("id", FieldLayout.CLASSIC)
+	s.ground = "even" if f.get("ground", FieldLayout.EVEN) == FieldLayout.EVEN else FieldLayout.GROUNDS[2 + f["ground"]]
+	s.ground_seed = f.get("seed", -1)
 	s.nation = [me["nation"], foe["nation"]]
 	s.ai_mode = [BattleSetup.AiMode.NORMAL, BattleSetup.AiMode.NORMAL]
 	s.player_side = 0
@@ -169,6 +170,21 @@ static func make_setup(w: WorldState, ours: Array, theirs: Array) -> BattleSetup
 	s.commander[1] = 0
 	s.hero_style = ["", ""]
 	return s
+
+
+## 在這裡跟這位開打會是什麼地形：{"id": 版型, "ground": 地利, "seed": 形狀}，沒有版型的場地是空的。
+## 同一個地方永遠是同一種地形；誰佔到好位置看跟誰打，同一天重新遭遇不會變
+const FIELD_PLACE := 10.0                  # 每幾單位見方算同一個地方
+static func field_of(w: WorldState, at: Vector2, foe: String) -> Dictionary:
+	var type := WorldDefs.terrain_at(at)
+	var here := Vector2i((at / (FIELD_PLACE * WorldDefs.stretch)).floor())
+	var place := absi(hash([here.x, here.y, type])) % 1000000
+	var opts := FieldLayout.options(type)
+	if opts.is_empty():
+		return {}
+	var out := FieldLayout.pick(type, opts[place % opts.size()]["id"], FieldLayout.AUTO, hash([place, foe, int(w.ticks * WorldState.TICK / 24.0)]))
+	out["seed"] = place
+	return out
 
 
 ## 測試平台上次的「戰鬥設定」，沒有就用預設

@@ -30,3 +30,4 @@ scripts/combat/weapon_defs.gd
 scripts/fx/combat_fx.gd
 scripts/fx/skill_fx.gd
 scripts/world/battle_terrain.gd
+scripts/world/field_layout.gd

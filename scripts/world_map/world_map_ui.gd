@@ -419,11 +419,18 @@ func show_encounter(enemy: String, caught := false, friend := "") -> void:
 		for p in t:
 			_army_row(g, ("　" if t.size() > 1 else "") + p["name"], [p], 16 if t.size() > 1 else 18)
 	var terrain := WorldDefs.terrain_at(me["pos"])
-	_label(box, 16).text = "地形：%s　兵力評估：%s" % [BattleTerrain.TYPE_NAMES[terrain], WorldBattle.odds_text(WorldFight.odds(us, them, terrain))]
-	for t in [us, them]:
-		var late: Array = WorldFight.split(t)[1]
-		if not late.is_empty():
-			_label(box, 16).text = Lang.t("{0}人太多，一開始只有 {1} 人在場上，其他的分批進場" , ["我方" if t == us else "敵方", WorldFight.split(t)[0].reduce(func(n, p): return n + WorldState.count(p, "n"), 0)])
+	var land := WorldBattle.field_of(w, me["pos"], foe["id"])
+	_label(box, 16).text = Lang.t("地形：{0}　兵力評估：{1}", [BattleTerrain.TYPE_NAMES[terrain] if land.is_empty() else Lang.t("{0}・{1}", [BattleTerrain.TYPE_NAMES[terrain], FieldLayout.find(terrain, land["id"])["name"]]),
+		WorldBattle.odds_text(WorldFight.odds(us, them, terrain))])
+	if not land.is_empty():
+		var l := _label(box, 16)
+		l.text = FieldLayout.hint(terrain, land["id"], land["ground"], 0)
+		if land["ground"] != FieldLayout.EVEN:
+			l.add_theme_color_override("font_color", Color(0.62, 0.90, 0.60) if land["ground"] == 0 else Color(1.0, 0.62, 0.45))
+	var caps := WorldFight.field_caps(us, them)
+	for t in 2:
+		if [us, them][t].reduce(func(n, p): return n + WorldState.count(p, "n"), 0) > caps[t]:
+			_label(box, 16).text = Lang.t("{0}人太多，一開始只有 {1} 人在場上，其他的分批進場", ["我方" if t == 0 else "敵方", caps[t]])
 	if us.size() > 1:
 		_label(box, 16).text = "友軍的士兵也聽你指揮；打輸或撤退時友軍一起退"
 	if WorldState.count(me, "n") > 0:

@@ -63,6 +63,10 @@ var _ob_grid: Array = []           # 每格一個 Array[Vector3]
 var _ob_w := 0
 var _ob_empty: Array[Vector3] = []
 var _half := 0.0
+## 野戰版型（FieldLayout）：大格局、樹林、岩石照它的；null = 照舊（攻城、據點、森林河谷雪地、設定寫 classic）
+var field: FieldLayout = null
+## 樹放幾成（千人測試場比較 FPS 用）
+var tree_share := 1.0
 ## 場地特徵（山脊、河道、林區、岩石）的縮放倍率 = 地圖邊長 / 160。地圖放大時特徵等比例放大，
 ## 位置相對整張地圖不變；起伏雜訊不縮放，大地圖的細節密度一樣
 var _k := 1.0
@@ -85,7 +89,12 @@ static func type_from_key(key: String) -> int:
 
 
 func type_name() -> String:
-	return TYPE_NAMES[terrain_type]
+	return TYPE_NAMES[terrain_type] if field == null else Lang.t("{0}・{1}", [TYPE_NAMES[terrain_type], field.def["name"]])
+
+
+## 開場的一句說明；mine = 玩家是哪一方，-1 = 觀戰
+func hint(mine: int) -> String:
+	return TYPE_HINTS[terrain_type] if field == null else FieldLayout.hint(terrain_type, field.id, field.ground, mine)
 
 
 ## 兵種閱兵場：不放岩石，樹只在地圖外圍，地面只留一點起伏
@@ -93,14 +102,17 @@ var clear_field := false
 
 
 func build() -> void:
+	if field and size_m >= 480:
+		cell = 2.0                        # 版型的地形平緩，大地圖隔 2 公尺取樣就夠，進場才不會變慢
+	var ground_seed := field.ground_seed if field else seed_value
 	samples = int(size_m / cell) + 1
 	_half = size_m * 0.5
 	_k = 1.0 if siege_layout else size_m / 160.0
-	_noise.seed = seed_value
+	_noise.seed = ground_seed
 	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_noise.frequency = 0.012
 	_noise.fractal_octaves = 3
-	_grove.seed = seed_value + 51
+	_grove.seed = ground_seed + 51
 	_grove.frequency = 0.045
 	match terrain_type:
 		Type.RIVER:
@@ -213,6 +225,11 @@ func obstacles_near(x: float, z: float) -> Array[Vector3]:
 	return _ob_grid[cz * _ob_w + cx]
 
 
+## 中央土路：z = -(x × 斜率) + 位移，回傳 (斜率, 位移)
+func road_line() -> Vector2:
+	return field.road if field else Vector2(0.15, 0.0)
+
+
 ## 河道中心線（河谷場地）：沿 Z 方向蜿蜒
 func river_center(z: float) -> float:
 	var zs := z / _k
@@ -239,6 +256,8 @@ func _height_at(x: float, z: float) -> float:
 		h = n * 1.6 * smoothstep(14.0, 36.0, absf(x - siege_at.x))
 		h += pow(smoothstep(0.8, 1.0, maxf(absf(x), absf(z)) / _half), 2.0) * 18.0
 		return _with_moat(h, x)
+	if field:
+		return field.height(x, z, n, r) + pow(smoothstep(0.8, 1.0, maxf(absf(x), absf(z)) / _half), 2.0) * 18.0
 	match terrain_type:
 		Type.PLAINS:
 			h = n * (0.5 if clear_field else 2.2 * lerpf(0.4, 1.0, smoothstep(0.2, 0.8, r)))
@@ -305,6 +324,7 @@ func _build_mesh() -> void:
 	var dirt: Color = pal["dirt"]
 	var rock: Color = pal["rock"]
 	var road: bool = pal["road"]
+	var road_at := road_line()
 	var sand := Color(0.66, 0.60, 0.44)
 	var bed := Color(0.34, 0.32, 0.27)
 	var litter := Color(0.20, 0.28, 0.14)
@@ -327,7 +347,7 @@ func _build_mesh() -> void:
 				c = c.lerp(sand, 1.0 - smoothstep(water_level + 0.2, water_level + 0.9, h))
 				c = c.lerp(bed, 1.0 - smoothstep(water_level - 0.5, water_level, h))
 			# 中央一條土路（方便看出地面與角色的接觸關係）
-			if road and absf(z + x * 0.15) < 2.2:
+			if road and absf(z + x * road_at.x - road_at.y) < 2.2:
 				c = c.lerp(dirt, 0.7)
 			st.set_color(c)
 			st.set_normal(n)
@@ -417,8 +437,10 @@ void fragment() {
 		spots.append_array([Vector2(28, -22), Vector2(34, 10), Vector2(-40, -18)])
 	if clear_field:
 		spots = []
+	if field:
+		spots = field.rock_spots(rng)
 	for s0 in spots:
-		var s: Vector2 = s0 * _k
+		var s: Vector2 = s0 if field else s0 * _k
 		var r := rng.randf_range(1.0, 2.0)
 		var hgt := rng.randf_range(1.5, 3.5)
 		if water_depth(s.x, s.y) > 0.0 or (water_level != -INF and get_height(s.x, s.y) < water_level + 0.5):
@@ -466,7 +488,7 @@ func _build_trees() -> void:
 		Type.SNOW:
 			decor_count = 130
 			tex = _pine_texture(true)
-	decor_count = int(decor_count * _k * _k)
+	decor_count = int(decor_count * _k * _k * tree_share)
 	var decor: Array[Vector3] = []
 	var tries := 0
 	while decor.size() < decor_count and tries < 4000 * int(ceil(_k * _k)):
@@ -477,6 +499,8 @@ func _build_trees() -> void:
 			continue
 		if siege_layout and x > siege_at.x - 14.0:
 			continue
+		if field and (field.keep_clear(x, z) or (_grove.get_noise_2d(x, z) < 0.05 and rng.randf() < 0.85)):
+			continue                     # 版型的樹長成一叢一叢，不要平均撒
 		if clear_field and maxf(absf(x), absf(z)) < _half * 0.8:
 			continue
 		decor.append(Vector3(x, get_height(x, z) - 0.2, z))
@@ -513,6 +537,9 @@ func _build_trees() -> void:
 				break
 		if ok:
 			solid.append(Vector3(x, get_height(x, z) - 0.2, z))
+	if field:
+		for p in field.wood_trees(rng, tree_share):
+			solid.append(Vector3(p.x, get_height(p.x, p.y) - 0.2, p.y))
 	for q in solid:
 		var body := StaticBody3D.new()
 		var shape := CylinderShape3D.new()

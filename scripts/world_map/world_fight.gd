@@ -148,16 +148,28 @@ static func rows(team_: Array, siege := false) -> Array:
 	return out + lords if siege else lords + out
 
 
-## 一邊的軍隊分成 [一開始就上場的, 場外等的]：照順序排，放得進 JOIN_MEN 的先上，帶頭的一定上場
-static func split(team_: Array) -> Array:
-	var out := [[], []]
-	var men := 0
+## 兩邊場上各最多幾人：照設定的合計人數（GameConfig.field_men），依兩軍兵力分
+static func field_caps(a: Array, b: Array) -> Array:
+	var n := [a, b].map(func(t): return t.reduce(func(s, p): return s + WorldState.count(p, "n"), 0))
+	return BattleSetup.field_caps(n[0], n[1], GameConfig.field_men)
+
+
+## 一邊分成 [一開始就上場的編成列, 場外等的編成列]：照軍隊順序排，帶頭的先上，輪到放不下的那一支就各兵種照比例拆開。
+## 場外的照軍隊一支一支進場，不合併兵種；戰果照兵種合計再分回各支（share），所以怎麼拆都對得起來
+static func split(team_: Array, cap: int) -> Array:
+	var lords: Array = []
+	var up: Array = []
+	var wait: Array = []
 	for p in team_:
-		var n: int = WorldState.count(p, "n")
-		var fits: bool = out[0].is_empty() or men + n <= WorldDefs.JOIN_MEN
-		men += n if fits else 0
-		out[0 if fits else 1].append(p)
-	return out
+		var part := BattleSetup.split_rows(WorldBattle._with_lord(p, WorldBattle._rows(p)), maxi(cap, 0))
+		for r in part[0]:
+			cap -= int(r["count"])
+			if LordDefs.is_lord(r["loadout"]):
+				lords.append(r)
+			else:
+				_add(up, r, ["count"])
+		wait.append_array(BattleSetup.batches(part[1]))
+	return [lords + up, wait]
 
 
 ## 還沒開打的戰果列（全員存活）

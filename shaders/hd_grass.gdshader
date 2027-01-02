@@ -9,6 +9,7 @@ uniform float cell_m = 1.0;          // 高度圖一格幾公尺
 uniform vec2 center = vec2(0.0);     // 鋪草範圍的中心
 uniform float area = 70.0;
 uniform bool road_on = true;
+uniform vec2 road_at = vec2(0.15, 0.0);     // 同 hd_ground
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float water_level = -1000.0;
 uniform bool siege = false;
@@ -31,7 +32,7 @@ void vertex() {
 	float s = length(MODEL_MATRIX[1].xyz);
 	float rnd = hash(p);
 	// 成群長，不要平均撒；路上、陡坡、地圖外不長
-	bool gone = sin(p.x * 0.8 + 2.0 * sin(p.y * 0.5)) + rnd * 1.6 < 0.75 || (road_on && abs(p.y + p.x * 0.15) < 2.6 + rnd * 1.2)
+	bool gone = sin(p.x * 0.8 + 2.0 * sin(p.y * 0.5)) + rnd * 1.6 < 0.75 || (road_on && abs(p.y + p.x * road_at.x - road_at.y) < 2.6 + rnd * 1.2)
 		|| max(abs(p.x), abs(p.y)) > half_m - 4.0;
 	float h = height_at(p);
 	if (siege) {

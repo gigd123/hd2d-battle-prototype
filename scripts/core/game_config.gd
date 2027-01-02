@@ -43,6 +43,9 @@ var light_quality: int = LightQuality.CINEMA
 ## 新美術的士兵怎麼畫：true = 零件疊圖（身體、盾、武器、馬各存一份，畫的時候疊起來，省顯示卡記憶體）；
 ## false = 每種兵、每種狀態先合成一張（舊做法）。測試功能選單或 --units=layers|compose 切換，不影響戰鬥
 var unit_layers := true
+## 野戰一次最多幾人在場上（雙方合計，BattleSetup.FIELD_OPTIONS），依兩軍兵力分，多的分批進場。攻守城沒有分批，不受影響。
+## 設定頁可以調、會記住；--field-men=N 只影響這一次
+var field_men := 1000
 ## 敵我標記一直開著（Tab 點一下切換，見 BattleFlags）
 var markers_on := false
 ## 目前這個戰場是不是新美術的場景（由戰場在建立場地時設定，見 battlefield.gd 的 _update_hd_scene）
@@ -288,6 +291,9 @@ func save_progress() -> void:
 ##   --nations=a,d      兩方套用國家的預設混合軍團（--nation-size=N 人，預設 100；國家 id：a、b、d）
 ##   --cmd=藍,紅        兩方指揮官類型（0 一般、1 戰士型、2 指揮型），例：--cmd=1,2
 ##   --hero-style=藍,紅  兩方主將的英雄戰鬥風格（none、charger 衝陣、guardian 護衛、skirmisher 游擊），例：--hero-style=none,charger
+##   --layout=classic|auto|版型 id   野戰地形的版型（FieldLayout.ALL）；沒寫是 classic ＝ 固定的舊地形，量測才能跟以前比較
+##   --ground=auto|even|blue|red   地形對誰有利
+##   --field-men=N      野戰一次最多幾人在場上（雙方合計），多的分批進場
 ##   --hero-log         印出英雄 AI 每次換模式、跑開、倒下
 func _parse_setup_args() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -368,6 +374,10 @@ func _parse_setup_args() -> void:
 			var v := a.get_slice("=", 1).split(",")
 			if v.size() == 2:
 				setup.hero_style = [v[0] if HeroStyles.has(v[0]) else "", v[1] if HeroStyles.has(v[1]) else ""]
+		elif a.begins_with("--layout="):
+			setup.layout = a.get_slice("=", 1)
+		elif a.begins_with("--ground="):
+			setup.ground = a.get_slice("=", 1) if FieldLayout.GROUNDS.has(a.get_slice("=", 1)) else FieldLayout.AUTO
 		elif a.begins_with("--map-size="):
 			setup.map_size = int(a.get_slice("=", 1))
 		elif a.begins_with("--seed="):
@@ -376,6 +386,10 @@ func _parse_setup_args() -> void:
 			battle_seed = setup.seed_value
 		elif a.begins_with("--terrain="):
 			setup.terrain_type = terrain_type
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--field-men="):
+			field_men = maxi(int(a.get_slice("=", 1)), 2)
+			setup = setup.fielded(field_men)
 	# 用 --setup= 指定的設定檔寫 "siege": true（選單選了攻城戰）：直接進攻城戰，用設定裡的兩方編成（左欄攻方、右欄守方）
 	var from_file := false
 	for a in OS.get_cmdline_user_args():
@@ -664,6 +678,11 @@ func hd_units() -> bool:
 	return hd_scene and soldier_backend == SoldierBackend.MULTIMESH
 
 
+func set_field_men(n: int) -> void:
+	field_men = n
+	_save_display()
+
+
 func toggle_markers() -> void:
 	markers_on = not markers_on
 	_save_display()
@@ -697,6 +716,7 @@ func _save_display() -> void:
 	f.set_value("display", "light", light_quality)
 	f.set_value("display", "unit_layers", unit_layers)
 	f.set_value("display", "markers", markers_on)
+	f.set_value("display", "field_men", field_men)
 	f.save(DISPLAY_PATH)
 
 
@@ -705,6 +725,7 @@ func _load_display() -> void:
 	if f.load(DISPLAY_PATH) == OK:
 		art_mode = clampi(int(f.get_value("display", "art", art_mode)), 0, ArtMode.size() - 1)
 		unit_layers = bool(f.get_value("display", "unit_layers", unit_layers))
+		field_men = clampi(int(f.get_value("display", "field_men", field_men)), BattleSetup.FIELD_OPTIONS[0], BattleSetup.FIELD_OPTIONS[-1])
 		markers_on = bool(f.get_value("display", "markers", markers_on))
 		light_quality = clampi(int(f.get_value("display", "light", light_quality)), 0, LIGHT_NAMES.size() - 1)
 
