@@ -15,6 +15,9 @@ var _total_label: Label
 var _weapon_checks: Array[CheckBox] = []
 var _terrain_opt: OptionButton
 var _size_opt: OptionButton
+var _layout_opt: OptionButton
+var _ground_opt: OptionButton
+var _layouts: Array = []               # 地形版型選單每一項的 id
 var _seed_spin: SpinBox
 var _seed_random: CheckBox
 var _time_opt: OptionButton
@@ -53,6 +56,8 @@ func _ready() -> void:
 	get_tree().paused = false
 	var last := BattleSetup.load_json(GameConfig.LAST_SETUP_PATH)
 	setup = last if last else GameConfig.setup.duplicate_setup()
+	if last == null or not FileAccess.get_file_as_string(GameConfig.LAST_SETUP_PATH).contains("\"layout\""):
+		_random_ground(setup)            # 有版型之前存的設定：改成隨機地形
 	_build()
 	_build_home()
 	_refresh_all()
@@ -83,7 +88,7 @@ func _build_home() -> void:
 	box.add_child(Control.new())
 	for item in [["開始戰鬥", func(): _go_battle(true)], ["戰鬥設定", _show_settings],
 			["大地圖（試作）", func(): _go_map(WorldDefs.AB)], ["五國世界地圖（試走）", func(): _go_map(WorldDefs.FIVE)],
-			["按鍵操作說明", func(): _show_sub("help")], ["音量設定", func(): _show_sub("sound")], ["測試功能", func(): _show_sub("tests")],
+			["按鍵操作說明", func(): _show_sub("help")], ["遊戲設定", func(): _show_sub("sound")], ["測試功能", func(): _show_sub("tests")],
 			["離開遊戲", func(): get_tree().quit()]]:
 		var b := Button.new()
 		b.text = item[0]
@@ -100,6 +105,12 @@ func _build_home() -> void:
 		Lang.use(langs[(langs.find(Lang.current()) + 1) % langs.size()])
 		get_tree().reload_current_scene())
 	box.add_child(lb)
+
+
+## 選單的戰鬥預設每場換地形
+func _random_ground(s: BattleSetup) -> void:
+	s.layout = FieldLayout.AUTO
+	s.random_seed = true
 
 
 func _go_map(id: String) -> void:
@@ -125,7 +136,7 @@ func _close_sub() -> void:
 		_sub_page = null
 
 
-## kind = "help"（按鍵操作說明）、"sound"（音量設定）或 "tests"（測試功能）
+## kind = "help"（按鍵操作說明）、"sound"（遊戲設定：音量、戰場人數）或 "tests"（測試功能）
 func _show_sub(kind: String) -> void:
 	_close_sub()
 	_home.visible = false
@@ -144,7 +155,7 @@ func _show_sub(kind: String) -> void:
 	box.add_theme_constant_override("separation", 12)
 	pc.add_child(box)
 	var t := Label.new()
-	t.text = {"help": "按鍵操作說明", "sound": "音量設定"}.get(kind, "測試功能")
+	t.text = {"help": "按鍵操作說明", "sound": "遊戲設定"}.get(kind, "測試功能")
 	t.add_theme_font_size_override("font_size", 30)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(t)
@@ -152,6 +163,7 @@ func _show_sub(kind: String) -> void:
 		MenuPages.build_controls(box)
 	elif kind == "sound":
 		MenuPages.build_sound(box)
+		MenuPages.build_field_men(box)
 	else:
 		var note := Label.new()
 		note.text = "開發用的切換，進入戰場後生效（戰鬥中也可以按 Esc →「測試功能」）"
@@ -214,7 +226,12 @@ func _build() -> void:
 			setup.siege_id = _sieges[i - 1][0]
 		_refresh_mode())
 	_engine_opt = _option(left, "攻城器械", GameConfig.ENGINE_KITS.map(func(k: Array) -> String: return k[1]), func(i): setup.siege_engines = GameConfig.ENGINE_KITS[i][0])
-	_terrain_opt = _option(left, "場地", BattleTerrain.TYPE_NAMES, func(i): setup.terrain_type = i)
+	_terrain_opt = _option(left, "場地", BattleTerrain.TYPE_NAMES, func(i):
+		setup.terrain_type = i
+		_refresh_layouts()
+		_refresh_totals())
+	_layout_opt = _option(left, "地形版型", [], func(i): setup.layout = _layouts[i])
+	_ground_opt = _option(left, "地形對誰有利", FieldLayout.GROUND_NAMES, func(i): setup.ground = FieldLayout.GROUNDS[i])
 	_size_opt = _option(left, "地圖尺寸", BattleSetup.MAP_SIZE_NAMES, func(i):
 		setup.map_size = BattleSetup.MAP_SIZES[i]
 		_refresh_totals())
@@ -372,6 +389,7 @@ func _build() -> void:
 	reset.custom_minimum_size = Vector2(0, 52)
 	reset.pressed.connect(func():
 		setup = BattleSetup.make_default()
+		_random_ground(setup)
 		_refresh_all())
 	bottom.add_child(reset)
 	var spacer := Control.new()
@@ -455,6 +473,8 @@ func _check(parent: Control, text: String, cb: Callable) -> CheckBox:
 # ---------------------------------------------------------------------------
 func _refresh_all() -> void:
 	_terrain_opt.select(setup.terrain_type)
+	_refresh_layouts()
+	_ground_opt.select(maxi(FieldLayout.GROUNDS.find(setup.ground), 0))
 	_size_opt.select(maxi(BattleSetup.MAP_SIZES.find(setup.map_size), 0))
 	_seed_spin.set_value_no_signal(setup.seed_value)
 	_seed_random.set_pressed_no_signal(setup.random_seed)
@@ -484,6 +504,20 @@ func _refresh_all() -> void:
 		_style_opts[side].select(HeroStyles.index_of(setup.hero_style[side]))
 		_nation_opts[side][0].select(maxi(_nation_opts[side][1].find(_picked(side)), 0))
 		_refresh_army(side)
+
+
+## 換場地時版型清單跟著換；森林、河谷、雪地還沒有版型，不顯示
+func _refresh_layouts() -> void:
+	var opts := FieldLayout.options(setup.terrain_type)
+	_layouts = [FieldLayout.AUTO] + opts.map(func(d): return d["id"]) + [FieldLayout.CLASSIC]
+	_layout_opt.clear()
+	for t in ["隨機"] + opts.map(func(d): return d["name"]) + ["固定（舊地形）"]:
+		_layout_opt.add_item(t)
+	if not _layouts.has(setup.layout):
+		setup.layout = FieldLayout.AUTO
+	_layout_opt.select(_layouts.find(setup.layout))
+	_layout_opt.get_parent().visible = not opts.is_empty() and not setup.siege
+	_ground_opt.get_parent().visible = not opts.is_empty() and not setup.siege
 
 
 ## 國家清單選到的那一項；設定被換成別的國家（讀檔、範本）就回到那國的預設軍團
@@ -573,6 +607,7 @@ func _army_row(side: int, k: int) -> HBoxContainer:
 func _refresh_mode() -> void:
 	# 村莊戰沒有城牆，用不到器械
 	_engine_opt.get_parent().visible = setup.siege and not BattleTownAI.has_raid(setup.siege_id)
+	_refresh_layouts()
 	for side in 2:
 		if _col_titles[side] == null:
 			continue
@@ -599,12 +634,15 @@ func _refresh_totals() -> void:
 	if _total_label == null:
 		return
 	var total := setup.total()
-	var txt := Lang.t("雙方合計 {0} 人　實際地圖 {1} m　場地 {2}", [total, setup.resolved_map_size(), BattleTerrain.TYPE_NAMES[setup.terrain_type]])
+	var up := setup.fielded(GameConfig.field_men)
+	var txt := Lang.t("雙方合計 {0} 人　實際地圖 {1} m　場地 {2}", [total, up.resolved_map_size(), BattleTerrain.TYPE_NAMES[setup.terrain_type]])
 	_total_label.remove_theme_color_override("font_color")
 	if setup.side_total(0) == 0 or setup.side_total(1) == 0:
 		txt += Lang.t("　｜　兩方都至少要有 1 人才能開打")
 		_total_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4))
-	elif total > BattleSetup.TESTED_TOTAL:
+	elif up != setup:
+		txt += Lang.t("　｜　場上最多 {0} 人（藍 {1}、紅 {2}），其他的分批進場；首頁「遊戲設定」可以調", [GameConfig.field_men, up.field_men[0], up.field_men[1]])
+	elif not setup.siege and total > BattleSetup.TESTED_TOTAL:
 		txt += Lang.t("　｜　超過目前測試過的 {0} 人，可能會卡，仍可開打", [BattleSetup.TESTED_TOTAL])
 		_total_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
 	_total_label.text = txt
@@ -629,7 +667,7 @@ func _go_battle(from_menu: bool) -> void:
 		if setup.random_seed:
 			setup.seed_value = randi() % 100000
 		setup.save_json(GameConfig.LAST_SETUP_PATH)
-		GameConfig.setup = setup
+		GameConfig.setup = setup.fielded(GameConfig.field_men)
 		GameConfig.siege_mode = setup.siege
 		GameConfig.parade = false
 		GameConfig.siege_armies = []

@@ -19,6 +19,7 @@ static func challenge(w: WorldState, id: String) -> WorldDuel:
 	b.setup = make_setup(w, b.us, b.them)
 	b.setup.armies = [[], [row]]
 	b.setup.terrain_type = BattleTerrain.Type.PLAINS
+	b.setup.layout = FieldLayout.CLASSIC
 	b.setup.formation = false
 	b.setup.hero_style = ["", STYLE]           # 有風格才有英雄 AI；單挑時怎麼打在 BattleHeroAI.pre_decide
 	b.setup.ai_mode[1] = BattleSetup.AiMode.CHARGE

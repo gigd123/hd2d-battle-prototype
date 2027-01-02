@@ -13,6 +13,7 @@ uniform vec3 tint : source_color = vec3(1.0);
 uniform vec3 dirt_tint : source_color = vec3(1.0);
 uniform vec2 steep = vec2(0.10, 0.22);     // 坡度超過這兩個值露土、露岩
 uniform bool road_on = true;
+uniform vec2 road_at = vec2(0.15, 0.0);     // 土路的斜率、位移（BattleTerrain.road_line）
 uniform int alt_mode = 0;                  // 1 = 林地（樹底下是腐葉土）、2 = 雪地
 uniform float water_level = -1000.0;
 uniform bool siege = false;                // 攻城戰：城內鋪石、城門前踩成泥地
@@ -47,7 +48,7 @@ void fragment() {
 	if (alt_mode == 1 && texture(grove, q / size_m + 0.5).r + (n - 0.5) * 0.16 > 0.55) { c = texture(t_alt, uv / 4.0).rgb; }
 	// 零星裸土、中央土路（跟 BattleTerrain 的路同一條線）、陡坡露土與岩石
 	if (vnoise(q * 0.5 + 40.0) + n * 0.35 > (snow ? 1.14 : 1.06)) { c = snow ? texture(t_alt, uv / 4.0).rgb : dirt; }
-	float road = abs(q.y + q.x * 0.15);
+	float road = abs(q.y + q.x * road_at.x - road_at.y);
 	// 雪地的路：踩實的雪，車轍露出泥土
 	if (road_on && snow && road < 1.7 + n * 1.3) { c = abs(road - 0.95) < 0.20 + n * 0.34 ? dirt * 0.92 : c * vec3(0.86, 0.86, 0.90); }
 	else if (road_on && road < 1.7 + n * 1.3) { c = dirt * (abs(road - 0.95) < 0.22 + n * 0.12 ? 0.84 : 1.0); }

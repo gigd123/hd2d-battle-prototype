@@ -3272,3 +3272,116 @@ msgstr "Your allies are storming the walls; the numbers above are who is left"
 
 msgid "加入攻城，由你指揮"
 msgstr "Join the assault and take command"
+
+# ---- 野戰地形版型、上場人數（2027-01-02）----
+
+msgid "寬廣 480 m"
+msgstr "Wide 480 m"
+
+msgid "遊戲設定"
+msgstr "Game settings"
+
+msgid "地形版型"
+msgstr "Ground layout"
+
+msgid "地形對誰有利"
+msgstr "Ground favors"
+
+msgid "固定（舊地形）"
+msgstr "Fixed (old terrain)"
+
+msgid "公平"
+msgstr "Neither side"
+
+msgid "藍軍有利"
+msgstr "Blue"
+
+msgid "紅軍有利"
+msgstr "Red"
+
+msgid "　｜　場上最多 {0} 人（藍 {1}、紅 {2}），其他的分批進場；首頁「遊戲設定」可以調"
+msgstr "  |  Up to {0} on the field (Blue {1}, Red {2}), the rest arrive in waves. Change this in Game settings"
+
+msgid "野戰上場人數（雙方合計）"
+msgstr "Soldiers on the field (both sides)"
+
+msgid "人數依兩軍兵力分配，多的人分批進場。電腦跑不順就調低，1500 人以上建議用好的電腦。\n下一場野戰開始生效；攻城和守城不受影響。"
+msgstr "Split by army strength, the rest arrive in waves. Lower it if the game runs slowly. 1500 or more needs a strong computer.\nApplies from the next field battle. Sieges are not affected."
+
+msgid "千人對千人測試場（樹木正常）"
+msgstr "1000 vs 1000 test field (all trees)"
+
+msgid "千人對千人測試場（樹木一半）"
+msgstr "1000 vs 1000 test field (half the trees)"
+
+msgid "重抽地形（場地不變）"
+msgstr "New ground (same terrain)"
+
+msgid "地形：{0}　兵力評估：{1}"
+msgstr "Terrain: {0}  Strength: {1}"
+
+msgid "開闊平原"
+msgstr "Open plain"
+
+msgid "側翼土丘"
+msgstr "Flank mound"
+
+msgid "兩側樹林"
+msgstr "Flank woods"
+
+msgid "緩坡"
+msgstr "Gentle slope"
+
+msgid "單側山脊"
+msgstr "Ridge"
+
+msgid "中央小丘"
+msgstr "Central knoll"
+
+msgid "兩丘夾谷"
+msgstr "Valley between hills"
+
+msgid "對峙山嶺"
+msgstr "Facing ridges"
+
+msgid "四面開闊、沒有遮蔽，騎兵最好發揮"
+msgstr "Open on all sides with no cover. Best for cavalry"
+
+msgid "戰場一側有座土丘，誰先搶到誰居高臨下"
+msgstr "A mound stands on one flank. Whoever takes it first holds the high ground"
+
+msgid "側翼的土丘就在{0}陣前，{0}比較容易搶到"
+msgstr "The flank mound is close to {0}, who can take it first"
+
+msgid "兩側有樹林，騎兵不好繞"
+msgstr "Woods on both flanks make it hard for cavalry to go around"
+
+msgid "{0}兩翼有樹林掩護，{1}騎兵不好繞"
+msgstr "Woods cover the flanks of {0}. Hard for the cavalry of {1} to go around"
+
+msgid "整片緩坡，{0}在高處，{1}要一路往上打"
+msgstr "One long slope. High ground: {0}. Fighting uphill: {1}"
+
+msgid "{0}佔據山脊，居高臨下；{1}上坡會變慢"
+msgstr "On the ridge: {0}. Slowed by the climb: {1}"
+
+msgid "兩軍中間有座小丘，誰先搶到誰居高臨下"
+msgstr "A knoll stands between the armies. Whoever takes it first holds the high ground"
+
+msgid "中間的小丘離{0}比較近，{0}比較容易搶到"
+msgstr "The central knoll is closer to {0}, who can take it first"
+
+msgid "南北各有一座山丘，中間是開闊的谷地"
+msgstr "Hills to the north and south with an open valley between them"
+
+msgid "谷地兩側的山丘靠近{0}，{0}比較容易佔住高處"
+msgstr "The hills beside the valley are closer to {0}, who can take the heights first"
+
+msgid "兩軍各佔一道山嶺，先下谷地的一方要仰攻"
+msgstr "Each army holds a ridge. Whoever crosses the valley fights uphill"
+
+msgid "隨機"
+msgstr "Random"
+
+msgid "敵軍"
+msgstr "The enemy"

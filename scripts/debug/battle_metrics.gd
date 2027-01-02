@@ -181,9 +181,14 @@ func _ready() -> void:
 			cap = float(a.get_slice("=", 1))
 
 
+var _arrows_peak := 0
+
+
 func _physics_process(delta: float) -> void:
 	if _done:
 		return
+	if bm != null:
+		_arrows_peak = maxi(_arrows_peak, bm.arrows_in_flight)
 	if bm == null:
 		var sc := get_tree().current_scene
 		if sc == null:
@@ -423,6 +428,8 @@ func _report(note: String) -> void:
 	var r := {
 		"trees": _tree,
 		"mom": _mom_report(),
+		"arrows_peak": _arrows_peak,                # 同時在飛的箭最多幾支（上限 BattleManager.MAX_ARROWS）
+		"layout": bm.terrain.field.id if bm.terrain.field else "classic", "ground": bm.terrain.field.ground if bm.terrain.field else -1,
 		"map": bm.terrain.size_m, "terrain": bm.terrain.terrain_type, "seed": GameConfig.battle_seed,
 		"per_side": _per_side(),
 		"time": snappedf(bm.battle_time, 0.1), "winner": bm.winner, "alive": [bm.alive_count[0], bm.alive_count[1]],
