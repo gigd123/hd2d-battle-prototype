@@ -23,7 +23,10 @@ const A_ELITE_MODAO := {"head": "great_helm", "body": "elite_modao", "hands": "g
 const A_XBOW2 := {"head": "light_helm", "body": "light_scale", "hands": "gloves", "legs": "leg_wraps"}        # 30%
 const A_XBOW3 := {"head": "helmet", "body": "heavy_xbow", "hands": "studded_gloves", "legs": "boots"}         # 43%
 const A_XBOW4 := {"head": "great_helm", "body": "elite_xbow", "hands": "gauntlets", "legs": "studded_greaves"} # 53%
-const A_MIRROR := {"head": "helmet", "body": "mirror", "hands": "gauntlets", "legs": "boots"}                # 58%（重騎兵）
+## 騎兵（Leo 2027-01-02）：每升一階，四個部位都變好
+const A_CAV2L := {"head": "leather_cap", "body": "gambeson", "hands": "wool_gloves", "legs": "leg_wraps"}     # 19%（輕裝騎兵）
+const A_CAV2 := {"head": "helmet", "body": "mail", "hands": "studded_gloves", "legs": "boots"}               # 46%（裝甲騎兵）
+const A_MIRROR := {"head": "great_helm", "body": "mirror", "hands": "gauntlets", "legs": "greaves"}          # 64%（重騎兵）
 
 ## 鴻翼背嵬：精製札甲。減傷 2027-01-01 Leo 調高（戟衛 66 → 68%、驍騎 72 → 75%）。2026-12-27 Leo 指定生命、馬、箭數、熟練度與技能（體魄 9 = 136、8 = 132）
 const A_HONGYI_FOOT := {"head": "great_helm", "body": "hongyi_foot", "hands": "gauntlets", "legs": "greaves"}
@@ -71,11 +74,11 @@ const FACTION := {
 		# --- 騎兵線（徵召兵起點）---
 		{"id": "b_levy_rider", "name": "承胤徵召騎手", "look": "b_levy_rider", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_NONE,
 			"horse": "light_horse_b_levy", "upgrades": ["b_light_cav", "b_armored_cav"]},
-		{"id": "b_light_cav", "name": "承胤輕裝騎兵", "look": "b_light_cav", "line": "cavalry", "tier": 2, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_LIGHT,
+		{"id": "b_light_cav", "name": "承胤輕裝騎兵", "look": "b_light_cav", "line": "cavalry", "tier": 2, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": A_CAV2L,
 			"horse": "light_horse_b", "tags": ["skirmish"], "upgrades": []},
-		{"id": "b_armored_cav", "name": "承胤裝甲騎兵", "look": "b_armored_cav", "line": "cavalry", "tier": 2, "kit": {"lance": "lance", "weapon": "cav_sword", "shield": "cav_shield"}, "armor": TroopTree.A_HEAVY, "horse": "warhorse_b",
+		{"id": "b_armored_cav", "name": "承胤裝甲騎兵", "look": "b_armored_cav", "line": "cavalry", "tier": 2, "kit": {"lance": "lance", "weapon": "cav_sword", "shield": "cav_shield"}, "armor": A_CAV2, "horse": "warhorse_b",
 			"tags": ["avoid_spears"], "upgrades": ["b_elite_cav"]},
-		# 騎兵線的最高階（Leo 2026-12-23，不做第 4 階）：盔甲 58%（2027-01-01 Leo，原本 55%），不搶 A 國騎士的位置；重型戰馬比一般戰馬慢一點
+		# 騎兵線的最高階（Leo 2026-12-23，不做第 4 階）：盔甲 64%（2027-01-02 Leo，原本 58%），不搶 A 國騎士的位置；重型戰馬比一般戰馬慢一點
 		{"id": "b_elite_cav", "name": "承胤重騎兵", "look": "b_elite_cav", "line": "cavalry", "tier": 3, "kit": {"lance": "lance_heavy", "weapon": "cav_sword", "shield": "cav_large"},
 			"armor": A_MIRROR, "horse": "heavy_horse_b", "tags": ["avoid_spears"], "upgrades": []},
 		# --- 鴻翼背嵬（Leo 2026-12-24）：獨立兵種線、直接就是頂級，只屬於孤鴻與長城派系的領主，不進一般預設軍團 ---

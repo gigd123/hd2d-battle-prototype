@@ -198,7 +198,7 @@ const ARMORS := {
 	"elite_buren": {"name": "精製步人甲", "part": "body", "reduce": 0.33},
 	"modao": {"name": "陌刀衛士甲", "part": "body", "reduce": 0.28},
 	"elite_modao": {"name": "重型陌刀衛士甲", "part": "body", "reduce": 0.33},
-	"mirror": {"name": "精製明光甲", "part": "body", "reduce": 0.35},
+	"mirror": {"name": "精製明光甲", "part": "body", "reduce": 0.32},
 }
 ## 四個部位都沒穿
 const NO_ARMOR := {"head": "none", "body": "none", "hands": "none", "legs": "none"}
