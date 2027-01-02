@@ -24,8 +24,9 @@ const RENAMED := {"armor:mail:b": "armor:shanwen:b", "armor:brigandine:b": "armo
 	"armor:helmet:a:kettle": "armor:light_helm:a:kettle", "armor:mail:a:plate_tabard": "armor:plate_tabard:a",
 	"armor:mail:c:fur_scale": "armor:fur_scale:c", "armor:helmet:c:bear": "armor:great_helm:c:bear",
 	"armor:mail:d:heavy_pelt": "armor:heavy_pelt:d", "armor:plate:d": "armor:guard_mail:d", "armor:gambeson:d:wolf": "armor:wolf:d",
-	"armor:helmet:d:gilded": "armor:great_helm:d:gilded", "armor:helmet:d:wolf_head": "armor:light_helm:d:wolf_head",
+	"armor:helmet:d:gilded": "armor:great_helm:d:gilded", "armor:helmet:d:wolf_mask": "armor:great_helm:d:wolf_mask",
 	"armor:mail:d:maiden_mail": "armor:maiden_armor:d:maiden_mail", "armor:mail:d:maiden_scale": "armor:maiden_armor:d:maiden_scale", "armor:mail:d:maiden_scarf": "armor:maiden_armor:d:maiden_scarf",
+	"armor:steel_mail:e:half_plate": "armor:half_plate:e", "armor:plate:e": "armor:royal_guard:e", "armor:helmet:e:sallet": "armor:great_helm:e:sallet", "armor:helmet:e:bucket": "armor:steel_great_helm:e:bucket",
 	"armor:heavy_plate:e": "armor:steel_heavy_plate:e"}      # 2027-01-02 艾森哈特的重裝板甲減傷跟瓦爾德馬克的不同了
 
 

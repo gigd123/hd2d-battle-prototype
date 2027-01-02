@@ -89,7 +89,7 @@ const A_ROYAL := {"head": "great_helm", "body": "heavy_plate", "hands": "gauntle
 const A_GALE := {"head": "helmet", "body": "gale_plate", "hands": "gauntlets", "legs": "greaves"}          # 65%
 const A_IRONROCK := {"head": "great_helm", "body": "ironrock_plate", "hands": "gauntlets", "legs": "greaves"}  # 77%
 const A_LYNX := {"head": "helmet", "body": "lynx_plate", "hands": "gauntlets", "legs": "greaves"}          # 60%
-const A_BERSERKER := {"head": "helmet", "body": "berserker_mail", "hands": "studded_gloves", "legs": "studded_greaves"}  # 50%
+const A_BERSERKER := {"head": "great_helm", "body": "berserker_mail", "hands": "gauntlets", "legs": "greaves"}  # 55%
 const A_BEAR := {"head": "great_helm", "body": "bear_mail", "hands": "gloves", "legs": "boots"}                # 50%
 const A_SNOW_SCOUT := {"head": "leather_cap", "body": "snow_coat", "hands": "none", "legs": "none"}        # 20%
 const A_SNOW_RIDER := {"head": "helmet", "body": "snow_coat", "hands": "gloves", "legs": "none"}           # 30%
@@ -99,7 +99,6 @@ const A_E1 := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": 
 const A_E2 := {"head": "helmet", "body": "steel_mail", "hands": "gloves", "legs": "boots"}           # 49%（E 中重甲）
 const A_E3 := {"head": "helmet", "body": "steel_mail", "hands": "gauntlets", "legs": "greaves"}      # 59%（E 重甲）
 const A_E3_KNIGHT := {"head": "steel_great_helm", "body": "steel_mail", "hands": "steel_gauntlets", "legs": "steel_greaves"}  # 66%（E 艾森哈特騎士）
-const A_E4 := {"head": "helmet", "body": "plate", "hands": "steel_gauntlets", "legs": "greaves"}      # 70%（E 艾森哈特王室衛士，比 D 精銳重裝 69% 多一點）
 const A_E4_KNIGHT := {"head": "great_helm", "body": "steel_heavy_plate", "hands": "gauntlets", "legs": "greaves", "total": 0.72}  # 72%（E 艾森哈特重裝騎士；四件相加是 74%，Leo 2026-12-28 定維持 72%）
 const A_E5 := {"head": "steel_great_helm", "body": "steel_plate", "hands": "steel_gauntlets", "legs": "steel_greaves"}  # 80%（E 超重甲；四件相加剛好 80%）
 

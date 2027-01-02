@@ -33,7 +33,8 @@ const IRON_D := Color(0.24, 0.245, 0.26)
 const HOOD := Color(0.31, 0.30, 0.20)         # 苔綠灰粗布
 const HAIR_B := Color(0.28, 0.17, 0.09)       # 褐髮
 const HAIR_Y := Color(0.50, 0.34, 0.15)       # 麥色髮
-const WOLF := Color(0.29, 0.29, 0.30)         # 狼皮：深灰，跟 C 國的白熊分開
+const WOLF := Color(0.29, 0.29, 0.30)         # 狼皮：深灰，跟 C 國的白熊分開（盾女、領主用）
+const WOLF_GREY := Color(0.50, 0.49, 0.46)    # 狂戰士的灰狼：淺灰，跟精銳的黑狼一眼分得開，也比 C 國的白熊暗
 const WOLF_BLACK := Color(0.19, 0.185, 0.195)  # 精銳狂戰士的黑狼
 const WOLF_D := Color(0.17, 0.17, 0.18)
 
@@ -227,15 +228,23 @@ static func armor_wolf_harness(root: Node3D) -> void:
 		_box(spine, "Strap", Vector3(0.07, 0.60, 0.385), Vector3(0, 0.21, 0), LEATHER_D, Vector3(0, 0, 35 * m))
 	_cyl(spine, "MetalRing", 0.07, 0.07, 0.04, Vector3(0, 0.21, 0.20), D_IRON, Vector3(90, 0, 0))
 	_loft(hips, "Tunic", [[0.04, 0.18, 0.155], [-0.40, 0.275, 0.245]], D_RED)
-	_loft(hips, "Mail", [[0.04, 0.205, 0.178], [-0.24, 0.258, 0.228]], MAIL)
+	# 皮甲裙片，不穿鎖子甲；狼皮只蓋到肩胛，背後看得到皮甲（精銳才是長到膝後的黑狼皮加鎖子甲，Leo 2027-01-02：兩階要分得開）
+	_loft(hips, "PadPlates", [[0.04, 0.205, 0.178], [-0.26, 0.262, 0.232]], LEATHER)
+	for k in 10:
+		var a := TAU * (k + 0.5) / 10.0
+		_box(hips, "Strap", Vector3(0.022, 0.27, 0.02), Vector3(sin(a) * 0.238, -0.12, cos(a) * 0.210), DARK, Vector3(-9, rad_to_deg(a), 0))
 	_belt(hips, Vector2(0.215, 0.186), LEATHER_D)
-	_pelt_cape(spine, -0.22, WOLF, WOLF_D)
+	_loft(spine, "Pelt", [[0.46, 0.25, 0.18], [0.24, 0.27, 0.215, -0.02]], WOLF_GREY, Vector2(1.80, TAU - 1.80), 16)
+	for k in 6:
+		var a := lerpf(2.1, TAU - 2.1, k / 5.0)
+		_ball(spine, "Pelt", Vector3(0.12, 0.17, 0.09), Vector3(sin(a) * 0.255, 0.21 - 0.05 * (k % 2), cos(a) * 0.205 - 0.02), WOLF_GREY.darkened(0.35) if k % 2 == 0 else WOLF_GREY)
+	_box(spine, "TeamSash", Vector3(0.13, 0.30, 0.03), Vector3(0, 0.02, -0.215), TEAM)
 	for q in [[0.24, 0.45, 0.03, 0.25], [0.17, 0.47, 0.11, 0.17], [0.22, 0.44, -0.12, 0.24]]:
 		for m in [1.0, -1.0]:
-			_ball(spine, "Pelt", Vector3(q[3], q[3] * 0.85, q[3]), Vector3(q[0] * m, q[1], q[2]), WOLF if q[2] > 0.0 else WOLF_D)
+			_ball(spine, "Pelt", Vector3(q[3], q[3] * 0.85, q[3]), Vector3(q[0] * m, q[1], q[2]), WOLF_GREY if q[2] > 0.0 else WOLF_GREY.darkened(0.35))
 	for s in ["L", "R"]:
 		_loft(_j(root, "Shoulder" + s), "Sleeve", [[0.05, 0.082, 0.082], [0.0, 0.116, 0.116], [-0.17, 0.108, 0.108]], LEATHER)
-		_loft(_j(root, "Elbow" + s), "Cuff", [[-0.04, 0.08, 0.08], [-0.10, 0.108, 0.108], [-0.17, 0.08, 0.08]], WOLF_D)
+		_loft(_j(root, "Elbow" + s), "Cuff", [[-0.04, 0.08, 0.08], [-0.10, 0.108, 0.108], [-0.17, 0.08, 0.08]], WOLF_GREY.darkened(0.35))
 
 
 ## 鎖子甲、暗紅與赭黃破布條、黑狼皮大披肩拖到膝後、綁腿（精銳狂戰士；照概念圖）
@@ -315,7 +324,7 @@ static func _wolf_head(head: Node3D, c: Color, cd: Color, up := 0.0, back := 0.0
 
 ## 狼頭罩直接戴在頭上，露出臉與鬍子（狂戰士）
 static func helm_wolf(root: Node3D) -> void:
-	_wolf_head(_face(root, HAIR_B, 2), WOLF, WOLF_D)
+	_wolf_head(_face(root, HAIR_B, 2), WOLF_GREY, WOLF_GREY.darkened(0.35))
 
 
 ## 黑狼頭、鐵護面：眼睛露出來，眼睛以下到脖子用一塊往前凸的亮鐵甲遮住；黑毛裡只有這塊是亮的，遠處也看得出來（精銳狂戰士；Leo 2026-12-23）

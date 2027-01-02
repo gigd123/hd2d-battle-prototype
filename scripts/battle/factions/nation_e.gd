@@ -4,12 +4,18 @@ extends RefCounted
 ## 評級不變成倍率（Leo 2026-12-13）：優勢全部來自裝備條目（鋼鐵級武器、盾、盔甲、戰馬）＋階級。
 ## Leo 2026-12-16：盔甲減傷比其他國家多一些，武器跟盾也比較好；第 4 階騎兵跟 A 國第 4 階騎兵差不多。
 ##
-##   步兵   徵召兵 29% → 步兵 49% → 重步兵 59% → 王室衛士 70%（同階別國：0／44／54／69）
+##   步兵   徵召兵 25% → 步兵 48% → 重步兵 60% → 王室衛士 70%（2027-01-02 Leo；同階別國最高：0／42／54／67）
 ##   弩兵   弩兵 → 精銳弩兵 → 重裝弩兵 → 王室重弩兵：單發重、穿甲；熟練度照階級（2026-12-24 Leo：以前壓在 30，太低）、沒有盾（近戰仍怕步兵）
 ##   騎兵   五階：輕騎兵 29% → 騎兵 49% → 騎士 59% → 重裝騎士 72%（＝A 第 4 階）→ 艾森哈特禁衛騎士 79%
 ##          艾森哈特禁衛騎士：超重甲 79%、鋼鐵披甲戰馬（140 血、馬鎧 38%）、頂級鋼鐵重騎槍與長劍、頂級鋼鐵騎兵盾。
 ##          速度與機動跟 A 國重裝騎士一樣：馬速 1.0（同優質重型戰馬）、騎術、近戰 8、熟練 110（2026-12-24 Leo：最高階騎士不能輸給低一階的騎兵；以前騎術固定 6）
 ## 招募成本、兵源少、補充慢：目前沒有經濟系統，只寫在說明；測試平台用人數表現
+
+## 步兵（Leo 2027-01-02）：每升一階，頭、身體、手、腳都比前一階好；同階比承胤多 3～6%
+const A_INF1 := {"head": "light_helm", "body": "gambeson", "hands": "gloves", "legs": "leg_wraps"}                       # 25%
+const A_INF2 := {"head": "helmet", "body": "light_steel_mail", "hands": "studded_gloves", "legs": "boots"}               # 48%
+const A_INF3 := {"head": "great_helm", "body": "half_plate", "hands": "gauntlets", "legs": "studded_greaves"}            # 60%
+const A_INF4 := {"head": "steel_great_helm", "body": "royal_guard", "hands": "steel_gauntlets", "legs": "greaves"}       # 70%
 
 const FACTION := {
 	"id": "e",
@@ -23,16 +29,16 @@ const FACTION := {
 	"terrain_speed": {"snow": {"foot": 0.8, "cav": 0.75}},
 	"add": [
 		# --- 步兵線：鋼鐵軍團 ---
-		{"id": "e_levy", "name": "艾森哈特徵召兵", "look": "e_levy", "line": "infantry", "tier": 1, "kit": {"weapon": "sword", "shield": "inf_shield"}, "armor": TroopTree.A_E1,
+		{"id": "e_levy", "name": "艾森哈特徵召兵", "look": "e_levy", "line": "infantry", "tier": 1, "kit": {"weapon": "sword", "shield": "inf_shield"}, "armor": A_INF1,
 			"upgrades": ["e_infantry"]},
-		{"id": "e_infantry", "name": "艾森哈特步兵", "look": "e_infantry", "line": "infantry", "tier": 2, "kit": {"weapon": "sword_fine", "shield": "steel_shield"}, "armor": TroopTree.A_E2,
+		{"id": "e_infantry", "name": "艾森哈特步兵", "look": "e_infantry", "line": "infantry", "tier": 2, "kit": {"weapon": "sword_fine", "shield": "steel_shield"}, "armor": A_INF2,
 			"upgrades": ["e_heavy_inf"]},
-		{"id": "e_heavy_inf", "name": "艾森哈特重步兵", "look": "e_heavy_inf", "line": "infantry", "tier": 3, "armor": TroopTree.A_E3,
+		{"id": "e_heavy_inf", "name": "艾森哈特重步兵", "look": "e_heavy_inf", "line": "infantry", "tier": 3, "armor": A_INF3,
 			"mix": [{"weapon": "steel_sword", "shield": "steel_large", "w": 1}, {"weapon": "steel_axe", "shield": "steel_large", "w": 1}],
 			"upgrades": ["e_royal_guard"]},
 		# 艾森哈特王室衛士：Leo 2026-12-16「跟 D 精銳重裝持平或略強」。量測（40v40 平原 8 場）：鋼鐵劍＋頂級大盾＋74% 是 8/8 勝、死 3 對 35，
 		# 鋼鐵劍的破甲是主因；改成優質單手劍＋鋼鐵大盾＋70%（比 D 的 69% 多一點）後 6/8 勝、死 16 對 25
-		{"id": "e_royal_guard", "name": "艾森哈特王室衛士", "look": "e_royal_guard", "line": "infantry", "tier": 4, "kit": {"weapon": "sword_fine", "shield": "steel_large"}, "armor": TroopTree.A_E4,
+		{"id": "e_royal_guard", "name": "艾森哈特王室衛士", "look": "e_royal_guard", "line": "infantry", "tier": 4, "kit": {"weapon": "sword_fine", "shield": "steel_large"}, "armor": A_INF4,
 			"upgrades": []},
 		# --- 弩兵線：弩兵軍團（沒有盾；近身拿劍）---
 		{"id": "e_xbow", "name": "艾森哈特弩兵", "look": "e_xbow", "line": "archer", "tier": 1, "kit": {"weapon": "crossbow", "sidearm": "sword"}, "armor": TroopTree.A_E1,

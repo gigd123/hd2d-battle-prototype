@@ -119,15 +119,19 @@ func _ready() -> void:
 		var e4 := UnitDefs.get_def(UnitDefs.index_of("tt:b:" + q[1]))
 		chk("B 國%s：第 4 階、盔甲 %d%%、熟練度 80、由第 3 階升級" % [tb[q[1]]["name"], roundi(q[2] * 100)], int(tb[q[1]]["tier"]) == 4 and is_equal_approx(e4["armor_reduce"], q[2])
 			and int(e4["prof"][q[3]]) == 80 and (tb[q[0]]["upgrades"] as Array) == [q[1]] and tb[q[1]]["look"] == q[1])
-	for f in [ta, tb, TroopTree.faction("c")["troops"], td]:
+	for f in [ta, tb, TroopTree.faction("c")["troops"], td, TroopTree.faction("e")["troops"]]:
 		for id in f:
 			for up in f[id]["upgrades"]:
-				if f[id]["line"] == "infantry" and f[up]["line"] == "infantry" and up != "d_berserker":      # 狂戰士盔甲變薄是刻意的
+				if f[id]["line"] == "infantry" and f[up]["line"] == "infantry" and up != "d_berserker":      # 狂戰士身體變薄是刻意的
 					var same := UnitDefs.ARMOR_PARTS.filter(func(p): return float(UnitDefs.ARMORS[f[up]["armor"][p]]["reduce"]) <= float(UnitDefs.ARMORS[f[id]["armor"][p]]["reduce"]))
 					chk("步兵升階，頭、身體、手、腳都變好：%s → %s" % [f[id]["name"], f[up]["name"]], same.is_empty(), "沒變好的 %s" % [same])
 	var ar := func(id: String) -> float: return float(UnitDefs.get_def(UnitDefs.index_of("tt:" + id))["armor_reduce"])
 	chk("斯卡德海姆重步兵線的減傷：不低於伊斯卡爾、不高於承胤刀盾線", [["d_sword_warrior", "c_infantry", "b_dao_shield"], ["d_heavy_sword", "c_heavy_inf", "b_heavy_dao"], ["d_elite_heavy", "c_elite_guard", "b_elite_dao"]].all(func(q):
 		return ar.call("d:" + q[0]) > ar.call("c:" + q[1]) - 0.001 and ar.call("d:" + q[0]) < ar.call("b:" + q[2]) + 0.001))
+	chk("狂戰士的減傷：輸同階重步兵、贏低一階的步兵", ar.call("d:d_berserker") > ar.call("d:d_sword_warrior") and ar.call("d:d_berserker") < ar.call("d:d_heavy_sword")
+		and ar.call("d:d_elite_berserker") > ar.call("d:d_heavy_sword") and ar.call("d:d_elite_berserker") < ar.call("d:d_elite_heavy"))
+	chk("艾森哈特步兵同階的減傷高於承胤，王室衛士 70%", ar.call("e:e_infantry") > ar.call("b:b_dao_shield") and ar.call("e:e_heavy_inf") > ar.call("b:b_heavy_dao") and ar.call("e:e_royal_guard") > ar.call("b:b_elite_dao")
+		and is_equal_approx(ar.call("e:e_royal_guard"), 0.70))
 	chk("瓦爾德馬克步兵同階的減傷略低於承胤", ar.call("a:a_swordsman") < ar.call("b:b_dao_shield") and ar.call("a:a_heavy_inf") < minf(ar.call("b:b_heavy_dao"), ar.call("b:b_modao")), "%.2f %.2f" % [ar.call("a:a_swordsman"), ar.call("a:a_heavy_inf")])
 	chk("B 國一般騎兵沒有第 4 階", tb.values().all(func(t): return t["line"] != "cavalry" or int(t["tier"]) < 4 or t.has("lord_only")))
 	var jv := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_javelin"))
@@ -156,10 +160,10 @@ func _ready() -> void:
 	chk("D 國弓箭手：近身斧＋小盾", da["sidearm_id"] == "axe_hs" and da["shield"], "%s %s" % [da["sidearm_id"], da["shield"]])
 	var bz := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_berserker"))
 	var ebz := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_elite_berserker"))
-	chk("狂戰士／精銳狂戰士：熟練度 110／130、體魄 8／10、近戰 7／8、投擲 6／7、盔甲 35%／50%（每種武器都是）", int(bz["prof"]["two_hand"]) == 110 and int(ebz["prof"]["two_hand"]) == 130
+	chk("狂戰士／精銳狂戰士：熟練度 110／130、體魄 8／10、近戰 7／8、投擲 6／7、盔甲 45%／55%（每種武器都是）", int(bz["prof"]["two_hand"]) == 110 and int(ebz["prof"]["two_hand"]) == 130
 		and int(bz["skills"]["physique"]) == 8 and int(ebz["skills"]["physique"]) == 10 and int(bz["skills"]["power"]) == 7 and int(ebz["skills"]["power"]) == 8
 		and int(bz["skills"]["throwing"]) == 6 and int(ebz["skills"]["throwing"]) == 7
-		and is_equal_approx(bz["armor_reduce"], 0.35) and is_equal_approx(ebz["armor_reduce"], 0.50) and _all_armor(ebz["mix"], 0.50),
+		and is_equal_approx(bz["armor_reduce"], 0.45) and is_equal_approx(ebz["armor_reduce"], 0.55) and _all_armor(ebz["mix"], 0.55),
 		"%s %s" % [bz["skills"], ebz["skills"]])
 	chk("狂戰士帶 5 把精製投擲斧（一袋；射程 18、傷害 ×1.6×1.18）、近戰照主武器、丟完不換配置", bz["throw_id"] == "throwing_axe_fine" and int(bz["ammo"]) == 5
 		and is_equal_approx(float(bz["range"]), 18.0) and is_equal_approx(float(bz["proj_dmg"]), 1.6 * 1.18) and int(bz["spent"]) == -1

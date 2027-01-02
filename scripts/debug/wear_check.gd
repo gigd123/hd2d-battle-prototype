@@ -24,8 +24,8 @@ func _ready() -> void:
 			var want := "%s_%s_%s" % ["helm" if WorldGear.slot(id) == "head" else "body", WearSet.style(id), id.get_slice(":", 1)]
 			if ArmorStyles.has(WearSet.style(id), id.get_slice(":", 3)):
 				want = ArmorStyles.layer(want.get_slice("_", 0), WearSet.style(id), id.get_slice(":", 3))
-			elif want in ["body_b_shanwen", "body_b_elite_shanwen", "body_e_steel_heavy_plate", "body_a_light_mail", "helm_a_light_helm", "helm_b_light_helm", "helm_c_light_helm", "helm_d_light_helm", "body_d_guard_mail", "helm_d_great_helm"]:      # 圖是改名前烘的
-				want = {"body_b_shanwen": "body_b_mail", "body_b_elite_shanwen": "body_b_brigandine", "body_e_steel_heavy_plate": "body_e_heavy_plate", "body_a_light_mail": "body_a_mail", "helm_a_light_helm": "helm_a_helmet", "helm_b_light_helm": "helm_b_helmet", "helm_c_light_helm": "helm_c_helmet", "helm_d_light_helm": "helm_d_helmet", "body_d_guard_mail": "body_d_plate", "helm_d_great_helm": "helm_d_helmet"}[want]
+			elif want in ["body_b_shanwen", "body_b_elite_shanwen", "body_e_steel_heavy_plate", "body_a_light_mail", "helm_a_light_helm", "helm_b_light_helm", "helm_c_light_helm", "helm_d_light_helm", "body_d_guard_mail", "helm_d_great_helm", "body_e_light_steel_mail", "body_e_royal_guard", "helm_e_light_helm"]:      # 圖是改名前烘的
+				want = {"body_b_shanwen": "body_b_mail", "body_b_elite_shanwen": "body_b_brigandine", "body_e_steel_heavy_plate": "body_e_heavy_plate", "body_a_light_mail": "body_a_mail", "helm_a_light_helm": "helm_a_helmet", "helm_b_light_helm": "helm_b_helmet", "helm_c_light_helm": "helm_c_helmet", "helm_d_light_helm": "helm_d_helmet", "body_d_guard_mail": "body_d_plate", "helm_d_great_helm": "helm_d_helmet", "body_e_light_steel_mail": "body_e_steel_mail", "body_e_royal_guard": "body_e_plate", "helm_e_light_helm": "helm_e_helmet"}[want]
 			var got := WearSet.layer_of(want.get_slice("_", 0), id)
 			if not art.has_layer(got) or (got != want and id.get_slice(":", 2) != ""):
 				bad.append([id, got, UnitDefs.get_def(l)["id"]])
@@ -40,7 +40,7 @@ func _ready() -> void:
 				var a: Array = [WorldLoot.info(id)["reduce"], id]
 				if names.get_or_add(WorldLoot.title(id), a) != a:
 					bad.append([WorldLoot.title(id), id, names[WorldLoot.title(id)]])
-	chk("盔甲同名的減傷與外觀都一樣", bad.is_empty() and names.has("瓦爾德馬克板甲") and names.has("艾森哈特板甲") and names.has("瓦爾德馬克重裝板甲") and names.has("艾森哈特重裝板甲"), "%d 種 %s" % [names.size(), str(bad)])
+	chk("盔甲同名的減傷與外觀都一樣", bad.is_empty() and names.has("瓦爾德馬克板甲") and names.has("艾森哈特王室衛士甲") and names.has("瓦爾德馬克重裝板甲") and names.has("艾森哈特重裝板甲"), "%d 種 %s" % [names.size(), str(bad)])
 	print("  ", "、".join(names.keys()))
 	bad = []
 	for nation: String in WearSet.NATIONS:

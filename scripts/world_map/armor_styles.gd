@@ -41,8 +41,8 @@ const STYLES := {
 	},
 	"e": {
 		"quilted_vest": ["絎縫背心", "body_e_none"], "light_rider": ["輕騎甲衣", "body_e_mail"], "xbow_plate": ["弩手板片甲"],
-		"half_plate": ["鋼鐵半身甲"], "breast_jack": ["鋼鐵胸甲衣"], "royal_xbow": ["王室弩手甲"], "rider_breast": ["騎兵鋼胸甲"], "knight": ["騎士鋼甲"],
-		"iron_cap": ["鐵帽盔"], "sallet": ["長尾盔"], "bucket": ["桶盔", "helm_e_great_helm"], "grey_coif": ["灰布頭巾盔"], "gorget_hat": ["護喉盔"],
+		"breast_jack": ["鋼鐵胸甲衣"], "royal_xbow": ["王室弩手甲"], "rider_breast": ["騎兵鋼胸甲"], "knight": ["騎士鋼甲"],
+		"iron_cap": ["鐵帽盔"], "light_cap": ["輕鐵帽盔", "helm_e_iron_cap"], "sallet": ["長尾盔"], "bucket": ["桶盔", "helm_e_great_helm"], "grey_coif": ["灰布頭巾盔"], "gorget_hat": ["護喉盔"],
 		"beak_sallet": ["尖面盔"], "barbute": ["開縫盔"], "royal_crest": ["王室冠飾盔"], "knight_helm": ["騎士鋼盔"],
 	},
 }
@@ -69,8 +69,8 @@ const LOOKS := {
 	"d_sword_warrior": ["", "light_nasal"], "d_heavy_sword": ["", ""], "d_heavy_javelin": ["long_mail", "nasal"], "d_light_cav": ["rider_leather", "horsetail"],
 	"d_elite_berserker": ["", "wolf_mask"], "d_elite_heavy": ["", "gilded"], "y_d_lynx": ["", "lynx"],
 	"s_maiden_axe": ["maiden_mail", "maiden_nasal"], "s_maiden_sword": ["maiden_scale", "maiden_nasal"], "s_maiden_mask": ["maiden_scarf", "maiden_spectacle"],
-	"e_levy": ["", "iron_cap"], "e_xbow": ["quilted_vest", "grey_coif"], "e_light_cav": ["light_rider", "iron_cap"], "e_heavy_xbow": ["xbow_plate", "gorget_hat"],
-	"e_heavy_inf": ["half_plate", "sallet"], "e_elite_xbow": ["breast_jack", "iron_cap"], "e_royal_xbow": ["royal_xbow", "beak_sallet"],
+	"e_levy": ["", "light_cap"], "e_xbow": ["quilted_vest", "grey_coif"], "e_light_cav": ["light_rider", "iron_cap"], "e_heavy_xbow": ["xbow_plate", "gorget_hat"],
+	"e_heavy_inf": ["", "sallet"], "e_elite_xbow": ["breast_jack", "iron_cap"], "e_royal_xbow": ["royal_xbow", "beak_sallet"],
 	"e_cav": ["rider_breast", "barbute"], "e_knight": ["knight", "knight_helm"], "e_royal_guard": ["", "bucket"], "e_royal_knight": ["", "royal_crest"],
 }
 
