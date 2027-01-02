@@ -556,7 +556,7 @@ func _shop_rules() -> void:
 	w = _quiet()
 	var g: Dictionary = w.eco["gear"]
 	w.eco["goods"] = {"armor:mail": 1, "armor:plate": 1, "shield:large_shield": 1, "shield:pavise": 1, "horse:snow_deer": 1, "horse:war_elephant": 1, "weapon:modao": 1, "weapon:sword": 1, "weapon:lance": 1}
-	chk("穿盔甲、換一件舊的回到行李", WorldGear.wear(w, "armor:mail") and WorldGear.wear(w, "armor:plate") and g["body"] == "armor:plate" and w.eco["goods"]["armor:mail"] == 1 and not w.eco["goods"].has("armor:plate") and WorldGear.reduce(w) == 40)
+	chk("穿盔甲、換一件舊的回到行李", WorldGear.wear(w, "armor:mail") and WorldGear.wear(w, "armor:plate") and g["body"] == "armor:plate" and w.eco["goods"]["armor:mail"] == 1 and not w.eco["goods"].has("armor:plate") and WorldGear.reduce(w) == 42)
 	var old_gear: Dictionary = g.duplicate(true)
 	g.merge({"head": "armor:steel_great_helm", "body": "armor:steel_plate", "hands": "armor:steel_gauntlets", "legs": "armor:steel_greaves"}, true)
 	var best := ["steel_great_helm", "steel_plate", "steel_gauntlets", "steel_greaves"].reduce(func(a, k): return a + float(UnitDefs.ARMORS[k]["reduce"]), 0.0) as float
@@ -618,7 +618,7 @@ func _dressed() -> void:
 			and p.shield_max == 170.0 * p.stats().shield_hp_mult() and p.shield_hp == p.shield_max and p.horse.kind == "light_horse" and p.horse.max_hp == 140.0 and p.horse.hp == 140.0 and (siege or p.mounted))
 		var hp := p.hp
 		p.take_damage(100.0)
-		chk("板甲＋鐵盔挨 100 只扣 48", absf(hp - p.hp - 48.0) < 0.01, "%.1f" % (hp - p.hp))
+		chk("板甲＋鐵盔挨 100 只扣 46", absf(hp - p.hp - 46.0) < 0.01, "%.1f" % (hp - p.hp))
 		p.horse.take_damage(1000.0)
 		p.horse.ride_as("heavy_horse")
 		var stolen := p.horse.max_hp

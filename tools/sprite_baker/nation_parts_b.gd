@@ -202,6 +202,8 @@ static func lance_shuo(root: Node3D) -> void:
 
 # ---------------------------------------------------------------------------
 # 步兵線
+const STRAW := Color(0.66, 0.54, 0.31)        # 草鞋
+
 # ---------------------------------------------------------------------------
 ## 交領的衣襟：領圈＋一條斜到腰側的寬邊
 static func _collar(spine: Node3D, c: Color, z := 0.165) -> void:
@@ -213,7 +215,7 @@ static func _collar(spine: Node3D, c: Color, z := 0.165) -> void:
 static func armor_hemp_coat(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
-	_limbs(root, {"arm": HEMP, "fore": HEMP_D, "fore_n": "Wrap", "glove": SKIN, "thigh": HEMP_D, "shin": Color(0.42, 0.37, 0.30), "shin_n": "Wrap", "boot": LEATHER_D, "w": 0.94})
+	_limbs(root, {"arm": HEMP, "fore": HEMP_D, "fore_n": "Wrap", "glove": SKIN, "thigh": HEMP_D, "shin": Color(0.42, 0.37, 0.30), "shin_n": "Wrap", "boot": STRAW, "w": 0.94})
 	_loft(spine, "Tunic", [[0.48, 0.12, 0.11], [0.40, 0.19, 0.145], [0.24, 0.195, 0.165], [0.0, 0.172, 0.15]], HEMP)
 	_collar(spine, B_RED)
 	_loft(hips, "Skirt", [[0.08, 0.172, 0.15], [-0.30, 0.245, 0.215]], HEMP)

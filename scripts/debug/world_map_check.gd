@@ -961,6 +961,43 @@ func _until(w: WorldState, days: float, done: Callable) -> bool:
 	return done.call()
 
 
+## 部落的據點全被收復（120 天內），而且人都退走了
+func _gone(w: WorldState) -> bool:
+	return _until(w, 120.0, func(): return not w.owners.values().any(func(o): return WorldTribes.has(o["nation"]))) \
+		and _until(w, 12.0, func(): return not w.parties.any(func(p): return WorldTribes.has(p["nation"])))
+
+
+## 另一種亂數的開局，跑到部落剛攻下一座長城據點（承胤的兵先拿掉一大半）
+func _raid_taken(k: int) -> WorldState:
+	var w := WorldState.new_game()
+	w.raids["seed"] = k
+	w.player()["safe"] = 1 << 40
+	_until(w, WorldTribes.FIRST_DAY + 8.1, func(): return not w.raids["now"].is_empty())
+	var r: Dictionary = w.raids["now"]
+	var seat := w.party("lord_" + r["target"])
+	_until(w, WorldTribes.WARN_DAYS + 0.1, func(): return r["out"])
+	var s := WorldDefs.settlement(r["target"])
+	w.guards[s["id"]] = 5.0
+	for row in seat["troops"]:
+		row["n"] = 0
+	WorldState.changed(seat)
+	var idle: Array = []
+	for p: Dictionary in w.parties:
+		if p["nation"] == "b" and p != seat:
+			for row in p["troops"]:
+				row["n"] = ceili(int(row["n"]) * 0.3)
+			p["rest"] = 1 << 40
+			idle.append(p["id"])
+			WorldState.changed(p)
+	w.calls["b"] = 1 << 40
+	_until(w, 8.0, func(): return WorldSiege.nation(w, s) == r["nation"])
+	for id in idle:
+		w.party(id)["rest"] = 0
+	_until(w, 6.0, func(): return false)
+	w.raids["next"] = 1 << 40
+	return w
+
+
 ## 境外部落入侵：警報 → 出現在長城外 → 攻下、佔據 → 國王召集收復 → 退回境外；沒打下來也會走；玩家可以打他們
 func _raids() -> void:
 	WorldDefs.use(WorldDefs.FIVE)
@@ -1021,8 +1058,14 @@ func _raids() -> void:
 	chk("入侵途中存讀檔，結果相同", v.to_dict() == w.to_dict(), "%.1f 天" % ((w.ticks - t0) * WorldState.TICK / 24.0))
 	chk("佔到據點的領主以它為家", tribal.call(w).is_empty() or tribal.call(w).all(func(p): return WorldSiege.nation(w, WorldState.home(w, p)) == p["nation"]))
 	w.raids["next"] = 1 << 40                  # 不要再來，看承胤帝國收不收得回來
-	var back := _until(w, 120.0, func(): return not w.owners.values().any(func(o): return WorldTribes.has(o["nation"])))
-	chk("承胤帝國收復，部落沒有根據地就退回境外", back and _until(w, 12.0, func(): return tribal.call(w).is_empty()), "第 %.0f 天" % (w.hours() / 24.0))
+	# 收復要看運氣（雙方互有攻守）：量過 23 種開局，改兵種前後各有 1～2 局拖過 120 天。第一局沒收回來就再開兩局，兩局都要收回來
+	var back := _gone(w)
+	if not back:
+		print("[world_map] 第一局拖過 120 天，再開兩局")
+		var more := [1, 4].map(func(k): return _raid_taken(k))
+		back = more.all(func(x): return _gone(x))
+		w = more[0]
+	chk("承胤帝國收復，部落沒有根據地就退回境外", back, "第 %.0f 天" % (w.hours() / 24.0))
 	chk("退走之後沒有人還在追他們、名單清乾淨", w.raids["now"].is_empty() and w.parties.all(func(p): return p["go"]["kind"] != "party" or not w.party(p["go"]["id"]).is_empty()) and w.campaigns.all(func(c): return not WorldTribes.has(c["nation"])))
 	# 沒打下來：城主與守軍很強
 	w = WorldState.new_game()

@@ -185,7 +185,7 @@ LORDS = [
     ('v_a_deane', KN, 'block', 'horse_l_a_deane', 1.04),
     ('v_a_ashlin', ['bow', 'sword'], None, None, 1.04),
     ('v_a_oswin', ['spear'], 'block', None, 1.05),
-    ('v_b_suheng', ['bow', 'sword'], 'block', None, 1.05),
+    ('v_b_suheng', ['crossbow', 'sword'], 'block', None, 1.05),
     ('v_b_fang', ['crossbow', 'sword'], 'block', None, 1.04),
     ('v_b_hanlie', ['spear'], 'block', None, 1.04),
     ('v_b_zhou', ['sword'], 'block', None, 1.04),

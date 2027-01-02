@@ -133,7 +133,7 @@ const ARMORS := {
 	"helmet": {"name": "鐵盔", "part": "head", "reduce": 0.12},
 	"gambeson": {"name": "棉甲", "part": "body", "reduce": 0.1},
 	"mail": {"name": "鎖子甲", "part": "body", "reduce": 0.25},
-	"plate": {"name": "板甲", "part": "body", "reduce": 0.4},
+	"plate": {"name": "板甲", "part": "body", "reduce": 0.42},
 	"gloves": {"name": "皮手套", "part": "hands", "reduce": 0.03},
 	"gauntlets": {"name": "鐵手甲", "part": "hands", "reduce": 0.07},
 	"boots": {"name": "皮靴", "part": "legs", "reduce": 0.04},
@@ -143,21 +143,90 @@ const ARMORS := {
 	"brigandine": {"name": "鱗甲", "part": "body", "reduce": 0.32},
 	# 2026-12-16 E 艾森哈特王國專屬（鍛造品質較好，同部位比別國多一些；Leo：E 的盔甲減傷比其他國家多一些）
 	"steel_mail": {"name": "鋼鐵鎖子甲", "part": "body", "reduce": 0.30},
-	"steel_plate": {"name": "禁衛騎士板甲", "part": "body", "reduce": 0.46},
+	"steel_plate": {"name": "禁衛騎士板甲", "part": "body", "reduce": 0.44},
 	"steel_great_helm": {"name": "鋼鐵大盔", "part": "head", "reduce": 0.17},
 	"steel_gauntlets": {"name": "鋼鐵手甲", "part": "hands", "reduce": 0.08},
 	"steel_greaves": {"name": "鋼鐵護脛", "part": "legs", "reduce": 0.11},
+	# 2027-01-02 Leo：每升一階，頭、身體、手、腳都要比前一階好。第 2 階 輕盔＋皮手套＋皮靴 → 第 3 階 鐵盔＋鑲鐵手套＋鑲鐵護脛 → 第 4 階 大盔＋鐵手甲＋鐵護脛
+	"light_helm": {"name": "輕盔", "part": "head", "reduce": 0.1},
+	"leg_wraps": {"name": "綁腿皮鞋", "part": "legs", "reduce": 0.02},
+	# 第 1 階的衣帽（Leo 2027-01-03：身上有穿就不能是 0%）；布帽類 1%，皮的 2%，都比第 2 階最輕的皮帽 5%、棉甲 9% 低
+	"cloth_cap": {"name": "布帽", "part": "head", "reduce": 0.01},
+	"thin_cap": {"name": "薄皮帽", "part": "head", "reduce": 0.02},
+	"cloth": {"name": "布衣", "part": "body", "reduce": 0.02},
+	# 蠻族第 1 階的衣帽：樣子不同就是不同的裝備（Leo 2027-01-03）。蒼原、赤日、黑林、裂海
+	"felt_cap": {"name": "氈尖帽", "part": "head", "reduce": 0.01, "own": true},
+	"felt_robe": {"name": "牧民氈袍", "part": "body", "reduce": 0.02, "own": true},
+	"turban": {"name": "綠洲纏頭", "part": "head", "reduce": 0.01, "own": true},
+	"sand_cloth": {"name": "綠洲頭巾", "part": "head", "reduce": 0.01, "own": true},
+	"sand_robe": {"name": "綠洲沙袍", "part": "body", "reduce": 0.02, "own": true},
+	"sand_tunic": {"name": "綠洲寬衣", "part": "body", "reduce": 0.02, "own": true},
+	"sand_rider": {"name": "綠洲騎手袍", "part": "body", "reduce": 0.02, "own": true},
+	"forest_hood": {"name": "林地兜帽", "part": "head", "reduce": 0.01, "own": true},
+	"hide_cap": {"name": "林地獸皮帽", "part": "head", "reduce": 0.02, "own": true},
+	"forest_coat": {"name": "林地羊毛衣", "part": "body", "reduce": 0.02, "own": true},
+	"hunter_vest": {"name": "林地獵戶背心", "part": "body", "reduce": 0.02, "own": true},
+	"forest_rider": {"name": "林地騎手衣", "part": "body", "reduce": 0.02, "own": true},
+	"knit_cap": {"name": "山地毛線帽", "part": "head", "reduce": 0.01, "own": true},
+	"flap_cap": {"name": "山地護耳皮帽", "part": "head", "reduce": 0.02, "own": true},
+	"felt_hat": {"name": "山地氈帽", "part": "head", "reduce": 0.01, "own": true},
+	"hill_tunic": {"name": "山地短衣", "part": "body", "reduce": 0.02, "own": true},
+	"hill_hunter": {"name": "山地獵裝", "part": "body", "reduce": 0.02, "own": true},
+	"hill_scout": {"name": "山地斥候裝", "part": "body", "reduce": 0.02, "own": true},
+	# 第 1 階的鞋子（Leo 2027-01-02：所有兵種至少都有鞋子）
+	"straw_sandals": {"name": "草鞋", "part": "legs", "reduce": 0.01},      # 承胤
+	"leather_shoes": {"name": "皮便鞋", "part": "legs", "reduce": 0.01},
+	"fur_boots": {"name": "毛皮鞋", "part": "legs", "reduce": 0.01},      # 北方（伊斯卡爾、黑林、蒼原）
+	"light_mail": {"name": "輕鎖子甲", "part": "body", "reduce": 0.23},      # 瓦爾德馬克步兵（Leo：同階要略低於承胤）
+	"plate_tabard": {"name": "胸甲罩袍", "part": "body", "reduce": 0.27},
+	"squire_coat": {"name": "侍從罩袍", "part": "body", "reduce": 0.14},      # 瓦爾德馬克貴族侍從、貴族騎兵（1、2 階）
+	"breast_mail": {"name": "胸甲鎖子甲", "part": "body", "reduce": 0.34},
+	"fur_scale": {"name": "毛邊鱗片甲", "part": "body", "reduce": 0.29},      # 伊斯卡爾重步兵
+	# 斯卡德海姆步兵：減傷略高於或等於伊斯卡爾、略低於承胤（Leo 2027-01-02；強在技能與斧頭）
+	"heavy_pelt": {"name": "毛皮重鎖甲", "part": "body", "reduce": 0.29},
+	"guard_mail": {"name": "侍衛甲", "part": "body", "reduce": 0.32},
+	"thick_hood": {"name": "厚兜帽", "part": "head", "reduce": 0.07},      # 伊斯卡爾弓兵（1～4 階）
+	"wool_gloves": {"name": "毛線手套", "part": "hands", "reduce": 0.02},
+	"sheepskin": {"name": "羊皮背心", "part": "body", "reduce": 0.07},
+	"quilted_coat": {"name": "絎縫長衣", "part": "body", "reduce": 0.09},
+	"ranger": {"name": "雪境獵裝", "part": "body", "reduce": 0.09, "own": true},
+	"hide_chest": {"name": "硬皮胸甲", "part": "body", "reduce": 0.11},
+	"royal_archer": {"name": "王室弓手甲", "part": "body", "reduce": 0.13},
+	"red_tunic": {"name": "紅布短衣", "part": "body", "reduce": 0.09},      # 斯卡德海姆弓箭手
+	"long_mail": {"name": "長鎖子甲", "part": "body", "reduce": 0.22},      # 斯卡德海姆重裝投矛兵、精銳弓箭手（Leo 2027-01-02）
+	"cav_mail": {"name": "騎兵鎖子甲", "part": "body", "reduce": 0.30},      # 斯卡德海姆貴族騎兵
+	"light_scale": {"name": "輕札甲", "part": "body", "reduce": 0.15},      # 承胤弩兵三件（2～4 階）
+	"heavy_xbow": {"name": "重札甲", "part": "body", "reduce": 0.22},
+	"elite_xbow": {"name": "精製重札甲", "part": "body", "reduce": 0.24},
+	"light_rider": {"name": "輕騎甲衣", "part": "body", "reduce": 0.14},      # 艾森哈特騎兵三件（1～3 階，總減傷跟瓦爾德馬克同階一樣）
+	"rider_breast": {"name": "騎兵鋼胸甲", "part": "body", "reduce": 0.34},
+	"knight": {"name": "騎士鋼甲", "part": "body", "reduce": 0.41},
+	"knight_helm": {"name": "騎士鋼盔", "part": "head", "reduce": 0.13},
+	"light_steel_mail": {"name": "輕鋼鎖子甲", "part": "body", "reduce": 0.27},      # 艾森哈特步兵三件（2～4 階）
+	"breast_jack": {"name": "鋼鐵胸甲衣", "part": "body", "reduce": 0.21},      # 艾森哈特弩兵三件（2～4 階）
+	"xbow_plate": {"name": "弩手板片甲", "part": "body", "reduce": 0.23},
+	"royal_xbow": {"name": "王室弩手甲", "part": "body", "reduce": 0.25},
+	"half_plate": {"name": "鋼鐵半身甲", "part": "body", "reduce": 0.31},
+	"royal_guard": {"name": "王室衛士甲", "part": "body", "reduce": 0.35},
+	"wolf": {"name": "狼皮戰甲", "part": "body", "reduce": 0.21, "own": true},
+	"maiden_armor": {"name": "盾女戰甲", "part": "body", "reduce": 0.29, "own": true},      # 三種外觀各有名字（ArmorStyles）
+	"studded_gloves": {"name": "鑲鐵手套", "part": "hands", "reduce": 0.05},
+	"studded_greaves": {"name": "鑲鐵護脛", "part": "legs", "reduce": 0.07},
 	# 2026-12-31 減傷跟同名的不一樣的，各自成一件（Leo）。own = 名字本身就看得出是誰的，前面不加國名（WorldLoot.title）
 	"heavy_plate": {"name": "重裝板甲", "part": "body", "reduce": 0.43},
+	"steel_heavy_plate": {"name": "重裝板甲", "part": "body", "reduce": 0.42},      # 艾森哈特重裝騎士的（Leo 2027-01-02：比禁衛騎士板甲低）；heavy_plate 是瓦爾德馬克的
 	"gale_plate": {"name": "疾風板甲", "part": "body", "reduce": 0.36, "own": true},
 	"ironrock_plate": {"name": "鐵岩板甲", "part": "body", "reduce": 0.45, "own": true},
 	"hongyi_foot": {"name": "鴻翼戟衛甲", "part": "body", "reduce": 0.36, "own": true},
 	"hongyi_cav": {"name": "鴻翼驍騎甲", "part": "body", "reduce": 0.43, "own": true},
 	"noble_scale": {"name": "貴族鱗甲", "part": "body", "reduce": 0.35},
-	"bear_mail": {"name": "雪熊鎖子甲", "part": "body", "reduce": 0.31, "own": true},
-	"snow_coat": {"name": "雪鹿騎裝", "part": "body", "reduce": 0.15, "own": true},
-	"berserker_mail": {"name": "狂戰士鎖子甲", "part": "body", "reduce": 0.27, "own": true},
-	"lynx_plate": {"name": "山貓騎士甲", "part": "body", "reduce": 0.31, "own": true},
+	"bear_mail": {"name": "雪熊鎖子甲", "part": "body", "reduce": 0.28, "own": true},
+	"snow_coat": {"name": "雪鹿騎裝", "part": "body", "reduce": 0.20, "own": true},
+	"scout": {"name": "馴鹿騎裝", "part": "body", "reduce": 0.18, "own": true},
+	"rider_mail": {"name": "騎兵鎖子甲", "part": "body", "reduce": 0.30},      # 伊斯卡爾騎兵、騎士（2、3 階）
+	"rider_scale": {"name": "騎士鱗片甲", "part": "body", "reduce": 0.33},
+	"berserker_mail": {"name": "狂戰士鎖子甲", "part": "body", "reduce": 0.23, "own": true},
+	"lynx_plate": {"name": "山貓騎士甲", "part": "body", "reduce": 0.33, "own": true},
 	# 2027-01-01 Leo：承胤第 3 階步兵的身體盔甲要比第 2 階（皮札甲、短札甲 25%）好，第 4 階跟著調
 	"shanwen": {"name": "山文甲", "part": "body", "reduce": 0.30},
 	"elite_shanwen": {"name": "精製山文甲", "part": "body", "reduce": 0.35},
@@ -165,7 +234,7 @@ const ARMORS := {
 	"elite_buren": {"name": "精製步人甲", "part": "body", "reduce": 0.33},
 	"modao": {"name": "陌刀衛士甲", "part": "body", "reduce": 0.28},
 	"elite_modao": {"name": "重型陌刀衛士甲", "part": "body", "reduce": 0.33},
-	"mirror": {"name": "精製明光甲", "part": "body", "reduce": 0.35},
+	"mirror": {"name": "精製明光甲", "part": "body", "reduce": 0.32},
 }
 ## 四個部位都沒穿
 const NO_ARMOR := {"head": "none", "body": "none", "hands": "none", "legs": "none"}

@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://ces7y6sj474ll"
+path="res://.godot/imported/helm_a_straw_hat.png-46788252aa0d6def757d63a3f7943382.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_a_straw_hat.png"
+dest_files=["res://.godot/imported/helm_a_straw_hat.png-46788252aa0d6def757d63a3f7943382.ctex"]
+
+[params]
+

@@ -13,7 +13,7 @@ const GANGS := {
 	"a": {"name": "斷旗傭兵", "many": {"a": 12}, "men": Vector2(6, 28),
 		"roster": [["tt:a:a_swordsman", 0.5], ["tt:a:a_crossbow", 0.3], ["tt:a:a_spearman", 0.2]]},
 	"b": {"name": "私鹽販子", "many": {"b": 12}, "men": Vector2(8, 32),
-		"roster": [["tt:b:b_dao_shield", 0.6], ["tt:b:b_strongbow", 0.4]]},
+		"roster": [["tt:b:b_dao_shield", 0.6], ["tt:b:b_crossbow", 0.4]]},
 	"c": {"name": "雪徑盜獵隊", "many": {"c": 9}, "men": Vector2(6, 26),
 		"roster": [["tt:c:c_archer", 0.6], ["tt:c:c_infantry", 0.25], ["tt:c:c_reindeer_scout", 0.15]]},
 	"d": {"name": "被逐氏族", "many": {"d": 10}, "men": Vector2(6, 24),

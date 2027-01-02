@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://daepqfryr7ket"
+path="res://.godot/imported/body_d_cav_mail.png-b833fd5ab8c4487d7033e92c45e435a7.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_d_cav_mail.png"
+dest_files=["res://.godot/imported/body_d_cav_mail.png-b833fd5ab8c4487d7033e92c45e435a7.ctex"]
+
+[params]
+

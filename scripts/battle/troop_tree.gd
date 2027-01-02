@@ -31,7 +31,7 @@ extends RefCounted
 ##   tags      AI 行為標籤（TAGS 的 id 陣列），例如 ["avoid_spears"]；行為寫在 BattleManager，不寫死在國家裡
 ##   special   true = 特色兵，可以跳階升級（蠻族：第 3 階直接升第 5 階）
 ##   rare      true = 不能從一般兵升級、也沒有下一階（赤日的戰象）；不檢查從第 1 階走不走得到
-##   start     true = 起點兵種，可以直接從第 2 階以上開始（D 國斯卡德海姆輕騎兵）；沒寫 = 只有第 1 階是起點
+##   start     true = 起點兵種，可以直接從第 2 階以上開始（D 國斯卡德海姆貴族騎兵）；沒寫 = 只有第 1 階是起點
 ##   lord_only 只有某些領主才有（文字，給選單看），例如 B 國鴻翼背嵬。不進國家預設軍團，寫在國家檔的 lord_armies
 ##   origin    起點說明（只給選單看），例如 A 國騎士線的 "貴族"
 ##   snow      雪地適應（2026-12-16 C 國）：{"move": 移動倍率, "atk": 近戰出手間隔倍率, "shot": 放箭間隔倍率}。
@@ -74,33 +74,36 @@ const TAGS := {
 ## 盔甲套組（示意數值；總減傷 = 四件加總，上限 UnitDefs.ARMOR_CAP）
 const A_NONE := {"head": "none", "body": "none", "hands": "none", "legs": "none"}
 const NO_ARMOR_REF := A_NONE
-const A_LIGHT := {"head": "leather_cap", "body": "gambeson", "hands": "none", "legs": "none"}          # 15%
+## 第 1 階至少有鞋子、第 2 階起至少有皮手套（Leo 2027-01-02）；通用樹是測試用的，第 1 階照舊什麼都不穿
+## 第 1 階：布衣、布帽或薄皮帽、鞋子（Leo 2027-01-02、03：人人有鞋子，頭、身體也不能是 0%）
+const A_SHOES := {"head": "cloth_cap", "body": "cloth", "hands": "none", "legs": "leather_shoes"}      # 4%
+const A_STRAW := {"head": "cloth_cap", "body": "cloth", "hands": "none", "legs": "straw_sandals"}      # 4%（承胤）
+const A_STRAW_CAP := {"head": "thin_cap", "body": "cloth", "hands": "none", "legs": "straw_sandals"}   # 5%（承胤騎手）
+const A_LIGHT := {"head": "leather_cap", "body": "gambeson", "hands": "gloves", "legs": "leg_wraps"}   # 20%
 const A_MEDIUM := {"head": "helmet", "body": "mail", "hands": "gloves", "legs": "boots"}              # 44%
 const A_ARCHER3 := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "boots"}         # 29%
 const A_HEAVY := {"head": "helmet", "body": "mail", "hands": "gauntlets", "legs": "greaves"}          # 54%
 # 2026-12-13 三國兵種樹
-const A_LIGHT_MED := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "none"}       # 25%
+const A_LIGHT_MED := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "leg_wraps"}  # 27%
 const A_MAIL_LIGHT := {"head": "helmet", "body": "mail", "hands": "gloves", "legs": "none"}           # 40%（精銳狂戰士的外觀；數值 2026-12-16 改 42%，見 nation_d.gd）
 const A_MED_HEAVY := {"head": "helmet", "body": "brigandine", "hands": "gauntlets", "legs": "boots"} # 55%
-const A_PLATE := {"head": "helmet", "body": "plate", "hands": "gauntlets", "legs": "greaves"}         # 69%（極重型）
-const A_ROYAL := {"head": "great_helm", "body": "heavy_plate", "hands": "gauntlets", "legs": "greaves", "total": 0.72}     # 72%（頂級重型；四件相加是 75%，兵種維持原本的 72%）
+const A_ROYAL := {"head": "great_helm", "body": "heavy_plate", "hands": "gauntlets", "legs": "greaves"}     # 75%（頂級重型；Leo 2027-01-03 改照四件相加，原本壓成 72%）
 # 2026-12-16 C 伊斯卡爾王國、E 艾森哈特王國（Leo：E 的盔甲比其他國家多一些；C 精銳步兵不超過 D 精銳重裝 69%）
 ## 特殊兵種自己的身體盔甲（2026-12-31），四件相加就是那個兵種的總減傷
 const A_GALE := {"head": "helmet", "body": "gale_plate", "hands": "gauntlets", "legs": "greaves"}          # 65%
 const A_IRONROCK := {"head": "great_helm", "body": "ironrock_plate", "hands": "gauntlets", "legs": "greaves"}  # 77%
-const A_LYNX := {"head": "helmet", "body": "lynx_plate", "hands": "gauntlets", "legs": "greaves"}          # 60%
-const A_BERSERKER := {"head": "helmet", "body": "berserker_mail", "hands": "gloves", "legs": "none"}       # 42%
-const A_BEAR := {"head": "helmet", "body": "bear_mail", "hands": "gloves", "legs": "boots"}                # 50%
-const A_SNOW_SCOUT := {"head": "leather_cap", "body": "snow_coat", "hands": "none", "legs": "none"}        # 20%
-const A_SNOW_RIDER := {"head": "helmet", "body": "snow_coat", "hands": "gloves", "legs": "none"}           # 30%
+const A_LYNX := {"head": "helmet", "body": "lynx_plate", "hands": "gauntlets", "legs": "greaves"}          # 62%
+const A_BERSERKER := {"head": "great_helm", "body": "berserker_mail", "hands": "gauntlets", "legs": "greaves"}  # 55%
+const A_BEAR := {"head": "great_helm", "body": "bear_mail", "hands": "gloves", "legs": "boots"}                # 50%
+const A_SNOW_SCOUT := {"head": "leather_cap", "body": "scout", "hands": "gloves", "legs": "boots"}         # 30%
+const A_SNOW_RIDER := {"head": "helmet", "body": "snow_coat", "hands": "gloves", "legs": "boots"}          # 39%
 const A_C_NOBLE := {"head": "great_helm", "body": "noble_scale", "hands": "gauntlets", "legs": "greaves"}  # 67%
 const A_C_ELITE := {"head": "great_helm", "body": "brigandine", "hands": "gauntlets", "legs": "greaves"}  # 64%（C 伊斯卡爾精銳衛士、貴族騎士）
-const A_E1 := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "boots"}             # 29%（E 金屬輕甲）
-const A_E2 := {"head": "helmet", "body": "steel_mail", "hands": "gloves", "legs": "boots"}           # 49%（E 中重甲）
-const A_E3 := {"head": "helmet", "body": "steel_mail", "hands": "gauntlets", "legs": "greaves"}      # 59%（E 重甲）
-const A_E3_KNIGHT := {"head": "steel_great_helm", "body": "steel_mail", "hands": "steel_gauntlets", "legs": "steel_greaves"}  # 66%（E 艾森哈特騎士）
-const A_E4 := {"head": "helmet", "body": "plate", "hands": "steel_gauntlets", "legs": "greaves"}      # 70%（E 艾森哈特王室衛士，比 D 精銳重裝 69% 多一點）
-const A_E5 := {"head": "steel_great_helm", "body": "steel_plate", "hands": "steel_gauntlets", "legs": "steel_greaves"}  # 80%（E 超重甲；四件相加 82%，卡在上限 80%）
+const A_E1 := {"head": "thick_hood", "body": "light_rider", "hands": "wool_gloves", "legs": "leg_wraps"}       # 25%（E 輕騎兵；1～3 階跟瓦爾德馬克同階持平，Leo 2027-01-03）
+const A_E2 := {"head": "light_helm", "body": "rider_breast", "hands": "gloves", "legs": "boots"}              # 51%（E 騎兵）
+const A_E3_KNIGHT := {"head": "knight_helm", "body": "knight", "hands": "studded_gloves", "legs": "studded_greaves"}  # 66%（E 艾森哈特騎士）
+const A_E4_KNIGHT := {"head": "great_helm", "body": "steel_heavy_plate", "hands": "gauntlets", "legs": "greaves"}  # 74%（E 艾森哈特重裝騎士；2027-01-03 改照四件相加，原本壓成 72%）
+const A_E5 := {"head": "steel_great_helm", "body": "steel_plate", "hands": "steel_gauntlets", "legs": "steel_greaves"}  # 80%（E 超重甲；四件相加剛好 80%）
 
 ## 通用樹
 const TREE := [
@@ -342,6 +345,7 @@ static func is_start(t: Dictionary) -> bool:
 ## 已經拿掉的兵種 → 接手的兵種（舊的戰鬥設定、大地圖存檔裡還會有）
 const REPLACED := {
 	"tt:b:b_halberd": "tt:b:b_heavy_spear",
+	"tt:b:b_strongbow": "tt:b:b_crossbow",
 	"tt:d:d_tribal_rider": "tt:d:d_clan_rider",
 	"tt:d:d_light_cav": "tt:d:d_clan_rider",
 }

@@ -31,26 +31,26 @@ const NO_PROF := {"one_hand": 0, "two_hand": 0, "polearm": 0, "bow": 0, "crossbo
 ## 2026-12-27 Leo 整套調高（騎兵要強一點；3 階長槍、陌刀 60 對 40 時約 1 換 1 同階騎兵、4.5 換 1 四階騎兵，之後靠軍費平衡）
 ## 之後 Phase 5（空馬、重新上馬）也從這張表取：騎士死了但馬還活著時，馬的剩餘血量留在 BattleManager.horse_hp（還沒做空馬）
 ## speed = 速度倍率（走路、跑步、衝鋒的最高速度都乘這個；沒寫 = 1.0）。2026-12-13 起分輕／中／重馬：
-##   輕馬快但血少、馬鎧最薄（偵察、追擊、騎射）；戰馬是中型；重馬慢一點但血多、有馬鎧（重騎兵）
+##   輕甲馬（Leo 2027-01-02 從輕馬改名）快但血少、馬鎧最薄（偵察、追擊、騎射）；戰馬是中型；重馬慢一點但血多、有馬鎧（重騎兵）
 const HORSES := {
 	"warhorse": {"name": "戰馬", "hp": 150.0, "armor_reduce": 0.15},
 	# 披甲戰馬（2026-12-10，兵種升級樹第 3 階重騎兵用；示意數值、待試玩）。手寫的騎兵配置都還是騎戰馬
 	"barded_horse": {"name": "披甲戰馬", "hp": 160.0, "armor_reduce": 0.25},
 	# 2026-12-13 三國兵種樹（示意數值、待試玩）
-	"light_horse": {"name": "輕馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12},
+	"light_horse": {"name": "輕甲馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12},
 	"heavy_horse": {"name": "重型戰馬", "hp": 160.0, "armor_reduce": 0.3, "speed": 0.95},
 	# B 承胤重騎兵的重型戰馬（2026-12-23）：數值跟 heavy_horse 一模一樣（要改兩匹一起改），只換紅黑馬甲的圖；馬屍、空馬、玩家騎走也是這套
 	"heavy_horse_b": {"name": "重型戰馬", "hp": 160.0, "armor_reduce": 0.3, "speed": 0.95, "art": "horse_b_elite"},
 	# B 其他騎兵的馬（2026-12-23）：數值跟 light_horse、light_horse、warhorse 一模一樣（要改一起改），只換毛色與馬具的圖
-	"light_horse_b_levy": {"name": "輕馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_b_levy"},
-	"light_horse_b": {"name": "輕馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_b_light"},
+	"light_horse_b_levy": {"name": "輕甲馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_b_levy"},
+	"light_horse_b": {"name": "輕甲馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_b_light"},
 	"warhorse_b": {"name": "戰馬", "hp": 150.0, "armor_reduce": 0.15, "art": "horse_b_armored"},
 	# B 鴻翼驍騎的馬（2026-12-24）：數值跟 royal_horse 一模一樣（要改一起改），只換暗鐵札甲馬鎧的圖
 	"royal_horse_b_hongyi": {"name": "鴻翼戰馬", "hp": 185.0, "armor_reduce": 0.37, "speed": 1.0, "art": "horse_b_hongyi"},
 	"royal_horse": {"name": "優質重型戰馬", "hp": 180.0, "armor_reduce": 0.35, "speed": 1.0},
 	# A 輕騎線的馬（2026-12-23）：數值跟 light_horse 一模一樣（要改一起改），只換毛色與馬具的圖
-	"light_horse_a_militia": {"name": "輕馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_a_militia"},
-	"light_horse_a": {"name": "輕馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_a_light"},
+	"light_horse_a_militia": {"name": "輕甲馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_a_militia"},
+	"light_horse_a": {"name": "輕甲馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_a_light"},
 	# A 騎士線的馬（2026-12-23）：數值跟 warhorse、warhorse、heavy_horse 一模一樣（要改一起改），只換馬具的圖
 	"warhorse_a_squire": {"name": "戰馬", "hp": 150.0, "armor_reduce": 0.15, "art": "horse_a_squire"},
 	"warhorse_a_noble": {"name": "戰馬", "hp": 150.0, "armor_reduce": 0.15, "art": "horse_a_noble"},
@@ -62,33 +62,33 @@ const HORSES := {
 	"gale_horse_edward": {"name": "疾風戰馬", "hp": 180.0, "armor_reduce": 0.32, "speed": 1.1, "art": "horse_l_a_edward"},
 	"ironrock_horse": {"name": "鐵岩戰馬", "hp": 190.0, "armor_reduce": 0.38, "speed": 0.95, "art": "horse_a_ironrock"},
 	# C 騎兵線的馬（2026-12-23）：數值跟 light_horse、warhorse、barded_horse、heavy_horse 一模一樣（要改一起改），只換毛色與馬具的圖
-	"light_horse_c": {"name": "輕馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_c_light"},
+	"light_horse_c": {"name": "輕甲馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_c_light"},
 	"warhorse_c": {"name": "戰馬", "hp": 150.0, "armor_reduce": 0.15, "art": "horse_c_cav"},
 	"barded_horse_c": {"name": "披甲戰馬", "hp": 160.0, "armor_reduce": 0.25, "art": "horse_c_knight"},
 	"heavy_horse_c": {"name": "重型戰馬", "hp": 160.0, "armor_reduce": 0.3, "speed": 0.95, "art": "horse_c_noble"},
-	# D 斯卡德海姆輕騎兵的馬（2026-12-24）：數值跟 warhorse 一模一樣（要改一起改），只換毛色與馬具的圖
-	"warhorse_d": {"name": "戰馬", "hp": 150.0, "armor_reduce": 0.15, "art": "horse_d_light"},
+	# D 斯卡德海姆貴族騎兵的馬（Leo 2027-01-02）：血跟戰馬一樣、馬甲較薄；他們弱在馬，不是弱在防具
+	"hunter_d": {"name": "獵馬", "hp": 150.0, "armor_reduce": 0.10, "art": "horse_d_light"},
 	# D 山貓騎士的馬（2026-12-27，Leo：D 國山地馬少，騎披甲戰馬不騎重型）：數值跟 barded_horse 一模一樣（要改一起改），只換圖
 	"barded_horse_d": {"name": "披甲戰馬", "hp": 160.0, "armor_reduce": 0.25, "art": "horse_d_lynx"},
 	# E 騎兵線前四階的馬（2026-12-23）：數值跟 light_horse、warhorse、heavy_horse、royal_horse 一模一樣（要改一起改），只換毛色與馬具的圖
-	"light_horse_e": {"name": "輕馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_e_light"},
+	"light_horse_e": {"name": "輕甲馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_e_light"},
 	"warhorse_e": {"name": "戰馬", "hp": 150.0, "armor_reduce": 0.15, "art": "horse_e_cav"},
 	"heavy_horse_e": {"name": "重型戰馬", "hp": 160.0, "armor_reduce": 0.3, "speed": 0.95, "art": "horse_e_knight"},
 	"royal_horse_e": {"name": "優質重型戰馬", "hp": 180.0, "armor_reduce": 0.35, "speed": 1.0, "art": "horse_e_royal"},
 	# 2026-12-16 E 艾森哈特禁衛騎士：超重型披甲戰馬。Leo：速度、機動跟 A 國重裝騎士（優質重型戰馬）一樣，靠鍛造品質而不是用速度換防禦
 	"steel_horse": {"name": "鋼鐵披甲戰馬", "hp": 190.0, "armor_reduce": 0.4, "speed": 1.0, "art": "horse_e_grand"},
 	# 蠻族的馬（2026-12-24）：數值跟同名的馬一模一樣（要改一起改），只換毛色與馬具的圖。蒼原遊牧：
-	"light_horse_n_herder": {"name": "輕馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_n_herder"},
-	"light_horse_n": {"name": "輕馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_n_steppe"},
-	"light_horse_n_lancer": {"name": "輕馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_n_lancer"},
-	"light_horse_n_swift": {"name": "輕馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_n_swift"},
-	"light_horse_n_hawk": {"name": "輕馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_n_hawk"},
+	"light_horse_n_herder": {"name": "輕甲馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_n_herder"},
+	"light_horse_n": {"name": "輕甲馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_n_steppe"},
+	"light_horse_n_lancer": {"name": "輕甲馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_n_lancer"},
+	"light_horse_n_swift": {"name": "輕甲馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_n_swift"},
+	"light_horse_n_hawk": {"name": "輕甲馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_n_hawk"},
 	"barded_horse_n": {"name": "披甲戰馬", "hp": 160.0, "armor_reduce": 0.25, "art": "horse_n_armored"},
 	"barded_horse_n_lance": {"name": "披甲戰馬", "hp": 160.0, "armor_reduce": 0.25, "art": "horse_n_lance"},
 	"barded_horse_n_dark": {"name": "披甲戰馬", "hp": 160.0, "armor_reduce": 0.25, "art": "horse_n_darkmane"},
 	# 赤日綠洲：
-	"light_horse_o_rider": {"name": "輕馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_o_rider"},
-	"light_horse_o": {"name": "輕馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_o_scimitar"},
+	"light_horse_o_rider": {"name": "輕甲馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_o_rider"},
+	"light_horse_o": {"name": "輕甲馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_o_scimitar"},
 	"barded_horse_o": {"name": "披甲戰馬", "hp": 160.0, "armor_reduce": 0.25, "art": "horse_o_scale"},
 	"royal_horse_o": {"name": "優質重型戰馬", "hp": 180.0, "armor_reduce": 0.35, "speed": 1.0, "art": "horse_o_iron"},
 	# sit = 頭頂標記與小隊旗要再高幾倍（騎馬 = 1）；no_mount = 沒人騎時不能被別人騎走（象頸上還有駕象人）
@@ -96,13 +96,13 @@ const HORSES := {
 	# radius 不能照畫面的體型放大：士兵的攻擊距離是量到對方中心，超過 1.3 左右拿劍的步兵就砍不到象了
 	"war_elephant": {"name": "戰象", "hp": 1200.0, "armor_reduce": 0.3, "speed": 0.6, "radius": 1.2, "elephant": true, "sit": 2.8, "no_mount": true, "art": "elephant_o"},
 	# 黑林鐵騎：
-	"light_horse_f": {"name": "輕馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_f_rider"},
+	"light_horse_f": {"name": "輕甲馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_f_rider"},
 	"warhorse_f": {"name": "戰馬", "hp": 150.0, "armor_reduce": 0.15, "art": "horse_f_armored"},
 	"heavy_horse_f": {"name": "重型戰馬", "hp": 160.0, "armor_reduce": 0.3, "speed": 0.95, "art": "horse_f_heavy"},
 	"royal_horse_f": {"name": "優質重型戰馬", "hp": 180.0, "armor_reduce": 0.35, "speed": 1.0, "art": "horse_f_iron_horn"},
 	# 裂海山嶺：
-	"light_horse_m_scout": {"name": "輕馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_m_scout"},
-	"light_horse_m": {"name": "輕馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_m_trade"},
+	"light_horse_m_scout": {"name": "輕甲馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_m_scout"},
+	"light_horse_m": {"name": "輕甲馬", "hp": 140.0, "armor_reduce": 0.05, "speed": 1.12, "art": "horse_m_trade"},
 	# 2026-12-17 C 伊斯卡爾王國的鹿（Leo：雪鹿體積與碰撞略大於馴鹿和一般馬、血量高一點、基礎速度快於馴鹿但慢於馬）。
 	# radius = 碰撞半徑（沒寫 = 騎兵 0.75）
 	# art = 畫面用哪套預渲染圖（art/baked/<art>；沒寫 = "horse"）。2026-12-19 Leo：雪鹿、馴鹿要跟馬不一樣的造型

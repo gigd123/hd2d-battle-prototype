@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://e6h47wm771tn"
+path="res://.godot/imported/body_d_linen.png-5559444a6eff32360d306c6009d68b77.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/body_d_linen.png"
+dest_files=["res://.godot/imported/body_d_linen.png-5559444a6eff32360d306c6009d68b77.ctex"]
+
+[params]
+

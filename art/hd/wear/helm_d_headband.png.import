@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://dyuqpyamyehv3"
+path="res://.godot/imported/helm_d_headband.png-cef3d194ec09c599954b8c23aa716c11.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_d_headband.png"
+dest_files=["res://.godot/imported/helm_d_headband.png-cef3d194ec09c599954b8c23aa716c11.ctex"]
+
+[params]
+

@@ -877,11 +877,11 @@ msgstr "Quality crossbow"
 msgid "頂級鋼鐵重弩"
 msgstr "Masterwork steel heavy crossbow"
 
-msgid "東方弩"
-msgstr "Eastern crossbow"
+msgid "承胤弩"
+msgstr "Chengyin crossbow"
 
-msgid "東方重弩"
-msgstr "Eastern heavy crossbow"
+msgid "承胤重弩"
+msgstr "Chengyin heavy crossbow"
 
 msgid "神臂弓"
 msgstr "Shenbi crossbow"

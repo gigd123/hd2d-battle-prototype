@@ -14,12 +14,32 @@ const WEAPON := {"dagger": 10, "short_sword": 15, "javelin": 15, "throwing_axe":
 	"cav_sword": 50, "cav_greatsword": 70}
 const SHIELD_PER_HP := 0.15
 const ARMOR_PER_REDUCE := 300.0            # 棉甲 30、鎖子甲 75、板甲 120
-const HORSE_BASE := 1.0                    # 血量 × (1 + 馬鎧 × 4)：輕馬 168、戰馬 240、重型 352
+const HORSE_BASE := 1.0                    # 血量 × (1 + 馬鎧 × 4)：輕甲馬 168、戰馬 240、重型 352
 
 
 ## 舊存檔的物品 id：2027-01-01 承胤第 3、4 階步兵與重騎兵的盔甲改成各自一種（減傷不同了）
 const RENAMED := {"armor:mail:b": "armor:shanwen:b", "armor:brigandine:b": "armor:elite_shanwen:b", "armor:mail:b:buren": "armor:buren:b",
-	"armor:brigandine:b:elite_buren": "armor:elite_buren:b", "armor:mail:b:modao": "armor:modao:b", "armor:brigandine:b:mirror": "armor:mirror:b", "armor:mail:b:elite_modao": "armor:elite_modao:b"}
+	"armor:brigandine:b:elite_buren": "armor:elite_buren:b", "armor:mail:b:modao": "armor:modao:b", "armor:brigandine:b:mirror": "armor:mirror:b", "armor:mail:b:elite_modao": "armor:elite_modao:b",
+	"armor:helmet:b:iron_pot": "armor:light_helm:b:iron_pot", "armor:helmet:b:hide_dome": "armor:light_helm:b:hide_dome", "armor:helmet:b:mask": "armor:great_helm:b:mask",      # 2027-01-02 步兵的頭盔每階變好
+	"armor:helmet:a:kettle": "armor:light_helm:a:kettle", "armor:mail:a:plate_tabard": "armor:plate_tabard:a",
+	"armor:gambeson:a:squire": "armor:squire_coat:a", "armor:mail:a:breast_mail": "armor:breast_mail:a", "armor:helmet:a:coif": "armor:thick_hood:a:coif", "armor:helmet:a:nasal": "armor:light_helm:a:nasal",
+	"armor:mail:c:fur_scale": "armor:fur_scale:c", "armor:helmet:c:bear": "armor:great_helm:c:bear",
+	"armor:mail:d:heavy_pelt": "armor:heavy_pelt:d", "armor:plate:d": "armor:guard_mail:d", "armor:gambeson:d:wolf": "armor:wolf:d",
+	"armor:helmet:d:gilded": "armor:great_helm:d:gilded", "armor:helmet:d:wolf_mask": "armor:great_helm:d:wolf_mask",
+	"armor:mail:d:maiden_mail": "armor:maiden_armor:d:maiden_mail", "armor:mail:d:maiden_scale": "armor:maiden_armor:d:maiden_scale", "armor:mail:d:maiden_scarf": "armor:maiden_armor:d:maiden_scarf",
+	"armor:gambeson:c:sheepskin": "armor:sheepskin:c", "armor:gambeson:c:quilted_coat": "armor:quilted_coat:c", "armor:gambeson:c:royal_archer": "armor:royal_archer:c",
+	"armor:leather_cap:c:ice_hood": "armor:thick_hood:c:ice_hood", "armor:helmet:c:tall_fur": "armor:light_helm:c:tall_fur",
+	"armor:mail:c:rider_mail": "armor:rider_mail:c", "armor:mail:c:rider_scale": "armor:rider_scale:c", "armor:snow_coat:c:scout": "armor:scout:c", "armor:helmet:c:fur_brim": "armor:light_helm:c:fur_brim",
+	"armor:gambeson:c:ranger": "armor:ranger:c", "armor:leather_cap:c:ranger_hood": "armor:thick_hood:c:ranger_hood", "armor:gambeson:d:red_tunic": "armor:red_tunic:d", "armor:mail:d:long_mail": "armor:long_mail:d",
+	"armor:leather_cap:d:moss_hood": "armor:thick_hood:d:moss_hood", "armor:helmet:d:fur_hood": "armor:light_helm:d:fur_hood",
+	"armor:gambeson:b:xbow_scale": "armor:light_scale:b:xbow_scale", "armor:mail:b:heavy_xbow": "armor:heavy_xbow:b", "armor:mail:b:elite_xbow": "armor:elite_xbow:b",
+	"armor:helmet:b:iron_hat": "armor:light_helm:b:iron_hat", "armor:helmet:b:phoenix": "armor:great_helm:b:phoenix", "armor:helmet:b:elite_hat": "armor:great_helm:b:elite_hat",
+	"armor:steel_mail:e:half_plate": "armor:half_plate:e", "armor:plate:e": "armor:royal_guard:e", "armor:helmet:e:sallet": "armor:great_helm:e:sallet", "armor:helmet:e:bucket": "armor:steel_great_helm:e:bucket",
+	"armor:helmet:e:grey_coif": "armor:thick_hood:e:grey_coif", "armor:helmet:e:gorget_hat": "armor:great_helm:e:gorget_hat", "armor:helmet:e:beak_sallet": "armor:steel_great_helm:e:beak_sallet",
+	"armor:steel_mail:e:breast_jack": "armor:breast_jack:e", "armor:mail:e:xbow_plate": "armor:xbow_plate:e", "armor:steel_mail:e:royal_xbow": "armor:royal_xbow:e",
+	"armor:gambeson:e:light_rider": "armor:light_rider:e", "armor:steel_mail:e:rider_breast": "armor:rider_breast:e", "armor:steel_mail:e:knight": "armor:knight:e",
+	"armor:steel_great_helm:e:knight_helm": "armor:knight_helm:e", "armor:helmet:e:barbute": "armor:light_helm:e:barbute",      # 2027-01-03 艾森哈特騎兵
+	"armor:heavy_plate:e": "armor:steel_heavy_plate:e"}      # 2027-01-02 艾森哈特的重裝板甲減傷跟瓦爾德馬克的不同了
 
 
 static func current_id(id: String) -> String:

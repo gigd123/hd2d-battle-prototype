@@ -14,26 +14,28 @@ const SETS := {
 	"d_berserker": ["armor_wolf_harness", "helm_wolf", "shield_wolf", "weapon_bearded_axe"],
 	"d_elite_berserker": ["armor_fur_mantle", "helm_wolf_mask", "shield_wolf", "weapon_bearded_axe", "weapon_double_axe"],
 	# 投射線
-	"d_skirmisher": ["armor_bare_straps", "helm_loose_hair", "shield_hide", "javelins_back", "weapon_seax"],
+	"d_skirmisher": ["armor_linen_tunic", "helm_loose_hair", "shield_hide", "javelins_back", "weapon_seax"],
 	"d_javelin": ["armor_padded_ochre", "helm_leather_cap", "shield_halves", "javelins_back", "weapon_seax"],
 	"d_heavy_javelin": ["armor_mail_long", "helm_nasal", "shield_quartered", "javelins_back", "weapon_viking_sword"],
 	"d_archer": ["armor_red_tunic", "helm_moss_hood", "shield_halves", "quiver_red", "weapon_seax"],
-	"d_elite_archer": ["armor_fur_archer", "helm_fur_hood", "shield_spiral", "quiver_red", "weapon_viking_sword"],
+	"d_elite_archer": ["armor_mail_long", "helm_fur_hood", "shield_spiral", "quiver_red", "weapon_viking_sword"],
 	# 騎兵線
 	"d_tribal_rider": ["armor_hide_vest", "helm_topknot", "shield_hide", "weapon_seax"],
-	"d_light_cav": ["armor_leather_rider", "helm_horsetail", "shield_spiral", "weapon_viking_sword"],
+	"d_light_cav": ["armor_mail_rider", "helm_horsetail", "shield_spiral", "weapon_viking_sword"],
 }
 
 const OCHRE := Color(0.50, 0.34, 0.13)        # 大面積用的赭黃布，比旗面的赭黃暗
 const RED_D := Color(0.29, 0.07, 0.07)
 const HEMP := Color(0.40, 0.33, 0.24)         # 沒染色的粗麻布
+const LINEN := Color(0.56, 0.49, 0.36)        # 部族投射兵的淺色麻布衣
 const HEMP_D := Color(0.25, 0.20, 0.15)
 const TAN := Color(0.70, 0.50, 0.37)          # 光著上身的膚色：大面積用一般膚色會被陽光照到發白
 const IRON_D := Color(0.24, 0.245, 0.26)
 const HOOD := Color(0.31, 0.30, 0.20)         # 苔綠灰粗布
 const HAIR_B := Color(0.28, 0.17, 0.09)       # 褐髮
 const HAIR_Y := Color(0.50, 0.34, 0.15)       # 麥色髮
-const WOLF := Color(0.29, 0.29, 0.30)         # 狼皮：深灰，跟 C 國的白熊分開
+const WOLF := Color(0.29, 0.29, 0.30)         # 狼皮：深灰，跟 C 國的白熊分開（盾女、領主用）
+const WOLF_GREY := Color(0.50, 0.49, 0.46)    # 狂戰士的灰狼：淺灰，跟精銳的黑狼一眼分得開，也比 C 國的白熊暗
 const WOLF_BLACK := Color(0.19, 0.185, 0.195)  # 精銳狂戰士的黑狼
 const WOLF_D := Color(0.17, 0.17, 0.18)
 
@@ -214,25 +216,36 @@ static func armor_lamellar_mantle(root: Node3D) -> void:
 	_box(spine, "TeamSash", Vector3(0.14, 0.40, 0.03), Vector3(0, -0.04, -0.36), TEAM, Vector3(7, 0, 0))
 
 
-## 狼皮：光著上身，交叉皮帶扣一枚鐵環，鎖甲裙，狼皮披在背後（狂戰士）
+## 狼皮戰甲：硬皮甲片、皮袖，交叉皮帶扣一枚鐵環，鎖甲裙，狼皮披在背後（狂戰士）
 static func armor_wolf_harness(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
-	_limbs(root, {"arm": TAN, "fore": LEATHER_D, "glove": TAN, "thigh": RED_D, "shin": HEMP_D, "boot": LEATHER_D, "w": 1.16})
+	_limbs(root, {"arm": LEATHER_D, "fore": LEATHER_D, "glove": TAN, "thigh": RED_D, "shin": HEMP_D, "boot": LEATHER_D, "w": 1.16})
 	_wraps(root, LEATHER)
-	_loft(spine, "Chest", [[0.48, 0.12, 0.11], [0.41, 0.225, 0.15], [0.26, 0.23, 0.18], [0.0, 0.19, 0.16]], TAN)
+	# 一圈圈硬皮甲片蓋住胸腹，肩頭一截皮袖（Leo 2027-01-02：要看得出穿了皮甲）
+	_loft(spine, "Chest", [[0.48, 0.12, 0.11], [0.41, 0.205, 0.14], [0.26, 0.21, 0.165], [0.0, 0.18, 0.15]], LEATHER_D)
+	_lames(spine, "PadPlates", [0.43, 0.212, 0.156], [0.0, 0.206, 0.174], 5, LEATHER, LEATHER_D)
 	for m in [1.0, -1.0]:
 		_box(spine, "Strap", Vector3(0.07, 0.60, 0.385), Vector3(0, 0.21, 0), LEATHER_D, Vector3(0, 0, 35 * m))
 	_cyl(spine, "MetalRing", 0.07, 0.07, 0.04, Vector3(0, 0.21, 0.20), D_IRON, Vector3(90, 0, 0))
 	_loft(hips, "Tunic", [[0.04, 0.18, 0.155], [-0.40, 0.275, 0.245]], D_RED)
-	_loft(hips, "Mail", [[0.04, 0.205, 0.178], [-0.24, 0.258, 0.228]], MAIL)
+	# 皮甲裙片，不穿鎖子甲；狼皮只蓋到肩胛，背後看得到皮甲（精銳才是長到膝後的黑狼皮加鎖子甲，Leo 2027-01-02：兩階要分得開）
+	_loft(hips, "PadPlates", [[0.04, 0.205, 0.178], [-0.26, 0.262, 0.232]], LEATHER)
+	for k in 10:
+		var a := TAU * (k + 0.5) / 10.0
+		_box(hips, "Strap", Vector3(0.022, 0.27, 0.02), Vector3(sin(a) * 0.238, -0.12, cos(a) * 0.210), DARK, Vector3(-9, rad_to_deg(a), 0))
 	_belt(hips, Vector2(0.215, 0.186), LEATHER_D)
-	_pelt_cape(spine, -0.22, WOLF, WOLF_D)
+	_loft(spine, "Pelt", [[0.46, 0.25, 0.18], [0.24, 0.27, 0.215, -0.02]], WOLF_GREY, Vector2(1.80, TAU - 1.80), 16)
+	for k in 6:
+		var a := lerpf(2.1, TAU - 2.1, k / 5.0)
+		_ball(spine, "Pelt", Vector3(0.12, 0.17, 0.09), Vector3(sin(a) * 0.255, 0.21 - 0.05 * (k % 2), cos(a) * 0.205 - 0.02), WOLF_GREY.darkened(0.35) if k % 2 == 0 else WOLF_GREY)
+	_box(spine, "TeamSash", Vector3(0.13, 0.30, 0.03), Vector3(0, 0.02, -0.215), TEAM)
 	for q in [[0.24, 0.45, 0.03, 0.25], [0.17, 0.47, 0.11, 0.17], [0.22, 0.44, -0.12, 0.24]]:
 		for m in [1.0, -1.0]:
-			_ball(spine, "Pelt", Vector3(q[3], q[3] * 0.85, q[3]), Vector3(q[0] * m, q[1], q[2]), WOLF if q[2] > 0.0 else WOLF_D)
+			_ball(spine, "Pelt", Vector3(q[3], q[3] * 0.85, q[3]), Vector3(q[0] * m, q[1], q[2]), WOLF_GREY if q[2] > 0.0 else WOLF_GREY.darkened(0.35))
 	for s in ["L", "R"]:
-		_loft(_j(root, "Elbow" + s), "Cuff", [[-0.04, 0.08, 0.08], [-0.10, 0.108, 0.108], [-0.17, 0.08, 0.08]], WOLF_D)
+		_loft(_j(root, "Shoulder" + s), "Sleeve", [[0.05, 0.082, 0.082], [0.0, 0.116, 0.116], [-0.17, 0.108, 0.108]], LEATHER)
+		_loft(_j(root, "Elbow" + s), "Cuff", [[-0.04, 0.08, 0.08], [-0.10, 0.108, 0.108], [-0.17, 0.08, 0.08]], WOLF_GREY.darkened(0.35))
 
 
 ## 鎖子甲、暗紅與赭黃破布條、黑狼皮大披肩拖到膝後、綁腿（精銳狂戰士；照概念圖）
@@ -312,7 +325,7 @@ static func _wolf_head(head: Node3D, c: Color, cd: Color, up := 0.0, back := 0.0
 
 ## 狼頭罩直接戴在頭上，露出臉與鬍子（狂戰士）
 static func helm_wolf(root: Node3D) -> void:
-	_wolf_head(_face(root, HAIR_B, 2), WOLF, WOLF_D)
+	_wolf_head(_face(root, HAIR_B, 2), WOLF_GREY, WOLF_GREY.darkened(0.35))
 
 
 ## 黑狼頭、鐵護面：眼睛露出來，眼睛以下到脖子用一塊往前凸的亮鐵甲遮住；黑毛裡只有這塊是亮的，遠處也看得出來（精銳狂戰士；Leo 2026-12-23）
@@ -334,17 +347,21 @@ static func helm_wolf_mask(root: Node3D) -> void:
 # ---------------------------------------------------------------------------
 # 投射線
 # ---------------------------------------------------------------------------
-## 光著上身、交叉皮帶、麻布纏腰、赭黃長褲（部族投射兵）
-static func armor_bare_straps(root: Node3D) -> void:
+## 淺色粗麻布衣、赭黃滾邊、交叉皮帶、麻布綁手（部族投射兵；2027-01-02 Leo 從光著上身改成布衣，顏色比部族戰士的短衣淺）
+static func armor_linen_tunic(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
-	_limbs(root, {"arm": TAN, "fore": HEMP, "fore_n": "Wrap", "glove": TAN, "thigh": HEMP_D, "shin": HEMP_D, "boot": LEATHER_D, "w": 0.98})
+	_limbs(root, {"arm": LINEN, "fore": HEMP, "fore_n": "Wrap", "glove": TAN, "thigh": HEMP_D, "shin": HEMP_D, "boot": LEATHER_D, "w": 0.98})
 	_wraps(root, HEMP)
-	_loft(spine, "Chest", [[0.48, 0.11, 0.10], [0.41, 0.195, 0.14], [0.26, 0.20, 0.165], [0.0, 0.168, 0.145]], TAN)
+	_loft(spine, "Tunic", [[0.48, 0.12, 0.11], [0.41, 0.20, 0.145], [0.24, 0.205, 0.168], [0.0, 0.178, 0.152]], LINEN)
+	_loft(spine, "TunicHem", [[0.50, 0.115, 0.105], [0.455, 0.155, 0.13]], OCHRE)
 	for m in [1.0, -1.0]:
-		_box(spine, "Strap", Vector3(0.055, 0.56, 0.345), Vector3(0, 0.21, 0), LEATHER, Vector3(0, 0, 33 * m))
-	_loft(hips, "Tunic", [[0.06, 0.175, 0.15], [-0.18, 0.235, 0.205]], OCHRE)
-	_belt(hips, Vector2(0.185, 0.16))
+		_box(spine, "Strap", Vector3(0.055, 0.56, 0.355), Vector3(0, 0.21, 0), LEATHER, Vector3(0, 0, 33 * m))
+	_loft(hips, "Tunic", [[0.06, 0.178, 0.153], [-0.24, 0.245, 0.215]], LINEN)
+	_loft(hips, "TunicHem", [[-0.20, 0.240, 0.210], [-0.27, 0.252, 0.222]], OCHRE)
+	_belt(hips, Vector2(0.190, 0.164))
+	for s in ["L", "R"]:
+		_loft(_j(root, "Shoulder" + s), "Tunic", [[0.05, 0.07, 0.07], [0.0, 0.10, 0.10], [-0.18, 0.09, 0.09]], LINEN)
 	_sash(root, 0.20)
 
 
@@ -366,7 +383,7 @@ static func armor_padded_ochre(root: Node3D) -> void:
 	_sash(root, 0.21)
 
 
-## 長鎖子甲、交叉皮帶、暗紅底襬、赭黃長褲（重裝投矛兵；照五國遠程兵概念圖）
+## 長鎖子甲、交叉皮帶、暗紅底襬、赭黃長褲（重裝投矛兵、精銳弓箭手；照五國遠程兵概念圖）
 static func armor_mail_long(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -398,7 +415,7 @@ static func armor_red_tunic(root: Node3D) -> void:
 	_sash(root, 0.205)
 
 
-## 鎖子甲外套鐵片背心、一圈獸皮披肩、暗紅長襬（精銳弓箭手）
+## 鎖子甲外套鐵片背心、一圈獸皮披肩、暗紅長襬（2027-01-02 前的精銳弓箭手；現在只有舊存檔的毛皮射手甲用）
 static func armor_fur_archer(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
@@ -487,7 +504,26 @@ static func armor_hide_vest(root: Node3D) -> void:
 	_sash(root, 0.20)
 
 
-## 皮甲片背心、暗紅短衣、單肩暗紅短斗篷（部族輕騎兵）
+## 鎖子甲、暗紅短衣下襬、暗紅短斗篷與獸皮披肩（貴族騎兵；2027-01-02 Leo 從皮甲改成鎖子甲）
+static func armor_mail_rider(root: Node3D) -> void:
+	var hips := _j(root, "Hips")
+	var spine := _j(root, "Spine")
+	_limbs(root, {"arm": MAIL, "fore": LEATHER, "glove": LEATHER_D, "thigh": HEMP_D, "shin": LEATHER_D, "boot": LEATHER_D, "w": 1.05})
+	_loft(spine, "Mail", [[0.48, 0.12, 0.11], [0.41, 0.212, 0.152], [0.22, 0.218, 0.178], [0.0, 0.198, 0.168]], MAIL)
+	_loft(hips, "Tunic", [[0.0, 0.185, 0.16], [-0.27, 0.268, 0.238]], D_RED)
+	_loft(hips, "TunicHem", [[-0.23, 0.262, 0.232], [-0.30, 0.275, 0.245]], OCHRE)
+	_loft(hips, "Mail", [[0.05, 0.202, 0.174], [-0.18, 0.258, 0.228]], MAIL)
+	_belt(hips, Vector2(0.216, 0.186))
+	for s in ["L", "R"]:
+		_loft(_j(root, "Shoulder" + s), "Sleeve", [[0.05, 0.078, 0.078], [0.0, 0.110, 0.110], [-0.20, 0.100, 0.100]], MAIL)
+	var back := Vector2(1.85, TAU - 1.85)
+	_loft(spine, "Cape", [[0.46, 0.23, 0.16], [0.20, 0.28, 0.235, -0.03], [-0.10, 0.33, 0.31, -0.08]], RED_D, back, 16)
+	_loft(spine, "CapeEdge", [[-0.07, 0.334, 0.314, -0.08], [-0.14, 0.345, 0.325, -0.09]], OCHRE, back, 16)
+	_box(spine, "TeamSash", Vector3(0.13, 0.30, 0.03), Vector3(0, 0.06, -0.31), TEAM, Vector3(9, 0, 0))
+	_mantle(spine, Vector2(0.215, 0.158), 0.45, 0.13, D_PELT, D_PELT_D)
+
+
+## 皮甲片背心、暗紅短衣、單肩暗紅短斗篷（2027-01-02 前的騎兵；現在只有舊存檔的騎手皮甲用）
 static func armor_leather_rider(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")

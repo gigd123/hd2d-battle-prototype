@@ -10,7 +10,7 @@ const FACTION := {
 	"flag": {"base": Color(0.50, 0.17, 0.09), "ink": Color(0.94, 0.78, 0.42), "shape": "triangle", "crests": [3, 4]},
 	"add": [
 		# --- 步兵線 ---
-		{"id": "o_militia", "name": "綠洲民兵", "look": "o_militia", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_NONE,
+		{"id": "o_militia", "name": "綠洲民兵", "look": "o_militia", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": {"head": "turban", "body": "sand_robe", "hands": "none", "legs": "leather_shoes"},
 			"upgrades": ["o_spearman", "o_scimitar"]},
 		{"id": "o_spearman", "name": "盾矛兵", "look": "o_spearman", "line": "infantry", "tier": 2, "kit": {"weapon": "spear", "shield": "large_shield"}, "armor": TroopTree.A_LIGHT_MED,
 			"upgrades": ["o_pavise"]},
@@ -21,7 +21,7 @@ const FACTION := {
 		{"id": "o_glaive", "name": "綠洲長刀衛", "look": "o_glaive", "line": "infantry", "tier": 3, "kit": {"weapon": "glaive"}, "armor": TroopTree.A_MEDIUM,
 			"upgrades": []},
 		# --- 遠程線 ---
-		{"id": "o_archer", "name": "綠洲弓手", "look": "o_archer", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "sidearm": "dagger"}, "armor": TroopTree.A_NONE,
+		{"id": "o_archer", "name": "綠洲弓手", "look": "o_archer", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "sidearm": "dagger"}, "armor": {"head": "sand_cloth", "body": "sand_tunic", "hands": "none", "legs": "leather_shoes"},
 			"upgrades": ["o_dune_archer", "o_xbow"]},
 		{"id": "o_dune_archer", "name": "沙丘弓手", "look": "o_dune_archer", "line": "archer", "tier": 2, "kit": {"weapon": "bow_strong", "sidearm": "sword"}, "armor": TroopTree.A_LIGHT,
 			"upgrades": []},
@@ -30,7 +30,7 @@ const FACTION := {
 		{"id": "o_pavise_xbow", "name": "方盾弩兵", "look": "o_pavise_xbow", "line": "archer", "tier": 3, "kit": {"weapon": "crossbow", "shield": "pavise", "sidearm": "sword"}, "armor": TroopTree.A_MEDIUM,
 			"tags": ["anti_armor"], "upgrades": []},
 		# --- 騎兵線 ---
-		{"id": "o_rider", "name": "綠洲騎手", "look": "o_rider", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_NONE,
+		{"id": "o_rider", "name": "綠洲騎手", "look": "o_rider", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": {"head": "sand_cloth", "body": "sand_rider", "hands": "none", "legs": "leather_shoes"},
 			"horse": "light_horse_o_rider", "upgrades": ["o_scimitar_cav"]},
 		{"id": "o_scimitar_cav", "name": "彎刀騎兵", "look": "o_scimitar_cav", "line": "cavalry", "tier": 2, "kit": {"weapon": "cav_sword", "shield": "cav_shield"}, "armor": TroopTree.A_LIGHT_MED,
 			"horse": "light_horse_o", "upgrades": ["o_scale_cav"]},
