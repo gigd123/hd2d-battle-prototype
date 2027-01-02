@@ -22,6 +22,9 @@ const A_INF3 := {"head": "helmet", "body": "fur_scale", "hands": "studded_gloves
 ## 弓兵（Leo 2027-01-02）：同樣每階四個部位都變好；比承胤弩兵輕，靠射速與機動
 const A_BOW1 := {"head": "leather_cap", "body": "sheepskin", "hands": "none", "legs": "none"}                 # 12%
 const A_BOW2 := {"head": "thick_hood", "body": "quilted_coat", "hands": "wool_gloves", "legs": "leg_wraps"}   # 20%
+## 騎兵（Leo 2027-01-02）：每升一階，四個部位都變好；第 4 階在 TroopTree.A_C_NOBLE（67%），騎鹿的在 A_SNOW_*
+const A_CAV2 := {"head": "light_helm", "body": "rider_mail", "hands": "gloves", "legs": "boots"}             # 47%
+const A_CAV3 := {"head": "helmet", "body": "rider_scale", "hands": "studded_gloves", "legs": "studded_greaves"} # 57%
 const A_RANGER := {"head": "thick_hood", "body": "ranger", "hands": "wool_gloves", "legs": "leg_wraps"}      # 20%（雪境射手）
 const A_BOW3 := {"head": "light_helm", "body": "hide_chest", "hands": "gloves", "legs": "boots"}              # 28%
 const A_BOW4 := {"head": "helmet", "body": "royal_archer", "hands": "studded_gloves", "legs": "studded_greaves"} # 37%
@@ -82,20 +85,20 @@ const FACTION := {
 		# --- 騎兵線（貴族起點）：一般馬匹騎兵，B 級 ---
 		{"id": "c_light_cav", "name": "伊斯卡爾輕騎兵", "look": "c_light_cav", "line": "cavalry", "tier": 1, "kit": {"lance": "lance", "weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_LIGHT,
 			"horse": "light_horse_c", "origin": "貴族", "upgrades": ["c_cav", "c_reindeer_scout"]},
-		{"id": "c_cav", "name": "伊斯卡爾騎兵", "look": "c_cav", "line": "cavalry", "tier": 2, "kit": {"lance": "lance", "weapon": "cav_sword", "shield": "cav_shield"}, "armor": TroopTree.A_MEDIUM, "horse": "warhorse_c",
+		{"id": "c_cav", "name": "伊斯卡爾騎兵", "look": "c_cav", "line": "cavalry", "tier": 2, "kit": {"lance": "lance", "weapon": "cav_sword", "shield": "cav_shield"}, "armor": A_CAV2, "horse": "warhorse_c",
 			"upgrades": ["c_knight"]},
-		{"id": "c_knight", "name": "伊斯卡爾騎士", "look": "c_knight", "line": "cavalry", "tier": 3, "kit": {"lance": "lance", "weapon": "cav_sword", "shield": "cav_large"}, "armor": TroopTree.A_HEAVY,
+		{"id": "c_knight", "name": "伊斯卡爾騎士", "look": "c_knight", "line": "cavalry", "tier": 3, "kit": {"lance": "lance", "weapon": "cav_sword", "shield": "cav_large"}, "armor": A_CAV3,
 			"horse": "barded_horse_c", "tags": ["avoid_spears"], "upgrades": ["c_noble_knight"]},
 		# 盔甲減傷 64% → 67%（2026-12-28，直接寫在 over、外觀不變）：Leo 要它可以輸給瓦爾德馬克重裝騎士，但換掉的人要在 2 換 1 到 3 換 1
 		{"id": "c_noble_knight", "name": "伊斯卡爾貴族騎士", "look": "c_noble_knight", "line": "cavalry", "tier": 4, "kit": {"lance": "lance_heavy", "weapon": "cav_sword", "shield": "cav_fine", "over": {"armor_reduce": 0.67}}, "armor": TroopTree.A_C_NOBLE,
 			"horse": "heavy_horse_c", "tags": ["avoid_spears"], "upgrades": []},
-		# 2026-12-18 Leo：盔甲減傷直接覆寫（偵查兵 20%、雪鹿 30%，畫面照原本的輕甲），熟練度、技能照 Leo 給的
+		# 盔甲減傷 偵查兵 30%、雪鹿 39%（Leo 2027-01-02；以前 20、30%），熟練度、技能照 Leo 給的
 		# 特殊：馴鹿偵查兵（輕騎兵升一次；騎射、輕甲、馴鹿）→ 雪鹿游騎兵（第 3 階；優質騎弓、兩袋箭、雪鹿）
 		# 雪地加成：射速 +45%（放箭間隔 ×0.69）；移動加成在坐騎上（TroopDefs.HORSES 的 snow_move：雪地不減速、+30%，誰騎都一樣；落馬後照 C 國步兵）（2026-12-18 Leo）。skirmish：電腦指揮時避開重騎兵、先打弓兵
-		{"id": "c_reindeer_scout", "name": "馴鹿偵查兵", "look": "c_reindeer_scout", "line": "cavalry", "tier": 2, "kit": {"weapon": "horse_bow", "sidearm": "cav_sword", "bags_add": 1, "over": {"armor_reduce": 0.2}},
+		{"id": "c_reindeer_scout", "name": "馴鹿偵查兵", "look": "c_reindeer_scout", "line": "cavalry", "tier": 2, "kit": {"weapon": "horse_bow", "sidearm": "cav_sword", "bags_add": 1},
 			"armor": TroopTree.A_SNOW_SCOUT, "horse": "reindeer", "prof": {"bow": 80, "one_hand": 50}, "skills": {"riding": 2, "archery": 5, "horse_archery": 5, "power": 3},
 			"snow": {"shot": 0.69}, "tags": ["skirmish"], "origin": "輕騎兵升一次（雪地特殊兵種）", "upgrades": ["c_snow_deer"]},
-		{"id": "c_snow_deer", "name": "雪鹿游騎兵", "look": "c_snow_deer", "line": "cavalry", "tier": 3, "kit": {"weapon": "horse_bow_fine", "sidearm": "cav_sword", "bags_add": 1, "over": {"armor_reduce": 0.3}},
+		{"id": "c_snow_deer", "name": "雪鹿游騎兵", "look": "c_snow_deer", "line": "cavalry", "tier": 3, "kit": {"weapon": "horse_bow_fine", "sidearm": "cav_sword", "bags_add": 1},
 			"armor": TroopTree.A_SNOW_RIDER, "horse": "snow_deer", "prof": {"bow": 100, "one_hand": 80}, "skills": {"riding": 4, "archery": 8, "horse_archery": 8, "power": 5},
 			"snow": {"shot": 0.69}, "tags": ["skirmish"], "origin": "馴鹿偵查兵升級（雪地特殊兵種）", "upgrades": []},
 	],

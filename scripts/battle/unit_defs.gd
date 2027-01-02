@@ -188,7 +188,10 @@ const ARMORS := {
 	"hongyi_cav": {"name": "鴻翼驍騎甲", "part": "body", "reduce": 0.43, "own": true},
 	"noble_scale": {"name": "貴族鱗甲", "part": "body", "reduce": 0.35},
 	"bear_mail": {"name": "雪熊鎖子甲", "part": "body", "reduce": 0.28, "own": true},
-	"snow_coat": {"name": "雪鹿騎裝", "part": "body", "reduce": 0.15, "own": true},
+	"snow_coat": {"name": "雪鹿騎裝", "part": "body", "reduce": 0.20, "own": true},
+	"scout": {"name": "馴鹿騎裝", "part": "body", "reduce": 0.18, "own": true},
+	"rider_mail": {"name": "騎兵鎖子甲", "part": "body", "reduce": 0.30},      # 伊斯卡爾騎兵、騎士（2、3 階）
+	"rider_scale": {"name": "騎士鱗片甲", "part": "body", "reduce": 0.33},
 	"berserker_mail": {"name": "狂戰士鎖子甲", "part": "body", "reduce": 0.23, "own": true},
 	"lynx_plate": {"name": "山貓騎士甲", "part": "body", "reduce": 0.33, "own": true},
 	# 2027-01-01 Leo：承胤第 3 階步兵的身體盔甲要比第 2 階（皮札甲、短札甲 25%）好，第 4 階跟著調

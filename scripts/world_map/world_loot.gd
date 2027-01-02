@@ -14,7 +14,7 @@ const WEAPON := {"dagger": 10, "short_sword": 15, "javelin": 15, "throwing_axe":
 	"cav_sword": 50, "cav_greatsword": 70}
 const SHIELD_PER_HP := 0.15
 const ARMOR_PER_REDUCE := 300.0            # 棉甲 30、鎖子甲 75、板甲 120
-const HORSE_BASE := 1.0                    # 血量 × (1 + 馬鎧 × 4)：輕馬 168、戰馬 240、重型 352
+const HORSE_BASE := 1.0                    # 血量 × (1 + 馬鎧 × 4)：輕甲馬 168、戰馬 240、重型 352
 
 
 ## 舊存檔的物品 id：2027-01-01 承胤第 3、4 階步兵與重騎兵的盔甲改成各自一種（減傷不同了）
@@ -28,6 +28,7 @@ const RENAMED := {"armor:mail:b": "armor:shanwen:b", "armor:brigandine:b": "armo
 	"armor:mail:d:maiden_mail": "armor:maiden_armor:d:maiden_mail", "armor:mail:d:maiden_scale": "armor:maiden_armor:d:maiden_scale", "armor:mail:d:maiden_scarf": "armor:maiden_armor:d:maiden_scarf",
 	"armor:gambeson:c:sheepskin": "armor:sheepskin:c", "armor:gambeson:c:quilted_coat": "armor:quilted_coat:c", "armor:gambeson:c:royal_archer": "armor:royal_archer:c",
 	"armor:leather_cap:c:ice_hood": "armor:thick_hood:c:ice_hood", "armor:helmet:c:tall_fur": "armor:light_helm:c:tall_fur",
+	"armor:mail:c:rider_mail": "armor:rider_mail:c", "armor:mail:c:rider_scale": "armor:rider_scale:c", "armor:snow_coat:c:scout": "armor:scout:c", "armor:helmet:c:fur_brim": "armor:light_helm:c:fur_brim",
 	"armor:gambeson:c:ranger": "armor:ranger:c", "armor:leather_cap:c:ranger_hood": "armor:thick_hood:c:ranger_hood", "armor:gambeson:d:red_tunic": "armor:red_tunic:d", "armor:mail:d:long_mail": "armor:long_mail:d",
 	"armor:leather_cap:d:moss_hood": "armor:thick_hood:d:moss_hood", "armor:helmet:d:fur_hood": "armor:light_helm:d:fur_hood",
 	"armor:gambeson:b:xbow_scale": "armor:light_scale:b:xbow_scale", "armor:mail:b:heavy_xbow": "armor:heavy_xbow:b", "armor:mail:b:elite_xbow": "armor:elite_xbow:b",
