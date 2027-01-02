@@ -55,7 +55,7 @@ const FACTION := {
 		# 艾森哈特重裝騎士：Leo 2026-12-16「第 4 階騎兵跟 A 國第 4 階差不多」→ 裝備等於 A 重裝騎士最好的那組（72%、精製騎槍、騎兵劍、精製騎兵盾）。
 		# 量測（40v40 平原 8 場）：試過鋼鐵騎兵長劍＋74% 是 8/8 勝、E 死 2.8 對 A 死 22.4，差太多；這組 5/6 勝、死 7.7 對 17.3
 		# （E 還是略強：每人都帶騎槍和盾，A 是每人隨機，有雙手劍沒盾的）
-		{"id": "e_royal_knight", "name": "艾森哈特重裝騎士", "look": "e_royal_knight", "line": "cavalry", "tier": 4, "kit": {"lance": "lance_fine", "weapon": "cav_sword", "shield": "cav_fine"}, "armor": TroopTree.A_ROYAL,
+		{"id": "e_royal_knight", "name": "艾森哈特重裝騎士", "look": "e_royal_knight", "line": "cavalry", "tier": 4, "kit": {"lance": "lance_fine", "weapon": "cav_sword", "shield": "cav_fine"}, "armor": TroopTree.A_E4_KNIGHT,
 			"horse": "royal_horse_e", "tags": ["avoid_spears"], "upgrades": ["e_grand_knight"]},
 		{"id": "e_grand_knight", "name": "艾森哈特禁衛騎士", "look": "e_grand_knight", "line": "cavalry", "tier": 5, "kit": {"lance": "steel_lance", "weapon": "cav_steel_master", "shield": "cav_steel"}, "armor": TroopTree.A_E5,
 			"horse": "steel_horse", "prof_level": 110, "skills": {"riding": 8, "power": 8}, "tags": ["avoid_spears"], "upgrades": []},

@@ -143,12 +143,13 @@ const ARMORS := {
 	"brigandine": {"name": "鱗甲", "part": "body", "reduce": 0.32},
 	# 2026-12-16 E 艾森哈特王國專屬（鍛造品質較好，同部位比別國多一些；Leo：E 的盔甲減傷比其他國家多一些）
 	"steel_mail": {"name": "鋼鐵鎖子甲", "part": "body", "reduce": 0.30},
-	"steel_plate": {"name": "禁衛騎士板甲", "part": "body", "reduce": 0.46},
+	"steel_plate": {"name": "禁衛騎士板甲", "part": "body", "reduce": 0.44},
 	"steel_great_helm": {"name": "鋼鐵大盔", "part": "head", "reduce": 0.17},
 	"steel_gauntlets": {"name": "鋼鐵手甲", "part": "hands", "reduce": 0.08},
 	"steel_greaves": {"name": "鋼鐵護脛", "part": "legs", "reduce": 0.11},
 	# 2026-12-31 減傷跟同名的不一樣的，各自成一件（Leo）。own = 名字本身就看得出是誰的，前面不加國名（WorldLoot.title）
 	"heavy_plate": {"name": "重裝板甲", "part": "body", "reduce": 0.43},
+	"steel_heavy_plate": {"name": "重裝板甲", "part": "body", "reduce": 0.42},      # 艾森哈特重裝騎士的（Leo 2027-01-02：比禁衛騎士板甲低）；heavy_plate 是瓦爾德馬克的
 	"gale_plate": {"name": "疾風板甲", "part": "body", "reduce": 0.36, "own": true},
 	"ironrock_plate": {"name": "鐵岩板甲", "part": "body", "reduce": 0.45, "own": true},
 	"hongyi_foot": {"name": "鴻翼戟衛甲", "part": "body", "reduce": 0.36, "own": true},

@@ -11,7 +11,7 @@ const NATIONS := ["a", "b", "c", "d", "e"]
 const LIKE := {
 	"leather_cap": ["helmet"], "helmet": ["great_helm"], "great_helm": ["steel_great_helm", "helmet"], "steel_great_helm": ["great_helm", "helmet"],
 	"gambeson": ["mail"], "mail": ["steel_mail", "gambeson"], "brigandine": ["plate", "mail"], "plate": ["brigandine", "steel_plate"],
-	"heavy_plate": ["plate"], "gale_plate": ["plate"], "ironrock_plate": ["plate"], "lynx_plate": ["plate"], "noble_scale": ["brigandine"],
+	"heavy_plate": ["plate"], "steel_heavy_plate": ["heavy_plate"], "gale_plate": ["plate"], "ironrock_plate": ["plate"], "lynx_plate": ["plate"], "noble_scale": ["brigandine"],
 	"hongyi_foot": ["brigandine"], "hongyi_cav": ["brigandine"], "bear_mail": ["mail"], "berserker_mail": ["mail"], "snow_coat": ["gambeson"],
 	"steel_mail": ["mail"], "steel_plate": ["plate", "brigandine"],
 	"shanwen": ["mail"], "elite_shanwen": ["brigandine"], "buren": ["mail"], "elite_buren": ["brigandine"], "modao": ["mail"], "elite_modao": ["mail"], "mirror": ["brigandine"],

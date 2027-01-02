@@ -19,7 +19,8 @@ const HORSE_BASE := 1.0                    # 血量 × (1 + 馬鎧 × 4)：輕�
 
 ## 舊存檔的物品 id：2027-01-01 承胤第 3、4 階步兵與重騎兵的盔甲改成各自一種（減傷不同了）
 const RENAMED := {"armor:mail:b": "armor:shanwen:b", "armor:brigandine:b": "armor:elite_shanwen:b", "armor:mail:b:buren": "armor:buren:b",
-	"armor:brigandine:b:elite_buren": "armor:elite_buren:b", "armor:mail:b:modao": "armor:modao:b", "armor:brigandine:b:mirror": "armor:mirror:b", "armor:mail:b:elite_modao": "armor:elite_modao:b"}
+	"armor:brigandine:b:elite_buren": "armor:elite_buren:b", "armor:mail:b:modao": "armor:modao:b", "armor:brigandine:b:mirror": "armor:mirror:b", "armor:mail:b:elite_modao": "armor:elite_modao:b",
+	"armor:heavy_plate:e": "armor:steel_heavy_plate:e"}      # 2027-01-02 艾森哈特的重裝板甲減傷跟瓦爾德馬克的不同了
 
 
 static func current_id(id: String) -> String:
