@@ -13,7 +13,7 @@ const FACTION := {
 	"lines": ["cavalry"],      # 只有騎兵線
 	"add": [
 		# --- 騎射線 ---
-		{"id": "n_herder", "name": "牧民騎手", "look": "n_herder", "line": "cavalry", "tier": 1, "kit": {"weapon": "horse_bow", "sidearm": "cav_sword"}, "armor": TroopTree.A_FUR,
+		{"id": "n_herder", "name": "牧民騎手", "look": "n_herder", "line": "cavalry", "tier": 1, "kit": {"weapon": "horse_bow", "sidearm": "cav_sword"}, "armor": {"head": "felt_cap", "body": "felt_robe", "hands": "none", "legs": "fur_boots"},
 			"prof_level": 20, "skills": {"riding": 4, "archery": 2, "horse_archery": 2},
 			"horse": "light_horse_n_herder", "tags": ["skirmish"], "upgrades": ["n_horse_archer", "n_lancer"]},
 		{"id": "n_horse_archer", "name": "草原騎射手", "look": "n_horse_archer", "line": "cavalry", "tier": 2, "kit": {"weapon": "horse_bow", "sidearm": "cav_sword"}, "armor": TroopTree.A_LIGHT,

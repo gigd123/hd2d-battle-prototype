@@ -128,17 +128,17 @@ func _ready() -> void:
 	for f in [ta, tb, TroopTree.faction("c")["troops"], td, TroopTree.faction("e")["troops"]]:
 		for id in f:
 			for up in f[id]["upgrades"]:
-				if f[id]["line"] == f[up]["line"] and (f[id]["line"] == "infantry" and up != "d_berserker" or id in ["b_crossbow", "b_heavy_xbow", "c_archer", "c_strongbow", "d_javelin", "d_archer", "e_xbow", "e_elite_xbow", "e_heavy_xbow", "a_militia_rider", "a_squire", "a_noble_cav", "a_knight", "b_levy_rider", "b_armored_cav", "c_cav", "c_knight"]):      # 狂戰士身體變薄是刻意的
+				if f[id]["line"] == f[up]["line"] and (f[id]["line"] == "infantry" and up != "d_berserker" or id in ["b_crossbow", "b_heavy_xbow", "c_archer", "c_strongbow", "d_javelin", "d_archer", "e_xbow", "e_elite_xbow", "e_heavy_xbow", "a_militia_rider", "a_squire", "a_noble_cav", "a_knight", "e_light_cav", "e_cav", "e_knight", "b_levy_rider", "b_armored_cav", "c_cav", "c_knight"]):      # 狂戰士身體變薄是刻意的
 					var same := UnitDefs.ARMOR_PARTS.filter(func(p): return float(UnitDefs.ARMORS[f[up]["armor"][p]]["reduce"]) <= float(UnitDefs.ARMORS[f[id]["armor"][p]]["reduce"]))
 					chk("升階，頭、身體、手、腳都變好：%s → %s" % [f[id]["name"], f[up]["name"]], same.is_empty(), "沒變好的 %s" % [same])
-	# Leo 2027-01-02：所有兵種至少有鞋子，第 2 階起至少有皮手套（通用樹是測試用的，不算）
+	# Leo 2027-01-02：所有兵種頭、身體、腳都不是 0%，第 2 階起至少有皮手套（通用樹是測試用的，不算）
 	var bare := []
 	for nid in ["a", "b", "c", "d", "e", "n", "o", "f", "m"]:
 		var ts: Dictionary = TroopTree.faction(nid)["troops"]
 		for id in ts:
-			if ts[id]["armor"]["legs"] == "none" or int(ts[id]["tier"]) >= 2 and float(UnitDefs.ARMORS[ts[id]["armor"]["hands"]]["reduce"]) < 0.029:
+			if "none" in [ts[id]["armor"]["head"], ts[id]["armor"]["body"], ts[id]["armor"]["legs"]] or int(ts[id]["tier"]) >= 2 and float(UnitDefs.ARMORS[ts[id]["armor"]["hands"]]["reduce"]) < 0.029:
 				bare.append(ts[id]["name"])
-	chk("五國與蠻族的兵種都有鞋子，第 2 階起都有手套", bare.is_empty(), str(bare))
+	chk("五國與蠻族的兵種頭、身體、腳都有防具，第 2 階起都有手套", bare.is_empty(), str(bare))
 	var ar := func(id: String) -> float: return float(UnitDefs.get_def(UnitDefs.index_of("tt:" + id))["armor_reduce"])
 	chk("斯卡德海姆重步兵線的減傷：不低於伊斯卡爾、不高於承胤刀盾線", [["d_sword_warrior", "c_infantry", "b_dao_shield"], ["d_heavy_sword", "c_heavy_inf", "b_heavy_dao"], ["d_elite_heavy", "c_elite_guard", "b_elite_dao"]].all(func(q):
 		return ar.call("d:" + q[0]) > ar.call("c:" + q[1]) - 0.001 and ar.call("d:" + q[0]) < ar.call("b:" + q[2]) + 0.001))

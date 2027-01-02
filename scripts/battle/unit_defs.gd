@@ -150,6 +150,29 @@ const ARMORS := {
 	# 2027-01-02 Leo：每升一階，頭、身體、手、腳都要比前一階好。第 2 階 輕盔＋皮手套＋皮靴 → 第 3 階 鐵盔＋鑲鐵手套＋鑲鐵護脛 → 第 4 階 大盔＋鐵手甲＋鐵護脛
 	"light_helm": {"name": "輕盔", "part": "head", "reduce": 0.1},
 	"leg_wraps": {"name": "綁腿皮鞋", "part": "legs", "reduce": 0.02},
+	# 第 1 階的衣帽（Leo 2027-01-03：身上有穿就不能是 0%）；布帽類 1%，皮的 2%，都比第 2 階最輕的皮帽 5%、棉甲 9% 低
+	"cloth_cap": {"name": "布帽", "part": "head", "reduce": 0.01},
+	"thin_cap": {"name": "薄皮帽", "part": "head", "reduce": 0.02},
+	"cloth": {"name": "布衣", "part": "body", "reduce": 0.02},
+	# 蠻族第 1 階的衣帽：樣子不同就是不同的裝備（Leo 2027-01-03）。蒼原、赤日、黑林、裂海
+	"felt_cap": {"name": "氈尖帽", "part": "head", "reduce": 0.01, "own": true},
+	"felt_robe": {"name": "牧民氈袍", "part": "body", "reduce": 0.02, "own": true},
+	"turban": {"name": "綠洲纏頭", "part": "head", "reduce": 0.01, "own": true},
+	"sand_cloth": {"name": "綠洲頭巾", "part": "head", "reduce": 0.01, "own": true},
+	"sand_robe": {"name": "綠洲沙袍", "part": "body", "reduce": 0.02, "own": true},
+	"sand_tunic": {"name": "綠洲寬衣", "part": "body", "reduce": 0.02, "own": true},
+	"sand_rider": {"name": "綠洲騎手袍", "part": "body", "reduce": 0.02, "own": true},
+	"forest_hood": {"name": "林地兜帽", "part": "head", "reduce": 0.01, "own": true},
+	"hide_cap": {"name": "林地獸皮帽", "part": "head", "reduce": 0.02, "own": true},
+	"forest_coat": {"name": "林地羊毛衣", "part": "body", "reduce": 0.02, "own": true},
+	"hunter_vest": {"name": "林地獵戶背心", "part": "body", "reduce": 0.02, "own": true},
+	"forest_rider": {"name": "林地騎手衣", "part": "body", "reduce": 0.02, "own": true},
+	"knit_cap": {"name": "山地毛線帽", "part": "head", "reduce": 0.01, "own": true},
+	"flap_cap": {"name": "山地護耳皮帽", "part": "head", "reduce": 0.02, "own": true},
+	"felt_hat": {"name": "山地氈帽", "part": "head", "reduce": 0.01, "own": true},
+	"hill_tunic": {"name": "山地短衣", "part": "body", "reduce": 0.02, "own": true},
+	"hill_hunter": {"name": "山地獵裝", "part": "body", "reduce": 0.02, "own": true},
+	"hill_scout": {"name": "山地斥候裝", "part": "body", "reduce": 0.02, "own": true},
 	# 第 1 階的鞋子（Leo 2027-01-02：所有兵種至少都有鞋子）
 	"straw_sandals": {"name": "草鞋", "part": "legs", "reduce": 0.01},      # 承胤
 	"leather_shoes": {"name": "皮便鞋", "part": "legs", "reduce": 0.01},
@@ -175,6 +198,10 @@ const ARMORS := {
 	"light_scale": {"name": "輕札甲", "part": "body", "reduce": 0.15},      # 承胤弩兵三件（2～4 階）
 	"heavy_xbow": {"name": "重札甲", "part": "body", "reduce": 0.22},
 	"elite_xbow": {"name": "精製重札甲", "part": "body", "reduce": 0.24},
+	"light_rider": {"name": "輕騎甲衣", "part": "body", "reduce": 0.14},      # 艾森哈特騎兵三件（1～3 階，總減傷跟瓦爾德馬克同階一樣）
+	"rider_breast": {"name": "騎兵鋼胸甲", "part": "body", "reduce": 0.34},
+	"knight": {"name": "騎士鋼甲", "part": "body", "reduce": 0.41},
+	"knight_helm": {"name": "騎士鋼盔", "part": "head", "reduce": 0.13},
 	"light_steel_mail": {"name": "輕鋼鎖子甲", "part": "body", "reduce": 0.27},      # 艾森哈特步兵三件（2～4 階）
 	"breast_jack": {"name": "鋼鐵胸甲衣", "part": "body", "reduce": 0.21},      # 艾森哈特弩兵三件（2～4 階）
 	"xbow_plate": {"name": "弩手板片甲", "part": "body", "reduce": 0.23},

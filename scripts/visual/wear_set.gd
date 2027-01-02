@@ -13,7 +13,9 @@ const LIKE := {
 	"gambeson": ["mail"], "mail": ["steel_mail", "gambeson"], "brigandine": ["plate", "mail"], "plate": ["brigandine", "steel_plate"],
 	"heavy_plate": ["plate"], "steel_heavy_plate": ["heavy_plate"], "gale_plate": ["plate"], "ironrock_plate": ["plate"], "lynx_plate": ["plate"], "noble_scale": ["brigandine"],
 	"hongyi_foot": ["brigandine"], "hongyi_cav": ["brigandine"], "bear_mail": ["mail"], "berserker_mail": ["mail"], "snow_coat": ["gambeson"],
-	"steel_mail": ["mail"], "light_mail": ["mail"], "squire_coat": ["mail"], "breast_mail": ["mail"], "plate_tabard": ["mail"], "fur_scale": ["mail"], "heavy_pelt": ["mail"], "guard_mail": ["plate"], "royal_guard": ["plate"], "light_scale": ["mail"], "breast_jack": ["steel_mail"], "xbow_plate": ["mail"], "royal_xbow": ["steel_mail"], "red_tunic": ["gambeson"], "long_mail": ["mail"], "cav_mail": ["mail"], "rider_mail": ["mail"], "rider_scale": ["mail"], "scout": ["snow_coat"], "ranger": ["gambeson"], "thick_hood": ["leather_cap"], "sheepskin": ["gambeson"], "quilted_coat": ["gambeson"], "hide_chest": ["gambeson"], "royal_archer": ["gambeson"], "heavy_xbow": ["mail"], "elite_xbow": ["mail"], "light_steel_mail": ["steel_mail"], "half_plate": ["steel_mail"], "wolf": ["gambeson"], "maiden_armor": ["mail"], "steel_plate": ["plate", "brigandine"],
+	"steel_mail": ["mail"], "light_mail": ["mail"], "light_rider": ["mail"], "cloth": ["none"], "cloth_cap": ["hood", "leather_cap"], "thin_cap": ["leather_cap"],
+	"felt_cap": ["leather_cap"], "felt_robe": ["none"], "turban": ["leather_cap"], "sand_cloth": ["leather_cap"], "sand_robe": ["none"], "sand_tunic": ["none"], "sand_rider": ["none"], "forest_hood": ["leather_cap"], "hide_cap": ["leather_cap"], "forest_coat": ["none"], "hunter_vest": ["none"], "forest_rider": ["none"], "knit_cap": ["leather_cap"], "flap_cap": ["leather_cap"], "felt_hat": ["leather_cap"], "hill_tunic": ["none"], "hill_hunter": ["none"], "hill_scout": ["none"],      # 蠻族的還沒有玩家穿的圖，先畫便服
+	"squire_coat": ["mail"], "breast_mail": ["mail"], "plate_tabard": ["mail"], "fur_scale": ["mail"], "heavy_pelt": ["mail"], "guard_mail": ["plate"], "royal_guard": ["plate"], "light_scale": ["mail"], "breast_jack": ["steel_mail"], "xbow_plate": ["mail"], "royal_xbow": ["steel_mail"], "red_tunic": ["gambeson"], "long_mail": ["mail"], "cav_mail": ["mail"], "rider_mail": ["mail"], "rider_scale": ["mail"], "scout": ["snow_coat"], "ranger": ["gambeson"], "thick_hood": ["leather_cap"], "sheepskin": ["gambeson"], "quilted_coat": ["gambeson"], "hide_chest": ["gambeson"], "royal_archer": ["gambeson"], "heavy_xbow": ["mail"], "elite_xbow": ["mail"], "light_steel_mail": ["steel_mail"], "half_plate": ["steel_mail"], "wolf": ["gambeson"], "maiden_armor": ["mail"], "steel_plate": ["plate", "brigandine"],
 	"shanwen": ["mail"], "elite_shanwen": ["brigandine"], "buren": ["mail"], "elite_buren": ["brigandine"], "modao": ["mail"], "elite_modao": ["mail"], "mirror": ["brigandine"],
 }
 ## 這些外型的武器照自己的披風、體型烘的，換了身體盔甲就對不上，改拿同國沒有披風的那一套（沒有的武器用通用的）
@@ -93,7 +95,10 @@ static func name_of(who: String, body: String, head: String, home: String, weapo
 	if bare or (head == "" and not own_head):
 		out.append("hair_" + who)
 	else:
-		out.append("helm_own_" + who if own_head else layer_of("helm", head))
+		var h := "helm_own_" + who if own_head else layer_of("helm", head)
+		if h == "helm_d_headband":      # 頭帶綁在頭髮外面，頭髮照畫
+			out.append("hair_" + who)
+		out.append(h)
 	if w != null and w.has_layer("tail_" + who):
 		out.append("tail_" + who)
 	if quiver:

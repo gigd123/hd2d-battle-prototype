@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://b27ww4cm3uww6"
+path="res://.godot/imported/helm_b_bamboo_hat_n.png-c60bd2dd9680786dabf7f58d2dddbc23.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_b_bamboo_hat_n.png"
+dest_files=["res://.godot/imported/helm_b_bamboo_hat_n.png-c60bd2dd9680786dabf7f58d2dddbc23.ctex"]
+
+[params]
+

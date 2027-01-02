@@ -75,9 +75,10 @@ const TAGS := {
 const A_NONE := {"head": "none", "body": "none", "hands": "none", "legs": "none"}
 const NO_ARMOR_REF := A_NONE
 ## 第 1 階至少有鞋子、第 2 階起至少有皮手套（Leo 2027-01-02）；通用樹是測試用的，第 1 階照舊什麼都不穿
-const A_SHOES := {"head": "none", "body": "none", "hands": "none", "legs": "leather_shoes"}            # 1%
-const A_STRAW := {"head": "none", "body": "none", "hands": "none", "legs": "straw_sandals"}            # 1%（承胤）
-const A_FUR := {"head": "none", "body": "none", "hands": "none", "legs": "fur_boots"}                  # 1%（北方）
+## 第 1 階：布衣、布帽或薄皮帽、鞋子（Leo 2027-01-02、03：人人有鞋子，頭、身體也不能是 0%）
+const A_SHOES := {"head": "cloth_cap", "body": "cloth", "hands": "none", "legs": "leather_shoes"}      # 4%
+const A_STRAW := {"head": "cloth_cap", "body": "cloth", "hands": "none", "legs": "straw_sandals"}      # 4%（承胤）
+const A_STRAW_CAP := {"head": "thin_cap", "body": "cloth", "hands": "none", "legs": "straw_sandals"}   # 5%（承胤騎手）
 const A_LIGHT := {"head": "leather_cap", "body": "gambeson", "hands": "gloves", "legs": "leg_wraps"}   # 20%
 const A_MEDIUM := {"head": "helmet", "body": "mail", "hands": "gloves", "legs": "boots"}              # 44%
 const A_ARCHER3 := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "boots"}         # 29%
@@ -98,11 +99,10 @@ const A_SNOW_SCOUT := {"head": "leather_cap", "body": "scout", "hands": "gloves"
 const A_SNOW_RIDER := {"head": "helmet", "body": "snow_coat", "hands": "gloves", "legs": "boots"}          # 39%
 const A_C_NOBLE := {"head": "great_helm", "body": "noble_scale", "hands": "gauntlets", "legs": "greaves"}  # 67%
 const A_C_ELITE := {"head": "great_helm", "body": "brigandine", "hands": "gauntlets", "legs": "greaves"}  # 64%（C 伊斯卡爾精銳衛士、貴族騎士）
-const A_E1 := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "boots"}             # 29%（E 金屬輕甲）
-const A_E2 := {"head": "helmet", "body": "steel_mail", "hands": "gloves", "legs": "boots"}           # 49%（E 中重甲）
-const A_E3 := {"head": "helmet", "body": "steel_mail", "hands": "gauntlets", "legs": "greaves"}      # 59%（E 重甲）
-const A_E3_KNIGHT := {"head": "steel_great_helm", "body": "steel_mail", "hands": "steel_gauntlets", "legs": "steel_greaves"}  # 66%（E 艾森哈特騎士）
-const A_E4_KNIGHT := {"head": "great_helm", "body": "steel_heavy_plate", "hands": "gauntlets", "legs": "greaves", "total": 0.72}  # 72%（E 艾森哈特重裝騎士；四件相加是 74%，Leo 2026-12-28 定維持 72%）
+const A_E1 := {"head": "thick_hood", "body": "light_rider", "hands": "wool_gloves", "legs": "leg_wraps"}       # 25%（E 輕騎兵；1～3 階跟瓦爾德馬克同階持平，Leo 2027-01-03）
+const A_E2 := {"head": "light_helm", "body": "rider_breast", "hands": "gloves", "legs": "boots"}              # 51%（E 騎兵）
+const A_E3_KNIGHT := {"head": "knight_helm", "body": "knight", "hands": "studded_gloves", "legs": "studded_greaves"}  # 66%（E 艾森哈特騎士）
+const A_E4_KNIGHT := {"head": "great_helm", "body": "steel_heavy_plate", "hands": "gauntlets", "legs": "greaves"}  # 74%（E 艾森哈特重裝騎士；2027-01-03 改照四件相加，原本壓成 72%）
 const A_E5 := {"head": "steel_great_helm", "body": "steel_plate", "hands": "steel_gauntlets", "legs": "steel_greaves"}  # 80%（E 超重甲；四件相加剛好 80%）
 
 ## 通用樹

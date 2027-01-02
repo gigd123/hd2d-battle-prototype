@@ -8,12 +8,14 @@ extends RefCounted
 ## 國 → 編號 → [名字, 借用哪個圖層（"" = 自己的）, true = 名字前面不加國名]。編號一國之內不重複
 const STYLES := {
 	"a": {
+		"hood": ["布兜帽"], "straw_hat": ["草帽"],
 		"padded_jack": ["短棉甲"], "riveted": ["鉚釘布甲"], "jerkin": ["皮背心"],
 		"skullcap": ["圓頂盔"], "light_cap": ["圓頂輕盔", "helm_a_skullcap"], "kettle": ["寬邊盔"], "beaked": ["尖嘴盔"], "coif": ["鎖甲頭巾"], "nasal": ["護鼻盔"],
 		"archer_kettle": ["弓手寬邊盔", "helm_a_kettle"], "rider_cap": ["輕騎圓頂盔", "helm_a_skullcap"],
 		"gale": ["疾風盔", "", true], "ironrock": ["鐵岩盔", "", true],
 	},
 	"b": {
+		"headcloth": ["頭巾"], "bamboo_hat": ["竹笠"],
 		"xbow_scale": ["弩手短札甲", "body_b_short_scale"], "rider_vest": ["騎手皮背心"],
 		"short_scale": ["短札甲"], "hide_scale": ["皮札甲"],
 		"plain_mirror": ["明光甲"],
@@ -29,6 +31,7 @@ const STYLES := {
 		"bear": ["雪熊頭盔", "", true], "antler": ["雪鹿兜帽", "", true], "ranger_hood": ["雪境兜帽", "", true],
 	},
 	"d": {
+		"headband": ["頭帶"], "linen": ["麻布短衣"],
 		"fur_archer": ["毛皮射手甲"],
 		"rider_leather": ["騎手皮甲"],
 		"maiden_mail": ["盾女鎖子甲", "", true], "maiden_scale": ["盾女札甲", "", true], "maiden_scarf": ["盾女巾甲", "", true],
@@ -37,18 +40,20 @@ const STYLES := {
 		"maiden_nasal": ["盾女護鼻盔", "", true], "maiden_spectacle": ["盾女護眼盔", "", true],
 	},
 	"e": {
-		"quilted_vest": ["絎縫背心", "body_e_none"], "light_rider": ["輕騎甲衣", "body_e_mail"],
-		"rider_breast": ["騎兵鋼胸甲"], "knight": ["騎士鋼甲"],
-		"iron_cap": ["鐵帽盔"], "light_cap": ["輕鐵帽盔", "helm_e_iron_cap"], "sallet": ["長尾盔"], "bucket": ["桶盔", "helm_e_great_helm"], "grey_coif": ["灰布頭巾盔"], "gorget_hat": ["護喉盔"],
-		"beak_sallet": ["尖面盔"], "barbute": ["開縫盔"], "royal_crest": ["王室冠飾盔"], "knight_helm": ["騎士鋼盔"],
+		"quilted_vest": ["絎縫背心", "body_e_none"],
+		"iron_cap": ["鐵帽盔"], "rider_cap": ["輕騎鐵帽", "helm_e_iron_cap"], "light_cap": ["輕鐵帽盔", "helm_e_iron_cap"], "sallet": ["長尾盔"], "bucket": ["桶盔", "helm_e_great_helm"], "grey_coif": ["灰布頭巾盔"], "gorget_hat": ["護喉盔"],
+		"beak_sallet": ["尖面盔"], "barbute": ["開縫盔"], "royal_crest": ["王室冠飾盔"],
 	},
 }
 ## 基本款在這一國的樣子有自己的叫法時，用這個名字（減傷、圖都不變）
 const BASE := {
+	"a": {"cloth": "粗布短衣"}, "b": {"cloth": "麻布短衣"}, "d": {"cloth": "羊毛短衣"},
 	"c": {"gambeson": "皮胸甲"},
 }
 ## 兵種外型（UnitDefs 的 look）→ [身體, 頭] 的編號；"" 或沒列 = 基本款
 const LOOKS := {
+	"a_militia": ["", "hood"], "a_militia_archer": ["", "straw_hat"], "b_levy": ["", "headcloth"], "b_levy_archer": ["", "bamboo_hat"],
+	"d_tribal": ["", "headband"], "d_skirmisher": ["linen", "headband"],
 	"a_archer": ["padded_jack", "archer_kettle"], "a_crossbow": ["riveted", "skullcap"], "a_light_cav": ["jerkin", "rider_cap"], "a_squire": ["", "coif"], "w_a_tobin": ["", "coif"],
 	"a_spearman": ["", "light_cap"], "a_swordsman": ["", "kettle"], "a_heavy_inf": ["", "beaked"], "a_noble_cav": ["", "nasal"],
 	"k_a_gale": ["", "gale"], "k_a_ironrock": ["", "ironrock"],
@@ -66,9 +71,9 @@ const LOOKS := {
 	"d_sword_warrior": ["", "light_nasal"], "d_heavy_sword": ["", ""], "d_javelin": ["", "hard_cap"], "d_heavy_javelin": ["", "nasal"], "d_light_cav": ["", "horsetail"],
 	"d_elite_berserker": ["", "wolf_mask"], "d_elite_heavy": ["", "gilded"], "y_d_lynx": ["", "lynx"],
 	"s_maiden_axe": ["maiden_mail", "maiden_nasal"], "s_maiden_sword": ["maiden_scale", "maiden_nasal"], "s_maiden_mask": ["maiden_scarf", "maiden_spectacle"],
-	"e_levy": ["", "light_cap"], "e_xbow": ["quilted_vest", "grey_coif"], "e_light_cav": ["light_rider", "iron_cap"], "e_heavy_xbow": ["", "gorget_hat"],
+	"e_levy": ["", "light_cap"], "e_xbow": ["quilted_vest", "grey_coif"], "e_light_cav": ["", "rider_cap"], "e_heavy_xbow": ["", "gorget_hat"],
 	"e_heavy_inf": ["", "sallet"], "e_elite_xbow": ["", "iron_cap"], "e_royal_xbow": ["", "beak_sallet"],
-	"e_cav": ["rider_breast", "barbute"], "e_knight": ["knight", "knight_helm"], "e_royal_guard": ["", "bucket"], "e_royal_knight": ["", "royal_crest"],
+	"e_cav": ["", "barbute"], "e_royal_guard": ["", "bucket"], "e_royal_knight": ["", "royal_crest"],
 }
 
 

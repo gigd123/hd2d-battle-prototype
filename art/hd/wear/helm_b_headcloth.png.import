@@ -1,0 +1,15 @@
+[remap]
+
+importer="hd_unit_art"
+importer_version=1
+type="CompressedTexture2D"
+uid="uid://c74aibtn71vng"
+path="res://.godot/imported/helm_b_headcloth.png-9262748148989de96429a4e32b3b3cfe.ctex"
+
+[deps]
+
+source_file="res://art/hd/wear/helm_b_headcloth.png"
+dest_files=["res://.godot/imported/helm_b_headcloth.png-9262748148989de96429a4e32b3b3cfe.ctex"]
+
+[params]
+

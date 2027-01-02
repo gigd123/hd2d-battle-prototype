@@ -16,7 +16,7 @@ const SETS := {
 	"e_heavy_xbow": ["armor_xbow_plate", "helm_gorget_hat", "quiver_bolts", "weapon_xbow_steel", "weapon_iron_sword"],
 	"e_royal_xbow": ["armor_xbow_royal", "helm_beak_sallet", "quiver_bolts", "weapon_xbow_royal", "weapon_steel_sword"],
 	# 騎兵線（五階）
-	"e_light_cav": ["armor_rider_mail", "helm_iron_cap", "shield_cav_round", "weapon_iron_sword", "lance_ash"],
+	"e_light_cav": ["armor_light_rider", "helm_iron_cap", "shield_cav_round", "weapon_iron_sword", "lance_ash"],
 	"e_cav": ["armor_rider_breast", "helm_barbute", "shield_cav_heater", "weapon_iron_sword", "lance_grey"],
 	"e_knight": ["armor_knight_plate", "helm_knight", "shield_cav_ridge", "weapon_steel_sword", "lance_iron"],
 	"e_royal_knight": ["armor_royal_plate", "helm_royal_crest", "shield_cav_silver", "weapon_steel_sword", "lance_banded"],
@@ -447,14 +447,19 @@ static func weapon_xbow_royal(root: Node3D) -> void:
 	_cyl(w, "Xbow__MetalWinch", 0.05, 0.05, 0.17, Vector3(0, -0.06, 0.04), E_SILVER, Vector3(0, 0, 90))
 
 
+## 輕騎兵：同一套鎖甲衣，戴毛線手套（顏色跟瓦爾德馬克的 WOOL_GLOVE 一樣）
+static func armor_light_rider(root: Node3D) -> void:
+	armor_rider_mail(root, Color(0.60, 0.55, 0.45))
+
+
 # ---------------------------------------------------------------------------
 # 騎兵線：下襬都只到大腿，騎馬時不會插進馬背
 # ---------------------------------------------------------------------------
 ## 鎖子甲外面一件灰布短罩衫（輕騎兵）
-static func armor_rider_mail(root: Node3D) -> void:
+static func armor_rider_mail(root: Node3D, glove := E_HIDE) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
-	_limbs(root, {"arm": E_MAIL, "arm_n": "MailUpper", "fore": E_HIDE, "glove": E_HIDE, "thigh": E_PAD_D, "shin": E_HIDE, "boot": E_HIDE, "w": 0.98})
+	_limbs(root, {"arm": E_MAIL, "arm_n": "MailUpper", "fore": E_HIDE, "glove": glove, "thigh": E_PAD_D, "shin": E_HIDE, "boot": E_HIDE, "w": 0.98})
 	_loft(spine, "Mail", [[0.50, 0.12, 0.11], [0.43, 0.205, 0.145], [0.25, 0.20, 0.165], [0.0, 0.175, 0.15]], E_MAIL)
 	_loft(spine, "Tabard", [[0.45, 0.150, 0.142], [0.25, 0.192, 0.175], [0.05, 0.180, 0.155], [-0.03, 0.182, 0.158]], E_PAD)
 	_loft(hips, "MailSkirt", [[0.05, 0.17, 0.145], [-0.27, 0.245, 0.215]], E_MAIL)

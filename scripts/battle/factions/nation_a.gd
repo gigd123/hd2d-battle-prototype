@@ -9,7 +9,7 @@ extends RefCounted
 
 ## 騎士線的隨機武器組（每一階換成那一階的騎兵盾與騎槍）。比重：帶騎槍的 7、只拿近戰的 5（重裝騎士 13 比 7）；錘、斧各 1
 ## 步兵（Leo 2027-01-02）：每升一階，頭、身體、手、腳都比前一階好；同階的總減傷略低於承胤（42%、52～54%）
-const A_RIDER1 := {"head": "none", "body": "none", "hands": "wool_gloves", "legs": "leather_shoes"}                # 3%（民兵騎手）
+const A_RIDER1 := {"head": "thin_cap", "body": "cloth", "hands": "wool_gloves", "legs": "leather_shoes"}           # 7%（民兵騎手）
 ## 騎士線（Leo 2027-01-03）：侍從 → 貴族騎兵 → 騎士 → 重裝騎士，四個部位每階都變好，同階是五國騎兵裡最硬的一線
 const A_SQUIRE := {"head": "thick_hood", "body": "squire_coat", "hands": "wool_gloves", "legs": "leg_wraps"}       # 25%
 const A_NOBLE2 := {"head": "light_helm", "body": "breast_mail", "hands": "gloves", "legs": "boots"}                # 51%

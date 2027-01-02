@@ -37,6 +37,8 @@ const RENAMED := {"armor:mail:b": "armor:shanwen:b", "armor:brigandine:b": "armo
 	"armor:steel_mail:e:half_plate": "armor:half_plate:e", "armor:plate:e": "armor:royal_guard:e", "armor:helmet:e:sallet": "armor:great_helm:e:sallet", "armor:helmet:e:bucket": "armor:steel_great_helm:e:bucket",
 	"armor:helmet:e:grey_coif": "armor:thick_hood:e:grey_coif", "armor:helmet:e:gorget_hat": "armor:great_helm:e:gorget_hat", "armor:helmet:e:beak_sallet": "armor:steel_great_helm:e:beak_sallet",
 	"armor:steel_mail:e:breast_jack": "armor:breast_jack:e", "armor:mail:e:xbow_plate": "armor:xbow_plate:e", "armor:steel_mail:e:royal_xbow": "armor:royal_xbow:e",
+	"armor:gambeson:e:light_rider": "armor:light_rider:e", "armor:steel_mail:e:rider_breast": "armor:rider_breast:e", "armor:steel_mail:e:knight": "armor:knight:e",
+	"armor:steel_great_helm:e:knight_helm": "armor:knight_helm:e", "armor:helmet:e:barbute": "armor:light_helm:e:barbute",      # 2027-01-03 艾森哈特騎兵
 	"armor:heavy_plate:e": "armor:steel_heavy_plate:e"}      # 2027-01-02 艾森哈特的重裝板甲減傷跟瓦爾德馬克的不同了
 
 

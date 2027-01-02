@@ -10,7 +10,7 @@ const FACTION := {
 	"flag": {"base": Color(0.17, 0.20, 0.15), "ink": Color(0.78, 0.74, 0.62), "shape": "banner", "crests": [14, 15]},
 	"add": [
 		# --- 步兵線 ---
-		{"id": "f_militia", "name": "林地民兵", "look": "f_militia", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_FUR,
+		{"id": "f_militia", "name": "林地民兵", "look": "f_militia", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": {"head": "forest_hood", "body": "forest_coat", "hands": "none", "legs": "fur_boots"},
 			"upgrades": ["f_spearman", "f_mace"]},
 		{"id": "f_spearman", "name": "黑林長槍兵", "look": "f_spearman", "line": "infantry", "tier": 2, "kit": {"weapon": "spear", "shield": "large_shield"}, "armor": TroopTree.A_MEDIUM,
 			"upgrades": ["f_pikeman"]},
@@ -23,12 +23,12 @@ const FACTION := {
 		{"id": "f_frost_guard", "name": "霜刃槍衛", "look": "f_frost_guard", "line": "infantry", "tier": 4, "kit": {"weapon": "pike"}, "armor": TroopTree.A_C_ELITE,
 			"origin": "黑林長槍重步兵升級（特色兵）", "upgrades": []},
 		# --- 弓兵線 ---
-		{"id": "f_hunter", "name": "獵弓手", "look": "f_hunter", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "sidearm": "dagger"}, "armor": TroopTree.A_FUR,
+		{"id": "f_hunter", "name": "獵弓手", "look": "f_hunter", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "sidearm": "dagger"}, "armor": {"head": "hide_cap", "body": "hunter_vest", "hands": "none", "legs": "fur_boots"},
 			"upgrades": ["f_archer"]},
 		{"id": "f_archer", "name": "林地弓手", "look": "f_archer", "line": "archer", "tier": 2, "kit": {"weapon": "bow", "sidearm": "axe_hs"}, "armor": TroopTree.A_LIGHT,
 			"upgrades": []},
 		# --- 騎兵線 ---
-		{"id": "f_rider", "name": "林地騎手", "look": "f_rider", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_FUR,
+		{"id": "f_rider", "name": "林地騎手", "look": "f_rider", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": {"head": "hide_cap", "body": "forest_rider", "hands": "none", "legs": "fur_boots"},
 			"horse": "light_horse_f", "upgrades": ["f_armored_cav"]},
 		{"id": "f_armored_cav", "name": "披甲騎兵", "look": "f_armored_cav", "line": "cavalry", "tier": 2, "kit": {"lance": "lance", "weapon": "cav_axe", "shield": "cav_shield"}, "armor": TroopTree.A_MEDIUM,
 			"horse": "warhorse_f", "tags": ["avoid_spears"], "upgrades": ["f_heavy_cav"]},

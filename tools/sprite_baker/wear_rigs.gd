@@ -70,6 +70,12 @@ const PIECES := {
 	"helm_e_great_helm": [E, "helm_bucket"],
 	"helm_e_steel_great_helm": [E, "helm_grand"],
 	# 每種外觀各一件（ArmorStyles）
+	"helm_a_hood": [A, "helm_hood"],
+	"helm_a_straw_hat": [A, "helm_straw_hat"],
+	"helm_b_headcloth": [B, "helm_headcloth"],
+	"helm_b_bamboo_hat": [B, "helm_bamboo_hat"],
+	"helm_d_headband": [D, "helm_headband"],
+	"body_d_linen": [D, "armor_linen_tunic"],
 	"body_a_padded_jack": [A, "armor_padded_jack"],
 	"body_a_riveted": [A, "armor_brigandine"],
 	"body_a_jerkin": [A, "armor_leather_jerkin"],
@@ -230,6 +236,8 @@ static func build_wear(layers: Array, dummy := true) -> Node3D:
 				m.name = layer + "__" + String(m.name)
 	if dummy:
 		_dummy(root)
+		if "helm_d_headband" in layers:      # 頭帶繞在頭髮外面：拿頭髮的形狀擋住後半圈
+			_loft(_j(root, "Head"), "dummy_head__", [[0.325, 0.02, 0.02, -0.01], [0.30, 0.09, 0.095, -0.01], [0.24, 0.138, 0.143, -0.01], [0.18, 0.146, 0.15, -0.01]], DARK)
 	_j(root, "Head").scale = HEAD
 	_broaden(root)
 	_dress(root)

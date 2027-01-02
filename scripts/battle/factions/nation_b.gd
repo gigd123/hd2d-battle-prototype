@@ -72,7 +72,7 @@ const FACTION := {
 			"tags": ["anti_armor"], "upgrades": ["b_elite_xbow"]},
 		{"id": "b_elite_xbow", "name": "承胤精銳重弩兵", "look": "b_elite_xbow", "line": "archer", "tier": 4, "kit": {"weapon": "shenbi_xbow", "shield": "small_shield", "sidearm": "dao", "bags_add": 1}, "armor": A_XBOW4, "tags": ["anti_armor"], "upgrades": []},
 		# --- 騎兵線（徵召兵起點）---
-		{"id": "b_levy_rider", "name": "承胤徵召騎手", "look": "b_levy_rider", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_STRAW,
+		{"id": "b_levy_rider", "name": "承胤徵召騎手", "look": "b_levy_rider", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_STRAW_CAP,
 			"horse": "light_horse_b_levy", "upgrades": ["b_light_cav", "b_armored_cav"]},
 		{"id": "b_light_cav", "name": "承胤輕裝騎兵", "look": "b_light_cav", "line": "cavalry", "tier": 2, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": A_CAV2L,
 			"horse": "light_horse_b", "tags": ["skirmish"], "upgrades": []},
