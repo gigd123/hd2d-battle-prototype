@@ -9,8 +9,8 @@ extends RefCounted
 const STYLES := {
 	"a": {
 		"padded_jack": ["短棉甲"], "riveted": ["鉚釘布甲"], "jerkin": ["皮背心"], "squire": ["侍從罩袍", "body_a_mail"],
-		"plate_tabard": ["胸甲罩袍"], "breast_mail": ["胸甲鎖子甲"],
-		"skullcap": ["圓頂盔"], "kettle": ["寬邊盔"], "beaked": ["尖嘴盔"], "coif": ["鎖甲頭巾"], "nasal": ["護鼻盔"],
+		"breast_mail": ["胸甲鎖子甲"],
+		"skullcap": ["圓頂盔"], "light_cap": ["圓頂輕盔", "helm_a_skullcap"], "kettle": ["寬邊盔"], "beaked": ["尖嘴盔"], "coif": ["鎖甲頭巾"], "nasal": ["護鼻盔"],
 		"archer_kettle": ["弓手寬邊盔", "helm_a_kettle"], "rider_cap": ["輕騎圓頂盔", "helm_a_skullcap"],
 		"gale": ["疾風盔", "", true], "ironrock": ["鐵岩盔", "", true],
 	},
@@ -53,7 +53,7 @@ const BASE := {
 ## 兵種外型（UnitDefs 的 look）→ [身體, 頭] 的編號；"" 或沒列 = 基本款
 const LOOKS := {
 	"a_archer": ["padded_jack", "archer_kettle"], "a_crossbow": ["riveted", "skullcap"], "a_light_cav": ["jerkin", "rider_cap"], "a_squire": ["squire", "coif"],
-	"a_spearman": ["", "skullcap"], "a_swordsman": ["", "kettle"], "a_heavy_inf": ["plate_tabard", "beaked"], "a_noble_cav": ["breast_mail", "nasal"],
+	"a_spearman": ["", "light_cap"], "a_swordsman": ["", "kettle"], "a_heavy_inf": ["", "beaked"], "a_noble_cav": ["breast_mail", "nasal"],
 	"k_a_gale": ["", "gale"], "k_a_ironrock": ["", "ironrock"],
 	"b_crossbow": ["xbow_scale", "iron_hat"], "b_light_cav": ["rider_vest", "rider_pot"], "b_strongbow": ["", "futou"],
 	"b_spearman": ["short_scale", "iron_pot"], "b_heavy_spear": ["", "buren_helm"], "b_dao_shield": ["hide_scale", "hide_dome"],
@@ -95,7 +95,7 @@ static func layer(kind: String, nation: String, style: String) -> String:
 
 
 ## 同一個外型換穿較厚的頭盔時，改用那一件的名字（柯蕾特 13 級的鐵盔和弓手的皮帽不能同名）
-const HEAVIER := {"helmet": {"archer_kettle": "kettle"}}
+const HEAVIER := {"helmet": {"archer_kettle": ""}}
 
 
 ## 這個外型的兵身上那一件是哪個編號；part = "body"、"head"

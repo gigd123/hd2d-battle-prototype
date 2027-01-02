@@ -8,6 +8,11 @@ extends RefCounted
 ## 遠程兵近身一律用單手劍（Leo 2026-12-16，原本民兵短刀、其他短劍）。
 
 ## 騎士線的隨機武器組（每一階換成那一階的騎兵盾與騎槍）。比重：帶騎槍的 7、只拿近戰的 5（重裝騎士 13 比 7）；錘、斧各 1
+## 步兵（Leo 2027-01-02）：每升一階，頭、身體、手、腳都比前一階好；同階的總減傷略低於承胤（42%、52～54%）
+const A_SPEAR2 := {"head": "light_helm", "body": "gambeson", "hands": "gloves", "legs": "leg_wraps"}               # 25%
+const A_SWORD2 := {"head": "light_helm", "body": "light_mail", "hands": "gloves", "legs": "boots"}                 # 40%
+const A_HEAVY3 := {"head": "helmet", "body": "plate_tabard", "hands": "studded_gloves", "legs": "studded_greaves"} # 51%
+
 const MIX_T1 := [
 	{"lance": "lance", "weapon": "cav_sword", "shield": "cav_shield", "w": 4},
 	{"lance": "lance", "weapon": "cav_greatsword", "w": 2},
@@ -54,6 +59,8 @@ const FACTION := {
 	"short": "瓦爾德馬克",
 	"desc": "重裝騎士是核心（騎兵 S）。步兵維持戰線、保護弓弩，弓弩一般水準（步兵 B、遠程 B）。平原很強，怕密集長槍、盾陣與地形。",
 	"own_tree": true,
+	# 領主穿第 2 階兵種那一套的，戴鐵盔、穿鎖子甲（LordDefs.troop_of）
+	"lord_body": {"light_helm": "helmet", "light_mail": "mail"},
 	"flag": {"base": Color(0.13, 0.24, 0.60), "ink": Color(0.92, 0.80, 0.45)},      # 旗面底色、家徽顏色（只管畫面）
 	# 地形移動倍率（2026-12-18 Leo：國家 × 地形表，依兵種原屬國家；沒寫的地形照地形預設；雪地特殊兵種另算，見兵種的 snow）。
 	# 鍵 = 地形（plains、hills、forest、river、snow），值 = 取代地形本身的地面倍率：foot 步兵、弓兵，cav 騎兵。目前只填雪地
@@ -62,10 +69,10 @@ const FACTION := {
 		# --- 步兵線（民兵起點）---
 		{"id": "a_militia", "name": "瓦爾德馬克民兵步兵", "look": "a_militia", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_NONE,
 			"upgrades": ["a_spearman", "a_swordsman"]},
-		{"id": "a_spearman", "name": "瓦爾德馬克長槍兵", "look": "a_spearman", "line": "infantry", "tier": 2, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_LIGHT_MED, "upgrades": []},
-		{"id": "a_swordsman", "name": "瓦爾德馬克劍盾兵", "look": "a_swordsman", "line": "infantry", "tier": 2, "kit": {"weapon": "sword", "shield": "large_shield"}, "armor": TroopTree.A_MEDIUM,
+		{"id": "a_spearman", "name": "瓦爾德馬克長槍兵", "look": "a_spearman", "line": "infantry", "tier": 2, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": A_SPEAR2, "upgrades": []},
+		{"id": "a_swordsman", "name": "瓦爾德馬克劍盾兵", "look": "a_swordsman", "line": "infantry", "tier": 2, "kit": {"weapon": "sword", "shield": "large_shield"}, "armor": A_SWORD2,
 			"upgrades": ["a_heavy_inf"]},
-		{"id": "a_heavy_inf", "name": "瓦爾德馬克重裝步兵", "look": "a_heavy_inf", "line": "infantry", "tier": 3, "kit": {"weapon": "sword", "shield": "large_shield"}, "armor": TroopTree.A_HEAVY, "upgrades": []},
+		{"id": "a_heavy_inf", "name": "瓦爾德馬克重裝步兵", "look": "a_heavy_inf", "line": "infantry", "tier": 3, "kit": {"weapon": "sword", "shield": "large_shield"}, "armor": A_HEAVY3, "upgrades": []},
 		# --- 遠程線（民兵起點）：近身一律拿單手劍（Leo 2026-12-16）---
 		{"id": "a_militia_archer", "name": "瓦爾德馬克民兵弓箭手", "look": "a_militia_archer", "line": "archer", "tier": 1, "kit": {"weapon": "bow", "sidearm": "sword"}, "armor": TroopTree.A_NONE,
 			"upgrades": ["a_archer", "a_crossbow"]},

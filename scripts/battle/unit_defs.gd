@@ -149,6 +149,9 @@ const ARMORS := {
 	"steel_greaves": {"name": "鋼鐵護脛", "part": "legs", "reduce": 0.11},
 	# 2027-01-02 Leo：每升一階，頭、身體、手、腳都要比前一階好。第 2 階 輕盔＋皮手套＋皮靴 → 第 3 階 鐵盔＋鑲鐵手套＋鑲鐵護脛 → 第 4 階 大盔＋鐵手甲＋鐵護脛
 	"light_helm": {"name": "輕盔", "part": "head", "reduce": 0.1},
+	"leg_wraps": {"name": "綁腿", "part": "legs", "reduce": 0.02},
+	"light_mail": {"name": "輕鎖子甲", "part": "body", "reduce": 0.23},      # 瓦爾德馬克步兵（Leo：同階要略低於承胤）
+	"plate_tabard": {"name": "胸甲罩袍", "part": "body", "reduce": 0.27},
 	"studded_gloves": {"name": "鑲鐵手套", "part": "hands", "reduce": 0.05},
 	"studded_greaves": {"name": "鑲鐵護脛", "part": "legs", "reduce": 0.07},
 	# 2026-12-31 減傷跟同名的不一樣的，各自成一件（Leo）。own = 名字本身就看得出是誰的，前面不加國名（WorldLoot.title）

@@ -119,11 +119,14 @@ func _ready() -> void:
 		var e4 := UnitDefs.get_def(UnitDefs.index_of("tt:b:" + q[1]))
 		chk("B 國%s：第 4 階、盔甲 %d%%、熟練度 80、由第 3 階升級" % [tb[q[1]]["name"], roundi(q[2] * 100)], int(tb[q[1]]["tier"]) == 4 and is_equal_approx(e4["armor_reduce"], q[2])
 			and int(e4["prof"][q[3]]) == 80 and (tb[q[0]]["upgrades"] as Array) == [q[1]] and tb[q[1]]["look"] == q[1])
-	for id in tb:
-		for up in tb[id]["upgrades"]:
-			if tb[id]["line"] == "infantry" and tb[up]["line"] == "infantry":
-				var same := UnitDefs.ARMOR_PARTS.filter(func(p): return float(UnitDefs.ARMORS[tb[up]["armor"][p]]["reduce"]) <= float(UnitDefs.ARMORS[tb[id]["armor"][p]]["reduce"]))
-				chk("B 國步兵升階，頭、身體、手、腳都變好：%s → %s" % [tb[id]["name"], tb[up]["name"]], same.is_empty(), "沒變好的 %s" % [same])
+	for f in [ta, tb]:
+		for id in f:
+			for up in f[id]["upgrades"]:
+				if f[id]["line"] == "infantry" and f[up]["line"] == "infantry":
+					var same := UnitDefs.ARMOR_PARTS.filter(func(p): return float(UnitDefs.ARMORS[f[up]["armor"][p]]["reduce"]) <= float(UnitDefs.ARMORS[f[id]["armor"][p]]["reduce"]))
+					chk("步兵升階，頭、身體、手、腳都變好：%s → %s" % [f[id]["name"], f[up]["name"]], same.is_empty(), "沒變好的 %s" % [same])
+	var ar := func(id: String) -> float: return float(UnitDefs.get_def(UnitDefs.index_of("tt:" + id))["armor_reduce"])
+	chk("瓦爾德馬克步兵同階的減傷略低於承胤", ar.call("a:a_swordsman") < ar.call("b:b_dao_shield") and ar.call("a:a_heavy_inf") < minf(ar.call("b:b_heavy_dao"), ar.call("b:b_modao")), "%.2f %.2f" % [ar.call("a:a_swordsman"), ar.call("a:a_heavy_inf")])
 	chk("B 國一般騎兵沒有第 4 階", tb.values().all(func(t): return t["line"] != "cavalry" or int(t["tier"]) < 4 or t.has("lord_only")))
 	var jv := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_javelin"))
 	var jsp: int = jv["spent"]
