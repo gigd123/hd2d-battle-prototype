@@ -28,6 +28,10 @@ static func talk(ui: WorldMapUi, id: String, back := Callable(), said := "") -> 
 	if p["nation"] != w.player()["nation"]:
 		_ask(ui, box, id, func(why): talk(ui, id, back, why))
 	WorldQuestsUi.lord_button(ui, box, id, func(): talk(ui, id, back))
+	if WorldDiplomacy.on() and id == WorldBonds.king_id(w.player()["nation"]) and p["nation"] == w.player()["nation"]:
+		ui._button(box, "「我想談談跟別國的關係。」", func(): WorldDiplomacyUi.advise(ui, func(): talk(ui, id, back)), 420)
+	if not back.is_valid() and p["inside"] == "" and p["nation"] != w.player()["nation"] and not WorldDiplomacy.foes(w, w.player(), p):
+		ui._button(box, Lang.t("攻擊對方（跟{0}{1}中，會有後果）", [ui._nation(p["nation"]), WorldDiplomacy.word(WorldDiplomacy.state(w, w.player()["nation"], p["nation"]))]), func(): ui.show_encounter(id), 420)
 	ui._button(box, "離開", back if back.is_valid() else ui.close_menu, 420)
 
 

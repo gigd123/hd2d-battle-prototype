@@ -99,7 +99,7 @@ static func _enemies(w: WorldState, p: Dictionary, within: float) -> Array:
 	var out: Array = []
 	var at: Vector2 = p["pos"]
 	for q in w.parties:                        # 先比距離：大多數在這裡就排除了
-		if at.distance_to(q["pos"]) <= within and WorldDefs.hostile(p["nation"], q["nation"]) \
+		if at.distance_to(q["pos"]) <= within and WorldDiplomacy.foes(w, p, q) \
 				and not WorldBandits.is_one(q) and q["inside"] == "" and q["fight"] == "" and not WorldSiege.storming(w, q) and w.ticks >= int(q["safe"]) \
 				and (WorldDefs.grid == null or WorldDefs.grid.clear(p["pos"], q["pos"])):      # 隔著山、河、牆的不管
 			out.append(q)
@@ -229,7 +229,9 @@ static func _beat(w: WorldState, p: Dictionary) -> Array:
 		return WorldDefs.PATROL[p["nation"]]
 	var d := def_of(p)
 	if d.get("field", false):
-		return _own_border(w, d) + _raid(w, p)
+		var out := _own_border(w, d) + _raid(w, p)
+		if not out.is_empty():                 # 沒有跟任何國家交戰：跟駐守的一樣待在駐地附近
+			return out
 	var home := WorldState.home(w, p)
 	var key := [p["id"], home["id"]]
 	if not _beats.has(key):
@@ -264,10 +266,10 @@ static func _raid(w: WorldState, p: Dictionary) -> Array:
 	var n := WorldTemper.raid_count(d)
 	var out: Array = []
 	for r in WorldDefs.grid.roads(WorldState.home(w, p)["id"]):
-		if out.size() >= n:
+		if out.size() >= n or float(r[1]) > WorldDefs.RAID_FAR:
 			break
 		var s := WorldDefs.settlement(r[0])
-		if WorldDefs.hostile(WorldSiege.nation(w, s), d["nation"]):
+		if WorldDiplomacy.hostile(w, WorldSiege.nation(w, s), d["nation"]):
 			out.append(_outside(s))
 	return out
 
@@ -302,7 +304,7 @@ static func _own_border(w: WorldState, d: Dictionary) -> Array:
 		if s["capital"] or WorldSiege.nation(w, s) != d["nation"]:
 			continue
 		for r in WorldDefs.grid.roads(s["id"]):      # 近的在前，第一座敵國的就是最近的
-			if WorldDefs.hostile(WorldSiege.nation(w, WorldDefs.settlement(r[0])), d["nation"]):
+			if WorldDiplomacy.hostile(w, WorldSiege.nation(w, WorldDefs.settlement(r[0])), d["nation"]):
 				gaps.append([r[1], s["id"]])
 				break
 	gaps.sort()

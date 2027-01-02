@@ -194,7 +194,7 @@ static func idea(w: WorldState, p: Dictionary, raid_leg: bool) -> Dictionary:
 			break
 		var s := WorldDefs.settlement(r[0])
 		var owner := nation(w, s)
-		if not WorldDefs.hostile(owner, me):
+		if not WorldDiplomacy.hostile(w, owner, me):
 			continue
 		var lost: bool = s["nation"] == me     # 收復失土：每位領主都願意，不看國王作風與性格
 		if not lost:
@@ -242,7 +242,7 @@ static func _last(w: WorldState, who: String) -> bool:
 static func arrive(w: WorldState, p: Dictionary, s: Dictionary) -> void:
 	var owner := nation(w, s)
 	var g := at(w, s["id"])
-	if not WorldDefs.hostile(owner, p["nation"]) or _last(w, owner) or (not g.is_empty() and g["nation"] != p["nation"]):
+	if not WorldDiplomacy.hostile(w, owner, p["nation"]) or _last(w, owner) or (not g.is_empty() and g["nation"] != p["nation"]):
 		return
 	if g.is_empty():
 		if odds(w, _with(w, [p], s), s) < WorldDefs.SIEGE_STAY:
@@ -275,8 +275,10 @@ static func why_not(w: WorldState, s: Dictionary) -> String:
 	var g := at(w, s["id"])
 	if WorldState.count(w.player(), "n") == 0:
 		return "沒有能上場的士兵"
+	if not WorldDiplomacy.hostile(w, nation(w, s), w.player()["nation"]):
+		return Lang.t("我國跟{0}不在交戰，不能攻打", [TroopTree.faction(nation(w, s))["name"]])
 	if _last(w, nation(w, s)):
-		return "這是這個國家最後一座據點，外交做好之前還不能攻打"
+		return "這是這個國家最後一座據點，還不能攻打"
 	if not g.is_empty() and g["nation"] != w.player()["nation"]:
 		return "別國的軍隊正在圍這座據點"
 	return ""
@@ -469,6 +471,7 @@ static func _settle(w: WorldState, g: Dictionary, by: Array, s: Dictionary, won:
 	for p in by:
 		w.fall_back(p["id"], WorldDefs.REST_HOURS)
 	w.events.append({"kind": "news", "text": "%s 攻打%s失敗" % [WorldState._who(lead), s["name"]]})
+	WorldDiplomacy.battle(w, owner, g["nation"])
 
 
 static func _take(w: WorldState, g: Dictionary, s: Dictionary, owner: String, lead: Dictionary, inside: Array) -> void:
@@ -478,6 +481,7 @@ static func _take(w: WorldState, g: Dictionary, s: Dictionary, owner: String, le
 		w.owners[s["id"]] = {"nation": g["nation"], "by": lead["id"]}
 	w.events.append({"kind": "news", "text": "%s %s%s（原屬%s）" % [WorldState._who(lead), "收復" if s["nation"] == g["nation"] else "攻下", s["name"], TroopTree.faction(owner)["name"]]})
 	WorldTribes.taken(w, s, owner, lead)
+	WorldDiplomacy.taken(w, s, owner, g["nation"])
 	# 留一部分人守城，不會憑空多出守軍
 	var left := 0
 	var carry := [0.5]

@@ -243,7 +243,7 @@ static func _attack(w: WorldState, nation: String) -> bool:
 	var top := 0.0
 	for s in WorldDefs.settlements:
 		var owner := WorldSiege.nation(w, s)
-		if not WorldDefs.hostile(owner, nation) or not WorldSiege.at(w, s["id"]).is_empty() or WorldSiege._last(w, owner):
+		if not WorldDiplomacy.hostile(w, owner, nation) or not WorldSiege.at(w, s["id"]).is_empty() or WorldSiege._last(w, owner):
 			continue
 		var lost: bool = s["nation"] == nation
 		if not lost and not WorldDefs.STANCE[nation]["out"]:

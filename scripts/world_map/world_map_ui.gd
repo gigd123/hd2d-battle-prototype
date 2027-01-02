@@ -52,9 +52,11 @@ func _ready() -> void:
 		_button(row, "夥伴（P）", show_mates, 100)
 	if WorldQuests.on():
 		_quest_btn = _button(row, "任務（J）", show_quests, 100)
+	if WorldDiplomacy.on():
+		_button(row, "外交（N）", show_diplomacy, 100)
 	_button(row, "選單", toggle_menu, 80)
 	var hint := _label(self, 14)
-	hint.text = "左鍵：移動　空白鍵：等待　123：速度　WASD：看別處　F：回自己　滾輪：遠近" + ("　M：全圖" if WorldDefs.grid else "")
+	hint.text = "左鍵：移動　空白鍵：等待　123：速度　WASD：看別處\nF：回自己　滾輪：遠近" + ("　M：全圖" if WorldDefs.grid else "")
 	hint.modulate = Color(1, 1, 1, 0.7)
 	hint.add_theme_constant_override("outline_size", 5)
 	hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
@@ -64,7 +66,7 @@ func _ready() -> void:
 	_news.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
 	_news.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)
 	_news.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_news.offset_bottom = -48
+	_news.offset_bottom = -64
 	_toast = _label(self, 22)
 	_toast.add_theme_constant_override("outline_size", 8)
 	_toast.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
@@ -175,7 +177,7 @@ func _refresh_tip() -> void:
 		for p in view.world.parties:
 			if p["inside"] == s["id"] and view.sees(p):      # 遠處的城裡有誰，玩家不會知道
 				inside.append(p["name"])
-		_tip_text.text = "%s（%s・%s）%s" % [s["name"], _nation(WorldSiege.nation(view.world, s)), {"city": "城", "castle": "堡", "village": "村莊，屬於" + WorldDefs.settlement(s.get("town", s["id"]))["name"]}[s["kind"]],
+		_tip_text.text = "%s（%s・%s）%s" % [s["name"], _nation_now(WorldSiege.nation(view.world, s)), {"city": "城", "castle": "堡", "village": "村莊，屬於" + WorldDefs.settlement(s.get("town", s["id"]))["name"]}[s["kind"]],
 			"\n駐留：" + "、".join(inside) if not inside.is_empty() else ""]
 		_tip_text.text += _held_by(s)
 		for l in WorldDefs.lords_at(s["id"]).filter(func(q): return WorldBonds.serves(view.world, q)) if WorldSiege.nation(view.world, s) == s["nation"] else []:
@@ -200,7 +202,7 @@ func party_tip(p: Dictionary) -> String:
 		parts.append(WorldSkills.mix_text(p))
 	var wd := WorldState.count(p, "w") if exact else 0
 	var goal := WorldSkills.knows(view.world, p, WorldSkills.SCOUT_GOAL)      # 別國在打什麼主意，斥侯夠好才知道
-	var out := "%s（%s）\n%s 人%s%s\n速度 %.1f%s" % [p["name"], _nation(p["nation"]), WorldSkills.men_text(view.world, p),
+	var out := "%s（%s）\n%s 人%s%s\n速度 %.1f%s" % [p["name"], _nation_now(p["nation"]), WorldSkills.men_text(view.world, p),
 		"＋傷兵 %d" % wd if wd > 0 else "", "：" + "、".join(parts) if not parts.is_empty() else "", WorldState.speed(p),
 		"　交戰中，%s，走過去可以參戰" % WorldFight.mood(view.world, p) if p["fight"] != "" else ("　" + WorldLords.PLAN_NAMES[p["plan"]] if p["plan"] != "" and goal else "")]
 	var way := WorldSkills.heading_text(view.world, p) if goal and WorldEco.on() and p["nation"] != view.world.player()["nation"] else ""
@@ -252,6 +254,12 @@ static func _days(h: float) -> String:
 
 func _nation(id: String) -> String:
 	return "強盜" if id == WorldBandits.NATION else TroopTree.faction(id)["name"]
+
+
+## 國名後面加上跟我國的關係：「承胤帝國・交戰」
+func _nation_now(id: String) -> String:
+	var t := WorldDiplomacy.tag(view.world, id)
+	return _nation(id) + ("・" + Lang.t(t) if t != "" else "")
 
 
 # ---------------------------------------------------------------------------
@@ -358,6 +366,12 @@ func show_quests() -> void:
 		WorldQuestsUi.journal(self)
 
 
+## 五國現在誰跟誰打仗
+func show_diplomacy() -> void:
+	if WorldDiplomacy.on() and _menu == null:
+		WorldDiplomacyUi.show(self)
+
+
 ## 自己的裝備
 func show_gear() -> void:
 	if WorldEco.on() and _menu == null:
@@ -399,7 +413,8 @@ func _open_window(title: String) -> VBoxContainer:
 func show_encounter(enemy: String, caught := false, friend := "") -> void:
 	var w: WorldState = view.world
 	var me := w.player()
-	var us := WorldBattle.our_side(w, friend)
+	var peace := not WorldDiplomacy.hostile(w, me["nation"], w.party(enemy)["nation"])
+	var us := WorldBattle.our_side(w, friend, peace)
 	var them := WorldFight.team(w, enemy, me["pos"], 0, WorldDefs.JOIN_ALL)
 	var foe: Dictionary = them[0]
 	var box := _open_window("加入 %s，對戰 %s" % [w.party(friend)["name"], WorldFight.title(them)] if friend != "" \
@@ -431,13 +446,15 @@ func show_encounter(enemy: String, caught := false, friend := "") -> void:
 	for t in 2:
 		if [us, them][t].reduce(func(n, p): return n + WorldState.count(p, "n"), 0) > caps[t]:
 			_label(box, 16).text = Lang.t("{0}人太多，一開始只有 {1} 人在場上，其他的分批進場", ["我方" if t == 0 else "敵方", caps[t]])
+	if peace and not caught:
+		WorldDiplomacyUi.warn(self, box, w.party(enemy)["nation"])
 	if us.size() > 1:
 		_label(box, 16).text = "友軍的士兵也聽你指揮；打輸或撤退時友軍一起退"
 	if WorldState.count(me, "n") > 0:
-		_button(box, "開戰", func(): view.fight(enemy, friend), 420)
+		_button(box, "開戰", func(): view.fight(enemy, friend, caught), 420)
 		_button(box, "自動結算（不進戰場，結果會比親自打稍差）", func():
 			close_menu()
-			view.auto_fight(enemy, friend), 420)
+			view.auto_fight(enemy, friend, caught), 420)
 	else:
 		_label(box, 16).text = "沒有能上場的士兵"
 	if not caught and friend == "" and WorldBonds.is_lord(enemy):

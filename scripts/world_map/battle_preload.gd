@@ -212,11 +212,7 @@ static func _target(w: WorldState, foe: String) -> String:
 	var go: Dictionary = w.player()["go"]
 	if foe != "":
 		return foe
-	return go["id"] if go["kind"] == "party" and _hostile(w.player(), w.party(go["id"])) else ""
-
-
-static func _hostile(me: Dictionary, p: Dictionary) -> bool:
-	return WorldDefs.hostile(me["nation"], p["nation"])
+	return go["id"] if go["kind"] == "party" and WorldDiplomacy.foes(w, w.player(), w.party(go["id"])) else ""
 
 
 static func _dist(a: Dictionary, b: Dictionary) -> float:
@@ -227,7 +223,7 @@ static func _dist(a: Dictionary, b: Dictionary) -> float:
 static func _foes(w: WorldState, foe: String, within := LOAD_RANGE * WorldDefs.stretch) -> Array:
 	var me := w.player()
 	var target := _target(w, foe)
-	var out := w.parties.filter(func(p): return p["id"] == target or (p["inside"] == "" and _hostile(me, p) and _dist(me, p) < within))
+	var out := w.parties.filter(func(p): return p["id"] == target or (p["inside"] == "" and WorldDiplomacy.foes(w, me, p) and _dist(me, p) < within))
 	out.sort_custom(func(a, b): return a["id"] == target or (b["id"] != target and _dist(me, a) < _dist(me, b)))
 	return out.slice(0, MAX_FOES)
 

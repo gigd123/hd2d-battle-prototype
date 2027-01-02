@@ -307,7 +307,7 @@ static func make(w: WorldState, key: String, kind: String, rng: RandomNumberGene
 			q["unit"] = 1 if rng.randf() < 0.35 else 0
 			q["gold"] = GOLD_RECRUITS.x + GOLD_RECRUITS.y * int(q["n"]) * int(WorldEco.HIRE[int(r[0]) - 1])
 		"beat":
-			var foes := WorldDefs.settlements.filter(func(e): return WorldDefs.hostile(WorldSiege.nation(w, e), me["nation"]))
+			var foes := WorldDefs.settlements.filter(func(e): return WorldDiplomacy.hostile(w, WorldSiege.nation(w, e), me["nation"]))
 			foes.sort_custom(func(a, b): return s["at"].distance_squared_to(a["at"]) < s["at"].distance_squared_to(b["at"]))
 			if foes.is_empty():
 				return {}
@@ -317,7 +317,7 @@ static func make(w: WorldState, key: String, kind: String, rng: RandomNumberGene
 			var goals: Array = []
 			for e in WorldDefs.settlements:
 				var g := WorldSiege.at(w, e["id"])
-				if not WorldDefs.hostile(WorldSiege.nation(w, e), me["nation"]) or WorldSiege._last(w, WorldSiege.nation(w, e)) or (not g.is_empty() and g["nation"] != me["nation"]):
+				if not WorldDiplomacy.hostile(w, WorldSiege.nation(w, e), me["nation"]) or WorldSiege._last(w, WorldSiege.nation(w, e)) or (not g.is_empty() and g["nation"] != me["nation"]):
 					continue
 				var from := WorldCampaign._rally(w, me["nation"], e["id"])
 				if not from.is_empty() and float(from[1]) <= WorldDefs.CALL_REACH:
@@ -446,7 +446,11 @@ static func dead(w: WorldState, q: Dictionary) -> String:
 			return "收信的人已經不在這個國家" if w.party(q["to"]).get("nation", "") != mine else ""
 		"goods", "escort":
 			return "目的地被敵軍佔領了" if WorldSiege.nation(w, WorldDefs.settlement(q["to"])) != mine else ""
+		"beat":
+			return Lang.t("已經不跟{0}打仗了", [TroopTree.faction(q["to"])["name"]]) if not WorldDiplomacy.hostile(w, q["to"], mine) else ""
 		"take":
+			if not WorldDiplomacy.hostile(w, WorldSiege.nation(w, WorldDefs.settlement(q["to"])), mine) and WorldSiege.nation(w, WorldDefs.settlement(q["to"])) != mine:
+				return Lang.t("已經不跟{0}打仗了", [TroopTree.faction(WorldSiege.nation(w, WorldDefs.settlement(q["to"])))["name"]])
 			return "友軍已經攻下那裡" if WorldSiege.nation(w, WorldDefs.settlement(q["to"])) == mine else ""
 		"relief":
 			if WorldSiege.nation(w, WorldDefs.settlement(q["to"])) != mine:

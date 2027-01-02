@@ -194,6 +194,7 @@ func _caught() -> void:
 
 func _ready() -> void:
 	var parts := OS.get_cmdline_user_args()
+	WorldDiplomacy.enabled = false             # 五國互相敵對的舊規則；外交在 world_diplomacy_check
 	WorldEco.enabled = false                   # 這裡的檢查用 80 人、免費補兵的玩家；經濟與強盜在 world_eco_check
 	if parts.is_empty() or "travel" in parts:
 		_travels()
