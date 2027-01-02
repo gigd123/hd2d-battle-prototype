@@ -31,7 +31,7 @@ extends RefCounted
 ##   tags      AI 行為標籤（TAGS 的 id 陣列），例如 ["avoid_spears"]；行為寫在 BattleManager，不寫死在國家裡
 ##   special   true = 特色兵，可以跳階升級（蠻族：第 3 階直接升第 5 階）
 ##   rare      true = 不能從一般兵升級、也沒有下一階（赤日的戰象）；不檢查從第 1 階走不走得到
-##   start     true = 起點兵種，可以直接從第 2 階以上開始（D 國斯卡德海姆輕騎兵）；沒寫 = 只有第 1 階是起點
+##   start     true = 起點兵種，可以直接從第 2 階以上開始（D 國斯卡德海姆貴族騎兵）；沒寫 = 只有第 1 階是起點
 ##   lord_only 只有某些領主才有（文字，給選單看），例如 B 國鴻翼背嵬。不進國家預設軍團，寫在國家檔的 lord_armies
 ##   origin    起點說明（只給選單看），例如 A 國騎士線的 "貴族"
 ##   snow      雪地適應（2026-12-16 C 國）：{"move": 移動倍率, "atk": 近戰出手間隔倍率, "shot": 放箭間隔倍率}。
@@ -88,7 +88,7 @@ const A_ROYAL := {"head": "great_helm", "body": "heavy_plate", "hands": "gauntle
 ## 特殊兵種自己的身體盔甲（2026-12-31），四件相加就是那個兵種的總減傷
 const A_GALE := {"head": "helmet", "body": "gale_plate", "hands": "gauntlets", "legs": "greaves"}          # 65%
 const A_IRONROCK := {"head": "great_helm", "body": "ironrock_plate", "hands": "gauntlets", "legs": "greaves"}  # 77%
-const A_LYNX := {"head": "helmet", "body": "lynx_plate", "hands": "gauntlets", "legs": "greaves"}          # 60%
+const A_LYNX := {"head": "helmet", "body": "lynx_plate", "hands": "gauntlets", "legs": "greaves"}          # 62%
 const A_BERSERKER := {"head": "great_helm", "body": "berserker_mail", "hands": "gauntlets", "legs": "greaves"}  # 55%
 const A_BEAR := {"head": "great_helm", "body": "bear_mail", "hands": "gloves", "legs": "boots"}                # 50%
 const A_SNOW_SCOUT := {"head": "leather_cap", "body": "snow_coat", "hands": "none", "legs": "none"}        # 20%

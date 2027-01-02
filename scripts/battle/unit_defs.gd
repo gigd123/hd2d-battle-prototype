@@ -165,6 +165,7 @@ const ARMORS := {
 	"royal_archer": {"name": "王室弓手甲", "part": "body", "reduce": 0.13},
 	"red_tunic": {"name": "紅布短衣", "part": "body", "reduce": 0.09},      # 斯卡德海姆弓箭手
 	"long_mail": {"name": "長鎖子甲", "part": "body", "reduce": 0.22},      # 斯卡德海姆重裝投矛兵、精銳弓箭手（Leo 2027-01-02）
+	"cav_mail": {"name": "騎兵鎖子甲", "part": "body", "reduce": 0.30},      # 斯卡德海姆貴族騎兵
 	"light_scale": {"name": "輕札甲", "part": "body", "reduce": 0.15},      # 承胤弩兵三件（2～4 階）
 	"heavy_xbow": {"name": "重札甲", "part": "body", "reduce": 0.22},
 	"elite_xbow": {"name": "精製重札甲", "part": "body", "reduce": 0.24},
@@ -189,7 +190,7 @@ const ARMORS := {
 	"bear_mail": {"name": "雪熊鎖子甲", "part": "body", "reduce": 0.28, "own": true},
 	"snow_coat": {"name": "雪鹿騎裝", "part": "body", "reduce": 0.15, "own": true},
 	"berserker_mail": {"name": "狂戰士鎖子甲", "part": "body", "reduce": 0.23, "own": true},
-	"lynx_plate": {"name": "山貓騎士甲", "part": "body", "reduce": 0.31, "own": true},
+	"lynx_plate": {"name": "山貓騎士甲", "part": "body", "reduce": 0.33, "own": true},
 	# 2027-01-01 Leo：承胤第 3 階步兵的身體盔甲要比第 2 階（皮札甲、短札甲 25%）好，第 4 階跟著調
 	"shanwen": {"name": "山文甲", "part": "body", "reduce": 0.30},
 	"elite_shanwen": {"name": "精製山文甲", "part": "body", "reduce": 0.35},

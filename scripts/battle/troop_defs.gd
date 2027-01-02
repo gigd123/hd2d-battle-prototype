@@ -66,7 +66,7 @@ const HORSES := {
 	"warhorse_c": {"name": "戰馬", "hp": 150.0, "armor_reduce": 0.15, "art": "horse_c_cav"},
 	"barded_horse_c": {"name": "披甲戰馬", "hp": 160.0, "armor_reduce": 0.25, "art": "horse_c_knight"},
 	"heavy_horse_c": {"name": "重型戰馬", "hp": 160.0, "armor_reduce": 0.3, "speed": 0.95, "art": "horse_c_noble"},
-	# D 斯卡德海姆輕騎兵的馬（2026-12-24）：數值跟 warhorse 一模一樣（要改一起改），只換毛色與馬具的圖
+	# D 斯卡德海姆貴族騎兵的馬（2026-12-24）：數值跟 warhorse 一模一樣（要改一起改），只換毛色與馬具的圖
 	"warhorse_d": {"name": "戰馬", "hp": 150.0, "armor_reduce": 0.15, "art": "horse_d_light"},
 	# D 山貓騎士的馬（2026-12-27，Leo：D 國山地馬少，騎披甲戰馬不騎重型）：數值跟 barded_horse 一模一樣（要改一起改），只換圖
 	"barded_horse_d": {"name": "披甲戰馬", "hp": 160.0, "armor_reduce": 0.25, "art": "horse_d_lynx"},

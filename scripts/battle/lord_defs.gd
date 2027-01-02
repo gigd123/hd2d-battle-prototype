@@ -116,11 +116,11 @@ const LORDS := [
 	{"id": "d_runa", "fac": "d", "name": "茹娜", "title": "雅爾", "hp": 240, "troop": "d_elite_archer", "kit": 2, "home": "d_castle_falls"},
 	{"id": "d_oddny", "fac": "d", "name": "歐妮", "title": "頭人", "hp": 240, "troop": "d_heavy_javelin", "kit": 0, "look": "w_d_oddny", "village": true},
 	# 貓爪團（Leo 2026-12-27）：以本特為首的五位領主，私兵是山貓騎士。外型在 lynx_parts.gd
-	{"id": "d_bengt", "fac": "d", "name": "本特", "epithet": "「山貓」", "title": "雅爾", "hp": 240, "troop": "d_lynx", "kit": {"weapon": "cav_sword", "shield": "cav_fine", "ranged": "cav_xbow", "over": {"armor_reduce": 0.60}}, "look": "y_d_bengt"},
+	{"id": "d_bengt", "fac": "d", "name": "本特", "epithet": "「山貓」", "title": "雅爾", "hp": 240, "troop": "d_lynx", "kit": {"weapon": "cav_sword", "shield": "cav_fine", "ranged": "cav_xbow", "over": {"armor_reduce": 0.62}}, "look": "y_d_bengt"},
 	{"id": "d_jorn", "fac": "d", "name": "尤恩", "epithet": "「睡熊」", "title": "雅爾", "hp": 240, "troop": "d_heavy_javelin", "kit": 0, "look": "y_d_jorn"},
-	{"id": "d_magnus", "fac": "d", "name": "馬格努斯", "epithet": "「小馬」", "title": "雅爾", "hp": 240, "troop": "d_lynx", "kit": {"weapon": "horse_bow_fine", "sidearm": "cav_greatsword", "over": {"armor_reduce": 0.60}}, "horse": "folke_horse", "look": "y_d_magnus", "own": ["horse"]},
+	{"id": "d_magnus", "fac": "d", "name": "馬格努斯", "epithet": "「小馬」", "title": "雅爾", "hp": 240, "troop": "d_lynx", "kit": {"weapon": "horse_bow_fine", "sidearm": "cav_greatsword", "over": {"armor_reduce": 0.62}}, "horse": "folke_horse", "look": "y_d_magnus", "own": ["horse"]},
 	{"id": "d_folke", "fac": "d", "name": "福爾克", "epithet": "「蠻牛」", "title": "雅爾", "hp": 280, "troop": "d_elite_berserker", "kit": {"weapon": "axe_ts_fine", "throw": "throwing_axe_master", "over": {"armor_reduce": 0.65}}, "look": "y_d_folke", "own": ["armor_reduce"]},
-	{"id": "d_torvald", "fac": "d", "name": "托爾瓦", "epithet": "「金雞」", "title": "雅爾", "hp": 240, "troop": "d_lynx", "kit": {"weapon": "cav_axe", "shield": "cav_large", "over": {"armor_reduce": 0.60}}, "look": "y_d_torvald", "village": true},
+	{"id": "d_torvald", "fac": "d", "name": "托爾瓦", "epithet": "「金雞」", "title": "雅爾", "hp": 240, "troop": "d_lynx", "kit": {"weapon": "cav_axe", "shield": "cav_large", "over": {"armor_reduce": 0.62}}, "look": "y_d_torvald", "village": true},
 	# 2026-12-27 讓位給貓爪團的五位：不在世界地圖上，資料與外型留著，以後可能當 NPC（Leo）
 	{"id": "d_ragn", "fac": "d", "name": "拉格恩", "title": "雅爾", "hp": 216, "troop": "d_clan_rider", "kit": 0, "reserve": true},
 	{"id": "d_torkel", "fac": "d", "name": "托克爾", "title": "雅爾", "hp": 240, "troop": "d_heavy_javelin", "kit": 0, "reserve": true},

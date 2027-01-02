@@ -127,6 +127,7 @@ const PIECES := {
 	"body_d_wolf": [D, "armor_wolf_harness"],
 	"body_d_heavy_pelt": [D, "armor_heavy_pelt"],
 	"body_d_long_mail": [D, "armor_mail_long"],
+	"body_d_cav_mail": [D, "armor_mail_rider"],
 	"body_d_rider_leather": [D, "armor_leather_rider"],
 	"body_d_maiden_mail": [SM, "armor_maiden_mail"],
 	"body_d_maiden_scale": [SM, "armor_maiden_lamellar"],

@@ -21,7 +21,7 @@ const SETS := {
 	"d_elite_archer": ["armor_mail_long", "helm_fur_hood", "shield_spiral", "quiver_red", "weapon_viking_sword"],
 	# 騎兵線
 	"d_tribal_rider": ["armor_hide_vest", "helm_topknot", "shield_hide", "weapon_seax"],
-	"d_light_cav": ["armor_leather_rider", "helm_horsetail", "shield_spiral", "weapon_viking_sword"],
+	"d_light_cav": ["armor_mail_rider", "helm_horsetail", "shield_spiral", "weapon_viking_sword"],
 }
 
 const OCHRE := Color(0.50, 0.34, 0.13)        # 大面積用的赭黃布，比旗面的赭黃暗
@@ -504,7 +504,26 @@ static func armor_hide_vest(root: Node3D) -> void:
 	_sash(root, 0.20)
 
 
-## 皮甲片背心、暗紅短衣、單肩暗紅短斗篷（部族輕騎兵）
+## 鎖子甲、暗紅短衣下襬、暗紅短斗篷與獸皮披肩（貴族騎兵；2027-01-02 Leo 從皮甲改成鎖子甲）
+static func armor_mail_rider(root: Node3D) -> void:
+	var hips := _j(root, "Hips")
+	var spine := _j(root, "Spine")
+	_limbs(root, {"arm": MAIL, "fore": LEATHER, "glove": LEATHER_D, "thigh": HEMP_D, "shin": LEATHER_D, "boot": LEATHER_D, "w": 1.05})
+	_loft(spine, "Mail", [[0.48, 0.12, 0.11], [0.41, 0.212, 0.152], [0.22, 0.218, 0.178], [0.0, 0.198, 0.168]], MAIL)
+	_loft(hips, "Tunic", [[0.0, 0.185, 0.16], [-0.27, 0.268, 0.238]], D_RED)
+	_loft(hips, "TunicHem", [[-0.23, 0.262, 0.232], [-0.30, 0.275, 0.245]], OCHRE)
+	_loft(hips, "Mail", [[0.05, 0.202, 0.174], [-0.18, 0.258, 0.228]], MAIL)
+	_belt(hips, Vector2(0.216, 0.186))
+	for s in ["L", "R"]:
+		_loft(_j(root, "Shoulder" + s), "Sleeve", [[0.05, 0.078, 0.078], [0.0, 0.110, 0.110], [-0.20, 0.100, 0.100]], MAIL)
+	var back := Vector2(1.85, TAU - 1.85)
+	_loft(spine, "Cape", [[0.46, 0.23, 0.16], [0.20, 0.28, 0.235, -0.03], [-0.10, 0.33, 0.31, -0.08]], RED_D, back, 16)
+	_loft(spine, "CapeEdge", [[-0.07, 0.334, 0.314, -0.08], [-0.14, 0.345, 0.325, -0.09]], OCHRE, back, 16)
+	_box(spine, "TeamSash", Vector3(0.13, 0.30, 0.03), Vector3(0, 0.06, -0.31), TEAM, Vector3(9, 0, 0))
+	_mantle(spine, Vector2(0.215, 0.158), 0.45, 0.13, D_PELT, D_PELT_D)
+
+
+## 皮甲片背心、暗紅短衣、單肩暗紅短斗篷（2027-01-02 前的騎兵；現在只有舊存檔的騎手皮甲用）
 static func armor_leather_rider(root: Node3D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")

@@ -27,6 +27,7 @@ const A_JAV2 := {"head": "light_helm", "body": "gambeson", "hands": "gloves", "l
 const A_JAV3 := {"head": "helmet", "body": "long_mail", "hands": "studded_gloves", "legs": "boots"}              # 43%
 const A_BOW2 := {"head": "thick_hood", "body": "red_tunic", "hands": "wool_gloves", "legs": "leg_wraps"}         # 20%
 const A_BOW3 := {"head": "light_helm", "body": "long_mail", "hands": "gloves", "legs": "boots"}                  # 39%
+const A_NOBLE_CAV := {"head": "helmet", "body": "cav_mail", "hands": "studded_gloves", "legs": "studded_greaves"}   # 54%（貴族騎兵）
 const A_WOLF := {"head": "helmet", "body": "wolf", "hands": "studded_gloves", "legs": "studded_greaves"}         # 45%
 const A_MAIDEN := {"head": "helmet", "body": "maiden_armor", "hands": "studded_gloves", "legs": "studded_greaves"} # 53%
 const ELITE_BERSERKER := [
@@ -120,14 +121,14 @@ const FACTION := {
 			"upgrades": ["d_elite_archer"]},
 		{"id": "d_elite_archer", "name": "斯卡德海姆精銳弓箭手", "look": "d_elite_archer", "line": "archer", "tier": 3, "mix": ELITE_ARCHER_MIX,
 			"armor": A_BOW3, "upgrades": []},
-		# --- 騎兵線：只有一階（Leo 2026-12-24），少量貴族，直接從第 2 階起；中甲、騎兵劍＋盾、不拿騎槍 ---
+		# --- 騎兵線：只有一階（Leo 2026-12-24），少量貴族，直接從第 2 階起；騎兵劍＋盾、不拿騎槍。防具跟第 3 階步兵一樣厚，弱在馬與騎術（Leo 2027-01-02）---
 		# 招募金錢還沒做；之後費用訂得比其他國家的第 2 階騎兵略低
-		{"id": "d_clan_rider", "name": "斯卡德海姆輕騎兵", "look": "d_light_cav", "line": "cavalry", "tier": 2, "start": true, "kit": {"weapon": "cav_sword", "shield": "cav_shield"},
-			"armor": TroopTree.A_MEDIUM, "horse": "warhorse_d", "tags": ["avoid_spears"], "origin": "貴族（不從民兵開始，沒有更高階）", "upgrades": []},
+		{"id": "d_clan_rider", "name": "斯卡德海姆貴族騎兵", "look": "d_light_cav", "line": "cavalry", "tier": 2, "start": true, "kit": {"weapon": "cav_sword", "shield": "cav_shield"},
+			"armor": A_NOBLE_CAV, "horse": "warhorse_d", "tags": ["avoid_spears"], "origin": "貴族（不從民兵開始，沒有更高階）", "upgrades": []},
 		# 山貓騎士（Leo 2026-12-27）：貓爪團五位領主的私兵，D 國唯一的重騎兵。長柄單手斧＋大盾，不拿騎槍，衝近時先丟斧（兩袋 10 把，馬上丟、攻城不丟）。
-		# 裝甲 60%、馬甲 25% 是 Leo 給的數字，直接寫在 over。落馬後沒丟完的斧頭照樣能丟
+		# 裝甲 62%（2026-12-27 是 60%，2027-01-02 胸甲 +2）、馬甲 25% 是 Leo 給的數字，直接寫在 over。落馬後沒丟完的斧頭照樣能丟
 		{"id": "d_lynx", "name": "山貓騎士", "look": "y_d_lynx", "line": "cavalry", "tier": 3, "start": true, "lord_only": "貓爪團的領主",
-			"kit": {"weapon": "lynx_axe", "shield": "cav_large", "throw": "throwing_axe_fine", "bags_add": 1, "over": {"armor_reduce": 0.60}},
+			"kit": {"weapon": "lynx_axe", "shield": "cav_large", "throw": "throwing_axe_fine", "bags_add": 1, "over": {"armor_reduce": 0.62}},
 			"armor": TroopTree.A_LYNX, "horse": "barded_horse_d", "tags": ["avoid_spears"], "origin": "貓爪團領主的私兵（不從民兵開始，沒有更高階）", "upgrades": []},
 	],
 	# 三階以上 35%（Leo 2026-12-28；全部步兵帶投擲斧之前是 56%，中間降到三成）。狂戰士 6、2 名也是 Leo 定的

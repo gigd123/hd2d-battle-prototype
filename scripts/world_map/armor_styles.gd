@@ -66,7 +66,7 @@ const LOOKS := {
 	"c_infantry": ["", "light_brim"], "c_heavy_inf": ["", ""], "c_cav": ["rider_mail", "fur_brim"], "c_knight": ["rider_scale", "masked"],
 	"c_elite_guard": ["", "cone_fur"], "c_bear": ["", "bear"],
 	"d_berserker": ["", "wolf_head"], "d_archer": ["", "moss_hood"], "d_elite_archer": ["", "fur_hood"],
-	"d_sword_warrior": ["", "light_nasal"], "d_heavy_sword": ["", ""], "d_javelin": ["", "hard_cap"], "d_heavy_javelin": ["", "nasal"], "d_light_cav": ["rider_leather", "horsetail"],
+	"d_sword_warrior": ["", "light_nasal"], "d_heavy_sword": ["", ""], "d_javelin": ["", "hard_cap"], "d_heavy_javelin": ["", "nasal"], "d_light_cav": ["", "horsetail"],
 	"d_elite_berserker": ["", "wolf_mask"], "d_elite_heavy": ["", "gilded"], "y_d_lynx": ["", "lynx"],
 	"s_maiden_axe": ["maiden_mail", "maiden_nasal"], "s_maiden_sword": ["maiden_scale", "maiden_nasal"], "s_maiden_mask": ["maiden_scarf", "maiden_spectacle"],
 	"e_levy": ["", "light_cap"], "e_xbow": ["quilted_vest", "grey_coif"], "e_light_cav": ["light_rider", "iron_cap"], "e_heavy_xbow": ["", "gorget_hat"],

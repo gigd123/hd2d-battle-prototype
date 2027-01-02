@@ -98,7 +98,7 @@ func _ready() -> void:
 	var tb: Dictionary = TroopTree.faction("b")["troops"]
 	var td: Dictionary = TroopTree.faction("d")["troops"]
 	var d_cav: Array = td.keys().filter(func(k): return td[k]["line"] == "cavalry")
-	chk("B 沒有長戟兵、強弓手、D 騎兵只有斯卡德海姆輕騎兵（第 2 階起點）與貓爪團的山貓騎士", not tb.has("b_halberd") and not tb.has("b_strongbow") and d_cav == ["d_clan_rider", "d_lynx"]
+	chk("B 沒有長戟兵、強弓手、D 騎兵只有斯卡德海姆貴族騎兵（第 2 階起點）與貓爪團的山貓騎士", not tb.has("b_halberd") and not tb.has("b_strongbow") and d_cav == ["d_clan_rider", "d_lynx"]
 		and int(td["d_clan_rider"]["tier"]) == 2, str(d_cav))
 	var hs := UnitDefs.get_def(UnitDefs.index_of("tt:b:b_heavy_spear"))
 	var hsb := UnitDefs.get_def(int(hs["broken"]))
@@ -414,12 +414,12 @@ func _check_gale_ironrock() -> void:
 	chk("稱號寫法：「鐵岩」克里斯男爵", LordDefs.full_name(LordDefs.by_id("a_chris")) == "「鐵岩」克里斯男爵", LordDefs.full_name(LordDefs.by_id("a_chris")))
 
 
-## 山貓騎士與貓爪團（Leo 2026-12-27）：裝甲 60%、馬甲 25%、兩袋投擲斧（落馬後也在）；三份編成的騎兵比例
+## 山貓騎士與貓爪團（Leo 2026-12-27）：裝甲 62%、馬甲 25%、兩袋投擲斧（落馬後也在）；三份編成的騎兵比例
 func _check_lynx() -> void:
 	var m := UnitDefs.get_def(UnitDefs.index_of("tt:d:d_lynx"))
 	var foot := UnitDefs.get_def(int(m["dismount"]))
 	var h: Dictionary = TroopDefs.HORSES[m["horse"]]
-	chk("山貓騎士：裝甲 60%、披甲戰馬 160 血 25% 減傷、大盾、投擲斧 10 把（落馬後照帶）", is_equal_approx(m["armor_reduce"], 0.60) and m["shield"] and float(h["hp"]) == 160.0
+	chk("山貓騎士：裝甲 62%、披甲戰馬 160 血 25% 減傷、大盾、投擲斧 10 把（落馬後照帶）", is_equal_approx(m["armor_reduce"], 0.62) and m["shield"] and float(h["hp"]) == 160.0
 		and is_equal_approx(h["armor_reduce"], 0.25) and int(m["ammo"]) == 10 and int(foot["ammo"]) == 10 and int(foot["unit"]) == 0, "%s %s" % [m["ammo"], foot["ammo"]])
 	chk("山貓騎士不在 D 國預設軍團", not TroopTree.army_rows("d", 100).any(func(r: Dictionary) -> bool: return r["loadout"] == "tt:d:d_lynx"))
 	for q in [["d:lynx35", 35, 30], ["d:lynx25", 25, 21], ["d:lynx20", 20, 17]]:
