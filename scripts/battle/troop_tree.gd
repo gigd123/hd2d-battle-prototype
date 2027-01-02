@@ -86,8 +86,7 @@ const A_HEAVY := {"head": "helmet", "body": "mail", "hands": "gauntlets", "legs"
 const A_LIGHT_MED := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "leg_wraps"}  # 27%
 const A_MAIL_LIGHT := {"head": "helmet", "body": "mail", "hands": "gloves", "legs": "none"}           # 40%（精銳狂戰士的外觀；數值 2026-12-16 改 42%，見 nation_d.gd）
 const A_MED_HEAVY := {"head": "helmet", "body": "brigandine", "hands": "gauntlets", "legs": "boots"} # 55%
-const A_PLATE := {"head": "helmet", "body": "plate", "hands": "gauntlets", "legs": "greaves"}         # 69%（極重型）
-const A_ROYAL := {"head": "great_helm", "body": "heavy_plate", "hands": "gauntlets", "legs": "greaves", "total": 0.72}     # 72%（頂級重型；四件相加是 75%，兵種維持原本的 72%）
+const A_ROYAL := {"head": "great_helm", "body": "heavy_plate", "hands": "gauntlets", "legs": "greaves"}     # 75%（頂級重型；Leo 2027-01-03 改照四件相加，原本壓成 72%）
 # 2026-12-16 C 伊斯卡爾王國、E 艾森哈特王國（Leo：E 的盔甲比其他國家多一些；C 精銳步兵不超過 D 精銳重裝 69%）
 ## 特殊兵種自己的身體盔甲（2026-12-31），四件相加就是那個兵種的總減傷
 const A_GALE := {"head": "helmet", "body": "gale_plate", "hands": "gauntlets", "legs": "greaves"}          # 65%

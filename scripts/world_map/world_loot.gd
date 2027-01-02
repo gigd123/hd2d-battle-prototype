@@ -22,6 +22,7 @@ const RENAMED := {"armor:mail:b": "armor:shanwen:b", "armor:brigandine:b": "armo
 	"armor:brigandine:b:elite_buren": "armor:elite_buren:b", "armor:mail:b:modao": "armor:modao:b", "armor:brigandine:b:mirror": "armor:mirror:b", "armor:mail:b:elite_modao": "armor:elite_modao:b",
 	"armor:helmet:b:iron_pot": "armor:light_helm:b:iron_pot", "armor:helmet:b:hide_dome": "armor:light_helm:b:hide_dome", "armor:helmet:b:mask": "armor:great_helm:b:mask",      # 2027-01-02 步兵的頭盔每階變好
 	"armor:helmet:a:kettle": "armor:light_helm:a:kettle", "armor:mail:a:plate_tabard": "armor:plate_tabard:a",
+	"armor:gambeson:a:squire": "armor:squire_coat:a", "armor:mail:a:breast_mail": "armor:breast_mail:a", "armor:helmet:a:coif": "armor:thick_hood:a:coif", "armor:helmet:a:nasal": "armor:light_helm:a:nasal",
 	"armor:mail:c:fur_scale": "armor:fur_scale:c", "armor:helmet:c:bear": "armor:great_helm:c:bear",
 	"armor:mail:d:heavy_pelt": "armor:heavy_pelt:d", "armor:plate:d": "armor:guard_mail:d", "armor:gambeson:d:wolf": "armor:wolf:d",
 	"armor:helmet:d:gilded": "armor:great_helm:d:gilded", "armor:helmet:d:wolf_mask": "armor:great_helm:d:wolf_mask",

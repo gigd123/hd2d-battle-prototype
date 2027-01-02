@@ -7,12 +7,12 @@ extends NationRigs
 
 const SETS := {
 	# 騎士線
-	"a_squire": ["armor_mail_surcoat", "helm_coif", "shield_heater_plain", "weapon_sword", "lance_plain"],
+	"a_squire": ["armor_squire_surcoat", "helm_coif", "shield_heater_plain", "weapon_sword", "lance_plain"],
 	"a_noble_cav": ["armor_mail_breastplate", "helm_nasal", "shield_heater_pale", "weapon_sword", "lance_pennon"],
 	"a_knight": ["armor_plate_jupon", "helm_open_bascinet", "shield_heater_bend", "weapon_sword", "lance_blue"],
 	"a_heavy_knight": ["armor_full_plate", "helm_great_plume", "shield_quartered", "weapon_sword", "lance_painted"],
 	# 輕騎線
-	"a_militia_rider": ["armor_linen_tunic", "helm_leather_cap", "shield_round_small", "weapon_sword"],
+	"a_militia_rider": ["armor_rider_tunic", "helm_leather_cap", "shield_round_small", "weapon_sword"],
 	"a_light_cav": ["armor_leather_jerkin", "helm_skullcap", "shield_heater_plain", "weapon_sword"],
 	# 步兵線
 	"a_militia": ["armor_linen_tunic", "helm_hood", "shield_round_small"],
@@ -208,10 +208,10 @@ static func lance_painted(root: Node3D) -> void:
 ## ---- 騎士線 1～3 階 ----
 
 ## 鎖甲＋藍布罩袍，沒有鐵甲片（貴族侍從）
-static func armor_mail_surcoat(root: Node3D) -> void:
+static func armor_mail_surcoat(root: Node3D, glove := LEATHER_D) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
-	_limbs(root, {"arm": MAIL, "arm_n": "MailUpper", "fore": LEATHER, "glove": LEATHER_D, "thigh": Color(0.30, 0.26, 0.21), "shin": LEATHER_D, "boot": LEATHER_D, "w": 0.98})
+	_limbs(root, {"arm": MAIL, "arm_n": "MailUpper", "fore": LEATHER, "glove": glove, "thigh": Color(0.30, 0.26, 0.21), "shin": LEATHER_D, "boot": LEATHER_D, "w": 0.98})
 	_loft(spine, "Mail", [[0.50, 0.12, 0.11], [0.43, 0.205, 0.145], [0.25, 0.20, 0.165], [0.0, 0.175, 0.15]], MAIL)
 	_loft(spine, "Tabard", [[0.46, 0.155, 0.142], [0.25, 0.195, 0.175], [0.05, 0.180, 0.155], [-0.03, 0.182, 0.158]], A_BLUE)
 	_loft(hips, "MailSkirt", [[0.05, 0.17, 0.145], [-0.24, 0.235, 0.205]], MAIL)
@@ -374,11 +374,21 @@ const LINEN := Color(0.50, 0.44, 0.33)       # 沒染色的粗布
 const LINEN_D := Color(0.33, 0.28, 0.21)
 
 
+## 戴毛線手套的兩種（貴族侍從、民兵騎手）；毛線手套都用 WOOL_GLOVE 這個顏色
+const WOOL_GLOVE := Color(0.60, 0.55, 0.45)
+static func armor_squire_surcoat(root: Node3D) -> void:
+	armor_mail_surcoat(root, WOOL_GLOVE)
+
+
+static func armor_rider_tunic(root: Node3D) -> void:
+	armor_linen_tunic(root, WOOL_GLOVE)
+
+
 ## 粗布短衣，沒有盔甲，只有深藍的領口與下襬滾邊（民兵）
-static func armor_linen_tunic(root: Node3D) -> void:
+static func armor_linen_tunic(root: Node3D, glove := SKIN) -> void:
 	var hips := _j(root, "Hips")
 	var spine := _j(root, "Spine")
-	_limbs(root, {"arm": LINEN, "fore": LINEN_D, "glove": SKIN, "thigh": LINEN_D, "shin": Color(0.36, 0.31, 0.24), "boot": LEATHER_D, "w": 0.94})
+	_limbs(root, {"arm": LINEN, "fore": LINEN_D, "glove": glove, "thigh": LINEN_D, "shin": Color(0.36, 0.31, 0.24), "boot": LEATHER_D, "w": 0.94})
 	_loft(spine, "Tunic", [[0.48, 0.12, 0.11], [0.41, 0.19, 0.14], [0.25, 0.190, 0.160], [0.0, 0.170, 0.146]], LINEN)
 	_loft(hips, "Skirt", [[0.08, 0.176, 0.152], [-0.12, 0.215, 0.188], [-0.26, 0.245, 0.215]], LINEN)
 	_loft(hips, "SkirtHem", [[-0.23, 0.243, 0.213], [-0.29, 0.254, 0.224]], A_BLUE)

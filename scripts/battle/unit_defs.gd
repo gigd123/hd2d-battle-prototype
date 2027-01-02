@@ -133,7 +133,7 @@ const ARMORS := {
 	"helmet": {"name": "鐵盔", "part": "head", "reduce": 0.12},
 	"gambeson": {"name": "棉甲", "part": "body", "reduce": 0.1},
 	"mail": {"name": "鎖子甲", "part": "body", "reduce": 0.25},
-	"plate": {"name": "板甲", "part": "body", "reduce": 0.4},
+	"plate": {"name": "板甲", "part": "body", "reduce": 0.42},
 	"gloves": {"name": "皮手套", "part": "hands", "reduce": 0.03},
 	"gauntlets": {"name": "鐵手甲", "part": "hands", "reduce": 0.07},
 	"boots": {"name": "皮靴", "part": "legs", "reduce": 0.04},
@@ -156,6 +156,8 @@ const ARMORS := {
 	"fur_boots": {"name": "毛皮鞋", "part": "legs", "reduce": 0.01},      # 北方（伊斯卡爾、黑林、蒼原）
 	"light_mail": {"name": "輕鎖子甲", "part": "body", "reduce": 0.23},      # 瓦爾德馬克步兵（Leo：同階要略低於承胤）
 	"plate_tabard": {"name": "胸甲罩袍", "part": "body", "reduce": 0.27},
+	"squire_coat": {"name": "侍從罩袍", "part": "body", "reduce": 0.14},      # 瓦爾德馬克貴族侍從、貴族騎兵（1、2 階）
+	"breast_mail": {"name": "胸甲鎖子甲", "part": "body", "reduce": 0.34},
 	"fur_scale": {"name": "毛邊鱗片甲", "part": "body", "reduce": 0.29},      # 伊斯卡爾重步兵
 	# 斯卡德海姆步兵：減傷略高於或等於伊斯卡爾、略低於承胤（Leo 2027-01-02；強在技能與斧頭）
 	"heavy_pelt": {"name": "毛皮重鎖甲", "part": "body", "reduce": 0.29},

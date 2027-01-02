@@ -8,8 +8,7 @@ extends RefCounted
 ## 國 → 編號 → [名字, 借用哪個圖層（"" = 自己的）, true = 名字前面不加國名]。編號一國之內不重複
 const STYLES := {
 	"a": {
-		"padded_jack": ["短棉甲"], "riveted": ["鉚釘布甲"], "jerkin": ["皮背心"], "squire": ["侍從罩袍", "body_a_mail"],
-		"breast_mail": ["胸甲鎖子甲"],
+		"padded_jack": ["短棉甲"], "riveted": ["鉚釘布甲"], "jerkin": ["皮背心"],
 		"skullcap": ["圓頂盔"], "light_cap": ["圓頂輕盔", "helm_a_skullcap"], "kettle": ["寬邊盔"], "beaked": ["尖嘴盔"], "coif": ["鎖甲頭巾"], "nasal": ["護鼻盔"],
 		"archer_kettle": ["弓手寬邊盔", "helm_a_kettle"], "rider_cap": ["輕騎圓頂盔", "helm_a_skullcap"],
 		"gale": ["疾風盔", "", true], "ironrock": ["鐵岩盔", "", true],
@@ -50,8 +49,8 @@ const BASE := {
 }
 ## 兵種外型（UnitDefs 的 look）→ [身體, 頭] 的編號；"" 或沒列 = 基本款
 const LOOKS := {
-	"a_archer": ["padded_jack", "archer_kettle"], "a_crossbow": ["riveted", "skullcap"], "a_light_cav": ["jerkin", "rider_cap"], "a_squire": ["squire", "coif"],
-	"a_spearman": ["", "light_cap"], "a_swordsman": ["", "kettle"], "a_heavy_inf": ["", "beaked"], "a_noble_cav": ["breast_mail", "nasal"],
+	"a_archer": ["padded_jack", "archer_kettle"], "a_crossbow": ["riveted", "skullcap"], "a_light_cav": ["jerkin", "rider_cap"], "a_squire": ["", "coif"], "w_a_tobin": ["", "coif"],
+	"a_spearman": ["", "light_cap"], "a_swordsman": ["", "kettle"], "a_heavy_inf": ["", "beaked"], "a_noble_cav": ["", "nasal"],
 	"k_a_gale": ["", "gale"], "k_a_ironrock": ["", "ironrock"],
 	"b_crossbow": ["xbow_scale", "iron_hat"], "v_b_suheng": ["xbow_scale", ""], "b_light_cav": ["rider_vest", "rider_pot"],
 	"b_spearman": ["short_scale", "iron_pot"], "b_heavy_spear": ["", "buren_helm"], "b_dao_shield": ["hide_scale", "hide_dome"],

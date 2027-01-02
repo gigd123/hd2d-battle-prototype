@@ -71,7 +71,7 @@ func _ready() -> void:
 		chk("範例國：長槍兵改名、改接特色兵", ex["troops"]["inf_spearman"]["name"] == "鐵盔長槍兵"
 			and (ex["troops"]["inf_spearman"]["upgrades"] as Array).has("ex_halberd_guard"))
 		var hg := UnitDefs.get_def(UnitDefs.index_of("tt:example:ex_halberd_guard"))
-		chk("範例國：特色兵 禁衛長戟兵 熟練度 80（國家的階級規則）、板甲 69%", int(hg["prof"]["polearm"]) == 80 and is_equal_approx(hg["armor_reduce"], 0.69),
+		chk("範例國：特色兵 禁衛長戟兵 熟練度 80（國家的階級規則）、板甲 71%", int(hg["prof"]["polearm"]) == 80 and is_equal_approx(hg["armor_reduce"], 0.71),
 			"%s %.2f" % [hg["prof"]["polearm"], hg["armor_reduce"]])
 		var mk := UnitDefs.get_def(UnitDefs.index_of("tt:example:arc_marksman"))
 		chk("範例國：神射手弓熟練度 100（兵種覆寫）、短刀熟練度 80", int(mk["prof"]["bow"]) == 100 and int(mk["prof"]["one_hand"]) == 80)
@@ -110,7 +110,7 @@ func _ready() -> void:
 	var ta: Dictionary = TroopTree.faction("a")["troops"]
 	chk("A 國騎士線從貴族侍從起步（不是民兵）", int(ta["a_squire"]["tier"]) == 1 and (ta["a_squire"]["upgrades"] as Array).has("a_noble_cav"))
 	var royal := UnitDefs.get_def(UnitDefs.index_of("tt:a:a_heavy_knight"))
-	chk("重裝騎士：第 4 階熟練度 80、盔甲 72%、皇家戰馬", int(royal["prof"]["polearm"]) == 80 and is_equal_approx(royal["armor_reduce"], 0.72) and royal["horse"] == "royal_horse_a",
+	chk("重裝騎士：第 4 階熟練度 80、盔甲 75%、皇家戰馬", int(royal["prof"]["polearm"]) == 80 and is_equal_approx(royal["armor_reduce"], 0.75) and royal["horse"] == "royal_horse_a",
 		"%s %.2f %s" % [royal["prof"]["polearm"], royal["armor_reduce"], royal["horse"]])
 	var hx := UnitDefs.get_def(UnitDefs.index_of("tt:b:b_heavy_xbow"))
 	chk("B 國重弩兵：用 B 國的重弩、帶反重甲標籤", hx["weapon_id"] == "heavy_crossbow_b" and (hx["tags"] as Array).has("anti_armor"), "%s %s" % [hx["weapon_id"], hx["tags"]])
@@ -128,7 +128,7 @@ func _ready() -> void:
 	for f in [ta, tb, TroopTree.faction("c")["troops"], td, TroopTree.faction("e")["troops"]]:
 		for id in f:
 			for up in f[id]["upgrades"]:
-				if f[id]["line"] == f[up]["line"] and (f[id]["line"] == "infantry" and up != "d_berserker" or id in ["b_crossbow", "b_heavy_xbow", "c_archer", "c_strongbow", "d_javelin", "d_archer", "e_xbow", "e_elite_xbow", "e_heavy_xbow", "b_levy_rider", "b_armored_cav", "c_cav", "c_knight"]):      # 狂戰士身體變薄是刻意的
+				if f[id]["line"] == f[up]["line"] and (f[id]["line"] == "infantry" and up != "d_berserker" or id in ["b_crossbow", "b_heavy_xbow", "c_archer", "c_strongbow", "d_javelin", "d_archer", "e_xbow", "e_elite_xbow", "e_heavy_xbow", "a_militia_rider", "a_squire", "a_noble_cav", "a_knight", "b_levy_rider", "b_armored_cav", "c_cav", "c_knight"]):      # 狂戰士身體變薄是刻意的
 					var same := UnitDefs.ARMOR_PARTS.filter(func(p): return float(UnitDefs.ARMORS[f[up]["armor"][p]]["reduce"]) <= float(UnitDefs.ARMORS[f[id]["armor"][p]]["reduce"]))
 					chk("升階，頭、身體、手、腳都變好：%s → %s" % [f[id]["name"], f[up]["name"]], same.is_empty(), "沒變好的 %s" % [same])
 	# Leo 2027-01-02：所有兵種至少有鞋子，第 2 階起至少有皮手套（通用樹是測試用的，不算）
@@ -161,7 +161,7 @@ func _ready() -> void:
 	chk("重裝騎士拿騎槍、另外帶劍（換過去再換回來是同一人）", float(royal["couch_dmg"]) > 0.0 and alt >= 0 and float(UnitDefs.get_def(alt)["couch_dmg"]) == 0.0
 		and int(UnitDefs.get_def(alt)["alt"]) == UnitDefs.index_of("tt:a:a_heavy_knight"), UnitDefs.get_def(maxi(alt, 0))["name"])
 	var rdis := UnitDefs.get_def(int(royal["dismount"]))
-	chk("騎槍騎士落馬後拿劍（不是騎槍）、盔甲還在", rdis["weapon_id"] == "cav_sword" and is_equal_approx(rdis["armor_reduce"], 0.72), rdis["weapon_id"])
+	chk("騎槍騎士落馬後拿劍（不是騎槍）、盔甲還在", rdis["weapon_id"] == "cav_sword" and is_equal_approx(rdis["armor_reduce"], 0.75), rdis["weapon_id"])
 	var rbr := UnitDefs.get_def(int(royal["broken"]))
 	chk("騎槍騎士盾破了：換武器也沒有盾", not UnitDefs.get_def(int(rbr["alt"]))["shield"] and not rbr["shield"])
 	chk("重裝騎士技能：近戰 6（傷害 ×1.18）、騎術 6", is_equal_approx(float(royal["dmg_min"]), 13.0 * 1.18) and int(royal["skills"].get("riding", 0)) == 6,

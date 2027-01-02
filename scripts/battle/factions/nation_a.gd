@@ -9,7 +9,11 @@ extends RefCounted
 
 ## 騎士線的隨機武器組（每一階換成那一階的騎兵盾與騎槍）。比重：帶騎槍的 7、只拿近戰的 5（重裝騎士 13 比 7）；錘、斧各 1
 ## 步兵（Leo 2027-01-02）：每升一階，頭、身體、手、腳都比前一階好；同階的總減傷略低於承胤（42%、52～54%）
-const A_SQUIRE := {"head": "helmet", "body": "gambeson", "hands": "gloves", "legs": "leather_shoes"}              # 26%
+const A_RIDER1 := {"head": "none", "body": "none", "hands": "wool_gloves", "legs": "leather_shoes"}                # 3%（民兵騎手）
+## 騎士線（Leo 2027-01-03）：侍從 → 貴族騎兵 → 騎士 → 重裝騎士，四個部位每階都變好，同階是五國騎兵裡最硬的一線
+const A_SQUIRE := {"head": "thick_hood", "body": "squire_coat", "hands": "wool_gloves", "legs": "leg_wraps"}       # 25%
+const A_NOBLE2 := {"head": "light_helm", "body": "breast_mail", "hands": "gloves", "legs": "boots"}                # 51%
+const A_KNIGHT3 := {"head": "helmet", "body": "plate", "hands": "studded_gloves", "legs": "studded_greaves"}       # 66%
 const A_SPEAR2 := {"head": "light_helm", "body": "gambeson", "hands": "gloves", "legs": "leg_wraps"}               # 25%
 const A_SWORD2 := {"head": "light_helm", "body": "light_mail", "hands": "gloves", "legs": "boots"}                 # 40%
 const A_HEAVY3 := {"head": "helmet", "body": "plate_tabard", "hands": "studded_gloves", "legs": "studded_greaves"} # 51%
@@ -79,21 +83,21 @@ const FACTION := {
 		{"id": "a_crossbow", "name": "瓦爾德馬克弩兵", "look": "a_crossbow", "line": "archer", "tier": 2, "kit": {"weapon": "crossbow", "sidearm": "sword"}, "armor": TroopTree.A_LIGHT_MED,
 			"tags": ["anti_armor"], "upgrades": []},
 		# --- 騎兵線（民兵起點）：民兵騎手 → 輕騎兵 ---
-		{"id": "a_militia_rider", "name": "瓦爾德馬克民兵騎手", "look": "a_militia_rider", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_SHOES,
+		{"id": "a_militia_rider", "name": "瓦爾德馬克民兵騎手", "look": "a_militia_rider", "line": "cavalry", "tier": 1, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": A_RIDER1,
 			"horse": "light_horse_a_militia", "upgrades": ["a_light_cav"]},
 		{"id": "a_light_cav", "name": "瓦爾德馬克輕騎兵", "look": "a_light_cav", "line": "cavalry", "tier": 2, "kit": {"weapon": "cav_sword", "shield": "cav_small"}, "armor": TroopTree.A_LIGHT,
 			"horse": "light_horse_a", "tags": ["skirmish"], "upgrades": []},
 		# --- 騎士線（貴族起點）：貴族侍從 → 貴族騎兵 → 騎士 → 重裝騎士（武器每人隨機）---
 		{"id": "a_squire", "name": "瓦爾德馬克貴族侍從", "look": "a_squire", "line": "cavalry", "tier": 1, "mix": MIX_T1, "armor": A_SQUIRE,
 			"horse": "warhorse_a_squire", "origin": "貴族（騎士線不從民兵開始）", "upgrades": ["a_noble_cav"]},
-		{"id": "a_noble_cav", "name": "瓦爾德馬克貴族騎兵", "look": "a_noble_cav", "line": "cavalry", "tier": 2, "mix": MIX_T2, "armor": TroopTree.A_HEAVY,
+		{"id": "a_noble_cav", "name": "瓦爾德馬克貴族騎兵", "look": "a_noble_cav", "line": "cavalry", "tier": 2, "mix": MIX_T2, "armor": A_NOBLE2,
 			"horse": "warhorse_a_noble", "tags": ["avoid_spears"], "upgrades": ["a_knight"]},
-		{"id": "a_knight", "name": "瓦爾德馬克騎士", "look": "a_knight", "line": "cavalry", "tier": 3, "mix": MIX_T3, "armor": TroopTree.A_PLATE,
+		{"id": "a_knight", "name": "瓦爾德馬克騎士", "look": "a_knight", "line": "cavalry", "tier": 3, "mix": MIX_T3, "armor": A_KNIGHT3,
 			"horse": "heavy_horse_a", "tags": ["avoid_spears"], "upgrades": ["a_heavy_knight"]},
 		{"id": "a_heavy_knight", "name": "瓦爾德馬克重裝騎士", "look": "a_heavy_knight", "line": "cavalry", "tier": 4, "mix": MIX_T4, "armor": TroopTree.A_ROYAL,
 			"horse": "royal_horse_a", "tags": ["avoid_spears"], "upgrades": []},
 		# --- 兩支領主私兵（Leo 2026-12-27）：獨立兵種線、直接就是第 4 階，不進國家預設軍團。減傷是 Leo 給的數字，直接寫在 over ---
-		# 疾風騎士：跑得快的重裝騎士，盔甲比重裝騎士（72%）薄一點
+		# 疾風騎士：跑得快的重裝騎士，盔甲比重裝騎士（75%）薄一點
 		{"id": "a_gale", "name": "疾風騎士", "look": "k_a_gale", "line": "cavalry", "tier": 4, "start": true, "lord_only": "愛德華與葛蘭特",
 			"mix": MIX_GALE, "armor": TroopTree.A_GALE, "horse": "gale_horse", "tags": ["avoid_spears"], "origin": "領主的私兵（不從民兵開始，沒有更高階）", "upgrades": []},
 		# 鐵岩騎士：慢而硬，沒有騎槍。馬上先射兩支弩再衝，下馬步戰時也先射弩再近戰；鐵岩錘專打重甲

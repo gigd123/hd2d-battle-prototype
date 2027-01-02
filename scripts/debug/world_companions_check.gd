@@ -196,7 +196,7 @@ func _wear() -> void:
 		var d := UnitDefs.get_def(l)
 		at[d["id"]] = d
 	var got: Dictionary = at["cp:a_colette"]
-	chk("減傷照穿的算；直接寫減傷的兵種加減差額", absf(got["armor_reduce"] - 0.41) < 0.001 and absf(at["cp:b_qi"]["armor_reduce"] - (0.75 - 0.10)) < 0.001, "%.2f、%.2f" % [got["armor_reduce"], at["cp:b_qi"]["armor_reduce"]])
+	chk("減傷照穿的算；直接寫減傷的兵種加減差額", absf(got["armor_reduce"] - 0.43) < 0.001 and absf(at["cp:b_qi"]["armor_reduce"] - (0.75 - 0.10)) < 0.001, "%.2f、%.2f" % [got["armor_reduce"], at["cp:b_qi"]["armor_reduce"]])
 	chk("外觀跟著變，落馬、換武器也是同一身", got["look"] == "wear~look_a_militia_archer~face_a_colette+body_a_plate+hair_a_colette+tail_a_colette+quiver"
 		and at.keys().filter(func(k): return k.begins_with("cp:b_qi")).all(func(k): return "body_own_b_qi+helm_a_leather_cap" in at[k]["look"]), str(got["look"]))
 	chk("大廳、旅店裡看到的也是這一身", WorldCompanions.look(w, "a_colette").contains("body_a_plate") and own != WorldCompanions.look(w, "a_colette"))
