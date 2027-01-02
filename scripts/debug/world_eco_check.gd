@@ -557,6 +557,12 @@ func _shop_rules() -> void:
 	var g: Dictionary = w.eco["gear"]
 	w.eco["goods"] = {"armor:mail": 1, "armor:plate": 1, "shield:large_shield": 1, "shield:pavise": 1, "horse:snow_deer": 1, "horse:war_elephant": 1, "weapon:modao": 1, "weapon:sword": 1, "weapon:lance": 1}
 	chk("穿盔甲、換一件舊的回到行李", WorldGear.wear(w, "armor:mail") and WorldGear.wear(w, "armor:plate") and g["body"] == "armor:plate" and w.eco["goods"]["armor:mail"] == 1 and not w.eco["goods"].has("armor:plate") and WorldGear.reduce(w) == 40)
+	var old_gear: Dictionary = g.duplicate(true)
+	g.merge({"head": "armor:steel_great_helm", "body": "armor:steel_plate", "hands": "armor:steel_gauntlets", "legs": "armor:steel_greaves"}, true)
+	var best := ["steel_great_helm", "steel_plate", "steel_gauntlets", "steel_greaves"].reduce(func(a, k): return a + float(UnitDefs.ARMORS[k]["reduce"]), 0.0) as float
+	chk("玩家、夥伴穿齊最好的四件可以超過士兵的 80%，最多 90%", WorldGear.reduce(w) == roundi(minf(best, 0.9) * 100.0)
+		and is_equal_approx(WorldCompanions.reduce({"armor": {}}, {"head": g["head"], "body": g["body"], "hands": g["hands"], "legs": g["legs"]}), minf(best, 0.9)), "%d%%" % WorldGear.reduce(w))
+	g.merge(old_gear, true)
 	chk("換盾、換馬；方盾、戰象、騎槍不能用", WorldGear.wear(w, "shield:large_shield") and WorldGear.wear(w, "horse:snow_deer") and w.eco["goods"]["horse:warhorse"] == 1
 		and not WorldGear.wear(w, "shield:pavise") and not WorldGear.wear(w, "horse:war_elephant") and not WorldGear.wear(w, "weapon:lance"))
 	var cav := ["cav_sword", "cav_axe", "cav_mace", "cav_greatsword"]

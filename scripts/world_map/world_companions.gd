@@ -448,11 +448,11 @@ static func armor(t: Dictionary, wear: Dictionary) -> Dictionary:
 
 ## 現在總共減傷幾成。有些兵種的減傷是直接寫的（kit 的 over），換掉幾件就加減幾件的差
 static func reduce(t: Dictionary, wear: Dictionary) -> float:
-	var own := UnitDefs.armor_reduce(t["armor"])
+	var own := UnitDefs.armor_reduce(t["armor"], UnitDefs.ARMOR_CAP_HERO)
 	var kit = t.get("kit", {})
 	if kit is Dictionary and kit.get("over", {}).has("armor_reduce"):
-		return clampf(float(kit["over"]["armor_reduce"]) + UnitDefs.armor_reduce(armor(t, wear)) - own, 0.0, UnitDefs.ARMOR_CAP)
-	return UnitDefs.armor_reduce(armor(t, wear))
+		return clampf(float(kit["over"]["armor_reduce"]) + UnitDefs.armor_reduce(armor(t, wear), UnitDefs.ARMOR_CAP_HERO) - own, 0.0, UnitDefs.ARMOR_CAP_HERO)
+	return UnitDefs.armor_reduce(armor(t, wear), UnitDefs.ARMOR_CAP_HERO)
 
 
 ## 有給盔甲時畫成哪一套圖（WearSet 的名字）；base = 原本的外型。頭、身體都沒換就照原本的

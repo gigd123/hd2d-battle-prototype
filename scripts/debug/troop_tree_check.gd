@@ -235,6 +235,13 @@ func _ready() -> void:
 	var gk := UnitDefs.get_def(UnitDefs.index_of("tt:e:e_grand_knight"))
 	chk("E 艾森哈特禁衛騎士：第 5 階、盔甲 80%（上限）、鋼鐵披甲戰馬", int(gk["tier"]) == 5 and is_equal_approx(gk["armor_reduce"], 0.80) and gk["horse"] == "steel_horse",
 		"%d %.2f %s" % [gk["tier"], gk["armor_reduce"], gk["horse"]])
+	# 減傷上限（Leo 2027-01-02）：士兵 80%，玩家、領主、夥伴 90%
+	var ek := UnitDefs.get_def(UnitDefs.index_of("ld:e_king"))
+	var full := {"head": "steel_great_helm", "body": "steel_plate", "hands": "steel_gauntlets", "legs": "steel_greaves"}
+	var full_sum: float = ["head", "body", "hands", "legs"].reduce(func(a, p): return a + float(UnitDefs.ARMORS[full[p]]["reduce"]), 0.0)
+	chk("減傷上限：士兵都不超過 80%，穿同一套的國王可以超過、最多 90%（落馬後一樣）", range(UnitDefs.count()).all(func(i): return UnitDefs.is_hero(UnitDefs.get_def(i)["id"]) or float(UnitDefs.get_def(i)["armor_reduce"]) <= 0.8001)
+		and is_equal_approx(ek["armor_reduce"], minf(full_sum, 0.9)) and is_equal_approx(UnitDefs.get_def(int(ek["dismount"]))["armor_reduce"], minf(full_sum, 0.9))
+		and is_equal_approx(UnitDefs.armor_reduce({"total": 0.95}, UnitDefs.ARMOR_CAP_HERO), 0.9), "%.2f" % ek["armor_reduce"])
 	# 2026-12-24 Leo：大騎士的技能、熟練度不能輸給低一階的騎兵，騎術 6 → 8，所以比 A 重裝騎士快一點點
 	var gs := float(TroopDefs.HORSES[gk["horse"]].get("speed", 1.0)) * float(gk["spd_mult"])
 	var rs := float(TroopDefs.HORSES[royal["horse"]].get("speed", 1.0)) * float(royal["spd_mult"])
@@ -451,6 +458,8 @@ func _check_lords() -> void:
 						bad.append("%s %s" % [p[0], k])
 				elif k != "ws" and p[0] == cid and k in ["faction", "troop", "tier"] and kit > 0:
 					continue                            # 隨機裝備的第二組以後沒有帶兵種資訊
+				elif k == "armor_reduce" and is_equal_approx(minf(float(a[k]), UnitDefs.ARMOR_CAP), float(b[k])):
+					continue                            # 同一套盔甲，領主的減傷上限比士兵高（ARMOR_CAP_HERO）
 				elif k != "ws" and str(a[k]) != str(b[k]):
 					bad.append("%s %s：%s≠%s" % [p[0], k, a[k], b[k]])
 			if not FileAccess.file_exists("res://art/hd/look_%s/%s.json" % [a["look"], a["layer"]]):

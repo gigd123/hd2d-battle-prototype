@@ -120,7 +120,7 @@ static func armor(ui: WorldMapUi, id: String, back: Callable) -> void:
 	var wear := WorldCompanions.worn(w, id)
 	var again := func(): armor(ui, id, back)
 	var box := ui._open_window(Lang.t("{0}的盔甲", [WorldCompanions.def(id)["name"]]))
-	ui._label(box, 18).text = Lang.t("盔甲總減傷 {0}%（最多 {1}%）", [roundi(WorldCompanions.reduce(t, wear) * 100.0), roundi(UnitDefs.ARMOR_CAP * 100.0)])
+	ui._label(box, 18).text = Lang.t("盔甲總減傷 {0}%（最多 {1}%）", [roundi(WorldCompanions.reduce(t, wear) * 100.0), roundi(UnitDefs.ARMOR_CAP_HERO * 100.0)])
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 48)
 	box.add_child(cols)

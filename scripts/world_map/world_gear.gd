@@ -174,4 +174,4 @@ static func better(w: WorldState, id: String) -> int:
 
 
 static func reduce(w: WorldState) -> int:
-	return roundi(UnitDefs.armor_reduce(armor(w)) * 100.0)
+	return roundi(UnitDefs.armor_reduce(armor(w), UnitDefs.ARMOR_CAP_HERO) * 100.0)

@@ -33,7 +33,7 @@ extends RefCounted
 ##   guard_charge  舉盾時，從舉盾方向撞來的騎兵衝撞（傷害、擊退）倍率
 ##   set_spear     長槍截停：衝鋒的騎兵從正面（面向左右各 60° 內）衝進攻擊距離時，被刺中的傷害倍率（0 = 不會截停；攻擊距離還要至少 1.9）
 ##   set_slow      長槍截停：截停後馬速剩多少（長槍 0.25、大劍 0.5）
-##   armor_reduce  盔甲總減傷（0～ARMOR_CAP）：這個人受到的所有傷害（近戰、箭、衝撞、玩家）× (1 − armor_reduce)
+##   armor_reduce  盔甲總減傷（0～ARMOR_CAP，領主與夥伴 ARMOR_CAP_HERO）：這個人受到的所有傷害（近戰、箭、衝撞、玩家）× (1 − armor_reduce)
 ##   foot_bow      騎射手自己下馬後拿弓步戰的配置（-1 = 沒有）；落馬照 dismount
 ##   dismount      落馬後換成哪個配置的編號（-1 = 沒有；騎兵配置才有，見 ALL 的 "dismount"）
 ##   broken        盾被打破後換成哪個配置的編號（-1 = 沒有盾或不會破；同一把武器、沒有盾，見 ALL 的 "broken"）
@@ -125,6 +125,8 @@ const SHIELDS := {
 ## 除了 "none"，下面幾件是示意（還沒有配置用到，數值待定）
 const ARMOR_PARTS := ["head", "body", "hands", "legs"]
 const ARMOR_CAP := 0.8
+## 玩家、領主、夥伴的上限（Leo 2027-01-02）：只有他們能超過士兵的 80%
+const ARMOR_CAP_HERO := 0.9
 const ARMORS := {
 	"none": {"name": "無", "part": "", "reduce": 0.0},
 	"leather_cap": {"name": "皮帽", "part": "head", "reduce": 0.05},
@@ -270,11 +272,16 @@ const ALL := [
 const PLAYER_SHIELD := "inf_shield"
 
 
-## 四部位盔甲的總減傷：各部位 reduce 加起來，最多 ARMOR_CAP（玩家也用這個）
+## 領主（"ld:…"）、夥伴（"cp:…"）的配置，包含他們落馬、盾破後的
+static func is_hero(id: String) -> bool:
+	return id.begins_with("ld:") or id.begins_with("cp:")
+
+
+## 四部位盔甲的總減傷：各部位 reduce 加起來，最多 cap（士兵 ARMOR_CAP；玩家、領主、夥伴 ARMOR_CAP_HERO）
 ## 盔甲可以多一欄 total：這個兵種的總減傷不等於四件相加時直接寫
-static func armor_reduce(armor: Dictionary) -> float:
+static func armor_reduce(armor: Dictionary, cap := ARMOR_CAP) -> float:
 	if armor.has("total"):
-		return minf(float(armor["total"]), ARMOR_CAP)
+		return minf(float(armor["total"]), cap)
 	var total := 0.0
 	for part in ARMOR_PARTS:
 		var a: Dictionary = ARMORS.get(armor.get(part, "none"), ARMORS["none"])
@@ -282,7 +289,7 @@ static func armor_reduce(armor: Dictionary) -> float:
 			push_warning("盔甲 %s 不是 %s 部位" % [a["name"], part])
 			continue
 		total += float(a["reduce"])
-	return minf(total, ARMOR_CAP)
+	return minf(total, cap)
 
 
 ## 武器的士兵數值；不在馬上的配置再套 foot（騎兵武器下馬後同一把，只換距離、間隔等，見 WeaponDefs）
@@ -327,7 +334,7 @@ static func _flatten(c: Dictionary) -> Dictionary:
 	for k in SHIELDS[c["shield"]]:
 		if k != "name":
 			r[k] = SHIELDS[c["shield"]][k]
-	r["armor_reduce"] = armor_reduce(c["armor"])
+	r["armor_reduce"] = armor_reduce(c["armor"], ARMOR_CAP_HERO if is_hero(c["id"]) else ARMOR_CAP)
 	r.merge(c.get("over", {}), true)
 	r["id"] = c["id"]
 	r["name"] = c["name"]
