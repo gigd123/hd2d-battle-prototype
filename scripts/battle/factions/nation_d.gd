@@ -124,7 +124,7 @@ const FACTION := {
 		# --- 騎兵線：只有一階（Leo 2026-12-24），少量貴族，直接從第 2 階起；騎兵劍＋盾、不拿騎槍。防具跟第 3 階步兵一樣厚，弱在馬與騎術（Leo 2027-01-02）---
 		# 招募金錢還沒做；之後費用訂得比其他國家的第 2 階騎兵略低
 		{"id": "d_clan_rider", "name": "斯卡德海姆貴族騎兵", "look": "d_light_cav", "line": "cavalry", "tier": 2, "start": true, "kit": {"weapon": "cav_sword", "shield": "cav_shield"},
-			"armor": A_NOBLE_CAV, "horse": "warhorse_d", "tags": ["avoid_spears"], "origin": "貴族（不從民兵開始，沒有更高階）", "upgrades": []},
+			"armor": A_NOBLE_CAV, "horse": "hunter_d", "tags": ["avoid_spears"], "origin": "貴族（不從民兵開始，沒有更高階）", "upgrades": []},
 		# 山貓騎士（Leo 2026-12-27）：貓爪團五位領主的私兵，D 國唯一的重騎兵。長柄單手斧＋大盾，不拿騎槍，衝近時先丟斧（兩袋 10 把，馬上丟、攻城不丟）。
 		# 裝甲 62%（2026-12-27 是 60%，2027-01-02 胸甲 +2）、馬甲 25% 是 Leo 給的數字，直接寫在 over。落馬後沒丟完的斧頭照樣能丟
 		{"id": "d_lynx", "name": "山貓騎士", "look": "y_d_lynx", "line": "cavalry", "tier": 3, "start": true, "lord_only": "貓爪團的領主",
