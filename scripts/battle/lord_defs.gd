@@ -70,7 +70,7 @@ const LORDS := [
 	{"id": "b_cao", "fac": "b", "name": "曹令則", "title": "節度使", "hp": 240, "troop": "b_heavy_dao", "kit": 0},
 	{"id": "b_wei", "fac": "b", "name": "衛長風", "title": "將軍", "hp": 240, "troop": "b_modao", "kit": 0},
 	{"id": "b_shi", "fac": "b", "name": "石崇山", "title": "將軍", "hp": 240, "troop": "b_heavy_spear", "kit": 0},
-	{"id": "b_suheng", "fac": "b", "name": "蘇衡", "title": "太守", "hp": 216, "troop": "b_strongbow", "kit": 0, "home": "b_town_terrace"},
+	{"id": "b_suheng", "fac": "b", "name": "蘇衡", "title": "太守", "hp": 216, "troop": "b_crossbow", "kit": 0, "home": "b_town_terrace"},
 	{"id": "b_fang", "fac": "b", "name": "方仲和", "title": "漕運使", "hp": 240, "troop": "b_heavy_xbow", "kit": 0, "home": "b_town_canal"},
 	{"id": "b_hanlie", "fac": "b", "name": "韓烈", "title": "將軍", "hp": 240, "troop": "b_heavy_spear", "kit": 0, "home": "b_castle_ridge"},
 	{"id": "b_zhou", "fac": "b", "name": "周巨川", "title": "都督", "hp": 240, "troop": "b_heavy_dao", "kit": 0, "home": "b_castle_isle"},

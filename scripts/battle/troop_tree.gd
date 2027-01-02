@@ -342,6 +342,7 @@ static func is_start(t: Dictionary) -> bool:
 ## 已經拿掉的兵種 → 接手的兵種（舊的戰鬥設定、大地圖存檔裡還會有）
 const REPLACED := {
 	"tt:b:b_halberd": "tt:b:b_heavy_spear",
+	"tt:b:b_strongbow": "tt:b:b_crossbow",
 	"tt:d:d_tribal_rider": "tt:d:d_clan_rider",
 	"tt:d:d_light_cav": "tt:d:d_clan_rider",
 }

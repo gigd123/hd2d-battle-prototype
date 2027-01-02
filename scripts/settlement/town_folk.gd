@@ -8,7 +8,7 @@ const LOOKS := {
 	"a": {"guard": ["look_a_spearman", ["body", "shield", "spear"]], "swordsman": ["look_a_swordsman", ["body", "shield", "sword"]],
 		"archer": ["look_a_archer", ["body", "bow"]]},
 	"b": {"guard": ["look_b_spearman", ["body", "shield", "spear"]], "swordsman": ["look_b_dao_shield", ["body", "shield", "sword"]],
-		"archer": ["look_b_strongbow", ["body", "bow"]]},
+		"archer": ["look_b_crossbow", ["body", "crossbow"]]},
 	"c": {"guard": ["look_c_infantry", ["body", "shield", "spear"]], "swordsman": ["look_c_heavy_inf", ["body", "shield", "axe_hl"]],
 		"archer": ["look_c_archer", ["body", "bow"]]},
 	"d": {"guard": ["look_d_sword_warrior", ["body", "shield", "sword"]], "swordsman": ["look_d_heavy_sword", ["body", "shield", "axe_hl"]],

@@ -188,7 +188,7 @@ const ALL := [
 	#                   高階（第 3 階以上）遠程兵帶兩袋箭或弩矢（UnitDefs 配置欄位 ammo_bags），投擲武器最多一袋
 	#   proj_shield     打在盾上的破盾係數（-1 = 跟弓箭一樣）
 	#   proj            畫面上的投射物："arrow" 箭｜"bolt" 弩矢｜"javelin" 投矛｜"axe" 投擲斧（axe_art = 1～3 哪一種外型）
-	# 強弓：射程遠一點、箭重一點，射速一樣（B 國強弓手、D 國精銳弓箭手）
+	# 強弓：射程遠一點、箭重一點，射速一樣（C 國強弓射手、D 國精銳弓箭手）
 	{"id": "bow_strong", "prof": "bow", "name": "強弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
 		"troop": {"range": 46.0, "proj_dmg": 1.25, "pcrit": 0.02, "pierce": 0.1, "ammo": 25}},
@@ -352,10 +352,10 @@ const ALL := [
 		"troop": {"range": 52.0, "shot_cd_min": 6.1, "shot_cd_max": 7.3, "shot_anim": 5.0, "reload": true, "proj_dmg": 2.3, "pcrit": 0.01, "pierce": 0.5,
 			"spread": 0.022, "ammo": 30, "proj_shield": 1.4, "proj": "bolt"}},
 	# ===== 2026-12-24 鴻翼背嵬（B 國長城派系領主的兵；背在身上的第二把武器；箭數 Leo 2026-12-27：弩 20、弓 15）=====
-	# 神臂弓：腳踏上弦的強弩，射程跟承胤重弩一樣，穿甲高一點、單發輕一點、上弦慢一點。2027-01-02 起承胤精銳重弩兵也用（Leo）
+	# 神臂弓：腳踏上弦的強弩，射程、上弦跟承胤重弩一樣，每一箭更痛、更穿甲、更準（Leo 2027-01-02 調強：傷害 2.0 → 2.5、上弦快 5%）。鴻翼戟衛與承胤精銳重弩兵用
 	{"id": "shenbi_xbow", "prof": "crossbow", "name": "神臂弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "crossbow", "kind": "bow", "anim": "xbow", "hands": 2,
 		"shield": false, "block": "none", "max_targets": 1, "attack_move": 0.5, "player": false,
-		"troop": {"range": 52.0, "shot_cd_min": 6.4, "shot_cd_max": 7.6, "shot_anim": 5.2, "reload": true, "proj_dmg": 2.0, "pcrit": 0.01, "pierce": 0.6,
+		"troop": {"range": 52.0, "shot_cd_min": 6.1, "shot_cd_max": 7.3, "shot_anim": 5.0, "reload": true, "proj_dmg": 2.5, "pcrit": 0.01, "pierce": 0.6,
 			"spread": 0.02, "ammo": 20, "proj_shield": 1.4, "proj": "bolt"}},
 	# 騎兵硬弓：馬背上拉的硬弓，箭重；射速跟一般弓一樣
 	{"id": "cav_hard_bow", "prof": "bow", "name": "硬弓", "shield_dmg": 0.6, "break_dmg": 0.0, "break_react": "none", "layer": "bow", "kind": "bow", "anim": "bow", "hands": 2,

@@ -16,7 +16,7 @@ const SETS := {
 	"v_a_ashlin": ["armor_a_ashlin", "head_a_ashlin", "quiver_a_ashlin", "a_:weapon_sword"],
 	"v_a_oswin": ["armor_a_oswin", "head_a_oswin", "shield_a_oswin", "weapon_a_oswin"],
 	# B 承胤帝國
-	"v_b_suheng": ["armor_b_suheng", "head_b_suheng", "b_:quiver_hip", "b_:shield_lacquer", "b_:weapon_hengdao"],
+	"v_b_suheng": ["armor_b_suheng", "head_b_suheng", "b_:quiver_bolts", "b_:shield_lacquer", "b_:weapon_hengdao"],
 	"v_b_fang": ["armor_b_fang", "head_b_fang", "b_:quiver_bolts", "b_:shield_lacquer", "b_:weapon_hengdao"],
 	"v_b_hanlie": ["armor_b_hanlie", "helm_b_hanlie", "shield_b_hanlie", "weapon_b_hanlie"],
 	"v_b_zhou": ["armor_b_zhou", "head_b_zhou", "shield_b_zhou", "b_:weapon_shoudao"],
@@ -36,7 +36,7 @@ const SETS := {
 	"v_d_gudmund": ["armor_d_gudmund", "head_d_gudmund", "shield_d_gudmund", "d_:weapon_viking_sword"],
 	"v_d_runa": ["body_female", "armor_d_runa", "head_d_runa", "shield_d_runa", "d_:quiver_red", "d_:weapon_viking_sword"],
 }
-const KEEP_PARTS := {"v_a_marcel": ["Xbow_"], "v_a_ashlin": ["Bow_"], "v_b_suheng": ["Bow_"], "v_b_fang": ["Xbow_"], "v_b_xue": ["Modao_"], "v_c_usha": C_BOW_KEEP, "v_d_runa": ["Bow_"]}
+const KEEP_PARTS := {"v_a_marcel": ["Xbow_"], "v_a_ashlin": ["Bow_"], "v_b_suheng": ["Xbow_"], "v_b_fang": ["Xbow_"], "v_b_xue": ["Modao_"], "v_c_usha": C_BOW_KEEP, "v_d_runa": ["Bow_"]}
 
 # 領主自己的顏色
 const NAVY := Color(0.075, 0.12, 0.22)         # 馬塞爾（白帆港）
