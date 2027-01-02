@@ -119,7 +119,7 @@ func _ready() -> void:
 		var e4 := UnitDefs.get_def(UnitDefs.index_of("tt:b:" + q[1]))
 		chk("B 國%s：第 4 階、盔甲 %d%%、熟練度 80、由第 3 階升級" % [tb[q[1]]["name"], roundi(q[2] * 100)], int(tb[q[1]]["tier"]) == 4 and is_equal_approx(e4["armor_reduce"], q[2])
 			and int(e4["prof"][q[3]]) == 80 and (tb[q[0]]["upgrades"] as Array) == [q[1]] and tb[q[1]]["look"] == q[1])
-	for f in [ta, tb]:
+	for f in [ta, tb, TroopTree.faction("c")["troops"]]:
 		for id in f:
 			for up in f[id]["upgrades"]:
 				if f[id]["line"] == "infantry" and f[up]["line"] == "infantry":

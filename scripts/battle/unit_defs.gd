@@ -152,6 +152,7 @@ const ARMORS := {
 	"leg_wraps": {"name": "綁腿", "part": "legs", "reduce": 0.02},
 	"light_mail": {"name": "輕鎖子甲", "part": "body", "reduce": 0.23},      # 瓦爾德馬克步兵（Leo：同階要略低於承胤）
 	"plate_tabard": {"name": "胸甲罩袍", "part": "body", "reduce": 0.27},
+	"fur_scale": {"name": "毛邊鱗片甲", "part": "body", "reduce": 0.29},      # 伊斯卡爾重步兵
 	"studded_gloves": {"name": "鑲鐵手套", "part": "hands", "reduce": 0.05},
 	"studded_greaves": {"name": "鑲鐵護脛", "part": "legs", "reduce": 0.07},
 	# 2026-12-31 減傷跟同名的不一樣的，各自成一件（Leo）。own = 名字本身就看得出是誰的，前面不加國名（WorldLoot.title）
@@ -162,7 +163,7 @@ const ARMORS := {
 	"hongyi_foot": {"name": "鴻翼戟衛甲", "part": "body", "reduce": 0.36, "own": true},
 	"hongyi_cav": {"name": "鴻翼驍騎甲", "part": "body", "reduce": 0.43, "own": true},
 	"noble_scale": {"name": "貴族鱗甲", "part": "body", "reduce": 0.35},
-	"bear_mail": {"name": "雪熊鎖子甲", "part": "body", "reduce": 0.31, "own": true},
+	"bear_mail": {"name": "雪熊鎖子甲", "part": "body", "reduce": 0.28, "own": true},
 	"snow_coat": {"name": "雪鹿騎裝", "part": "body", "reduce": 0.15, "own": true},
 	"berserker_mail": {"name": "狂戰士鎖子甲", "part": "body", "reduce": 0.27, "own": true},
 	"lynx_plate": {"name": "山貓騎士甲", "part": "body", "reduce": 0.31, "own": true},

@@ -22,6 +22,7 @@ const RENAMED := {"armor:mail:b": "armor:shanwen:b", "armor:brigandine:b": "armo
 	"armor:brigandine:b:elite_buren": "armor:elite_buren:b", "armor:mail:b:modao": "armor:modao:b", "armor:brigandine:b:mirror": "armor:mirror:b", "armor:mail:b:elite_modao": "armor:elite_modao:b",
 	"armor:helmet:b:iron_pot": "armor:light_helm:b:iron_pot", "armor:helmet:b:hide_dome": "armor:light_helm:b:hide_dome", "armor:helmet:b:mask": "armor:great_helm:b:mask",      # 2027-01-02 步兵的頭盔每階變好
 	"armor:helmet:a:kettle": "armor:light_helm:a:kettle", "armor:mail:a:plate_tabard": "armor:plate_tabard:a",
+	"armor:mail:c:fur_scale": "armor:fur_scale:c", "armor:helmet:c:bear": "armor:great_helm:c:bear",
 	"armor:heavy_plate:e": "armor:steel_heavy_plate:e"}      # 2027-01-02 艾森哈特的重裝板甲減傷跟瓦爾德馬克的不同了
 
 

@@ -16,6 +16,9 @@ extends RefCounted
 ##     坐騎見 TroopDefs.HORSES 的 reindeer／snow_deer（雪鹿比馴鹿和一般馬大一點、血多一點、比馴鹿快但比馬慢）。畫面用鹿自己的預渲染圖（art/baked/reindeer、snow_deer，2026-12-19）
 
 ## 第 2 階伊斯卡爾步兵：長矛或單手劍，每人隨機（同一隊混編）
+## 步兵（Leo 2027-01-02）：每升一階，頭、身體、手、腳都比前一階好
+const A_INF2 := {"head": "light_helm", "body": "mail", "hands": "gloves", "legs": "boots"}                    # 42%
+const A_INF3 := {"head": "helmet", "body": "fur_scale", "hands": "studded_gloves", "legs": "studded_greaves"} # 53%
 const INF_T2 := [
 	{"weapon": "spear", "shield": "inf_shield", "w": 1},
 	{"weapon": "sword", "shield": "inf_shield", "w": 1},
@@ -47,9 +50,9 @@ const FACTION := {
 		# --- 步兵線（民兵起點）---
 		{"id": "c_militia", "name": "伊斯卡爾民兵步兵", "look": "c_militia", "line": "infantry", "tier": 1, "kit": {"weapon": "spear", "shield": "small_shield"}, "armor": TroopTree.A_LIGHT,
 			"upgrades": ["c_infantry", "c_bear"]},
-		{"id": "c_infantry", "name": "伊斯卡爾步兵", "look": "c_infantry", "line": "infantry", "tier": 2, "mix": INF_T2, "armor": TroopTree.A_MEDIUM,
+		{"id": "c_infantry", "name": "伊斯卡爾步兵", "look": "c_infantry", "line": "infantry", "tier": 2, "mix": INF_T2, "armor": A_INF2,
 			"upgrades": ["c_heavy_inf"]},
-		{"id": "c_heavy_inf", "name": "伊斯卡爾重步兵", "look": "c_heavy_inf", "line": "infantry", "tier": 3, "mix": INF_T3, "armor": TroopTree.A_HEAVY,
+		{"id": "c_heavy_inf", "name": "伊斯卡爾重步兵", "look": "c_heavy_inf", "line": "infantry", "tier": 3, "mix": INF_T3, "armor": A_INF3,
 			"upgrades": ["c_elite_guard"]},
 		{"id": "c_elite_guard", "name": "伊斯卡爾精銳衛士", "look": "c_elite_guard", "line": "infantry", "tier": 4, "kit": {"weapon": "sword_fine", "shield": "large_shield"}, "armor": TroopTree.A_C_ELITE,
 			"upgrades": []},

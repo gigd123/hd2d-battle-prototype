@@ -24,8 +24,8 @@ func _ready() -> void:
 			var want := "%s_%s_%s" % ["helm" if WorldGear.slot(id) == "head" else "body", WearSet.style(id), id.get_slice(":", 1)]
 			if ArmorStyles.has(WearSet.style(id), id.get_slice(":", 3)):
 				want = ArmorStyles.layer(want.get_slice("_", 0), WearSet.style(id), id.get_slice(":", 3))
-			elif want in ["body_b_shanwen", "body_b_elite_shanwen", "body_e_steel_heavy_plate", "helm_b_light_helm", "helm_a_light_helm", "body_a_light_mail"]:      # 圖是改名前烘的
-				want = {"body_b_shanwen": "body_b_mail", "body_b_elite_shanwen": "body_b_brigandine", "body_e_steel_heavy_plate": "body_e_heavy_plate", "helm_b_light_helm": "helm_b_helmet", "helm_a_light_helm": "helm_a_helmet", "body_a_light_mail": "body_a_mail"}[want]
+			elif want in ["body_b_shanwen", "body_b_elite_shanwen", "body_e_steel_heavy_plate", "body_a_light_mail", "helm_a_light_helm", "helm_b_light_helm", "helm_c_light_helm"]:      # 圖是改名前烘的
+				want = {"body_b_shanwen": "body_b_mail", "body_b_elite_shanwen": "body_b_brigandine", "body_e_steel_heavy_plate": "body_e_heavy_plate", "body_a_light_mail": "body_a_mail", "helm_a_light_helm": "helm_a_helmet", "helm_b_light_helm": "helm_b_helmet", "helm_c_light_helm": "helm_c_helmet"}[want]
 			var got := WearSet.layer_of(want.get_slice("_", 0), id)
 			if not art.has_layer(got) or (got != want and id.get_slice(":", 2) != ""):
 				bad.append([id, got, UnitDefs.get_def(l)["id"]])

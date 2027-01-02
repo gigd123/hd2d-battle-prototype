@@ -59,8 +59,6 @@ const FACTION := {
 	"short": "瓦爾德馬克",
 	"desc": "重裝騎士是核心（騎兵 S）。步兵維持戰線、保護弓弩，弓弩一般水準（步兵 B、遠程 B）。平原很強，怕密集長槍、盾陣與地形。",
 	"own_tree": true,
-	# 領主穿第 2 階兵種那一套的，戴鐵盔、穿鎖子甲（LordDefs.troop_of）
-	"lord_body": {"light_helm": "helmet", "light_mail": "mail"},
 	"flag": {"base": Color(0.13, 0.24, 0.60), "ink": Color(0.92, 0.80, 0.45)},      # 旗面底色、家徽顏色（只管畫面）
 	# 地形移動倍率（2026-12-18 Leo：國家 × 地形表，依兵種原屬國家；沒寫的地形照地形預設；雪地特殊兵種另算，見兵種的 snow）。
 	# 鍵 = 地形（plains、hills、forest、river、snow），值 = 取代地形本身的地面倍率：foot 步兵、弓兵，cav 騎兵。目前只填雪地

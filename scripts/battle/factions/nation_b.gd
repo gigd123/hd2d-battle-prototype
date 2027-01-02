@@ -34,8 +34,6 @@ const FACTION := {
 	"short": "承胤",
 	"desc": "均衡的混合軍團：步兵種類完整、弓弩都強（步兵 A、遠程 A），騎兵負責偵察、側翼與支援（騎兵 B+）。",
 	"own_tree": true,
-	# 領主穿的是山文甲、精製山文甲、鐵盔，不是底子兵種那一件（LordDefs.troop_of）
-	"lord_body": {"mail": "shanwen", "buren": "shanwen", "modao": "shanwen", "mirror": "elite_shanwen", "light_helm": "helmet"},
 	"flag": {"base": Color(0.62, 0.10, 0.07), "ink": Color(0.93, 0.72, 0.30)},      # 旗面底色、家徽顏色（只管畫面）
 	# 地形移動倍率（2026-12-18 Leo：國家 × 地形表，依兵種原屬國家；沒寫的地形照地形預設；雪地特殊兵種另算，見兵種的 snow）。
 	# 鍵 = 地形（plains、hills、forest、river、snow），值 = 取代地形本身的地面倍率：foot 步兵、弓兵，cav 騎兵。目前只填雪地
